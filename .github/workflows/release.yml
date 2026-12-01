@@ -4,6 +4,9 @@ name: Release
 # platforms the `ck` release index serves, on runners of that platform, and
 # publishes a GitHub release only after every asset is in and verified.
 #
+# REHEARSAL: `gh workflow run release.yml --ref main -f rehearsal=true` builds
+# the same packages without a tag or release and keeps them as 7-day artifacts.
+#
 # The signed `ck` release index reads this repository's latest non-draft release:
 # each `ck-cingulate-<os>-<arch>.zip` with its `.zip.sha256` sidecar, plus
 # `release-manifest.json` naming the minimum subc-core. It derives the expected
@@ -14,13 +17,17 @@ on:
   push:
     tags:
       - "v*"
-  # Manual, so a release can be re-cut for an existing tag (a dropped webhook, or
-  # assets re-uploaded after a workflow fix) without inventing a throwaway tag.
+  # Manual, to re-cut an existing tag or rehearse the build without publishing.
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing tag to build and upload assets for"
-        required: true
+        description: "Existing tag to re-cut (leave blank for a rehearsal)"
+        type: string
+        required: false
+      rehearsal:
+        description: "Build workflow artifacts without creating or updating a release"
+        type: boolean
+        default: false
       replace_published:
         description: "Explicitly replace assets on an already-published release"
         type: boolean
@@ -29,29 +36,65 @@ on:
 permissions:
   contents: read
 
-# Keep draft creation, uploads and publication for one tag in one run.
+# Serialize the work for one tag without making rehearsals queue behind a release.
 concurrency:
-  group: release-${{ inputs.tag || github.ref_name }}
+  group: ${{ github.event_name == 'workflow_dispatch' && inputs.rehearsal && 'release-rehearsal' || 'release' }}-${{ inputs.tag || github.ref_name }}
   cancel-in-progress: false
 
 env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  # Checks the tag once, then creates the draft release every platform uploads
-  # into. A separate job, so the platform legs cannot race to create it.
+  # Resolve the build commit once. For a release, create its draft before the
+  # platform legs start so they cannot race to create it.
   prepare:
     permissions:
       contents: write
-    name: Check the tag and create the draft release
+    name: Prepare the build
     runs-on: ubuntu-latest
     outputs:
-      checked_sha: ${{ steps.checked.outputs.sha }}
-      version: ${{ steps.version.outputs.version }}
+      checked_sha: ${{ steps.checked.outputs.sha || steps.rehearsal.outputs.sha }}
+      version: ${{ steps.version.outputs.version || steps.rehearsal.outputs.version }}
     steps:
+      - name: Validate manual release inputs
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          TAG: ${{ inputs.tag }}
+          REHEARSAL: ${{ inputs.rehearsal }}
+        run: |
+          set -euo pipefail
+          if [[ "$REHEARSAL" == "true" && -n "$TAG" ]]; then
+            echo '::error::A rehearsal must not specify a tag. Set rehearsal=true or provide a tag, not both.'
+            exit 1
+          fi
+          if [[ "$REHEARSAL" != "true" && -z "$TAG" ]]; then
+            echo '::error::Provide an existing tag to re-cut, or set rehearsal=true to build without publishing.'
+            exit 1
+          fi
+
+      # Use the commit selected when the run was dispatched, even if its branch
+      # has since moved. A shallow checkout is enough without the tag checks.
+      - name: Check out the rehearsal commit
+        if: github.event_name == 'workflow_dispatch' && inputs.rehearsal
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Resolve the rehearsal commit and crate version
+        if: github.event_name == 'workflow_dispatch' && inputs.rehearsal
+        id: rehearsal
+        run: |
+          set -euo pipefail
+          checked_sha=$(git rev-parse HEAD)
+          version=$(cargo metadata --no-deps --format-version 1 \
+                    | python3 -c 'import json,sys; m=json.load(sys.stdin); print(next(p["version"] for p in m["packages"] if p["name"]=="ck-cingulate"))')
+          printf 'sha=%s\nversion=%s\n' "$checked_sha" "$version" >> "$GITHUB_OUTPUT"
+
       # Full history: the ancestry check below needs it, and a shallow clone
       # would answer about a graph that is not there.
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - if: github.event_name != 'workflow_dispatch' || !inputs.rehearsal
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           ref: ${{ inputs.tag || github.ref }}
           fetch-depth: 0
@@ -59,6 +102,7 @@ jobs:
       # A released binary must be code that passed main's CI, so a tag that
       # points off main is refused. There is no override.
       - name: Refuse a tag that is not on main
+        if: github.event_name != 'workflow_dispatch' || !inputs.rehearsal
         id: checked
         run: |
           set -euo pipefail
@@ -75,6 +119,7 @@ jobs:
       # The index derives the expected version from the tag and `ck setup`
       # requires it in `--version`, so a mismatch would fail every install.
       - name: Refuse a tag that disagrees with the crate version
+        if: github.event_name != 'workflow_dispatch' || !inputs.rehearsal
         id: version
         env:
           TAG: ${{ inputs.tag || github.ref_name }}
@@ -99,6 +144,7 @@ jobs:
       # [workspace.metadata.release] requires_core; the script refuses when it
       # is missing or malformed rather than publishing without it.
       - name: Resolve minimum core version
+        if: github.event_name != 'workflow_dispatch' || !inputs.rehearsal
         id: core
         run: |
           set -euo pipefail
@@ -106,6 +152,7 @@ jobs:
           printf 'requires_core=%s\n' "$requires_core" >> "$GITHUB_OUTPUT"
 
       - name: Create the draft release if it does not exist
+        if: github.event_name != 'workflow_dispatch' || !inputs.rehearsal
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ inputs.tag || github.ref_name }}
@@ -146,6 +193,7 @@ jobs:
           fi
 
       - name: Upload release manifest
+        if: github.event_name != 'workflow_dispatch' || !inputs.rehearsal
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ inputs.tag || github.ref_name }}
@@ -158,9 +206,9 @@ jobs:
             --repo "$GITHUB_REPOSITORY" --clobber
 
   # The full CI gate (all three platforms, with and without the development
-  # feature) on exactly the commit being released. Publication waits for it.
+  # feature) on exactly the commit being built. Publication waits for it.
   ci:
-    name: CI on the tagged commit
+    name: CI on the build commit
     needs: prepare
     uses: ./.github/workflows/ci.yml
     with:
@@ -209,8 +257,9 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           ref: ${{ needs.prepare.outputs.checked_sha }}
+          persist-credentials: ${{ github.event_name != 'workflow_dispatch' || !inputs.rehearsal }}
 
-      # A tag can move after prepare checked it. Build only that checked commit.
+      # A tag or branch can move after prepare. Build only the resolved commit.
       - name: Refuse a checkout that is not the checked commit
         shell: bash
         env:
@@ -218,7 +267,7 @@ jobs:
         run: |
           set -euo pipefail
           if [[ "$(git rev-parse HEAD)" != "$CHECKED_SHA" ]]; then
-            echo "REFUSING: asset checkout differs from the ancestry-checked commit." >&2
+            echo "REFUSING: asset checkout differs from the commit resolved by prepare." >&2
             exit 1
           fi
 
@@ -285,7 +334,8 @@ jobs:
           fi
 
       # The asset answers for itself, from the zip a user receives: its version
-      # must match the tag and it must report the development feature off.
+      # must match the crate version checked by prepare and report the development
+      # feature off.
       - name: Verify the packaged binary
         shell: bash
         env:
@@ -346,11 +396,24 @@ jobs:
           fi
 
       - name: Upload to the release
+        if: github.event_name != 'workflow_dispatch' || !inputs.rehearsal
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ inputs.tag || github.ref_name }}
         run: gh release upload "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --clobber
+
+      - name: Upload rehearsal artifacts
+        if: github.event_name == 'workflow_dispatch' && inputs.rehearsal
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ck-cingulate-rehearsal-${{ matrix.asset_os }}-${{ matrix.asset_arch }}
+          path: |
+            dist/ck-cingulate-${{ matrix.asset_os }}-${{ matrix.asset_arch }}.zip
+            dist/ck-cingulate-${{ matrix.asset_os }}-${{ matrix.asset_arch }}.zip.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
 
   # Publish last, and only when CI passed on the tagged commit and every platform
   # uploaded. A skipped or failed dependency leaves the release in draft, which is
@@ -360,6 +423,7 @@ jobs:
       contents: write
     name: Publish once every asset is verified
     needs: [prepare, ci, assets]
+    if: github.event_name != 'workflow_dispatch' || !inputs.rehearsal
     runs-on: ubuntu-latest
     steps:
       - name: Verify the stored assets and undraft the release

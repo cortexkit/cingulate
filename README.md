@@ -117,6 +117,10 @@ and refuses an older core rather than partially installing an incompatible compo
 Each release's notes and `release-manifest.json` name the minimum core. `ck-cingulate` is not
 published to crates.io, so `cargo install` does not install it.
 
+To build the five release packages from `main` for testing without a tag or GitHub release, run
+`gh workflow run release.yml --ref main -f rehearsal=true`. Download the zips and their SHA-256
+sidecars from that workflow run's artifacts; they are retained for seven days.
+
 ## Contributing and security
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the design-first process and the gate. Report
