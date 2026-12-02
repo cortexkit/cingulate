@@ -729,6 +729,7 @@ async fn config_plan_reopened_projections_expose_notice_round() {
         rollback_body(),
         flag_only_body(),
         route_rebind_body(),
+        new_sessions_body(),
     ] {
         let f = support::Fixture::open(None).await;
         let mut watch = watch_pending::Watch::open(
@@ -1026,7 +1027,12 @@ async fn config_plan_v3_keeps_revision_only_success_compatibility_and_refusal_co
             _ => {}
         }
     }
+    // Samples added after v3 have no frozen counterpart to compare against.
+    const ADDED_AFTER_V3: &[&str] = &["new-sessions.json"];
     for (name, bytes) in generate().await {
+        if ADDED_AFTER_V3.contains(&name.as_str()) {
+            continue;
+        }
         let mut current: Value = serde_json::from_slice(&bytes).unwrap();
         let mut historical: Value = serde_json::from_slice(
             &std::fs::read(support::corpus("config-plan-v3").join(&name)).unwrap(),

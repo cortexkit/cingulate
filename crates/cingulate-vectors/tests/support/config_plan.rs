@@ -104,6 +104,29 @@ pub fn route_rebind_body() -> Value {
     b
 }
 
+/// A settings-only change the module takes at once but applies only to
+/// sessions that start afterwards. The daemon delivers `new_sessions` exactly
+/// like `live`, so the module's transition stays `live`; only the change row's
+/// `apply` differs, and the phone shows it as applying to new chats.
+pub fn new_sessions_body() -> Value {
+    let mut b = all_sections_body();
+    b["config_plan"]["changes"] = json!([{
+        "module_id":"example-module","path":"settings.default_model",
+        "old":"standard","new":"compact","old_source":"user","new_source":"user",
+        "apply":"new_sessions"
+    }]);
+    b["config_plan"]["apply"]["modules"] = json!([{
+        "module_id":"example-module","transition":"live","whole_generation":true,
+        "waits_for_next_start":false,"waits_for_daemon_restart":false,"deferred_live_fields":[],
+        "explanation":"The complete generation activates only after every required transition and readiness check finishes."
+    }]);
+    let plan = b["config_plan"].as_object_mut().unwrap();
+    plan.remove("affected_projects");
+    plan.remove("policy_changes");
+    plan.remove("launch_manifests");
+    b
+}
+
 pub fn filer() -> Stamp {
     support::stamp("reserved:callosum")
 }
@@ -152,6 +175,7 @@ pub async fn generate() -> BTreeMap<String, Vec<u8>> {
         ("rollback.json", rollback_body()),
         ("flag-only.json", flag_only_body()),
         ("route-rebind.json", route_rebind_body()),
+        ("new-sessions.json", new_sessions_body()),
         ("false-program-flag.json", flag_only_body()),
         ("empty-manifest.json", flag_only_body()),
         ("missing-programs.json", flag_only_body()),
