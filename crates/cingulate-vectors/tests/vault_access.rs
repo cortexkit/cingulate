@@ -695,6 +695,12 @@ async fn vault_access_served_cards_regenerate_byte_for_byte() {
     for (name, stamp, card, choice) in [
         ("answer-phone-allow", &production_phone, id, "allow"),
         (
+            "answer-desktop-allow",
+            &verified_desktop,
+            &ids["enroll-four-grants"],
+            "allow",
+        ),
+        (
             "answer-desktop-decline",
             &verified_desktop,
             &ids["enroll-zero-grants"],

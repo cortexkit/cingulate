@@ -118,9 +118,9 @@ fn vault_access_served_manifest_covers_exact_bytes() {
     let name = "vault-access-cards-served-v1";
     pin(
         name,
-        "c90f1755cc903e4cebcf875ecb78e0a13ea9a2b41b0549a2343b6f9da9ed633f",
+        "d0faf6da6a403c83e1b085dc2a62c5eb652765da351d5cac8b20ee8eb76e2219",
     );
-    coverage(name, 42);
+    coverage(name, 44);
 }
 
 #[test]

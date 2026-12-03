@@ -13,6 +13,7 @@ The scratch store clock uses Claustrum's recorded `now_ms` (4000000000000).
 | `{desktop,phone}-list-{request,reply}.json` | Both apps list the same five pending cards. |
 | `enroll-four-grants-watch-created.json` | Desktop `consent.watch_pending` changed item. |
 | `answer-phone-allow-{request,reply}.json` | The phone records Allow after a separate approval to the vault (not shown here). |
+| `answer-desktop-allow-{request,reply}.json` | The desktop records Allow after a separate approval to the vault (not shown here). |
 | `answer-desktop-decline-{request,reply}.json` | The desktop records Decline; no vault envelope is sent. |
 | `answer-refused-*-{request,reply}.json` | Refused callers: plain local, simulator, development-only local operator, development phone, unverified phone and another verified app. |
 
