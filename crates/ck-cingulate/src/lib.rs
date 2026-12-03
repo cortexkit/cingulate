@@ -418,13 +418,16 @@ impl Stamp {
         )
     }
 
-    fn vault_access_visible(&self, params: &Value) -> bool {
-        let desktop = self.label() == "direct"
+    fn is_alfonso_desktop(&self) -> bool {
+        self.label() == "direct"
             && self.scope.is_none()
             && !self.harness.starts_with("fed-")
-            && self.operator_app.as_deref() == Some("alfonso-desktop");
+            && self.operator_app.as_deref() == Some("alfonso-desktop")
+    }
+
+    fn vault_access_visible(&self, params: &Value) -> bool {
         let phone = self.production_peer_build && self.secret_use_phone().is_some();
-        (desktop || phone) && feature_declared(params, "vault-access-approval")
+        (self.is_alfonso_desktop() || phone) && feature_declared(params, "vault-access-approval")
     }
 
     // The change log retains these same flags even after the card is deleted.
@@ -465,7 +468,9 @@ impl Stamp {
 
     fn can_answer_card(&self, record: &ElicitationRecord, params: &Value) -> bool {
         self.card_visible(record, params)
-            && (record.request.sandbox_escape.is_none() || self.secret_approval_device().is_some())
+            && (record.request.sandbox_escape.is_none()
+                || self.is_alfonso_desktop()
+                || self.secret_approval_device().is_some())
     }
     fn owner(&self) -> String {
         if self.label() == "reserved:callosum" {
@@ -738,6 +743,32 @@ fn refusal_outcome(stamp: &Stamp, body: &[u8], error: Refusal) -> HandlerOutcome
     HandlerOutcome::Error {
         code: error.code.into(),
         message: error.message,
+    }
+}
+
+async fn confirm_sandbox_escape(ctx: Option<&RequestCtx>) -> Result<(), Refusal> {
+    let confirmed = match ctx {
+        // Use the caller route on this serving connection and a fixed summary
+        // so requester text cannot appear in the system prompt. Use plain
+        // confirmation because a named operation can be approved without a prompt.
+        Some(ctx) => ctx
+            .module_handle()
+            .confirm_operator(
+                "Run the command shown in Alfonso once, outside the sandbox",
+                &ctx.route_handle(),
+            )
+            .await
+            .is_ok(),
+        None => false,
+    };
+    if confirmed {
+        Ok(())
+    } else {
+        Err(Refusal::new(
+            "elicitation_sandbox_escape_approval_required",
+            "The computer's check didn't confirm; the command didn't run",
+        )
+        .reason("operator_confirmation_not_confirmed"))
     }
 }
 
@@ -1342,8 +1373,17 @@ impl Handler {
         })
     }
 
-    /// In-process envelope entry point, also used by the production adapter.
+    /// In-process envelope entry point, without a daemon route for confirmation.
     pub async fn handle_stamped(&self, stamp: &Stamp, body: &[u8]) -> HandlerOutcome {
+        self.handle_envelope(stamp, body, None).await
+    }
+
+    async fn handle_envelope(
+        &self,
+        stamp: &Stamp,
+        body: &[u8],
+        ctx: Option<&RequestCtx>,
+    ) -> HandlerOutcome {
         if body.len() > MAX_FRAME_BYTES {
             return refusal_outcome(
                 stamp,
@@ -1362,7 +1402,10 @@ impl Handler {
         }
         let reply = match serde_json::from_slice::<WireRequest>(body) {
             // Keep the large dispatch state out of the futures that await this handler.
-            Ok(request) => Box::pin(self.dispatch(stamp, &request.method, request.params)).await,
+            Ok(request) => {
+                Box::pin(self.dispatch_with_context(stamp, &request.method, request.params, ctx))
+                    .await
+            }
             Err(_) => Err(
                 Refusal::new("invalid_request", "request envelope fields are invalid")
                     .reason("envelope_invalid"),
@@ -1377,6 +1420,16 @@ impl Handler {
     }
 
     async fn dispatch(&self, stamp: &Stamp, method: &str, params: Value) -> Reply {
+        Box::pin(self.dispatch_with_context(stamp, method, params, None)).await
+    }
+
+    async fn dispatch_with_context(
+        &self,
+        stamp: &Stamp,
+        method: &str,
+        params: Value,
+        ctx: Option<&RequestCtx>,
+    ) -> Reply {
         federated::facts(stamp)?;
         if method == "health.check" {
             return Ok(serde_json::to_value(self.health_report()).expect("health serialization"));
@@ -1664,6 +1717,7 @@ impl Handler {
             .ok_or_else(|| Refusal::new("consent_unavailable", "consent store is not open"))?;
         let now = self.inner.options.clock.now_ms();
         let secret_use = feature_declared(&params, "secret-use-approval");
+        let mut confirm = false;
         if method == "consent.answer" || (method == "consent.get" && operator_surface) {
             if let Some(record) = store
                 .get_phone(id.expect("phone id"), now)
@@ -1738,6 +1792,11 @@ impl Handler {
                         "run_once requires a verified production phone connection",
                     ));
                 }
+                confirm = choice == Some("run_once")
+                    && record.request.sandbox_escape.is_some()
+                    && stamp.is_alfonso_desktop()
+                    && record.state == State::Pending
+                    && record.expires_at_ms.is_none_or(|expiry| expiry > now);
             }
         }
         if method == "consent.answer" && !option_group {
@@ -1759,6 +1818,20 @@ impl Handler {
                 }
             }
         }
+        let (guard, now) = if confirm {
+            // A prompt can outlast the card. Let other operations use the store
+            // while it is open, then let the normal answer path recheck state
+            // and expiry against the current time before granting anything.
+            drop(guard);
+            confirm_sandbox_escape(ctx).await?;
+            let guard = self.inner.store.lock().await;
+            (guard, self.inner.options.clock.now_ms())
+        } else {
+            (guard, now)
+        };
+        let store = guard
+            .as_ref()
+            .ok_or_else(|| Refusal::new("consent_unavailable", "consent store is not open"))?;
         let mut events = if matches!(
             method,
             "consent.get"
@@ -2274,7 +2347,7 @@ impl ModuleHandler for Handler {
                 .await;
         }
         tokio::select! {
-            result = self.handle_stamped(&stamp, &body) => result,
+            result = self.handle_envelope(&stamp, &body, Some(&ctx)) => result,
             _ = ctx.cancelled() => refusal_outcome(&stamp, &body, Refusal::new("cancelled", "request cancelled")),
         }
     }

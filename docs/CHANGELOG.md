@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.30.0 (ck-cingulate)
+
+- Require the computer's own confirmation before accepting `run_once` on a
+  sandbox-escape card from the verified Alfonso desktop app. The system prompt
+  uses a fixed summary, never the command text. A failed check leaves the card
+  pending. Desktop declines do not prompt, and existing phone and development
+  paths are unchanged.
+
 ## 0.29.1 (ck-cingulate)
 
 - Keep request dispatch state on the heap to prevent stack overflows on Windows debug builds.

@@ -167,6 +167,10 @@ pub fn without_requester_label(mut value: Value) -> Value {
 
 pub struct TestClock(AtomicI64);
 impl TestClock {
+    pub fn new(ms: i64) -> Self {
+        Self(AtomicI64::new(ms))
+    }
+
     pub fn set(&self, ms: i64) {
         self.0.store(ms, Ordering::SeqCst);
     }
@@ -250,7 +254,7 @@ impl Fixture {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("cards.sqlite");
         seed(&path);
-        let clock = Arc::new(TestClock(AtomicI64::new(NOW)));
+        let clock = Arc::new(TestClock::new(NOW));
         let recorder = Arc::new(Recorder::default());
         let handler = Handler::new(Options {
             clock: clock.clone(),

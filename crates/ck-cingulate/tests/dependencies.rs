@@ -20,14 +20,18 @@ fn locked_versions(name: &str) -> Vec<&str> {
 
 #[test]
 fn current_subc_releases_are_exactly_pinned_and_locked() {
-    for manifest in [
-        include_str!("../Cargo.toml"),
-        include_str!("../../cingulate-vectors/Cargo.toml"),
-    ] {
-        for pin in [
+    for (manifest, client_pin) in [
+        (
+            include_str!("../Cargo.toml"),
             "subc-client-rs = \"=0.41.0\"",
-            "subc-protocol = \"=0.37.4\"",
-        ] {
+        ),
+        // The vectors crate records served samples through the SDK's fake daemon.
+        (
+            include_str!("../../cingulate-vectors/Cargo.toml"),
+            "subc-client-rs = { version = \"=0.41.0\", features = [\"test-support\"] }",
+        ),
+    ] {
+        for pin in [client_pin, "subc-protocol = \"=0.37.4\""] {
             assert!(
                 manifest.lines().any(|line| line == pin),
                 "missing exact pin {pin}"

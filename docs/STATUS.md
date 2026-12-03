@@ -23,6 +23,12 @@ omit the feature. Version output and health detail expose its build-time state;
 the `DEVELOPMENT_LOCAL_OPERATOR` environment variable has no effect. See the
 [development build command](../crates/ck-cingulate/README.md#development-local-operator).
 
+Version 0.30.0 requires the computer's own confirmation for `run_once` on
+[sandbox-escape cards](contracts/consent-requester-v2.md#sandbox-escape-requester-0280)
+answered in the verified Alfonso desktop app. A failed check does not settle the
+card. Desktop declines do not prompt, and phone approvals and development-only
+local answers are unchanged.
+
 Version 0.13.1 accepts [forwarded v2 vault statements](contracts/consent-requester-v2.md#forwarded-secret-statements-v2-0131)
 on `secret_use` and flow-install cards: the v1 statement plus `asking_member_id`,
 naming the paired computer that asked. v1 is unchanged. Tests live in

@@ -609,9 +609,22 @@ scope or agent, or another filer, refuses `elicitation_requester_refused`. The
 agent comes from the route stamp. A worker's card names its stamped head agent,
 marks `subject.via_worker: true` and goes straight to the person; the head cannot
 answer it. Only an [approving device](consent-phone-v2.md#sandbox-escape-approvals-0280)
-may answer. A paired phone needs a verified official app connection to approve
-`run_once`; a refused attempt leaves the card pending. The local desktop
-operator path is unchanged. An agent or an unsigned surface cannot approve.
+may answer. A paired phone needs a verified production app connection to approve
+`run_once`; simulators cannot approve. An agent or an unsigned surface cannot
+approve, except for the unchanged development-only local operator path.
+
+Since 0.30.0, the Alfonso desktop app may answer on an unscoped, non-federated
+`direct` route the daemon stamped `operator_app: alfonso-desktop`, the same
+desktop identity rule as vault access. Desktop `run_once` needs the computer's
+own confirmation. Cingulate asks the daemon to confirm on that desktop route,
+using the fixed summary “Run the command shown in Alfonso once, outside the
+sandbox”. The system prompt never includes command text or other
+requester-supplied content. A failed or refused check returns
+`elicitation_sandbox_escape_approval_required` and does not settle the card, so
+the operator may try again while it is pending. A desktop `decline` does not
+prompt. Phone approvals do not use the computer's check. Desktop callers should
+allow at least 300 seconds for the answer RPC; the confirmation can wait up to
+290 seconds.
 
 The `consent.request` params are a closed object containing only `kind` and
 `sandbox_escape`. The nested object is also closed and contains all of the
@@ -644,7 +657,9 @@ or running on a build server; those use separate approval paths. After approval,
 AFT records whether the command ran with `consent.report_execution`.
 
 Examples and refusals are in
-[`sandbox-escape-v1`](../../test-vectors/sandbox-escape-v1/README.md).
+[`sandbox-escape-v1`](../../test-vectors/sandbox-escape-v1/README.md), with
+[desktop confirmation samples](../../test-vectors/sandbox-escape-desktop-v1/README.md)
+recorded separately.
 
 ## Vault secret-use requester (0.12.0)
 
