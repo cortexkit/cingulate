@@ -90,6 +90,40 @@ fn consent_manifest_hash_is_pinned() {
 }
 
 #[test]
+fn vault_access_upstream_manifest_and_readme_are_pinned() {
+    let name = "vault-access-approval-vectors-v1";
+    pin(
+        name,
+        "30711d4b11afed4cb6cb6d3940b16600c7525013a7edbeb66486439d370be817",
+    );
+    // The upstream SHA256SUMS covers the three JSON files, but not its README.
+    let root = corpus(name);
+    assert_eq!(
+        sha256(&fs::read(root.join("README.md")).unwrap()),
+        "6f6cb72edd9804098480d847e9a3b2711750b91139780faf050684ff08a70124"
+    );
+    let manifest = fs::read_to_string(root.join("SHA256SUMS")).unwrap();
+    for (digest, file) in manifest.lines().map(|line| line.split_once("  ").unwrap()) {
+        assert_eq!(
+            sha256(&fs::read(root.join(file)).unwrap()),
+            digest,
+            "{file}"
+        );
+    }
+    assert_eq!(fs::read_dir(root).unwrap().count(), 5);
+}
+
+#[test]
+fn vault_access_served_manifest_covers_exact_bytes() {
+    let name = "vault-access-cards-served-v1";
+    pin(
+        name,
+        "c90f1755cc903e4cebcf875ecb78e0a13ea9a2b41b0549a2343b6f9da9ed633f",
+    );
+    coverage(name, 42);
+}
+
+#[test]
 fn danger_option_group_manifest_hash_is_pinned() {
     pin(
         "danger-option-group-v1",

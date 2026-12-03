@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.29.0 (ck-cingulate)
+
+- Serve `vault_access` cards for Claustrum plugin enrollment and credential
+  access. The verified Alfonso desktop and production phones with the new
+  renderer can settle cards. Only Claustrum's `access.approve` can change vault
+  access; Cingulate records the choice and defaults to Decline.
+
+## 0.19.4 (cingulate-vectors)
+
+- Pin Claustrum's `vault-access-approval-vectors-v1` at `61fe45d6` and replay its
+  filing and settlement calls. Add `vault-access-cards-served-v1` for the apps, including
+  served grant and enrollment cards, both choices and route refusals.
+
 ## 0.28.6 (ck-cingulate)
 
 - Declare the module's plain name as **Approvals** (the approved module name

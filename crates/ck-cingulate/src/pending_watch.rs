@@ -288,14 +288,19 @@ impl Handler {
                 // Advance over hidden changes without emitting even a removal id.
                 position = change.version;
                 // `secret_use` includes all secret cards, not just the secret-use kind.
-                if !stamp.kind_visible(
-                    change.secret_use,
-                    change.manifest_binding,
-                    change.config_plan,
-                    change.broker_action,
-                    change.sandbox_escape,
-                    params,
-                ) {
+                let visible = if change.vault_access {
+                    stamp.vault_access_visible(params)
+                } else {
+                    stamp.kind_visible(
+                        change.secret_use,
+                        change.manifest_binding,
+                        change.config_plan,
+                        change.broker_action,
+                        change.sandbox_escape,
+                        params,
+                    )
+                };
+                if !visible {
                     continue;
                 }
                 let item = self

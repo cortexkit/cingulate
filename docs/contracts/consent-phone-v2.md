@@ -459,6 +459,48 @@ Repeating an allow with a different binding conflicts rather than replacing
 the recorded decision. [Single and batch served records](../../test-vectors/secret-use-approval-v1/README.md)
 are generated through the real phone get path and pinned byte for byte.
 
+## Vault access approvals (0.29.0)
+
+Cingulate advertises `vault-access-approval/v1`. To read or answer
+`kind: "vault_access"`, declare `clientFeatures: ["vault-access-approval"]`
+and use either the verified, unscoped `alfonso-desktop` operator-app route or
+a paired phone stamped by the daemon as a production build. Older clients,
+simulators, non-production or unverified phones, other apps and plain local
+programs cannot read or settle these cards. Cingulate's `dev-local-operator`
+feature does not open this kind. List and watch omit inaccessible cards and
+watch also hides removal IDs. A get refuses `elicitation_not_found`. An
+otherwise admitted operator who lacks this kind's access or renderer gets
+`elicitation_vault_access_approval_required` on answer.
+
+The flat app record carries `vaultAccess: {statement_b64url}`. Decode the
+canonical `ck-vault-access-statement/v1` defined by [Claustrum §20a][vault-statement]. For an
+enrollment, show the proposed and final name, the enrolled principal identifier
+with the optional display name beside it, and all initial grants (possibly none).
+For a grant, show the principal identifier and the single requested grant. For
+each grant, show its operation and whether its selector names an exact credential
+or a category. Render the fields as plain text; show the member only if the
+statement names one. The subject and requester come from the daemon route stamp,
+not from the principal in the statement. Cingulate sets the title to “Vault
+access approval”, the prompt to “Review the vault's requested access.”, and the
+labels to “Allow” and “Decline”. Decline is the default, `onExpiry` is deny, and
+`expiresAtMs` is the statement's expiry.
+
+To allow, first send the signed envelope to the vault's `access.approve`.
+Only the vault checks the phone signature and can grant access. The verified
+desktop uses the vault's separate development approval route only when the
+vault switch allows it, sending the unsigned envelope described in
+[Claustrum's development route contract][vault-dev-approval].
+After the vault succeeds, send `consent.answer` with `elicitationId`,
+`choiceId: "allow"` and the renderer feature. An allow record alone grants
+nothing, whether it came from the desktop or the phone. For Decline, call only
+Cingulate, with `choiceId: "decline"`. No envelope, signature or other answer
+fields are accepted. Answers at or after expiry refuse `elicitation_expired`;
+an unanswered expired card is not an allow. See the
+[served app records](../../test-vectors/vault-access-cards-served-v1/README.md).
+
+[vault-statement]: https://github.com/cortexkit/claustrum/blob/61fe45d6e2c2562192bf7a86863d2ec4ad63cbd3/docs/wire-contract-v1.md#L7153-L7187
+[vault-dev-approval]: https://github.com/cortexkit/claustrum/blob/61fe45d6e2c2562192bf7a86863d2ec4ad63cbd3/docs/wire-contract-v1.md#L7222-L7230
+
 
 ## Flow-install secret approvals (0.13.0)
 

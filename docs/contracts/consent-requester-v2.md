@@ -701,6 +701,40 @@ a different binding returns the existing conflict record. The SHA-256 is over
 the decoded envelope bytes and matches the vault's grant and audit
 `payload_hash`. See the [pinned vault and served phone vectors](../../test-vectors/secret-use-approval-v1/README.md).
 
+## Vault access requester (0.29.0)
+
+Only the vault's `reserved:claustrum` module route may file `vault_access`.
+Cingulate advertises `vault-access-approval/v1`. The complete filing is:
+
+```json
+{"kind":"vault_access","vault_access":{"statement_b64url":"<vault statement>"}}
+```
+
+No requester or subject identity, title, prompt, labels, options or expiry
+override can be supplied. The vault statement is strict unpadded base64url and
+RFC 8785 canonical JSON, with the closed fields and grammar of Claustrum's
+`ck-vault-access-statement/v1` in its wire contract §20a. This includes lowercase
+hex IDs and digests, optional fields omitted rather than null, safe nonnegative
+integer timestamps exactly one hour apart, enrollment-only names, bounded
+plain-text display names, and only `read`/`list` grants with exact or category
+selectors. Enrollment allows zero to four grants; grant has exactly one. Invalid
+filings refuse `elicitation_invalid_request`; an invalid requester refuses
+`elicitation_requester_refused`.
+
+One pending card per owner and byte-identical statement returns the same
+`elicitation_id`; the absolute `expires_at_ms` does not move on retry. Expired
+filings refuse `elicitation_expired`. `consent.withdraw` closes an owned pending
+card. `consent.answers` and `consent.ack` use the standard owner feed and cursors.
+An answer carries `state: "answered"`, `answered_choice_id` and the original
+`vault_access.statement_b64url`. The vault can match it by SHA-256 of the
+decoded bytes without relying on the card id. An expired record retains the
+body until retention prunes it. Afterward an unacknowledged tombstone carries
+only `elicitation_id`, `state: "expired"` and `settled_at`. Claustrum matches it
+by id. A decline refuses a live vault request; an allow is only a card
+settlement and never applies the vault operation. See the
+[app contract](consent-phone-v2.md#vault-access-approvals-0290) and
+[upstream samples](../../test-vectors/vault-access-approval-vectors-v1/README.md).
+
 
 ## Flow-install secret approvals (0.13.0)
 

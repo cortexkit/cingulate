@@ -118,6 +118,12 @@ const REQUESTER_ADMISSIONS: &[RequesterAdmission] = &[
         agent: SubjectAgent::Carried,
     },
     RequesterAdmission {
+        principal: "reserved:claustrum",
+        requester_name: Some("Vault"),
+        kinds: &["vault_access"],
+        agent: SubjectAgent::Never,
+    },
+    RequesterAdmission {
         principal: "reserved:plexus",
         requester_name: Some("Plexus"),
         kinds: &["consent", "manifest_binding", "broker_action"],
@@ -205,6 +211,7 @@ pub fn manifest() -> ModuleManifest {
                 "consent-outcomes-late/v1".into(),
                 "consent-no-expiry/v1".into(),
                 "secret-use-approval/v1".into(),
+                "vault-access-approval/v1".into(),
                 "manifest-binding-approval/v1".into(),
                 "broker-action-approval/v1".into(),
                 "sandbox-escape-approval/v1".into(),
@@ -398,6 +405,9 @@ impl Stamp {
     }
 
     fn card_visible(&self, record: &ElicitationRecord, params: &Value) -> bool {
+        if record.request.vault_access.is_some() {
+            return self.vault_access_visible(params);
+        }
         self.kind_visible(
             record.request.is_secret_card(),
             record.request.manifest_binding.is_some(),
@@ -406,6 +416,15 @@ impl Stamp {
             record.request.sandbox_escape.is_some(),
             params,
         )
+    }
+
+    fn vault_access_visible(&self, params: &Value) -> bool {
+        let desktop = self.label() == "direct"
+            && self.scope.is_none()
+            && !self.harness.starts_with("fed-")
+            && self.operator_app.as_deref() == Some("alfonso-desktop");
+        let phone = self.production_peer_build && self.secret_use_phone().is_some();
+        (desktop || phone) && feature_declared(params, "vault-access-approval")
     }
 
     // The change log retains these same flags even after the card is deleted.
@@ -1458,6 +1477,11 @@ impl Handler {
             {
                 return Err(stamp.refuse());
             }
+            if params.get("kind").and_then(Value::as_str) == Some("vault_access")
+                && (!stamp.admits_kind("vault_access") || federated::facts(stamp)?.is_some())
+            {
+                return Err(stamp.refuse());
+            }
             if params.get("kind").and_then(Value::as_str) == Some("broker_action")
                 && (!stamp.admits_kind("broker_action") || stamp.scope.is_none())
             {
@@ -1660,6 +1684,8 @@ impl Handler {
                                 "elicitation_broker_action_approval_required"
                             } else if record.request.kind == "sandbox_escape" {
                                 "elicitation_sandbox_escape_approval_required"
+                            } else if record.request.kind == "vault_access" {
+                                "elicitation_vault_access_approval_required"
                             } else {
                                 "elicitation_secret_use_approval_required"
                             }
@@ -1675,12 +1701,30 @@ impl Handler {
                                 "broker action requires an approving device with clientFeatures broker-action-approval"
                             } else if record.request.kind == "sandbox_escape" {
                                 "sandbox escape requires an approving device with clientFeatures sandbox-escape-approval"
+                            } else if record.request.kind == "vault_access" {
+                                "vault access requires the verified desktop or a production phone with clientFeatures vault-access-approval"
                             } else {
                                 "secret use requires a phone with clientFeatures secret-use-approval"
                             }
                         } else {
                             "elicitation not found"
                         },
+                    ));
+                }
+                if method == "consent.answer"
+                    && record.request.vault_access.is_some()
+                    && params.as_object().is_some_and(|fields| {
+                        fields.keys().any(|key| {
+                            !matches!(
+                                key.as_str(),
+                                "elicitationId" | "choiceId" | "clientFeatures"
+                            )
+                        })
+                    })
+                {
+                    return Err(Refusal::new(
+                        "invalid_params",
+                        "vault_access answers take only an id, a choice and clientFeatures",
                     ));
                 }
                 if choice == Some("run_once")
@@ -1868,6 +1912,9 @@ impl Handler {
                     }
                     if feature_declared(&params, "sandbox-escape-approval") {
                         revision.push_str(":sandbox-escape");
+                    }
+                    if stamp.vault_access_visible(&params) {
+                        revision.push_str(":vault-access");
                     }
                     if feature_declared(&params, "config-plan")
                         && stamp.secret_use_phone().is_some()
@@ -2559,6 +2606,7 @@ mod tests {
                     Some("Cerebellum"),
                     vec!["consent", "secret_use"]
                 ),
+                ("reserved:claustrum", Some("Vault"), vec!["vault_access"]),
                 (
                     "reserved:plexus",
                     Some("Plexus"),

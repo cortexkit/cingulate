@@ -51,7 +51,7 @@ pub const MIGRATION_NAMESPACE: &str = "cingulate";
 /// How many change-log rows the store keeps for consent.watch_pending. A watch
 /// cursor older than the retained rows cannot be replayed and gets a reread.
 pub const CHANGE_LOG_ROWS: i64 = 4096;
-pub const MIGRATIONS: [Migration; 18] = [
+pub const MIGRATIONS: [Migration; 19] = [
     Migration {
         version: 1,
         statements: include_str!("../migrations/001_elicitation.sql"),
@@ -123,6 +123,10 @@ pub const MIGRATIONS: [Migration; 18] = [
     Migration {
         version: 18,
         statements: include_str!("../migrations/018_sandbox_escape.sql"),
+    },
+    Migration {
+        version: 19,
+        statements: include_str!("../migrations/019_vault_access.sql"),
     },
 ];
 
@@ -280,6 +284,7 @@ pub struct Change {
     pub broker_action: bool,
     /// Sandbox-escape renderer visibility, retained after payload pruning.
     pub sandbox_escape: bool,
+    pub vault_access: bool,
     pub version: i64,
     pub elicitation_id: String,
 }
@@ -417,7 +422,7 @@ impl ConsentStore {
                 |row| row.get(0),
             )?;
             let mut stmt = tx.prepare(
-                "SELECT MAX(version),elicitation_id,MAX(secret_use),MAX(manifest_binding),MAX(config_plan),MAX(broker_action),MAX(sandbox_escape) FROM cingulate_changes WHERE version>?1 \
+                "SELECT MAX(version),elicitation_id,MAX(secret_use),MAX(manifest_binding),MAX(config_plan),MAX(broker_action),MAX(sandbox_escape),MAX(vault_access) FROM cingulate_changes WHERE version>?1 \
                  GROUP BY elicitation_id ORDER BY 1 LIMIT ?2",
             )?;
             let changes = stmt
@@ -427,6 +432,7 @@ impl ConsentStore {
                         manifest_binding: row.get(3)?,
                         broker_action: row.get(5)?,
                         sandbox_escape: row.get(6)?,
+                        vault_access: row.get(7)?,
                         config_plan: row.get(4)?,
                         version: row.get(0)?,
                         elicitation_id: row.get(1)?,
@@ -482,7 +488,14 @@ impl ConsentStore {
         request.requested_schema = None;
         self.transaction(|tx| {
             let flow_secrets = request.flow_install_secrets().map_err(Error::Refused)?;
-            let secret_expiry = if let Some(body) = &request.broker_action {
+            let mut dedup_key = request.dedup_key.clone();
+            let statement_expiry = if let Some(body) = &request.vault_access {
+                let (expiry, digest) = body.deadline_and_digest().map_err(Error::Refused)?;
+                // Use the ordinary owner-scoped pending match, but never let a
+                // caller choose the key or refresh the vault's absolute expiry.
+                dedup_key = Some(format!("vault_access:{digest}"));
+                Some(expiry)
+            } else if let Some(body) = &request.broker_action {
                 Some(body.expires_at_ms().map_err(Error::Refused)?)
             } else if let Some(body) = &request.manifest_binding {
                 Some(body.expires_at_ms().map_err(Error::Refused)?)
@@ -503,16 +516,17 @@ impl ConsentStore {
                 .or(request.expires_in_ms)
                 .map(|ttl| now_ms.saturating_add(ttl));
             let deadline = if flow_secrets.is_some() {
-                secret_expiry.map(|expiry| filed_expiry.map_or(expiry, |filed| filed.min(expiry)))
+                statement_expiry.map(|expiry| filed_expiry.map_or(expiry, |filed| filed.min(expiry)))
             } else {
-                secret_expiry.or(filed_expiry)
+                statement_expiry.or(filed_expiry)
             };
-            if secret_expiry.is_some_and(|expiry| expiry <= now_ms) {
+            if statement_expiry.is_some_and(|expiry| expiry <= now_ms) {
                 return Err(refuse(
                     "elicitation_expired",
                     match request.kind.as_str() {
                         "broker_action" => "broker_action.expires_at_ms has passed",
                         "manifest_binding" => "manifest_binding.expires_at_ms has passed",
+                        "vault_access" => "vault_access.expires_at_ms has passed",
                         _ => "secret use request has expired",
                     },
                 ));
@@ -576,7 +590,7 @@ impl ConsentStore {
                     return Err(refuse("elicitation_request_conflict", "broker action statement is already filed"));
                 }
             }
-            let matched: Option<String> = match &request.dedup_key {
+            let matched: Option<String> = match &dedup_key {
                 Some(key) => tx
                     .query_row(
                         "SELECT elicitation_id FROM elicitation_records \
@@ -656,12 +670,12 @@ impl ConsentStore {
             };
             tx.execute(
                 "INSERT INTO elicitation_records \
-                 (elicitation_id,owner,dedup_key,record_json,state,expires_at_ms,secret_use,manifest_binding,config_plan,broker_action,sandbox_escape) \
-                 VALUES (?1,?2,?3,?4,'pending',?5,?6,?7,?8,?9,?10)",
+                 (elicitation_id,owner,dedup_key,record_json,state,expires_at_ms,secret_use,manifest_binding,config_plan,broker_action,sandbox_escape,vault_access) \
+                 VALUES (?1,?2,?3,?4,'pending',?5,?6,?7,?8,?9,?10,?11)",
                 params![
                     record.elicitation_id,
                     identity.owner,
-                    record.request.dedup_key,
+                    dedup_key,
                     serde_json::to_string(&record)?,
                     record.expires_at_ms,
                     record.request.is_secret_card(),
@@ -669,6 +683,7 @@ impl ConsentStore {
                     record.request.kind == "config_plan",
                     record.request.broker_action.is_some(),
                     record.request.sandbox_escape.is_some(),
+                    record.request.vault_access.is_some(),
                 ],
             )?;
             if let Some(body) = &record.request.secret_use {
@@ -902,6 +917,11 @@ impl ConsentStore {
                 && record.expires_at_ms.is_some_and(|expiry| expiry <= now_ms)
             {
                 return Err(refuse("elicitation_expired", "sandbox_escape deadline has passed"));
+            }
+            if record.request.vault_access.is_some()
+                && record.expires_at_ms.is_some_and(|expiry| expiry <= now_ms)
+            {
+                return Err(refuse("elicitation_expired", "vault_access.expires_at_ms has passed"));
             }
             let sealed_inputs = record.request.answer_inputs(choice, inputs).map_err(Error::Refused)?;
             let fingerprint = cingulate_decode::sealed_answer_fingerprint(choice, &sealed_inputs);
@@ -1244,7 +1264,7 @@ impl ConsentStore {
             let mut stmt = tx.prepare(
                 "SELECT r.elicitation_id,a.settled_at_ms,r.record_json,a.cursor \
                  FROM elicitation_answers a JOIN elicitation_records r USING(elicitation_id) \
-                 WHERE a.cursor>?1 AND ((?2 IS NULL AND r.broker_action=0 AND r.sandbox_escape=0) OR \
+                 WHERE a.cursor>?1 AND ((?2 IS NULL AND r.broker_action=0 AND r.sandbox_escape=0 AND r.vault_access=0) OR \
                  (a.owner=?2 AND r.acknowledged=0 AND r.state IN ('answered','expired'))) \
                  ORDER BY a.cursor",
             )?;

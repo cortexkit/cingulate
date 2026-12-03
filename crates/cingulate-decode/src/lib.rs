@@ -18,6 +18,7 @@ mod sandbox_escape;
 mod sealed_text;
 mod secret_scope;
 mod secret_use;
+mod vault_access;
 pub use access::{validate_note, AccessRequest};
 pub use broker_action::{BrokerAction, BrokerActionAnswer};
 pub use config_plan::{
@@ -33,6 +34,7 @@ pub use sealed_text::{
     sealed_answer_fingerprint, HpkeKey, SealedText, SealedTextAnswer, SEALED_TEXT_SUITE,
 };
 pub use secret_use::{SecretUse, SecretUseAnswer, SecretUseItem, UseStatement};
+pub use vault_access::VaultAccess;
 
 pub const MAX_EXPIRES_IN_MS: i64 = 86_400_000;
 pub const FLOW_DECISION_EFFECT: &str = "choose";
@@ -153,6 +155,8 @@ pub struct ConsentRequest {
     pub sandbox_escape: Option<SandboxEscape>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub secret_use: Option<SecretUse>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vault_access: Option<VaultAccess>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub package: Option<Package>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -417,6 +421,7 @@ impl ConsentRequest {
         let body = match body.get("kind").and_then(Value::as_str) {
             Some("broker_action") => broker_action::normalize(&body)?,
             Some("sandbox_escape") => sandbox_escape::normalize(body)?,
+            Some("vault_access") => vault_access::normalize(body)?,
             _ => body,
         };
         if body.get("inputs").is_some()
@@ -533,6 +538,16 @@ impl ConsentRequest {
         } else if self.secret_use.is_some() {
             return Err(Refusal::invalid("secret_use body requires secret_use kind"));
         }
+        if self.kind == "vault_access" {
+            self.vault_access
+                .as_ref()
+                .ok_or_else(|| Refusal::invalid("missing vault_access"))?
+                .deadline_and_digest()?;
+        } else if self.vault_access.is_some() {
+            return Err(Refusal::invalid(
+                "vault_access body requires vault_access kind",
+            ));
+        }
         if !matches!(self.kind.as_str(), "flow_install" | "package") {
             if self.source.is_some() {
                 return Err(Refusal::invalid(
@@ -637,7 +652,12 @@ impl ConsentRequest {
         }
         if matches!(
             self.kind.as_str(),
-            "flow_install" | "package" | "secret_use" | "manifest_binding" | "broker_action"
+            "flow_install"
+                | "package"
+                | "secret_use"
+                | "manifest_binding"
+                | "broker_action"
+                | "vault_access"
         ) {
             if self.kind == "flow_install" && self.flow_install.is_none() {
                 return Err(Refusal::invalid("missing flow_install"));
@@ -672,6 +692,7 @@ impl ConsentRequest {
                 | "manifest_binding"
                 | "broker_action"
                 | "sandbox_escape"
+                | "vault_access"
                 | "config_plan"
         ) {
             return Err(Refusal::new(
