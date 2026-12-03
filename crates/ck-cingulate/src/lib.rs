@@ -1361,7 +1361,8 @@ impl Handler {
             params: Value,
         }
         let reply = match serde_json::from_slice::<WireRequest>(body) {
-            Ok(request) => self.dispatch(stamp, &request.method, request.params).await,
+            // Keep the large dispatch state out of the futures that await this handler.
+            Ok(request) => Box::pin(self.dispatch(stamp, &request.method, request.params)).await,
             Err(_) => Err(
                 Refusal::new("invalid_request", "request envelope fields are invalid")
                     .reason("envelope_invalid"),

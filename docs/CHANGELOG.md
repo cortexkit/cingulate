@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.29.1 (ck-cingulate)
+
+- Keep request dispatch state on the heap to prevent stack overflows on Windows debug builds.
+
 ## 0.29.0 (ck-cingulate)
 
 - Serve `vault_access` cards for Claustrum plugin enrollment and credential

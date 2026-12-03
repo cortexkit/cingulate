@@ -538,6 +538,18 @@ async fn bounded<T>(future: impl std::future::Future<Output = T>) -> T {
         .await
         .expect("in-process op exceeded 1 s")
 }
+
+#[test]
+fn stamped_handler_future_has_small_inline_state() {
+    let fixture = Fixture::unopened();
+    let stamp = Stamp::default();
+    let request = br#"{"method":"health.check"}"#;
+    let future = fixture.handler.handle_stamped(&stamp, request);
+    let bytes = std::mem::size_of_val(&future);
+    // Callers embed this future in timeouts and other async state machines.
+    assert!(bytes <= 1024, "stamped handler future is {bytes} bytes");
+}
+
 async fn outcome(handler: &Handler, stamp: &Stamp, method: &str, params: Value) -> HandlerOutcome {
     bounded(handler.handle_stamped(
         stamp,
