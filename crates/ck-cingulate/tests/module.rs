@@ -46,14 +46,14 @@ fn declares_a_valid_empty_settings_schema() {
         .config_declaration()
         .expect("settings must be declared to the daemon");
     Schema::new(declaration.schema.clone()).expect("daemon accepts the settings schema");
-    assert_eq!(declaration.schema["title"], "Approval cards");
+    assert_eq!(declaration.schema["title"], "Approvals");
     assert_eq!(declaration.schema["type"], "object");
     assert_eq!(declaration.schema["properties"], json!({}));
     assert_eq!(declaration.schema["additionalProperties"], false);
     assert!(declaration.project_dirs.is_empty());
     assert_eq!(
         ck_cingulate::manifest().display_name.as_deref(),
-        Some("Approval cards")
+        Some("Approvals")
     );
 }
 

@@ -55,7 +55,7 @@ pub use pending_watch::{WatchSink, ITEM_LIMIT_BYTES, MAX_BACKLOG, MAX_WATCHES, W
 /// The module id the subc daemon registers. The backup catalog records the same
 /// id, so Engram backs up the store of the module that actually wrote it.
 pub const MODULE_ID: &str = "cingulate";
-const DISPLAY_NAME: &str = "Approval cards";
+const DISPLAY_NAME: &str = "Approvals";
 const EMPTY_SETTINGS_REQUIRED: &str = "Cingulate accepts only an empty settings object";
 
 pub const OPERATIONS: [(&str, ManagementOperationKind); 19] = [

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.28.6 (ck-cingulate)
+
+- Declare the module's plain name as **Approvals** (the approved module name
+  list), in the manifest and as the settings title.
+
 ## 0.19.3 (cingulate-vectors)
 
 - Add `basal-flow-install-cards-served-v1.2` from the flow runner's v1.6 filing
