@@ -5,8 +5,9 @@ desktop. The route is unscoped and not federated. The desktop declares
 `secret-use-approval` and `manifest-binding-approval` to see these cards.
 A plain direct caller declaring the same features does not see either card.
 
-For Allow, the desktop first calls the vault's `secret.approve` or
-`manifest.approve`, with `card_ref` set to the card's elicitation id. The
+For Allow, the desktop first calls the vault: `secret.approve` with
+`card_ref` set to the card's elicitation id, or `manifest.approve` with only
+`envelope_b64url` (its envelope binds the proposal; it takes no `card_ref`). The
 vault decides whether this is its home computer, whether desktop approval
 is enabled in `confirm` mode, and whether the daemon confirmed the person.
 Only after that succeeds does the desktop send the answer shown here.

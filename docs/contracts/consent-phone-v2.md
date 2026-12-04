@@ -452,8 +452,9 @@ manifest-binding cards. It declares the same renderer features as the phone:
 `secret-use-approval` for the first two and `manifest-binding-approval` for the
 third. Broker-action and config-plan cards still need a phone.
 
-For Allow, the desktop first calls the vault's `secret.approve` or
-`manifest.approve`, with `card_ref` set to the elicitation id. Only the vault
+For Allow, the desktop first calls the vault: `secret.approve` with `card_ref`
+set to the elicitation id, or `manifest.approve` with only `envelope_b64url`
+(its envelope binds the proposal, and it takes no `card_ref`). Only the vault
 can grant the approval. It checks that this computer is the vault's home, that
 `desktop_approval.mode` is `confirm`, and that the daemon confirmed the person
 with Touch ID or the system password. If the desktop cannot get approval from
