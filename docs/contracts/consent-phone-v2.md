@@ -231,7 +231,7 @@ stream item. Served bytes are pinned in the
 [watch corpus](../../test-vectors/consent-watch-pending-v1/README.md).
 
 **Admission** is exactly that of `consent.list_pending`: an open store
-(`consent_unavailable` otherwise), then the phone's operator route
+(`consent_unavailable` otherwise), then a stamped operator route
 (`elicitation_operator_required` for every other caller, including Callosum's
 Mac and simulator routes), then a well-formed `clientFeatures`. Called as an
 ordinary unary request, it is refused after that admission with
@@ -287,12 +287,14 @@ a `reread`, or the stream ending: those only say what to read again.
 Plexus files a card. Cingulate advertises `manifest-binding-approval/v1`.
 A reader advertises `clientFeatures: ["manifest-binding-approval"]` only once it
 can independently decode the statement and render this kind. The older
-`secret-use-approval` feature is not sufficient. In release builds, only a daemon-stamped
+`secret-use-approval` feature is not sufficient. Only a daemon-stamped
 `reserved:callosum` phone route (`fed-phone:<32 lowercase hex>`, or the equivalent
-daemon-stamped federated phone identity) with this feature may read or answer.
+daemon-stamped federated phone identity) or the
+[trusted Alfonso desktop](#desktop-vault-approvals-0320) with this feature may
+read or answer.
 List/get/watch hide cards and pruned removal ids from unsupported readers and
 other devices. Unsupported get refuses `elicitation_not_found`; unsupported
-answer refuses `elicitation_manifest_binding_approval_required`. The [development-build exception](#vault-secret-use-approvals-0120) also applies to manifest-binding cards.
+answer refuses `elicitation_manifest_binding_approval_required`.
 
 The flat card has `kind: "manifest_binding"` and the read-only payload:
 
@@ -315,9 +317,10 @@ The default is decline, `onExpiry` is deny, and expiry is the statement's
 `expires_at_ms` with no extension. All generic labels are fixed by Cingulate.
 
 Decline sends `consent.answer` with `{elicitationId, choiceId:"decline",
-clientFeatures:["manifest-binding-approval"]}` and no envelope. Send nothing to
-the vault. For allow, sign the exact JCS envelope and send `{envelope_b64url,
-signature_b64url}` straight to the vault's `manifest.approve`. After the vault
+ clientFeatures:["manifest-binding-approval"]}` and no envelope. Send nothing to
+ the vault. For Allow on a phone, sign the exact JSON Canonicalization Scheme
+ (JCS) envelope and send `{envelope_b64url, signature_b64url}` straight to the
+ vault's `manifest.approve`. After the vault
 accepts, answer Cingulate with `{elicitationId, choiceId:"allow",
 clientFeatures:["manifest-binding-approval"], envelope_b64url}` using those
 same envelope bytes. Cingulate does not call the vault or verify signatures.
@@ -332,7 +335,7 @@ than 2^53 − 1. Malformed or mismatched fields refuse
 signature and issued-at freshness checks. Cingulate refuses all answers at or
 after card expiry with `elicitation_expired`, including declines and retries.
 
-The served `manifestBindingAnswer` contains `decision`, `statement_sha256`, and
+For phone answers, `manifestBindingAnswer` contains `decision`, `statement_sha256`, and
 for allow only `envelope_sha256`, hashing the exact decoded envelope. The
 route-derived fingerprint is `answeredDevice` beside the answer. Expired cards
 have no answer object. Same-choice retries require the same decision binding;
@@ -390,14 +393,15 @@ only card metadata, never the command, folder, shell or reason.
 
 ## Vault secret-use approvals (0.12.0)
 
-Cingulate advertises `secret-use-approval/v1`. Only daemon-stamped
-`reserved:callosum` routes with harness `fed-phone:<32 lowercase hex>` and
-`clientFeatures: ["secret-use-approval"]` may read or answer `kind: "secret_use"`.
-List, get and watch hide these cards from older phones and all other devices;
+Cingulate advertises `secret-use-approval/v1`. Only a daemon-stamped
+`reserved:callosum` phone route or the
+[trusted Alfonso desktop](#desktop-vault-approvals-0320) may read or answer
+`kind: "secret_use"`, including local-use statements. Both need
+`clientFeatures: ["secret-use-approval"]`. List, get and watch hide these cards
+from clients without the feature and from all other callers;
 watch also hides removal ids after payload pruning. Both allow and decline
 require the feature; missing it refuses `elicitation_secret_use_approval_required`.
-Get without the feature refuses `elicitation_not_found`. Agents and computers
-are not answering surfaces for this kind.
+Get without the feature refuses `elicitation_not_found`.
 
 The flat phone record carries `secretUse: {items: [{request_id,
 statement_b64url}]}`. Nested fields keep the vault's snake_case spelling. Decode
@@ -407,7 +411,7 @@ route-stamped agent resolution. Generic title, prompt and allow/decline labels
 are fixed by Cingulate, never supplied by the filer. The default is decline and
 `onExpiry` is deny; the earliest `request_expires_at_ms` is `expiresAtMs`.
 
-Decline uses `choiceId: "decline"` with no envelope. For allow, first send the
+Decline uses `choiceId: "decline"` with no envelope. For Allow on a phone, first send the
 signed envelope to the vault's `secret.approve` with `card_ref` equal to this
 `elicitationId`; then answer Cingulate with `choiceId: "allow"` and the exact
 `envelope_b64url` sent to the vault. Cingulate checks, without verifying the
@@ -430,7 +434,7 @@ Answers at or after expiry refuse `elicitation_expired`, including declines and
 same-choice retries. The vault separately checks its signature, live requests,
 grant expiry arithmetic, pairing and current sealed-secret incarnation.
 
-Accepted answers expose `secretUseAnswer` containing `decision`, optional
+Accepted phone answers expose `secretUseAnswer` containing `decision`, optional
 `duration`, all card `items: [{request_id, decision}]`, and optional
 `envelope_sha256`. Items left out of an allow envelope count as declined.
 A whole decline omits duration/hash. The hash is over the decoded exact envelope
@@ -438,6 +442,31 @@ bytes and matches the vault grant/audit hash, not a reconstructed decision.
 Repeating an allow with a different binding conflicts rather than replacing
 the recorded decision. [Single and batch served records](../../test-vectors/secret-use-approval-v1/README.md)
 are generated through the real phone get path and pinned byte for byte.
+
+## Desktop vault approvals (0.32.0)
+
+The unscoped, non-federated route stamped `operator_app: alfonso-desktop` by
+the daemon can list, watch, get and answer secret-use cards (all statement
+versions, including local use), secret-bearing flow installs, and
+manifest-binding cards. It declares the same renderer features as the phone:
+`secret-use-approval` for the first two and `manifest-binding-approval` for the
+third. Broker-action and config-plan cards still need a phone.
+
+For Allow, the desktop first calls the vault's `secret.approve` or
+`manifest.approve`, with `card_ref` set to the elicitation id. Only the vault
+can grant the approval. It checks that this computer is the vault's home, that
+`desktop_approval.mode` is `confirm`, and that the daemon confirmed the person
+with Touch ID or the system password. If the desktop cannot get approval from
+the vault, do not send Allow to Cingulate; direct the person to the vault's
+home computer or the phone instead. Decline needs no vault call.
+
+On success, send `consent.answer` with only `elicitationId`, `choiceId` and
+`clientFeatures`. For a flow install, use the card's grant option id. No envelope,
+signature or other answer member is accepted. Cingulate records the choice
+with `answeredSurface: "operator_app"`, no `answeredDevice` and no phone
+envelope binding. The answer does not itself grant anything in the vault.
+Notices still say `phone_only: true` because Cingulate cannot tell whether
+desktop approval will work. See the [served desktop samples](../../test-vectors/desktop-vault-cards-v1/).
 
 ## Vault access approvals (0.29.0)
 
@@ -493,15 +522,13 @@ statement domain is `ck-secret-flow-statement/v1`, with only `version` offered.
 The [requester contract](consent-requester-v2.md#flow-install-secret-approvals-0130)
 describes the closed shapes and filing refusals.
 
-The same release-build `secret_use` gate applies, with no new phone feature name:
-`reserved:callosum`, harness `fed-phone:<32 lowercase hex>`, and
-`clientFeatures: ["secret-use-approval"]`. Unsupported phones, computers,
-simulators and agents cannot read or answer, even to decline. List/get/watch
-and pruned watch-removal ids are filtered identically. Plain `flow_install`
-cards remain visible and answerable exactly as before. The
-[development-build exception](#vault-secret-use-approvals-0120) applies to secret-bearing cards.
+The same `secret_use` gate applies: a paired phone or the
+[trusted Alfonso desktop](#desktop-vault-approvals-0320) with
+`clientFeatures: ["secret-use-approval"]`. Other callers cannot read or answer,
+even to decline. List/get/watch and pruned watch-removal ids are filtered
+identically. Plain `flow_install` cards are unchanged.
 
-For an install/grant choice, sign one `ck-secret-use-envelope/v1`, submit it to
+On a phone, for an install/grant choice, sign one `ck-secret-use-envelope/v1`, submit it to
 the vault with the phone's user-presence check (biometric or device passcode) as for `secret_use`, then answer the card with the same
 `envelope_b64url`. Use the card's grant option id as `choiceId`; it need not be
 `allow`. The envelope must have `decision: "allow"`, `duration: "version"`,
@@ -516,7 +543,7 @@ partial approval cannot install a flow. A decline option needs no envelope.
 statement expiry. No filed expiry is normal; statements can live up to 24 hours.
 On deadline the card expires denied, never installs, regardless of filer policy.
 Answers and retries at or after deadline refuse `elicitation_expired`.
-`secretUseAnswer` records duration `version`, all item decisions and the exact
+For phone answers, `secretUseAnswer` records duration `version`, all item decisions and the exact
 envelope hash; `answeredDevice` records the phone fingerprint. Same choice and
 same bytes return the recorded answer; any other valid binding or choice
 conflicts. Cingulate does not verify the signature or release secrets: the vault

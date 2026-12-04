@@ -569,7 +569,7 @@ Outcome reads do not acquire cross-session authority.
 
 Plexus reads its card through the usual requester `consent.get` with
 `{elicitation_id}` or `consent.await` with `{elicitation_id, timeout_ms}`. The
-snake_case record has `manifest_binding` facts and, after an accepted answer,
+snake_case record has `manifest_binding` facts. A phone answer adds
 `manifest_binding_answer`:
 
 - allow: `{decision:"allow", statement_sha256, envelope_sha256}`, with the
@@ -577,14 +577,13 @@ snake_case record has `manifest_binding` facts and, after an accepted answer,
 - decline: `{decision:"decline", statement_sha256}`, with `answered_device`
   and no envelope hash;
 - expired: `state:"expired"`, no selected choice and no
-  `manifest_binding_answer` because no phone answered. Expiry is a denial, never
-  an allow.
+  `manifest_binding_answer`. Expiry is a denial, never an allow.
 
-Only the attested Callosum phone route may answer; the development desktop
-operator switch is not authority for this kind. See the
-[phone binding contract](consent-phone-v2.md#manifest-binding-approvals-0180).
-Cingulate never calls the vault: the phone signs and submits an allow envelope
-directly to `manifest.approve`; a decline is recorded only in Cingulate.
+The [trusted Alfonso desktop](consent-phone-v2.md#desktop-vault-approvals-0320)
+can also answer. Its record has `answered_surface: "operator_app"` and the
+selected choice, but no `answered_device` or `manifest_binding_answer`.
+Cingulate never calls the vault: the phone or desktop calls `manifest.approve`
+first for Allow. Decline is recorded only in Cingulate.
 Escalate, settle and withdraw push notices contain only Cingulate-vouched
 metadata, never the statement, repository or permissions. Their field shapes
 are the same as secret-use notices.
@@ -702,7 +701,8 @@ After the phone submits `secret.approve` to the vault using this elicitation id
 as `card_ref`, it answers Cingulate with the exact `envelope_b64url`. The vault
 verifies the signature, not Cingulate. Cingulate verifies the envelope binding
 specified in the [phone contract](consent-phone-v2.md#vault-secret-use-approvals-0120).
-A decline carries no envelope. Owned get/await/answers expose `secret_use_answer`:
+A decline carries no envelope. For phone answers, requester get/await responses
+and answer records expose `secret_use_answer`:
 
 ```json
 {"decision":"allow","duration":"hour","items":[{"request_id":"01HF7YAT000000000000000001","decision":"allow"}],"envelope_sha256":"7bcd68a3ec5698ad9c9d11e0efa1d67ef7e7aa6ee18c56d963d5f6b18014f180"}
@@ -714,6 +714,10 @@ answer requires the same choice and binding, not merely another allow envelope;
 a different binding returns the existing conflict record. The SHA-256 is over
 the decoded envelope bytes and matches the vault's grant and audit
 `payload_hash`. See the [pinned vault and served phone vectors](../../test-vectors/secret-use-approval-v1/README.md).
+
+The [trusted Alfonso desktop](consent-phone-v2.md#desktop-vault-approvals-0320)
+also calls the vault first for Allow. Cingulate records its choice with
+`answered_surface: "operator_app"`, no `answered_device` and no `secret_use_answer`.
 
 ## Vault access requester (0.29.0)
 
@@ -798,15 +802,16 @@ after the deadline does too. Expiry settles the card as `expired` (denied, no
 grant), regardless of the supplied `on_expiry`, which is normalized to `deny`.
 The decline default is still required.
 
-Only supported phone routes may see or answer these cards, including declines;
-see the [phone contract](consent-phone-v2.md#flow-install-secret-approvals-0130).
-A successful install answer records `secret_use_answer` with duration `version`,
+Only supported phones and the trusted Alfonso desktop may see or answer these
+cards, including declines; see the
+[answer contract](consent-phone-v2.md#flow-install-secret-approvals-0130).
+A phone's install answer records `secret_use_answer` with duration `version`,
 all items allowed and the exact envelope SHA-256. A decline records all items
 declined without duration/hash. The route's device fingerprint is recorded in
 `answered_device`. Repeat answers require the same choice and exact envelope
-bytes, as for `secret_use`. No storage migration is needed: the existing JSON
-record, answer binding and retained secret-card visibility flag hold these
-values. See [generated vectors](../../test-vectors/flow-install-secrets-v1/README.md).
+bytes, as for `secret_use`. A desktop answer records only its choice and
+`answered_surface: "operator_app"`. See the
+[generated phone vectors](../../test-vectors/flow-install-secrets-v1/README.md).
 
 ## Forwarded secret statements v2 (0.13.1)
 

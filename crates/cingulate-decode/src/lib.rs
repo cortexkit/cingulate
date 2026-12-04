@@ -833,8 +833,13 @@ impl ConsentRequest {
     }
 
     pub fn is_secret_card(&self) -> bool {
+        self.broker_action.is_some() || self.allows_trusted_desktop_vault_answer()
+    }
+
+    /// The vault can confirm these approvals on its home computer. The desktop
+    /// records only its choice here, after the vault approves an Allow.
+    pub fn allows_trusted_desktop_vault_answer(&self) -> bool {
         self.manifest_binding.is_some()
-            || self.broker_action.is_some()
             || self.secret_use.is_some()
             || (self.kind == "flow_install"
                 && self
@@ -843,22 +848,10 @@ impl ConsentRequest {
                     .is_some_and(|body| body.contains_key("secrets")))
     }
 
-    /// Whether only the phone can approve this card.
-    pub fn answer_needs_phone(&self) -> bool {
-        Self::kind_answer_needs_phone(
-            self.is_secret_card() || self.sandbox_escape.is_some(),
-            self.kind == "config_plan",
-        )
-    }
-
-    /// Phone-only rule shared by pending-card readers and notices announcing cards
-    /// that need an operator's attention. A watch can check these flags even after
-    /// the card is deleted.
-    /// Development local-operator builds widen secret approvals to the desktop
-    /// with unsigned development envelopes; config plans still need the phone
-    /// because the daemon confirms them on the computer itself.
-    pub fn kind_answer_needs_phone(secret_card: bool, config_plan: bool) -> bool {
-        config_plan || secret_card
+    /// Whether notices must still reach a phone, regardless of desktop presence.
+    /// Cingulate cannot tell whether the vault will accept a desktop approval.
+    pub fn notice_phone_only(&self) -> bool {
+        self.is_secret_card() || self.sandbox_escape.is_some() || self.kind == "config_plan"
     }
 }
 

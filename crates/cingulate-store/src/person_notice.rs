@@ -32,8 +32,8 @@ enum PersonFields<'a> {
         expires_at_ms: Option<i64>,
         // Presence tells prefrontal the marker is authoritative; absence means an
         // older Cingulate, so prefrontal must fall back to its phone-only kind list.
-        // True requires a phone push regardless of operator presence because a
-        // desktop answer would be refused.
+        // True requires a phone push regardless of operator presence; a desktop
+        // approval may not be available.
         phone_only: bool,
         #[serde(skip_serializing_if = "std::ops::Not::not")]
         via_worker: bool,
@@ -73,7 +73,7 @@ impl ElicitationRecord {
                     card_kind,
                     subject,
                     expires_at_ms: self.expires_at_ms,
-                    phone_only: self.request.answer_needs_phone(),
+                    phone_only: self.request.notice_phone_only(),
                     via_worker: self.subject.via_worker,
                 })
             }

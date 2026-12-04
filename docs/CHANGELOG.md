@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.32.0 (ck-cingulate)
+
+- Let the daemon-trusted Alfonso desktop see and answer secret-use,
+  secret-bearing flow-install, and manifest-binding cards. The desktop asks
+  the vault to approve an Allow first; Cingulate records only the choice.
+  Notices still say the phone is needed because the vault may not accept
+  desktop approval.
+
+## 0.19.6 (cingulate-vectors)
+
+- Add `desktop-vault-cards-v1` with trusted desktop choices and examples of
+  answers and callers that are still refused.
+
+## 0.17.0 (cingulate-decode)
+
+- Identify the vault card kinds that can also be answered by the trusted
+  desktop without changing which kinds are marked phone-only in notices.
+
+## 0.14.3 (cingulate-store)
+
+- Record the trusted desktop's choice on vault cards without storing a phone
+  approval envelope. Phone answers and notice flags are unchanged.
+
 ## 0.31.0 (ck-cingulate)
 
 - Remove the development local-operator build option. Only the phone and the

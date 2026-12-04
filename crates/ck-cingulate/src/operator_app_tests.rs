@@ -61,6 +61,12 @@ fn desktop() -> Stamp {
     ))
 }
 
+fn other_desktop_app() -> Stamp {
+    Stamp::from_bind(&local_bind().with_peer(
+        RouteBindPeer::new().with_operator_app(Some(OperatorApp::new("other-desktop", 5))),
+    ))
+}
+
 async fn handler() -> (Handler, tempfile::TempDir) {
     let dir = tempfile::tempdir().unwrap();
     let handler = Handler::new(Options {
@@ -143,6 +149,7 @@ async fn desktop_stamp_accepts_ordinary_answer() {
 }
 
 async fn assert_signed_card_refused(
+    stamp: Stamp,
     module: &str,
     agent: &str,
     body: Value,
@@ -162,7 +169,6 @@ async fn assert_signed_card_refused(
         "manifest-binding-approval",
         "config-plan"
     ]);
-    let stamp = desktop();
     let pending = handler
         .dispatch(
             &stamp,
@@ -212,12 +218,13 @@ async fn assert_signed_card_refused(
 }
 
 #[tokio::test]
-async fn desktop_secret_use_requires_phone_approval() {
+async fn other_desktop_app_cannot_read_or_answer_secret_use() {
     let request: Value = serde_json::from_str(include_str!(
         "../../../test-vectors/secret-use-approval-v1/filer-request.json"
     ))
     .unwrap();
     assert_signed_card_refused(
+        other_desktop_app(),
         "aft",
         "agent-A",
         request["params"].clone(),
@@ -228,12 +235,13 @@ async fn desktop_secret_use_requires_phone_approval() {
 }
 
 #[tokio::test]
-async fn desktop_flow_install_secrets_require_phone_approval() {
+async fn other_desktop_app_cannot_read_or_answer_flow_install_secrets() {
     let request: Value = serde_json::from_str(include_str!(
         "../../../test-vectors/flow-install-secrets-v1/filing.json"
     ))
     .unwrap();
     assert_signed_card_refused(
+        other_desktop_app(),
         "prefrontal-core",
         "agent-A",
         request["params"].clone(),
@@ -244,12 +252,13 @@ async fn desktop_flow_install_secrets_require_phone_approval() {
 }
 
 #[tokio::test]
-async fn desktop_manifest_binding_requires_phone_approval() {
+async fn other_desktop_app_cannot_read_or_answer_manifest_binding() {
     let samples: Value = serde_json::from_str(include_str!(
         "../../../test-vectors/manifest-binding-v1/vault-samples.json"
     ))
     .unwrap();
     assert_signed_card_refused(
+        other_desktop_app(),
         "plexus",
         "agent_4444444444444444",
         json!({
@@ -266,6 +275,7 @@ async fn desktop_manifest_binding_requires_phone_approval() {
 #[tokio::test]
 async fn desktop_config_plan_requires_phone_approval() {
     assert_signed_card_refused(
+        desktop(),
         "callosum",
         "",
         json!({

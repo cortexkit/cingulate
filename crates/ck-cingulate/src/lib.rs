@@ -387,6 +387,10 @@ impl Stamp {
         (self.is_alfonso_desktop() || phone) && feature_declared(params, "vault-access-approval")
     }
 
+    fn is_vault_statement_approver(&self) -> bool {
+        self.is_alfonso_desktop() || self.secret_use_phone().is_some()
+    }
+
     // The change log retains these same flags even after the card is deleted.
     fn kind_visible(
         &self,
@@ -401,21 +405,21 @@ impl Stamp {
             // Reading needs a renderer for the full command, not answer authority.
             return feature_declared(params, "sandbox-escape-approval");
         }
-        if ConsentRequest::kind_answer_needs_phone(secret_card, config_plan)
-            && self.secret_use_phone().is_none()
-        {
-            return false;
-        }
         if config_plan {
-            return feature_declared(params, "config-plan");
+            return self.secret_use_phone().is_some() && feature_declared(params, "config-plan");
         }
+        if broker_action {
+            return self.secret_use_phone().is_some()
+                && feature_declared(params, "broker-action-approval");
+        }
+        // The remaining secret cards are secret use (including local use),
+        // secret-bearing flow installs, and manifest binding. The same flags
+        // are available when replaying a watch after a card has been removed.
         !secret_card
-            || (self.secret_use_phone().is_some()
+            || (self.is_vault_statement_approver()
                 && feature_declared(
                     params,
-                    if broker_action {
-                        "broker-action-approval"
-                    } else if manifest_binding {
+                    if manifest_binding {
                         "manifest-binding-approval"
                     } else {
                         "secret-use-approval"
@@ -1732,8 +1736,11 @@ impl Handler {
                         },
                     ));
                 }
+                let choice_only = record.request.vault_access.is_some()
+                    || (stamp.is_alfonso_desktop()
+                        && record.request.allows_trusted_desktop_vault_answer());
                 if method == "consent.answer"
-                    && record.request.vault_access.is_some()
+                    && choice_only
                     && params.as_object().is_some_and(|fields| {
                         fields.keys().any(|key| {
                             !matches!(
@@ -1745,7 +1752,10 @@ impl Handler {
                 {
                     return Err(Refusal::new(
                         "invalid_params",
-                        "vault_access answers take only an id, a choice and clientFeatures",
+                        format!(
+                            "{} answers take only an id, a choice and clientFeatures",
+                            record.request.kind
+                        ),
                     ));
                 }
                 if choice == Some("run_once")
@@ -1937,11 +1947,11 @@ impl Handler {
                     if option_group {
                         revision.push_str(":option-group");
                     }
-                    if secret_use && stamp.secret_use_phone().is_some() {
+                    if secret_use && stamp.is_vault_statement_approver() {
                         revision.push_str(":secret-use");
                     }
                     if feature_declared(&params, "manifest-binding-approval")
-                        && stamp.secret_use_phone().is_some()
+                        && stamp.is_vault_statement_approver()
                     {
                         revision.push_str(":manifest-binding");
                     }

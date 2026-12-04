@@ -43,18 +43,15 @@ user's answering surfaces, and records the first answer. Its guarantees:
   supervising agent already holds permission for the requested tool action. Otherwise
   that agent may deny or escalate to the person. This does not let requesters answer
   their own ordinary cards.
-- **Signed-statement cards need the phone.** These kinds are visible to, and answerable from,
-  only the paired phone advertising the matching client feature. The answer must carry the
-  approval bound to the exact signed statement the card was filed with for a grant:
-  - `secret_use` (a request to use a vault secret) and `flow_install` cards that carry secrets:
-    the phone's answer is the vault's signed approval envelope, and Cingulate records the
-    SHA-256 of that envelope and refuses late answers after the statement expires;
-  - `manifest_binding`: the phone decodes the vault's statement itself and refuses a card
-    whose served fields disagree with it;
-  - `config_plan`: the phone answers with a statement and signature; Callosum verifies them,
-    and a failed verification reopens the card rather than granting.
-
-  The desktop operator-app stamp and the development feature below never satisfy these kinds.
+- **Vault grants come from the vault.** Secret-use cards (including local use),
+  secret-bearing flow installs, and manifest-binding cards require a paired phone or the
+  daemon-trusted Alfonso desktop and the matching client feature. A phone Allow carries the
+  exact envelope it already submitted to the vault. The desktop asks the vault first and
+  sends only the choice after the vault approves. The vault requires this to be its home
+  computer, desktop confirmation to be enabled, and the daemon to have confirmed the person.
+  A Cingulate answer alone cannot grant vault access. Broker-action and config-plan cards
+  still require the phone. For config plans, Callosum verifies the phone's statement and
+  signature; a failed check reopens the card rather than granting.
 - **Phone pushes carry pointers, not content.** The phone notification names a card id and an
   event, not card text or signatures. Structured `session.notice` deliveries are different:
   they can carry content such as option labels, tool paths, notes and subject labels. Treat

@@ -15,8 +15,12 @@ and their checksum manifest live in `crates/cingulate-vectors/presence-v2`.
 
 Operator surfaces are stamped phone routes and daemon-recognized `operator_app`
 desktop routes. Plain local programs keep their requester operations but have
-no operator authority. Signed-statement cards keep their phone-only rules,
-including secret-use cards and flow installs carrying secrets.
+no operator authority. Since 0.32.0 the trusted Alfonso desktop can also read
+and answer [vault cards](contracts/consent-phone-v2.md#desktop-vault-approvals-0320):
+secret use (including local use), flow installs carrying secrets, and manifest
+binding. For Allow it asks the vault first; Cingulate records only the choice.
+Notices still mark these cards phone-only. Broker-action and config-plan cards
+still require a phone.
 
 Version 0.30.0 requires the computer's own confirmation for `run_once` on
 [sandbox-escape cards](contracts/consent-requester-v2.md#sandbox-escape-requester-0280)
@@ -32,9 +36,9 @@ naming the paired computer that asked. v1 is unchanged. Tests live in
 Version 0.13.0 adds [flow-install secret approvals](contracts/consent-requester-v2.md#flow-install-secret-approvals-0130)
 under `flow-install-secrets/v1`: core files paired `flow_identity` and `secrets`
 inside the otherwise opaque install body. Closed canonical vault statements
-must match that identity and offer only `version`. Supported phone routes alone
-see and answer these cards, using the `secret-use-approval` client feature.
-An allow binds every request/digest exactly once to a version-duration envelope
+must match that identity and offer only `version`. Supported phones and the
+trusted desktop use the `secret-use-approval` client feature. A phone Allow
+binds every request/digest exactly once to a version-duration envelope
 with zero grant expiry and the answering phone's fingerprint. The earliest
 statement deadline bounds even a no-expiry filing; an earlier filed expiry wins,
 and timeout always denies. No migration is needed: existing JSON records,
@@ -66,9 +70,9 @@ The module `cingulate` (binary `ck-cingulate`, `crates/ck-cingulate`) declares
 | `consent.answers`, `consent.ack` | query, mutate | The owner's cursor feed of settled cards. |
 | `consent.report_execution` | mutate | The owner, after a granted card was acted on. |
 | `consent.withdraw` | mutate | The owner settles its own pending card. |
-| `consent.watch_pending` | query/watch | Operator routes (including local `direct` during development); secret-use cards and flow installs carrying secrets are visible only to `reserved:callosum` routes whose harness is `fed-phone:` plus 32 lowercase hex and whose client advertises `secret-use-approval`. |
-| `consent.answer` | mutate | Operator surfaces only (`operator`, `lib.rs:279-288`). |
-| `consent.list_pending` | query | Operator surfaces only. |
+| `consent.watch_pending` | query/watch | Stamped operator routes, subject to each card kind's route and renderer requirements. |
+| `consent.answer` | mutate | Stamped operator routes, subject to each card kind's answer requirements. |
+| `consent.list_pending` | query | Stamped operator routes, with the same card visibility rules as the watch. |
 | `consent.outcomes` | query | `reserved:prefrontal` only; preserves `requester_ref`, includes `single_use` and `late` only when true. Readers use `consent-outcomes-late/v1` to interpret absent `late` (`lib.rs:588-592`). |
 
 Identity comes only from the daemon's route stamp (`Stamp`, `lib.rs:73-123`);

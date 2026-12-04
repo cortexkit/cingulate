@@ -941,7 +941,17 @@ impl ConsentStore {
                 .request
                 .retained_flow_install_secrets()
                 .map_err(Error::Refused)?;
-            let secret_answer = if let Some(body) = flow_secrets {
+            // The handler sets operator_app provenance after checking the
+            // daemon's route stamp. The desktop asks the vault to authorize
+            // Allow first; there is no phone envelope for Cingulate to record.
+            let desktop_choice = surface == Some("operator_app")
+                && device.is_none()
+                && envelope.is_none()
+                && inputs.is_none()
+                && record.request.allows_trusted_desktop_vault_answer();
+            let secret_answer = if desktop_choice {
+                None
+            } else if let Some(body) = flow_secrets {
                 let decision = record
                     .request
                     .options
@@ -974,6 +984,7 @@ impl ConsentStore {
                 .request
                 .manifest_binding
                 .as_ref()
+                .filter(|_| !desktop_choice)
                 .map(|body| body.answer(choice, device, envelope))
                 .transpose()
                 .map_err(Error::Refused)?;
