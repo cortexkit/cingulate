@@ -858,7 +858,7 @@ impl ConsentRequest {
     /// with unsigned development envelopes; config plans still need the phone
     /// because the daemon confirms them on the computer itself.
     pub fn kind_answer_needs_phone(secret_card: bool, config_plan: bool) -> bool {
-        config_plan || (secret_card && !cfg!(feature = "dev-local-operator"))
+        config_plan || secret_card
     }
 }
 

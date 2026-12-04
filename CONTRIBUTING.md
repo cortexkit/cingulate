@@ -42,15 +42,10 @@ It runs, in order:
 ```sh
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
-cargo clippy --workspace --all-targets --locked --features ck-cingulate/dev-local-operator -- -D warnings
 cargo test --workspace --all-targets --locked
-cargo test --workspace --all-targets --locked --features ck-cingulate/dev-local-operator
 cargo run -q -p cingulate-vectors --example <generator> --locked -- --check   # generators listed in scripts/gate.sh
 cargo tree --workspace --edges normal                                          # no prefrontal-* crate
 ```
-
-The `dev-local-operator` legs exist so the development-only feature keeps compiling and its
-tests keep proving that phone-only cards stay phone-only. Release builds never enable it.
 
 A bug fix ships with a test that fails without the fix. If a change makes an existing test fail,
 say in the commit message why the old expectation no longer holds; do not quietly rewrite a test

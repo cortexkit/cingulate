@@ -28,23 +28,16 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  # Every gate runs on all three desktop platforms, once with the default
-  # features and once with the development-only `dev-local-operator` feature.
-  # Release builds never enable that feature, but its code is compiled and
-  # tested here so it cannot rot, and so the tests that prove phone-only cards
-  # keep their gates with the feature on keep running.
-  #
   # Runners are GitHub-hosted. Fork pull requests need no secrets: every Rust
   # dependency comes from crates.io, and no step reads a sibling checkout.
   test:
-    name: Test (${{ matrix.os }}, ${{ matrix.variant }})
+    name: Test (${{ matrix.os }})
     runs-on: ${{ matrix.runner }}
     strategy:
       # One platform failing must not hide the others' results.
       fail-fast: false
       matrix:
         os: [ubuntu, macos, windows]
-        variant: [default-features, dev-local-operator]
         include:
           - os: ubuntu
             runner: ubuntu-latest
@@ -62,29 +55,15 @@ jobs:
           components: clippy, rustfmt
 
       - uses: Swatinem/rust-cache@bc2d2e71bd35c5549942babaa51a89c586b981d1 # v2.8.1
-        with:
-          key: ${{ matrix.variant }}
 
       - name: Format check
         run: cargo fmt --all -- --check
 
       - name: Clippy
-        shell: bash
-        env:
-          FEATURES: ${{ matrix.variant == 'dev-local-operator' && '--features ck-cingulate/dev-local-operator' || '' }}
-        run: |
-          # FEATURES is empty or one flag and its value; it must split into words.
-          # shellcheck disable=SC2086
-          cargo clippy --workspace --all-targets --locked $FEATURES -- -D warnings
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
       - name: Test
-        shell: bash
-        env:
-          FEATURES: ${{ matrix.variant == 'dev-local-operator' && '--features ck-cingulate/dev-local-operator' || '' }}
-        run: |
-          # FEATURES is empty or one flag and its value; it must split into words.
-          # shellcheck disable=SC2086
-          cargo test --workspace --all-targets --locked $FEATURES
+        run: cargo test --workspace --all-targets --locked
 
   # Checks that do not depend on the platform run once.
   repository:

@@ -295,11 +295,7 @@ mod tests {
         .unwrap();
         assert_escalated_body(
             vector["params"].clone(),
-            if cfg!(feature = "dev-local-operator") {
-                r#"{"card_kind":"secret_use","subject":"ALF","expires_at_ms":1700000600000,"phone_only":false}"#
-            } else {
-                r#"{"card_kind":"secret_use","subject":"ALF","expires_at_ms":1700000600000,"phone_only":true}"#
-            },
+            r#"{"card_kind":"secret_use","subject":"ALF","expires_at_ms":1700000600000,"phone_only":true}"#,
         );
     }
 
@@ -313,11 +309,7 @@ mod tests {
             serde_json::json!({"kind":"manifest_binding","manifest_binding":{
                 "statement_b64url":samples["samples"]["statement"]["statement_b64url"]
             }}),
-            if cfg!(feature = "dev-local-operator") {
-                r#"{"card_kind":"manifest_binding","subject":"ALF","expires_at_ms":1794441700123,"phone_only":false}"#
-            } else {
-                r#"{"card_kind":"manifest_binding","subject":"ALF","expires_at_ms":1794441700123,"phone_only":true}"#
-            },
+            r#"{"card_kind":"manifest_binding","subject":"ALF","expires_at_ms":1794441700123,"phone_only":true}"#,
         );
     }
 
@@ -339,11 +331,7 @@ mod tests {
     fn escalated_phone_delivery_flow_install_with_secrets() {
         assert_escalated_body(
             flow_install_request(),
-            if cfg!(feature = "dev-local-operator") {
-                r#"{"card_kind":"flow_install","subject":"ALF","expires_at_ms":1700000600000,"phone_only":false}"#
-            } else {
-                r#"{"card_kind":"flow_install","subject":"ALF","expires_at_ms":1700000600000,"phone_only":true}"#
-            },
+            r#"{"card_kind":"flow_install","subject":"ALF","expires_at_ms":1700000600000,"phone_only":true}"#,
         );
     }
 
@@ -383,11 +371,7 @@ mod tests {
                 "shell":"/bin/sh", "escapes_level":"standard", "background":true,
                 "reason":"Show the example.", "expires_in_ms":600000
             }}),
-            if cfg!(feature = "dev-local-operator") {
-                r#"{"card_kind":"sandbox_escape","subject":"ALF","expires_at_ms":600100,"phone_only":false,"via_worker":true}"#
-            } else {
-                r#"{"card_kind":"sandbox_escape","subject":"ALF","expires_at_ms":600100,"phone_only":true,"via_worker":true}"#
-            },
+            r#"{"card_kind":"sandbox_escape","subject":"ALF","expires_at_ms":600100,"phone_only":true,"via_worker":true}"#,
         );
     }
 

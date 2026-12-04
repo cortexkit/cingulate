@@ -5,16 +5,8 @@ mod support;
 
 use std::fs;
 
-use ck_cingulate::DEVELOPMENT_LOCAL_OPERATOR;
-
 #[tokio::main]
 async fn main() {
-    if DEVELOPMENT_LOCAL_OPERATOR {
-        eprintln!(
-            "Generate desktop sandbox-escape vectors without ck-cingulate/dev-local-operator"
-        );
-        std::process::exit(2);
-    }
     let args: Vec<_> = std::env::args().skip(1).collect();
     assert!(args.is_empty() || args == ["--check"]);
     let root = support::corpus(sandbox_escape_desktop::CORPUS);

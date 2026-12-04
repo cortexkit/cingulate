@@ -39,7 +39,7 @@ async fn main() {
         let path = root.join(name);
         if check {
             assert_eq!(fs::read(path).unwrap(), *bytes, "{name}");
-        } else {
+        } else if name != "README.md" {
             fs::write(path, bytes).unwrap();
         }
     }

@@ -1,0 +1,50 @@
+{
+  "result": {
+    "devices": [
+      {
+        "device_id": "computer:alfonso-desktop",
+        "device_kind": "computer",
+        "expires_at_ms": 1700000001000,
+        "focus": [
+          "agent-a",
+          "agent-b"
+        ],
+        "reported_at_ms": 1700000000000,
+        "shows_inline": [
+          "ask",
+          "card"
+        ],
+        "state": "active"
+      },
+      {
+        "device_id": "phone:0123456789abcdef0123456789abcdef",
+        "device_kind": "phone",
+        "expires_at_ms": 1700000001000,
+        "focus": [
+          "agent-a"
+        ],
+        "reported_at_ms": 1700000000000,
+        "state": "active"
+      }
+    ],
+    "watching": [
+      {
+        "agent_id": "agent-a",
+        "seen_at_ms": 1700000000000,
+        "shows_inline": [
+          "ask",
+          "card"
+        ]
+      },
+      {
+        "agent_id": "agent-b",
+        "seen_at_ms": 1700000000000,
+        "shows_inline": [
+          "ask",
+          "card"
+        ]
+      }
+    ],
+    "where": "phone"
+  }
+}

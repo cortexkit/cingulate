@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.31.0 (ck-cingulate)
+
+- Remove the development local-operator build option. Only the phone and the
+  daemon-trusted Alfonso desktop app can list, watch or answer cards as the
+  operator. Plain local programs can still file and read their own cards.
+- Plain local programs, including an unstamped `cktui` route, can no longer
+  report presence. The phone and daemon-trusted desktop still can.
+
+## 0.19.5 (cingulate-vectors)
+
+- Pin the list, watch and answer refusals for an unstamped desktop route in
+  `desktop-trust-required-v1`. Add `presence-v2`, which shows the refusal of an
+  unstamped `cktui` report and leaves the original presence samples unchanged.
+
+## 0.16.0 (cingulate-decode)
+
+- Remove the development local-operator build option. Secret approvals are
+  always phone-only.
+
+## 0.14.2 (cingulate-store)
+
+- Remove the development local-operator build option. Notices for secret
+  approvals always say they need the phone.
+
 ## 0.30.0 (ck-cingulate)
 
 - Require the computer's own confirmation before accepting `run_once` on a

@@ -593,23 +593,12 @@ async fn vault_access_served_cards_regenerate_byte_for_byte() {
         RouteBindPeer::new(),
     );
     let plain = Stamp::from_principal(Some(&Principal::Direct));
-    // Capture the same development route in builds with and without the feature.
-    let dev_local = Stamp {
-        operator_surface: true,
-        local_operator: true,
-        ..plain.clone()
-    };
     let development_phone = phone(&cases, Some("development"));
     let unverified_phone = phone(&cases, None);
     let other_app = desktop("another-app");
     for (name, stamp, code) in [
         ("plain-local", &plain, "elicitation_operator_required"),
         ("simulator", &simulator, "elicitation_operator_required"),
-        (
-            "dev-local-operator",
-            &dev_local,
-            "elicitation_vault_access_approval_required",
-        ),
         (
             "development-phone",
             &development_phone,
@@ -734,6 +723,21 @@ async fn vault_access_served_cards_regenerate_byte_for_byte() {
     }
 
     let root = corpus(SERVED);
+    // Keep the published samples for the removed route without replaying it.
+    for (name, pin) in [
+        (
+            "answer-refused-dev-local-operator-reply.json",
+            "68311b76d80069b03750118277bd8d1e2153e8a51c25b9529da330c09c0084c7",
+        ),
+        (
+            "answer-refused-dev-local-operator-request.json",
+            "5d3387e483a353a7bf2c91fa12847636efecd3dc66dbf2f2ed1a24d85e01b578",
+        ),
+    ] {
+        let archived = fs::read(root.join(name)).unwrap();
+        assert_eq!(format!("{:x}", Sha256::digest(&archived)), pin, "{name}");
+        files.insert(name.into(), archived);
+    }
     files.insert(
         "README.md".into(),
         fs::read(root.join("README.md")).unwrap(),

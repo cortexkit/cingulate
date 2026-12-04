@@ -56,14 +56,12 @@ active policy, or the underlying request bytes. A defect refuses
 
 ## Rendering and answering
 
-In release builds, only an approving phone's daemon-stamped route with the
+Only an approving phone's daemon-stamped route with the
 feature may list, watch, get or answer cards. Unsupported readers cannot see
 the cards or their watch removal ids. Unsupported operator get refuses
 `elicitation_not_found`; unsupported operator answer refuses
 `elicitation_broker_action_approval_required`. Agents and computers are not
-answering surfaces. A development build with `dev-local-operator` also
-admits the stamped local-operator desktop route with the feature; its
-fingerprint is `00000000000000000000000000000000`.
+answering surfaces.
 
 The flat reader card has `kind: "broker_action"`, top-level `expiresAtMs`,
 and `brokerAction: {statement_b64url, statement_sha256, request_id, agent_id,

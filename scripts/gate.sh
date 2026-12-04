@@ -8,18 +8,12 @@ cd "$(git rev-parse --show-toplevel)"
 
 step() { printf '\n== %s\n' "$*"; }
 
-dev_feature="ck-cingulate/dev-local-operator"
-
 step "format"
 cargo fmt --all -- --check
-step "clippy (default features)"
+step "clippy"
 cargo clippy --workspace --all-targets --locked -- -D warnings
-step "clippy ($dev_feature)"
-cargo clippy --workspace --all-targets --locked --features "$dev_feature" -- -D warnings
-step "tests (default features)"
+step "tests"
 cargo test --workspace --all-targets --locked
-step "tests ($dev_feature)"
-cargo test --workspace --all-targets --locked --features "$dev_feature"
 step "vector corpora match their generators"
 for example in \
   generate_vectors \

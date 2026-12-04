@@ -91,13 +91,8 @@ Stated plainly, so nobody relies on a property Cingulate does not have.
   process") and may list and revoke grants through `permissions/v1`. Such a program can also
   read the daemon's connection file, the store under the user's data directory and the module's
   memory, as it can for any process of that user. Separate user accounts are the boundary;
-  Cingulate does not add one.
-- **The `dev-local-operator` build feature.** This Cargo feature is off by default and must not
-  be enabled in release builds. When it is compiled in, any `direct` program of the user,
-  including an agent's own shell, may answer ordinary cards without the phone, including cards
-  it filed itself. It does not open the signed-statement kinds above. `ck-cingulate --version`
-  and `health.check` report `dev-local-operator: on` or `off`, so an installation can refuse a
-  development build; the `DEVELOPMENT_LOCAL_OPERATOR` environment variable has no effect.
+  Cingulate does not add one. A plain `direct` route nevertheless has no operator
+  authority in Cingulate: it cannot list, watch or answer cards, even its own.
 - **A compromised daemon, phone or desktop app.** Cingulate trusts the daemon's stamps and the
   answers that arrive on operator routes. Someone who controls the daemon, the paired phone or
   the recognised desktop app can answer cards.

@@ -38,8 +38,14 @@ fn bind(principal: Principal, harness: &str) -> RouteBindRequest {
     .with_principal(principal)
 }
 
-fn local() -> Stamp {
-    Stamp::from_bind_with_local_operator(&bind(Principal::Direct, "local"), true)
+fn desktop_with_app(app: &str) -> Stamp {
+    Stamp::from_bind(
+        &bind(Principal::Direct, "local")
+            .with_peer(RouteBindPeer::new().with_operator_app(Some(OperatorApp::new(app, 5)))),
+    )
+}
+fn desktop() -> Stamp {
+    desktop_with_app("alfonso-desktop")
 }
 fn core() -> Stamp {
     Stamp::from_principal(Some(&Principal::Reserved {
@@ -83,22 +89,19 @@ fn route_identity_and_admission() {
             "presence_read_not_allowed"
         );
     }
-    let req = bind(Principal::Direct, "local").with_peer(
-        RouteBindPeer::new().with_operator_app(Some(OperatorApp::new("alfonso-desktop", 5))),
-    );
-    let verified = Stamp::from_bind_with_local_operator(&req, false);
+    let verified = desktop();
     assert_eq!(
         h.presence_report(&verified, &report()).unwrap()["device_id"],
         "computer:alfonso-desktop"
     );
     assert!(verified.presence_reader().is_ok());
+    let direct = Stamp::from_bind(&bind(Principal::Direct, "local"));
     assert_eq!(
-        h.presence_report(&local(), &report()).unwrap()["device_id"],
-        "computer:cktui"
+        direct.presence_reader().unwrap_err().code,
+        "presence_read_not_allowed"
     );
-    let disabled = Stamp::from_bind_with_local_operator(&bind(Principal::Direct, "local"), false);
     for stamp in [
-        disabled,
+        direct,
         Stamp::default(),
         core(),
         Stamp::from_bind(&bind(Principal::Unverified, "local")),
@@ -127,20 +130,20 @@ fn route_identity_and_admission() {
 #[test]
 fn validation_rules_and_inactive_drop() {
     let h = handler();
+    for app in ["", "A", "a_b", &"a".repeat(33)] {
+        let error = h
+            .presence_report(&desktop_with_app(app), &report())
+            .unwrap_err();
+        assert_eq!(error.code, "invalid_params", "{app:?}");
+        assert_eq!(
+            serde_json::from_str::<Value>(&error.message).unwrap(),
+            json!({"field":"app"})
+        );
+    }
     for (field, invalids) in [
         (
             "state",
             vec![Value::Null, json!("away"), json!("Active"), json!(1)],
-        ),
-        (
-            "app",
-            vec![
-                Value::Null,
-                json!(""),
-                json!("A"),
-                json!("a_b"),
-                json!("a".repeat(33)),
-            ],
         ),
         (
             "ttl_ms",
@@ -185,7 +188,7 @@ fn validation_rules_and_inactive_drop() {
         for value in invalids {
             let mut params = report();
             params[field] = value;
-            let error = h.presence_report(&local(), &params).unwrap_err();
+            let error = h.presence_report(&desktop(), &params).unwrap_err();
             assert_eq!(error.code, "invalid_params", "{params}");
             assert_eq!(
                 serde_json::from_str::<Value>(&error.message).unwrap(),
@@ -195,26 +198,26 @@ fn validation_rules_and_inactive_drop() {
         }
         let mut missing = report();
         missing.as_object_mut().unwrap().remove(field);
-        if matches!(field, "state" | "app" | "ttl_ms") {
-            assert!(h.presence_report(&local(), &missing).is_err());
+        if matches!(field, "state" | "ttl_ms") {
+            assert!(h.presence_report(&desktop(), &missing).is_err());
         }
     }
     let mut params = report();
     params["focus"] = json!((0..16).map(|n| format!("a{n}")).collect::<Vec<_>>());
     params["shows_inline"] = json!(["ask", "card", "mention", "future_kind", "a", "b", "c", "d"]);
     params["ttl_ms"] = json!(120_000);
-    h.presence_report(&local(), &params).unwrap();
+    h.presence_report(&desktop(), &params).unwrap();
     assert_eq!(h.presence_snapshot().0[0].report.focus.len(), 16);
     for state in ["background", "idle", "locked"] {
         params["state"] = json!(state);
-        h.presence_report(&local(), &params).unwrap();
+        h.presence_report(&desktop(), &params).unwrap();
         let devices = h.presence_snapshot().0;
         assert_eq!(devices.len(), 1);
         assert!(devices[0].report.focus.is_empty());
         assert!(devices[0].report.shows_inline.is_empty());
         params["focus"] = json!([""]);
         assert_eq!(
-            h.presence_report(&local(), &params).unwrap_err().code,
+            h.presence_report(&desktop(), &params).unwrap_err().code,
             "invalid_params"
         );
         params["focus"] = json!(["agent-a"]);
@@ -257,12 +260,12 @@ async fn watch_coalesces_and_emits_on_expiry_without_refresh_spam() {
         frames.recv().await.unwrap(),
         json!({"where":"unknown", "watching":[]})
     );
-    h.presence_report(&local(), &report()).unwrap();
+    h.presence_report(&desktop(), &report()).unwrap();
     tokio::task::yield_now().await;
     advance(100).await;
     let mut params = report();
     params["focus"] = json!(["agent-b"]);
-    h.presence_report(&local(), &params).unwrap();
+    h.presence_report(&desktop(), &params).unwrap();
     tokio::task::yield_now().await;
     advance(149).await;
     assert!(frames.try_recv().is_err());
@@ -271,7 +274,7 @@ async fn watch_coalesces_and_emits_on_expiry_without_refresh_spam() {
         frames.recv().await.unwrap(),
         json!({"where":"computer","watching":[{"agent_id":"agent-b","shows_inline":["ask"],"seen_at_ms":100}]})
     );
-    h.presence_report(&local(), &params).unwrap();
+    h.presence_report(&desktop(), &params).unwrap();
     tokio::task::yield_now().await;
     advance(500).await;
     assert!(
@@ -299,7 +302,7 @@ async fn watch_coalesces_and_emits_on_expiry_without_refresh_spam() {
 async fn presence_does_not_wait_for_consent_store() {
     let h = handler();
     let _store = h.inner.store.lock().await;
-    h.presence_report(&local(), &report()).unwrap();
+    h.presence_report(&desktop(), &report()).unwrap();
     let reply = h
         .dispatch(&core(), "presence.get", json!({}))
         .await
@@ -310,12 +313,16 @@ async fn presence_does_not_wait_for_consent_store() {
 #[tokio::test(start_paused = true)]
 async fn inline_kind_changes_emit_and_unsubscribe_ends_the_stream() {
     let h = handler();
-    h.presence_report(&local(), &report()).unwrap();
+    h.presence_report(&desktop(), &report()).unwrap();
     let (send, mut frames) = mpsc::unbounded_channel();
     let watcher = h.clone();
     let task = tokio::spawn(async move {
         watcher
-            .handle_presence_watch_stamped(&local(), br#"{"method":"presence.watch"}"#, &Sink(send))
+            .handle_presence_watch_stamped(
+                &desktop(),
+                br#"{"method":"presence.watch"}"#,
+                &Sink(send),
+            )
             .await
     });
     assert_eq!(
@@ -324,7 +331,7 @@ async fn inline_kind_changes_emit_and_unsubscribe_ends_the_stream() {
     );
     let mut params = report();
     params["shows_inline"] = json!(["card"]);
-    h.presence_report(&local(), &params).unwrap();
+    h.presence_report(&desktop(), &params).unwrap();
     tokio::task::yield_now().await;
     advance(250).await;
     let changed = frames.recv().await.unwrap();

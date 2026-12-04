@@ -1,9 +1,8 @@
 use std::{collections::BTreeMap, fs, path::Path};
 
-use ck_cingulate::{Stamp, DEVELOPMENT_LOCAL_OPERATOR};
+use ck_cingulate::Stamp;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
-use subc_protocol::Principal;
 
 use crate::{
     flow_card_structure::{bind, desktop, phone_stamp, served},
@@ -35,10 +34,7 @@ pub async fn generate(
     let requester =
         Stamp::from_bind(&bind("sample-flow-runner").with_principal(worker::principal("basal")));
     let phone = phone_stamp();
-    // Keep verified desktop gets on release admission even when generating the
-    // plain local, development-only list on the same fixture.
-    let mut desktop = desktop();
-    desktop.local_operator = false;
+    let desktop = desktop();
     let features = json!(["secret-use-approval"]);
     let mut files = BTreeMap::new();
     let mut phone_ids = Vec::new();
@@ -87,29 +83,13 @@ pub async fn generate(
 
     let phone_list = pending_list(&fixture, &phone, features, &phone_ids, "phone").await;
     files.insert("phone-list-pending.json".into(), phone_list);
-    if DEVELOPMENT_LOCAL_OPERATOR {
-        let local = Stamp::from_bind(&bind("local-desktop").with_principal(Principal::Direct));
-        let bytes = pending_list(
-            &fixture,
-            &local,
-            json!([
-                "option-group",
-                "secret-use-approval",
-                "manifest-binding-approval"
-            ]),
-            &phone_ids,
-            "plain local desktop with dev-local-operator",
-        )
-        .await;
-        let reply: Value = serde_json::from_slice(&bytes).unwrap();
-        assert_eq!(
-            reply["result"]["records"][2]["flowInstall"]["secrets"]
-                .as_array()
-                .map(Vec::len),
-            Some(2),
-            "development desktop list must serve both flow secret statements"
-        );
-        files.insert("desktop-list-pending.json".into(), bytes);
+    // Keep the published page for the removed route as an input to the manifest.
+    match fs::read(output_dir.join("desktop-list-pending.json")) {
+        Ok(page) => {
+            files.insert("desktop-list-pending.json".into(), page);
+        }
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+        Err(error) => panic!("cannot read archived desktop pending page: {error}"),
     }
 
     files.insert(

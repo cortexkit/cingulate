@@ -11,23 +11,17 @@ Version 0.15.0 adds [presence/v1](contracts/presence-v1.md), a separate memory-o
 map of phone and local-app activity. It does not alter card authorization or
 add delivery fields to consent streams. Summaries and routing decisions come
 from the published `cortexkit-presence` crate, which core uses too. Generated samples
-and their checksum manifest live in `crates/cingulate-vectors/presence-v1`.
+and their checksum manifest live in `crates/cingulate-vectors/presence-v2`.
 
-The default operator surfaces are phone routes and daemon-recognized
-`operator_app` desktop routes. Development installations may also admit plain
-local programs (`Principal::Direct`) with the default-off `dev-local-operator`
-Cargo feature. Local answers have no device fingerprint; permission answer audits
-retain `direct`. Signed-statement cards keep their phone-only rules, including
-secret-use cards and flow installs carrying secrets. Public release builds must
-omit the feature. Version output and health detail expose its build-time state;
-the `DEVELOPMENT_LOCAL_OPERATOR` environment variable has no effect. See the
-[development build command](../crates/ck-cingulate/README.md#development-local-operator).
+Operator surfaces are stamped phone routes and daemon-recognized `operator_app`
+desktop routes. Plain local programs keep their requester operations but have
+no operator authority. Signed-statement cards keep their phone-only rules,
+including secret-use cards and flow installs carrying secrets.
 
 Version 0.30.0 requires the computer's own confirmation for `run_once` on
 [sandbox-escape cards](contracts/consent-requester-v2.md#sandbox-escape-requester-0280)
 answered in the verified Alfonso desktop app. A failed check does not settle the
-card. Desktop declines do not prompt, and phone approvals and development-only
-local answers are unchanged.
+card. Desktop declines do not prompt, and phone approvals are unchanged.
 
 Version 0.13.1 accepts [forwarded v2 vault statements](contracts/consent-requester-v2.md#forwarded-secret-statements-v2-0131)
 on `secret_use` and flow-install cards: the v1 statement plus `asking_member_id`,
@@ -177,29 +171,17 @@ system temp directory.
 | Consumer | Operations | Where the code or vectors show it |
 |---|---|---|
 | prefrontal | Requester of `flow_install` and `package` cards; the only reader of `consent.outcomes`, from which it delivers notices to its heads; the client whose `elicitation.*` relays cut over | `allowed_kind` (`lib.rs:109`); `consent.outcomes` admission (`lib.rs:588-592`); `test-vectors/elicitation-requester-v1/README.md` (the requester operation shapes core uses) |
-| Callosum and the phone | `consent.list_pending`, surface `consent.get`, `consent.answer` | `reserved:callosum` and the literal `fed-phone:` harness prefix retain `operator_surface` independently of the local development switch (`Stamp::from_bind`); `test-vectors/elicitation-records-v1/` and `consent-records-v1/` pin the phone projections |
+| Callosum and the phone | `consent.list_pending`, surface `consent.get`, `consent.answer` | `reserved:callosum` and the daemon-stamped phone route establish `operator_surface` (`Stamp::from_bind`); `test-vectors/elicitation-records-v1/` and `consent-records-v1/` pin the phone projections |
 | Plexus | Requester of `consent` cards as a carrier, then owner ops | `allowed_kind` (`lib.rs:106`), carrier check (`lib.rs:498-504`); `test-vectors/elicitation-requester-v1/README.md` names `reserved:plexus` as the requester |
 | Basal | Requester of `flow_decision`, `flow_install`, and `package` cards, then the owner of those cards (reads their answers with `consent.answers`, reports with `consent.report_execution`) | `REQUESTER_ADMISSIONS` in `crates/ck-cingulate/src/lib.rs` |
 | Cerebellum, Entorhinal | Requesters of `consent` cards as carriers | `allowed_kind` (`lib.rs:106`) |
 | Verified desktop apps | Ordinary operator cards | Daemon `operator_app` bind stamp in `Stamp::from_bind` |
-| Local `direct` callers | Requester of `consent` cards, labelled "an unverified local process"; ordinary operator cards only with the development feature | `allowed_kind`, label, and `dev-local-operator` in `Stamp::from_bind` |
+| Local `direct` callers | Requester of `consent` cards, labelled "an unverified local process" | `allowed_kind` and the route label |
 
 ## Known gaps
 
-An operation admitted on a `direct` route proves only that the caller runs as the
-operator's user. With `dev-local-operator`, any local program, including an agent's shell, can approve
-ordinary consent and vault-approval cards without the phone, including a card it filed itself.
-Separate runtime user accounts or a caller program check would close that
-self-approval gap. The development opening is not a guarantee of human approval.
-
-- **Card answers.** The default-off `dev-local-operator` Cargo feature admits daemon-stamped
-  `direct` binds to ordinary operator cards and vault approvals. This deliberately accepts the
-  self-approval gap because, during development, no caller check may block an app
-  or module being built. It is not a release guarantee: omit the feature
-  from public release builds. The feature-off answer tests prove local operator
-  authority is removed. With the switch enabled, vault approvals still require
-  the phone's client feature and an unsigned envelope bound to the all-zero
-  development device; config plans remain phone-only.
+An operation admitted on a plain `direct` route proves only that the caller runs
+as the operator's user. The route alone does not grant operator authority.
 - **`permissions.revoke`.** The [permissions/v1](contracts/permissions-v1.md)
   contract admits revoke from `direct`, both on providers and on cingulate. The
   same caveat applies: any local process can revoke. The worst case is a local

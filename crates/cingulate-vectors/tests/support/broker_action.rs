@@ -1,7 +1,7 @@
 use std::{collections::BTreeMap, fs};
 
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
-use ck_cingulate::{Stamp, DEVELOPMENT_LOCAL_OPERATOR};
+use ck_cingulate::Stamp;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use subc_client_rs::{RouteBindRequest, RouteHandle};
@@ -19,7 +19,6 @@ pub const EXPIRY: i64 = NOW + 600_000;
 pub const AGENT: &str = "agent-alf";
 pub const FEATURE: &str = "broker-action-approval";
 pub const DEVICE: &str = "fe0123456789abcdfe0123456789abcd";
-const ZERO: &str = "00000000000000000000000000000000";
 pub const REQUEST_ID: &str = "01HF7YAT000000000000000001";
 pub const SECOND_ID: &str = "01HF7YAT000000000000000002";
 const RESOURCE: &str = "example-garden/demo-notes";
@@ -58,11 +57,9 @@ pub fn phone() -> Stamp {
 }
 
 pub fn desktop() -> Stamp {
-    let mut stamp = Stamp::from_bind(&bind("sample-desktop", Principal::Direct).with_peer(
+    Stamp::from_bind(&bind("sample-desktop", Principal::Direct).with_peer(
         RouteBindPeer::new().with_operator_app(Some(OperatorApp::new("example-desktop", 5))),
-    ));
-    stamp.local_operator = false;
-    stamp
+    ))
 }
 
 pub async fn fixture() -> Fixture {
@@ -298,22 +295,6 @@ pub async fn cases() -> Value {
     json!({"request_digests":digest_inputs(), "cases":cases})
 }
 
-pub async fn development_cases() -> Value {
-    let f = fixture().await;
-    let local = Stamp::from_bind(&bind("sample-desktop", Principal::Direct));
-    let single = statement(false);
-    let id = f
-        .request(&filer("aft", Some(AGENT), 7), filing(&single))
-        .await;
-    let get = capture(&f, &local, "consent.get", get(&id)).await;
-    let mut params = answer(&id, Some(&envelope(&single, ZERO)));
-    params["signature_b64url"] = json!("AQIDBA");
-    let signed = capture(&f, &local, "consent.answer", params.clone()).await;
-    params.as_object_mut().unwrap().remove("signature_b64url");
-    let allow = capture(&f, &local, "consent.answer", params).await;
-    json!({"desktop-get":get,"desktop-signed-refused":signed,"desktop-allow":allow})
-}
-
 pub fn bytes(value: &Value) -> Vec<u8> {
     let mut bytes = serde_json::to_vec_pretty(value).unwrap();
     bytes.push(b'\n');
@@ -327,12 +308,9 @@ pub async fn generate() -> BTreeMap<&'static str, Vec<u8>> {
         ("cases.json", bytes(&cases().await)),
         (
             "development.json",
-            if DEVELOPMENT_LOCAL_OPERATOR {
-                bytes(&development_cases().await)
-            } else {
-                fs::read(root.join("development.json"))
-                    .expect("generate with ck-cingulate/dev-local-operator first")
-            },
+            // This sample documents the removed development route. The pinned
+            // manifest checks its bytes; only cases.json is replayed.
+            fs::read(root.join("development.json")).unwrap(),
         ),
     ]);
     let sums = files

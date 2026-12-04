@@ -69,13 +69,9 @@ async fn assert_regenerates(input_dir: &Path, output_dir: &Path) {
         .map(|entry| entry.unwrap().file_name().into_string().unwrap())
         .collect();
     assert_eq!(actual.len(), 25);
-    if !ck_cingulate::DEVELOPMENT_LOCAL_OPERATOR {
-        // Only the plain local list needs development admission. The manifest
-        // pin still verifies every file, including that page, in this build.
-        assert!(actual.remove("desktop-list-pending.json"));
-        assert!(actual.remove("SHA256SUMS"));
-        files.remove("SHA256SUMS");
-    }
+    // The pinned manifest verifies the archived development page.
+    assert!(actual.remove("desktop-list-pending.json"));
+    assert!(files.remove("desktop-list-pending.json").is_some());
     assert_eq!(
         actual,
         files.keys().cloned().collect(),

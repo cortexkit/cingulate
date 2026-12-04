@@ -166,9 +166,6 @@ jobs:
           run on, except windows-arm64, which is cross-built on the x64 Windows runner.
           Each zip has a SHA-256 sidecar holding the digest of the zip bytes.
 
-          These builds never contain the development-only \`dev-local-operator\`
-          feature: \`ck-cingulate --version\` prints \`dev-local-operator: off\`.
-
           The macOS binary is ad-hoc signed, not notarized: a browser-downloaded zip
           carries a quarantine attribute and Gatekeeper will refuse it. Installing
           with \`ck setup\` does not apply that attribute.
@@ -275,7 +272,6 @@ jobs:
         with:
           targets: ${{ matrix.target }}
 
-      # Default features only: `dev-local-operator` must never reach a release.
       # --locked so the artifact resolves the committed lockfile.
       - name: Build the release binary
         shell: bash
@@ -334,8 +330,7 @@ jobs:
           fi
 
       # The asset answers for itself, from the zip a user receives: its version
-      # must match the crate version checked by prepare and report the development
-      # feature off.
+      # must match the crate version checked by prepare.
       - name: Verify the packaged binary
         shell: bash
         env:
@@ -365,12 +360,8 @@ jobs:
             v=$("$t/ck-cingulate$ext" --version)
             echo "ck-cingulate --version -> $v"
             case "$v" in
-              "ck-cingulate $VERSION ("*) ;;
+              "ck-cingulate $VERSION") ;;
               *) echo "REFUSING: the binary does not report version $VERSION" >&2; exit 1 ;;
-            esac
-            case "$v" in
-              *"dev-local-operator: off"*) ;;
-              *) echo "REFUSING: the binary does not report dev-local-operator: off" >&2; exit 1 ;;
             esac
           else
             # PE header: the offset at 0x3c points at "PE\0\0", followed by the
@@ -386,13 +377,6 @@ jobs:
               raise SystemExit(f"REFUSING: machine type {machine:#06x} is not ARM64")
           print("ARM64 PE executable")
           PY
-            # The version string is compiled in: the release build must carry the
-            # "off" text and must not carry the "on" text.
-            if ! grep -aq "dev-local-operator: off" "$t/ck-cingulate$ext" \
-               || grep -aq "dev-local-operator: on" "$t/ck-cingulate$ext"; then
-              echo "REFUSING: the binary does not report dev-local-operator: off" >&2
-              exit 1
-            fi
           fi
 
       - name: Upload to the release

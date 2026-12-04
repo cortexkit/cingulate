@@ -388,7 +388,7 @@ impl Handler {
             params.get("kind").and_then(Value::as_str),
             Some("tool_permission" | "macos_permission")
         );
-        let operator_surface = stamp.operator_handles(method, params);
+        let operator_surface = stamp.operator_surface;
         let id = if operator_surface {
             params.get("elicitationId")
         } else {

@@ -18,13 +18,6 @@ use basal_flow_install_cards::{ARCHIVED_REQUEST_SUFFIX, SERVED_V1_2};
 
 #[tokio::main]
 async fn main() {
-    #[allow(clippy::assertions_on_constants)]
-    {
-        assert!(
-            ck_cingulate::DEVELOPMENT_LOCAL_OPERATOR,
-            "generator requires ck-cingulate/dev-local-operator for the plain local desktop list"
-        );
-    }
     let args: Vec<_> = std::env::args().skip(1).collect();
     let (check, paths) = match args.as_slice() {
         [flag, paths @ ..] if flag == "--check" => (true, paths),

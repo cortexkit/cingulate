@@ -136,7 +136,7 @@ fn phone() -> Stamp {
         .with_principal(principal("callosum")),
     )
 }
-fn local_operator() -> Stamp {
+fn local_requester() -> Stamp {
     Stamp::from_bind(
         &RouteBindRequest::new(
             RouteHandle::detached(3, 1),
@@ -212,7 +212,7 @@ async fn person_consent_filing_enqueues_exact_notice_without_requester_text() {
 #[tokio::test]
 async fn unscoped_person_card_notices_core_without_an_asker() {
     let f = Fixture::new(true).await;
-    let id = f.ask(&local_operator(), consent_card()).await;
+    let id = f.ask(&local_requester(), consent_card()).await;
     assert!(id.starts_with("el_"));
     f.deliver().await;
     let rows = f.card_notices(&id);
@@ -485,9 +485,8 @@ async fn person_secret_use_filing_enqueues_only_safe_fields() {
     .unwrap();
     let id = f.ask(&owner, vector["params"].clone()).await;
     f.deliver().await;
-    let phone_only = !cfg!(feature = "dev-local-operator");
     let expected = format!(
-        r#"{{"elicitation_id":"{id}","purpose":"escalated","asker":{{"scope_epoch":3,"scope_ref":"Head-session"}},"fields":{{"card_kind":"secret_use","subject":"agent-A","expires_at_ms":1700000600000,"phone_only":{phone_only}}}}}"#
+        r#"{{"elicitation_id":"{id}","purpose":"escalated","asker":{{"scope_epoch":3,"scope_ref":"Head-session"}},"fields":{{"card_kind":"secret_use","subject":"agent-A","expires_at_ms":1700000600000,"phone_only":true}}}}"#
     );
     assert_eq!(f.card_notices(&id)[0].2, expected);
     assert_eq!(
@@ -510,11 +509,10 @@ async fn person_flow_install_with_secrets_enqueues_only_safe_fields() {
         )
         .await;
     f.deliver().await;
-    let phone_only = !cfg!(feature = "dev-local-operator");
     assert_eq!(
         f.card_notices(&id)[0].2,
         format!(
-            r#"{{"elicitation_id":"{id}","purpose":"escalated","asker":{{"scope_epoch":3,"scope_ref":"Head-session"}},"fields":{{"card_kind":"flow_install","subject":"agent-head","expires_at_ms":1700000600000,"phone_only":{phone_only}}}}}"#
+            r#"{{"elicitation_id":"{id}","purpose":"escalated","asker":{{"scope_epoch":3,"scope_ref":"Head-session"}},"fields":{{"card_kind":"flow_install","subject":"agent-head","expires_at_ms":1700000600000,"phone_only":true}}}}"#
         )
     );
 }
@@ -850,61 +848,9 @@ async fn phone_cannot_answer_or_fetch_head_leg() {
 }
 
 #[tokio::test]
-#[cfg(feature = "dev-local-operator")]
-async fn development_local_operator_permission_answers_keep_identity_and_head_boundary() {
+async fn plain_local_permission_requester_forms_keep_owner_checks() {
     let f = Fixture::new(true).await;
-    let local = local_operator();
-    let id = f.ask(&stamp("aft", ScopeKind::Head), request(None)).await;
-    let pending = f.ok(&local, "consent.list_pending", json!({})).await;
-    assert_eq!(pending["records"][0]["elicitationId"], id);
-    assert_eq!(
-        f.ok(
-            &local,
-            "consent.answer",
-            json!({"elicitationId":id,"choiceId":"allow_once"}),
-        )
-        .await["ok"],
-        true
-    );
-    let audit = f.audit(&id);
-    assert_eq!(audit["state"], "settled");
-    assert_eq!(audit["outcome"], "allow_once");
-    assert_eq!(audit["attempts"][0]["surface"], "user");
-    assert_eq!(audit["attempts"][0]["principal"], "direct");
-    assert_eq!(audit["attempts"][0]["result"], "accepted");
-    assert!(audit["attempts"][0]["device"].is_null());
-
-    let mut worker_request = request(Some("allow"));
-    worker_request["call_key"] = json!("worker-head-leg");
-    let head_id = f
-        .ask(&stamp("aft", ScopeKind::Worker), worker_request)
-        .await;
-    assert_eq!(
-        f.ok(
-            &local,
-            "consent.answer",
-            json!({"elicitationId":head_id,"choiceId":"allow_once"}),
-        )
-        .await["code"],
-        "access_wrong_leg"
-    );
-    assert_eq!(f.audit(&head_id)["state"], "pending:head");
-    assert_eq!(
-        f.call(&local, "consent.get", json!({"elicitationId":head_id}))
-            .await
-            .unwrap_err(),
-        "elicitation_not_found"
-    );
-    assert_eq!(
-        f.ok(&local, "consent.list_pending", json!({})).await["records"],
-        json!([])
-    );
-}
-
-#[tokio::test]
-async fn development_local_operator_permission_requester_forms_keep_owner_checks() {
-    let f = Fixture::new(true).await;
-    let local = local_operator();
+    let local = local_requester();
     let id = f.ask(&stamp("aft", ScopeKind::Head), request(None)).await;
     for method in [
         "consent.get",
@@ -1905,7 +1851,7 @@ async fn access_asker_timeouts_bound_each_probe_and_pass_and_back_off() {
 #[tokio::test(start_paused = true)]
 async fn access_asker_batch_progress_preserves_other_maintenance_and_unscoped_cards() {
     let f = Fixture::new(true).await;
-    let unscoped = f.ask(&local_operator(), consent_card()).await;
+    let unscoped = f.ask(&local_requester(), consent_card()).await;
     let head_id = f
         .ask(&stamp("aft", ScopeKind::Worker), request(Some("allow")))
         .await;
@@ -1936,7 +1882,7 @@ async fn access_asker_batch_progress_preserves_other_maintenance_and_unscoped_ca
         assert_eq!(f.get(&head_id).await["outcome"], "access_head_gone");
         assert_eq!(
             f.ok(
-                &local_operator(),
+                &local_requester(),
                 "consent.get",
                 json!({"elicitation_id":unscoped})
             )

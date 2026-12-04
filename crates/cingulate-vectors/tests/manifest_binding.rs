@@ -156,11 +156,6 @@ async fn manifest_binding_phone_only_feature_digest_device_and_expiry_are_enforc
         support::operator(),
         support::stamp("direct"),
         ck_cingulate::Stamp {
-            operator_surface: true,
-            local_operator: true,
-            ..support::stamp("direct")
-        },
-        ck_cingulate::Stamp {
             harness: format!("fed-computer:{}", secret_use::DEVICE),
             ..support::operator()
         },

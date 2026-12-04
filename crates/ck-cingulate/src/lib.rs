@@ -245,18 +245,6 @@ pub fn manifest() -> ModuleManifest {
         .build()
 }
 
-/// Development builds may explicitly allow plain local programs to answer
-/// ordinary cards. Public release artifacts must leave this feature disabled.
-pub const DEVELOPMENT_LOCAL_OPERATOR: bool = cfg!(feature = "dev-local-operator");
-
-/// Reports development-only authority so placement checks can reject artifacts
-/// that allow plain local programs to answer cards.
-pub const BUILD_PROVENANCE: &str = if DEVELOPMENT_LOCAL_OPERATOR {
-    "dev-local-operator: on"
-} else {
-    "dev-local-operator: off"
-};
-
 /// Requester, session and subject identity taken from the daemon's route bind,
 /// never from a consent request body.
 #[derive(Debug, Default, Clone)]
@@ -267,8 +255,6 @@ pub struct Stamp {
     pub bind_session: String,
     pub carried_agent_id: String,
     pub operator_surface: bool,
-    /// Operator authority supplied by the development opening, not by a phone.
-    pub local_operator: bool,
     /// Verified local app identifier supplied only by the daemon's peer stamp.
     pub operator_app: Option<String>,
     /// Whether the daemon marked this connection as a verified production build.
@@ -292,10 +278,6 @@ impl Stamp {
     }
 
     pub fn from_bind(req: &RouteBindRequest) -> Self {
-        Self::from_bind_with_local_operator(req, DEVELOPMENT_LOCAL_OPERATOR)
-    }
-
-    fn from_bind_with_local_operator(req: &RouteBindRequest, local_operator: bool) -> Self {
         let mut stamp = Self::from_principal(req.principal.as_ref());
         stamp.scope = req.scope.clone();
         stamp.harness = req.identity.harness.clone();
@@ -310,13 +292,9 @@ impl Stamp {
                     .expect("scope identity serialization");
             stamp.carried_agent_id = scope.attributes.agent_id.clone().unwrap_or_default();
         }
-        // Phone routes and verified desktop apps retain operator authority
-        // without enabling the development-only feature for plain local programs.
-        stamp.local_operator = local_operator && matches!(req.principal, Some(Principal::Direct));
         stamp.operator_surface = (stamp.label() == "reserved:callosum"
             && req.identity.harness.starts_with("fed-phone:"))
-            || stamp.operator_app.is_some()
-            || stamp.local_operator;
+            || stamp.operator_app.is_some();
         // Simulators can read the permissions inventory, but cannot narrow grants
         // or answer cards. Keep this separate from consent's phone authority.
         stamp.sim_surface =
@@ -329,7 +307,6 @@ impl Stamp {
             // A federated route never inherits local operator or harness authority.
             stamp.carried_agent_id.clear();
             stamp.operator_app = None;
-            stamp.local_operator = false;
             stamp.operator_surface = false;
             stamp.sim_surface = false;
             if let Ok(Some(facts)) = federated::facts(&stamp) {
@@ -342,18 +319,6 @@ impl Stamp {
             }
         }
         stamp
-    }
-
-    // Local programs retain their requester operations. Only the camelCase get
-    // form selects the operator projection; phone routes keep their dispatch.
-    fn operator_handles(&self, method: &str, params: &Value) -> bool {
-        self.operator_surface
-            && (!self.local_operator
-                || matches!(
-                    method,
-                    "consent.answer" | "consent.list_pending" | WATCH_PENDING
-                )
-                || (method == "consent.get" && params.get("elicitationId").is_some()))
     }
 
     fn label(&self) -> &str {
@@ -383,14 +348,6 @@ impl Stamp {
         let fingerprint = self.harness.strip_prefix("fed-phone:")?;
         (self.label() == "reserved:callosum" && cingulate_decode::lowercase_hex(fingerprint, 32))
             .then_some(fingerprint)
-    }
-
-    fn secret_approval_device(&self) -> Option<&str> {
-        if DEVELOPMENT_LOCAL_OPERATOR && self.local_operator {
-            Some("00000000000000000000000000000000")
-        } else {
-            self.secret_use_phone()
-        }
     }
 
     fn sandbox_escape_agent(&self) -> Option<(&str, bool)> {
@@ -453,7 +410,7 @@ impl Stamp {
             return feature_declared(params, "config-plan");
         }
         !secret_card
-            || (self.secret_approval_device().is_some()
+            || (self.secret_use_phone().is_some()
                 && feature_declared(
                     params,
                     if broker_action {
@@ -470,7 +427,7 @@ impl Stamp {
         self.card_visible(record, params)
             && (record.request.sandbox_escape.is_none()
                 || self.is_alfonso_desktop()
-                || self.secret_approval_device().is_some())
+                || self.secret_use_phone().is_some())
     }
     fn owner(&self) -> String {
         if self.label() == "reserved:callosum" {
@@ -875,7 +832,7 @@ impl Handler {
                 1 => HealthStatus::Degraded,
                 _ => HealthStatus::Failing,
             },
-            detail: Some(BUILD_PROVENANCE.into()),
+            detail: None,
             metrics: Some(self.inner.bus_metrics.json()),
         }
     }
@@ -1459,10 +1416,19 @@ impl Handler {
             return reply;
         }
         self.available()?;
+        // A direct caller can still read its own card with the requester form
+        // (`elicitation_id`); the operator form (`elicitationId`) needs trust.
+        if method == "consent.get"
+            && stamp.label() == "direct"
+            && !stamp.operator_surface
+            && params.get("elicitationId").is_some()
+        {
+            operator(stamp)?;
+        }
         if let Some(reply) = self.access_dispatch(stamp, method, &params).await {
             return reply;
         }
-        let operator_surface = stamp.operator_handles(method, &params);
+        let operator_surface = stamp.operator_surface;
         if stamp.label() == "reserved:callosum"
             && method == "consent.get"
             && !operator_surface
@@ -1980,7 +1946,7 @@ impl Handler {
                         revision.push_str(":manifest-binding");
                     }
                     if feature_declared(&params, "broker-action-approval")
-                        && stamp.secret_approval_device().is_some()
+                        && stamp.secret_use_phone().is_some()
                     {
                         revision.push_str(":broker-action");
                     }
@@ -2089,16 +2055,6 @@ impl Handler {
                             return Err(invalid("broker_action answers cannot carry signatures"));
                         }
                     }
-                    if secret_card
-                        && DEVELOPMENT_LOCAL_OPERATOR
-                        && stamp.local_operator
-                        && (params.get("signature").is_some()
-                            || params.get("signature_b64url").is_some())
-                    {
-                        return Err(invalid(
-                            "development secret approvals cannot carry signatures",
-                        ));
-                    }
                     let signed_field = |field: &str| {
                         params
                             .get(field)
@@ -2152,7 +2108,7 @@ impl Handler {
                             stamp.console_machine_id.as_deref(),
                             cingulate_store::AnswerProvenance {
                                 device: if secret_card || sandbox_escape {
-                                    stamp.secret_approval_device()
+                                    stamp.secret_use_phone()
                                 } else {
                                     stamp.answering_device()
                                 },
@@ -2802,19 +2758,16 @@ mod tests {
     }
 
     #[test]
-    fn development_local_operator_bind_switch_preserves_phone_boundaries() {
+    fn only_phone_routes_get_phone_authority() {
         let phone_harness = "fed-phone:0123456789abcdef0123456789abcdef";
         for harness in ["local-desktop", phone_harness, "fed-sim:ignored"] {
             let req = bind("unused", harness).with_principal(Principal::Direct);
-            for enabled in [false, true] {
-                let stamp = Stamp::from_bind_with_local_operator(&req, enabled);
-                assert_eq!(stamp.operator_surface, enabled);
-                assert_eq!(stamp.local_operator, enabled);
-                assert_eq!(operator(&stamp).is_ok(), enabled);
-                assert!(!stamp.sim_surface);
-                assert_eq!(stamp.answering_device(), None);
-                assert_eq!(stamp.secret_use_phone(), None);
-            }
+            let stamp = Stamp::from_bind(&req);
+            assert!(!stamp.operator_surface);
+            assert!(operator(&stamp).is_err());
+            assert!(!stamp.sim_surface);
+            assert_eq!(stamp.answering_device(), None);
+            assert_eq!(stamp.secret_use_phone(), None);
         }
         for req in [
             bind("plexus", phone_harness),
@@ -2826,27 +2779,20 @@ mod tests {
             },
             bind("callosum", "fed-sim:0123456789abcdef0123456789abcdef"),
         ] {
-            for enabled in [false, true] {
-                let stamp = Stamp::from_bind_with_local_operator(&req, enabled);
-                assert!(!stamp.operator_surface);
-                assert!(!stamp.local_operator);
-                assert_eq!(
-                    stamp.sim_surface,
-                    stamp.label() == "reserved:callosum" && stamp.harness.starts_with("fed-sim:")
-                );
-            }
-        }
-        for enabled in [false, true] {
-            let stamp =
-                Stamp::from_bind_with_local_operator(&bind("callosum", phone_harness), enabled);
-            assert!(stamp.operator_surface);
-            assert!(!stamp.local_operator);
-            assert!(!stamp.sim_surface);
+            let stamp = Stamp::from_bind(&req);
+            assert!(!stamp.operator_surface);
             assert_eq!(
-                stamp.secret_use_phone(),
-                Some("0123456789abcdef0123456789abcdef")
+                stamp.sim_surface,
+                stamp.label() == "reserved:callosum" && stamp.harness.starts_with("fed-sim:")
             );
         }
+        let stamp = Stamp::from_bind(&bind("callosum", phone_harness));
+        assert!(stamp.operator_surface);
+        assert!(!stamp.sim_surface);
+        assert_eq!(
+            stamp.secret_use_phone(),
+            Some("0123456789abcdef0123456789abcdef")
+        );
     }
 
     #[tokio::test]
@@ -3096,7 +3042,7 @@ mod tests {
         };
         let reply: Value = serde_json::from_slice(&bytes).unwrap();
         assert_eq!(reply["result"]["status"], "ok");
-        assert_eq!(reply["result"]["detail"], BUILD_PROVENANCE);
+        assert!(reply["result"].get("detail").is_none());
         let metrics = reply["result"]["metrics"].as_object().unwrap();
         assert_eq!(metrics.len(), 4, "connection plus three aggregate counters");
         for reader in cingulate_store::CARD_SETTLED_READERS {

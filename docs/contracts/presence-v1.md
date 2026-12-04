@@ -24,20 +24,18 @@ Parameters: `{device_kind?, app?, state, focus?, shows_inline?, ttl_ms}`.
   `reported_at_ms` and `expires_at_ms = now + ttl_ms` with its own clock; an
   absolute time in the request has no effect.
 
-The daemon route decides who may report and the device kind. Only a local
-`direct` caller under the development switch names its own app:
+The daemon route decides who may report, the device kind and the app identity:
 
 | Route | Device id | Kind |
 | --- | --- | --- |
 | `reserved:callosum`, `fed-phone:<fingerprint>` (32 lowercase hex digits) | `phone:<fingerprint>` | `phone` |
 | Verified local operator app (`operator_app.app` stamp) | `computer:<stamped app>` | `computer` |
-| Local `direct` with the `dev-local-operator` Cargo feature | `computer:<body app>` | `computer` |
 
 `device_kind` is accepted and ignored for every reporter; the kind comes from
 the route. Phone routes also ignore body `app`. Verified operator stamps win
-over body `app`. A local app code must match `^[a-z][a-z0-9-]{0,31}$`; absent or
-invalid codes give `invalid_params` naming `app`. All other reporters, including
-every Callosum `fed-sim:`, `fed-computer:` and other non-phone route, get
+over body `app`. A stamped app code must match `^[a-z][a-z0-9-]{0,31}$`; an
+invalid code gives `invalid_params` naming `app`. All other reporters, including
+plain local programs and non-phone Callosum routes, get
 `presence_device_not_allowed`. An unverified harness name never establishes app
 identity. The manifest requests `operator-app/v1` so the daemon forwards the
 verified stamp.
@@ -111,4 +109,4 @@ depends on the same crate by version and calls
 
 All times are Unix epoch milliseconds. This release does not add a `deliver`
 field to card watches. Generated, checksum-pinned contract samples live in
-[`crates/cingulate-vectors/presence-v1`](../../crates/cingulate-vectors/presence-v1).
+[`crates/cingulate-vectors/presence-v2`](../../crates/cingulate-vectors/presence-v2).

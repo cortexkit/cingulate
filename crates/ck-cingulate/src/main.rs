@@ -12,11 +12,7 @@ fn production_options(
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     if std::env::args().nth(1).as_deref() == Some("--version") {
-        println!(
-            "ck-cingulate {} ({})",
-            env!("CARGO_PKG_VERSION"),
-            ck_cingulate::BUILD_PROVENANCE
-        );
+        println!("ck-cingulate {}", env!("CARGO_PKG_VERSION"));
         return Ok(());
     }
     // Consume the supervisor nonce before any application background tasks.

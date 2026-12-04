@@ -397,9 +397,9 @@ async fn broker_action_notices_contain_only_cingulate_metadata() {
         .collect();
     assert_eq!(notices.len(), 4);
     for (notice, (id, purpose, fields)) in notices.iter().zip([
-        (&answered, "escalated", Some(json!({"card_kind":"broker_action","subject":"ALF","expires_at_ms":EXPIRY,"phone_only":!ck_cingulate::DEVELOPMENT_LOCAL_OPERATOR}))),
+        (&answered, "escalated", Some(json!({"card_kind":"broker_action","subject":"ALF","expires_at_ms":EXPIRY,"phone_only":true}))),
         (&answered, "settled", Some(json!({"outcome":"answered"}))),
-        (&withdrawn, "escalated", Some(json!({"card_kind":"broker_action","subject":"ALF","expires_at_ms":EXPIRY,"phone_only":!ck_cingulate::DEVELOPMENT_LOCAL_OPERATOR}))),
+        (&withdrawn, "escalated", Some(json!({"card_kind":"broker_action","subject":"ALF","expires_at_ms":EXPIRY,"phone_only":true}))),
         (&withdrawn, "withdrawn", None),
     ]) {
         assert_eq!(notice["elicitation_id"], *id);
@@ -433,25 +433,6 @@ async fn broker_action_advertises_the_capability_and_pins_real_handler_vectors()
         .as_array()
         .unwrap()
         .contains(&json!("broker-action-approval/v1")));
-    let dev = development_cases().await;
-    if ck_cingulate::DEVELOPMENT_LOCAL_OPERATOR {
-        assert_eq!(
-            dev["desktop-get"]["reply"]["result"]["kind"],
-            "broker_action"
-        );
-        assert_eq!(
-            dev["desktop-signed-refused"]["reply"]["error"]["code"],
-            "elicitation_invalid_request"
-        );
-        assert_eq!(
-            dev["desktop-allow"]["reply"]["result"]["elicitation"]["answeredDevice"],
-            "0".repeat(32)
-        );
-    } else {
-        for key in ["desktop-get", "desktop-signed-refused", "desktop-allow"] {
-            assert!(dev[key]["reply"]["error"].is_object());
-        }
-    }
     let root = support::corpus(CORPUS);
     assert_eq!(
         format!(
@@ -462,5 +443,29 @@ async fn broker_action_advertises_the_capability_and_pins_real_handler_vectors()
     );
     for (name, contents) in generate().await {
         assert_eq!(std::fs::read(root.join(name)).unwrap(), contents, "{name}");
+    }
+}
+
+#[tokio::test]
+async fn plain_desktop_cannot_get_or_answer_broker_action() {
+    let f = fixture().await;
+    let direct = support::stamp("direct");
+    let single = statement(false);
+    let id = f
+        .request(&filer("aft", Some(AGENT), 7), filing(&single))
+        .await;
+    let unsigned = answer(&id, Some(&envelope(&single, DEVICE)));
+    let mut signed = unsigned.clone();
+    signed["signature_b64url"] = json!("AQIDBA");
+    for (method, params) in [
+        ("consent.get", get(&id)),
+        ("consent.answer", signed),
+        ("consent.answer", unsigned),
+    ] {
+        assert_eq!(
+            f.call(&direct, method, params).await.unwrap_err()["code"],
+            "elicitation_operator_required",
+            "{method}"
+        );
     }
 }

@@ -14,7 +14,7 @@ fn phone() -> Stamp {
     )
 }
 
-fn desktop() -> Stamp {
+fn plain_direct() -> Stamp {
     bound_surface(Principal::Direct, "desktop")
 }
 
@@ -115,85 +115,30 @@ fn item_id(item: &Value) -> &str {
 }
 
 #[tokio::test]
-#[cfg(feature = "dev-local-operator")]
-async fn desktop_watch_reports_phone_settlements_for_secret_cards() {
-    let f = Fixture::open(None).await;
-    f.clock.set(1_700_000_000_000);
-    let mut pending = Vec::new();
-    for (filer, request) in secret_requests() {
-        let kind = request["kind"].as_str().unwrap().to_owned();
-        pending.push((kind, f.request(&filer, request).await));
-    }
-
-    let local = desktop();
-    let phone = phone();
-    let features = json!({"clientFeatures":SECRET_FEATURES});
-    assert_eq!(
-        listed_ids(&f, &local, &features).await,
-        pending.iter().map(|(_, id)| id.clone()).collect()
-    );
-    let (watch, mut items) = open_watch(&f, &local, &features).await;
-    for (_, id) in &pending {
-        let answer = ok(
-            &f.handler,
-            &phone,
-            "consent.answer",
-            json!({"elicitationId":id, "choiceId":"decline", "clientFeatures":SECRET_FEATURES}),
-        )
-        .await;
-        assert_eq!(answer["elicitation"]["state"], "answered");
-    }
-    assert!(listed_ids(&f, &local, &features).await.is_empty());
-
-    // The ordinary card marks the end of the answer changes, even if the watch hides them.
-    let last_id = f.request(&carrier(), body()).await;
-    let changes = changes_before(&mut items, &last_id).await;
-    f.handler.stop_watches();
-    assert_eq!(watch.await.unwrap(), HandlerOutcome::Streamed);
-    let mut missing = Vec::new();
-    for (kind, id) in &pending {
-        match changes.iter().find(|item| item_id(item) == id) {
-            Some(item) if item["type"] == "changed" => {
-                assert_eq!(item["card"]["state"], "answered", "{kind}");
-            }
-            Some(_) => {}
-            None => missing.push(kind),
-        }
-    }
-    assert!(
-        missing.is_empty(),
-        "missing settlement changes: {missing:?}"
-    );
-}
-
-#[tokio::test]
 async fn pending_watch_and_list_agree_for_each_card_kind_and_route() {
     let f = Fixture::open(None).await;
     f.clock.set(1_700_000_000_000);
 
-    let mut routes = vec![("phone", phone()), ("plain operator", operator())];
-    let desktop = desktop();
-    if cfg!(feature = "dev-local-operator") {
-        routes.push(("development desktop", desktop));
-    } else {
-        let params =
-            json!({"clientFeatures":[SECRET_FEATURES[0], SECRET_FEATURES[1], CONFIG_FEATURE]});
-        error(
-            &f.handler,
-            &desktop,
-            "consent.list_pending",
-            params.clone(),
-            "elicitation_operator_required",
-        )
-        .await;
-        let (send, _items) = mpsc::unbounded_channel();
-        let body = serde_json::to_vec(&json!({"method":"consent.watch_pending", "params":params}))
+    let routes = [("phone", phone()), ("plain operator", operator())];
+    let direct = plain_direct();
+    let direct_params =
+        json!({"clientFeatures":[SECRET_FEATURES[0], SECRET_FEATURES[1], CONFIG_FEATURE]});
+    error(
+        &f.handler,
+        &direct,
+        "consent.list_pending",
+        direct_params.clone(),
+        "elicitation_operator_required",
+    )
+    .await;
+    let (send, _items) = mpsc::unbounded_channel();
+    let direct_watch =
+        serde_json::to_vec(&json!({"method":"consent.watch_pending", "params":direct_params}))
             .unwrap();
-        assert!(matches!(
-            bounded(f.handler.handle_watch_stamped(&desktop, &body, &OperatorWatch(send))).await,
-            HandlerOutcome::Error { code, .. } if code == "elicitation_operator_required"
-        ));
-    }
+    assert!(matches!(
+        bounded(f.handler.handle_watch_stamped(&direct, &direct_watch, &OperatorWatch(send))).await,
+        HandlerOutcome::Error { code, .. } if code == "elicitation_operator_required"
+    ));
 
     let mut watches = Vec::new();
     for (route, stamp) in &routes {

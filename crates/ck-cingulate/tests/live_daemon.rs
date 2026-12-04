@@ -11,9 +11,7 @@ use std::{
 
 use async_trait::async_trait;
 use cingulate_store::ScopeIdentity;
-use ck_cingulate::{
-    AccessRuntime, DaemonAccessRuntime, Handler, Options, ScopeLife, DEVELOPMENT_LOCAL_OPERATOR,
-};
+use ck_cingulate::{AccessRuntime, DaemonAccessRuntime, Handler, Options, ScopeLife};
 use cortexkit_test_support::ScratchDir;
 use serde_json::{json, Value};
 use subc_client_rs::{
@@ -702,7 +700,7 @@ async fn live_daemon_catalog_contains_consent_manifest() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn live_daemon_presence_report_then_get() {
+async fn live_daemon_refuses_plain_local_presence_report() {
     let fixture = Fixture::start().await;
     let reporter = fixture.open(None, "plain-direct").await;
     let report = fixture
@@ -715,24 +713,13 @@ async fn live_daemon_presence_report_then_get() {
             }),
         )
         .await;
-    if DEVELOPMENT_LOCAL_OPERATOR {
-        let report = report.unwrap();
-        assert_eq!(report["device_id"], "computer:cktui");
-        let reader = fixture.open(Some(OWNER), "core").await;
-        let get = fixture
-            .request(&reader, "presence.get", json!({}))
-            .await
-            .unwrap();
-        assert_eq!(get["where"], "computer");
-        assert_eq!(get["devices"].as_array().unwrap().len(), 1);
-        assert_eq!(get["devices"][0]["device_id"], "computer:cktui");
-        assert_eq!(get["devices"][0]["device_kind"], "computer");
-        assert_eq!(get["devices"][0]["expires_at_ms"], report["expires_at_ms"]);
-        assert_eq!(get["watching"][0]["agent_id"], "agent-a");
-        assert_eq!(get["watching"][0]["shows_inline"], json!(["ask"]));
-    } else {
-        refused(report, "presence_device_not_allowed");
-    }
+    refused(report, "presence_device_not_allowed");
+    let reader = fixture.open(Some(OWNER), "core").await;
+    let presence = fixture
+        .request(&reader, "presence.get", json!({}))
+        .await
+        .unwrap();
+    assert_eq!(presence["devices"], json!([]));
     fixture.stop().await;
 }
 
@@ -906,17 +893,8 @@ async fn live_daemon_sandbox_run_once_requires_production_on_each_phone_route() 
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn live_daemon_direct_operator_follows_development_switch_without_phone_identity() {
-    let mut fixture = Fixture::start().await;
-    fixture.sync(1, 1).await;
-    let aft = bounded(fixture.consumer.open_route_scoped(
-        target(),
-        fixture.identity("aft"),
-        ScopeSelector::new(principal(OWNER), "head-session", Some(1)),
-        call_options(Some("aft")),
-    ))
-    .await
-    .unwrap();
+async fn live_daemon_refuses_direct_operator_even_with_phone_harness() {
+    let fixture = Fixture::start().await;
     let route = fixture.open(None, "plain-direct").await;
     let device = "300c9c9603b92a4b39ed3958bf924011";
     for harness in ["plain-direct", &format!("fed-phone:{device}")] {
@@ -933,48 +911,13 @@ async fn live_daemon_direct_operator_follows_development_switch_without_phone_id
                 json!({"elicitationId": id, "choiceId": "allow_once"}),
             )
             .await;
-        if DEVELOPMENT_LOCAL_OPERATOR {
-            assert_eq!(answer.unwrap()["ok"], true);
-            let record: cingulate_store::ElicitationRecord =
-                fixture.stored("elicitation_records", id.as_str().unwrap());
-            assert_eq!(record.answered_choice_id.as_deref(), Some("allow_once"));
-            assert_eq!(record.answered_device, None);
-
-            let permission = fixture.request(&aft, "consent.request", json!({
-                "kind":"tool_permission", "call_key":harness, "tool":"bash", "operation":"exec",
-                "paths":[], "command":"pwd", "reason":"Inspect folder", "args_hash":"hash",
-                "schema_pin":"schema-1", "pattern":"pwd"
-            })).await.unwrap()["elicitation_id"].clone();
-            assert_eq!(
-                fixture
-                    .request(
-                        &answer_route,
-                        "consent.answer",
-                        json!({"elicitationId":permission,"choiceId":"allow_once"})
-                    )
-                    .await
-                    .unwrap()["ok"],
-                true
-            );
-            let audit: cingulate_store::AccessRecord =
-                fixture.stored("access_asks", permission.as_str().unwrap());
-            assert_eq!(audit.attempts.len(), 1);
-            assert_eq!(audit.attempts[0].principal, "direct");
-            assert_eq!(audit.attempts[0].device, None);
-            assert_eq!(audit.attempts[0].result, "accepted");
-        } else {
-            refused(answer, "elicitation_operator_required");
-        }
+        refused(answer, "elicitation_operator_required");
         assert_eq!(
             fixture
                 .request(&route, "consent.get", json!({"elicitation_id": id}))
                 .await
                 .unwrap()["state"],
-            if DEVELOPMENT_LOCAL_OPERATOR {
-                "answered"
-            } else {
-                "pending"
-            }
+            "pending"
         );
     }
     fixture.stop().await;

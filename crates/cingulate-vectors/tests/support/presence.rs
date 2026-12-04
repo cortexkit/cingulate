@@ -13,7 +13,7 @@ use tokio::sync::{mpsc, watch};
 
 const NOW: i64 = 1_700_000_000_000;
 pub fn root() -> std::path::PathBuf {
-    std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("presence-v1")
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("presence-v2")
 }
 
 struct FixedClock(watch::Sender<i64>);
@@ -100,12 +100,7 @@ pub async fn generate() -> BTreeMap<String, Vec<u8>> {
         None,
     );
     let desktop = stamp(Principal::Direct, "desktop", Some("alfonso-desktop"));
-    // The terminal sample models an explicitly enabled development build.
-    let tui = Stamp {
-        local_operator: true,
-        operator_surface: true,
-        ..stamp(Principal::Direct, "terminal", None)
-    };
+    let tui = stamp(Principal::Direct, "terminal", None);
     let mut files = BTreeMap::new();
     let get = json!({"method":"presence.get", "params":{}});
     let unknown = call(&h, &core, &get).await;
@@ -130,7 +125,7 @@ pub async fn generate() -> BTreeMap<String, Vec<u8>> {
             json!({"app":"body-cannot-override","device_kind":"phone","state":"active","focus":["agent-a","agent-b"],"shows_inline":["ask","card"],"ttl_ms":1_000}),
         ),
         (
-            "report-cktui",
+            "refuse-report-cktui",
             &tui,
             json!({"app":"cktui","state":"active","focus":["agent-b","agent-c"],"shows_inline":["mention","future_kind"],"ttl_ms":1_000}),
         ),
@@ -147,7 +142,8 @@ pub async fn generate() -> BTreeMap<String, Vec<u8>> {
             name,
             json!({"route":{"principal":reporter.principal,"harness":reporter.harness,"operator_app":reporter.operator_app},"request":request,"response":response}),
         );
-        if name == "report-cktui" {
+        if name == "refuse-report-cktui" {
+            assert_eq!(response["error"]["code"], "presence_device_not_allowed");
             save(&mut files, "where-computer", call(&h, &core, &get).await);
         }
     }

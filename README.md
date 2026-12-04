@@ -92,10 +92,9 @@ The tests run the module in process, and the live-daemon tests start a real subc
 process over loopback, all with scratch stores under a temporary directory. Nothing touches a
 real CortexKit installation.
 
-`dev-local-operator` is a development-only Cargo feature that lets any local program answer
-ordinary cards. It is off by default and release builds never contain it; see
-[crates/ck-cingulate/README.md](crates/ck-cingulate/README.md#development-local-operator) and
-[SECURITY.md](SECURITY.md).
+Operator reads and answers require a stamped phone route or a daemon-trusted
+Alfonso desktop route. Plain local programs can file cards but cannot answer
+them; see [SECURITY.md](SECURITY.md).
 
 ## Install
 

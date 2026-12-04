@@ -56,7 +56,7 @@ impl Stamp {
             .as_ref()
             .is_none_or(|scope| scope.kind != subc_protocol::scope::ScopeKind::Federated)
             && self.label() != "reserved:callosum"
-            && (self.operator_app.is_some() || self.local_operator)
+            && self.operator_app.is_some()
     }
 
     fn presence_reader(&self) -> Result<(), Refusal> {
@@ -76,7 +76,7 @@ impl Stamp {
         }
     }
 
-    fn presence_device(&self, params: &Value) -> Result<(String, DeviceKind), Refusal> {
+    fn presence_device(&self) -> Result<(String, DeviceKind), Refusal> {
         if let Some(facts) = crate::federated::facts(self)? {
             return if self.label() == "reserved:callosum"
                 && facts.peer_class == subc_protocol::scope::FederatedPeerClass::Phone
@@ -102,7 +102,6 @@ impl Stamp {
             let app = self
                 .operator_app
                 .as_deref()
-                .or_else(|| params.get("app").and_then(Value::as_str))
                 .filter(|app| code(app, b'-'))
                 .ok_or_else(|| invalid("app"))?;
             return Ok((format!("computer:{app}"), DeviceKind::Computer));
@@ -135,7 +134,7 @@ impl Handler {
     }
 
     fn presence_report(&self, stamp: &Stamp, params: &Value) -> Reply {
-        let (device_id, device_kind) = stamp.presence_device(params)?;
+        let (device_id, device_kind) = stamp.presence_device()?;
         let state: State =
             serde_json::from_value(params.get("state").cloned().unwrap_or(Value::Null))
                 .map_err(|_| invalid("state").reason("state_invalid"))?;

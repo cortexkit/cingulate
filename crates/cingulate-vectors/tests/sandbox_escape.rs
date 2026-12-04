@@ -10,7 +10,7 @@ mod watch_pending;
 
 use std::sync::Arc;
 
-use ck_cingulate::{ScopeLife, DEVELOPMENT_LOCAL_OPERATOR};
+use ck_cingulate::ScopeLife;
 use sandbox_escape::*;
 use serde_json::{json, Value};
 use support::worker;
@@ -303,20 +303,19 @@ async fn phone_without_renderer_feature_cannot_see_or_answer() {
 }
 
 #[tokio::test]
-async fn development_switch_is_required_for_local_operator() {
-    let examples = development_cases().await;
-    let reply = &examples["desktop-run-once"]["reply"];
-    if DEVELOPMENT_LOCAL_OPERATOR {
+async fn plain_desktop_cannot_get_or_answer_sandbox_escape() {
+    let f = fixture().await;
+    let direct = support::stamp("direct");
+    let id = f.request(&filer("aft"), filing("sample-desktop")).await;
+    for (method, params) in [
+        ("consent.get", get(&id)),
+        ("consent.answer", answer(&id, "run_once")),
+    ] {
         assert_eq!(
-            reply["result"]["elicitation"]["answeredDevice"],
-            "0".repeat(32)
+            f.call(&direct, method, params).await.unwrap_err()["code"],
+            "elicitation_operator_required",
+            "{method}"
         );
-        assert_eq!(
-            reply["result"]["elicitation"]["answeredChoiceId"],
-            "run_once"
-        );
-    } else {
-        assert_eq!(reply["error"]["code"], "elicitation_operator_required");
     }
 }
 
@@ -553,7 +552,7 @@ async fn notices_keep_the_approving_device_marker_and_never_include_command_data
     assert_eq!(notice["purpose"], "escalated");
     assert_eq!(
         notice["fields"],
-        json!({"card_kind":"sandbox_escape","subject":"Lark","expires_at_ms":EXPIRY,"phone_only":!DEVELOPMENT_LOCAL_OPERATOR,"via_worker":true})
+        json!({"card_kind":"sandbox_escape","subject":"Lark","expires_at_ms":EXPIRY,"phone_only":true,"via_worker":true})
     );
     assert_eq!(f.payloads().len(), 1);
     let pointer = f.payloads().pop().unwrap();

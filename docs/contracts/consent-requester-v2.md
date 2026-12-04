@@ -329,8 +329,7 @@ head deny to settle wins in the same store transaction; the loser gets `conflict
 Generic consent and macOS cards do not gain a head-answer path.
 
 The user answers through a daemon-recognized `operator_app` route or the
-Callosum + `fed-phone:` phone bind rule, only in `pending:user`. The default-off
-`dev-local-operator` build feature also permits development-local callers.
+Callosum + `fed-phone:` phone bind rule, only in `pending:user`.
 No body field can enable these rules. The immediate store
 transaction reads the leg, validates authority/options, records the attempt and
 compares/sets the new state. The first settlement wins. A later answer, including

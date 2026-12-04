@@ -1,7 +1,7 @@
 use std::{collections::BTreeMap, fs, sync::Arc};
 
 use async_trait::async_trait;
-use ck_cingulate::{ResolvedAgent, Resolver, Stamp, DEVELOPMENT_LOCAL_OPERATOR};
+use ck_cingulate::{ResolvedAgent, Resolver, Stamp};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use subc_client_rs::{RouteBindRequest, RouteHandle};
@@ -85,16 +85,10 @@ pub fn production_phone() -> Stamp {
     )
 }
 
-pub fn local_operator() -> Stamp {
-    Stamp::from_bind(&bind("example-desktop", Principal::Direct))
-}
-
 pub fn desktop() -> Stamp {
-    let mut stamp = Stamp::from_bind(&bind("example-desktop", Principal::Direct).with_peer(
+    Stamp::from_bind(&bind("example-desktop", Principal::Direct).with_peer(
         RouteBindPeer::new().with_operator_app(Some(OperatorApp::new("example-desktop", 4))),
-    ));
-    stamp.local_operator = false;
-    stamp
+    ))
 }
 
 pub fn filing(call_key: &str) -> Value {
@@ -267,16 +261,6 @@ pub async fn cases() -> Value {
     json!(cases)
 }
 
-pub async fn development_cases() -> Value {
-    let f = fixture().await;
-    let id = f.request(&filer("aft"), filing("sample-desktop")).await;
-    let desktop = local_operator();
-    json!({
-        "desktop-get": capture(&f, &desktop, "consent.get", get(&id)).await,
-        "desktop-run-once": capture(&f, &desktop, "consent.answer", answer(&id, "run_once")).await,
-    })
-}
-
 fn bytes(value: &Value) -> Vec<u8> {
     let mut out = serde_json::to_vec_pretty(value).unwrap();
     out.push(b'\n');
@@ -290,12 +274,9 @@ pub async fn generate() -> BTreeMap<&'static str, Vec<u8>> {
         ("cases.json", bytes(&cases().await)),
         (
             "development.json",
-            if DEVELOPMENT_LOCAL_OPERATOR {
-                bytes(&development_cases().await)
-            } else {
-                fs::read(root.join("development.json"))
-                    .expect("generate with ck-cingulate/dev-local-operator first")
-            },
+            // This sample documents the removed development route. The pinned
+            // manifest checks its bytes; only cases.json is replayed.
+            fs::read(root.join("development.json")).unwrap(),
         ),
     ]);
     let sums: String = files

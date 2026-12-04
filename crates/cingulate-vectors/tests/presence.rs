@@ -28,13 +28,25 @@ async fn presence_vectors_regenerate_byte_for_byte() {
 }
 
 #[test]
-fn presence_checksum_manifest_pin() {
-    let root = presence::root();
-    let manifest = fs::read(root.join("SHA256SUMS")).unwrap();
-    assert_eq!(
-        format!("{:x}", Sha256::digest(&manifest)),
-        "248dcf56628d7c8212551cf54152c3979b10f45066ad8e4968d20d0eabbc0427"
+fn presence_v1_checksum_manifest_pin() {
+    let root = presence::root().with_file_name("presence-v1");
+    assert_checksum_manifest_pin(
+        &root,
+        "248dcf56628d7c8212551cf54152c3979b10f45066ad8e4968d20d0eabbc0427",
     );
+}
+
+#[test]
+fn presence_v2_checksum_manifest_pin() {
+    assert_checksum_manifest_pin(
+        &presence::root(),
+        "d2fce0c17a7da8723efe6f13080473465ebf23d3a7e4d56f70f18a36086c3cb3",
+    );
+}
+
+fn assert_checksum_manifest_pin(root: &std::path::Path, pin: &str) {
+    let manifest = fs::read(root.join("SHA256SUMS")).unwrap();
+    assert_eq!(format!("{:x}", Sha256::digest(&manifest)), pin);
     for line in std::str::from_utf8(&manifest).unwrap().lines() {
         let (digest, name) = line.split_once("  ").unwrap();
         assert_eq!(

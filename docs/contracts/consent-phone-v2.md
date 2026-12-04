@@ -89,21 +89,11 @@ phone get projection. Existing generic consent kinds follow the v1 rule: phone g
 continues to return a settled card after requester acknowledgment until the
 24-hour retention prune removes its payload.
 
-For development installations, the default-off `dev-local-operator` Cargo
-feature also admits daemon-stamped
-`Principal::Direct` programs as operator surfaces for listing, fetching, answering
-and watching ordinary cards. Ordinary local answers have no device fingerprint; permission
-answer audits retain the real principal `direct`. Secret-use, manifest-binding,
-and secret-bearing flow-install cards have the development exception described
-in [vault secret-use approvals](#vault-secret-use-approvals-0120); config-plan
-cards remain hidden and unanswerable on this route. Public release builds must omit the
-feature; the `DEVELOPMENT_LOCAL_OPERATOR` environment variable has no effect.
-Version output and health detail expose the feature's build-time state.
-
-Local programs also retain their requester operations. A local `consent.get` uses
-the operator projection only when `elicitationId` is present; `elicitation_id`
-selects the requester projection and its ownership checks. Phone dispatch is
-unchanged.
+A plain local `Direct` route cannot list, fetch, watch or answer operator cards;
+see the [unstamped desktop refusals](../../test-vectors/desktop-trust-required-v1/).
+It retains requester operations: `consent.get` with `elicitation_id` still
+returns the requester projection subject to its ownership checks, while the
+operator form with `elicitationId` is refused.
 
 ## Generic consent raised by a worker
 
@@ -389,9 +379,9 @@ route (`peer-build/v1`). This verifies the current connection, not just the
 device's roster entry. Without that mark, `run_once` refuses
 `peer_build_not_production` and leaves the card open and unanswered.
 
-A desktop can still answer only on a local operator route in a build with the
-default-off `dev-local-operator` Cargo feature. The renderer feature by itself
-is not approval authority. An answer from an operator surface without device
+A desktop can answer only on the daemon-trusted Alfonso desktop route. A desktop
+`run_once` also needs the computer's own confirmation. The renderer feature by
+itself is not approval authority. An answer from an operator surface without device
 authority or without the renderer feature refuses
 `elicitation_sandbox_escape_approval_required`.
 An otherwise authorized answer at or after the deadline refuses
@@ -400,24 +390,14 @@ only card metadata, never the command, folder, shell or reason.
 
 ## Vault secret-use approvals (0.12.0)
 
-Cingulate advertises `secret-use-approval/v1`. In release builds, only daemon-stamped
+Cingulate advertises `secret-use-approval/v1`. Only daemon-stamped
 `reserved:callosum` routes with harness `fed-phone:<32 lowercase hex>` and
 `clientFeatures: ["secret-use-approval"]` may read or answer `kind: "secret_use"`.
 List, get and watch hide these cards from older phones and all other devices;
 watch also hides removal ids after payload pruning. Both allow and decline
 require the feature; missing it refuses `elicitation_secret_use_approval_required`.
 Get without the feature refuses `elicitation_not_found`. Agents and computers
-are not answering surfaces for this kind in release builds.
-
-In development builds with `dev-local-operator`, the daemon-stamped local-operator
-`direct` route used by the desktop app may read and answer `secret_use`,
-`manifest_binding`, and secret-bearing `flow_install` cards with the respective
-client feature. Its device fingerprint is `00000000000000000000000000000000`;
-the envelope is the phone's `ck-secret-use-envelope/v1` or manifest-binding
-approval envelope with that fingerprint. Top-level `signature` and
-`signature_b64url` members are refused. Release builds omit this feature and
-retain the phone-only rule. The [desktop development samples](../../test-vectors/desktop-dev-cards-v1/README.md)
-pin the served cards and answers.
+are not answering surfaces for this kind.
 
 The flat phone record carries `secretUse: {items: [{request_id,
 statement_b64url}]}`. Nested fields keep the vault's snake_case spelling. Decode
@@ -466,8 +446,7 @@ Cingulate advertises `vault-access-approval/v1`. To read or answer
 and use either the verified, unscoped `alfonso-desktop` operator-app route or
 a paired phone stamped by the daemon as a production build. Older clients,
 simulators, non-production or unverified phones, other apps and plain local
-programs cannot read or settle these cards. Cingulate's `dev-local-operator`
-feature does not open this kind. List and watch omit inaccessible cards and
+programs cannot read or settle these cards. List and watch omit inaccessible cards and
 watch also hides removal IDs. A get refuses `elicitation_not_found`. An
 otherwise admitted operator who lacks this kind's access or renderer gets
 `elicitation_vault_access_approval_required` on answer.

@@ -1,0 +1,16 @@
+{
+  "request": {
+    "method": "presence.report",
+    "params": {
+      "app": "cktui",
+      "state": "away",
+      "ttl_ms": 1000
+    }
+  },
+  "response": {
+    "error": {
+      "code": "presence_device_not_allowed",
+      "message": "presence device is not allowed"
+    }
+  }
+}
