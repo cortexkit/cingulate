@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.33.0 (ck-cingulate)
+
+- Declare Cingulate's seven phone operations to Connected Devices in the HELLO
+  manifest and explicitly state that Approvals hosts no third-party code.
+  Declaration-driven phone grants require Core 0.24.57 or newer. The minimum
+  Core version for installation remains 0.21.16.
+- Pin subc-protocol 0.39.4, subc-client-rs 0.47.3 and the compatible
+  cortexkit-bus-client 0.5.1. No store migration or change to card requests,
+  responses or authorization is needed.
+
+## 0.19.7 (cingulate-vectors)
+
+- Use subc-protocol 0.39.4 and subc-client-rs 0.47.3 in the vector harness.
+  Generated samples and checksums are unchanged.
+
 ## 0.32.0 (ck-cingulate)
 
 - Let the daemon-trusted Alfonso desktop see and answer secret-use,

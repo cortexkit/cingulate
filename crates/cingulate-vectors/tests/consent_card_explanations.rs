@@ -103,6 +103,7 @@ async fn reopen(fixture: &mut Fixture) {
             subc_capabilities: vec![],
             storage: Some(serde_json::to_value(descriptor(Path::new(&path))).unwrap()),
             machine_id: None,
+            resume_token: None,
         })
         .await;
     assert_eq!(

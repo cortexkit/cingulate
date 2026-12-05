@@ -62,6 +62,7 @@ impl Start {
                 subc_capabilities: vec![],
                 storage: Some(serde_json::to_value(descriptor).expect("descriptor")),
                 machine_id: None,
+                resume_token: None,
             })
             .await;
         handler

@@ -19,7 +19,7 @@ use cingulate_store::{
     is_prefrontal_module, is_prefrontal_principal, storage_descriptor, AnswerOutcome, ConsentStore,
     ElicitationRecord, RequestIdentity, ScopeIdentity, State, StorageDescriptor, Subject,
 };
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use subc_client_rs::{
@@ -31,6 +31,7 @@ use subc_protocol::{
         CapabilityDeclarations, Concurrency, ManagementOperation, ManagementOperationKind,
         ModuleManifest, OperationDelivery, ProviderRole,
     },
+    provider_declarations::ProviderDeclarations,
     session::{HealthReport, HealthStatus},
     ModuleHelloAckBody, Principal,
 };
@@ -189,10 +190,68 @@ fn requester_name(principal: &str) -> Option<&'static str> {
     requester_admission(principal).and_then(|admission| admission.requester_name)
 }
 
+// Connected Devices (Callosum) uses these declarations to grant paired phones
+// access. Callosum owns the v1 phone-operation schema used here.
+#[derive(Serialize)]
+struct CallosumDeclarations {
+    version: u8,
+    phone_operations: Vec<CallosumPhoneOperation>,
+}
+
+#[derive(Serialize)]
+struct CallosumPhoneOperation {
+    surface: CallosumSurface,
+    name: &'static str,
+    audience: [CallosumAudience; 1],
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "snake_case")]
+enum CallosumSurface {
+    Management,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "snake_case")]
+enum CallosumAudience {
+    Phone,
+}
+
+fn provider_declarations() -> ProviderDeclarations {
+    let callosum = CallosumDeclarations {
+        version: 1,
+        phone_operations: [
+            "consent.answer",
+            "consent.get",
+            "consent.list_pending",
+            WATCH_PENDING,
+            "permissions.list_all",
+            "permissions.revoke",
+            "presence.report",
+        ]
+        .into_iter()
+        .map(|name| CallosumPhoneOperation {
+            surface: CallosumSurface::Management,
+            name,
+            audience: [CallosumAudience::Phone],
+        })
+        .collect(),
+    };
+    let Value::Object(declaration) = serde_json::to_value(callosum).expect("serialize Callosum v1")
+    else {
+        unreachable!("Callosum declarations serialize as an object");
+    };
+    ProviderDeclarations::from([("callosum".to_owned(), declaration)])
+}
+
 pub fn manifest() -> ModuleManifest {
     ModuleManifest::builder(MODULE_ID, env!("CARGO_PKG_VERSION"))
+        .module_name(Some("Cingulate".into()))
+        .expect("valid module name")
         .display_name(Some(DISPLAY_NAME.into()))
         .expect("valid display name")
+        .hosts_third_party_code(false)
+        .provider_declarations(Some(provider_declarations()))
         .registration_channel(true)
         .capabilities(Some(CapabilityDeclarations {
             provides: vec![
@@ -838,6 +897,7 @@ impl Handler {
             },
             detail: None,
             metrics: Some(self.inner.bus_metrics.json()),
+            summary: None,
         }
     }
 
@@ -2415,6 +2475,7 @@ mod tests {
                 subc_capabilities: vec![],
                 storage: Some(serde_json::to_value(&descriptor).unwrap()),
                 machine_id: Some("local-machine".into()),
+                resume_token: None,
             })
             .await;
         assert_eq!(handler.health_report().status, HealthStatus::Ok);
@@ -2887,6 +2948,7 @@ mod tests {
                     subc_capabilities: vec![],
                     storage: Some(serde_json::to_value(descriptor).unwrap()),
                     machine_id: None,
+                    resume_token: None,
                 }).await;
                 let request: Value = serde_json::from_str(include_str!("../../../test-vectors/elicitation-request-v1/valid/app-grant-once.json")).unwrap();
                 let requester = Stamp::from_principal(Some(&Principal::Direct));
@@ -3006,6 +3068,7 @@ mod tests {
                 subc_capabilities: vec![],
                 storage: Some(serde_json::to_value(&descriptor).expect("descriptor")),
                 machine_id: None,
+                resume_token: None,
             })
             .await;
         assert_eq!(handler.health_report().status, HealthStatus::Ok);

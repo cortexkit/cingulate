@@ -131,7 +131,7 @@ version = "0.50.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d83a251fa1a4c9d0fe6e816b7acd60549e473e08d14f27a1d992c2675abff05f"
 dependencies = [
- "base64",
+ "base64 0.22.1",
  "bytes",
  "futures-util",
  "memchr",
@@ -242,6 +242,12 @@ name = "base64"
 version = "0.22.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "72b3254f16251a8381aa12e40e3c4d2f0199f8c6508fbecb9d91f575e0fbb8c6"
+
+[[package]]
+name = "base64"
+version = "0.23.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5"
 
 [[package]]
 name = "base64ct"
@@ -371,7 +377,7 @@ dependencies = [
 name = "cingulate-decode"
 version = "0.17.0"
 dependencies = [
- "base64",
+ "base64 0.22.1",
  "regex",
  "serde",
  "serde_jcs",
@@ -396,10 +402,10 @@ dependencies = [
 
 [[package]]
 name = "cingulate-vectors"
-version = "0.19.6"
+version = "0.19.7"
 dependencies = [
  "async-trait",
- "base64",
+ "base64 0.22.1",
  "cingulate-decode",
  "cingulate-store",
  "ck-cingulate",
@@ -412,7 +418,7 @@ dependencies = [
  "serde_json",
  "sha2",
  "subc-client-rs",
- "subc-protocol",
+ "subc-protocol 0.39.4",
  "tempfile",
  "tokio",
  "tracing",
@@ -432,11 +438,11 @@ dependencies = [
 
 [[package]]
 name = "ck-cingulate"
-version = "0.32.0"
+version = "0.33.0"
 dependencies = [
  "async-nats",
  "async-trait",
- "base64",
+ "base64 0.22.1",
  "cingulate-decode",
  "cingulate-store",
  "cortexkit-agent-identity",
@@ -455,8 +461,8 @@ dependencies = [
  "subc-client-rs",
  "subc-daemon",
  "subc-jsonc",
- "subc-protocol",
- "subc-transport",
+ "subc-protocol 0.39.4",
+ "subc-transport 0.19.1",
  "tempfile",
  "tokio",
  "tracing",
@@ -507,13 +513,13 @@ dependencies = [
 
 [[package]]
 name = "cortexkit-bus-client"
-version = "0.1.10"
+version = "0.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "05e2e5a482cf7bccdfdbc774f3b4b370e96bb7eb70fffdf494d6df44c2195d2a"
+checksum = "1e7a2dfb750a3c4356ee0c86b44b1ecaa4d491b32831a010e113da32b4bc12ab"
 dependencies = [
  "async-nats",
  "async-trait",
- "base64",
+ "base64 0.22.1",
  "bytes",
  "cortexkit-bus-naming 0.5.5",
  "cortexkit-bus-nats",
@@ -522,7 +528,7 @@ dependencies = [
  "serde",
  "serde_json",
  "subc-client-rs",
- "subc-protocol",
+ "subc-protocol 0.39.4",
  "thiserror",
  "tokio",
  "tracing",
@@ -542,9 +548,9 @@ checksum = "93b3e349aaed14c76cc85d6b4bdfc1553b2d85778b830626a7bb2777a8ed11c1"
 
 [[package]]
 name = "cortexkit-bus-nats"
-version = "0.5.5"
+version = "0.5.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "694071b83af0ae156a947aa76544b84cc1a0072014e7d0926c17be06c0eca811"
+checksum = "8b02dbf4e491433f50c284993c3894e4169c861efd2633dcf51ea0f4131a2635"
 dependencies = [
  "async-nats",
  "async-trait",
@@ -1507,6 +1513,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
 
 [[package]]
+name = "plist"
+version = "1.10.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cb7a42747bbcc4374e6922a15040dccacf720e4ce48a77e668f7116b9aa19a0a"
+dependencies = [
+ "base64 0.23.1",
+ "indexmap",
+ "quick-xml",
+ "time",
+]
+
+[[package]]
 name = "polling"
 version = "3.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1589,6 +1607,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9"
 dependencies = [
  "unicode-ident",
+]
+
+[[package]]
+name = "quick-xml"
+version = "0.42.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "41b1177fdf999d2321d3fb46ff47159d9c1fb9ad66a4879f8c50a0b504615e9b"
+dependencies = [
+ "memchr",
 ]
 
 [[package]]
@@ -2024,19 +2051,19 @@ dependencies = [
 
 [[package]]
 name = "subc-client-rs"
-version = "0.41.0"
+version = "0.47.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "296ac56f8e318d7fb29d1b127eb3871b7e361ea969941726f57212b414b602ee"
+checksum = "b3040bc90544f6ba4acc29aa3d9418999e0407560e856628de70feb00400d5d5"
 dependencies = [
  "async-trait",
  "serde",
  "serde_json",
  "sha2",
  "subc-config",
- "subc-control",
+ "subc-control 0.47.4",
  "subc-os",
- "subc-protocol",
- "subc-transport",
+ "subc-protocol 0.39.4",
+ "subc-transport 0.19.1",
  "tokio",
  "tokio-util",
  "tracing",
@@ -2044,9 +2071,9 @@ dependencies = [
 
 [[package]]
 name = "subc-config"
-version = "0.1.1"
+version = "0.1.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b7f5bd0130cdf088277a309ee2786940a04bd37af17f7a95b5b21e62b75c2f67"
+checksum = "b0a456b8780116827cd8aab2b9a141b771f879f048ebce84314746cee20b0fba"
 dependencies = [
  "regex",
  "ryu",
@@ -2064,7 +2091,19 @@ dependencies = [
  "serde",
  "serde_json",
  "subc-config",
- "subc-protocol",
+ "subc-protocol 0.37.4",
+]
+
+[[package]]
+name = "subc-control"
+version = "0.47.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e19807c5655736740aa791d3e855df68ed65e06df6d20a1f3ddfc1ebf390ed7e"
+dependencies = [
+ "serde",
+ "serde_json",
+ "subc-config",
+ "subc-protocol 0.39.4",
 ]
 
 [[package]]
@@ -2073,7 +2112,7 @@ version = "0.49.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6d8036305f82bc2ac934e7ea0d8bd29ac191296f51e7d6c2cf29d026388239c1"
 dependencies = [
- "base64",
+ "base64 0.22.1",
  "cortexkit-log",
  "cortexkit-paths",
  "cortexkit-project-identity",
@@ -2089,13 +2128,13 @@ dependencies = [
  "sha2",
  "subc-cgroup",
  "subc-config",
- "subc-control",
+ "subc-control 0.41.0",
  "subc-jobobject",
  "subc-jsonc",
  "subc-os",
  "subc-presence",
- "subc-protocol",
- "subc-transport",
+ "subc-protocol 0.37.4",
+ "subc-transport 0.18.0",
  "subc-uptime",
  "subtle",
  "tokio",
@@ -2123,11 +2162,12 @@ dependencies = [
 
 [[package]]
 name = "subc-os"
-version = "0.1.51"
+version = "0.1.63"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "178ca42799f3a558a40f04894b55e65ba676abfdf1e87222892bce695b2500c7"
+checksum = "1c7ac77631dc90fba28ffc54937ba68f4d690b78921092105ed55bb0735a33f1"
 dependencies = [
  "libc",
+ "plist",
  "rustix",
  "socket2",
  "tokio",
@@ -2158,7 +2198,19 @@ version = "0.37.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8223340be699cb9e743edb3cfa3e45889d2cd1bfce5892c627e666f40e923933"
 dependencies = [
- "base64",
+ "base64 0.22.1",
+ "serde",
+ "serde_json",
+ "subc-config",
+]
+
+[[package]]
+name = "subc-protocol"
+version = "0.39.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f16eeab64050e30a70b0a2645612196f9208efecfeabad6ac18a70412d3063d4"
+dependencies = [
+ "base64 0.22.1",
  "serde",
  "serde_json",
  "subc-config",
@@ -2177,7 +2229,25 @@ dependencies = [
  "serde_json",
  "sha2",
  "subc-os",
- "subc-protocol",
+ "subc-protocol 0.37.4",
+ "subtle",
+ "tokio",
+]
+
+[[package]]
+name = "subc-transport"
+version = "0.19.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ab4457b88dc6fea4bf440b0980fdfaa006b71f8c5fcde6da3975d63966628734"
+dependencies = [
+ "getrandom 0.2.17",
+ "hmac",
+ "rustix",
+ "serde",
+ "serde_json",
+ "sha2",
+ "subc-os",
+ "subc-protocol 0.39.4",
  "subtle",
  "tokio",
 ]
@@ -2382,7 +2452,7 @@ version = "0.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f591660438b3038dd04d16c938271c79e7e06260ad2ea2885a4861bfb238605d"
 dependencies = [
- "base64",
+ "base64 0.22.1",
  "bytes",
  "futures-core",
  "futures-sink",

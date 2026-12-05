@@ -39,6 +39,50 @@ fn hello_manifest_declares_registration_channel() {
 }
 
 #[test]
+fn hello_manifest_declares_exactly_the_management_operations_for_phones() {
+    let manifest = ck_cingulate::manifest();
+    assert_eq!(manifest.module_name.as_deref(), Some("Cingulate"));
+    assert_eq!(manifest.display_name.as_deref(), Some("Approvals"));
+    assert_eq!(manifest.hosts_third_party_code, Some(false));
+
+    let wire = serde_json::to_value(&manifest).unwrap();
+    assert_eq!(wire["hosts_third_party_code"], json!(false));
+    let declarations = &wire["provider_declarations"];
+    assert_eq!(
+        declarations,
+        &json!({
+            "callosum": {
+                "version": 1,
+                "phone_operations": [
+                    {"surface": "management", "name": "consent.answer", "audience": ["phone"]},
+                    {"surface": "management", "name": "consent.get", "audience": ["phone"]},
+                    {"surface": "management", "name": "consent.list_pending", "audience": ["phone"]},
+                    {"surface": "management", "name": "consent.watch_pending", "audience": ["phone"]},
+                    {"surface": "management", "name": "permissions.list_all", "audience": ["phone"]},
+                    {"surface": "management", "name": "permissions.revoke", "audience": ["phone"]},
+                    {"surface": "management", "name": "presence.report", "audience": ["phone"]}
+                ]
+            }
+        })
+    );
+
+    for operation in declarations["callosum"]["phone_operations"]
+        .as_array()
+        .unwrap()
+    {
+        let name = operation["name"].as_str().unwrap();
+        assert!(
+            manifest.provides.iter().any(|role| matches!(
+                role,
+                ProviderRole::ManagementSurface { operations, .. }
+                    if operations.iter().any(|served| served.name == name)
+            )),
+            "declared phone operation {name} has no management operation"
+        );
+    }
+}
+
+#[test]
 fn declares_a_valid_empty_settings_schema() {
     let fixture = Fixture::unopened();
     let declaration = fixture
@@ -346,6 +390,7 @@ impl Fixture {
             subc_capabilities: vec![],
             storage: Some(serde_json::to_value(&self.descriptor).unwrap()),
             machine_id: machine.map(str::to_owned),
+            resume_token: None,
         }
     }
     async fn reopen(&mut self, machine: Option<&str>) {

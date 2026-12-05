@@ -256,6 +256,8 @@ impl Fixture {
                 protocol_ver: PROTOCOL_VERSION,
                 control_ops: None,
                 launch_nonce: Some(format!("test-launch-{owner_id}")),
+                module_capabilities: None,
+                resume_token: None,
             },
         )
         .await;

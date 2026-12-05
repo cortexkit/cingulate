@@ -148,6 +148,7 @@ pub async fn generate_with_resolver(resolver: Arc<dyn Resolver>) -> BTreeMap<Str
                 .unwrap(),
             ),
             machine_id: None,
+            resume_token: None,
         })
         .await;
     let mut files = BTreeMap::new();

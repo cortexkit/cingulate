@@ -85,6 +85,7 @@ async fn handler() -> (Handler, tempfile::TempDir) {
                     .unwrap(),
             ),
             machine_id: None,
+            resume_token: None,
         })
         .await;
     (handler, dir)

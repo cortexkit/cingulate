@@ -272,6 +272,7 @@ impl Fixture {
                 subc_capabilities: vec![],
                 storage: Some(serde_json::to_value(descriptor(&path)).unwrap()),
                 machine_id: machine.map(str::to_owned),
+                resume_token: None,
             })
             .await;
         assert_eq!(handler.health_report().status, HealthStatus::Ok);

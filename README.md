@@ -107,11 +107,10 @@ sidecar, and are installed with:
 ck setup cingulate
 ```
 
-Version 0.23.1 requires **subc-core 0.21.6 or newer**: it is the first core release carrying
-the daemon line with both `operator-app/v1` and `registration_channel` (daemon 0.45.3).
-Public installation must wait for a public subc-core 0.21.6 or newer; the newest public core
-at this release's preparation is `subc-core-v0.21.3`. `ck setup` checks the release manifest
-and refuses an older core rather than partially installing an incompatible component.
+Version 0.33.0 requires **subc-core 0.21.16 or newer** to install. Connected Devices needs
+**subc-core 0.24.57 or newer** to grant phone access from Cingulate's HELLO declarations
+instead of its built-in list. `ck setup` checks the release manifest and refuses a Core
+version below the installation minimum.
 
 Each release's notes and `release-manifest.json` name the minimum core. `ck-cingulate` is not
 published to crates.io, so `cargo install` does not install it.
