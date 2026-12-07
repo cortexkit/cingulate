@@ -10,6 +10,7 @@ use serde_json::{Map, Value};
 
 mod access;
 mod broker_action;
+mod card_picks;
 mod config_plan;
 mod flow_card_structure;
 mod flow_secrets;
@@ -228,6 +229,12 @@ pub struct ConsentRequest {
         deserialize_with = "deserialize_single_use"
     )]
     pub single_use: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub require_presence: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub card_picks: Option<Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub picks_digest: Option<String>,
     pub on_expiry: String,
     pub material_damage: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -418,6 +425,7 @@ impl ConsentRequest {
     /// Decode the closed serde shape first, then apply ordered semantic rules.
     /// The returned form has no answer schema, including for equality/dedup.
     pub fn decode(body: Value) -> Result<Self, Refusal> {
+        card_picks::validate_fields(&body)?;
         let body = match body.get("kind").and_then(Value::as_str) {
             Some("broker_action") => broker_action::normalize(&body)?,
             Some("sandbox_escape") => sandbox_escape::normalize(body)?,

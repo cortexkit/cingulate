@@ -10,8 +10,9 @@ use std::{
 
 use cingulate_decode::ConsentRequest;
 use cingulate_store::{
-    storage_descriptor, AnswerOutcome, ConsentStore, ElicitationRecord, Isolation, RequestIdentity,
-    State, StorageBackend, StorageDescriptor, MIGRATION_NAMESPACE, RETENTION_MS,
+    storage_descriptor, AnswerOutcome, AnswerProvenance, CardAnswerRefusal, CardPicksAnswer,
+    ConsentStore, ElicitationRecord, Isolation, PresenceProof, RequestIdentity, State,
+    StorageBackend, StorageDescriptor, MIGRATION_NAMESPACE, RETENTION_MS,
 };
 use rusqlite::{params, types::ValueRef, Connection, OptionalExtension};
 use serde_json::{json, Value};
@@ -75,6 +76,78 @@ fn request() -> ConsentRequest {
         .unwrap(),
     )
     .unwrap()
+}
+
+#[test]
+fn desktop_confirmation_cannot_settle_picks_changed_while_the_prompt_was_open() {
+    let scratch = Scratch::new();
+    let (store, _) = scratch.open(100);
+    let owner = identity("direct", "session");
+    let mut body = serde_json::to_value(request()).unwrap();
+    body["dedup_key"] = json!("calendar-picks");
+    body["require_presence"] = json!(true);
+    body["picks_digest"] = json!("example-digest");
+    body["card_picks"] = json!({"sections":[{"key":"calendars", "kind":"calendar", "label":"Calendars",
+        "min":1, "max":1, "options":[{"id":"work", "label":"Work"}]}]});
+    let first = store
+        .create(&owner, ConsentRequest::decode(body.clone()).unwrap(), 100)
+        .unwrap()
+        .record;
+
+    // The requester reused the digest, but the person was shown the old label.
+    body["card_picks"]["sections"][0]["options"][0]["label"] = json!("Personal");
+    let refreshed = store
+        .create(&owner, ConsentRequest::decode(body).unwrap(), 101)
+        .unwrap()
+        .record;
+    assert_eq!(first.elicitation_id, refreshed.elicitation_id);
+    let selections = json!({"calendars":["work"]});
+    let digest = json!("example-digest");
+    let answer = |card| {
+        store
+            .answer_with_card_picks(
+                &first.elicitation_id,
+                "allow_once",
+                None,
+                AnswerProvenance {
+                    device: None,
+                    surface: Some("operator_app"),
+                },
+                None,
+                None,
+                CardPicksAnswer {
+                    selections: Some(&selections),
+                    digest: Some(&digest),
+                    presence: PresenceProof::Desktop {
+                        card,
+                        confirmed: true,
+                    },
+                },
+                102,
+            )
+            .unwrap()
+    };
+    let refused = answer(&first);
+    assert_eq!(
+        refused.value,
+        AnswerOutcome::CardRefused {
+            record: refreshed.clone(),
+            refusal: CardAnswerRefusal::CardChanged
+        }
+    );
+    assert!(refused.settlements.is_empty());
+    assert!(store
+        .answers(&owner.owner, 0, 102)
+        .unwrap()
+        .records
+        .is_empty());
+    let accepted = answer(&refreshed);
+    assert_eq!(accepted.settlements.len(), 1);
+    let AnswerOutcome::Answered(record) = accepted.value else {
+        panic!("expected a confirmed answer");
+    };
+    assert_eq!(record.selections, Some(selections));
+    assert_eq!(record.presence.as_deref(), Some("verified"));
 }
 
 #[test]
@@ -1545,6 +1618,8 @@ fn access_migration_applies_to_version_three_without_changing_existing_cards() {
         answered_at_ms: None,
         answered_device: None,
         answered_surface: None,
+        selections: None,
+        presence: None,
         secret_use_answer: None,
         manifest_binding_answer: None,
         broker_action_answer: None,

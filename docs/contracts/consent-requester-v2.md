@@ -207,6 +207,81 @@ spell the new member `answeredSurface`; neither field takes identity from the
 request body. The [outcomes samples](../../test-vectors/consent-outcomes-refs-v1/README.md)
 include a desktop answer.
 
+## Card picks and the person's check (0.34.0)
+
+A generic `kind: "consent"` card can ask the person to pick from lists before
+approving (for example which calendars a package may read), and can require the
+person's own check (Face ID, Touch ID, the system password) on approval. Cingulate
+advertises both with `consent-card-picks/v1` in its `catalog.list` capabilities.
+Requesters must check for it before sending these fields; older versions refuse
+them as unknown keys.
+
+Three optional top-level fields, accepted only on `kind: "consent"`:
+
+| Field | Rule |
+|---|---|
+| `require_presence` | Optional boolean; absence means false. When true, every answer that picks an option whose effect is not `decline` (on generic consent, `grant`) needs the person's check (below). Decline never does. |
+| `card_picks` | Optional object `{sections: [...]}`, exactly one member. 1–16 sections, at most 500 options in total, serialized size at most 262,144 bytes. Over a bound refuses `elicitation_card_picks_too_large`; any other shape error refuses `elicitation_invalid_request` naming the field. |
+| `picks_digest` | Required with `card_picks` and forbidden without it. Opaque string of 1–128 printable ASCII characters (bytes `0x20`–`0x7e`). The requester computes it over its own picks; Cingulate never computes or parses it and compares it byte for byte. |
+
+Each section is a closed object:
+
+| Member | Rule |
+|---|---|
+| `key` | Required, 1–64 bytes of `a-z`, `0-9`, `_`, `-`, `.`; unique within the card. Answers name sections by it. |
+| `kind` | Required, 1–64 bytes of the same characters. Opaque to Cingulate; returned unchanged. |
+| `label` | Required, 1–200 bytes, one line: no control characters, no leading or trailing space. Drawn as plain text. |
+| `provider_module` | Optional, same grammar as `kind`. Opaque; returned unchanged. |
+| `reads` | Optional, same grammar as `kind`. Opaque; returned unchanged. |
+| `min`, `max` | Required integers with `0 <= min <= max <= options.length`. |
+| `options` | Required array of 1–500 closed objects `{id, label}`. `id` follows the `key` grammar and is unique within its section; `label` follows the section `label` rule. |
+
+The fields are stored with the card and returned unchanged, in snake_case, on
+requester `consent.get` and `consent.await`. A `dedup_key` refresh replaces all
+three; an answer the person built from the old picks then fails as
+`elicitation_card_changed` (below), and the card stays open.
+
+Cingulate checks an answer that picks a non-decline option on such a card in this
+order, and refuses at the first failure. A refusal records nothing; the card
+stays pending and can be answered again.
+
+1. On a card with `card_picks`, the answer must carry `selections` and the echoed
+   digest; on any other card, or with a `decline` option, it must carry neither.
+   Otherwise `elicitation_invalid_choice`.
+2. The echoed digest must equal the stored `picks_digest`, else
+   `elicitation_card_changed`.
+3. `selections` must be an object whose keys are exactly the card's section keys,
+   each mapping to an array of distinct option ids of that section, with a length
+   within that section's `min`–`max`. Else `elicitation_pick_invalid`, whose
+   message is the JSON object `{"section": "<key>"}`. Sections are checked in
+   card order and the first failing one is named (a missing key fails its
+   section). When every card section passes but `selections` has keys the card
+   doesn't, the lexicographically first extra key is named.
+4. On a `require_presence` card, the person's check, last so nobody is asked for
+   an answer that would be refused anyway. From the trusted desktop app,
+   Cingulate itself asks the daemon's operator check (Touch ID or the system
+   password; Windows Hello; polkit) on the answering route, with the fixed
+   summary "Approve the request shown in Alfonso". The app runs no check of its
+   own and reports none. From a phone,
+   the answer must carry `userPresence: "verified"` and arrive on a route the
+   daemon stamps `peer_build: "production"`. Any other answering surface, a
+   cancelled or unavailable check, or a missing mark refuses
+   `elicitation_presence_required`.
+
+An accepted non-decline answer records, and requester reads, `consent.answers` and
+the core outcome feed return:
+
+- `selections`, exactly as answered (option ids in the order the app sent them);
+- `presence: "verified"`, only on a `require_presence` card.
+
+The card's own `picks_digest` stays on every read of the card, settled or not.
+No separate answered digest is recorded: an accepted answer's echoed digest always
+equals it, because a mismatch is refused and a settled card cannot be refreshed.
+A decline, an expiry or a withdrawal records neither member, so `selections`
+marks an accepted pick answer. A requester that asked for the check should still
+refuse a non-decline settlement that lacks `presence: "verified"`: the mark is the
+only record that the check ran.
+
 ## Admission and stamped identity
 
 Only `reserved:aft` may request `tool_permission` or `macos_permission`.

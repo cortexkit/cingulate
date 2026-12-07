@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.34.0 (ck-cingulate)
+
+- Advertise `consent-card-picks/v1` for generic consent. Requesters can add picker
+  sections and require the person's check before approval. Phone and desktop
+  clients echo the current digest with the selected ids. An approval that needs
+  the person's check requires a production phone's verified mark or the daemon's
+  confirmation on the trusted Alfonso desktop route. Decline needs neither.
+
+## 0.19.8 (cingulate-vectors)
+
+- Add `consent-card-picks-v1` with request and answer validation, phone and
+  desktop reads, the person's check, and settled requester records. Existing
+  corpora are unchanged.
+
+## 0.18.0 (cingulate-decode)
+
+- Validate optional picker sections, their requester-supplied digest, and the
+  presence requirement on generic consent cards.
+
+## 0.15.0 (cingulate-store)
+
+- Keep picker fields with the card, replace them on an in-place refresh, and
+  record selections and verified presence only on an accepted approval. No SQL
+  migration runs: the new JSON fields default to absent on existing records.
+
 ## 0.33.0 (ck-cingulate)
 
 - Declare Cingulate's seven phone operations to Connected Devices in the HELLO

@@ -5,6 +5,7 @@
 
 use std::{
     collections::{BTreeMap, HashMap},
+    future::{ready, Future},
     path::PathBuf,
     sync::{
         atomic::{AtomicU64, AtomicU8, Ordering},
@@ -267,6 +268,7 @@ pub fn manifest() -> ModuleManifest {
                 "consent-card-explanations/v1".into(),
                 "consent-option-group/v1".into(),
                 "consent-single-use/v1".into(),
+                "consent-card-picks/v1".into(),
                 "consent-outcomes-late/v1".into(),
                 "consent-no-expiry/v1".into(),
                 "secret-use-approval/v1".into(),
@@ -766,21 +768,26 @@ fn refusal_outcome(stamp: &Stamp, body: &[u8], error: Refusal) -> HandlerOutcome
     }
 }
 
-async fn confirm_sandbox_escape(ctx: Option<&RequestCtx>) -> Result<(), Refusal> {
-    let confirmed = match ctx {
+async fn confirm_on_route(ctx: Option<&RequestCtx>, summary: &'static str) -> bool {
+    match ctx {
         // Use the caller route on this serving connection and a fixed summary
         // so requester text cannot appear in the system prompt. Use plain
         // confirmation because a named operation can be approved without a prompt.
         Some(ctx) => ctx
             .module_handle()
-            .confirm_operator(
-                "Run the command shown in Alfonso once, outside the sandbox",
-                &ctx.route_handle(),
-            )
+            .confirm_operator(summary, &ctx.route_handle())
             .await
             .is_ok(),
         None => false,
-    };
+    }
+}
+
+async fn confirm_sandbox_escape(ctx: Option<&RequestCtx>) -> Result<(), Refusal> {
+    let confirmed = confirm_on_route(
+        ctx,
+        "Run the command shown in Alfonso once, outside the sandbox",
+    )
+    .await;
     if confirmed {
         Ok(())
     } else {
@@ -1054,6 +1061,22 @@ impl Handler {
         } else {
             record.requester_wire(block)
         }
+    }
+    fn card_answer_refused(
+        &self,
+        record: &ElicitationRecord,
+        refusal: cingulate_store::CardAnswerRefusal,
+        option_group: bool,
+    ) -> Value {
+        let mut reply = json!({
+            "ok": false,
+            "code": refusal.code(),
+            "elicitation": surface_options(self.project(record, true), option_group),
+        });
+        if let cingulate_store::CardAnswerRefusal::PickInvalid { section } = refusal {
+            reply["message"] = json!({"section": section});
+        }
+        reply
     }
     fn wake(&self, id: &str) {
         if let Some(waiters) = self
@@ -1424,8 +1447,14 @@ impl Handler {
         let reply = match serde_json::from_slice::<WireRequest>(body) {
             // Keep the large dispatch state out of the futures that await this handler.
             Ok(request) => {
-                Box::pin(self.dispatch_with_context(stamp, &request.method, request.params, ctx))
-                    .await
+                Box::pin(self.dispatch_with_context(
+                    stamp,
+                    &request.method,
+                    request.params,
+                    ctx,
+                    confirm_on_route(ctx, "Approve the request shown in Alfonso"),
+                ))
+                .await
             }
             Err(_) => Err(
                 Refusal::new("invalid_request", "request envelope fields are invalid")
@@ -1441,7 +1470,7 @@ impl Handler {
     }
 
     async fn dispatch(&self, stamp: &Stamp, method: &str, params: Value) -> Reply {
-        Box::pin(self.dispatch_with_context(stamp, method, params, None)).await
+        Box::pin(self.dispatch_with_context(stamp, method, params, None, ready(false))).await
     }
 
     async fn dispatch_with_context(
@@ -1450,6 +1479,7 @@ impl Handler {
         method: &str,
         params: Value,
         ctx: Option<&RequestCtx>,
+        confirm_card: impl Future<Output = bool> + Send,
     ) -> Reply {
         federated::facts(stamp)?;
         if method == "health.check" {
@@ -1748,6 +1778,19 @@ impl Handler {
         let now = self.inner.options.clock.now_ms();
         let secret_use = feature_declared(&params, "secret-use-approval");
         let mut confirm = false;
+        let mut card_answer = cingulate_store::CardPicksAnswer {
+            selections: params.get("selections"),
+            digest: params.get("picksDigest"),
+            presence: if params.get("userPresence").and_then(Value::as_str) == Some("verified")
+                && stamp.secret_use_phone().is_some()
+                && stamp.production_peer_build
+            {
+                cingulate_store::PresenceProof::ProductionPhone
+            } else {
+                cingulate_store::PresenceProof::None
+            },
+        };
+        let mut desktop_card = None;
         if method == "consent.answer" || (method == "consent.get" && operator_surface) {
             if let Some(record) = store
                 .get_phone(id.expect("phone id"), now)
@@ -1796,6 +1839,44 @@ impl Handler {
                         },
                     ));
                 }
+                let mut confirm_picks = false;
+                if let Some(choice) = choice.filter(|_| {
+                    record.state == State::Pending
+                        && record.expires_at_ms.is_none_or(|expiry| expiry > now)
+                }) {
+                    match card_answer.check(&record.request, choice) {
+                        Err(refusal) => {
+                            return Ok(self.card_answer_refused(&record, refusal, option_group))
+                        }
+                        Ok(true) if stamp.is_alfonso_desktop() => {
+                            // Check the ordinary answer fields before asking the person.
+                            if params.get("statement").is_some()
+                                || params.get("signature_b64url").is_some()
+                            {
+                                return Err(invalid(
+                                    "statement and signature_b64url require config_plan",
+                                ));
+                            }
+                            if params.get("envelope_b64url").is_some() {
+                                return Err(Refusal::new(
+                                    "invalid_params",
+                                    "envelope_b64url requires a vault approval card",
+                                ));
+                            }
+                            record.request.answer_inputs(choice, params.get("inputs"))?;
+                            if let Some(required) = record.request.at_console.as_deref() {
+                                if stamp.console_machine_id.as_deref() != Some(required) {
+                                    return Err(Refusal::new(
+                                        "user_not_at_console",
+                                        "answering machine must match at_console",
+                                    ));
+                                }
+                            }
+                            confirm_picks = true;
+                        }
+                        Ok(_) => {}
+                    }
+                }
                 let choice_only = record.request.vault_access.is_some()
                     || (stamp.is_alfonso_desktop()
                         && record.request.allows_trusted_desktop_vault_answer());
@@ -1833,6 +1914,9 @@ impl Handler {
                     && stamp.is_alfonso_desktop()
                     && record.state == State::Pending
                     && record.expires_at_ms.is_none_or(|expiry| expiry > now);
+                if confirm_picks {
+                    desktop_card = Some(Box::new(record));
+                }
             }
         }
         if method == "consent.answer" && !option_group {
@@ -1854,12 +1938,19 @@ impl Handler {
                 }
             }
         }
-        let (guard, now) = if confirm {
+        let (guard, now) = if confirm || desktop_card.is_some() {
             // A prompt can outlast the card. Let other operations use the store
             // while it is open, then let the normal answer path recheck state
             // and expiry against the current time before granting anything.
             drop(guard);
-            confirm_sandbox_escape(ctx).await?;
+            if let Some(card) = desktop_card.as_deref() {
+                card_answer.presence = cingulate_store::PresenceProof::Desktop {
+                    card,
+                    confirmed: confirm_card.await,
+                };
+            } else {
+                confirm_sandbox_escape(ctx).await?;
+            }
             let guard = self.inner.store.lock().await;
             (guard, self.inner.options.clock.now_ms())
         } else {
@@ -2172,7 +2263,7 @@ impl Handler {
                                 "statement and signature_b64url require config_plan",
                             ));
                         }
-                        store.answer_with_inputs(
+                        store.answer_with_card_picks(
                             id.expect("answer id"),
                             choice.expect("choice"),
                             stamp.console_machine_id.as_deref(),
@@ -2194,6 +2285,7 @@ impl Handler {
                                 })
                                 .transpose()?,
                             params.get("inputs"),
+                            card_answer,
                             now,
                         )
                     }
@@ -2210,6 +2302,12 @@ impl Handler {
                         AnswerOutcome::Conflict(record) => {
                             json!({"ok":false,"code":"conflict","elicitation":surface_options(self.project(&record, true), option_group)})
                         }
+                        AnswerOutcome::CardRefused { record, refusal }
+                            if stamp.card_visible(&record, &params) =>
+                        {
+                            self.card_answer_refused(&record, refusal, option_group)
+                        }
+                        AnswerOutcome::CardRefused { .. } => json!({"ok":false,"code":"not_found"}),
                         AnswerOutcome::Answered(record) => {
                             json!({"ok":true,"alreadyAnswered":false,"elicitation":surface_options(self.project(&record, true), option_group)})
                         }

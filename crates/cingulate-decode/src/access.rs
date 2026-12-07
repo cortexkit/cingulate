@@ -32,6 +32,7 @@ pub enum AccessRequest {
 
 impl AccessRequest {
     pub fn decode(value: Value) -> Result<Self, Refusal> {
+        crate::card_picks::validate_fields(&value)?;
         let request: Self = serde_json::from_value(value)
             .map_err(|_| Refusal::invalid("permission request fields are invalid"))?;
         request.validate()?;

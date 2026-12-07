@@ -109,6 +109,102 @@ async fn ordinary_card(handler: &Handler) -> String {
         .to_owned()
 }
 
+async fn refuses_changed_card_during_confirmation(field: &str, value: &str, replaced: bool) {
+    let (handler, _dir) = handler().await;
+    let owner = requester("entorhinal", "agent-A");
+    let core = requester("prefrontal-core", "agent-A");
+    let desktop = desktop();
+    let mut request: Value = serde_json::from_str(include_str!(
+        "../../../test-vectors/elicitation-request-v1/valid/app-grant-once.json"
+    ))
+    .unwrap();
+    request["dedup_key"] = json!("calendar-picks");
+    request["require_presence"] = json!(true);
+    request["requester_ref"] = json!("first-call");
+    request["picks_digest"] = json!("unchanged-digest");
+    request["card_picks"] = json!({"sections":[{"key":"calendars", "kind":"calendar", "label":"Calendars",
+        "min":1, "max":1, "options":[{"id":"club", "label":"Book club"}]}]});
+    let filed = handler
+        .dispatch(&owner, "consent.request", request.clone())
+        .await
+        .unwrap();
+    let id = &filed["elicitation_id"];
+
+    let confirms = AtomicU64::new(0);
+    let (prompt_open, opened) = tokio::sync::oneshot::channel();
+    let (allow, confirmed) = tokio::sync::oneshot::channel();
+    let confirm = async {
+        confirms.fetch_add(1, Ordering::SeqCst);
+        prompt_open.send(()).unwrap();
+        confirmed.await.unwrap()
+    };
+    let answer = Box::pin(handler.dispatch_with_context(
+        &desktop,
+        "consent.answer",
+        json!({"elicitationId":id, "choiceId":"allow_once", "picksDigest":"unchanged-digest",
+            "selections":{"calendars":["club"]}}),
+        None,
+        confirm,
+    ));
+    request[field] = json!(value);
+    let refresh = async {
+        opened.await.unwrap();
+        let current = handler
+            .dispatch(&owner, "consent.request", request.clone())
+            .await
+            .unwrap();
+        assert_eq!(current["elicitation_id"] != *id, replaced);
+        let before = handler
+            .dispatch(&core, "consent.outcomes", json!({"since":0}))
+            .await
+            .unwrap();
+        allow.send(true).unwrap();
+        (current, before)
+    };
+    let (reply, (current, before)) = tokio::time::timeout(Duration::from_secs(5), async {
+        tokio::join!(answer, refresh)
+    })
+    .await
+    .expect("desktop confirmation and refresh complete");
+    assert_eq!(confirms.load(Ordering::SeqCst), 1);
+    let reply = reply.unwrap();
+    assert_eq!(reply["ok"], false);
+    assert_eq!(reply["code"], "elicitation_card_changed");
+    let card = &reply["elicitation"];
+    assert_eq!(card["elicitationId"], current["elicitation_id"]);
+    assert_eq!(card["state"], "pending");
+    assert_eq!(card["prompt"], request["prompt"]);
+    assert_eq!(card["picksDigest"], "unchanged-digest");
+    for key in ["selections", "presence", "answeredChoiceId"] {
+        assert!(card.get(key).is_none(), "{key} must not be recorded");
+    }
+    let read = handler
+        .dispatch(&owner, "consent.get", current)
+        .await
+        .unwrap();
+    assert_eq!(read[field], value);
+    let after = handler
+        .dispatch(&core, "consent.outcomes", json!({"since":0}))
+        .await
+        .unwrap();
+    assert_eq!(after, before, "the answer must not record a settlement");
+}
+
+#[tokio::test]
+async fn desktop_confirmation_refuses_in_place_requester_ref_change() {
+    refuses_changed_card_during_confirmation("requester_ref", "second-call", false).await;
+}
+
+#[tokio::test]
+async fn desktop_confirmation_refuses_prompt_only_replacement() {
+    refuses_changed_card_during_confirmation(
+        "prompt",
+        "Let Garden Planner read another calendar?",
+        true,
+    )
+    .await;
+}
+
 #[tokio::test]
 async fn desktop_stamp_accepts_ordinary_answer() {
     let (handler, _dir) = handler().await;

@@ -61,6 +61,73 @@ async fn close(watch: Watch) {
 }
 
 #[tokio::test]
+async fn phone_and_desktop_watch_project_replaced_picks_on_the_same_card() {
+    let fixture = Fixture::open(None).await;
+    let requester = support::owner();
+    let desktop = Stamp {
+        operator_surface: true,
+        operator_app: Some("alfonso-desktop".into()),
+        ..stamp("direct")
+    };
+    let mut phone_watch = live(&fixture).await;
+    let mut desktop_watch = Watch::open(&fixture.handler, &desktop, json!({}));
+    assert!(is_reread(&desktop_watch.next_value().await));
+    let mut body = app_body();
+    body["dedup_key"] = json!("calendar-picks");
+    body["require_presence"] = json!(true);
+    body["picks_digest"] = json!("old");
+    body["card_picks"] = json!({"sections":[{"key":"calendars", "kind":"calendar", "label":"Calendars",
+        "provider_module":"calendar-kit", "min":1, "max":1, "options":[{"id":"work", "label":"Work"}]}]});
+    let id = fixture.request(&requester, body.clone()).await;
+    for watch in [&mut phone_watch, &mut desktop_watch] {
+        let changed = watch.next_value().await;
+        let card = &changed["card"];
+        assert_eq!(changed["type"], "changed");
+        assert_eq!(card["elicitationId"], id);
+        assert_eq!(card["requirePresence"], true);
+        assert_eq!(card["picksDigest"], "old");
+        assert_eq!(
+            card["cardPicks"]["sections"][0]["providerModule"],
+            "calendar-kit"
+        );
+    }
+
+    body["require_presence"] = json!(false);
+    body["picks_digest"] = json!("new");
+    body["card_picks"]["sections"][0]["options"][0] = json!({"id":"club", "label":"Book club"});
+    assert_eq!(fixture.request(&requester, body.clone()).await, id);
+    for watch in [&mut phone_watch, &mut desktop_watch] {
+        let changed = watch.next_value().await;
+        let card = &changed["card"];
+        assert_eq!(changed["type"], "changed");
+        assert_eq!(card["elicitationId"], id);
+        assert_eq!(card["picksDigest"], "new");
+        assert_eq!(card["cardPicks"]["sections"][0]["options"][0]["id"], "club");
+        assert!(card.get("requirePresence").is_none());
+    }
+    let requester_card = fixture
+        .ok(&requester, "consent.get", json!({"elicitation_id":id}))
+        .await;
+    assert_eq!(requester_card["require_presence"], false);
+
+    for field in ["require_presence", "card_picks", "picks_digest"] {
+        body.as_object_mut().unwrap().remove(field);
+    }
+    assert_eq!(fixture.request(&requester, body).await, id);
+    for watch in [&mut phone_watch, &mut desktop_watch] {
+        let changed = watch.next_value().await;
+        let card = &changed["card"];
+        assert_eq!(changed["type"], "changed");
+        assert_eq!(card["elicitationId"], id);
+        for field in ["requirePresence", "cardPicks", "picksDigest"] {
+            assert!(card.get(field).is_none(), "{card}");
+        }
+    }
+    close(phone_watch).await;
+    close(desktop_watch).await;
+}
+
+#[tokio::test]
 async fn watch_pending_vectors_regenerate_byte_for_byte() {
     let root = support::corpus(watch_pending::CORPUS);
     let mut generated = watch_pending::generate().await;

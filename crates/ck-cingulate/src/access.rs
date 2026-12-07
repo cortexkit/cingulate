@@ -473,6 +473,27 @@ impl Handler {
                                 "answer requires an operator route or core relay",
                             ));
                         }
+                        if params.get("selections").is_some() || params.get("picksDigest").is_some()
+                        {
+                            // Permission asks never take picks. Reject before recording an attempt.
+                            let Some(record) =
+                                self.with_store(|store| store.access_get(id)).await?
+                            else {
+                                return Ok(json!({"ok":false,"code":"not_found"}));
+                            };
+                            if operator_surface && !record.reached_user() {
+                                return Ok(json!({"ok":false,"code":"access_wrong_leg"}));
+                            }
+                            let code = if record.pending() {
+                                "elicitation_invalid_choice"
+                            } else {
+                                "conflict"
+                            };
+                            let value = self
+                                .access_wire(&record, operator_surface, self.block_until(id))
+                                .await;
+                            return Ok(json!({"ok":false,"code":code,"elicitation":value}));
+                        }
                         let parsed = (|| -> Result<AccessAnswer, Refusal> {
                             let answer_key = if surface == "head" {
                                 "answer"

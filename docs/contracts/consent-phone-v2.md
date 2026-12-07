@@ -221,6 +221,48 @@ Permission answer attempts retain `surface: "user"` and final
 `answered_by: "user"`, with optional audit provenance `via: "operator_app"`.
 These fields come only from the daemon's bind stamp, never from answer params.
 
+### Card picks and the person's check (0.34.0)
+
+Generic consent cards may carry picks and require the person's check; the
+requester side is in
+[consent-requester-v2](consent-requester-v2.md#card-picks-and-the-persons-check-0340).
+Phone and desktop reads add, only when the card has them:
+
+- `requirePresence: true`;
+- `cardPicks: {sections: [{key, kind, label, providerModule?, reads?, min, max, options: [{id, label}]}]}`;
+- `picksDigest`, the requester's digest, as an opaque string.
+
+Draw every label as plain text. Pick nothing in advance, and keep Approve disabled
+until every section holds between `min` and `max` picks. Decline needs no picks and
+no check.
+
+An answer that picks a non-decline option (on generic consent, effect `grant`)
+adds, on a card with picks:
+
+- `selections`: `{<section key>: [<option id>, ...]}`, one entry for every section;
+- `picksDigest`: the served value, echoed exactly as received. Never compute it.
+
+The person's check on a `requirePresence` card:
+
+- **Desktop.** Send the answer only; the app runs no check of its own. Cingulate
+  asks the daemon's operator check (Touch ID or the password, Windows Hello,
+  polkit) while the answer call is open, so the call waits for the person.
+- **Phone.** Run the owner check (Face ID or the device passcode) before sending,
+  then add `userPresence: "verified"`. Only a route the daemon stamps
+  `peer_build: "production"` counts, so simulator and development builds cannot
+  approve these cards. On other cards `userPresence` is ignored and not recorded.
+
+These refusals record nothing and return the current card, which stays pending:
+
+| Code | Meaning |
+|---|---|
+| `elicitation_card_changed` | The echoed digest isn't the card's. The requester refreshed the picks; draw the returned card again and keep the picks that still exist. |
+| `elicitation_pick_invalid` | A section's picks are wrong (an unknown id, a duplicate, or a count outside `min`–`max`). The message is `{"section": "<key>"}`. |
+| `elicitation_presence_required` | The check was cancelled, unavailable, or missing, or the phone build is not a release build. |
+
+A settled card keeps its `picksDigest` and adds the recorded `selections` and
+`presence: "verified"` when they were recorded.
+
 ## consent.watch_pending
 
 `consent.watch_pending` replaces polling `consent.list_pending`. It is a

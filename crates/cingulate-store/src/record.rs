@@ -71,6 +71,10 @@ pub struct ElicitationRecord {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub answered_surface: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub selections: Option<Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub presence: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub secret_use_answer: Option<cingulate_decode::SecretUseAnswer>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub manifest_binding_answer: Option<cingulate_decode::ManifestBindingAnswer>,
@@ -126,8 +130,12 @@ impl ElicitationRecord {
     }
     /// Build the flat camelCase card JSON. Hide the requester principal,
     /// `binding`, `requester_ref`, and `single_use`; these values are not card text.
-    /// Nested JSON values are copied verbatim.
+    /// Only nested card-pick sections change key spelling.
     pub fn phone(&self, block_until: Option<i64>) -> Value {
+        self.card_wire(block_until, true)
+    }
+
+    fn card_wire(&self, block_until: Option<i64>, phone: bool) -> Value {
         let mut value = serde_json::to_value(self).expect("record serialization");
         let object = value.as_object_mut().expect("record object");
         object.remove("request");
@@ -145,8 +153,15 @@ impl ElicitationRecord {
             .as_object()
             .expect("request object")
         {
-            if key != "binding" && key != "requester_ref" && key != "single_use" {
-                object.insert(camel(key), value.clone());
+            match key.as_str() {
+                "binding" | "requester_ref" | "single_use" => {}
+                "require_presence" if phone && value != &Value::Bool(true) => {}
+                "card_picks" if phone => {
+                    object.insert("cardPicks".into(), crate::card_picks::phone_picks(value));
+                }
+                _ => {
+                    object.insert(camel(key), value.clone());
+                }
             }
         }
         // Historical cards without a restart summary cannot show the full
@@ -203,7 +218,7 @@ impl ElicitationRecord {
     }
 
     fn requester_base_wire(&self, block_until: Option<i64>, include_requester_ref: bool) -> Value {
-        let mut value = self.phone(block_until);
+        let mut value = self.card_wire(block_until, false);
         value["subject"] = snake_object(value["subject"].take());
         let mut value = snake_object(value);
         if include_requester_ref {

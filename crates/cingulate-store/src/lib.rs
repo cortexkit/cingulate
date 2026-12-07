@@ -20,6 +20,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 mod access;
+mod card_picks;
 mod card_settled;
 mod config_plan;
 pub use card_settled::{
@@ -35,6 +36,7 @@ pub use access::{
     AccessAnswer, AccessIdentity, AccessMutation, AccessRecord, AnswerAttempt, Notice,
     ScopeIdentity,
 };
+pub use card_picks::{CardAnswerRefusal, CardPicksAnswer, PresenceProof};
 pub use config_plan::ConfigPlanAnswer;
 use person_notice::enqueue_person_notice;
 pub use record::{ElicitationRecord, State, Subject, LATE_ANSWER_PURPOSE};
@@ -223,7 +225,13 @@ pub enum AnswerOutcome {
     Answered(ElicitationRecord),
     AlreadyAnswered(ElicitationRecord),
     Conflict(ElicitationRecord),
-    RoundChanged { current_round: u64 },
+    CardRefused {
+        record: ElicitationRecord,
+        refusal: CardAnswerRefusal,
+    },
+    RoundChanged {
+        current_round: u64,
+    },
     StatementReused,
 }
 
@@ -651,6 +659,8 @@ impl ConsentStore {
                 answered_at_ms: None,
                 answered_device: None,
                 answered_surface: None,
+                selections: None,
+                presence: None,
                 secret_use_answer: None,
                 manifest_binding_answer: None,
                 broker_action_answer: None,
@@ -876,6 +886,30 @@ impl ConsentStore {
         inputs: Option<&Value>,
         now_ms: i64,
     ) -> Result<Mutation<AnswerOutcome>> {
+        self.answer_with_card_picks(
+            id,
+            choice,
+            console_machine_id,
+            provenance,
+            envelope,
+            inputs,
+            CardPicksAnswer::default(),
+            now_ms,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn answer_with_card_picks(
+        &self,
+        id: &str,
+        choice: &str,
+        console_machine_id: Option<&str>,
+        provenance: AnswerProvenance<'_>,
+        envelope: Option<&str>,
+        inputs: Option<&Value>,
+        card_answer: CardPicksAnswer<'_>,
+        now_ms: i64,
+    ) -> Result<Mutation<AnswerOutcome>> {
         let AnswerProvenance { device, surface } = provenance;
         if self
             .get_phone(id, now_ms)?
@@ -907,6 +941,26 @@ impl ConsentStore {
                     value: AnswerOutcome::NotFound,
                     settlements: vec![],
                 });
+            }
+            if let Some(shown) = card_answer.presence.confirmed_card() {
+                // Bind the computer's confirmation to the card shown before the prompt.
+                let current = match record.state {
+                    State::Pending if record.expires_at_ms.is_none_or(|expiry| expiry > now_ms)
+                        && (shown.elicitation_id != record.elicitation_id
+                            || shown.request != record.request
+                            || shown.subject != record.subject
+                            || shown.expires_at_ms != record.expires_at_ms) => Some(record.clone()),
+                    State::Withdrawn if shown.elicitation_id == record.elicitation_id => {
+                        pending_replacement(tx, id, now_ms)?
+                    }
+                    _ => None,
+                };
+                if let Some(record) = current {
+                    return Ok(Mutation {
+                        value: AnswerOutcome::CardRefused { record, refusal: CardAnswerRefusal::CardChanged },
+                        settlements: vec![],
+                    });
+                }
             }
             if record.request.broker_action.is_some()
                 && record.expires_at_ms.is_some_and(|expiry| expiry <= now_ms)
@@ -1014,6 +1068,8 @@ impl ConsentStore {
                     && record.secret_use_answer == secret_answer
                     && record.manifest_binding_answer == manifest_answer
                     && record.broker_action_answer == broker_action_answer
+                    && record.selections.as_ref() == card_answer.selections
+                    && card_answer.check(&record.request, choice).is_ok()
                     && tx.query_row(
                         "SELECT sealed_answer_sha256 FROM elicitation_answers WHERE elicitation_id=?1",
                         [id], |row| row.get::<_, Option<String>>(0),
@@ -1043,6 +1099,16 @@ impl ConsentStore {
                         ));
                     }
                 }
+                let presence = match card_answer.check(&record.request, choice)
+                    .and_then(|required| card_answer.verified(required)) {
+                    Ok(verified) => verified,
+                    Err(refusal) => return Ok(Mutation {
+                        value: AnswerOutcome::CardRefused { record, refusal },
+                        settlements,
+                    }),
+                };
+                record.selections = card_answer.selections.cloned();
+                record.presence = presence.then(|| "verified".to_owned());
                 record.answered_device = device.map(str::to_owned);
                 record.answered_surface = surface.map(str::to_owned);
                 record.secret_use_answer = secret_answer;
@@ -1424,6 +1490,27 @@ fn ids<P: rusqlite::Params>(conn: &Connection, sql: &str, params: P) -> Result<V
     Ok(rows.collect::<std::result::Result<Vec<_>, _>>()?)
 }
 
+fn pending_replacement(
+    conn: &Connection,
+    id: &str,
+    now_ms: i64,
+) -> Result<Option<ElicitationRecord>> {
+    let replacement: Option<String> = conn
+        .query_row(
+            "SELECT next.elicitation_id FROM elicitation_records AS old
+             JOIN elicitation_records AS next ON next.owner=old.owner AND next.dedup_key=old.dedup_key
+             WHERE old.elicitation_id=?1 AND next.state='pending'
+             AND (next.expires_at_ms IS NULL OR next.expires_at_ms>?2)",
+            params![id, now_ms],
+            |row| row.get(0),
+        )
+        .optional()?;
+    match replacement {
+        Some(id) => load(conn, &id),
+        None => Ok(None),
+    }
+}
+
 fn same_content(old: &ElicitationRecord, request: &ConsentRequest, subject: &Subject) -> bool {
     let mut previous = old.request.clone();
     let mut next = request.clone();
@@ -1432,6 +1519,14 @@ fn same_content(old: &ElicitationRecord, request: &ConsentRequest, subject: &Sub
     // Reply correlation can change on a refresh without replacing the card.
     previous.requester_ref = None;
     next.requester_ref = None;
+    // The phone echoes the served digest, so in-place updates cannot silently
+    // settle an answer built from an older set of picks.
+    previous.require_presence = None;
+    next.require_presence = None;
+    previous.card_picks = None;
+    next.card_picks = None;
+    previous.picks_digest = None;
+    next.picks_digest = None;
     previous.expires_in_ms = None;
     next.expires_in_ms = None;
     previous.requested_schema = None;
