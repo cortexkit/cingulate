@@ -6,6 +6,9 @@ use serde_json::{json, Value};
 use subc_client_rs::HandlerOutcome;
 use subc_protocol::scope::ScopeKind;
 
+#[path = "requester_presence.rs"]
+mod presence;
+
 use crate::{
     phone,
     support::{stamp, worker, Fixture, ANSWERED, NOW},
@@ -453,6 +456,7 @@ pub async fn generate_v2() -> BTreeMap<String, Vec<u8>> {
     )
     .await;
     worker_vectors(&mut files).await;
+    presence::record(&mut files).await;
     files
 }
 

@@ -808,6 +808,48 @@ async fn head_allow_requires_held_permission() {
     assert_eq!(f.get(&id).await["code"], "access_declined");
 }
 #[tokio::test]
+async fn permission_presence_requires_the_person_after_head_escalation() {
+    let f = Fixture::new(false).await;
+    let aft = stamp("aft", ScopeKind::Worker);
+    let mut body = request(Some("allow"));
+    body["require_presence"] = json!(true);
+    let id = f.ask(&aft, body).await;
+    let pending = f.get(&id).await;
+    assert_eq!(pending["require_presence"], true);
+    assert_eq!(pending["options"][0]["id"], "deny");
+    assert_eq!(pending["options"].as_array().unwrap().len(), 2);
+    for choice in ["allow_once", "allow_scope"] {
+        let reply = f.relay(&id, choice).await;
+        assert_eq!(reply["code"], "elicitation_presence_required");
+        assert_eq!(reply["elicitation"]["state"], "pending:head");
+        assert!(reply["elicitation"].get("presence").is_none());
+    }
+    assert_eq!(f.relay(&id, "escalate").await["ok"], true);
+
+    let mut phone = phone();
+    phone.harness = "fed-phone:0123456789abcdef0123456789abcdef".into();
+    let mut answer = json!({"elicitationId":id,"choiceId":"allow_scope","userPresence":"verified"});
+    let reply = f.ok(&phone, "consent.answer", answer.clone()).await;
+    assert_eq!(reply["code"], "elicitation_presence_required");
+    assert_eq!(reply["elicitation"]["requirePresence"], true);
+    assert_eq!(reply["elicitation"]["state"], "pending");
+
+    phone.production_peer_build = true;
+    let mark = answer
+        .as_object_mut()
+        .unwrap()
+        .remove("userPresence")
+        .unwrap();
+    let reply = f.ok(&phone, "consent.answer", answer.clone()).await;
+    assert_eq!(reply["code"], "elicitation_presence_required");
+    answer["userPresence"] = mark;
+    assert_eq!(f.ok(&phone, "consent.answer", answer).await["ok"], true);
+    let approved = f.get(&id).await;
+    assert_eq!(approved["outcome"], "allow_scope");
+    assert_eq!(approved["presence"], "verified");
+}
+
+#[tokio::test]
 async fn head_allow_and_scope_grant_are_for_the_asking_worker() {
     let f = Fixture::new(true).await;
     for answer in ["allow_once", "allow_scope"] {

@@ -424,8 +424,14 @@ impl std::error::Error for Refusal {}
 impl ConsentRequest {
     /// Decode the closed serde shape first, then apply ordered semantic rules.
     /// The returned form has no answer schema, including for equality/dedup.
-    pub fn decode(body: Value) -> Result<Self, Refusal> {
+    pub fn decode(mut body: Value) -> Result<Self, Refusal> {
         card_picks::validate_fields(&body)?;
+        // Dedicated filing bodies are closed and normalize to a shared card record.
+        // Carry the validated common flag across normalization without widening them.
+        let require_presence = body
+            .as_object_mut()
+            .and_then(|object| object.remove("require_presence"))
+            .and_then(|value| value.as_bool());
         let body = match body.get("kind").and_then(Value::as_str) {
             Some("broker_action") => broker_action::normalize(&body)?,
             Some("sandbox_escape") => sandbox_escape::normalize(body)?,
@@ -476,6 +482,7 @@ impl ConsentRequest {
                 _ => "consent request fields are invalid",
             })
         })?;
+        request.require_presence = require_presence;
         if request.flow_install_secrets()?.is_some() {
             request.on_expiry = "deny".into();
         }

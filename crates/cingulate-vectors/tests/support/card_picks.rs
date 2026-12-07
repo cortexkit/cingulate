@@ -120,12 +120,7 @@ fn assert_approved(card: &Value, digest_key: &str, digest: &Value, selections: &
 async fn request_refusals(daemon: &mut ModuleHarness, owner: RouteHandle) -> Value {
     let mut samples = BTreeMap::new();
     for (name, pointer, bad, field) in [
-        (
-            "non-consent",
-            "/kind",
-            json!("flow_decision"),
-            "require_presence",
-        ),
+        ("non-consent", "/kind", json!("flow_decision"), "card_picks"),
         (
             "presence-type",
             "/require_presence",

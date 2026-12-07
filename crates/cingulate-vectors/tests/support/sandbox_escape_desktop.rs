@@ -75,7 +75,7 @@ fn filing(call_key: &str) -> Value {
     }})
 }
 
-pub async fn cases() -> Value {
+pub async fn cases(require_presence: bool) -> Value {
     let cases = [
         (
             "run-once-confirmed",
@@ -128,7 +128,16 @@ pub async fn cases() -> Value {
     for (name, choice, scripted_answer) in cases {
         recorded.insert(
             name,
-            record_case(&mut daemon, aft, desktop, name, choice, scripted_answer).await,
+            record_case(
+                &mut daemon,
+                aft,
+                desktop,
+                name,
+                choice,
+                scripted_answer,
+                require_presence,
+            )
+            .await,
         );
     }
     daemon.shutdown().await;
@@ -143,8 +152,13 @@ async fn record_case(
     name: &str,
     choice: &str,
     scripted_answer: Option<OperatorAnswer>,
+    require_presence: bool,
 ) -> Value {
-    let (kind, filed) = call(daemon, aft, "consent.request", filing(name)).await;
+    let mut params = filing(name);
+    if require_presence {
+        params["require_presence"] = json!(true);
+    }
+    let (kind, filed) = call(daemon, aft, "consent.request", params).await;
     assert_eq!(kind, FrameType::Response, "{filed}");
     let id = filed["reply"]["body"]["result"]["elicitation_id"]
         .as_str()
@@ -162,7 +176,15 @@ async fn record_case(
     assert_eq!(get_kind, FrameType::Response, "{requester_get}");
     let answer_body = &answer["reply"]["body"];
     let record = &requester_get["reply"]["body"]["result"];
-    if matches!(scripted_answer, Some(OperatorAnswer::Refused { .. })) {
+    let refused = matches!(scripted_answer, Some(OperatorAnswer::Refused { .. }));
+    if refused && require_presence {
+        assert_eq!(kind, FrameType::Response, "{name}");
+        assert_eq!(
+            answer_body["result"]["code"],
+            "elicitation_presence_required"
+        );
+        assert_eq!(record["state"], "pending");
+    } else if refused {
         assert_eq!(kind, FrameType::Error, "{name}");
         assert_eq!(
             answer_body["code"],
@@ -178,6 +200,11 @@ async fn record_case(
         );
         assert_eq!(record["state"], "answered");
         assert_eq!(record["answered_choice_id"], choice);
+    }
+    if require_presence && !refused && choice == "run_once" {
+        assert_eq!(record["presence"], "verified");
+    } else {
+        assert!(record.get("presence").is_none());
     }
     assert_eq!(
         daemon.confirm_requests().count() - previous_confirms,
@@ -197,13 +224,18 @@ async fn record_case(
                     && frame.header.corr == corr
             })
             .expect("observed operator.confirm request");
-        sample["operator_confirm"] = body(frame);
+        let confirm = body(frame);
+        assert_eq!(
+            confirm["summary"],
+            "Run the command shown in Alfonso once, outside the sandbox"
+        );
+        sample["operator_confirm"] = confirm;
     }
     sample
 }
 
 pub async fn generate() -> BTreeMap<&'static str, Vec<u8>> {
-    let mut cases = serde_json::to_vec_pretty(&cases().await).unwrap();
+    let mut cases = serde_json::to_vec_pretty(&cases(false).await).unwrap();
     cases.push(b'\n');
     let mut files = BTreeMap::from([
         (

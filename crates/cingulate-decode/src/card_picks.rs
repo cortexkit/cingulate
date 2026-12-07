@@ -15,19 +15,19 @@ pub(crate) enum InvalidPicks {
 }
 
 pub(crate) fn validate_fields(body: &Value) -> Result<(), Refusal> {
-    if body.get("kind").and_then(Value::as_str) != Some("consent") {
-        for field in ["require_presence", "card_picks", "picks_digest"] {
-            if body.get(field).is_some() {
-                return Err(Refusal::invalid(format!("{field} requires consent kind")));
-            }
-        }
-        return Ok(());
-    }
     if body
         .get("require_presence")
         .is_some_and(|value| !value.is_boolean())
     {
         return Err(Refusal::invalid("require_presence must be a boolean"));
+    }
+    if body.get("kind").and_then(Value::as_str) != Some("consent") {
+        for field in ["card_picks", "picks_digest"] {
+            if body.get(field).is_some() {
+                return Err(Refusal::invalid(format!("{field} requires consent kind")));
+            }
+        }
+        return Ok(());
     }
     match (body.get("card_picks"), body.get("picks_digest")) {
         (Some(picks), digest) => {

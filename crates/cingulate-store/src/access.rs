@@ -62,6 +62,8 @@ pub struct AccessRecord {
     pub outcome: Option<String>,
     pub note: Option<String>,
     pub answered_by: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub presence: Option<String>,
     /// Principal that withdrew the ask, stored for audit but omitted from wire projections.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub withdrawn_by: Option<String>,
@@ -126,7 +128,7 @@ impl AccessRecord {
             return vec![];
         }
         if self.state == "pending:head" {
-            if self.request.head_policy() == Some("allow") {
+            if self.request.head_policy() == Some("allow") && !self.request.requires_presence() {
                 vec!["allow_once", "allow_scope", "deny", "escalate"]
             } else {
                 vec!["deny", "escalate"]
@@ -178,6 +180,7 @@ impl AccessRecord {
             ("note", &self.note),
             ("escalation_note", &self.escalation_note),
             ("answered_by", &self.answered_by),
+            ("presence", &self.presence),
         ] {
             if let Some(field) = field {
                 object.insert(key.into(), json!(field));
@@ -192,6 +195,9 @@ impl AccessRecord {
             }
         }
         if phone {
+            if !self.request.requires_presence() {
+                object.remove("require_presence");
+            }
             let head = self.identity.head.as_ref().unwrap_or(&self.identity.asker);
             let agent_id = head.agent_id.as_deref().unwrap_or_default();
             let mut subject = json!({
@@ -319,6 +325,7 @@ impl AccessRecord {
                 folder,
                 program,
                 steps,
+                ..
             } => (
                 "macOS permission",
                 format!("{program} needs macOS permission to access {folder}"),
@@ -472,7 +479,7 @@ impl ConsentStore {
             };
             if let Some(id) = matched { return Ok(AccessMutation { record: load(tx, &id)?.expect("matched access row"), changed: false, code: None }); }
             let seq: i64 = tx.query_row("UPDATE cingulate_id_seq SET value=value+1 WHERE singleton=1 AND value<9223372036854775807 RETURNING value", [], |r| r.get(0))?;
-            let mut record = AccessRecord { elicitation_id: format!("acc_{seq}"), state: if identity.scope_kind == "worker" && !request.informational() { "pending:head" } else { "pending:user" }.into(), request, identity, created_at_ms: now, surfaces: vec![], attempts: vec![], attempts_dropped: 0, escalation_note: None, outcome: None, note: None, answered_by: None, withdrawn_by: None, settled_at_ms: None, unclaimed: false };
+            let mut record = AccessRecord { elicitation_id: format!("acc_{seq}"), state: if identity.scope_kind == "worker" && !request.informational() { "pending:head" } else { "pending:user" }.into(), request, identity, created_at_ms: now, surfaces: vec![], attempts: vec![], attempts_dropped: 0, escalation_note: None, outcome: None, note: None, answered_by: None, presence: None, withdrawn_by: None, settled_at_ms: None, unclaimed: false };
             record.surfaces.push(json!({"surface":if record.state == "pending:head" { "head" } else { "user" },"at_ms":now,"answers":record.answers()}));
             let (folder, program) = match &record.request { AccessRequest::MacosPermission { folder, program, .. } => (Some(folder), Some(program)), _ => (None, None) };
             tx.execute("INSERT INTO access_asks(elicitation_id,principal,owner,call_key,folder,program,state,record_json) VALUES (?1,?2,?3,?4,?5,?6,?7,?8)", params![record.elicitation_id,record.identity.principal,serde_json::to_string(&record.identity.asker)?,record.request.call_key(),folder,program,record.state,serde_json::to_string(&record)?])?;
@@ -531,8 +538,23 @@ impl ConsentStore {
         operator_authorized: bool,
         now: i64,
     ) -> Result<Option<AccessMutation>> {
+        self.access_answer_with_presence(id, answer, device, operator_authorized, false, now)
+    }
+
+    /// `presence_verified` comes from the serving module, not the answer body.
+    pub fn access_answer_with_presence(
+        &self,
+        id: &str,
+        answer: AccessAnswer,
+        device: Option<&str>,
+        operator_authorized: bool,
+        presence_verified: bool,
+        now: i64,
+    ) -> Result<Option<AccessMutation>> {
         self.transaction(|tx| {
             let Some(mut record) = load(tx, id)? else { return Ok(None); };
+            let grant = matches!(answer.answer.as_str(), "allow_once" | "allow_scope");
+            let requires_presence = grant && record.request.requires_presence();
             let code = if !record.pending() { Some("conflict") }
                 else if record.request.informational() { Some("elicitation_invalid_choice") }
                 else if answer.surface == "head" {
@@ -546,10 +568,13 @@ impl ConsentStore {
                     }
                     else if record.state != "pending:head" { Some("access_wrong_leg") }
                     else if answer.answered_by.as_ref() != record.identity.head.as_ref() { Some("access_wrong_head") }
-                    else if matches!(answer.answer.as_str(), "allow_once" | "allow_scope") && record.request.head_policy() != Some("allow") { Some("access_head_not_held") }
+                    else if requires_presence { Some("elicitation_presence_required") }
+                    else if grant && record.request.head_policy() != Some("allow") { Some("access_head_not_held") }
                     else if !record.answers().contains(&answer.answer.as_str()) { Some("elicitation_invalid_choice") } else { None }
                 } else if answer.surface != "user" || (answer.principal != "reserved:callosum" && !operator_authorized) || record.state != "pending:user" { Some("access_wrong_leg") }
-                else if !record.answers().contains(&answer.answer.as_str()) { Some("elicitation_invalid_choice") } else { None };
+                else if !record.answers().contains(&answer.answer.as_str()) { Some("elicitation_invalid_choice") }
+                else if requires_presence && !presence_verified { Some("elicitation_presence_required") }
+                else { None };
             record.push_attempt(AnswerAttempt { via: answer.via, device: device.map(str::to_owned), params_bytes: None, surface: answer.surface.clone(), principal: answer.principal, at_ms: now, answer: answer.answer.clone(), note: answer.note.clone(), answered_by: answer.answered_by, result: code.unwrap_or("accepted").into() });
             if code.is_none() {
                 if answer.answer == "escalate" {
@@ -562,6 +587,7 @@ impl ConsentStore {
                 } else {
                     record.answered_by = Some(answer.surface);
                     record.note = answer.note;
+                    record.presence = requires_presence.then(|| "verified".to_owned());
                     settle(tx, &mut record, &answer.answer, now)?;
                 }
             } else { save(tx, &record)?; }
@@ -723,6 +749,7 @@ mod phone_tests {
             outcome: None,
             note: None,
             answered_by: None,
+            presence: None,
             withdrawn_by: None,
             settled_at_ms: None,
             unclaimed: false,

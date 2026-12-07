@@ -223,10 +223,9 @@ These fields come only from the daemon's bind stamp, never from answer params.
 
 ### Card picks and the person's check (0.34.0)
 
-Generic consent cards may carry picks and require the person's check; the
-requester side is in
-[consent-requester-v2](consent-requester-v2.md#card-picks-and-the-persons-check-0340).
-Phone and desktop reads add, only when the card has them:
+Only generic consent cards may carry [picks](consent-requester-v2.md#card-picks-and-the-persons-check-0340).
+Since 0.35.0, [every kind can require the person's check](consent-requester-v2.md#the-persons-check-on-any-card-0350)
+on approval. Phone and desktop reads add, only when the card has them:
 
 - `requirePresence: true`;
 - `cardPicks: {sections: [{key, kind, label, providerModule?, reads?, min, max, options: [{id, label}]}]}`;
@@ -250,7 +249,7 @@ The person's check on a `requirePresence` card:
 - **Phone.** Run the owner check (Face ID or the device passcode) before sending,
   then add `userPresence: "verified"`. Only a route the daemon stamps
   `peer_build: "production"` counts, so simulator and development builds cannot
-  approve these cards. On other cards `userPresence` is ignored and not recorded.
+  approve these cards. Omit `userPresence` on other cards.
 
 These refusals record nothing and return the current card, which stays pending:
 
@@ -544,8 +543,10 @@ vault switch allows it, sending the unsigned envelope described in
 After the vault succeeds, send `consent.answer` with `elicitationId`,
 `choiceId: "allow"` and the renderer feature. An allow record alone grants
 nothing, whether it came from the desktop or the phone. For Decline, call only
-Cingulate, with `choiceId: "decline"`. No envelope, signature or other answer
-fields are accepted. Answers at or after expiry refuse `elicitation_expired`;
+Cingulate, with `choiceId: "decline"`. If the card has `requirePresence: true`,
+the phone also includes `userPresence: "verified"` on approval. The check governs
+Cingulate's answer record; it does not change the vault's authorization flow.
+No envelope, signature or other answer fields are accepted. Answers at or after expiry refuse `elicitation_expired`;
 an unanswered expired card is not an allow. See the
 [served app records](../../test-vectors/vault-access-cards-served-v1/README.md).
 

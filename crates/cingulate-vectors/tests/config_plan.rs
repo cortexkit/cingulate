@@ -388,6 +388,43 @@ async fn config_plan_approve_requires_both_signed_fields() {
 }
 
 #[tokio::test]
+async fn config_plan_requires_fresh_phone_presence_after_reopening() {
+    let f = support::Fixture::open(None).await;
+    let mut filing = body();
+    filing["require_presence"] = json!(true);
+    let id = f.request(&filer(), filing).await;
+    let mut phone = phone();
+    phone.production_peer_build = true;
+    let mut approve = answer(&id, "approve");
+    let refused = f.ok(&phone, "consent.answer", approve.clone()).await;
+    assert_eq!(refused["code"], "elicitation_presence_required");
+    assert_eq!(f.stored_record(&id).answer_seq, Some(0));
+
+    approve["userPresence"] = json!("verified");
+    let accepted = f.ok(&phone, "consent.answer", approve).await;
+    assert_eq!(accepted["ok"], true);
+    assert_eq!(accepted["elicitation"]["presence"], "verified");
+    let reopened = f
+        .ok(
+            &filer(),
+            "consent.report_unverified",
+            json!({
+                "elicitation_id":id,"answer_seq":1,"code":"signature"
+            }),
+        )
+        .await;
+    assert_eq!(reopened["state"], "pending");
+    assert!(reopened.get("presence").is_none());
+
+    let mut decline =
+        json!({"elicitationId":id,"choiceId":"decline","clientFeatures":["config-plan"]});
+    decline["expectedRound"] = json!(1);
+    let declined = f.ok(&phone, "consent.answer", decline).await;
+    assert_eq!(declined["ok"], true);
+    assert!(declined["elicitation"].get("presence").is_none());
+}
+
+#[tokio::test]
 async fn config_plan_answer_encoding_size_and_choice_refusals() {
     let f = support::Fixture::open(None).await;
     let id = f.request(&filer(), body()).await;

@@ -24,7 +24,7 @@ async fn consent_card_picks_vectors_match_trusted_handler() {
     let manifest = fs::read(root.join("SHA256SUMS")).unwrap();
     assert_eq!(
         format!("{:x}", Sha256::digest(manifest)),
-        "5d75ebd5a6ac43ee39f97f01938fa9abc48e2b4d607cee0217405dfb08660a3e"
+        "dc9334cc7b7ca55e3073ff33983aef4b7f48486e82043e4cb982028f8a45f72f"
     );
 }
 

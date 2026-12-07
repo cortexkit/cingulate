@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.35.0 (ck-cingulate), 0.19.0 (cingulate-decode), 0.16.0 (cingulate-store), 0.19.9 (cingulate-vectors)
+
+- Advertise `card-presence/v1`: any requester card can require the person's check
+  on approval. Declines and permission escalation need no check. Card picks
+  remain exclusive to generic consent.
+
 ## 0.34.0 (ck-cingulate)
 
 - Advertise `consent-card-picks/v1` for generic consent. Requesters can add picker

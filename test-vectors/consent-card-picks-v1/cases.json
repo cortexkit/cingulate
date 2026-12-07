@@ -2286,7 +2286,7 @@
       "reply": {
         "body": {
           "code": "elicitation_invalid_request",
-          "message": "require_presence requires consent kind"
+          "message": "card_picks requires consent kind"
         },
         "frame_type": "error"
       }

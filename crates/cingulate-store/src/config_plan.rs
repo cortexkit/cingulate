@@ -19,6 +19,17 @@ impl ConsentStore {
         answer: ConfigPlanAnswer<'_>,
         now_ms: i64,
     ) -> Result<Mutation<AnswerOutcome>> {
+        self.answer_config_plan_with_presence(id, answer, false, now_ms)
+    }
+
+    /// `presence_verified` comes from the serving module, not the answer body.
+    pub fn answer_config_plan_with_presence(
+        &self,
+        id: &str,
+        answer: ConfigPlanAnswer<'_>,
+        presence_verified: bool,
+        now_ms: i64,
+    ) -> Result<Mutation<AnswerOutcome>> {
         self.transaction(|tx| {
             let Some(record) = load(tx, id)?.filter(|r| retained(r, now_ms)) else {
                 return Ok(Mutation {
@@ -26,7 +37,7 @@ impl ConsentStore {
                     settlements: vec![],
                 });
             };
-            Self::record_config_plan_answer(tx, id, record, answer, now_ms)
+            Self::record_config_plan_answer(tx, id, record, answer, presence_verified, now_ms)
         })
     }
 
@@ -55,7 +66,7 @@ impl ConsentStore {
                 signature: None,
                 expected_round: record.notice_round,
             };
-            Self::record_config_plan_answer(tx, id, record, answer, now_ms)
+            Self::record_config_plan_answer(tx, id, record, answer, false, now_ms)
         })
     }
 
@@ -64,6 +75,7 @@ impl ConsentStore {
         id: &str,
         mut record: ElicitationRecord,
         answer: ConfigPlanAnswer<'_>,
+        presence_verified: bool,
         now_ms: i64,
     ) -> Result<Mutation<AnswerOutcome>> {
         let ConfigPlanAnswer {
@@ -155,6 +167,17 @@ impl ConsentStore {
                 settlements: vec![],
             });
         }
+        let requires_presence =
+            choice == "approve" && record.request.require_presence == Some(true);
+        if requires_presence && !presence_verified {
+            return Ok(Mutation {
+                value: AnswerOutcome::CardRefused {
+                    record,
+                    refusal: CardAnswerRefusal::PresenceRequired,
+                },
+                settlements: vec![],
+            });
+        }
         let seq = record.answer_seq.unwrap_or(0) + 1;
         tx.execute("INSERT INTO config_plan_audit(elicitation_id,answer_seq,choice,answered_at_ms,statement_sha256,statement_length) VALUES (?1,?2,?3,?4,?5,?6)",
                 params![id, seq, choice, now_ms, digest, bytes.as_ref().map(|b| b.len() as i64)])?;
@@ -163,6 +186,7 @@ impl ConsentStore {
         record.signature_b64url = signature.map(str::to_owned);
         record.unverified = None;
         record.answered_device = device.map(str::to_owned);
+        record.presence = requires_presence.then(|| "verified".to_owned());
         terminal(
             tx,
             &mut record,
@@ -211,6 +235,7 @@ impl ConsentStore {
             record.answered_choice_id = None;
             record.answered_at_ms = None;
             record.answered_device = None;
+            record.presence = None;
             record.statement = None;
             record.signature_b64url = None;
             record.unverified = Some(json!({"code":code,"reported_at_ms":now_ms}));

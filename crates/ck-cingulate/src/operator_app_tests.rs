@@ -206,6 +206,44 @@ async fn desktop_confirmation_refuses_prompt_only_replacement() {
 }
 
 #[tokio::test]
+async fn desktop_permission_grant_needs_a_successful_daemon_check() {
+    let (handler, _dir) = handler().await;
+    let filed = handler
+        .dispatch(
+            &requester("aft", "agent-A"),
+            "consent.request",
+            json!({
+                "kind":"tool_permission","call_key":"read-1","tool":"files","operation":"read",
+                "paths":["/example/report"],"reason":"Read the report","args_hash":"hash",
+                "pattern":"/example/report","require_presence":true
+            }),
+        )
+        .await
+        .unwrap();
+    let desktop = desktop();
+    let approval = json!({"elicitationId":filed["elicitation_id"],"choiceId":"allow_once"});
+    for confirmed in [false, true] {
+        let reply = handler
+            .dispatch_with_context(
+                &desktop,
+                "consent.answer",
+                approval.clone(),
+                None,
+                ready(confirmed),
+            )
+            .await
+            .unwrap();
+        assert_eq!(reply["ok"], confirmed);
+        if confirmed {
+            assert_eq!(reply["elicitation"]["presence"], "verified");
+        } else {
+            assert_eq!(reply["code"], "elicitation_presence_required");
+            assert_eq!(reply["elicitation"]["state"], "pending");
+        }
+    }
+}
+
+#[tokio::test]
 async fn desktop_stamp_accepts_ordinary_answer() {
     let (handler, _dir) = handler().await;
     let id = ordinary_card(&handler).await;

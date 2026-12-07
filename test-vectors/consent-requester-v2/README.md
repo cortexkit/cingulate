@@ -22,6 +22,10 @@ and times name no real person, device or deployment. Principals such as
   for its non-consent-kind vector.
 - `broca-*`: a generic request from Broca, with a valid flow decision refused
   for its non-consent-kind vector.
+- `flow-install-presence-*`: Basal files a `flow_install` with `require_presence`.
+  A production phone without the mark is refused, the trusted desktop approves
+  after one recorded daemon check, and the desktop declines a second filing
+  without prompting.
 
 Regenerate the corpus and its SHA256SUMS using the existing generator:
 

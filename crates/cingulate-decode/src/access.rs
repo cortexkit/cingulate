@@ -22,11 +22,15 @@ pub enum AccessRequest {
         pattern: String,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         head_policy: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        require_presence: Option<bool>,
     },
     MacosPermission {
         folder: String,
         program: String,
         steps: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        require_presence: Option<bool>,
     },
 }
 
@@ -53,6 +57,7 @@ impl AccessRequest {
                 schema_pin,
                 pattern,
                 head_policy,
+                ..
             } => {
                 if tool.chars().count() > 64
                     || [call_key, tool, args_hash, pattern]
@@ -95,6 +100,7 @@ impl AccessRequest {
                 folder,
                 program,
                 steps,
+                ..
             } => {
                 if !folder.starts_with('/')
                     || folder.contains('\0')
@@ -124,6 +130,17 @@ impl AccessRequest {
     }
     pub fn informational(&self) -> bool {
         matches!(self, Self::MacosPermission { .. })
+    }
+
+    pub fn requires_presence(&self) -> bool {
+        match self {
+            Self::ToolPermission {
+                require_presence, ..
+            }
+            | Self::MacosPermission {
+                require_presence, ..
+            } => *require_presence == Some(true),
+        }
     }
 }
 

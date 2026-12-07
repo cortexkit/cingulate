@@ -285,9 +285,33 @@ async fn requester_cursor_is_global_and_ack_discards_owner_settlements_not_pendi
 }
 
 #[tokio::test]
+async fn basal_package_grant_and_flow_decision_choose_both_require_presence() {
+    let f = Fixture::open(None).await;
+    let basal = support::stamp("reserved:basal");
+    let mut phone = phone::phone_stamp();
+    phone.harness = "fed-phone:0123456789abcdef0123456789abcdef".into();
+    phone.production_peer_build = true;
+    for (mut body, choice) in [
+        (phone::package_body(), "allow"),
+        (requester::decision_body("grant_lost"), "check_now"),
+    ] {
+        body["require_presence"] = json!(true);
+        let id = f.request(&basal, body).await;
+        let mut answer = json!({"elicitationId":id,"choiceId":choice});
+        let refused = f.ok(&phone, "consent.answer", answer.clone()).await;
+        assert_eq!(refused["code"], "elicitation_presence_required");
+        assert_eq!(refused["elicitation"]["state"], "pending");
+        answer["userPresence"] = json!("verified");
+        let accepted = f.ok(&phone, "consent.answer", answer).await;
+        assert_eq!(accepted["ok"], true);
+        assert_eq!(accepted["elicitation"]["presence"], "verified");
+    }
+}
+
+#[tokio::test]
 async fn requester_v2_served_vectors_regenerate_byte_for_byte() {
     let generated = requester::generate_v2().await;
-    assert_eq!(generated.len(), 58);
+    assert_eq!(generated.len(), 67);
     for (name, bytes) in generated {
         assert_eq!(
             fs::read(corpus("consent-requester-v2").join(&name)).unwrap(),
@@ -303,7 +327,7 @@ fn requester_v2_sha256sums_cover_and_match_every_file() {
     let sums = fs::read(root.join("SHA256SUMS")).unwrap();
     assert_eq!(
         format!("{:x}", Sha256::digest(&sums)),
-        "e992f6fed5f562fe94dcc10514e493a8257f5b8fd69a3dd6a885d6016dc6f98c"
+        "240d36a67d6c0b8769e508dde28086f76210601b4cd0d62480d584517214c4e8"
     );
     let mut names = BTreeSet::new();
     for line in std::str::from_utf8(&sums).unwrap().lines() {
@@ -315,7 +339,7 @@ fn requester_v2_sha256sums_cover_and_match_every_file() {
             "SHA256SUMS: {name}"
         );
     }
-    assert_eq!(names.len(), 59);
+    assert_eq!(names.len(), 68);
     assert!(names.contains("README.md"));
     names.insert("SHA256SUMS".into());
     let actual = fs::read_dir(root)

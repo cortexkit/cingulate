@@ -210,17 +210,16 @@ include a desktop answer.
 ## Card picks and the person's check (0.34.0)
 
 A generic `kind: "consent"` card can ask the person to pick from lists before
-approving (for example which calendars a package may read), and can require the
-person's own check (Face ID, Touch ID, the system password) on approval. Cingulate
-advertises both with `consent-card-picks/v1` in its `catalog.list` capabilities.
-Requesters must check for it before sending these fields; older versions refuse
-them as unknown keys.
+approving (for example which calendars a package may read). Since 0.34.0,
+`consent-card-picks/v1` in `catalog.list` advertises both picks and the option to
+require the person's check on generic consent. Check for it before sending those
+fields on a `consent` card. Before 0.35.0, `require_presence` was exclusive to
+`consent`, just like the pick fields.
 
-Three optional top-level fields, accepted only on `kind: "consent"`:
+Only `kind: "consent"` accepts these top-level pick fields:
 
 | Field | Rule |
 |---|---|
-| `require_presence` | Optional boolean; absence means false. When true, every answer that picks an option whose effect is not `decline` (on generic consent, `grant`) needs the person's check (below). Decline never does. |
 | `card_picks` | Optional object `{sections: [...]}`, exactly one member. 1–16 sections, at most 500 options in total, serialized size at most 262,144 bytes. Over a bound refuses `elicitation_card_picks_too_large`; any other shape error refuses `elicitation_invalid_request` naming the field. |
 | `picks_digest` | Required with `card_picks` and forbidden without it. Opaque string of 1–128 printable ASCII characters (bytes `0x20`–`0x7e`). The requester computes it over its own picks; Cingulate never computes or parses it and compares it byte for byte. |
 
@@ -237,13 +236,12 @@ Each section is a closed object:
 | `options` | Required array of 1–500 closed objects `{id, label}`. `id` follows the `key` grammar and is unique within its section; `label` follows the section `label` rule. |
 
 The fields are stored with the card and returned unchanged, in snake_case, on
-requester `consent.get` and `consent.await`. A `dedup_key` refresh replaces all
-three; an answer the person built from the old picks then fails as
+requester `consent.get` and `consent.await`. An in-place `dedup_key` refresh
+replaces these fields and `require_presence`; an answer the person built from the old picks then fails as
 `elicitation_card_changed` (below), and the card stays open.
 
-Cingulate checks an answer that picks a non-decline option on such a card in this
-order, and refuses at the first failure. A refusal records nothing; the card
-stays pending and can be answered again.
+Cingulate checks a card answer in this order and refuses at the first failure.
+A refusal records no settlement; the card stays pending and can be answered again.
 
 1. On a card with `card_picks`, the answer must carry `selections` and the echoed
    digest; on any other card, or with a `decline` option, it must carry neither.
@@ -257,30 +255,55 @@ stays pending and can be answered again.
    card order and the first failing one is named (a missing key fails its
    section). When every card section passes but `selections` has keys the card
    doesn't, the lexicographically first extra key is named.
-4. On a `require_presence` card, the person's check, last so nobody is asked for
-   an answer that would be refused anyway. From the trusted desktop app,
-   Cingulate itself asks the daemon's operator check (Touch ID or the system
-   password; Windows Hello; polkit) on the answering route, with the fixed
-   summary "Approve the request shown in Alfonso". The app runs no check of its
-   own and reports none. From a phone,
-   the answer must carry `userPresence: "verified"` and arrive on a route the
-   daemon stamps `peer_build: "production"`. Any other answering surface, a
-   cancelled or unavailable check, or a missing mark refuses
-   `elicitation_presence_required`.
+4. On a `require_presence` card, check the person's presence for approval, as
+   described below. The check is last so nobody is prompted for an invalid answer.
 
-An accepted non-decline answer records, and requester reads, `consent.answers` and
-the core outcome feed return:
-
-- `selections`, exactly as answered (option ids in the order the app sent them);
-- `presence: "verified"`, only on a `require_presence` card.
+An accepted pick answer records `selections` exactly as answered (option ids in
+the order the app sent them). Requester reads, `consent.answers` and the core
+outcome feed return those selections.
 
 The card's own `picks_digest` stays on every read of the card, settled or not.
 No separate answered digest is recorded: an accepted answer's echoed digest always
 equals it, because a mismatch is refused and a settled card cannot be refreshed.
-A decline, an expiry or a withdrawal records neither member, so `selections`
-marks an accepted pick answer. A requester that asked for the check should still
-refuse a non-decline settlement that lacks `presence: "verified"`: the mark is the
-only record that the check ran.
+A decline, an expiry or a withdrawal records no `selections`.
+
+## The person's check on any card (0.35.0)
+
+Every kind admitted from a requester accepts the optional top-level boolean
+`require_presence`, even in filing bodies that are otherwise closed. Absence
+means false; `null` and other non-boolean values refuse
+`elicitation_invalid_request`. Before sending it for any non-`consent` kind,
+requesters must check for `card-presence/v1` in `catalog.list`. This does not
+change which requesters may file or which surfaces may answer each kind.
+
+| Kind | Approval needs the check | No check |
+|---|---|---|
+| `consent` | Every non-`decline` effect, including `grant`, as before | `decline` effect |
+| `flow_install`, `package` | `grant` effect | `decline` effect |
+| `flow_decision` | `choose` effect | `decline` effect |
+| `config_plan` | `approve` (`choose`), when offered | `decline` |
+| `secret_use`, `manifest_binding`, `broker_action`, `vault_access` | `allow` (`grant`) | `decline` |
+| `sandbox_escape` | `run_once` (`grant`) | `decline` |
+| `tool_permission` | `allow_once`, `allow_scope` (`grant`) | `deny`; `escalate` only hands the question from the head to the person |
+| `macos_permission` | None: informational, with no answers | None |
+
+From the trusted Alfonso desktop app, Cingulate asks the daemon for the OS check
+(Touch ID or system password, Windows Hello, or polkit) on the answering route.
+The system summary is "Approve the request shown in Alfonso". For
+`sandbox_escape`, the existing command-specific OS prompt satisfies the flag;
+there is no second prompt. The desktop app does not supply a presence mark.
+From a phone, the answer must carry `userPresence: "verified"` on a route the
+daemon stamps `peer_build: "production"`. On otherwise admissible approvals, a
+missing mark, an untrusted surface, or a cancelled or unavailable check refuses
+`elicitation_presence_required`. A tool-permission head relay of `allow_once` or
+`allow_scope` also gets this refusal; the head can still deny or escalate.
+
+An accepted approval on a `require_presence` card records `presence: "verified"`
+in its answer, including in requester reads and, where supported, in
+`consent.answers` and `consent.outcomes`. Decline, expiry and withdrawal record
+no presence. A requester that asked for the check should refuse an approving
+settlement without that mark: it is the record that the check ran. See the
+[handler-generated flow-install samples](../../test-vectors/consent-requester-v2/README.md).
 
 ## Admission and stamped identity
 
@@ -311,7 +334,8 @@ reply deadline. No answer leg expires.
 
 ## Request bodies
 
-For permission asks, `params` is a closed object with `kind` and the following fields, not a nested
+For permission asks, `params` is a closed object with `kind`, optional
+`require_presence`, and the following fields, not a nested
 body. Unknown keys (including `parent`, `scope`, requester identity and expiry)
 refuse `elicitation_invalid_request`. The entire framed request retains v1's
 1,310,720-byte limit; no field is truncated.
@@ -604,8 +628,9 @@ The filing is a closed object, with exactly one statement:
 {"kind":"manifest_binding","manifest_binding":{"statement_b64url":"<vault propose reply, unchanged>"}}
 ```
 
-No authored title, prompt, facts, display name, requested expiry, or other member
-is accepted. In particular, both `expires_at_ms` and `expires_in_ms` are refused
+Apart from optional `require_presence`, no authored title, prompt, facts, display
+name, requested expiry, or other member is accepted. In particular, both
+`expires_at_ms` and `expires_in_ms` are refused
 as unknown filing fields. Cingulate derives the card expiry from the statement's
 `expires_at_ms`; a filing at or after that time refuses `elicitation_expired`.
 There is no expiry override or refresh.
@@ -699,8 +724,8 @@ prompt. Phone approvals do not use the computer's check. Desktop callers should
 allow at least 300 seconds for the answer RPC; the confirmation can wait up to
 290 seconds.
 
-The `consent.request` params are a closed object containing only `kind` and
-`sandbox_escape`. The nested object is also closed and contains all of the
+The `consent.request` params are a closed object containing `kind`,
+`sandbox_escape`, and optional `require_presence`. The nested object is also closed and contains all of the
 fields below. Unknown keys (including subject identity, card wording or options)
 and invalid fields refuse `elicitation_invalid_request`.
 
@@ -740,14 +765,14 @@ Cingulate advertises `secret-use-approval/v1`. Only `reserved:aft` and
 `reserved:cerebellum` routes with a daemon-attested scope stamp may file
 `kind: "secret_use"`; all other requesters or unstamped routes refuse
 `elicitation_requester_refused`. No requester or subject identity is supplied in
-the body. The complete closed filing body is:
+the body. The closed filing body is shown below without optional `require_presence`:
 
 ```json
 {"kind":"secret_use","secret_use":{"items":[{"request_id":"01HF7YAT000000000000000001","statement_b64url":"<vault statement>"}]}}
 ```
 
-There are 1–16 items. No title, prompt, labels, options, expiry override or other
-filer fields are accepted. Cingulate supplies fixed generic card chrome and
+There are 1–16 items. No title, prompt, labels, options or expiry override is
+accepted. Cingulate supplies a fixed title and prompt and
 allow/decline options, default `decline`, `on_expiry: "deny"`. The phone renders
 access details from statements, with the subject resolved from the route stamp.
 Notification pointers contain no secret name, host or agent id.

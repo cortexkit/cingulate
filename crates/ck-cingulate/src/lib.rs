@@ -269,6 +269,7 @@ pub fn manifest() -> ModuleManifest {
                 "consent-option-group/v1".into(),
                 "consent-single-use/v1".into(),
                 "consent-card-picks/v1".into(),
+                "card-presence/v1".into(),
                 "consent-outcomes-late/v1".into(),
                 "consent-no-expiry/v1".into(),
                 "secret-use-approval/v1".into(),
@@ -441,6 +442,12 @@ impl Stamp {
             && self.scope.is_none()
             && !self.harness.starts_with("fed-")
             && self.operator_app.as_deref() == Some("alfonso-desktop")
+    }
+
+    fn verified_phone_presence(&self, params: &Value) -> bool {
+        params.get("userPresence").and_then(Value::as_str) == Some("verified")
+            && self.secret_use_phone().is_some()
+            && self.production_peer_build
     }
 
     fn vault_access_visible(&self, params: &Value) -> bool {
@@ -782,21 +789,12 @@ async fn confirm_on_route(ctx: Option<&RequestCtx>, summary: &'static str) -> bo
     }
 }
 
-async fn confirm_sandbox_escape(ctx: Option<&RequestCtx>) -> Result<(), Refusal> {
-    let confirmed = confirm_on_route(
+async fn confirm_sandbox_escape(ctx: Option<&RequestCtx>) -> bool {
+    confirm_on_route(
         ctx,
         "Run the command shown in Alfonso once, outside the sandbox",
     )
-    .await;
-    if confirmed {
-        Ok(())
-    } else {
-        Err(Refusal::new(
-            "elicitation_sandbox_escape_approval_required",
-            "The computer's check didn't confirm; the command didn't run",
-        )
-        .reason("operator_confirmation_not_confirmed"))
-    }
+    .await
 }
 
 fn invalid(message: impl Into<String>) -> Refusal {
@@ -1519,7 +1517,11 @@ impl Handler {
         {
             operator(stamp)?;
         }
-        if let Some(reply) = self.access_dispatch(stamp, method, &params).await {
+        let mut confirm_card = std::pin::pin!(confirm_card);
+        if let Some(reply) = self
+            .access_dispatch(stamp, method, &params, confirm_card.as_mut())
+            .await
+        {
             return reply;
         }
         let operator_surface = stamp.operator_surface;
@@ -1778,13 +1780,11 @@ impl Handler {
         let now = self.inner.options.clock.now_ms();
         let secret_use = feature_declared(&params, "secret-use-approval");
         let mut confirm = false;
+        let verified_phone_presence = stamp.verified_phone_presence(&params);
         let mut card_answer = cingulate_store::CardPicksAnswer {
             selections: params.get("selections"),
             digest: params.get("picksDigest"),
-            presence: if params.get("userPresence").and_then(Value::as_str) == Some("verified")
-                && stamp.secret_use_phone().is_some()
-                && stamp.production_peer_build
-            {
+            presence: if verified_phone_presence {
                 cingulate_store::PresenceProof::ProductionPhone
             } else {
                 cingulate_store::PresenceProof::None
@@ -1839,7 +1839,7 @@ impl Handler {
                         },
                     ));
                 }
-                let mut confirm_picks = false;
+                let mut confirm_presence = false;
                 if let Some(choice) = choice.filter(|_| {
                     record.state == State::Pending
                         && record.expires_at_ms.is_none_or(|expiry| expiry > now)
@@ -1872,7 +1872,7 @@ impl Handler {
                                     ));
                                 }
                             }
-                            confirm_picks = true;
+                            confirm_presence = true;
                         }
                         Ok(_) => {}
                     }
@@ -1884,10 +1884,12 @@ impl Handler {
                     && choice_only
                     && params.as_object().is_some_and(|fields| {
                         fields.keys().any(|key| {
-                            !matches!(
+                            !(matches!(
                                 key.as_str(),
                                 "elicitationId" | "choiceId" | "clientFeatures"
-                            )
+                            ) || (key == "userPresence"
+                                && record.request.require_presence == Some(true)
+                                && !stamp.is_alfonso_desktop()))
                         })
                     })
                 {
@@ -1903,6 +1905,7 @@ impl Handler {
                     && record.request.sandbox_escape.is_some()
                     && stamp.secret_use_phone().is_some()
                     && !stamp.production_peer_build
+                    && record.request.require_presence != Some(true)
                 {
                     return Err(Refusal::new(
                         "peer_build_not_production",
@@ -1914,7 +1917,7 @@ impl Handler {
                     && stamp.is_alfonso_desktop()
                     && record.state == State::Pending
                     && record.expires_at_ms.is_none_or(|expiry| expiry > now);
-                if confirm_picks {
+                if confirm_presence {
                     desktop_card = Some(Box::new(record));
                 }
             }
@@ -1946,10 +1949,18 @@ impl Handler {
             if let Some(card) = desktop_card.as_deref() {
                 card_answer.presence = cingulate_store::PresenceProof::Desktop {
                     card,
-                    confirmed: confirm_card.await,
+                    confirmed: if confirm {
+                        confirm_sandbox_escape(ctx).await
+                    } else {
+                        confirm_card.await
+                    },
                 };
-            } else {
-                confirm_sandbox_escape(ctx).await?;
+            } else if !confirm_sandbox_escape(ctx).await {
+                return Err(Refusal::new(
+                    "elicitation_sandbox_escape_approval_required",
+                    "The computer's check didn't confirm; the command didn't run",
+                )
+                .reason("operator_confirmation_not_confirmed"));
             }
             let guard = self.inner.store.lock().await;
             (guard, self.inner.options.clock.now_ms())
@@ -2235,7 +2246,7 @@ impl Handler {
                         if params.get("envelope_b64url").is_some() {
                             return Err(invalid("envelope_b64url is not a config_plan answer"));
                         }
-                        store.answer_config_plan(
+                        store.answer_config_plan_with_presence(
                             id.expect("answer id"),
                             cingulate_store::ConfigPlanAnswer {
                                 choice: choice.expect("choice"),
@@ -2253,6 +2264,7 @@ impl Handler {
                                     .transpose()?
                                     .unwrap_or(0),
                             },
+                            verified_phone_presence,
                             now,
                         )
                     } else {

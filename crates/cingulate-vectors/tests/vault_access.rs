@@ -106,6 +106,25 @@ fn matches_fixture(actual: &Value, expected: &Value, id: &str) {
 }
 
 #[tokio::test]
+async fn flagged_vault_access_accepts_only_the_verified_phone_mark_on_approval() {
+    let cases = vectors("cases.json");
+    let f = Fixture::open(None).await;
+    f.clock.set(cases["now_ms"].as_i64().unwrap());
+    let sample = named(&cases["statements"], "grant_with_computer");
+    let mut params = filing(&sample["statement_b64url"]);
+    params["require_presence"] = json!(true);
+    let id = f.request(&filer("claustrum"), params).await;
+    let phone = phone(&cases, Some("production"));
+    let mut allow = answer(&id, "allow");
+    let refused = f.ok(&phone, "consent.answer", allow.clone()).await;
+    assert_eq!(refused["code"], "elicitation_presence_required");
+    allow["userPresence"] = json!("verified");
+    let reply = f.ok(&phone, "consent.answer", allow).await;
+    assert_eq!(reply["ok"], true);
+    assert_eq!(reply["elicitation"]["presence"], "verified");
+}
+
+#[tokio::test]
 async fn replay_claustrum_vault_access_calls() {
     let cases = vectors("cases.json");
     let outgoing = &cases["outgoing"];
