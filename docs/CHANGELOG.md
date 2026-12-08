@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.36.0 (ck-cingulate), 0.20.0 (cingulate-decode), 0.17.0 (cingulate-store), 0.19.10 (cingulate-vectors)
+
+- Advertise `vault-recovery-passkey/v1`. Production phones declaring
+  `vault-recovery-passkey` can read and settle `vault_recovery_passkey` cards;
+  the card carries the vault's closed canonical statement and defaults to
+  Decline at its ten-minute deadline. Deploy these readers before the vault
+  files the cards.
+- Store migration 020 preserves the phone-only visibility rule for watch
+  removals after pruning. Add synthetic statements in
+  `vault-recovery-passkey-synthetic-v1`; existing corpora are unchanged.
+
 ## 0.35.0 (ck-cingulate), 0.19.0 (cingulate-decode), 0.16.0 (cingulate-store), 0.19.9 (cingulate-vectors)
 
 - Advertise `card-presence/v1`: any requester card can require the person's check

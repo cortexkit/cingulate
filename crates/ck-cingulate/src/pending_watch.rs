@@ -290,6 +290,8 @@ impl Handler {
                 // `secret_use` includes all secret cards, not just the secret-use kind.
                 let visible = if change.vault_access {
                     stamp.vault_access_visible(params)
+                } else if change.vault_recovery_passkey {
+                    stamp.vault_recovery_passkey_visible(params)
                 } else {
                     stamp.kind_visible(
                         change.secret_use,

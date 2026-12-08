@@ -53,7 +53,7 @@ pub const MIGRATION_NAMESPACE: &str = "cingulate";
 /// How many change-log rows the store keeps for consent.watch_pending. A watch
 /// cursor older than the retained rows cannot be replayed and gets a reread.
 pub const CHANGE_LOG_ROWS: i64 = 4096;
-pub const MIGRATIONS: [Migration; 19] = [
+pub const MIGRATIONS: [Migration; 20] = [
     Migration {
         version: 1,
         statements: include_str!("../migrations/001_elicitation.sql"),
@@ -129,6 +129,10 @@ pub const MIGRATIONS: [Migration; 19] = [
     Migration {
         version: 19,
         statements: include_str!("../migrations/019_vault_access.sql"),
+    },
+    Migration {
+        version: 20,
+        statements: include_str!("../migrations/020_vault_recovery_passkey.sql"),
     },
 ];
 
@@ -293,6 +297,7 @@ pub struct Change {
     /// Sandbox-escape renderer visibility, retained after payload pruning.
     pub sandbox_escape: bool,
     pub vault_access: bool,
+    pub vault_recovery_passkey: bool,
     pub version: i64,
     pub elicitation_id: String,
 }
@@ -430,7 +435,7 @@ impl ConsentStore {
                 |row| row.get(0),
             )?;
             let mut stmt = tx.prepare(
-                "SELECT MAX(version),elicitation_id,MAX(secret_use),MAX(manifest_binding),MAX(config_plan),MAX(broker_action),MAX(sandbox_escape),MAX(vault_access) FROM cingulate_changes WHERE version>?1 \
+                "SELECT MAX(version),elicitation_id,MAX(secret_use),MAX(manifest_binding),MAX(config_plan),MAX(broker_action),MAX(sandbox_escape),MAX(vault_access),MAX(vault_recovery_passkey) FROM cingulate_changes WHERE version>?1 \
                  GROUP BY elicitation_id ORDER BY 1 LIMIT ?2",
             )?;
             let changes = stmt
@@ -441,6 +446,7 @@ impl ConsentStore {
                         broker_action: row.get(5)?,
                         sandbox_escape: row.get(6)?,
                         vault_access: row.get(7)?,
+                        vault_recovery_passkey: row.get(8)?,
                         config_plan: row.get(4)?,
                         version: row.get(0)?,
                         elicitation_id: row.get(1)?,
@@ -503,6 +509,10 @@ impl ConsentStore {
                 // caller choose the key or refresh the vault's absolute expiry.
                 dedup_key = Some(format!("vault_access:{digest}"));
                 Some(expiry)
+            } else if let Some(body) = &request.vault_recovery_passkey {
+                let (expiry, digest) = body.deadline_and_digest().map_err(Error::Refused)?;
+                dedup_key = Some(format!("vault_recovery_passkey:{digest}"));
+                Some(expiry)
             } else if let Some(body) = &request.broker_action {
                 Some(body.expires_at_ms().map_err(Error::Refused)?)
             } else if let Some(body) = &request.manifest_binding {
@@ -535,6 +545,7 @@ impl ConsentStore {
                         "broker_action" => "broker_action.expires_at_ms has passed",
                         "manifest_binding" => "manifest_binding.expires_at_ms has passed",
                         "vault_access" => "vault_access.expires_at_ms has passed",
+                        "vault_recovery_passkey" => "vault_recovery_passkey.expires_at_ms has passed",
                         _ => "secret use request has expired",
                     },
                 ));
@@ -680,8 +691,8 @@ impl ConsentStore {
             };
             tx.execute(
                 "INSERT INTO elicitation_records \
-                 (elicitation_id,owner,dedup_key,record_json,state,expires_at_ms,secret_use,manifest_binding,config_plan,broker_action,sandbox_escape,vault_access) \
-                 VALUES (?1,?2,?3,?4,'pending',?5,?6,?7,?8,?9,?10,?11)",
+                 (elicitation_id,owner,dedup_key,record_json,state,expires_at_ms,secret_use,manifest_binding,config_plan,broker_action,sandbox_escape,vault_access,vault_recovery_passkey) \
+                 VALUES (?1,?2,?3,?4,'pending',?5,?6,?7,?8,?9,?10,?11,?12)",
                 params![
                     record.elicitation_id,
                     identity.owner,
@@ -694,6 +705,7 @@ impl ConsentStore {
                     record.request.broker_action.is_some(),
                     record.request.sandbox_escape.is_some(),
                     record.request.vault_access.is_some(),
+                    record.request.vault_recovery_passkey.is_some(),
                 ],
             )?;
             if let Some(body) = &record.request.secret_use {
@@ -976,6 +988,11 @@ impl ConsentStore {
                 && record.expires_at_ms.is_some_and(|expiry| expiry <= now_ms)
             {
                 return Err(refuse("elicitation_expired", "vault_access.expires_at_ms has passed"));
+            }
+            if record.request.vault_recovery_passkey.is_some()
+                && record.expires_at_ms.is_some_and(|expiry| expiry <= now_ms)
+            {
+                return Err(refuse("elicitation_expired", "vault_recovery_passkey.expires_at_ms has passed"));
             }
             let sealed_inputs = record.request.answer_inputs(choice, inputs).map_err(Error::Refused)?;
             let fingerprint = cingulate_decode::sealed_answer_fingerprint(choice, &sealed_inputs);
@@ -1341,7 +1358,7 @@ impl ConsentStore {
             let mut stmt = tx.prepare(
                 "SELECT r.elicitation_id,a.settled_at_ms,r.record_json,a.cursor \
                  FROM elicitation_answers a JOIN elicitation_records r USING(elicitation_id) \
-                 WHERE a.cursor>?1 AND ((?2 IS NULL AND r.broker_action=0 AND r.sandbox_escape=0 AND r.vault_access=0) OR \
+                 WHERE a.cursor>?1 AND ((?2 IS NULL AND r.broker_action=0 AND r.sandbox_escape=0 AND r.vault_access=0 AND r.vault_recovery_passkey=0) OR \
                  (a.owner=?2 AND r.acknowledged=0 AND r.state IN ('answered','expired'))) \
                  ORDER BY a.cursor",
             )?;

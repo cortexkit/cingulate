@@ -20,6 +20,7 @@ mod sealed_text;
 mod secret_scope;
 mod secret_use;
 mod vault_access;
+mod vault_recovery_passkey;
 pub use access::{validate_note, AccessRequest};
 pub use broker_action::{BrokerAction, BrokerActionAnswer};
 pub use config_plan::{
@@ -36,6 +37,7 @@ pub use sealed_text::{
 };
 pub use secret_use::{SecretUse, SecretUseAnswer, SecretUseItem, UseStatement};
 pub use vault_access::VaultAccess;
+pub use vault_recovery_passkey::VaultRecoveryPasskey;
 
 pub const MAX_EXPIRES_IN_MS: i64 = 86_400_000;
 pub const FLOW_DECISION_EFFECT: &str = "choose";
@@ -158,6 +160,8 @@ pub struct ConsentRequest {
     pub secret_use: Option<SecretUse>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub vault_access: Option<VaultAccess>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vault_recovery_passkey: Option<VaultRecoveryPasskey>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub package: Option<Package>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -436,6 +440,7 @@ impl ConsentRequest {
             Some("broker_action") => broker_action::normalize(&body)?,
             Some("sandbox_escape") => sandbox_escape::normalize(body)?,
             Some("vault_access") => vault_access::normalize(body)?,
+            Some("vault_recovery_passkey") => vault_recovery_passkey::normalize(body)?,
             _ => body,
         };
         if body.get("inputs").is_some()
@@ -563,6 +568,16 @@ impl ConsentRequest {
                 "vault_access body requires vault_access kind",
             ));
         }
+        if self.kind == "vault_recovery_passkey" {
+            self.vault_recovery_passkey
+                .as_ref()
+                .ok_or_else(|| Refusal::invalid("missing vault_recovery_passkey"))?
+                .deadline_and_digest()?;
+        } else if self.vault_recovery_passkey.is_some() {
+            return Err(Refusal::invalid(
+                "vault_recovery_passkey body requires vault_recovery_passkey kind",
+            ));
+        }
         if !matches!(self.kind.as_str(), "flow_install" | "package") {
             if self.source.is_some() {
                 return Err(Refusal::invalid(
@@ -673,6 +688,7 @@ impl ConsentRequest {
                 | "manifest_binding"
                 | "broker_action"
                 | "vault_access"
+                | "vault_recovery_passkey"
         ) {
             if self.kind == "flow_install" && self.flow_install.is_none() {
                 return Err(Refusal::invalid("missing flow_install"));
@@ -693,6 +709,9 @@ impl ConsentRequest {
             {
                 return Err(Refusal::invalid(match self.kind.as_str() {
                     "package" => "package needs exactly grant and decline",
+                    "vault_recovery_passkey" => {
+                        "vault_recovery_passkey needs exactly grant and decline"
+                    }
                     _ => "flow install needs exactly grant and decline",
                 }));
             }
@@ -708,6 +727,7 @@ impl ConsentRequest {
                 | "broker_action"
                 | "sandbox_escape"
                 | "vault_access"
+                | "vault_recovery_passkey"
                 | "config_plan"
         ) {
             return Err(Refusal::new(

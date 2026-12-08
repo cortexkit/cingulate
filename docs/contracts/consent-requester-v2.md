@@ -283,6 +283,7 @@ change which requesters may file or which surfaces may answer each kind.
 | `flow_decision` | `choose` effect | `decline` effect |
 | `config_plan` | `approve` (`choose`), when offered | `decline` |
 | `secret_use`, `manifest_binding`, `broker_action`, `vault_access` | `allow` (`grant`) | `decline` |
+| `vault_recovery_passkey` | `allow` (`grant`) | `decline` |
 | `sandbox_escape` | `run_once` (`grant`) | `decline` |
 | `tool_permission` | `allow_once`, `allow_scope` (`grant`) | `deny`; `escalate` only hands the question from the head to the person |
 | `macos_permission` | None: informational, with no answers | None |
@@ -853,6 +854,43 @@ settlement and never applies the vault operation. See the
 [app contract](consent-phone-v2.md#vault-access-approvals-0290) and
 [upstream samples](../../test-vectors/vault-access-approval-vectors-v1/README.md).
 
+## Vault recovery passkey requester (0.36.0)
+
+Deploy readers before enabling filings. Only the local `reserved:claustrum`
+module route may file this kind, and only when Cingulate advertises
+`vault-recovery-passkey/v1`:
+
+```json
+{"kind":"vault_recovery_passkey","vault_recovery_passkey":{"statement_b64url":"<vault statement>"}}
+```
+
+The statement is unpadded base64url of RFC 8785 canonical JSON. The closed
+object requires these members:
+
+| Members | Validation |
+|---|---|
+| `v` | `ck-vault-recovery-passkey-statement/v1` |
+| `request_id`, `recovery_key_id` | 32 lowercase hex characters each |
+| `computer` | `fed-computer:` followed by 32 lowercase hex characters |
+| `rp_id`, `kem` | `recovery.cortexkit.io`, `ML-KEM-768`, respectively |
+| `prf_input_b64url`, `kem_public_b64url` | Unpadded base64url of 32 and 1,184 bytes, respectively |
+| `issued_at_ms`, `expires_at_ms` | Safe nonnegative integers exactly 600,000 ms apart, with expiry after issuance |
+
+Neither the filing nor the statement supplies requester or subject identity;
+the daemon's stamp supplies both. The statement includes no computer display
+name; a `computer_name` member is refused. No card words, options, or expiry
+override can be supplied. An expired filing refuses `elicitation_expired`. Pending
+filings by the same owner with the same statement digest (SHA-256 of the
+canonical bytes) return the same `elicitation_id` and absolute deadline.
+
+The vault reads only declines and expiries from the standard `consent.answers`
+feed. Declines carry `state: "answered"`, `answered_choice_id: "decline"`, and
+the original `vault_recovery_passkey.statement_b64url`. Expired records retain
+the body until pruning, then unacknowledged expiries retain only the ID, state,
+and settlement time. An Allow record alone does not make a recovery file.
+See the [app contract](consent-phone-v2.md#vault-recovery-passkey-approvals-0360)
+and the [synthetic samples](../../test-vectors/vault-recovery-passkey-synthetic-v1/README.md).
+
 
 ## Flow-install secret approvals (0.13.0)
 
@@ -1212,7 +1250,7 @@ base64url decoding to exactly 32 bytes. The array and its input/HPKE objects
 have closed shapes. Present null, malformed fields, unknown fields, extra
 inputs, and inputs on any other card kind refuse `elicitation_invalid_request`
 before a card exists. In particular, `secret_use`, `manifest_binding`, `broker_action`, `sandbox_escape`,
-`config_plan`, flow-install/package and `tool_permission` cards cannot carry
+`vault_access`, `vault_recovery_passkey`, `config_plan`, flow-install/package and `tool_permission` cards cannot carry
 inputs: tool permissions can be answered by an agent rather than the person,
 so they cannot collect a person's typed secret.
 AFT is admitted to ordinary consent so it can file the one-time public key, on a

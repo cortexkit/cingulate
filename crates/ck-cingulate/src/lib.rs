@@ -122,7 +122,7 @@ const REQUESTER_ADMISSIONS: &[RequesterAdmission] = &[
     RequesterAdmission {
         principal: "reserved:claustrum",
         requester_name: Some("Vault"),
-        kinds: &["vault_access"],
+        kinds: &["vault_access", "vault_recovery_passkey"],
         agent: SubjectAgent::Never,
     },
     RequesterAdmission {
@@ -274,6 +274,7 @@ pub fn manifest() -> ModuleManifest {
                 "consent-no-expiry/v1".into(),
                 "secret-use-approval/v1".into(),
                 "vault-access-approval/v1".into(),
+                "vault-recovery-passkey/v1".into(),
                 "manifest-binding-approval/v1".into(),
                 "broker-action-approval/v1".into(),
                 "sandbox-escape-approval/v1".into(),
@@ -427,6 +428,9 @@ impl Stamp {
         if record.request.vault_access.is_some() {
             return self.vault_access_visible(params);
         }
+        if record.request.vault_recovery_passkey.is_some() {
+            return self.vault_recovery_passkey_visible(params);
+        }
         self.kind_visible(
             record.request.is_secret_card(),
             record.request.manifest_binding.is_some(),
@@ -453,6 +457,12 @@ impl Stamp {
     fn vault_access_visible(&self, params: &Value) -> bool {
         let phone = self.production_peer_build && self.secret_use_phone().is_some();
         (self.is_alfonso_desktop() || phone) && feature_declared(params, "vault-access-approval")
+    }
+
+    fn vault_recovery_passkey_visible(&self, params: &Value) -> bool {
+        self.production_peer_build
+            && self.secret_use_phone().is_some()
+            && feature_declared(params, "vault-recovery-passkey")
     }
 
     fn is_vault_statement_approver(&self) -> bool {
@@ -1598,6 +1608,12 @@ impl Handler {
             {
                 return Err(stamp.refuse());
             }
+            if params.get("kind").and_then(Value::as_str) == Some("vault_recovery_passkey")
+                && (!stamp.admits_kind("vault_recovery_passkey")
+                    || federated::facts(stamp)?.is_some())
+            {
+                return Err(stamp.refuse());
+            }
             if params.get("kind").and_then(Value::as_str) == Some("broker_action")
                 && (!stamp.admits_kind("broker_action") || stamp.scope.is_none())
             {
@@ -1814,6 +1830,8 @@ impl Handler {
                                 "elicitation_sandbox_escape_approval_required"
                             } else if record.request.kind == "vault_access" {
                                 "elicitation_vault_access_approval_required"
+                            } else if record.request.kind == "vault_recovery_passkey" {
+                                "elicitation_vault_recovery_passkey_required"
                             } else {
                                 "elicitation_secret_use_approval_required"
                             }
@@ -1831,6 +1849,8 @@ impl Handler {
                                 "sandbox escape requires an approving device with clientFeatures sandbox-escape-approval"
                             } else if record.request.kind == "vault_access" {
                                 "vault access requires the verified desktop or a production phone with clientFeatures vault-access-approval"
+                            } else if record.request.kind == "vault_recovery_passkey" {
+                                "vault recovery passkey requires a production phone with clientFeatures vault-recovery-passkey"
                             } else {
                                 "secret use requires a phone with clientFeatures secret-use-approval"
                             }
@@ -1878,6 +1898,7 @@ impl Handler {
                     }
                 }
                 let choice_only = record.request.vault_access.is_some()
+                    || record.request.vault_recovery_passkey.is_some()
                     || (stamp.is_alfonso_desktop()
                         && record.request.allows_trusted_desktop_vault_answer());
                 if method == "consent.answer"
@@ -2127,6 +2148,9 @@ impl Handler {
                     }
                     if stamp.vault_access_visible(&params) {
                         revision.push_str(":vault-access");
+                    }
+                    if stamp.vault_recovery_passkey_visible(&params) {
+                        revision.push_str(":vault-recovery-passkey");
                     }
                     if feature_declared(&params, "config-plan")
                         && stamp.secret_use_phone().is_some()
@@ -2817,7 +2841,11 @@ mod tests {
                     Some("Cerebellum"),
                     vec!["consent", "secret_use"]
                 ),
-                ("reserved:claustrum", Some("Vault"), vec!["vault_access"]),
+                (
+                    "reserved:claustrum",
+                    Some("Vault"),
+                    vec!["vault_access", "vault_recovery_passkey"]
+                ),
                 (
                     "reserved:plexus",
                     Some("Plexus"),

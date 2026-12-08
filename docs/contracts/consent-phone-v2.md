@@ -553,6 +553,36 @@ an unanswered expired card is not an allow. See the
 [vault-statement]: https://github.com/cortexkit/claustrum/blob/61fe45d6e2c2562192bf7a86863d2ec4ad63cbd3/docs/wire-contract-v1.md#L7153-L7187
 [vault-dev-approval]: https://github.com/cortexkit/claustrum/blob/61fe45d6e2c2562192bf7a86863d2ec4ad63cbd3/docs/wire-contract-v1.md#L7222-L7230
 
+## Vault recovery passkey approvals (0.36.0)
+
+Cingulate advertises `vault-recovery-passkey/v1`. Only a paired phone stamped by
+the daemon as a production build and declaring
+`clientFeatures: ["vault-recovery-passkey"]` may read or answer
+`kind: "vault_recovery_passkey"`. The Allow action makes a passkey file on the
+phone; the desktop and terminal use separate recovery methods and cannot read
+or answer this card. List and watch omit inaccessible cards, including their
+removal IDs. A get refuses `elicitation_not_found`. An otherwise admitted
+operator without access gets `elicitation_vault_recovery_passkey_required`
+on answer.
+
+The flat app record carries `vaultRecoveryPasskey: {statement_b64url}`. The
+phone gets `rp_id`, `prf_input_b64url` and `kem_public_b64url` from the exact
+[vault statement](consent-requester-v2.md#vault-recovery-passkey-requester-0360).
+Cingulate sets the title to “Make a recovery passkey file” and the prompt to
+“For computer `<short>`. Your phone makes a passkey file that can restore this
+computer's vault.” Cingulate fills in `<short>` with the first eight hex characters after
+`fed-computer:` in the statement's `computer` ID. The phone should show its own
+name for that `fed-computer:` ID when it knows one. The options are Allow and
+Decline, the default is Decline, `onExpiry` is deny, and `expiresAtMs` is the
+statement's expiry.
+
+The phone makes the recovery file outside Cingulate before recording Allow.
+`consent.answer` takes `elicitationId`, `choiceId` (`allow` or `decline`), and the
+renderer feature. If the card has `requirePresence: true`, include
+`userPresence: "verified"` on approval. Do not send the file or an envelope to
+Cingulate. Answers at or after the deadline refuse `elicitation_expired`;
+an unanswered expired card is not an Allow.
+
 
 ## Flow-install secret approvals (0.13.0)
 
