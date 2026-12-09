@@ -6,20 +6,31 @@ mod support;
 #[path = "support/watch_pending.rs"]
 mod watch_pending;
 
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fs,
+    path::Path,
+};
+
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
 use cingulate_decode::ConsentRequest;
 use ck_cingulate::Stamp;
 use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
 use subc_client_rs::{HandlerOutcome, RouteBindRequest, RouteHandle};
 use subc_protocol::{
     peer::{OperatorApp, RouteBindPeer},
     BindIdentity, Principal, RouteTarget,
 };
-use support::{stamp, vector, worker::principal, Fixture};
-use watch_pending::Watch;
+use support::{corpus, stamp, vector, worker::principal, Fixture};
+use watch_pending::{Watch, INSTANCE};
 
 const CORPUS: &str = "vault-recovery-passkey-synthetic-v1";
 const FEATURE: &str = "vault-recovery-passkey";
+const SERVED: &str = "vault-recovery-passkey-served-v1";
+const FILING_INPUT: &str = "card.filing.json";
+const FILED_AT: i64 = 1_800_000_000_000;
+const DEADLINE: i64 = 1_800_000_600_000;
 
 fn encode(statement: &Value) -> String {
     URL_SAFE_NO_PAD.encode(serde_jcs::to_vec(statement).unwrap())
@@ -334,4 +345,323 @@ async fn vault_recovery_passkey_records_choice_without_applying_recovery() {
         .await["records"],
         json!([])
     );
+}
+
+#[derive(Default)]
+struct ServedFiles(BTreeMap<String, Vec<u8>>);
+
+impl ServedFiles {
+    fn add(&mut self, name: &str, bytes: Vec<u8>) {
+        assert!(self.0.insert(name.into(), bytes).is_none(), "{name}");
+    }
+
+    async fn call(
+        &mut self,
+        name: &str,
+        f: &Fixture,
+        stamp: &Stamp,
+        method: &str,
+        params: Value,
+    ) -> Value {
+        let request = serde_json::to_vec(&json!({"method":method,"params":params})).unwrap();
+        let reply = match f.handler.handle_stamped(stamp, &request).await {
+            HandlerOutcome::Response(bytes) => bytes,
+            error => watch_pending::refusal(error),
+        };
+        let value = serde_json::from_slice(&reply).unwrap();
+        self.add(&format!("{name}-request.json"), request);
+        self.add(&format!("{name}-reply.json"), reply);
+        value
+    }
+
+    async fn changed(&mut self, name: &str, watch: &mut Watch, card: &Value) {
+        let item = watch.next().await;
+        let value: Value = serde_json::from_slice(&item).unwrap();
+        assert_eq!(value["type"], "changed", "{name}");
+        assert_eq!(&value["card"], card, "{name}");
+        self.add(name, item);
+    }
+
+    fn check(mut self, root: &Path) {
+        self.add("README.md", fs::read(root.join("README.md")).unwrap());
+        let sums = self
+            .0
+            .iter()
+            .map(|(name, bytes)| format!("{:x}  {name}\n", Sha256::digest(bytes)))
+            .collect::<String>();
+        self.add("SHA256SUMS", sums.into_bytes());
+        if std::env::var_os("CK_EMIT_VAULT_RECOVERY_PASSKEY_VECTORS").is_some() {
+            for (name, bytes) in &self.0 {
+                if !matches!(name.as_str(), "README.md" | FILING_INPUT) {
+                    fs::write(root.join(name), bytes).unwrap();
+                }
+            }
+        }
+        let actual: BTreeSet<_> = fs::read_dir(root)
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+            .collect();
+        assert_eq!(actual, self.0.keys().cloned().collect());
+        for (name, bytes) in self.0 {
+            assert_eq!(fs::read(root.join(&name)).unwrap(), bytes, "{name}");
+        }
+    }
+}
+
+async fn served_fixture() -> Fixture {
+    let f = Fixture::open(None).await;
+    f.clock.set(FILED_AT);
+    f.pin_store_instance(INSTANCE);
+    f
+}
+
+async fn serve_filing(f: &Fixture, owner: &Stamp, request: &[u8]) -> (Vec<u8>, String) {
+    let reply = match f.handler.handle_stamped(owner, request).await {
+        HandlerOutcome::Response(bytes) => bytes,
+        other => panic!("tagged filing did not succeed: {other:?}"),
+    };
+    let envelope: Value = serde_json::from_slice(&reply).unwrap();
+    let id = envelope["result"]["elicitation_id"]
+        .as_str()
+        .expect("filing reply has a string elicitation_id");
+    // The vault's card.filed.json pins a substitute ID in the unwrapped body.
+    assert_eq!(envelope, json!({"result":{"elicitation_id":id}}));
+    (reply, id.into())
+}
+
+async fn ready_watch(f: &Fixture, phone: &Stamp, features: &Value) -> Watch {
+    let mut watch = Watch::open(&f.handler, phone, features.clone());
+    assert_eq!(watch.next_value().await, json!({"type":"reread"}));
+    watch
+}
+
+async fn close_watch(watch: Watch) {
+    watch.unsubscribe();
+    assert!(matches!(watch.outcome().await, HandlerOutcome::Streamed));
+}
+
+#[tokio::test]
+async fn vault_recovery_passkey_served_cards_regenerate_byte_for_byte() {
+    let root = corpus(SERVED);
+    let filing = fs::read(root.join(FILING_INPUT)).unwrap();
+    assert_eq!(
+        format!("{:x}", Sha256::digest(&filing)),
+        "c69445b4d215f6fc8309bad0b4b27d35754ec17bb37af7c0e501e12ee502c08f"
+    );
+    let params: Value = serde_json::from_slice(&filing).unwrap();
+    assert!(params.get("require_presence").is_none());
+    // Embed the vault's exact bytes rather than reserializing the params.
+    let mut filing_request = br#"{"method":"consent.request","params":"#.to_vec();
+    filing_request.extend_from_slice(&filing);
+    filing_request.push(b'}');
+
+    let mut files = ServedFiles::default();
+    files.add(FILING_INPUT, filing);
+    let owner = bind("claustrum", principal("claustrum"), RouteBindPeer::new());
+    let production = phone(Some("production"));
+    let features = json!({"clientFeatures":[FEATURE]});
+    let f = served_fixture().await;
+    let mut watch = ready_watch(&f, &production, &features).await;
+    let (filed, id) = serve_filing(&f, &owner, &filing_request).await;
+    files.add(
+        "recovery-passkey-filing-request.json",
+        filing_request.clone(),
+    );
+    files.add("recovery-passkey-filing-reply.json", filed.clone());
+    let get = json!({"elicitationId":id, "clientFeatures":[FEATURE]});
+    let card = files
+        .call("phone-get", &f, &production, "consent.get", get.clone())
+        .await["result"]
+        .clone();
+    assert_eq!(card["state"], "pending");
+    assert_eq!(card["default"], "decline");
+    assert_eq!(card["expiresAtMs"], DEADLINE);
+    assert_eq!(
+        card["vaultRecoveryPasskey"],
+        params["vault_recovery_passkey"]
+    );
+    assert!(card.get("requirePresence").is_none());
+    let list = files
+        .call(
+            "phone-list",
+            &f,
+            &production,
+            "consent.list_pending",
+            features.clone(),
+        )
+        .await;
+    assert_eq!(list["result"]["records"], json!([card]));
+    files
+        .changed("recovery-passkey-watch-created.json", &mut watch, &card)
+        .await;
+    close_watch(watch).await;
+
+    let simulator = bind(
+        "fed-sim:11111111111111111111111111111111",
+        principal("callosum"),
+        RouteBindPeer::new(),
+    );
+    for (name, reader, declarations, sim) in [
+        ("phone-no-feature", &production, json!({}), false),
+        (
+            "development-phone",
+            &phone(Some("development")),
+            features.clone(),
+            false,
+        ),
+        ("simulator", &simulator, features.clone(), true),
+        ("desktop", &desktop(), features.clone(), false),
+    ] {
+        let list = files
+            .call(
+                &format!("{name}-list"),
+                &f,
+                reader,
+                "consent.list_pending",
+                declarations.clone(),
+            )
+            .await;
+        if sim {
+            assert_eq!(list["code"], "elicitation_operator_required");
+        } else {
+            assert_eq!(list["result"]["records"], json!([]), "{name}");
+        }
+        let mut get = declarations;
+        get["elicitationId"] = json!(id);
+        let reply = files
+            .call(
+                &format!("{name}-get"),
+                &f,
+                reader,
+                "consent.get",
+                get.clone(),
+            )
+            .await;
+        let (get_code, answer_code) = if sim {
+            (
+                "elicitation_requester_refused",
+                "elicitation_operator_required",
+            )
+        } else {
+            (
+                "elicitation_not_found",
+                "elicitation_vault_recovery_passkey_required",
+            )
+        };
+        assert_eq!(reply["code"], get_code, "{name}");
+        get["choiceId"] = json!("allow");
+        let reply = files
+            .call(
+                &format!("answer-refused-{name}"),
+                &f,
+                reader,
+                "consent.answer",
+                get,
+            )
+            .await;
+        assert_eq!(reply["code"], answer_code, "{name}");
+    }
+
+    // Independent stores let both choices settle the original filing, unchanged.
+    let allow = served_fixture().await;
+    assert_eq!(
+        serve_filing(&allow, &owner, &filing_request).await,
+        (filed.clone(), id.clone())
+    );
+    for (choice, f) in [("decline", f), ("allow", allow)] {
+        f.clock.set(FILED_AT + 1);
+        let reply = files
+            .call(
+                &format!("answer-phone-{choice}"),
+                &f,
+                &production,
+                "consent.answer",
+                answer(&id, choice),
+            )
+            .await;
+        let result = &reply["result"];
+        assert_eq!(result["ok"], true);
+        assert_eq!(result["elicitation"]["answeredChoiceId"], choice);
+    }
+
+    for (state, settled_at) in [("expired", DEADLINE), ("withdrawn", FILED_AT + 1)] {
+        let f = served_fixture().await;
+        let mut watch = ready_watch(&f, &production, &features).await;
+        assert_eq!(
+            serve_filing(&f, &owner, &filing_request).await,
+            (filed.clone(), id.clone())
+        );
+        assert_eq!(watch.next_value().await["card"], card);
+        f.clock.set(settled_at);
+        if state == "withdrawn" {
+            let reply = files
+                .call(
+                    "requester-withdraw",
+                    &f,
+                    &owner,
+                    "consent.withdraw",
+                    json!({"elicitation_id":id}),
+                )
+                .await;
+            assert_eq!(reply["result"]["state"], state);
+        }
+        let list = files
+            .call(
+                &format!("{state}-phone-list"),
+                &f,
+                &production,
+                "consent.list_pending",
+                features.clone(),
+            )
+            .await;
+        assert_eq!(list["result"]["records"], json!([]));
+        let reply = files
+            .call(
+                &format!("{state}-phone-get"),
+                &f,
+                &production,
+                "consent.get",
+                get.clone(),
+            )
+            .await;
+        let tombstone = &reply["result"];
+        assert_eq!(tombstone["state"], state);
+        assert_eq!(tombstone["answeredAtMs"], settled_at);
+        assert!(tombstone.get("answeredChoiceId").is_none());
+        files
+            .changed(
+                &format!("recovery-passkey-watch-{state}.json"),
+                &mut watch,
+                tombstone,
+            )
+            .await;
+        close_watch(watch).await;
+
+        let choices: &[&str] = if state == "expired" {
+            &["allow"]
+        } else {
+            &["allow", "decline"]
+        };
+        for choice in choices {
+            let reply = files
+                .call(
+                    &format!("answer-after-{state}-{choice}"),
+                    &f,
+                    &production,
+                    "consent.answer",
+                    answer(&id, choice),
+                )
+                .await;
+            if state == "expired" {
+                assert_eq!(reply["code"], "elicitation_expired");
+            } else {
+                assert_eq!(
+                    reply["result"],
+                    json!({"ok":false,"code":"conflict","elicitation":tombstone})
+                );
+            }
+        }
+    }
+
+    files.check(&root);
 }

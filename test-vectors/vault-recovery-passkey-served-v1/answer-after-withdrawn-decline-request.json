@@ -1,0 +1,1 @@
+{"method":"consent.answer","params":{"choiceId":"decline","clientFeatures":["vault-recovery-passkey"],"elicitationId":"el_1"}}
