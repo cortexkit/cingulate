@@ -244,6 +244,17 @@ Permission answer attempts retain `surface: "user"` and final
 `answered_by: "user"`, with optional audit provenance `via: "operator_app"`.
 These fields come only from the daemon's bind stamp, never from answer params.
 
+### No-answer display text (0.40.0)
+
+On any card, operator `consent.get`, `consent.list_pending` and
+`consent.watch_pending` changed items can include `noAnswer`, the unmodified
+plain text filed as [`no_answer`](consent-requester-v2.md#no-answer-display-text-0400).
+Phone and desktop render it in place of the “If you don't answer” default
+line. If `noAnswer` is absent, keep the existing default line wherever the
+card would normally show it. This text never selects a choice or changes what
+the card does when it expires. See the
+[served samples](../../test-vectors/consent-card-no-answer-v1/README.md).
+
 ### Card picks and the person's check (0.34.0)
 
 Only generic consent cards may carry [picks](consent-requester-v2.md#card-picks-and-the-persons-check-0340).

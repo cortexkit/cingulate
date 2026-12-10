@@ -15,6 +15,17 @@ use sandbox_escape::*;
 use serde_json::{json, Value};
 use support::worker;
 
+#[test]
+fn no_answer_survives_closed_sandbox_escape_normalization() {
+    let mut body = filing("no-answer-example");
+    let text = "The command will not run.";
+    body["no_answer"] = json!(text);
+    let decoded = cingulate_decode::ConsentRequest::decode(body).unwrap();
+    assert_eq!(decoded.no_answer.as_deref(), Some(text));
+    assert_eq!(decoded.default, "decline");
+    assert_eq!(decoded.on_expiry, "deny");
+}
+
 macro_rules! refused_field {
     ($name:ident, $field:literal, $value:expr, $message:literal) => {
         #[tokio::test]

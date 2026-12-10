@@ -15,6 +15,7 @@ use crate::{
 };
 
 pub const CORPUS: &str = "consent-requester-v1";
+pub const NO_ANSWER_CORPUS: &str = "consent-card-no-answer-v1";
 pub const DECISIONS: [(&str, &[u8]); 3] = [
     (
         "reconcile",
@@ -73,6 +74,45 @@ async fn record(
     files.insert(format!("{name}-request.json"), request);
     files.insert(format!("{name}-reply.json"), response);
     result
+}
+
+pub async fn generate_no_answer() -> BTreeMap<String, Vec<u8>> {
+    let mut files = BTreeMap::new();
+    let fixture = Fixture::open(None).await;
+    let basal = stamp("reserved:basal");
+    let mut body = decision_body("grant_lost");
+    body["prompt"] = json!("The flow was disabled after GitHub refused its grant. Check now re-checks the grant; Keep disabled stops background checks.");
+    body["no_answer"] =
+        json!("The flow stays disabled and keeps checking the grant in the background.");
+    let reply = record(
+        &mut files,
+        &fixture,
+        &basal,
+        "file",
+        "consent.request",
+        body,
+    )
+    .await;
+    let id = reply["elicitation_id"].as_str().unwrap();
+    record(
+        &mut files,
+        &fixture,
+        &basal,
+        "requester-get",
+        "consent.get",
+        json!({"elicitation_id":id}),
+    )
+    .await;
+    record(
+        &mut files,
+        &fixture,
+        &phone::phone_stamp(),
+        "operator-get",
+        "consent.get",
+        json!({"elicitationId":id}),
+    )
+    .await;
+    files
 }
 
 pub async fn generate() -> BTreeMap<String, Vec<u8>> {

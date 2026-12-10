@@ -318,6 +318,27 @@ no presence. A requester that asked for the check should refuse an approving
 settlement without that mark: it is the record that the check ran. See the
 [handler-generated flow-install samples](../../test-vectors/consent-requester-v2/README.md).
 
+## No-answer display text (0.40.0)
+
+Every `consent.request` card kind accepts optional top-level `no_answer`,
+including otherwise closed filing bodies. File it only if the serving
+`cingulate` module's `capabilities.provides` in `catalog.list` contains
+`card-no-answer/v1`.
+
+The value is plain display text: a string of 1–200 Unicode characters, on one
+line, without leading or trailing whitespace, control characters
+(U+0000–U+001F and U+007F–U+009F), or Unicode line and paragraph separators
+(U+2028 and U+2029). A bad value, including `null`, refuses
+`elicitation_invalid_request` naming `no_answer`.
+
+Requester `consent.get` and `consent.await` return the stored text unchanged as
+`no_answer`. An in-place `dedup_key` refresh replaces it or removes it if the
+new filing omits it. Phone and desktop read `noAnswer` and show it as plain
+text in place of the “If you don't answer” default line. Both projections
+omit the field when absent, and apps keep their usual default line. The text
+does not select an option or change the default, expiry, or settlement rules.
+See the [served samples](../../test-vectors/consent-card-no-answer-v1/README.md).
+
 ## Admission and stamped identity
 
 Only `reserved:aft` may request `tool_permission` or `macos_permission`.
@@ -348,7 +369,7 @@ reply deadline. No answer leg expires.
 ## Request bodies
 
 For permission asks, `params` is a closed object with `kind`, optional
-`require_presence`, and the following fields, not a nested
+`require_presence` and `no_answer`, and the following fields, not a nested
 body. Unknown keys (including `parent`, `scope`, requester identity and expiry)
 refuse `elicitation_invalid_request`. The entire framed request retains v1's
 1,310,720-byte limit; no field is truncated.

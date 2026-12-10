@@ -1536,6 +1536,9 @@ fn same_content(old: &ElicitationRecord, request: &ConsentRequest, subject: &Sub
     // Reply correlation can change on a refresh without replacing the card.
     previous.requester_ref = None;
     next.requester_ref = None;
+    // Text about an unanswered card describes behavior without changing it.
+    previous.no_answer = None;
+    next.no_answer = None;
     // The phone echoes the served digest, so in-place updates cannot silently
     // settle an answer built from an older set of picks.
     previous.require_presence = None;

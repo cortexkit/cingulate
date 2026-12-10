@@ -1942,6 +1942,54 @@ async fn access_asker_batch_progress_preserves_other_maintenance_and_unscoped_ca
     }
 }
 #[tokio::test]
+async fn no_answer_round_trips_on_both_permission_kinds() {
+    let f = Fixture::new(true).await;
+    let asker = stamp("aft", ScopeKind::Head);
+    for mut body in [
+        request(None),
+        json!({"kind":"macos_permission","folder":"/protected","program":"Terminal","steps":"Open System Settings"}),
+    ] {
+        let text = "The task will stay paused.";
+        body["no_answer"] = json!(text);
+        let id = f.ask(&asker, body.clone()).await;
+        let owned = f.get(&id).await;
+        assert_eq!(owned["no_answer"], text);
+        assert!(owned.get("noAnswer").is_none());
+        if body["kind"] == "tool_permission" {
+            let awaited = f
+                .ok(
+                    &asker,
+                    "consent.await",
+                    json!({"elicitation_id":id,"timeout_ms":0}),
+                )
+                .await;
+            assert_eq!(awaited, owned);
+        }
+        let operator = f
+            .ok(&phone(), "consent.get", json!({"elicitationId":id}))
+            .await;
+        assert_eq!(operator["noAnswer"], text);
+        assert!(operator.get("no_answer").is_none());
+        let list = f.ok(&phone(), "consent.list_pending", json!({})).await;
+        assert!(list["records"].as_array().unwrap().contains(&operator));
+
+        body["no_answer"] = Value::Null;
+        let outcome = f
+            .handler
+            .handle_stamped(
+                &asker,
+                &serde_json::to_vec(&json!({"method":"consent.request","params":body})).unwrap(),
+            )
+            .await;
+        let HandlerOutcome::Error { code, message } = outcome else {
+            panic!("expected invalid no_answer: {outcome:?}");
+        };
+        assert_eq!(code, "elicitation_invalid_request");
+        assert!(message.contains("no_answer"));
+    }
+}
+
+#[tokio::test]
 async fn macos_cards_are_informational_and_deduplicate_open_folder_program() {
     let f = Fixture::new(true).await;
     let asker = stamp("aft", ScopeKind::Head);

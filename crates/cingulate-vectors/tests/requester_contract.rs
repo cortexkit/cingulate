@@ -321,6 +321,33 @@ async fn requester_v2_served_vectors_regenerate_byte_for_byte() {
     }
 }
 
+#[tokio::test]
+async fn no_answer_vectors_regenerate_with_pinned_bytes() {
+    let root = corpus(requester::NO_ANSWER_CORPUS);
+    let mut files = requester::generate_no_answer().await;
+    files.insert(
+        "README.md".into(),
+        fs::read(root.join("README.md")).unwrap(),
+    );
+    let sums: String = files
+        .iter()
+        .map(|(name, bytes)| format!("{:x}  {name}\n", Sha256::digest(bytes)))
+        .collect();
+    assert_eq!(
+        format!("{:x}", Sha256::digest(sums.as_bytes())),
+        "47b2e5f130eda9cd6f90f418c2f655cc7cafdce7a7ad40b70716e2c2d4a7c7ce"
+    );
+    files.insert("SHA256SUMS".into(), sums.into_bytes());
+    let actual: BTreeSet<_> = fs::read_dir(&root)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect();
+    assert_eq!(actual, files.keys().cloned().collect());
+    for (name, bytes) in files {
+        assert_eq!(fs::read(root.join(&name)).unwrap(), bytes, "{name}");
+    }
+}
+
 #[test]
 fn requester_v2_sha256sums_cover_and_match_every_file() {
     let root = corpus("consent-requester-v2");

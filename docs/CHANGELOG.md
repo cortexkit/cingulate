@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.40.0 (ck-cingulate), 0.22.0 (cingulate-decode), 0.19.0 (cingulate-store), 0.19.12 (cingulate-vectors)
+
+- Advertise `card-no-answer/v1` in `catalog.list`. File optional `no_answer`
+  only when the serving Cingulate provides that capability. Phone and desktop
+  use `noAnswer` in place of the usual “If you don't answer” default line when
+  supplied; requester records use `no_answer`.
+- The text changes neither the default option nor settlement or expiry. No store
+  migration runs. `consent-card-no-answer-v1` adds a served sample; existing
+  corpora are unchanged.
+
 ## 0.39.0 (ck-cingulate), 0.21.0 (cingulate-decode), 0.18.0 (cingulate-store), 0.19.11 (cingulate-vectors)
 
 - Let requesters supply an optional `item_noun` on each pick section so phone

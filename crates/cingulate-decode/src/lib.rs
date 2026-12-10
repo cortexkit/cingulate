@@ -215,6 +215,8 @@ pub struct ConsentRequest {
     pub prompt: String,
     pub options: Vec<ConsentOption>,
     pub default: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub no_answer: Option<String>,
     pub urgency: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dedup_key: Option<String>,
@@ -425,16 +427,34 @@ impl fmt::Display for Refusal {
 
 impl std::error::Error for Refusal {}
 
+fn validate_no_answer(value: Option<&Value>) -> Result<Option<&str>, Refusal> {
+    let Some(value) = value else { return Ok(None) };
+    let text = value.as_str().filter(|text| {
+        (1..=200).contains(&text.chars().count())
+            && text.trim() == *text
+            && !text
+                .chars()
+                .any(|c| c.is_control() || matches!(c, '\u{2028}' | '\u{2029}'))
+    });
+    text.map(Some).ok_or_else(|| {
+        Refusal::invalid("no_answer must be a single line of 1–200 characters without control characters or surrounding whitespace")
+    })
+}
+
 impl ConsentRequest {
     /// Decode the closed serde shape first, then apply ordered semantic rules.
     /// The returned form has no answer schema, including for equality/dedup.
     pub fn decode(mut body: Value) -> Result<Self, Refusal> {
         card_picks::validate_fields(&body)?;
         // Dedicated filing bodies are closed and normalize to a shared card record.
-        // Carry the validated common flag across normalization without widening them.
+        // Carry common fields across normalization without widening those bodies.
+        let no_answer = validate_no_answer(body.get("no_answer"))?.map(str::to_owned);
         let require_presence = body
             .as_object_mut()
-            .and_then(|object| object.remove("require_presence"))
+            .and_then(|object| {
+                object.remove("no_answer");
+                object.remove("require_presence")
+            })
             .and_then(|value| value.as_bool());
         let body = match body.get("kind").and_then(Value::as_str) {
             Some("broker_action") => broker_action::normalize(&body)?,
@@ -488,6 +508,7 @@ impl ConsentRequest {
             })
         })?;
         request.require_presence = require_presence;
+        request.no_answer = no_answer;
         if request.flow_install_secrets()?.is_some() {
             request.on_expiry = "deny".into();
         }

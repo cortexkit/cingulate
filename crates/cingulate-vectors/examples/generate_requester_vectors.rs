@@ -12,22 +12,21 @@ use std::fs;
 #[tokio::main]
 async fn main() {
     let args: Vec<_> = std::env::args().skip(1).collect();
-    assert!(
-        args.is_empty() || args == ["--check"] || args == ["--v2"] || args == ["--v2", "--check"],
-        "usage: generate_requester_vectors [--v2] [--check]"
-    );
-    let check = args.iter().any(|arg| arg == "--check");
-    let v2 = args.iter().any(|arg| arg == "--v2");
-    let root = support::corpus(if v2 {
-        "consent-requester-v2"
-    } else {
-        requester::CORPUS
-    });
-    let mut files = if v2 {
-        requester::generate_v2().await
-    } else {
-        requester::generate().await
+    let mut args = args.iter().map(String::as_str).collect::<Vec<_>>();
+    let check = args.last() == Some(&"--check");
+    if check {
+        args.pop();
+    }
+    let (corpus, mut files) = match args.as_slice() {
+        [] => (requester::CORPUS, requester::generate().await),
+        ["--v2"] => ("consent-requester-v2", requester::generate_v2().await),
+        ["--no-answer"] => (
+            requester::NO_ANSWER_CORPUS,
+            requester::generate_no_answer().await,
+        ),
+        _ => panic!("usage: generate_requester_vectors [--v2 | --no-answer] [--check]"),
     };
+    let root = support::corpus(corpus);
     files.insert(
         "README.md".into(),
         fs::read(root.join("README.md")).expect("corpus README"),

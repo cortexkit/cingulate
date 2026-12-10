@@ -61,6 +61,112 @@ async fn close(watch: Watch) {
 }
 
 #[tokio::test]
+async fn no_answer_round_trips_and_can_be_replaced_or_removed_in_place() {
+    let fixture = Fixture::open(None).await;
+    let requester = support::owner();
+    let phone = phone::phone_stamp();
+    let desktop = Stamp {
+        operator_surface: true,
+        operator_app: Some("alfonso-desktop".into()),
+        ..stamp("direct")
+    };
+    let mut watch = live(&fixture).await;
+    let mut desktop_watch = Watch::open(&fixture.handler, &desktop, json!({}));
+    assert!(is_reread(&desktop_watch.next_value().await));
+    let mut body = app_body();
+    body["dedup_key"] = json!("no-answer-example");
+    let mut absent = None;
+    let max = "é".repeat(200);
+    for text in [None, Some("É"), Some(max.as_str()), None] {
+        if let Some(text) = text {
+            body["no_answer"] = json!(text);
+        } else {
+            body.as_object_mut().unwrap().remove("no_answer");
+        }
+        let id = fixture.request(&requester, body.clone()).await;
+        let changed = watch.next_value().await;
+        assert_eq!(changed["type"], "changed");
+        assert_eq!(changed["card"]["elicitationId"], id);
+        let get = fixture
+            .ok(&requester, "consent.get", json!({"elicitation_id":id}))
+            .await;
+        let awaited = fixture
+            .ok(
+                &requester,
+                "consent.await",
+                json!({"elicitation_id":id,"timeout_ms":0}),
+            )
+            .await;
+        let operator_get = fixture
+            .ok(&phone, "consent.get", json!({"elicitationId":id}))
+            .await;
+        let list = fixture.ok(&phone, "consent.list_pending", json!({})).await;
+        assert_eq!(&awaited, &get);
+        assert_eq!(&list["records"], &json!([operator_get]));
+        assert_eq!(&changed["card"], &operator_get);
+        let expected = text.map(|text| json!(text));
+        let desktop_change = desktop_watch.next_value().await;
+        assert_eq!(desktop_change["type"], "changed");
+        assert_eq!(desktop_change["card"], operator_get);
+        assert_eq!(
+            fixture.stored_record(&id).request.no_answer.as_deref(),
+            text
+        );
+        assert_eq!(get.get("no_answer"), expected.as_ref());
+        assert!(get.get("noAnswer").is_none());
+        assert_eq!(operator_get.get("noAnswer"), expected.as_ref());
+        assert!(operator_get.get("no_answer").is_none());
+        assert_eq!(get["default"], "deny");
+        assert_eq!(get["on_expiry"], "deny");
+        assert_eq!(get["state"], "pending");
+        let bytes = serde_json::to_vec(&(get, operator_get)).unwrap();
+        if let Some((original_id, original_bytes)) = &absent {
+            assert_eq!(&id, original_id);
+            if text.is_none() {
+                assert_eq!(&bytes, original_bytes);
+            }
+        } else {
+            absent = Some((id, bytes));
+        }
+    }
+    close(watch).await;
+    close(desktop_watch).await;
+}
+
+#[tokio::test]
+async fn invalid_no_answer_names_the_field() {
+    let fixture = Fixture::open(None).await;
+    let requester = support::owner();
+    for invalid in [
+        json!(null),
+        json!(false),
+        json!(""),
+        json!("é".repeat(201)),
+        json!(" leading"),
+        json!("trailing "),
+        json!("a\nb"),
+        json!("a\u{0000}b"),
+        json!("a\u{001f}b"),
+        json!("a\u{007f}b"),
+        json!("a\u{009f}b"),
+        json!("a\u{2028}b"),
+        json!("a\u{2029}b"),
+    ] {
+        let mut body = app_body();
+        body["no_answer"] = invalid.clone();
+        let error = fixture
+            .call(&requester, "consent.request", body)
+            .await
+            .expect_err("invalid no_answer was accepted");
+        assert_eq!(error["code"], "elicitation_invalid_request", "{invalid}");
+        assert!(
+            error["message"].as_str().unwrap().contains("no_answer"),
+            "{invalid}: {error}"
+        );
+    }
+}
+
+#[tokio::test]
 async fn phone_and_desktop_watch_project_replaced_picks_on_the_same_card() {
     let fixture = Fixture::open(None).await;
     let requester = support::owner();
