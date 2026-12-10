@@ -1990,6 +1990,39 @@ async fn no_answer_round_trips_on_both_permission_kinds() {
 }
 
 #[tokio::test]
+async fn applies_to_round_trips_on_both_permission_kinds() {
+    let f = Fixture::new(true).await;
+    let asker = stamp("aft", ScopeKind::Head);
+    for mut body in [
+        request(None),
+        json!({"kind":"macos_permission","folder":"/protected","program":"Terminal","steps":"Open System Settings"}),
+    ] {
+        body["applies_to"] = json!("every_computer");
+        let id = f.ask(&asker, body.clone()).await;
+        assert_eq!(f.get(&id).await["applies_to"], "every_computer");
+        let operator = f
+            .ok(&phone(), "consent.get", json!({"elicitationId":id}))
+            .await;
+        assert_eq!(operator["appliesTo"], "every_computer");
+        assert!(operator.get("applies_to").is_none());
+
+        body["applies_to"] = Value::Null;
+        let outcome = f
+            .handler
+            .handle_stamped(
+                &asker,
+                &serde_json::to_vec(&json!({"method":"consent.request","params":body})).unwrap(),
+            )
+            .await;
+        let HandlerOutcome::Error { code, message } = outcome else {
+            panic!("expected invalid applies_to: {outcome:?}");
+        };
+        assert_eq!(code, "elicitation_invalid_request");
+        assert!(message.contains("applies_to"));
+    }
+}
+
+#[tokio::test]
 async fn macos_cards_are_informational_and_deduplicate_open_folder_program() {
     let f = Fixture::new(true).await;
     let asker = stamp("aft", ScopeKind::Head);

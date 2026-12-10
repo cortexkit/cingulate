@@ -217,6 +217,8 @@ pub struct ConsentRequest {
     pub default: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub no_answer: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub applies_to: Option<String>,
     pub urgency: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dedup_key: Option<String>,
@@ -441,6 +443,19 @@ fn validate_no_answer(value: Option<&Value>) -> Result<Option<&str>, Refusal> {
     })
 }
 
+fn validate_applies_to(value: Option<&Value>) -> Result<Option<&str>, Refusal> {
+    let Some(value) = value else { return Ok(None) };
+    let token = value.as_str().filter(|token| {
+        (1..=64).contains(&token.len())
+            && token
+                .bytes()
+                .all(|byte| matches!(byte, b'a'..=b'z' | b'0'..=b'9' | b'_'))
+    });
+    token.map(Some).ok_or_else(|| {
+        Refusal::invalid("applies_to must be a string of 1 to 64 bytes using only a-z, 0-9 and _")
+    })
+}
+
 impl ConsentRequest {
     /// Decode the closed serde shape first, then apply ordered semantic rules.
     /// The returned form has no answer schema, including for equality/dedup.
@@ -449,10 +464,12 @@ impl ConsentRequest {
         // Dedicated filing bodies are closed and normalize to a shared card record.
         // Carry common fields across normalization without widening those bodies.
         let no_answer = validate_no_answer(body.get("no_answer"))?.map(str::to_owned);
+        let applies_to = validate_applies_to(body.get("applies_to"))?.map(str::to_owned);
         let require_presence = body
             .as_object_mut()
             .and_then(|object| {
                 object.remove("no_answer");
+                object.remove("applies_to");
                 object.remove("require_presence")
             })
             .and_then(|value| value.as_bool());
@@ -509,6 +526,7 @@ impl ConsentRequest {
         })?;
         request.require_presence = require_presence;
         request.no_answer = no_answer;
+        request.applies_to = applies_to;
         if request.flow_install_secrets()?.is_some() {
             request.on_expiry = "deny".into();
         }

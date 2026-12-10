@@ -24,7 +24,13 @@ async fn main() {
             requester::NO_ANSWER_CORPUS,
             requester::generate_no_answer().await,
         ),
-        _ => panic!("usage: generate_requester_vectors [--v2 | --no-answer] [--check]"),
+        ["--applies-to"] => (
+            requester::APPLIES_TO_CORPUS,
+            requester::generate_applies_to().await,
+        ),
+        _ => panic!(
+            "usage: generate_requester_vectors [--v2 | --no-answer | --applies-to] [--check]"
+        ),
     };
     let root = support::corpus(corpus);
     files.insert(

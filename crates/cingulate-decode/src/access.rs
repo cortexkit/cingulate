@@ -26,6 +26,8 @@ pub enum AccessRequest {
         require_presence: Option<bool>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         no_answer: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        applies_to: Option<String>,
     },
     MacosPermission {
         folder: String,
@@ -35,6 +37,8 @@ pub enum AccessRequest {
         require_presence: Option<bool>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         no_answer: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        applies_to: Option<String>,
     },
 }
 
@@ -42,6 +46,7 @@ impl AccessRequest {
     pub fn decode(value: Value) -> Result<Self, Refusal> {
         crate::card_picks::validate_fields(&value)?;
         crate::validate_no_answer(value.get("no_answer"))?;
+        crate::validate_applies_to(value.get("applies_to"))?;
         let request: Self = serde_json::from_value(value)
             .map_err(|_| Refusal::invalid("permission request fields are invalid"))?;
         request.validate()?;

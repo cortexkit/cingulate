@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.41.0 (ck-cingulate), 0.23.0 (cingulate-decode), 0.20.0 (cingulate-store), 0.19.13 (cingulate-vectors)
+
+- Advertise `card-applies-to/v1` in `catalog.list`. File optional `applies_to`
+  only when the serving Cingulate provides that capability. Phone and desktop
+  name the filing computer unless `appliesTo` is `every_computer`; neither
+  infers it from `scope`. Requester records use `applies_to`. Readers treat
+  unknown tokens as absent.
+- The field changes no default, settlement, expiry or presence rule. No store
+  migration runs. `consent-card-applies-to-v1` adds a served sample; existing
+  corpora are unchanged.
+
 ## 0.40.0 (ck-cingulate), 0.22.0 (cingulate-decode), 0.19.0 (cingulate-store), 0.19.12 (cingulate-vectors)
 
 - Advertise `card-no-answer/v1` in `catalog.list`. File optional `no_answer`

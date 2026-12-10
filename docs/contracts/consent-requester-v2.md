@@ -339,6 +339,28 @@ omit the field when absent, and apps keep their usual default line. The text
 does not select an option or change the default, expiry, or settlement rules.
 See the [served samples](../../test-vectors/consent-card-no-answer-v1/README.md).
 
+## Which computers a card applies to (0.41.0)
+
+Every `consent.request` card kind accepts optional top-level `applies_to`,
+including otherwise closed filing bodies. File it only if the serving
+`cingulate` module's `capabilities.provides` in `catalog.list` contains
+`card-applies-to/v1`.
+
+The value is a string of 1–64 bytes using only `a-z`, `0-9` and `_`. The only
+defined value, `every_computer`, means allowing the card changes every
+computer in the person's fleet. Omit the field for a change that applies only
+to the computer that filed the card. Cingulate preserves any token that
+matches the grammar; readers treat unknown tokens as absent. A bad value,
+including `null`, refuses `elicitation_invalid_request` naming `applies_to`.
+
+Requester `consent.get` and `consent.await` return the stored token unchanged
+as `applies_to`. An in-place `dedup_key` refresh replaces it or removes it if
+the new filing omits it. Phone and desktop receive `appliesTo`; they name the
+filing computer on every card unless `appliesTo` is `every_computer`. They
+never infer this from `scope`. Both projections omit the field when absent.
+It changes no default, settlement, expiry or presence rule. See the
+[served samples](../../test-vectors/consent-card-applies-to-v1/README.md).
+
 ## Admission and stamped identity
 
 Only `reserved:aft` may request `tool_permission` or `macos_permission`.
@@ -369,8 +391,8 @@ reply deadline. No answer leg expires.
 ## Request bodies
 
 For permission asks, `params` is a closed object with `kind`, optional
-`require_presence` and `no_answer`, and the following fields, not a nested
-body. Unknown keys (including `parent`, `scope`, requester identity and expiry)
+`require_presence`, `no_answer` and `applies_to`, and the following fields,
+not a nested body. Unknown keys (including `parent`, `scope`, requester identity and expiry)
 refuse `elicitation_invalid_request`. The entire framed request retains v1's
 1,310,720-byte limit; no field is truncated.
 

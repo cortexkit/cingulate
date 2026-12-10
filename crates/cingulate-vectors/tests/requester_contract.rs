@@ -7,7 +7,10 @@ mod support;
 
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
-use std::{collections::BTreeSet, fs};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fs,
+};
 use support::*;
 
 #[tokio::test]
@@ -323,8 +326,28 @@ async fn requester_v2_served_vectors_regenerate_byte_for_byte() {
 
 #[tokio::test]
 async fn no_answer_vectors_regenerate_with_pinned_bytes() {
-    let root = corpus(requester::NO_ANSWER_CORPUS);
-    let mut files = requester::generate_no_answer().await;
+    assert_vectors_regenerate_with_pinned_bytes(
+        requester::NO_ANSWER_CORPUS,
+        requester::generate_no_answer().await,
+        "47b2e5f130eda9cd6f90f418c2f655cc7cafdce7a7ad40b70716e2c2d4a7c7ce",
+    );
+}
+
+#[tokio::test]
+async fn applies_to_vectors_regenerate_with_pinned_bytes() {
+    assert_vectors_regenerate_with_pinned_bytes(
+        requester::APPLIES_TO_CORPUS,
+        requester::generate_applies_to().await,
+        "d7c934829a74a80d8536bcf5285432b5a42ff34a4ff294ad3f875991a813b6a2",
+    );
+}
+
+fn assert_vectors_regenerate_with_pinned_bytes(
+    name: &str,
+    mut files: BTreeMap<String, Vec<u8>>,
+    pinned_digest: &str,
+) {
+    let root = corpus(name);
     files.insert(
         "README.md".into(),
         fs::read(root.join("README.md")).unwrap(),
@@ -335,7 +358,7 @@ async fn no_answer_vectors_regenerate_with_pinned_bytes() {
         .collect();
     assert_eq!(
         format!("{:x}", Sha256::digest(sums.as_bytes())),
-        "47b2e5f130eda9cd6f90f418c2f655cc7cafdce7a7ad40b70716e2c2d4a7c7ce"
+        pinned_digest
     );
     files.insert("SHA256SUMS".into(), sums.into_bytes());
     let actual: BTreeSet<_> = fs::read_dir(&root)

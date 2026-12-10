@@ -1539,6 +1539,9 @@ fn same_content(old: &ElicitationRecord, request: &ConsentRequest, subject: &Sub
     // Text about an unanswered card describes behavior without changing it.
     previous.no_answer = None;
     next.no_answer = None;
+    // The operator's computer label can change without replacing the card.
+    previous.applies_to = None;
+    next.applies_to = None;
     // The phone echoes the served digest, so in-place updates cannot silently
     // settle an answer built from an older set of picks.
     previous.require_presence = None;

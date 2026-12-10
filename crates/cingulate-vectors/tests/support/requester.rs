@@ -16,6 +16,7 @@ use crate::{
 
 pub const CORPUS: &str = "consent-requester-v1";
 pub const NO_ANSWER_CORPUS: &str = "consent-card-no-answer-v1";
+pub const APPLIES_TO_CORPUS: &str = "consent-card-applies-to-v1";
 pub const DECISIONS: [(&str, &[u8]); 3] = [
     (
         "reconcile",
@@ -98,6 +99,59 @@ pub async fn generate_no_answer() -> BTreeMap<String, Vec<u8>> {
         &mut files,
         &fixture,
         &basal,
+        "requester-get",
+        "consent.get",
+        json!({"elicitation_id":id}),
+    )
+    .await;
+    record(
+        &mut files,
+        &fixture,
+        &phone::phone_stamp(),
+        "operator-get",
+        "consent.get",
+        json!({"elicitationId":id}),
+    )
+    .await;
+    files
+}
+
+pub async fn generate_applies_to() -> BTreeMap<String, Vec<u8>> {
+    let mut files = BTreeMap::new();
+    let fixture = Fixture::open(None).await;
+    let requester = crate::support::owner();
+    let body = json!({
+        "kind": "consent",
+        "title": "Install Alfonso",
+        "prompt": "Install Alfonso on every computer in your fleet?",
+        "options": [
+            {"id":"allow", "label":"Allow", "effect":"grant"},
+            {"id":"deny", "label":"Not now", "effect":"decline"}
+        ],
+        "default": "deny",
+        "urgency": "normal",
+        "on_expiry": "deny",
+        "material_damage": false,
+        "scope": {"proposal_id":"example-install"},
+        "late_execution": "notify_only",
+        "target": {"kind":"app", "label":"Alfonso"},
+        "expires_in_ms": 60000,
+        "applies_to": "every_computer"
+    });
+    let reply = record(
+        &mut files,
+        &fixture,
+        &requester,
+        "file",
+        "consent.request",
+        body,
+    )
+    .await;
+    let id = reply["elicitation_id"].as_str().unwrap();
+    record(
+        &mut files,
+        &fixture,
+        &requester,
         "requester-get",
         "consent.get",
         json!({"elicitation_id":id}),

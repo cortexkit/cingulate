@@ -274,6 +274,7 @@ pub fn manifest() -> ModuleManifest {
                 "consent-card-picks/v1".into(),
                 "card-presence/v1".into(),
                 "card-no-answer/v1".into(),
+                "card-applies-to/v1".into(),
                 "consent-outcomes-late/v1".into(),
                 "consent-no-expiry/v1".into(),
                 "secret-use-approval/v1".into(),

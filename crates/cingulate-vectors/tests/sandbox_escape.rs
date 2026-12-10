@@ -16,6 +16,16 @@ use serde_json::{json, Value};
 use support::worker;
 
 #[test]
+fn applies_to_survives_closed_sandbox_escape_normalization() {
+    let mut body = filing("applies-to-example");
+    body["applies_to"] = json!("every_computer");
+    let decoded = cingulate_decode::ConsentRequest::decode(body).unwrap();
+    assert_eq!(decoded.applies_to.as_deref(), Some("every_computer"));
+    assert_eq!(decoded.default, "decline");
+    assert_eq!(decoded.on_expiry, "deny");
+}
+
+#[test]
 fn no_answer_survives_closed_sandbox_escape_normalization() {
     let mut body = filing("no-answer-example");
     let text = "The command will not run.";

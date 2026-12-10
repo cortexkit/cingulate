@@ -167,6 +167,111 @@ async fn invalid_no_answer_names_the_field() {
 }
 
 #[tokio::test]
+async fn applies_to_round_trips_and_can_be_replaced_or_removed_in_place() {
+    let fixture = Fixture::open(None).await;
+    let requester = support::owner();
+    let phone = phone::phone_stamp();
+    let desktop = Stamp {
+        operator_surface: true,
+        operator_app: Some("alfonso-desktop".into()),
+        ..stamp("direct")
+    };
+    let mut phone_watch = live(&fixture).await;
+    let mut desktop_watch = Watch::open(&fixture.handler, &desktop, json!({}));
+    assert!(is_reread(&desktop_watch.next_value().await));
+    let mut body = app_body();
+    body["dedup_key"] = json!("applies-to-example");
+    let mut absent = None;
+    let max = format!("{}0", "a0_".repeat(21));
+    for token in [
+        None,
+        Some("every_computer"),
+        Some(max.as_str()),
+        Some("_"),
+        None,
+    ] {
+        if let Some(token) = token {
+            body["applies_to"] = json!(token);
+        } else {
+            body.as_object_mut().unwrap().remove("applies_to");
+        }
+        let id = fixture.request(&requester, body.clone()).await;
+        let mut get = fixture
+            .ok(&requester, "consent.get", json!({"elicitation_id":id}))
+            .await;
+        let awaited = fixture
+            .ok(
+                &requester,
+                "consent.await",
+                json!({"elicitation_id":id,"timeout_ms":0}),
+            )
+            .await;
+        let expected = token.map(|token| json!(token));
+        assert_eq!(awaited, get);
+        assert_eq!(get.get("applies_to"), expected.as_ref());
+        assert!(get.get("appliesTo").is_none());
+        let mut operator_get = fixture
+            .ok(&phone, "consent.get", json!({"elicitationId":id}))
+            .await;
+        assert_eq!(operator_get.get("appliesTo"), expected.as_ref());
+        assert!(operator_get.get("applies_to").is_none());
+        for (operator, watch) in [(&phone, &mut phone_watch), (&desktop, &mut desktop_watch)] {
+            let card = fixture
+                .ok(operator, "consent.get", json!({"elicitationId":id}))
+                .await;
+            let list = fixture
+                .ok(operator, "consent.list_pending", json!({}))
+                .await;
+            let changed = watch.next_value().await;
+            assert_eq!(card, operator_get);
+            assert_eq!(list["records"], json!([operator_get]));
+            assert_eq!(changed["type"], "changed");
+            assert_eq!(changed["card"], operator_get);
+        }
+        get.as_object_mut().unwrap().remove("applies_to");
+        operator_get.as_object_mut().unwrap().remove("appliesTo");
+        let other_bytes = serde_json::to_vec(&(get, operator_get)).unwrap();
+        if let Some((original_id, original_bytes)) = &absent {
+            assert_eq!(&id, original_id);
+            assert_eq!(&other_bytes, original_bytes);
+        } else {
+            absent = Some((id, other_bytes));
+        }
+    }
+    close(phone_watch).await;
+    close(desktop_watch).await;
+}
+
+#[tokio::test]
+async fn invalid_applies_to_names_the_field() {
+    let fixture = Fixture::open(None).await;
+    let requester = support::owner();
+    for invalid in [
+        json!(null),
+        json!(false),
+        json!(""),
+        json!("a".repeat(65)),
+        json!("Every_computer"),
+        json!("every-computer"),
+        json!("every computer"),
+        json!("every_computer\n"),
+        json!("é"),
+    ] {
+        let mut body = app_body();
+        body["applies_to"] = invalid.clone();
+        let error = fixture
+            .call(&requester, "consent.request", body)
+            .await
+            .expect_err("invalid applies_to was accepted");
+        assert_eq!(error["code"], "elicitation_invalid_request", "{invalid}");
+        assert!(
+            error["message"].as_str().unwrap().contains("applies_to"),
+            "{invalid}: {error}"
+        );
+    }
+}
+
+#[tokio::test]
 async fn phone_and_desktop_watch_project_replaced_picks_on_the_same_card() {
     let fixture = Fixture::open(None).await;
     let requester = support::owner();
