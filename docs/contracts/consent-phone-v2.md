@@ -80,16 +80,28 @@ or `reserved:callosum` with a daemon-stamped `fed-phone:` (phone) or `fed-app:`
 peer class must be `phone` or `app`; the harness does not grant operator
 authority. No body field establishes authority.
 
-A paired desktop can list, watch, fetch, and answer ordinary cards like a
-paired phone. The Connected Devices declaration admits `app` to those consent
-operations and to permissions inventory and revocation, but not to
-`presence.report`. Paired desktops do not see or answer secret-use cards
-(including secret-bearing flow cards), vault access, vault recovery passkey,
-manifest binding, broker action, or config plan cards: the phone statement
-path needs a hardware key the paired desktop does not yet have. The separate
-trusted local desktop rules for those cards are unchanged. A paired desktop
-can see and decline a card that requires verified presence, but cannot approve
-it: a `userPresence: "verified"` field is not proof on a paired app route.
+A paired desktop can list, watch, fetch, and answer cards like a paired phone.
+The Connected Devices declaration admits `app` to those consent operations and
+to permissions inventory and revocation, but not to `presence.report`.
+
+For statement cards, the paired desktop declares the same `clientFeatures` as
+the phone, and only declares a feature once it can render and sign that kind's
+statement. List, watch, get and answer all enforce the feature:
+
+| Kind | Feature |
+|---|---|
+| Secret use and secret-bearing flow installs | `secret-use-approval` |
+| Manifest binding | `manifest-binding-approval` |
+| Broker action | `broker-action-approval` |
+| Config plan | `config-plan` |
+| Vault access | `vault-access-approval` |
+| Vault recovery passkey | `vault-recovery-passkey` |
+
+App routes do not need a production-build stamp. Connected Devices proves the
+desktop's key during registration; the vault and Connected Devices keep their
+existing signature checks. Cingulate does not verify statement signatures. The
+phone's production-build checks and the separate trusted local desktop rules
+are unchanged.
 
 Permission asks appear in `consent.list_pending` **only** while in `pending:user`, projected
 as `state: "pending"`. Phone `consent.get` continues to serve a permission ask
@@ -254,13 +266,20 @@ adds, on a card with picks:
 
 The person's check on a `requirePresence` card:
 
-- **Desktop.** Send the answer only; the app runs no check of its own. Cingulate
+- **Trusted local desktop.** Send the answer only; the app runs no check of its own. Cingulate
   asks the daemon's operator check (Touch ID or the password, Windows Hello,
   polkit) while the answer call is open, so the call waits for the person.
 - **Phone.** Run the owner check (Face ID or the device passcode) before sending,
   then add `userPresence: "verified"`. Only a route the daemon stamps
   `peer_build: "production"` counts, so simulator and development builds cannot
   approve these cards. Omit `userPresence` on other cards.
+- **Paired desktop.** Send the answer without `userPresence`; a self-reported
+  `"verified"` does not count. Cingulate asks the daemon for `operator.confirm`
+  on the answering route, using the card title as the summary. Connected
+  Devices requests and verifies Touch ID or Windows Hello presence on that
+  desktop. Only `confirmed` permits approval. A decline, a timeout or an
+  unavailable check (including a desktop with no proven key) leaves the card
+  pending while it is still live. The user can retry or decline the card.
 
 These refusals record nothing and return the current card, which stays pending:
 
@@ -268,7 +287,7 @@ These refusals record nothing and return the current card, which stays pending:
 |---|---|
 | `elicitation_card_changed` | The echoed digest isn't the card's. The requester refreshed the picks; draw the returned card again and keep the picks that still exist. |
 | `elicitation_pick_invalid` | A section's picks are wrong (an unknown id, a duplicate, or a count outside `min`–`max`). The message is `{"section": "<key>"}`. |
-| `elicitation_presence_required` | The check was cancelled, unavailable, or missing, or the phone build is not a release build. |
+| `elicitation_presence_required` | The check was declined, timed out, or was unavailable or missing, or the phone build is not a release build. |
 
 A settled card keeps its `picksDigest` and adds the recorded `selections` and
 `presence: "verified"` when they were recorded.
@@ -340,8 +359,7 @@ Plexus files a card. Cingulate advertises `manifest-binding-approval/v1`.
 A reader advertises `clientFeatures: ["manifest-binding-approval"]` only once it
 can independently decode the statement and render this kind. The older
 `secret-use-approval` feature is not sufficient. Only a daemon-stamped
-`reserved:callosum` phone route (`fed-phone:<32 lowercase hex>`, or the equivalent
-daemon-stamped federated phone identity) or the
+`reserved:callosum` paired phone or desktop route, or the
 [trusted Alfonso desktop](#desktop-vault-approvals-0320) with this feature may
 read or answer.
 List/get/watch hide cards and pruned removal ids from unsupported readers and
@@ -370,7 +388,7 @@ The default is decline, `onExpiry` is deny, and expiry is the statement's
 
 Decline sends `consent.answer` with `{elicitationId, choiceId:"decline",
  clientFeatures:["manifest-binding-approval"]}` and no envelope. Send nothing to
- the vault. For Allow on a phone, sign the exact JSON Canonicalization Scheme
+  the vault. For Allow on a paired route, sign the exact JSON Canonicalization Scheme
  (JCS) envelope and send `{envelope_b64url, signature_b64url}` straight to the
  vault's `manifest.approve`. After the vault
 accepts, answer Cingulate with `{elicitationId, choiceId:"allow",
@@ -381,13 +399,13 @@ The envelope's closed shape is `{v, proposal_id, statement_sha256, decision,
 device_fingerprint, issued_at_ms}`. Cingulate requires unpadded base64url and JCS,
 `v == "ck-manifest-binding-envelope/v1"`, `decision == "allow"`, the stored
 proposal id and exact statement digest, and a lowercase-hex device fingerprint
-equal to the answering phone route's. Integers must be nonnegative and no larger
+equal to the answering route's. Integers must be nonnegative and no larger
 than 2^53 − 1. Malformed or mismatched fields refuse
 `elicitation_invalid_request`. As for secret-use approvals, the vault owns the
 signature and issued-at freshness checks. Cingulate refuses all answers at or
 after card expiry with `elicitation_expired`, including declines and retries.
 
-For phone answers, `manifestBindingAnswer` contains `decision`, `statement_sha256`, and
+For answers on paired routes, `manifestBindingAnswer` contains `decision`, `statement_sha256`, and
 for allow only `envelope_sha256`, hashing the exact decoded envelope. The
 route-derived fingerprint is `answeredDevice` beside the answer. Expired cards
 have no answer object. Same-choice retries require the same decision binding;
@@ -432,9 +450,10 @@ can decline without build verification. A paired phone can approve `run_once`
 only on a route with `peer_build: "production"` on the daemon's stamp; a card
 with `requirePresence: true` also needs `userPresence: "verified"`. The build
 stamp verifies the current connection, not just the device's roster entry.
-A paired desktop lacks that proof, so `run_once` refuses with
-`elicitation_presence_required` on a card that requires presence, or
-`peer_build_not_production` on an older card that does not. The card stays open.
+A paired desktop must pass `operator.confirm` on the answering route for
+`run_once`, even when `requirePresence` is absent. If the check does not confirm,
+the answer returns `elicitation_presence_required` and the live card stays open.
+Decline never prompts.
 
 On the daemon-trusted local Alfonso desktop route, `run_once` needs the
 computer's own confirmation. The renderer feature by
@@ -448,7 +467,7 @@ only card metadata, never the command, folder, shell or reason.
 ## Vault secret-use approvals (0.12.0)
 
 Cingulate advertises `secret-use-approval/v1`. Only a daemon-stamped
-`reserved:callosum` phone route or the
+`reserved:callosum` paired phone or desktop route, or the
 [trusted Alfonso desktop](#desktop-vault-approvals-0320) may read or answer
 `kind: "secret_use"`, including local-use statements. Both need
 `clientFeatures: ["secret-use-approval"]`. List, get and watch hide these cards
@@ -465,8 +484,8 @@ route-stamped agent resolution. Generic title, prompt and allow/decline labels
 are fixed by Cingulate, never supplied by the filer. The default is decline and
 `onExpiry` is deny; the earliest `request_expires_at_ms` is `expiresAtMs`.
 
-Decline uses `choiceId: "decline"` with no envelope. For Allow on a phone, first send the
-signed envelope to the vault's `secret.approve` with `card_ref` equal to this
+Decline uses `choiceId: "decline"` with no envelope. For Allow on a paired route,
+first send the signed envelope to the vault's `secret.approve` with `card_ref` equal to this
 `elicitationId`; then answer Cingulate with `choiceId: "allow"` and the exact
 `envelope_b64url` sent to the vault. Cingulate checks, without verifying the
 signature:
@@ -488,7 +507,7 @@ Answers at or after expiry refuse `elicitation_expired`, including declines and
 same-choice retries. The vault separately checks its signature, live requests,
 grant expiry arithmetic, pairing and current sealed-secret incarnation.
 
-Accepted phone answers expose `secretUseAnswer` containing `decision`, optional
+Accepted answers on paired routes expose `secretUseAnswer` containing `decision`, optional
 `duration`, all card `items: [{request_id, decision}]`, and optional
 `envelope_sha256`. Items left out of an allow envelope count as declined.
 A whole decline omits duration/hash. The hash is over the decoded exact envelope
@@ -504,7 +523,7 @@ the daemon can list, watch, get and answer secret-use cards (all statement
 versions, including local use), secret-bearing flow installs, and
 manifest-binding cards. It declares the same renderer features as the phone:
 `secret-use-approval` for the first two and `manifest-binding-approval` for the
-third. Broker-action and config-plan cards still need a phone.
+third. Broker-action and config-plan cards still need a paired route.
 
 For Allow, the desktop first calls the vault: `secret.approve` with `card_ref`
 set to the elicitation id, or `manifest.approve` with only `envelope_b64url`
@@ -527,9 +546,9 @@ desktop approval will work. See the [served desktop samples](../../test-vectors/
 
 Cingulate advertises `vault-access-approval/v1`. To read or answer
 `kind: "vault_access"`, declare `clientFeatures: ["vault-access-approval"]`
-and use either the verified, unscoped `alfonso-desktop` operator-app route or
-a paired phone stamped by the daemon as a production build. Older clients,
-simulators, non-production or unverified phones, other apps and plain local
+and use the verified, unscoped `alfonso-desktop` operator-app route, a paired
+desktop route, or a paired phone stamped by the daemon as a production build.
+Older clients, simulators, non-production or unverified phones, other apps and plain local
 programs cannot read or settle these cards. List and watch omit inaccessible cards and
 watch also hides removal IDs. A get refuses `elicitation_not_found`. An
 otherwise admitted operator who lacks this kind's access or renderer gets
@@ -549,7 +568,7 @@ labels to “Allow” and “Decline”. Decline is the default, `onExpiry` is d
 `expiresAtMs` is the statement's expiry.
 
 To allow, first send the signed envelope to the vault's `access.approve`.
-Only the vault checks the phone signature and can grant access. The verified
+Only the vault checks the signature and can grant access. The trusted local
 desktop uses the vault's separate development approval route only when the
 vault switch allows it, sending the unsigned envelope described in
 [Claustrum's development route contract][vault-dev-approval].
@@ -557,8 +576,9 @@ After the vault succeeds, send `consent.answer` with `elicitationId`,
 `choiceId: "allow"` and the renderer feature. An allow record alone grants
 nothing, whether it came from the desktop or the phone. For Decline, call only
 Cingulate, with `choiceId: "decline"`. If the card has `requirePresence: true`,
-the phone also includes `userPresence: "verified"` on approval. The check governs
-Cingulate's answer record; it does not change the vault's authorization flow.
+follow the [presence check for the answering route](#card-picks-and-the-persons-check-0340).
+The check governs Cingulate's answer record; it does not change the vault's
+authorization flow.
 No envelope, signature or other answer fields are accepted. Answers at or after expiry refuse `elicitation_expired`;
 an unanswered expired card is not an allow. See the
 [served app records](../../test-vectors/vault-access-cards-served-v1/README.md).
@@ -568,12 +588,11 @@ an unanswered expired card is not an allow. See the
 
 ## Vault recovery passkey approvals (0.36.0)
 
-Cingulate advertises `vault-recovery-passkey/v1`. Only a paired phone stamped by
-the daemon as a production build and declaring
-`clientFeatures: ["vault-recovery-passkey"]` may read or answer
-`kind: "vault_recovery_passkey"`. The Allow action makes a passkey file on the
-phone; the desktop and terminal use separate recovery methods and cannot read
-or answer this card. List and watch omit inaccessible cards, including their
+Cingulate advertises `vault-recovery-passkey/v1`. A paired production phone or
+paired desktop declaring `clientFeatures: ["vault-recovery-passkey"]` may read
+or answer `kind: "vault_recovery_passkey"`. The Allow action makes a passkey
+file on the paired device; the trusted local desktop and terminal use separate
+recovery methods. List and watch omit inaccessible cards, including their
 removal IDs. A get refuses `elicitation_not_found`. An otherwise admitted
 operator without access gets `elicitation_vault_recovery_passkey_required`
 on answer.
@@ -589,11 +608,12 @@ name for that `fed-computer:` ID when it knows one. The options are Allow and
 Decline, the default is Decline, `onExpiry` is deny, and `expiresAtMs` is the
 statement's expiry.
 
-The phone makes the recovery file outside Cingulate before recording Allow.
+The paired device makes the recovery file outside Cingulate before recording Allow.
 `consent.answer` takes `elicitationId`, `choiceId` (`allow` or `decline`), and the
-renderer feature. If the card has `requirePresence: true`, include
-`userPresence: "verified"` on approval. Do not send the file or an envelope to
-Cingulate. Answers at or after the deadline refuse `elicitation_expired`;
+renderer feature. If the card has `requirePresence: true`, follow the
+[presence check for the answering route](#card-picks-and-the-persons-check-0340).
+Do not send the file or an envelope to Cingulate. Answers at or after the
+deadline refuse `elicitation_expired`;
 an unanswered expired card is not an Allow.
 
 
@@ -609,20 +629,21 @@ statement domain is `ck-secret-flow-statement/v1`, with only `version` offered.
 The [requester contract](consent-requester-v2.md#flow-install-secret-approvals-0130)
 describes the closed shapes and filing refusals.
 
-The same `secret_use` gate applies: a paired phone or the
+The same `secret_use` gate applies: a paired phone or desktop, or the
 [trusted Alfonso desktop](#desktop-vault-approvals-0320) with
 `clientFeatures: ["secret-use-approval"]`. Other callers cannot read or answer,
 even to decline. List/get/watch and pruned watch-removal ids are filtered
 identically. Plain `flow_install` cards are unchanged.
 
-On a phone, for an install/grant choice, sign one `ck-secret-use-envelope/v1`, submit it to
-the vault with the phone's user-presence check (biometric or device passcode) as for `secret_use`, then answer the card with the same
+On a paired route, for an install/grant choice, sign one `ck-secret-use-envelope/v1`
+and submit it to the vault as for `secret_use`. The phone still uses its
+user-presence check (biometric or device passcode). Then answer the card with the same
 `envelope_b64url`. Use the card's grant option id as `choiceId`; it need not be
 `allow`. The envelope must have `decision: "allow"`, `duration: "version"`,
-`grant_expires_at_ms: 0`, and the answering phone's fingerprint. All existing
+`grant_expires_at_ms: 0`, and the answering device's fingerprint. All existing
 canonical, closed-shape, integer and statement-digest envelope checks apply.
 Items must be **exactly every** card `{request_id, statement_sha256}` pair, each
-once, in any order. Subsets, extras, duplicate items and another phone's envelope
+once, in any order. Subsets, extras, duplicate items and another device's envelope
 are refused without recording anything. Unlike agent secret-use approvals,
 partial approval cannot install a flow. A decline option needs no envelope.
 
@@ -630,8 +651,9 @@ partial approval cannot install a flow. A decline option needs no envelope.
 statement expiry. No filed expiry is normal; statements can live up to 24 hours.
 On deadline the card expires denied, never installs, regardless of filer policy.
 Answers and retries at or after deadline refuse `elicitation_expired`.
-For phone answers, `secretUseAnswer` records duration `version`, all item decisions and the exact
-envelope hash; `answeredDevice` records the phone fingerprint. Same choice and
+For answers on paired routes, `secretUseAnswer` records duration `version`, all
+item decisions and the exact envelope hash; `answeredDevice` records the device
+fingerprint. Same choice and
 same bytes return the recorded answer; any other valid binding or choice
 conflicts. Cingulate does not verify the signature or release secrets: the vault
 does. [Generated filing, phone, answer and refusal vectors](../../test-vectors/flow-install-secrets-v1/README.md)
@@ -685,7 +707,7 @@ for closed shapes and reserved flow-id tags.
 all new members. Callosum files the new typed program-change flags, rollback
 program detail and `route_rebind` transition only after the phone's reader is
 live; until then Callosum keeps filing them as other sections (Decline-only). Declare `clientFeatures: ["config-plan"]` on list/get/answer.
-Cingulate serves these cards only to daemon-attested Callosum phone routes;
+Cingulate serves these cards only to daemon-stamped Callosum phone or App routes;
 local desktop operator authority, simulators and older readers do not qualify.
 Without opt-in, lists omit the card, get refuses `elicitation_not_found`, and
 answer refuses `elicitation_config_plan_required` (including a decline).
@@ -761,8 +783,9 @@ and requester get/await, with nested snake_case names preserved.
 Pending list records use the same projection. Phone list/get/answer readbacks
 **never include the requester's opaque `binding`**. The options and default are
 fixed: approve (`choose`) or decline (`decline`, default); expiry is denial.
-Before asking for the user-presence check (biometric or device passcode), the phone must check the plan digest of
-what it rendered, then sign the config-consent statement with its consent key.
+The paired client must check the plan digest of what it rendered before asking
+the person to approve, then sign the config-consent statement with its consent
+key. On the phone, the check is biometric or device passcode.
 Callosum owns that statement's grammar, key registration and verification.
 Cingulate does not parse or verify it. The following intentionally fake bytes
 show only Cingulate's transport shape, not a valid consent statement/signature:

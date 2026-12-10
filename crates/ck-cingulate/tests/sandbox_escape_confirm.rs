@@ -32,6 +32,21 @@ fn bind(channel: u16, epoch: u32, harness: &str, principal: Principal) -> RouteB
 
 impl Fixture {
     async fn start(answers: impl IntoIterator<Item = OperatorAnswer>) -> Self {
+        Self::start_with_request(
+            answers,
+            json!({"kind":"sandbox_escape", "sandbox_escape":{
+                "call_key":"test-command", "command":"printf 'garden inventory'",
+                "cwd":"/example", "shell":"/bin/sh", "escapes_level":"standard",
+                "background":false, "reason":"Show the inventory", "expires_in_ms":600_000
+            }}),
+        )
+        .await
+    }
+
+    async fn start_with_request(
+        answers: impl IntoIterator<Item = OperatorAnswer>,
+        request: Value,
+    ) -> Self {
         let scratch = tempfile::tempdir().unwrap();
         let handler = Handler::new(Options {
             data_home: scratch.path().to_str().unwrap().into(),
@@ -61,19 +76,7 @@ impl Fixture {
                 .with_scope(scope),
             )
             .await;
-        let filed = result(
-            call(
-                &mut daemon,
-                aft,
-                "consent.request",
-                json!({"kind":"sandbox_escape", "sandbox_escape":{
-                    "call_key":"test-command", "command":"printf 'garden inventory'",
-                    "cwd":"/example", "shell":"/bin/sh", "escapes_level":"standard",
-                    "background":false, "reason":"Show the inventory", "expires_in_ms":600_000
-                }}),
-            )
-            .await,
-        );
+        let filed = result(call(&mut daemon, aft, "consent.request", request).await);
         Self {
             daemon,
             aft,
@@ -90,6 +93,19 @@ impl Fixture {
                         .with_operator_app(Some(OperatorApp::new("alfonso-desktop", 5))),
                 ),
             )
+            .await
+    }
+
+    async fn paired_app(&mut self) -> RouteHandle {
+        self.daemon
+            .bind_route(bind(
+                21,
+                33,
+                "fed-app:fedca9876543210bfedca9876543210b",
+                Principal::Reserved {
+                    module_id: "callosum".into(),
+                },
+            ))
             .await
     }
 
@@ -263,4 +279,110 @@ async fn desktop_decline_does_not_request_computer_confirmation() {
     assert_eq!(answer["elicitation"]["answeredChoiceId"], "decline");
     fixture.daemon.shutdown().await;
     assert_eq!(fixture.daemon.confirm_requests().count(), 0);
+}
+
+fn assert_paired_app_prompt(daemon: &ModuleHarness, summary: &str, count: usize) {
+    assert_eq!(daemon.confirm_requests().count(), count);
+    let (corr, _) = daemon.confirm_requests().last().unwrap();
+    let request = daemon
+        .observed_frames()
+        .iter()
+        .find(|frame| {
+            frame.header.channel == 0
+                && frame.header.ty == FrameType::Request
+                && frame.header.corr == corr
+        })
+        .unwrap();
+    assert_eq!(
+        serde_json::from_slice::<Value>(&request.body).unwrap(),
+        json!({"op":"operator.confirm", "summary":summary, "route_channel":21, "route_epoch":33})
+    );
+}
+
+#[tokio::test]
+async fn paired_app_presence_requires_daemon_confirmation() {
+    let mut request: Value = serde_json::from_str(include_str!(
+        "../../../test-vectors/elicitation-request-v1/valid/app-grant-once.json"
+    ))
+    .unwrap();
+    request["require_presence"] = json!(true);
+    let mut fixture = Fixture::start_with_request(
+        [
+            OperatorAnswer::Refused {
+                refusal: OperatorRefusal::Declined,
+                reason: "scripted decline".into(),
+            },
+            OperatorAnswer::Refused {
+                refusal: OperatorRefusal::PresenceUnavailable,
+                reason: "no_key".into(),
+            },
+            OperatorAnswer::Refused {
+                refusal: OperatorRefusal::PresenceUnavailable,
+                reason: "timeout".into(),
+            },
+            OperatorAnswer::Confirmed,
+        ],
+        request,
+    )
+    .await;
+    let app = fixture.paired_app().await;
+    for attempt in 1..=3 {
+        let reply = result(call(
+            &mut fixture.daemon,
+            app,
+            "consent.answer",
+            json!({"elicitationId":fixture.id,"choiceId":"allow_once","userPresence":"verified"}),
+        ).await);
+        assert_eq!(reply["code"], "elicitation_presence_required");
+        assert_eq!(reply["elicitation"]["state"], "pending");
+        assert_paired_app_prompt(&fixture.daemon, "Allow app access", attempt);
+        assert_eq!(fixture.requester_record().await["state"], "pending");
+    }
+    let approved = result(fixture.answer(app, "allow_once").await);
+    assert_eq!(approved["ok"], true, "{approved}");
+    assert_eq!(approved["elicitation"]["answeredChoiceId"], "allow_once");
+    assert_eq!(approved["elicitation"]["presence"], "verified");
+    assert_paired_app_prompt(&fixture.daemon, "Allow app access", 4);
+    assert_eq!(fixture.requester_record().await["state"], "answered");
+    fixture.daemon.shutdown().await;
+}
+
+#[tokio::test]
+async fn paired_app_presence_is_verified_for_permission_cards() {
+    let request: Value = serde_json::from_str(include_str!(
+        "../../../test-vectors/tool-permission-v1/user-open-request.json"
+    ))
+    .unwrap();
+    let mut params = request["params"].clone();
+    params["require_presence"] = json!(true);
+    let mut fixture = Fixture::start_with_request([OperatorAnswer::Confirmed], params).await;
+    let app = fixture.paired_app().await;
+    let approved = result(fixture.answer(app, "allow_once").await);
+    assert_eq!(approved["ok"], true, "{approved}");
+    assert_eq!(approved["elicitation"]["presence"], "verified");
+    assert_paired_app_prompt(&fixture.daemon, "Agent permission", 1);
+    fixture.daemon.shutdown().await;
+}
+
+#[tokio::test]
+async fn paired_app_presence_is_required_for_sandbox_run_once_even_without_the_flag() {
+    let mut fixture = Fixture::start([
+        OperatorAnswer::Refused {
+            refusal: OperatorRefusal::PresenceUnavailable,
+            reason: "no_key".into(),
+        },
+        OperatorAnswer::Confirmed,
+    ])
+    .await;
+    let app = fixture.paired_app().await;
+    let refused = result(fixture.answer(app, "run_once").await);
+    assert_eq!(refused["code"], "elicitation_presence_required");
+    assert_eq!(fixture.requester_record().await["state"], "pending");
+    assert_paired_app_prompt(&fixture.daemon, "Run one command outside the sandbox?", 1);
+    let approved = result(fixture.answer(app, "run_once").await);
+    assert_eq!(approved["ok"], true, "{approved}");
+    assert_eq!(approved["elicitation"]["answeredChoiceId"], "run_once");
+    assert_paired_app_prompt(&fixture.daemon, "Run one command outside the sandbox?", 2);
+    assert_eq!(fixture.requester_record().await["state"], "answered");
+    fixture.daemon.shutdown().await;
 }

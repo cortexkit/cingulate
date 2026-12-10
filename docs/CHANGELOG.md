@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.38.0 (ck-cingulate)
+
+- Let paired Alfonso Desktop clients read and answer statement cards when they
+  declare the same approval features as the phone. The vault and Connected
+  Devices still verify signatures; paired desktops do not need a production
+  build stamp.
+- Confirm presence on the answering paired desktop for presence-required cards
+  and every sandbox `run_once`. A declined, unavailable, or timed-out check
+  does not settle the card. Phone approval and presence reporting are unchanged.
+
 ## 0.37.0 (ck-cingulate)
 
 - Let paired Alfonso Desktop clients list, watch, fetch, and answer ordinary

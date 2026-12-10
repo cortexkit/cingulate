@@ -348,8 +348,6 @@ impl Stamp {
         stamp.scope = req.scope.clone();
         stamp.harness = req.identity.harness.clone();
         stamp.operator_app = req.peer.operator_app.as_ref().map(|app| app.app.clone());
-        stamp.production_peer_build =
-            req.peer_build() == Some(subc_protocol::BUILD_CLASS_PRODUCTION);
         if let Some(scope) = &req.scope {
             // A scope reference can be reused for a new session. Including its
             // owner and epoch prevents that session from reading the previous session's cards.
@@ -387,6 +385,9 @@ impl Stamp {
                 }
             }
         }
+        // Production is a phone build attestation, not a paired App's key proof.
+        stamp.production_peer_build = stamp.paired_app_device().is_none()
+            && req.peer_build() == Some(subc_protocol::BUILD_CLASS_PRODUCTION);
         stamp
     }
 
@@ -408,8 +409,7 @@ impl Stamp {
         .then_some(fingerprint)
     }
 
-    // Paired desktops cannot approve statement cards without a hardware key.
-    fn secret_use_phone(&self) -> Option<&str> {
+    fn paired_phone_device(&self) -> Option<&str> {
         if let Ok(Some(facts)) = federated::facts(self) {
             return (self.label() == "reserved:callosum"
                 && facts.peer_class == subc_protocol::scope::FederatedPeerClass::Phone)
@@ -420,19 +420,17 @@ impl Stamp {
             .then_some(fingerprint)
     }
 
-    fn paired_answering_device(&self) -> Option<&str> {
-        if let Some(phone) = self.secret_use_phone() {
-            return Some(phone);
-        }
+    fn paired_app_device(&self) -> Option<&str> {
         let app = match federated::facts(self).ok()? {
             Some(facts) => facts.peer_class == subc_protocol::scope::FederatedPeerClass::App,
             None => self.harness.starts_with("fed-app:"),
         };
-        if app {
-            self.answering_device()
-        } else {
-            None
-        }
+        app.then(|| self.answering_device()).flatten()
+    }
+
+    fn paired_answering_device(&self) -> Option<&str> {
+        self.paired_phone_device()
+            .or_else(|| self.paired_app_device())
     }
 
     fn sandbox_escape_agent(&self) -> Option<(&str, bool)> {
@@ -470,26 +468,28 @@ impl Stamp {
             && self.operator_app.as_deref() == Some("alfonso-desktop")
     }
 
-    // Paired desktops will get verified presence once they have their own hardware key.
     fn verified_phone_presence(&self, params: &Value) -> bool {
         params.get("userPresence").and_then(Value::as_str) == Some("verified")
-            && self.secret_use_phone().is_some()
+            && self.paired_phone_device().is_some()
             && self.production_peer_build
     }
 
     fn vault_access_visible(&self, params: &Value) -> bool {
-        let phone = self.production_peer_build && self.secret_use_phone().is_some();
-        (self.is_alfonso_desktop() || phone) && feature_declared(params, "vault-access-approval")
+        (self.is_alfonso_desktop() || self.is_paired_vault_approver())
+            && feature_declared(params, "vault-access-approval")
     }
 
     fn vault_recovery_passkey_visible(&self, params: &Value) -> bool {
-        self.production_peer_build
-            && self.secret_use_phone().is_some()
-            && feature_declared(params, "vault-recovery-passkey")
+        self.is_paired_vault_approver() && feature_declared(params, "vault-recovery-passkey")
+    }
+
+    fn is_paired_vault_approver(&self) -> bool {
+        self.paired_app_device().is_some()
+            || (self.production_peer_build && self.paired_phone_device().is_some())
     }
 
     fn is_vault_statement_approver(&self) -> bool {
-        self.is_alfonso_desktop() || self.secret_use_phone().is_some()
+        self.is_alfonso_desktop() || self.paired_answering_device().is_some()
     }
 
     // The change log retains these same flags even after the card is deleted.
@@ -507,10 +507,11 @@ impl Stamp {
             return feature_declared(params, "sandbox-escape-approval");
         }
         if config_plan {
-            return self.secret_use_phone().is_some() && feature_declared(params, "config-plan");
+            return self.paired_answering_device().is_some()
+                && feature_declared(params, "config-plan");
         }
         if broker_action {
-            return self.secret_use_phone().is_some()
+            return self.paired_answering_device().is_some()
                 && feature_declared(params, "broker-action-approval");
         }
         // The remaining secret cards are secret use (including local use),
@@ -808,11 +809,10 @@ fn refusal_outcome(stamp: &Stamp, body: &[u8], error: Refusal) -> HandlerOutcome
     }
 }
 
-async fn confirm_on_route(ctx: Option<&RequestCtx>, summary: &'static str) -> bool {
+async fn confirm_on_route(ctx: Option<&RequestCtx>, summary: &str) -> bool {
     match ctx {
-        // Use the caller route on this serving connection and a fixed summary
-        // so requester text cannot appear in the system prompt. Use plain
-        // confirmation because a named operation can be approved without a prompt.
+        // Plain confirmation on the answering route cannot use the shortcut
+        // that allows some named operations without a prompt.
         Some(ctx) => ctx
             .module_handle()
             .confirm_operator(summary, &ctx.route_handle())
@@ -820,6 +820,34 @@ async fn confirm_on_route(ctx: Option<&RequestCtx>, summary: &'static str) -> bo
             .is_ok(),
         None => false,
     }
+}
+
+async fn confirm_paired_app_presence(ctx: Option<&RequestCtx>, title: &str) -> bool {
+    // The daemon accepts at most 200 Unicode scalars in a single line. Replace
+    // controls and invisible formatting before sending the card title.
+    let summary: String = title
+        .trim()
+        .chars()
+        .take(200)
+        .map(|ch| match ch {
+            '\u{200b}'..='\u{200f}'
+            | '\u{2028}'..='\u{202e}'
+            | '\u{2060}'..='\u{2069}'
+            | '\u{feff}' => ' ',
+            ch if ch.is_control() => ' ',
+            ch => ch,
+        })
+        .collect();
+    let summary = summary.trim();
+    confirm_on_route(
+        ctx,
+        if summary.is_empty() {
+            "Approve the request shown in Alfonso"
+        } else {
+            summary
+        },
+    )
+    .await
 }
 
 async fn confirm_sandbox_escape(ctx: Option<&RequestCtx>) -> bool {
@@ -1552,7 +1580,7 @@ impl Handler {
         }
         let mut confirm_card = std::pin::pin!(confirm_card);
         if let Some(reply) = self
-            .access_dispatch(stamp, method, &params, confirm_card.as_mut())
+            .access_dispatch(stamp, method, &params, ctx, confirm_card.as_mut())
             .await
         {
             return reply;
@@ -1819,17 +1847,18 @@ impl Handler {
         let now = self.inner.options.clock.now_ms();
         let secret_use = feature_declared(&params, "secret-use-approval");
         let mut confirm = false;
-        let verified_phone_presence = stamp.verified_phone_presence(&params);
+        let mut verified_presence = stamp.verified_phone_presence(&params);
+        let paired_app = stamp.paired_app_device().is_some();
         let mut card_answer = cingulate_store::CardPicksAnswer {
             selections: params.get("selections"),
             digest: params.get("picksDigest"),
-            presence: if verified_phone_presence {
+            presence: if verified_presence {
                 cingulate_store::PresenceProof::ProductionPhone
             } else {
                 cingulate_store::PresenceProof::None
             },
         };
-        let mut desktop_card = None;
+        let mut presence_card = None;
         if method == "consent.answer" || (method == "consent.get" && operator_surface) {
             if let Some(record) = store
                 .get_phone(id.expect("phone id"), now)
@@ -1861,7 +1890,9 @@ impl Handler {
                         } else {
                             "elicitation_not_found"
                         },
-                        if method == "consent.answer" {
+                        if method == "consent.answer" && paired_app {
+                            "paired desktop must declare the card's approval feature in clientFeatures"
+                        } else if method == "consent.answer" {
                             if record.request.kind == "config_plan" {
                                 "config_plan requires a phone with clientFeatures config-plan"
                             } else if record.request.kind == "manifest_binding" {
@@ -1883,6 +1914,8 @@ impl Handler {
                     ));
                 }
                 let mut confirm_presence = false;
+                let sandbox_run_once =
+                    choice == Some("run_once") && record.request.sandbox_escape.is_some();
                 if let Some(choice) = choice.filter(|_| {
                     record.state == State::Pending
                         && record.expires_at_ms.is_none_or(|expiry| expiry > now)
@@ -1891,16 +1924,22 @@ impl Handler {
                         Err(refusal) => {
                             return Ok(self.card_answer_refused(&record, refusal, option_group))
                         }
-                        Ok(true) if stamp.is_alfonso_desktop() => {
+                        Ok(required)
+                            if (required && stamp.is_alfonso_desktop())
+                                || (paired_app && (required || sandbox_run_once)) =>
+                        {
                             // Check the ordinary answer fields before asking the person.
-                            if params.get("statement").is_some()
-                                || params.get("signature_b64url").is_some()
+                            if record.request.kind != "config_plan"
+                                && (params.get("statement").is_some()
+                                    || params.get("signature_b64url").is_some())
                             {
                                 return Err(invalid(
                                     "statement and signature_b64url require config_plan",
                                 ));
                             }
-                            if params.get("envelope_b64url").is_some() {
+                            if (!paired_app || !record.request.is_secret_card())
+                                && params.get("envelope_b64url").is_some()
+                            {
                                 return Err(Refusal::new(
                                     "invalid_params",
                                     "envelope_b64url requires a vault approval card",
@@ -1945,10 +1984,10 @@ impl Handler {
                         ),
                     ));
                 }
-                if choice == Some("run_once")
-                    && record.request.sandbox_escape.is_some()
+                if sandbox_run_once
                     && !stamp.is_alfonso_desktop()
-                    && !(stamp.production_peer_build && stamp.secret_use_phone().is_some())
+                    && !paired_app
+                    && !(stamp.production_peer_build && stamp.paired_phone_device().is_some())
                     && record.request.require_presence != Some(true)
                 {
                     return Err(Refusal::new(
@@ -1956,13 +1995,12 @@ impl Handler {
                         "run_once requires a verified production phone connection",
                     ));
                 }
-                confirm = choice == Some("run_once")
-                    && record.request.sandbox_escape.is_some()
+                confirm = sandbox_run_once
                     && stamp.is_alfonso_desktop()
                     && record.state == State::Pending
                     && record.expires_at_ms.is_none_or(|expiry| expiry > now);
                 if confirm_presence {
-                    desktop_card = Some(Box::new(record));
+                    presence_card = Some(Box::new(record));
                 }
             }
         }
@@ -1985,20 +2023,21 @@ impl Handler {
                 }
             }
         }
-        let (guard, now) = if confirm || desktop_card.is_some() {
+        let (guard, now) = if confirm || presence_card.is_some() {
             // A prompt can outlast the card. Let other operations use the store
             // while it is open, then let the normal answer path recheck state
             // and expiry against the current time before granting anything.
             drop(guard);
-            if let Some(card) = desktop_card.as_deref() {
-                card_answer.presence = cingulate_store::PresenceProof::Desktop {
-                    card,
-                    confirmed: if confirm {
-                        confirm_sandbox_escape(ctx).await
-                    } else {
-                        confirm_card.await
-                    },
+            if let Some(card) = presence_card.as_deref() {
+                let confirmed = if paired_app {
+                    confirm_paired_app_presence(ctx, &card.request.title).await
+                } else if confirm {
+                    confirm_sandbox_escape(ctx).await
+                } else {
+                    confirm_card.await
                 };
+                verified_presence |= confirmed;
+                card_answer.presence = cingulate_store::PresenceProof::Desktop { card, confirmed };
             } else if !confirm_sandbox_escape(ctx).await {
                 return Err(Refusal::new(
                     "elicitation_sandbox_escape_approval_required",
@@ -2162,7 +2201,7 @@ impl Handler {
                         revision.push_str(":manifest-binding");
                     }
                     if feature_declared(&params, "broker-action-approval")
-                        && stamp.secret_use_phone().is_some()
+                        && stamp.paired_answering_device().is_some()
                     {
                         revision.push_str(":broker-action");
                     }
@@ -2176,7 +2215,7 @@ impl Handler {
                         revision.push_str(":vault-recovery-passkey");
                     }
                     if feature_declared(&params, "config-plan")
-                        && stamp.secret_use_phone().is_some()
+                        && stamp.paired_answering_device().is_some()
                     {
                         revision.push_str(":config-plan");
                     }
@@ -2297,7 +2336,7 @@ impl Handler {
                             id.expect("answer id"),
                             cingulate_store::ConfigPlanAnswer {
                                 choice: choice.expect("choice"),
-                                device: stamp.secret_use_phone(),
+                                device: stamp.paired_answering_device(),
                                 statement: signed_field("statement")?,
                                 signature: signed_field("signature_b64url")?,
                                 expected_round: params
@@ -2311,7 +2350,7 @@ impl Handler {
                                     .transpose()?
                                     .unwrap_or(0),
                             },
-                            verified_phone_presence,
+                            verified_presence,
                             now,
                         )
                     } else {
@@ -2327,9 +2366,7 @@ impl Handler {
                             choice.expect("choice"),
                             stamp.console_machine_id.as_deref(),
                             cingulate_store::AnswerProvenance {
-                                device: if secret_card {
-                                    stamp.secret_use_phone()
-                                } else if sandbox_escape {
+                                device: if secret_card || sandbox_escape {
                                     stamp.paired_answering_device()
                                 } else {
                                     stamp.answering_device()
@@ -3001,7 +3038,7 @@ mod tests {
             assert!(operator(&stamp).is_err());
             assert!(!stamp.sim_surface);
             assert_eq!(stamp.answering_device(), None);
-            assert_eq!(stamp.secret_use_phone(), None);
+            assert_eq!(stamp.paired_phone_device(), None);
         }
         for req in [
             bind("plexus", phone_harness),
@@ -3024,7 +3061,7 @@ mod tests {
         assert!(stamp.operator_surface);
         assert!(!stamp.sim_surface);
         assert_eq!(
-            stamp.secret_use_phone(),
+            stamp.paired_phone_device(),
             Some("0123456789abcdef0123456789abcdef")
         );
     }

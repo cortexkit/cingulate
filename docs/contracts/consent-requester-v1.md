@@ -111,8 +111,9 @@ label `operator decision`. Only Prefrontal can read the global
 Disallowed principals or principal/kind combinations refuse
 `elicitation_requester_refused`. Requesters need an admitted daemon route but
 **no operator bind or harness prefix**. The [operator route rules](consent-phone-v2.md#identity-and-visibility)
-apply to list, watch, answer and the operator projection of get, not request,
-answers, ack, await, execution reporting or withdrawal.
+apply to list, watch, answer and the operator projection of get, including
+statement features and presence checks on paired desktop routes. They do not
+apply to request, answers, ack, await, execution reporting or withdrawal.
 
 `consent.request` is a closed params object. Identity-looking fields such as
 `principal`, `requester`, `owner`, `subject`, `agent_id`, `device_id`, `harness`

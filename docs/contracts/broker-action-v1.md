@@ -56,7 +56,7 @@ active policy, or the underlying request bytes. A defect refuses
 
 ## Rendering and answering
 
-Only an approving phone's daemon-stamped route with the
+Only a daemon-stamped paired phone or desktop route with the
 feature may list, watch, get or answer cards. Unsupported readers cannot see
 the cards or their watch removal ids. Unsupported operator get refuses
 `elicitation_not_found`; unsupported operator answer refuses

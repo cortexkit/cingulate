@@ -202,7 +202,7 @@ byte-for-byte unchanged.
 Ordinary card outcomes optionally include `answered_surface: "operator_app"`
 when answered through a daemon-recognized desktop operator app. The member is
 omitted for phone answers, development-local answers, and historical records.
-`answered_device` retains its phone-fingerprint meaning. Phone-style projections
+`answered_device` identifies the answering paired device by fingerprint. Phone-style projections
 spell the new member `answeredSurface`; neither field takes identity from the
 request body. The [outcomes samples](../../test-vectors/consent-outcomes-refs-v1/README.md)
 include a desktop answer.
@@ -294,8 +294,12 @@ The system summary is "Approve the request shown in Alfonso". For
 `sandbox_escape`, the existing command-specific OS prompt satisfies the flag;
 there is no second prompt. The desktop app does not supply a presence mark.
 From a phone, the answer must carry `userPresence: "verified"` on a route the
-daemon stamps `peer_build: "production"`. On otherwise admissible approvals, a
-missing mark, an untrusted surface, or a cancelled or unavailable check refuses
+daemon stamps `peer_build: "production"`. For a paired desktop, Cingulate
+instead calls the daemon's `operator.confirm` on the answering route, using the
+card title as the summary. Only `confirmed` counts; the App's `userPresence`
+field is not proof, and the App does not need a production-build stamp. On
+otherwise admissible approvals, a missing proof, a decline, an unavailable
+check (including no proven desktop key), or a timeout refuses
 `elicitation_presence_required`. A tool-permission head relay of `allow_once` or
 `allow_scope` also gets this refusal; the head can still deny or escalate.
 
@@ -709,8 +713,10 @@ agent comes from the route stamp. A worker's card names its stamped head agent,
 marks `subject.via_worker: true` and goes straight to the person; the head cannot
 answer it. Only an [approving device](consent-phone-v2.md#sandbox-escape-approvals-0280)
 may answer. A paired phone needs a verified production app connection to approve
-`run_once`. A paired Alfonso Desktop can decline but cannot approve `run_once`
-until it can prove verified presence. Simulators cannot approve. An agent or an
+`run_once`. A paired Alfonso Desktop needs `operator.confirm` on its answering
+route for `run_once`, even without `require_presence`. If the daemon does not
+confirm, Cingulate returns `elicitation_presence_required` and does not settle
+the card. A decline does not prompt. Simulators cannot approve. An agent or an
 unsigned surface cannot approve, except for the unchanged development-only
 local operator path.
 
@@ -942,7 +948,7 @@ after the deadline does too. Expiry settles the card as `expired` (denied, no
 grant), regardless of the supplied `on_expiry`, which is normalized to `deny`.
 The decline default is still required.
 
-Only supported phones and the trusted Alfonso desktop may see or answer these
+Only supported paired phones and desktops, or the trusted local Alfonso desktop, may see or answer these
 cards, including declines; see the
 [answer contract](consent-phone-v2.md#flow-install-secret-approvals-0130).
 A phone's install answer records `secret_use_answer` with duration `version`,

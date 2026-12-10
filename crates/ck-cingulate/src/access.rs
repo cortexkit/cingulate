@@ -383,6 +383,7 @@ impl Handler {
         stamp: &Stamp,
         method: &str,
         params: &Value,
+        ctx: Option<&RequestCtx>,
         confirm_card: impl std::future::Future<Output = bool> + Send,
     ) -> Option<Reply> {
         let new_kind = matches!(
@@ -577,22 +578,36 @@ impl Handler {
                                 return Err(error);
                             }
                         };
-                        let presence_verified = if surface != "user" {
-                            false
-                        } else if stamp.is_alfonso_desktop()
+                        let paired_app = stamp.paired_app_device().is_some();
+                        let presence_card = if surface == "user"
+                            && (stamp.is_alfonso_desktop() || paired_app)
                             && matches!(answer.answer.as_str(), "allow_once" | "allow_scope")
-                            && self
-                                .with_store(|store| store.access_get(id))
+                        {
+                            self.with_store(|store| store.access_get(id))
                                 .await?
-                                .is_some_and(|record| {
+                                .filter(|record| {
                                     record.state == "pending:user"
                                         && !record.request.informational()
                                         && record.request.requires_presence()
                                 })
-                        {
+                        } else {
+                            None
+                        };
+                        let presence_verified = if surface != "user" {
+                            false
+                        } else if let Some(record) = presence_card {
                             // Permission asks cannot refresh. Settlement checks again
                             // that the ask is still waiting for the person.
-                            confirm_card.await
+                            if paired_app {
+                                let card = record.phone_wire(None, None);
+                                confirm_paired_app_presence(
+                                    ctx,
+                                    card["title"].as_str().unwrap_or_default(),
+                                )
+                                .await
+                            } else {
+                                confirm_card.await
+                            }
                         } else {
                             stamp.verified_phone_presence(params)
                         };

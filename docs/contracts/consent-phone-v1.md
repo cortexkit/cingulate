@@ -39,9 +39,9 @@ principal `reserved:callosum` and a daemon-stamped harness starting `fed-phone:`
 for the phone or `fed-app:` for Alfonso Desktop. Under a federated scope, the
 stamped peer class (`phone` or `app`) takes the place of the harness prefix.
 See [v2 operator admission](consent-phone-v2.md#identity-and-visibility) for
-the trusted local desktop and the card kinds a paired desktop cannot see or
-answer. Clients must not supply identity in `params`; a session, agent, device
-or machine identifier in the body does not establish authority. These operations
+the trusted local desktop, statement-card features and the paired desktop's
+presence check. Clients must not supply identity in `params`; a session, agent,
+device or machine identifier in the body does not establish authority. These operations
 have no subject, agent or device filter.
 
 For **all three phone operations**, unrecognized params are ignored, regardless

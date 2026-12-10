@@ -204,7 +204,12 @@ async fn federated_app_uses_the_stamped_class_and_fingerprint() {
         ))),
     )
     .with_parent_state(Some(ParentState::Linked));
-    assert_paired_app_can_answer(Stamp::from_bind(&bind.with_scope(scope)), &fingerprint).await;
+    let bind = bind.with_scope(scope).with_peer(
+        RouteBindPeer::new().with_peer_build(Some(subc_protocol::BUILD_CLASS_PRODUCTION.into())),
+    );
+    let stamp = Stamp::from_bind(&bind);
+    assert!(!stamp.production_peer_build);
+    assert_paired_app_can_answer(stamp, &fingerprint).await;
 }
 
 async fn assert_paired_app_can_answer(stamp: Stamp, fingerprint: &str) {
@@ -234,7 +239,7 @@ async fn assert_paired_app_can_answer(stamp: Stamp, fingerprint: &str) {
 }
 
 #[tokio::test]
-async fn paired_app_can_see_and_decline_but_cannot_supply_required_presence() {
+async fn paired_app_cannot_supply_required_presence_in_answer_params() {
     let (handler, _dir) = handler().await;
     let mut request = ordinary_request();
     request["require_presence"] = json!(true);
@@ -286,7 +291,7 @@ async fn paired_app_cannot_report_presence() {
 }
 
 #[tokio::test]
-async fn paired_app_can_decline_a_sandbox_escape_but_cannot_grant_it() {
+async fn paired_app_can_decline_a_sandbox_escape_without_confirmation() {
     let (handler, _dir) = handler().await;
     let filer = requester("aft", "agent-A");
     let app = paired_app();
@@ -324,14 +329,10 @@ async fn paired_app_can_decline_a_sandbox_escape_but_cannot_grant_it() {
         );
         let grant = handler
             .dispatch(&app, "consent.answer", json!({"elicitationId":id,"choiceId":"run_once","userPresence":"verified","clientFeatures":features}))
-            .await;
-        if require_presence {
-            let reply = grant.unwrap();
-            assert_eq!(reply["code"], "elicitation_presence_required");
-            assert_eq!(reply["elicitation"]["state"], "pending");
-        } else {
-            assert_eq!(grant.unwrap_err().code, "peer_build_not_production");
-        }
+            .await
+            .unwrap();
+        assert_eq!(grant["code"], "elicitation_presence_required");
+        assert_eq!(grant["elicitation"]["state"], "pending");
         let decline = handler
             .dispatch(
                 &app,
@@ -597,69 +598,172 @@ async fn assert_signed_card_refused(
     assert_eq!(change["card"]["elicitationId"], ordinary_id);
 }
 
+async fn assert_paired_app_statement(
+    module: &str,
+    agent: &str,
+    body: Value,
+    feature: &str,
+    refusal_code: &str,
+    mut answer: Value,
+) {
+    let (handler, _dir) = handler().await;
+    let cursor = pending_cursor(&handler).await;
+    let id = file_card(&handler, &requester(module, agent), body).await;
+    let ordinary_id = ordinary_card(&handler).await;
+    let stamp = paired_app();
+    assert!(!stamp.production_peer_build);
+    let hidden = handler
+        .dispatch(&stamp, "consent.list_pending", json!({}))
+        .await
+        .unwrap();
+    assert_eq!(hidden["records"].as_array().unwrap().len(), 1);
+    assert_eq!(hidden["records"][0]["elicitationId"], ordinary_id);
+    assert_eq!(
+        handler
+            .dispatch(&stamp, "consent.get", json!({"elicitationId":id}))
+            .await
+            .unwrap_err()
+            .code,
+        "elicitation_not_found"
+    );
+    answer["elicitationId"] = json!(id);
+    assert_eq!(
+        handler
+            .dispatch(&stamp, "consent.answer", answer.clone())
+            .await
+            .unwrap_err()
+            .code,
+        refusal_code
+    );
+    let hidden_change = first_pending_change(&handler, &stamp, json!({"cursor":cursor})).await;
+    assert_eq!(hidden_change["card"]["elicitationId"], ordinary_id);
+
+    let features = json!([feature]);
+    let visible = handler
+        .dispatch(
+            &stamp,
+            "consent.list_pending",
+            json!({"clientFeatures":features,"if_revision":hidden["revision"]}),
+        )
+        .await
+        .unwrap();
+    assert!(
+        visible["records"]
+            .as_array()
+            .is_some_and(|cards| cards.iter().any(|card| card["elicitationId"] == id)),
+        "App declaring {feature} must see the card: {visible}"
+    );
+    let card = handler
+        .dispatch(
+            &stamp,
+            "consent.get",
+            json!({"elicitationId":id,"clientFeatures":features}),
+        )
+        .await
+        .unwrap();
+    assert_eq!(card["elicitationId"], id);
+    let change = first_pending_change(
+        &handler,
+        &stamp,
+        json!({"cursor":cursor,"clientFeatures":features}),
+    )
+    .await;
+    assert_eq!(change["card"]["elicitationId"], id);
+    answer["clientFeatures"] = features;
+    let reply = handler
+        .dispatch(&stamp, "consent.answer", answer.clone())
+        .await
+        .unwrap();
+    assert_eq!(reply["ok"], true, "{reply}");
+    assert_eq!(reply["elicitation"]["answeredChoiceId"], answer["choiceId"]);
+    assert_eq!(reply["elicitation"]["answeredDevice"], APP_FINGERPRINT);
+}
+
 #[tokio::test]
-async fn other_local_apps_and_paired_apps_cannot_read_or_answer_secret_use() {
+async fn paired_app_statement_secret_use_requires_its_feature() {
     let request: Value = serde_json::from_str(include_str!(
         "../../../test-vectors/secret-use-approval-v1/filer-request.json"
     ))
     .unwrap();
-    for stamp in [other_desktop_app(), paired_app()] {
-        assert_signed_card_refused(
-            stamp,
-            "aft",
-            "agent-A",
-            request["params"].clone(),
-            "allow",
-            "elicitation_secret_use_approval_required",
-        )
-        .await;
-    }
+    assert_signed_card_refused(
+        other_desktop_app(),
+        "aft",
+        "agent-A",
+        request["params"].clone(),
+        "allow",
+        "elicitation_secret_use_approval_required",
+    )
+    .await;
+    assert_paired_app_statement(
+        "aft",
+        "agent-A",
+        request["params"].clone(),
+        "secret-use-approval",
+        "elicitation_secret_use_approval_required",
+        json!({"choiceId":"decline"}),
+    )
+    .await;
 }
 
 #[tokio::test]
-async fn other_local_apps_and_paired_apps_cannot_read_or_answer_flow_install_secrets() {
+async fn paired_app_statement_flow_install_secrets_requires_its_feature() {
     let request: Value = serde_json::from_str(include_str!(
         "../../../test-vectors/flow-install-secrets-v1/filing.json"
     ))
     .unwrap();
-    for stamp in [other_desktop_app(), paired_app()] {
-        assert_signed_card_refused(
-            stamp,
-            "prefrontal-core",
-            "agent-A",
-            request["params"].clone(),
-            "install",
-            "elicitation_secret_use_approval_required",
-        )
-        .await;
-    }
+    assert_signed_card_refused(
+        other_desktop_app(),
+        "prefrontal-core",
+        "agent-A",
+        request["params"].clone(),
+        "install",
+        "elicitation_secret_use_approval_required",
+    )
+    .await;
+    assert_paired_app_statement(
+        "prefrontal-core",
+        "agent-A",
+        request["params"].clone(),
+        "secret-use-approval",
+        "elicitation_secret_use_approval_required",
+        json!({"choiceId":"decline"}),
+    )
+    .await;
 }
 
 #[tokio::test]
-async fn other_local_apps_and_paired_apps_cannot_read_or_answer_manifest_binding() {
+async fn paired_app_statement_manifest_binding_requires_its_feature() {
     let samples: Value = serde_json::from_str(include_str!(
         "../../../test-vectors/manifest-binding-v1/vault-samples.json"
     ))
     .unwrap();
-    for stamp in [other_desktop_app(), paired_app()] {
-        assert_signed_card_refused(
-            stamp,
-            "plexus",
-            "agent_4444444444444444",
-            json!({
-                "kind":"manifest_binding","manifest_binding":{
-                    "statement_b64url": samples["samples"]["statement"]["statement_b64url"]
-                }
-            }),
-            "allow",
-            "elicitation_manifest_binding_approval_required",
-        )
-        .await;
-    }
+    let body = json!({
+        "kind":"manifest_binding","manifest_binding":{
+            "statement_b64url": samples["samples"]["statement"]["statement_b64url"]
+        }
+    });
+    assert_signed_card_refused(
+        other_desktop_app(),
+        "plexus",
+        "agent_4444444444444444",
+        body.clone(),
+        "allow",
+        "elicitation_manifest_binding_approval_required",
+    )
+    .await;
+    assert_paired_app_statement(
+        "plexus",
+        "agent_4444444444444444",
+        body,
+        "manifest-binding-approval",
+        "elicitation_manifest_binding_approval_required",
+        json!({"choiceId":"decline"}),
+    )
+    .await;
 }
 
 #[tokio::test]
-async fn local_desktop_and_paired_app_config_plans_require_phone_approval() {
+async fn paired_app_statement_config_plan_requires_its_feature() {
     let body = json!({
         "kind":"config_plan","expires_in_ms":300000,"binding":{"correlation":"fake-correlation"},"config_plan":{
             "plan_digest":"fake-plan-digest","base_revision":"42",
@@ -669,64 +773,71 @@ async fn local_desktop_and_paired_app_config_plans_require_phone_approval() {
                 "new_source":"project","apply":"live"}]
         }
     });
-    for stamp in [desktop(), paired_app()] {
-        assert_signed_card_refused(
-            stamp,
-            "callosum",
-            "",
-            body.clone(),
-            "approve",
-            "elicitation_config_plan_required",
-        )
-        .await;
-    }
+    assert_signed_card_refused(
+        desktop(),
+        "callosum",
+        "",
+        body.clone(),
+        "approve",
+        "elicitation_config_plan_required",
+    )
+    .await;
+    assert_paired_app_statement(
+        "callosum",
+        "",
+        body,
+        "config-plan",
+        "elicitation_config_plan_required",
+        json!({"choiceId":"approve", "statement":"AQIDBA", "signature_b64url":"AQIDBA"}),
+    )
+    .await;
 }
 
 #[tokio::test]
-async fn paired_app_cannot_read_or_answer_vault_access() {
+async fn paired_app_statement_vault_access_requires_its_feature() {
     let request: Value = serde_json::from_str(include_str!(
         "../../../test-vectors/vault-access-cards-served-v1/grant-without-computer-filing-request.json"
     )).unwrap();
-    assert_signed_card_refused(
-        paired_app(),
+    assert_paired_app_statement(
         "claustrum",
         "",
         request["params"].clone(),
-        "allow",
+        "vault-access-approval",
         "elicitation_vault_access_approval_required",
+        json!({"choiceId":"allow"}),
     )
     .await;
 }
 
 #[tokio::test]
-async fn paired_app_cannot_read_or_answer_vault_recovery_passkey() {
+async fn paired_app_statement_vault_recovery_passkey_requires_its_feature() {
     let request: Value = serde_json::from_str(include_str!(
         "../../../test-vectors/vault-recovery-passkey-served-v1/recovery-passkey-filing-request.json"
     )).unwrap();
-    assert_signed_card_refused(
-        paired_app(),
+    assert_paired_app_statement(
         "claustrum",
         "",
         request["params"].clone(),
-        "allow",
+        "vault-recovery-passkey",
         "elicitation_vault_recovery_passkey_required",
+        json!({"choiceId":"allow"}),
     )
     .await;
 }
 
 #[tokio::test]
-async fn paired_app_cannot_read_or_answer_broker_action() {
+async fn paired_app_statement_broker_action_requires_its_feature() {
     let samples: Value = serde_json::from_str(include_str!(
         "../../../test-vectors/broker-action-v1/cases.json"
     ))
     .unwrap();
-    assert_signed_card_refused(
-        paired_app(),
+    assert_paired_app_statement(
         "aft",
         "agent-alf",
         samples["cases"]["file-one-leg"]["params"].clone(),
-        "allow",
+        "broker-action-approval",
         "elicitation_broker_action_approval_required",
+        json!({"choiceId":"decline"}),
     )
     .await;
 }
