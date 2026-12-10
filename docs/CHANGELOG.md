@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.42.0 (ck-cingulate)
+
+- Admit `reserved:colliculus` (Voice and Media) and `reserved:astrocyte`
+  (Spending Tracker) for generic `consent` cards only, with the same
+  request/await/get/withdraw ownership as the other generic-consent requesters.
+  Colliculus names the daemon-stamped carried agent, like the other requesters
+  that carry one; Astrocyte carries no subject agent and names the spender in
+  its card text. Any other kind refuses `elicitation_requester_refused`.
+- Advertise `card-requester-colliculus/v1` and `card-requester-astrocyte/v1` in
+  `catalog.list`. File as the matching principal only when the serving Cingulate
+  provides that capability. No store migration runs; existing corpora are
+  unchanged.
+
 ## 0.41.0 (ck-cingulate), 0.23.0 (cingulate-decode), 0.20.0 (cingulate-store), 0.19.13 (cingulate-vectors)
 
 - Advertise `card-applies-to/v1` in `catalog.list`. File optional `applies_to`

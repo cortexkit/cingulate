@@ -144,6 +144,18 @@ const REQUESTER_ADMISSIONS: &[RequesterAdmission] = &[
         agent: SubjectAgent::Carried,
     },
     RequesterAdmission {
+        principal: "reserved:colliculus",
+        requester_name: Some("Voice and Media"),
+        kinds: &["consent"],
+        agent: SubjectAgent::Carried,
+    },
+    RequesterAdmission {
+        principal: "reserved:astrocyte",
+        requester_name: Some("Spending Tracker"),
+        kinds: &["consent"],
+        agent: SubjectAgent::Never,
+    },
+    RequesterAdmission {
         principal: "direct",
         requester_name: None,
         kinds: &["consent"],
@@ -275,6 +287,8 @@ pub fn manifest() -> ModuleManifest {
                 "card-presence/v1".into(),
                 "card-no-answer/v1".into(),
                 "card-applies-to/v1".into(),
+                "card-requester-colliculus/v1".into(),
+                "card-requester-astrocyte/v1".into(),
                 "consent-outcomes-late/v1".into(),
                 "consent-no-expiry/v1".into(),
                 "secret-use-approval/v1".into(),
@@ -2917,6 +2931,16 @@ mod tests {
                 ),
                 ("reserved:broca", Some("Broca"), vec!["consent"]),
                 ("reserved:entorhinal", Some("Entorhinal"), vec!["consent"]),
+                (
+                    "reserved:colliculus",
+                    Some("Voice and Media"),
+                    vec!["consent"]
+                ),
+                (
+                    "reserved:astrocyte",
+                    Some("Spending Tracker"),
+                    vec!["consent"]
+                ),
                 ("direct", None, vec!["consent"]),
                 (
                     "reserved:basal",
@@ -2984,6 +3008,8 @@ mod tests {
                 "reserved:plexus",
                 "reserved:broca",
                 "reserved:entorhinal",
+                "reserved:colliculus",
+                "reserved:astrocyte",
                 "reserved:aft"
             ]
         );

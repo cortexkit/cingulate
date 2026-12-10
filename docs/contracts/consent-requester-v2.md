@@ -99,17 +99,24 @@ under [permissions/v1](permissions-v1.md#federated-grants).
 ## Generic consent and requester correlation
 
 To preserve v1 behavior, the generic-consent rule admits `direct` and
-`reserved:cerebellum`, `reserved:plexus`, `reserved:broca` and
-`reserved:entorhinal` for
+`reserved:cerebellum`, `reserved:plexus`, `reserved:broca`,
+`reserved:entorhinal`, `reserved:colliculus` and `reserved:astrocyte` for
 `kind: "consent"` only. These requesters use the generic consent body; none can
 request `flow_install`, `flow_decision`, `package`, `tool_permission` or
 `macos_permission`. Separately, Cerebellum may file `secret_use` and Plexus may
 file `manifest_binding` under the dedicated vault-card rules below. A disallowed
-kind refuses `elicitation_requester_refused`.
+kind refuses `elicitation_requester_refused`. Voice and Media files as
+`reserved:colliculus` only when the serving Cingulate advertises
+`card-requester-colliculus/v1` in `catalog.list`, and the Spending Tracker files
+as `reserved:astrocyte` only when it advertises `card-requester-astrocyte/v1`;
+check the matching capability before filing.
 Requester and subject identity come only from the daemon's route stamp, never
 from body fields. A nonblank carried agent id is required for reserved requesters
-except for the worker admission rule below and `manifest_binding` as described
-in its dedicated section.
+except for the worker admission rule below, `manifest_binding` as described
+in its dedicated section, and `reserved:astrocyte`, whose cards carry no subject
+agent. A `reserved:colliculus` card names the daemon-stamped carried agent, like
+the other Carried requesters; a `reserved:astrocyte` card names the spender in
+its card text instead.
 
 For `kind: "consent"` from any requester already admitted for that kind, a stamp
 without an agent id may be a `worker` owned by `reserved:prefrontal`.
@@ -149,7 +156,8 @@ exists and the stamped asker scope has definitely ended; requester reports alway
 replace earlier reports, including the backstop, as specified in v1.
 
 `reserved:cerebellum`, `reserved:plexus`, `reserved:broca`,
-`reserved:entorhinal` and `reserved:aft` may call `consent.request`,
+`reserved:entorhinal`, `reserved:colliculus`, `reserved:astrocyte`
+and `reserved:aft` may call `consent.request`,
 `consent.await`, `consent.get`, `consent.answers`, `consent.ack`,
 `consent.withdraw`, `consent.report_execution`, `consent.detach` and
 `consent.release_inputs`. Get, await, release_inputs,

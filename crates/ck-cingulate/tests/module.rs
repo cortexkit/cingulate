@@ -653,6 +653,8 @@ async fn manifest_envelope_health_and_unknown_ops() {
             "card-presence/v1",
             "card-no-answer/v1",
             "card-applies-to/v1",
+            "card-requester-colliculus/v1",
+            "card-requester-astrocyte/v1",
             "consent-outcomes-late/v1",
             "consent-no-expiry/v1",
             "secret-use-approval/v1",
@@ -842,6 +844,8 @@ fn route_bind_decodes_flow_attribute_without_declaring_flow_capability() {
             "card-presence/v1",
             "card-no-answer/v1",
             "card-applies-to/v1",
+            "card-requester-colliculus/v1",
+            "card-requester-astrocyte/v1",
             "consent-outcomes-late/v1",
             "consent-no-expiry/v1",
             "secret-use-approval/v1",
@@ -2962,6 +2966,17 @@ fn broca() -> Stamp {
     }
 }
 
+fn colliculus() -> Stamp {
+    Stamp {
+        carried_agent_id: "agent-voice".into(),
+        ..stamp("reserved:colliculus")
+    }
+}
+
+fn astrocyte() -> Stamp {
+    stamp("reserved:astrocyte")
+}
+
 #[tokio::test]
 async fn plexus_requester_lifecycle_and_stamped_identity() {
     let f = Fixture::open(None).await;
@@ -3246,6 +3261,313 @@ async fn broca_cannot_read_or_act_on_another_requesters_card() {
         .await["state"],
         "answered"
     );
+}
+
+#[tokio::test]
+async fn colliculus_requester_lifecycle_and_stamped_identity() {
+    let f = Fixture::open(None).await;
+    let requester = colliculus();
+    let mut request = body();
+    request["requester_ref"] = json!("voice-call-1");
+    let id = f.request(&requester, request).await;
+    for method in ["consent.get", "consent.await"] {
+        let card = ok(
+            &f.handler,
+            &requester,
+            method,
+            json!({"elicitation_id":id,"timeout_ms":0}),
+        )
+        .await;
+        assert_eq!(card["requester_label"], "reserved:colliculus");
+        assert_eq!(card["subject"]["agent_id"], "agent-voice");
+        assert_eq!(card["requester_ref"], "voice-call-1");
+        assert_eq!(card["state"], "pending");
+    }
+    let phone = ok(
+        &f.handler,
+        &operator(),
+        "consent.get",
+        json!({"elicitationId":id}),
+    )
+    .await;
+    assert_eq!(phone["requesterName"], "Voice and Media");
+    assert_eq!(f.answer(&id, "allow_once").await["ok"], true);
+    let feed = ok(
+        &f.handler,
+        &requester,
+        "consent.answers",
+        json!({"since":0}),
+    )
+    .await;
+    assert_eq!(feed["records"].as_array().unwrap().len(), 1);
+    assert_eq!(feed["records"][0]["elicitation_id"], id);
+    assert_eq!(
+        ok(
+            &f.handler,
+            &requester,
+            "consent.report_execution",
+            json!({"elicitation_id":id,"execution":"executed"})
+        )
+        .await["execution"],
+        "executed"
+    );
+    assert_eq!(
+        ok(
+            &f.handler,
+            &requester,
+            "consent.ack",
+            json!({"cursor":feed["cursor"]})
+        )
+        .await,
+        json!({"ok":true})
+    );
+    assert!(ok(
+        &f.handler,
+        &requester,
+        "consent.answers",
+        json!({"since":0})
+    )
+    .await["records"]
+        .as_array()
+        .unwrap()
+        .is_empty());
+    let pending = f.request(&requester, body()).await;
+    assert_eq!(
+        ok(
+            &f.handler,
+            &requester,
+            "consent.withdraw",
+            json!({"elicitation_id":pending})
+        )
+        .await["state"],
+        "withdrawn"
+    );
+}
+
+#[tokio::test]
+async fn colliculus_only_generic_consent() {
+    let f = Fixture::open(None).await;
+    for kind in [
+        "flow_install",
+        "flow_decision",
+        "package",
+        "tool_permission",
+        "macos_permission",
+    ] {
+        let request = if kind == "package" {
+            serde_json::from_str::<Value>(include_str!(
+                "../../../test-vectors/consent-package-card-v1/request.json"
+            ))
+            .unwrap()["params"]
+                .clone()
+        } else {
+            kind_body(kind)
+        };
+        assert!(f
+            .unchanged_error(
+                &colliculus(),
+                "consent.request",
+                request,
+                "elicitation_requester_refused"
+            )
+            .await
+            .contains("reserved:colliculus"));
+    }
+}
+
+#[tokio::test]
+async fn colliculus_requires_a_carried_agent_id() {
+    let f = Fixture::open(None).await;
+    assert!(f
+        .unchanged_error(
+            &stamp("reserved:colliculus"),
+            "consent.request",
+            body(),
+            "elicitation_requester_refused"
+        )
+        .await
+        .contains("reserved:colliculus"));
+}
+
+#[tokio::test]
+async fn colliculus_cannot_read_or_act_on_another_requesters_card() {
+    let f = Fixture::open(None).await;
+    let id = f.request(&cerebellum(), body()).await;
+    for method in [
+        "consent.get",
+        "consent.await",
+        "consent.withdraw",
+        "consent.detach",
+        "consent.report_execution",
+    ] {
+        f.unchanged_error(
+            &colliculus(),
+            method,
+            json!({"elicitation_id":id,"timeout_ms":0,"execution":"executed"}),
+            "elicitation_not_owner",
+        )
+        .await;
+    }
+    assert!(ok(
+        &f.handler,
+        &colliculus(),
+        "consent.answers",
+        json!({"since":0})
+    )
+    .await["records"]
+        .as_array()
+        .unwrap()
+        .is_empty());
+    error(
+        &f.handler,
+        &colliculus(),
+        "consent.answer",
+        json!({"elicitationId":id,"choiceId":"allow_once"}),
+        "elicitation_operator_required",
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn astrocyte_requester_lifecycle_without_subject_agent() {
+    let f = Fixture::open(None).await;
+    let requester = astrocyte();
+    let mut request = body();
+    request["requester_ref"] = json!("spend-call-1");
+    let id = f.request(&requester, request).await;
+    for method in ["consent.get", "consent.await"] {
+        let card = ok(
+            &f.handler,
+            &requester,
+            method,
+            json!({"elicitation_id":id,"timeout_ms":0}),
+        )
+        .await;
+        assert_eq!(card["requester_label"], "reserved:astrocyte");
+        assert!(card["subject"].get("agent_id").is_none());
+        assert_eq!(card["subject"]["label"], "reserved:astrocyte");
+        assert_eq!(card["requester_ref"], "spend-call-1");
+        assert_eq!(card["state"], "pending");
+    }
+    let phone = ok(
+        &f.handler,
+        &operator(),
+        "consent.get",
+        json!({"elicitationId":id}),
+    )
+    .await;
+    assert_eq!(phone["requesterName"], "Spending Tracker");
+    assert_eq!(f.answer(&id, "allow_once").await["ok"], true);
+    let feed = ok(
+        &f.handler,
+        &requester,
+        "consent.answers",
+        json!({"since":0}),
+    )
+    .await;
+    assert_eq!(feed["records"].as_array().unwrap().len(), 1);
+    assert_eq!(feed["records"][0]["elicitation_id"], id);
+    assert_eq!(
+        ok(
+            &f.handler,
+            &requester,
+            "consent.ack",
+            json!({"cursor":feed["cursor"]})
+        )
+        .await,
+        json!({"ok":true})
+    );
+    assert!(ok(
+        &f.handler,
+        &requester,
+        "consent.answers",
+        json!({"since":0})
+    )
+    .await["records"]
+        .as_array()
+        .unwrap()
+        .is_empty());
+    let pending = f.request(&requester, body()).await;
+    assert_eq!(
+        ok(
+            &f.handler,
+            &requester,
+            "consent.withdraw",
+            json!({"elicitation_id":pending})
+        )
+        .await["state"],
+        "withdrawn"
+    );
+}
+
+#[tokio::test]
+async fn astrocyte_only_generic_consent() {
+    let f = Fixture::open(None).await;
+    for kind in [
+        "flow_install",
+        "flow_decision",
+        "package",
+        "tool_permission",
+        "macos_permission",
+    ] {
+        let request = if kind == "package" {
+            serde_json::from_str::<Value>(include_str!(
+                "../../../test-vectors/consent-package-card-v1/request.json"
+            ))
+            .unwrap()["params"]
+                .clone()
+        } else {
+            kind_body(kind)
+        };
+        assert!(f
+            .unchanged_error(
+                &astrocyte(),
+                "consent.request",
+                request,
+                "elicitation_requester_refused"
+            )
+            .await
+            .contains("reserved:astrocyte"));
+    }
+}
+
+#[tokio::test]
+async fn astrocyte_cannot_read_or_act_on_another_requesters_card() {
+    let f = Fixture::open(None).await;
+    let id = f.request(&cerebellum(), body()).await;
+    for method in [
+        "consent.get",
+        "consent.await",
+        "consent.withdraw",
+        "consent.detach",
+        "consent.report_execution",
+    ] {
+        f.unchanged_error(
+            &astrocyte(),
+            method,
+            json!({"elicitation_id":id,"timeout_ms":0,"execution":"executed"}),
+            "elicitation_not_owner",
+        )
+        .await;
+    }
+    assert!(ok(
+        &f.handler,
+        &astrocyte(),
+        "consent.answers",
+        json!({"since":0})
+    )
+    .await["records"]
+        .as_array()
+        .unwrap()
+        .is_empty());
+    error(
+        &f.handler,
+        &astrocyte(),
+        "consent.answer",
+        json!({"elicitationId":id,"choiceId":"allow_once"}),
+        "elicitation_operator_required",
+    )
+    .await;
 }
 
 #[tokio::test]
