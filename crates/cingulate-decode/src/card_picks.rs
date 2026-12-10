@@ -12,6 +12,7 @@ const MAX_OPTIONS: usize = 500;
 pub(crate) enum InvalidPicks {
     TooLarge,
     Field(&'static str),
+    ItemNoun(usize),
 }
 
 pub(crate) fn validate_fields(body: &Value) -> Result<(), Refusal> {
@@ -37,6 +38,9 @@ pub(crate) fn validate_fields(body: &Value) -> Result<(), Refusal> {
                     "card_picks exceeds the section, option or byte limit",
                 ),
                 InvalidPicks::Field(field) => Refusal::invalid(format!("{field} is invalid")),
+                InvalidPicks::ItemNoun(index) => {
+                    Refusal::invalid(format!("card_picks.sections[{index}].item_noun is invalid"))
+                }
             })?;
             if !digest.is_some_and(valid_digest) {
                 return Err(Refusal::invalid(
@@ -74,8 +78,8 @@ pub(crate) fn validate(value: &Value) -> Result<(), InvalidPicks> {
     }
     let mut option_count = 0;
     let mut keys = HashSet::new();
-    for section in sections {
-        let (key, options) = validate_section(section)?;
+    for (index, section) in sections.iter().enumerate() {
+        let (key, options) = validate_section(section, index)?;
         option_count += options.len();
         if option_count > MAX_OPTIONS {
             return Err(TooLarge);
@@ -99,8 +103,8 @@ pub(crate) fn validate(value: &Value) -> Result<(), InvalidPicks> {
     Ok(())
 }
 
-fn validate_section(section: &Value) -> Result<(&str, &[Value]), InvalidPicks> {
-    use InvalidPicks::{Field, TooLarge};
+fn validate_section(section: &Value, index: usize) -> Result<(&str, &[Value]), InvalidPicks> {
+    use InvalidPicks::{Field, ItemNoun, TooLarge};
 
     let section = closed_object(
         section,
@@ -108,6 +112,7 @@ fn validate_section(section: &Value) -> Result<(&str, &[Value]), InvalidPicks> {
             "key",
             "kind",
             "label",
+            "item_noun",
             "provider_module",
             "reads",
             "min",
@@ -120,6 +125,12 @@ fn validate_section(section: &Value) -> Result<(&str, &[Value]), InvalidPicks> {
     token(section.get("kind")).ok_or(Field("card_picks.sections.kind"))?;
     if !label(section.get("label")) {
         return Err(Field("card_picks.sections.label"));
+    }
+    if section
+        .get("item_noun")
+        .is_some_and(|noun| !item_noun(noun))
+    {
+        return Err(ItemNoun(index));
     }
     for (field, path) in [
         ("provider_module", "card_picks.sections.provider_module"),
@@ -173,6 +184,17 @@ fn label(value: Option<&Value>) -> bool {
             && !text
                 .chars()
                 .any(|c| c.is_control() || matches!(c, '\u{2028}' | '\u{2029}'))
+    })
+}
+
+fn item_noun(value: &Value) -> bool {
+    value.as_str().is_some_and(|text| {
+        (1..=40).contains(&text.len())
+            && text.split(' ').all(|word| {
+                !word.is_empty()
+                    && !matches!(word, "a" | "an" | "the")
+                    && word.bytes().all(|byte| byte.is_ascii_lowercase())
+            })
     })
 }
 

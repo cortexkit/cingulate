@@ -230,6 +230,7 @@ Each section is a closed object:
 | `key` | Required, 1–64 bytes of `a-z`, `0-9`, `_`, `-`, `.`; unique within the card. Answers name sections by it. |
 | `kind` | Required, 1–64 bytes of the same characters. Opaque to Cingulate; returned unchanged. |
 | `label` | Required, 1–200 bytes, one line: no control characters, no leading or trailing space. Drawn as plain text. |
+| `item_noun` | Optional since 0.39.0, 1–40 characters: lowercase ASCII letters with single spaces between words. No leading or trailing space, and no article (`a`, `an`, `the`). An invalid value names `card_picks.sections[i].item_noun` (where `i` is the zero-based section index). |
 | `provider_module` | Optional, same grammar as `kind`. Opaque; returned unchanged. |
 | `reads` | Optional, same grammar as `kind`. Opaque; returned unchanged. |
 | `min`, `max` | Required integers with `0 <= min <= max <= options.length`. |
@@ -239,6 +240,13 @@ The fields are stored with the card and returned unchanged, in snake_case, on
 requester `consent.get` and `consent.await`. An in-place `dedup_key` refresh
 replaces these fields and `require_presence`; an answer the person built from the old picks then fails as
 `elicitation_card_changed` (below), and the card stays open.
+
+`item_noun` is display text only. Apps use it for `Choose at least one
+<item_noun> first` when Allow is disabled because a section needs a choice, and
+fall back to the section label when it is absent. Operator `consent.get`,
+`consent.list_pending` and `consent.watch_pending` return it as `itemNoun`, with
+the same value. Both wire forms omit it when absent. Leave the noun out of the
+requester's `picks_digest`; it has no effect on validation of answers.
 
 Cingulate checks a card answer in this order and refuses at the first failure.
 A refusal records no settlement; the card stays pending and can be answered again.

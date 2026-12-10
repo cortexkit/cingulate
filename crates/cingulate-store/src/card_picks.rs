@@ -156,8 +156,13 @@ pub(super) fn phone_picks(picks: &Value) -> Value {
     let mut picks = picks.clone();
     if let Some(sections) = picks["sections"].as_array_mut() {
         for section in sections.iter_mut().filter_map(Value::as_object_mut) {
-            if let Some(provider) = section.remove("provider_module") {
-                section.insert("providerModule".into(), provider);
+            for (filed, operator) in [
+                ("provider_module", "providerModule"),
+                ("item_noun", "itemNoun"),
+            ] {
+                if let Some(value) = section.remove(filed) {
+                    section.insert(operator.into(), value);
+                }
             }
         }
     }

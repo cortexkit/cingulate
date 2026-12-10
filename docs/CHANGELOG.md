@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.39.0 (ck-cingulate), 0.21.0 (cingulate-decode), 0.18.0 (cingulate-store), 0.19.11 (cingulate-vectors)
+
+- Let requesters supply an optional `item_noun` on each pick section so phone
+  and desktop can name what still needs a choice. Requesters read `item_noun`;
+  operators read `itemNoun`. Apps fall back to the section label when absent.
+  File the new field only after upgrading Cingulate; older versions refuse it.
+- The noun does not affect picks digests or answers. No store migration runs.
+  `consent-card-picks-v2` records the new field; v1 is unchanged.
+
 ## 0.38.0 (ck-cingulate)
 
 - Let paired Alfonso Desktop clients read and answer statement cards when they

@@ -251,12 +251,14 @@ Since 0.35.0, [every kind can require the person's check](consent-requester-v2.m
 on approval. Phone and desktop reads add, only when the card has them:
 
 - `requirePresence: true`;
-- `cardPicks: {sections: [{key, kind, label, providerModule?, reads?, min, max, options: [{id, label}]}]}`;
+- `cardPicks: {sections: [{key, kind, label, itemNoun?, providerModule?, reads?, min, max, options: [{id, label}]}]}`;
 - `picksDigest`, the requester's digest, as an opaque string.
 
 Draw every label as plain text. Pick nothing in advance, and keep Approve disabled
-until every section holds between `min` and `max` picks. Decline needs no picks and
-no check.
+until every section holds between `min` and `max` picks. When a section needs a
+choice, use its `itemNoun` (added in 0.39.0) for `Choose at least one <itemNoun>
+first` or fall back to the section label if the noun is absent. Decline needs no
+picks and no check.
 
 An answer that picks a non-decline option (on generic consent, effect `grant`)
 adds, on a card with picks:

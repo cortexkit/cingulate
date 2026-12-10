@@ -15,7 +15,21 @@ use subc_protocol::{
 
 use crate::support::{corpus, worker::principal, AlfResolver, TestClock};
 
-pub const CORPUS: &str = "consent-card-picks-v1";
+#[derive(Clone, Copy)]
+pub enum Version {
+    V1,
+    V2,
+}
+
+impl Version {
+    pub fn corpus(self) -> &'static str {
+        match self {
+            Self::V1 => "consent-card-picks-v1",
+            Self::V2 => "consent-card-picks-v2",
+        }
+    }
+}
+
 const NOW: i64 = 1_800_000_000_000;
 const PHONE: &str = "fed-phone:0123456789abcdef0123456789abcdef";
 const OTHER_PHONE: &str = "fed-phone:abcdef0123456789abcdef0123456789";
@@ -258,7 +272,7 @@ fn assert_shape_refusal(sample: &Value, field: &str) {
     assert_eq!(message.split(' ').next(), Some(field), "{sample}");
 }
 
-async fn cases() -> Value {
+async fn cases(version: Version) -> Value {
     let scratch = tempfile::tempdir().unwrap();
     let handler = Handler::new(Options {
         data_home: scratch.path().to_str().unwrap().into(),
@@ -315,6 +329,9 @@ async fn cases() -> Value {
 
     let request_refusals = request_refusals(&mut daemon, owner).await;
     let mut body = filing();
+    if matches!(version, Version::V2) {
+        body["card_picks"]["sections"][0]["item_noun"] = json!("calendar");
+    }
     let first_digest = body["picks_digest"].clone();
     let filed = call(&mut daemon, owner, "consent.request", body.clone()).await;
     let card_id = id(&filed);
@@ -556,13 +573,13 @@ async fn cases() -> Value {
            "desktop_approved":{"answer":desktop_approved,"operator_confirm":confirm}, "decline":decline})
 }
 
-pub async fn generate() -> BTreeMap<&'static str, Vec<u8>> {
-    let mut cases = serde_json::to_vec_pretty(&cases().await).unwrap();
+pub async fn generate(version: Version) -> BTreeMap<&'static str, Vec<u8>> {
+    let mut cases = serde_json::to_vec_pretty(&cases(version).await).unwrap();
     cases.push(b'\n');
     let mut files = BTreeMap::from([
         (
             "README.md",
-            fs::read(corpus(CORPUS).join("README.md")).unwrap(),
+            fs::read(corpus(version.corpus()).join("README.md")).unwrap(),
         ),
         ("cases.json", cases),
     ]);

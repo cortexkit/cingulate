@@ -4,6 +4,7 @@ mod support;
 
 use std::{collections::BTreeSet, fs};
 
+use card_picks::Version;
 use ck_cingulate::Stamp;
 use serde_json::json;
 use sha2::{Digest, Sha256};
@@ -11,8 +12,25 @@ use support::Fixture;
 
 #[tokio::test]
 async fn consent_card_picks_vectors_match_trusted_handler() {
-    let root = support::corpus(card_picks::CORPUS);
-    let files = card_picks::generate().await;
+    assert_vectors(
+        Version::V1,
+        "dc9334cc7b7ca55e3073ff33983aef4b7f48486e82043e4cb982028f8a45f72f",
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn consent_card_picks_v2_vectors_match_trusted_handler() {
+    assert_vectors(
+        Version::V2,
+        "6cbc187feb12476074d68f2f5488bbc0d3e1f51868bec3708df6f7f3eaa44be5",
+    )
+    .await;
+}
+
+async fn assert_vectors(version: Version, manifest_digest: &str) {
+    let root = support::corpus(version.corpus());
+    let files = card_picks::generate(version).await;
     let names: BTreeSet<_> = fs::read_dir(&root)
         .unwrap()
         .map(|file| file.unwrap().file_name().into_string().unwrap())
@@ -22,10 +40,7 @@ async fn consent_card_picks_vectors_match_trusted_handler() {
         assert_eq!(fs::read(root.join(name)).unwrap(), generated, "{name}");
     }
     let manifest = fs::read(root.join("SHA256SUMS")).unwrap();
-    assert_eq!(
-        format!("{:x}", Sha256::digest(manifest)),
-        "dc9334cc7b7ca55e3073ff33983aef4b7f48486e82043e4cb982028f8a45f72f"
-    );
+    assert_eq!(format!("{:x}", Sha256::digest(manifest)), manifest_digest);
 }
 
 #[tokio::test]
