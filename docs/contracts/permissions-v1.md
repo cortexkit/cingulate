@@ -443,12 +443,11 @@ Revoke never prompts: it only narrows authority, so no card is raised. The
 request carries no authority field and there is nothing to mint. Authority is the
 route stamp, the same authority `consent.answer` uses today:
 
-- `permissions.revoke` is admitted from `reserved:callosum` with the
-  operator-surface stamp (the paired phone, through Callosum's `phone` expose
-  profile) and from the local operator's `direct` route
+- `permissions.revoke` is admitted from `reserved:callosum` on a paired phone or
+  Alfonso Desktop operator route and from the local operator's `direct` route
   ([`revoke-direct`](../../test-vectors/permissions-v1/revoke-direct.json)).
-- `permissions.list_all` is admitted from `reserved:callosum` with the
-  operator-surface stamp (the `phone` or `sim` expose profile) and from `direct`.
+- `permissions.list_all` is admitted from `reserved:callosum` on those same
+  operator routes or a simulator route, and from `direct`.
   The list is the operator's whole grant inventory, so a paired Mac relaying
   through Callosum, which carries no operator-surface stamp, can't read it
   ([`list-all-refused-no-operator-surface`](../../test-vectors/permissions-v1/list-all-refused-no-operator-surface.json)).
@@ -461,9 +460,11 @@ route stamp, the same authority `consent.answer` uses today:
 The `direct` admission is not proof that a person acted; see "Known gaps" in
 [`docs/STATUS.md`](../STATUS.md).
 
-The daemon's Callosum harness prefixes are `fed-phone:` for the phone and
-`fed-sim:` for a simulator. Cingulate derives simulator admission separately
-from consent's phone-only operator-surface flag. Neither `fed-computer:`
+The daemon's Callosum harness prefixes are `fed-phone:` for the phone,
+`fed-app:` for paired Alfonso Desktop, and `fed-sim:` for a simulator. Under a
+federated scope, the stamped peer class takes the place of the harness prefix.
+Cingulate derives simulator admission separately from consent's operator-surface
+flag. Neither `fed-computer:`
 (spelled `fed-mac:` by Callosum builds before the rename) nor `fed-unknown:`
 admits either permissions operation; the prefixes grant nothing
 under a principal other than `reserved:callosum`.

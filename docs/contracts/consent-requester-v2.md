@@ -428,8 +428,8 @@ the audit. It wakes awaiters and removes the phone card. The first user answer o
 head deny to settle wins in the same store transaction; the loser gets `conflict`.
 Generic consent and macOS cards do not gain a head-answer path.
 
-The user answers through a daemon-recognized `operator_app` route or the
-Callosum + `fed-phone:` phone bind rule, only in `pending:user`.
+The user answers only in `pending:user`, through a daemon-recognized
+`operator_app` route or the [paired phone or desktop operator route](consent-phone-v2.md#identity-and-visibility).
 No body field can enable these rules. The immediate store
 transaction reads the leg, validates authority/options, records the attempt and
 compares/sets the new state. The first settlement wins. A later answer, including
@@ -709,8 +709,10 @@ agent comes from the route stamp. A worker's card names its stamped head agent,
 marks `subject.via_worker: true` and goes straight to the person; the head cannot
 answer it. Only an [approving device](consent-phone-v2.md#sandbox-escape-approvals-0280)
 may answer. A paired phone needs a verified production app connection to approve
-`run_once`; simulators cannot approve. An agent or an unsigned surface cannot
-approve, except for the unchanged development-only local operator path.
+`run_once`. A paired Alfonso Desktop can decline but cannot approve `run_once`
+until it can prove verified presence. Simulators cannot approve. An agent or an
+unsigned surface cannot approve, except for the unchanged development-only
+local operator path.
 
 Since 0.30.0, the Alfonso desktop app may answer on an unscoped, non-federated
 `direct` route the daemon stamped `operator_app: alfonso-desktop`, the same

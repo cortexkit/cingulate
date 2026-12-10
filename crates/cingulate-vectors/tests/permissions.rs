@@ -422,7 +422,7 @@ async fn permissions_non_provider_and_not_ready_revoke_never_send() {
 }
 
 #[tokio::test]
-async fn permissions_harness_vectors_admit_sim_lists_but_only_phone_mutations() {
+async fn permissions_harness_vectors_admit_sim_lists_but_only_phone_and_app_mutations() {
     let fixture = support::Fixture::open(None).await;
     let runtime = Arc::new(Runtime::new(vec![Provider::new(
         "entorhinal",
@@ -433,21 +433,30 @@ async fn permissions_harness_vectors_admit_sim_lists_but_only_phone_mutations() 
         let vector: Value = serde_json::from_str(line).unwrap();
         for principal in ["callosum", "plexus"] {
             let stamp = bound(principal, vector["harness"].as_str().unwrap());
-            let phone = principal == "callosum" && vector["class"] == "phone";
+            let operator = principal == "callosum"
+                && matches!(vector["class"].as_str(), Some("phone" | "app"));
             let sim = principal == "callosum" && vector["class"] == "sim";
-            assert_eq!(stamp.operator_surface, phone);
+            assert_eq!(stamp.operator_surface, operator);
             assert_eq!(stamp.sim_surface, sim);
             for (method, params, allowed) in [
-                ("permissions.list_all", json!({}), phone || sim),
+                ("permissions.list_all", json!({}), operator || sim),
                 (
                     "permissions.revoke",
                     json!({"module":"entorhinal","id":"one"}),
-                    phone,
+                    operator,
                 ),
             ] {
                 let result = call(&fixture.handler, &stamp, method, params).await;
                 if allowed {
-                    assert!(result.is_ok());
+                    let reply = result.unwrap();
+                    if method == "permissions.list_all" {
+                        assert_eq!(
+                            reply["modules"][0]["grants"],
+                            json!([row("entorhinal", "one", "agent-alf")])
+                        );
+                    } else {
+                        assert_eq!(reply["outcome"], "revoked");
+                    }
                 } else {
                     assert_eq!(result.unwrap_err()["code"], "permissions_operator_required");
                 }
@@ -460,7 +469,7 @@ async fn permissions_harness_vectors_admit_sim_lists_but_only_phone_mutations() 
                 ),
             ] {
                 let result = call(&fixture.handler, &stamp, method, params).await;
-                if phone {
+                if operator {
                     assert!(result.is_ok());
                 } else {
                     assert_eq!(result.unwrap_err()["code"], "elicitation_operator_required");
@@ -468,7 +477,7 @@ async fn permissions_harness_vectors_admit_sim_lists_but_only_phone_mutations() 
             }
         }
     }
-    assert_eq!(runtime.calls.lock().unwrap().len(), 3);
+    assert_eq!(runtime.calls.lock().unwrap().len(), 5);
 }
 
 #[tokio::test]

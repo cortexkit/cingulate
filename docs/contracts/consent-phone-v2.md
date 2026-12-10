@@ -74,13 +74,24 @@ Render that prompt and label as supplied; do not resolve the remote ids as local
 agents. The exact claim wording, paired-computer fact, run single-use behavior
 and route-independent lifecycle are in
 [federated consent carriers](consent-requester-v2.md#federated-consent-carriers).
-For a federated Callosum operator route, the stamped peer class must be `phone`;
-an unstamped route continues to use the harness rule below.
+The default operator rule accepts a daemon-stamped `operator_app` desktop route
+or `reserved:callosum` with a daemon-stamped `fed-phone:` (phone) or `fed-app:`
+(paired Alfonso Desktop) harness. Under a federated scope, the daemon-stamped
+peer class must be `phone` or `app`; the harness does not grant operator
+authority. No body field establishes authority.
 
-The default operator rule accepts either a daemon-stamped `operator_app` desktop
-route or `reserved:callosum` on a daemon-stamped harness starting `fed-phone:`.
-No body field establishes authority. Permission
-asks appear in `consent.list_pending` **only** while in `pending:user`, projected
+A paired desktop can list, watch, fetch, and answer ordinary cards like a
+paired phone. The Connected Devices declaration admits `app` to those consent
+operations and to permissions inventory and revocation, but not to
+`presence.report`. Paired desktops do not see or answer secret-use cards
+(including secret-bearing flow cards), vault access, vault recovery passkey,
+manifest binding, broker action, or config plan cards: the phone statement
+path needs a hardware key the paired desktop does not yet have. The separate
+trusted local desktop rules for those cards are unchanged. A paired desktop
+can see and decline a card that requires verified presence, but cannot approve
+it: a `userPresence: "verified"` field is not proof on a paired app route.
+
+Permission asks appear in `consent.list_pending` **only** while in `pending:user`, projected
 as `state: "pending"`. Phone `consent.get` continues to serve a permission ask
 after settlement if its durable surface history includes the user leg. A worker's
 ask that never reached the user leg refuses `elicitation_not_found`, both before
@@ -205,7 +216,7 @@ error. V1 answer recovery/retention remains valid for the existing kinds.
 
 Answers are attributed for audit. When the answer arrives on a fed route (the
 daemon-stamped principal is `reserved:callosum` and the harness is
-`fed-<class>:<fingerprint>`, where the class is `phone`, `sim`, `computer` or the
+`fed-<class>:<fingerprint>`, where the class is `phone`, `app`, `sim`, `computer` or the
 older `mac`, with a 32-character lowercase hex fingerprint), an accepted
 generic-card answer records that
 fingerprint as `answeredDevice`, and a permission ask records it on its stored
@@ -213,10 +224,10 @@ answer attempt. The fingerprint is never taken from answer params, and it is an
 audit record only: whether the caller may answer is decided separately, by the
 operator route rules above.
 
-An accepted ordinary desktop answer adds `answeredSurface: "operator_app"` to
+An accepted ordinary local desktop answer adds `answeredSurface: "operator_app"` to
 the card (`answered_surface` in requester and outcome records). It is optional
 and omitted for phone and development-local answers, including historical
-records. `answeredDevice` remains the phone fingerprint and is not repurposed.
+records. A paired desktop records `answeredDevice`, not `answeredSurface`.
 Permission answer attempts retain `surface: "user"` and final
 `answered_by: "user"`, with optional audit provenance `via: "operator_app"`.
 These fields come only from the daemon's bind stamp, never from answer params.
@@ -416,15 +427,17 @@ data in a fixed-width block, never shortened, and follow the
 subject, warning, folder, shell, background line, reason and deadline.
 
 Use `choiceId` of `run_once` or `decline`; no envelope or typed input is used.
-`decline` is the default. A paired phone with the renderer feature can decline
-without build verification. As of 0.28.3, `run_once` from a paired phone also
-requires `peer_build: "production"` on the daemon's stamp for that answer's
-route (`peer-build/v1`). This verifies the current connection, not just the
-device's roster entry. Without that mark, `run_once` refuses
-`peer_build_not_production` and leaves the card open and unanswered.
+`decline` is the default. A paired phone or desktop with the renderer feature
+can decline without build verification. A paired phone can approve `run_once`
+only on a route with `peer_build: "production"` on the daemon's stamp; a card
+with `requirePresence: true` also needs `userPresence: "verified"`. The build
+stamp verifies the current connection, not just the device's roster entry.
+A paired desktop lacks that proof, so `run_once` refuses with
+`elicitation_presence_required` on a card that requires presence, or
+`peer_build_not_production` on an older card that does not. The card stays open.
 
-A desktop can answer only on the daemon-trusted Alfonso desktop route. A desktop
-`run_once` also needs the computer's own confirmation. The renderer feature by
+On the daemon-trusted local Alfonso desktop route, `run_once` needs the
+computer's own confirmation. The renderer feature by
 itself is not approval authority. An answer from an operator surface without device
 authority or without the renderer feature refuses
 `elicitation_sandbox_escape_approval_required`.

@@ -169,7 +169,7 @@ impl Handler {
         }
         let params = request.params;
         // Admit exactly as consent.list_pending does: an open store, then the
-        // phone's operator route, then a well-formed clientFeatures.
+        // operator route, then a well-formed clientFeatures.
         self.available()?;
         operator(stamp)?;
         option_group_declared(&params)?;

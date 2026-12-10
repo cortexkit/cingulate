@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.37.0 (ck-cingulate)
+
+- Let paired Alfonso Desktop clients list, watch, fetch, and answer ordinary
+  Approvals cards on the paired computer. The Connected Devices declaration
+  admits `app` to those four consent operations and to permissions inventory
+  and revocation; remote presence reporting remains phone-only.
+- Record the paired desktop's fingerprint on accepted answers. Statement cards
+  and approvals that require verified presence keep their existing route
+  checks. A paired desktop can decline a sandbox-escape card but cannot approve
+  a run outside the sandbox. No store migration or card wire-shape change.
+  The device-class harness samples add `fed-app:`.
+
 ## 0.36.0 (ck-cingulate), 0.20.0 (cingulate-decode), 0.17.0 (cingulate-store), 0.19.10 (cingulate-vectors)
 
 - Advertise `vault-recovery-passkey/v1`. Production phones declaring

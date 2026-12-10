@@ -191,7 +191,7 @@ fn requester_name(principal: &str) -> Option<&'static str> {
     requester_admission(principal).and_then(|admission| admission.requester_name)
 }
 
-// Connected Devices (Callosum) uses these declarations to grant paired phones
+// Connected Devices (Callosum) uses these declarations to grant paired clients
 // access. Callosum owns the v1 phone-operation schema used here.
 #[derive(Serialize)]
 struct CallosumDeclarations {
@@ -203,7 +203,7 @@ struct CallosumDeclarations {
 struct CallosumPhoneOperation {
     surface: CallosumSurface,
     name: &'static str,
-    audience: [CallosumAudience; 1],
+    audience: &'static [CallosumAudience],
 }
 
 #[derive(Serialize)]
@@ -216,25 +216,28 @@ enum CallosumSurface {
 #[serde(rename_all = "snake_case")]
 enum CallosumAudience {
     Phone,
+    App,
 }
 
 fn provider_declarations() -> ProviderDeclarations {
+    use CallosumAudience::{App, Phone};
+    const PAIRED: &[CallosumAudience] = &[Phone, App];
     let callosum = CallosumDeclarations {
         version: 1,
         phone_operations: [
-            "consent.answer",
-            "consent.get",
-            "consent.list_pending",
-            WATCH_PENDING,
-            "permissions.list_all",
-            "permissions.revoke",
-            "presence.report",
+            ("consent.answer", PAIRED),
+            ("consent.get", PAIRED),
+            ("consent.list_pending", PAIRED),
+            (WATCH_PENDING, PAIRED),
+            ("permissions.list_all", PAIRED),
+            ("permissions.revoke", PAIRED),
+            ("presence.report", &[Phone]),
         ]
         .into_iter()
-        .map(|name| CallosumPhoneOperation {
+        .map(|(name, audience)| CallosumPhoneOperation {
             surface: CallosumSurface::Management,
             name,
-            audience: [CallosumAudience::Phone],
+            audience,
         })
         .collect(),
     };
@@ -356,10 +359,10 @@ impl Stamp {
             stamp.carried_agent_id = scope.attributes.agent_id.clone().unwrap_or_default();
         }
         stamp.operator_surface = (stamp.label() == "reserved:callosum"
-            && req.identity.harness.starts_with("fed-phone:"))
+            && (stamp.harness.starts_with("fed-phone:") || stamp.harness.starts_with("fed-app:")))
             || stamp.operator_app.is_some();
         // Simulators can read the permissions inventory, but cannot narrow grants
-        // or answer cards. Keep this separate from consent's phone authority.
+        // or answer cards. Keep this separate from consent's operator authority.
         stamp.sim_surface =
             stamp.label() == "reserved:callosum" && req.identity.harness.starts_with("fed-sim:");
         if req
@@ -375,8 +378,11 @@ impl Stamp {
             if let Ok(Some(facts)) = federated::facts(&stamp) {
                 let class = facts.peer_class;
                 if stamp.label() == "reserved:callosum" {
-                    stamp.operator_surface =
-                        class == subc_protocol::scope::FederatedPeerClass::Phone;
+                    stamp.operator_surface = matches!(
+                        class,
+                        subc_protocol::scope::FederatedPeerClass::Phone
+                            | subc_protocol::scope::FederatedPeerClass::App
+                    );
                     stamp.sim_surface = class == subc_protocol::scope::FederatedPeerClass::Sim;
                 }
             }
@@ -397,11 +403,12 @@ impl Stamp {
         let (class, fingerprint) = self.harness.strip_prefix("fed-")?.split_once(':')?;
         // Callosum names the computer class `computer`; builds before that rename
         // stamp `mac`, so both are read until no computer runs one.
-        (matches!(class, "phone" | "sim" | "computer" | "mac")
+        (matches!(class, "phone" | "app" | "sim" | "computer" | "mac")
             && cingulate_decode::lowercase_hex(fingerprint, 32))
         .then_some(fingerprint)
     }
 
+    // Paired desktops cannot approve statement cards without a hardware key.
     fn secret_use_phone(&self) -> Option<&str> {
         if let Ok(Some(facts)) = federated::facts(self) {
             return (self.label() == "reserved:callosum"
@@ -411,6 +418,21 @@ impl Stamp {
         let fingerprint = self.harness.strip_prefix("fed-phone:")?;
         (self.label() == "reserved:callosum" && cingulate_decode::lowercase_hex(fingerprint, 32))
             .then_some(fingerprint)
+    }
+
+    fn paired_answering_device(&self) -> Option<&str> {
+        if let Some(phone) = self.secret_use_phone() {
+            return Some(phone);
+        }
+        let app = match federated::facts(self).ok()? {
+            Some(facts) => facts.peer_class == subc_protocol::scope::FederatedPeerClass::App,
+            None => self.harness.starts_with("fed-app:"),
+        };
+        if app {
+            self.answering_device()
+        } else {
+            None
+        }
     }
 
     fn sandbox_escape_agent(&self) -> Option<(&str, bool)> {
@@ -448,6 +470,7 @@ impl Stamp {
             && self.operator_app.as_deref() == Some("alfonso-desktop")
     }
 
+    // Paired desktops will get verified presence once they have their own hardware key.
     fn verified_phone_presence(&self, params: &Value) -> bool {
         params.get("userPresence").and_then(Value::as_str) == Some("verified")
             && self.secret_use_phone().is_some()
@@ -509,7 +532,7 @@ impl Stamp {
         self.card_visible(record, params)
             && (record.request.sandbox_escape.is_none()
                 || self.is_alfonso_desktop()
-                || self.secret_use_phone().is_some())
+                || self.paired_answering_device().is_some())
     }
     fn owner(&self) -> String {
         if self.label() == "reserved:callosum" {
@@ -1924,8 +1947,8 @@ impl Handler {
                 }
                 if choice == Some("run_once")
                     && record.request.sandbox_escape.is_some()
-                    && stamp.secret_use_phone().is_some()
-                    && !stamp.production_peer_build
+                    && !stamp.is_alfonso_desktop()
+                    && !(stamp.production_peer_build && stamp.secret_use_phone().is_some())
                     && record.request.require_presence != Some(true)
                 {
                     return Err(Refusal::new(
@@ -2304,8 +2327,10 @@ impl Handler {
                             choice.expect("choice"),
                             stamp.console_machine_id.as_deref(),
                             cingulate_store::AnswerProvenance {
-                                device: if secret_card || sandbox_escape {
+                                device: if secret_card {
                                     stamp.secret_use_phone()
+                                } else if sandbox_escape {
+                                    stamp.paired_answering_device()
                                 } else {
                                     stamp.answering_device()
                                 },
@@ -3158,15 +3183,15 @@ mod tests {
 
     /// Callosum publishes the exact harness strings it stamps for each paired
     /// device class. Pinning them here means a change to Callosum's format turns
-    /// this test red instead of silently locking the phone out, or letting
+    /// this test red instead of silently locking approving clients out, or letting
     /// another device class answer cards.
     #[test]
-    fn callosum_harness_vectors_mark_only_the_phone_as_operator() {
+    fn callosum_harness_vectors_mark_only_phone_and_app_as_operators() {
         use sha2::{Digest, Sha256};
         let bytes = include_bytes!("../../../test-vectors/device-class-harness/harness.jsonl");
         assert_eq!(
             format!("{:x}", Sha256::digest(bytes)),
-            "da9f5e4d09bcae2dc70045bf4e629b215a1407d8e13eb26275639568488d892c"
+            "3a2eaf0cd47b051bd46f099beb6979d5b77f692193f187f312fecd26568160a4"
         );
         let mut operators = Vec::new();
         let mut rows = 0;
@@ -3179,8 +3204,8 @@ mod tests {
             }
             assert!(!Stamp::from_bind(&bind("plexus", harness)).operator_surface);
         }
-        assert_eq!(rows, 4);
-        assert_eq!(operators, vec![json!("phone")]);
+        assert_eq!(rows, 5);
+        assert_eq!(operators, vec![json!("phone"), json!("app")]);
     }
 
     #[test]

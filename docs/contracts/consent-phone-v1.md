@@ -34,12 +34,15 @@ tests check all bytes and hashes. The existing record corpora are unchanged.
 
 ## Identity and admission
 
-The daemon's route bind supplies identity. A phone operator route requires both
-principal `reserved:callosum` and a bind harness beginning with the literal
-`fed-phone:` prefix. The phone must not attempt to supply either in `params`.
-A session, agent, device or machine identifier in the body does not establish
-authority. A phone route may list and fetch all operator-visible cards; these
-three operations have no subject, agent or device filter.
+The daemon's route bind supplies identity. A paired operator route requires
+principal `reserved:callosum` and a daemon-stamped harness starting `fed-phone:`
+for the phone or `fed-app:` for Alfonso Desktop. Under a federated scope, the
+stamped peer class (`phone` or `app`) takes the place of the harness prefix.
+See [v2 operator admission](consent-phone-v2.md#identity-and-visibility) for
+the trusted local desktop and the card kinds a paired desktop cannot see or
+answer. Clients must not supply identity in `params`; a session, agent, device
+or machine identifier in the body does not establish authority. These operations
+have no subject, agent or device filter.
 
 For **all three phone operations**, unrecognized params are ignored, regardless
 of their type. In particular, all the following identity-looking params are
@@ -56,11 +59,11 @@ ignored, not validated and not used to authorize or filter:
 This is not a closed allowlist of ignored keys: any other key not listed as an
 operation param below is also ignored. Do not send extra identity keys. The
 identity-parameter test exercises every spelling in the table and proves that
-none can turn a non-phone Callosum route into an operator route.
+none can turn an unadmitted Callosum route into an operator route.
 
-On a non-phone route, list and answer refuse with
+On a non-operator route, list and answer refuse with
 `elicitation_operator_required`. Get instead selects the requester interface:
-Callosum without a phone bind is refused with `elicitation_requester_refused`.
+Callosum without an operator bind is refused with `elicitation_requester_refused`.
 An allowed card requester uses `elicitation_id` and can read only its own cards;
 it may receive `elicitation_not_owner`. That is a different interface, not a
 snake_case alias of phone get.
@@ -175,7 +178,7 @@ Refusals (in addition to shared transport/storage failures below):
 
 | Code | When |
 |---|---|
-| `elicitation_operator_required` | Route is not a phone operator route. |
+| `elicitation_operator_required` | Route is not an operator route. |
 | `elicitation_invalid_request` | Non-null continuation is missing its fields or has wrong types/range; or a single projected card cannot fit the page budget. |
 
 ## `consent.get`
@@ -228,7 +231,7 @@ until retention ends. Never infer a grant from get's not-found refusal.
 
 | Refusal code | When |
 |---|---|
-| `elicitation_operator_required` | Route is not a phone operator route. |
+| `elicitation_operator_required` | Route is not an operator route. |
 | `elicitation_invalid_request` | Required id/choice missing or not a string. |
 | `elicitation_invalid_choice` | A still-pending card does not offer `choiceId`. Card remains pending; no answer took effect. |
 | `user_not_at_console` | A still-pending card requires `atConsole` and the route has no matching attested answering machine. Body `machineId` / `atConsole` cannot bypass this. Currently phone route binds have no attested console machine, so these cards fail closed. |

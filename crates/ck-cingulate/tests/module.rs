@@ -39,7 +39,7 @@ fn hello_manifest_declares_registration_channel() {
 }
 
 #[test]
-fn hello_manifest_declares_exactly_the_management_operations_for_phones() {
+fn hello_manifest_declares_exactly_the_management_operations_for_paired_clients() {
     let manifest = ck_cingulate::manifest();
     assert_eq!(manifest.module_name.as_deref(), Some("Cingulate"));
     assert_eq!(manifest.display_name.as_deref(), Some("Approvals"));
@@ -54,12 +54,12 @@ fn hello_manifest_declares_exactly_the_management_operations_for_phones() {
             "callosum": {
                 "version": 1,
                 "phone_operations": [
-                    {"surface": "management", "name": "consent.answer", "audience": ["phone"]},
-                    {"surface": "management", "name": "consent.get", "audience": ["phone"]},
-                    {"surface": "management", "name": "consent.list_pending", "audience": ["phone"]},
-                    {"surface": "management", "name": "consent.watch_pending", "audience": ["phone"]},
-                    {"surface": "management", "name": "permissions.list_all", "audience": ["phone"]},
-                    {"surface": "management", "name": "permissions.revoke", "audience": ["phone"]},
+                    {"surface": "management", "name": "consent.answer", "audience": ["phone", "app"]},
+                    {"surface": "management", "name": "consent.get", "audience": ["phone", "app"]},
+                    {"surface": "management", "name": "consent.list_pending", "audience": ["phone", "app"]},
+                    {"surface": "management", "name": "consent.watch_pending", "audience": ["phone", "app"]},
+                    {"surface": "management", "name": "permissions.list_all", "audience": ["phone", "app"]},
+                    {"surface": "management", "name": "permissions.revoke", "audience": ["phone", "app"]},
                     {"surface": "management", "name": "presence.report", "audience": ["phone"]}
                 ]
             }
@@ -77,7 +77,7 @@ fn hello_manifest_declares_exactly_the_management_operations_for_phones() {
                 ProviderRole::ManagementSurface { operations, .. }
                     if operations.iter().any(|served| served.name == name)
             )),
-            "declared phone operation {name} has no management operation"
+            "declared paired-client operation {name} has no management operation"
         );
     }
 }
