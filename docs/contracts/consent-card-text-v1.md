@@ -87,8 +87,8 @@ does not affect collection of an existing card, including its one-time answer.
 
 Unlike producer-authored card text, a `sandbox_escape` card uses fixed wording.
 The title is “Run one command outside the sandbox?” The prompt is “Runs outside
-the `<Level>` sandbox, with full access to your logins and files.” Substitute
-Substitute `credentials`, `standard` or `strict` for `<Level>` according to `escapes_level`.
+the `<level>` sandbox, with full access to your logins and files.” Substitute
+`credentials`, `standard` or `strict` for `<level>` according to `escapes_level`.
 
 Show the stamped agent's name and, when `subject.viaWorker` is true, “A worker
 asked.” Display the exact command as plain data in a fixed-width block. Preserve
@@ -111,7 +111,7 @@ Added to the fixed sandbox-escape text, only when the card offers the third opti
 - The option "Always allow these programs for this project".
 - Under the option, as a warning: "An allowed program can start other programs with full access to
   your logins and files."
- - When `worktrees` is present, a box under the option: "Also in this project's other worktrees",
+- When `worktrees` is present, a box under the option: "Also in this project's other worktrees",
   unticked by default, with the worktree folders listed under it. The box applies only to the
   third option.
 
