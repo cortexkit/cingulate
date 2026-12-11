@@ -5,7 +5,7 @@ permissions:
 
 on:
   push:
-    branches: [main]
+    branches: [main, "train/**"]
   pull_request:
   # Lets the release workflow run this exact gate against the commit it is about
   # to build. `ref` is empty for every other trigger, and checkout then uses the
