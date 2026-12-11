@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.43.0 (ck-cingulate), 0.24.0 (cingulate-decode), 0.21.0 (cingulate-store), 0.19.14 (cingulate-vectors)
 
 - Queue revokes durably for providers that advertise
   [`grant-revoke/v1`](contracts/grant-revoke-v1.md), even when the provider is

@@ -102,7 +102,7 @@ The options are “Run once” and “Don't run”, with “Don't run” the def
 the [phone contract](consent-phone-v2.md#sandbox-escape-approvals-0280) for which
 surfaces may render and answer the card.
 
-### Always allow these programs (next)
+### Always allow these programs (0.43.0)
 
 Added to the fixed sandbox-escape text, only when the card offers the third option:
 

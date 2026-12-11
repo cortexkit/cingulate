@@ -489,12 +489,12 @@ An otherwise authorized answer at or after the deadline refuses
 `elicitation_expired`. A missed card is `expired`, not an answer. Notices carry
 only card metadata, never the command, folder, shell or reason.
 
-### Always allow these programs (next)
+### Always allow these programs (0.43.0)
 
 Declare `sandbox-escape-always` in `clientFeatures` alongside
 `sandbox-escape-approval` on `consent.get`, `consent.list_pending`,
 `consent.watch_pending` and `consent.answer`. For cards filed with
-[`always_programs`](consent-requester-v2.md#always-allow-these-programs-next),
+[`always_programs`](consent-requester-v2.md#always-allow-these-programs-0430),
 these readers receive `sandboxEscape.always_programs` unchanged and the
 `always_programs` option (effect `grant`). Other sandbox-escape renderers still
 receive the card with only `run_once` and `decline`. `decline` stays the default.
@@ -513,7 +513,7 @@ production phone connection and paired desktop presence check. On a local,
 unscoped, non-federated `direct` route stamped `operator_app: alfonso-desktop`
 by the daemon, the fixed summary for the computer's own check is “Always allow
 the programs shown in Alfonso for this project, outside the sandbox”. Follow the
-[fixed card text](consent-card-text-v1.md#always-allow-these-programs-next) for
+[fixed card text](consent-card-text-v1.md#always-allow-these-programs-0430) for
 the additional fields, option and checkbox.
 
 ## Vault secret-use approvals (0.12.0)

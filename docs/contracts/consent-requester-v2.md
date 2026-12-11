@@ -827,7 +827,7 @@ Examples and refusals are in
 [desktop confirmation samples](../../test-vectors/sandbox-escape-desktop-v1/README.md)
 recorded separately.
 
-### Always allow these programs (next)
+### Always allow these programs (0.43.0)
 
 Cingulate advertises `sandbox-escape-always/v1` in `catalog.list`. File the
 optional `sandbox_escape.always_programs` object only when that capability is
@@ -847,7 +847,7 @@ run other commands). Cingulate checks only the shape. Without the object, the
 card is unchanged.
 
 The additional choice `always_programs` (effect `grant`) follows the
-[same approval rules as `run_once`](consent-phone-v2.md#always-allow-these-programs-next)
+[same approval rules as `run_once`](consent-phone-v2.md#always-allow-these-programs-0430)
 and also covers one run of the recorded command. `decline` stays the default.
 When `worktrees` is present, the operator must send `includeWorktrees` as a
 boolean with this choice; otherwise the field is forbidden. `consent.get`,
