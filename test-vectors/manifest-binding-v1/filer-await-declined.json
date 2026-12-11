@@ -52,7 +52,7 @@
       "scope": {},
       "state": "answered",
       "subject": {
-        "label": "Plexus"
+        "label": "Service Connections"
       },
       "target": {
         "kind": "manifest_binding",

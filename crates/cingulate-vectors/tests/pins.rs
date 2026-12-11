@@ -118,7 +118,7 @@ fn vault_access_served_manifest_covers_exact_bytes() {
     let name = "vault-access-cards-served-v1";
     pin(
         name,
-        "d0faf6da6a403c83e1b085dc2a62c5eb652765da351d5cac8b20ee8eb76e2219",
+        "33c44b4b901f994a8cd40dc6d397b6074df4fdb36f9d43e33332bc07345d17fa",
     );
     coverage(name, 44);
 }
@@ -128,7 +128,7 @@ fn desktop_paired_vault_cards_manifest_covers_exact_bytes() {
     let name = "desktop-paired-vault-cards-v1";
     pin(
         name,
-        "c8ea8ac1f21e23d7d331bcbe4eaede15c3e24a040818a92e613569be5d8481f1",
+        "f6e8ab03ae55cddc73a28b9f24bfc5871cc3182d5a9648b6628056c7917b0c35",
     );
     coverage(name, 92);
 }
@@ -136,7 +136,7 @@ fn desktop_paired_vault_cards_manifest_covers_exact_bytes() {
 #[test]
 fn danger_option_group_manifest_hash_is_pinned() {
     pin(
-        "danger-option-group-v1",
+        "379b7ee933860ac6886f175e1735afccc3598518a04d4314db4f8aa8fbbf7088",
         "d69d02a1fb00a20582dcaefb8eda78baa07cb4237a2cede26228ff2651e54426",
     );
 }
@@ -158,7 +158,7 @@ fn danger_option_group_manifest_covers_exact_bytes() {
 fn consent_outcomes_refs_manifest_covers_exact_bytes() {
     pin(
         "consent-outcomes-refs-v1",
-        "58bca98402570d3b62cb7d938d99644bb59f574d315c50e0e09b0f0ee234e28a",
+        "3a3c4e78ca012a94ace84baa65ee18e8ba69269d66203f62b92977eb2adeea3d",
     );
     coverage("consent-outcomes-refs-v1", 41);
 }
@@ -172,7 +172,7 @@ fn permissions_manifest_covers_exact_bytes() {
 fn cerebellum_agent_permission_manifest_hash_is_pinned() {
     pin(
         "cerebellum-agent-permission-v1",
-        "f31a149982d10526e2cf221e14cbb2fd52ad314c82ecee4af03707454c9bde7b",
+        "58424218330c8b6ebe4ea3088345cf806ca74e432c2fc63ce546d99e0c95b3ef",
     );
 }
 

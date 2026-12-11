@@ -61,9 +61,9 @@
               "label": "Always allow these programs for this project"
             }
           ],
-          "prompt": "Runs outside the Standard sandbox, with full access to your logins and files.",
+          "prompt": "Runs outside the standard sandbox, with full access to your logins and files.",
           "requesterLabel": "reserved:aft",
-          "requesterName": "AFT",
+          "requesterName": "Agent Foundational Toolkit",
           "sandboxEscape": {
             "always_programs": {
               "programs": [
@@ -146,9 +146,9 @@
               "label": "Always allow these programs for this project"
             }
           ],
-          "prompt": "Runs outside the Standard sandbox, with full access to your logins and files.",
+          "prompt": "Runs outside the standard sandbox, with full access to your logins and files.",
           "requesterLabel": "reserved:aft",
-          "requesterName": "AFT",
+          "requesterName": "Agent Foundational Toolkit",
           "sandboxEscape": {
             "always_programs": {
               "programs": [
@@ -486,9 +486,9 @@
             "label": "Always allow these programs for this project"
           }
         ],
-        "prompt": "Runs outside the Standard sandbox, with full access to your logins and files.",
+        "prompt": "Runs outside the standard sandbox, with full access to your logins and files.",
         "requesterLabel": "reserved:aft",
-        "requesterName": "AFT",
+        "requesterName": "Agent Foundational Toolkit",
         "sandboxEscape": {
           "always_programs": {
             "programs": [
@@ -557,9 +557,9 @@
             "label": "Don't run"
           }
         ],
-        "prompt": "Runs outside the Standard sandbox, with full access to your logins and files.",
+        "prompt": "Runs outside the standard sandbox, with full access to your logins and files.",
         "requesterLabel": "reserved:aft",
-        "requesterName": "AFT",
+        "requesterName": "Agent Foundational Toolkit",
         "sandboxEscape": {
           "background": true,
           "call_key": "with-worktrees",
@@ -930,7 +930,7 @@
                 "label": "Always allow these programs for this project"
               }
             ],
-            "prompt": "Runs outside the Standard sandbox, with full access to your logins and files.",
+            "prompt": "Runs outside the standard sandbox, with full access to your logins and files.",
             "requester_label": "reserved:aft",
             "sandbox_escape": {
               "always_programs": {
@@ -1008,7 +1008,7 @@
             "label": "Always allow these programs for this project"
           }
         ],
-        "prompt": "Runs outside the Standard sandbox, with full access to your logins and files.",
+        "prompt": "Runs outside the standard sandbox, with full access to your logins and files.",
         "requester_label": "reserved:aft",
         "sandbox_escape": {
           "always_programs": {

@@ -182,7 +182,7 @@ fn assert_historical_ssh_purpose_refused(corpus_name: &str) {
 fn local_secret_cards_served_manifest_is_pinned_and_covers_exact_bytes() {
     assert_manifest(
         local_secret_cards::CORPUS,
-        "ae024d1b8b165f21ee0ed451a610892a9a2c8ac08092db67e2df5e80ce817188",
+        "e7403ef894a0f53fdffa139d05f0d532586a97dc0841245ba23bf1d6561154cc",
     );
 }
 
@@ -190,7 +190,7 @@ fn local_secret_cards_served_manifest_is_pinned_and_covers_exact_bytes() {
 fn local_secret_cards_served_v1_1_manifest_is_pinned_and_covers_exact_bytes() {
     assert_manifest(
         local_secret_cards::CORPUS_V1_1,
-        "c1082cb37173e1e0fb298cb2962f18942c929d0dcaf5d81676a89adc6a585061",
+        "03777d4271f479f65301f9ebfa5499ea7a8db8e8148335ae62c93fb6714b9566",
     );
 }
 
@@ -198,7 +198,7 @@ fn local_secret_cards_served_v1_1_manifest_is_pinned_and_covers_exact_bytes() {
 fn local_secret_cards_served_v1_2_manifest_is_pinned_and_covers_exact_bytes() {
     assert_manifest(
         local_secret_cards::CORPUS_V1_2,
-        "27022959ad2ae1005400e7e21647b030b3ef729ee83a8b41b71a2204522789e2",
+        "e66a01564f9bf9a6a68ce70fdde98f15e18753ba7efbd6c27f91c7ca8babe064",
     );
 }
 

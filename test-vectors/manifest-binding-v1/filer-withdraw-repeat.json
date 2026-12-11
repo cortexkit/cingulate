@@ -45,7 +45,7 @@
       "scope": {},
       "state": "withdrawn",
       "subject": {
-        "label": "Plexus"
+        "label": "Service Connections"
       },
       "target": {
         "kind": "manifest_binding",

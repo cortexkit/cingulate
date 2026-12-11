@@ -83,7 +83,7 @@
               "picksDigest": "garden-planner example v2",
               "prompt": "Let Garden Planner use these calendars and chats?",
               "requesterLabel": "reserved:entorhinal",
-              "requesterName": "Entorhinal",
+              "requesterName": "Agents and Projects",
               "requirePresence": true,
               "scope": {
                 "pack": "garden-planner"
@@ -192,7 +192,7 @@
               "picksDigest": "garden-planner example v2",
               "prompt": "Let Garden Planner use these calendars and chats?",
               "requesterLabel": "reserved:entorhinal",
-              "requesterName": "Entorhinal",
+              "requesterName": "Agents and Projects",
               "requirePresence": true,
               "scope": {
                 "pack": "garden-planner"
@@ -299,7 +299,7 @@
               "picksDigest": "garden-planner example v2",
               "prompt": "Let Garden Planner use these calendars and chats?",
               "requesterLabel": "reserved:entorhinal",
-              "requesterName": "Entorhinal",
+              "requesterName": "Agents and Projects",
               "requirePresence": true,
               "scope": {
                 "pack": "garden-planner"
@@ -410,7 +410,7 @@
               "picksDigest": "garden-planner example v2",
               "prompt": "Let Garden Planner use these calendars and chats?",
               "requesterLabel": "reserved:entorhinal",
-              "requesterName": "Entorhinal",
+              "requesterName": "Agents and Projects",
               "requirePresence": true,
               "scope": {
                 "pack": "garden-planner"
@@ -520,7 +520,7 @@
               "picksDigest": "garden-planner example v2",
               "prompt": "Let Garden Planner use these calendars and chats?",
               "requesterLabel": "reserved:entorhinal",
-              "requesterName": "Entorhinal",
+              "requesterName": "Agents and Projects",
               "requirePresence": true,
               "scope": {
                 "pack": "garden-planner"
@@ -620,7 +620,7 @@
               "picksDigest": "garden-planner example v2",
               "prompt": "Let Garden Planner use these calendars and chats?",
               "requesterLabel": "reserved:entorhinal",
-              "requesterName": "Entorhinal",
+              "requesterName": "Agents and Projects",
               "requirePresence": true,
               "scope": {
                 "pack": "garden-planner"
@@ -726,7 +726,7 @@
               "picksDigest": "garden-planner example v2",
               "prompt": "Let Garden Planner use these calendars and chats?",
               "requesterLabel": "reserved:entorhinal",
-              "requesterName": "Entorhinal",
+              "requesterName": "Agents and Projects",
               "requirePresence": true,
               "scope": {
                 "pack": "garden-planner"
@@ -830,7 +830,7 @@
               "picksDigest": "garden-planner example v2",
               "prompt": "Let Garden Planner use these calendars and chats?",
               "requesterLabel": "reserved:entorhinal",
-              "requesterName": "Entorhinal",
+              "requesterName": "Agents and Projects",
               "requirePresence": true,
               "scope": {
                 "pack": "garden-planner"
@@ -939,7 +939,7 @@
               "picksDigest": "garden-planner example v2",
               "prompt": "Let Garden Planner use these calendars and chats?",
               "requesterLabel": "reserved:entorhinal",
-              "requesterName": "Entorhinal",
+              "requesterName": "Agents and Projects",
               "requirePresence": true,
               "scope": {
                 "pack": "garden-planner"
@@ -1148,7 +1148,7 @@
             "picksDigest": "garden-planner example v2",
             "prompt": "Let Garden Planner use these calendars and chats?",
             "requesterLabel": "reserved:entorhinal",
-            "requesterName": "Entorhinal",
+            "requesterName": "Agents and Projects",
             "requirePresence": true,
             "scope": {
               "pack": "garden-planner"
@@ -1260,7 +1260,7 @@
               "presence": "verified",
               "prompt": "Let Garden Planner use these calendars and chats?",
               "requesterLabel": "reserved:entorhinal",
-              "requesterName": "Entorhinal",
+              "requesterName": "Agents and Projects",
               "requirePresence": true,
               "scope": {
                 "pack": "garden-planner"
@@ -1382,7 +1382,7 @@
             "picksDigest": "garden-planner example v2",
             "prompt": "Let Garden Planner use these calendars and chats?",
             "requesterLabel": "reserved:entorhinal",
-            "requesterName": "Entorhinal",
+            "requesterName": "Agents and Projects",
             "requirePresence": true,
             "scope": {
               "pack": "garden-planner"
@@ -1478,7 +1478,7 @@
           "picksDigest": "garden-planner example v1",
           "prompt": "Let Garden Planner use these calendars and chats?",
           "requesterLabel": "reserved:entorhinal",
-          "requesterName": "Entorhinal",
+          "requesterName": "Agents and Projects",
           "requirePresence": true,
           "scope": {
             "pack": "garden-planner"
@@ -1588,7 +1588,7 @@
             "presence": "verified",
             "prompt": "Let Garden Planner use these calendars and chats?",
             "requesterLabel": "reserved:entorhinal",
-            "requesterName": "Entorhinal",
+            "requesterName": "Agents and Projects",
             "requirePresence": true,
             "scope": {
               "pack": "garden-planner"
@@ -1692,7 +1692,7 @@
               "picksDigest": "garden-planner example v1",
               "prompt": "Let Garden Planner use these calendars and chats?",
               "requesterLabel": "reserved:entorhinal",
-              "requesterName": "Entorhinal",
+              "requesterName": "Agents and Projects",
               "requirePresence": true,
               "scope": {
                 "pack": "garden-planner"

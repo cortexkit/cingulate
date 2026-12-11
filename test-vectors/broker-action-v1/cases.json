@@ -53,9 +53,9 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review the action to be sent.",
+            "prompt": "example-garden sends close_issue to example-garden/demo-notes.",
             "requesterLabel": "reserved:aft",
-            "requesterName": "AFT",
+            "requesterName": "Agent Foundational Toolkit",
             "scope": {},
             "state": "answered",
             "subject": {
@@ -65,7 +65,7 @@
             },
             "target": {
               "kind": "broker_action",
-              "label": "Broker action"
+              "label": "example-garden/demo-notes"
             },
             "title": "Allow this action once?",
             "urgency": "normal"
@@ -241,9 +241,9 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review the action to be sent.",
+            "prompt": "example-garden sends close_issue to example-garden/demo-notes.",
             "requesterLabel": "reserved:aft",
-            "requesterName": "AFT",
+            "requesterName": "Agent Foundational Toolkit",
             "scope": {},
             "state": "answered",
             "subject": {
@@ -253,7 +253,7 @@
             },
             "target": {
               "kind": "broker_action",
-              "label": "Broker action"
+              "label": "example-garden/demo-notes"
             },
             "title": "Allow this action once?",
             "urgency": "normal"
@@ -510,9 +510,9 @@
               "label": "Decline"
             }
           ],
-          "prompt": "Review the action to be sent.",
+          "prompt": "example-garden sends close_issue to example-garden/demo-notes.",
           "requesterLabel": "reserved:aft",
-          "requesterName": "AFT",
+          "requesterName": "Agent Foundational Toolkit",
           "scope": {},
           "state": "pending",
           "subject": {
@@ -522,7 +522,7 @@
           },
           "target": {
             "kind": "broker_action",
-            "label": "Broker action"
+            "label": "example-garden/demo-notes"
           },
           "title": "Allow this action once?",
           "urgency": "normal"
@@ -586,9 +586,9 @@
               "label": "Decline"
             }
           ],
-          "prompt": "Review the action to be sent.",
+          "prompt": "example-garden sends close_issue to example-garden/demo-notes.",
           "requesterLabel": "reserved:aft",
-          "requesterName": "AFT",
+          "requesterName": "Agent Foundational Toolkit",
           "scope": {},
           "state": "expired",
           "subject": {
@@ -598,7 +598,7 @@
           },
           "target": {
             "kind": "broker_action",
-            "label": "Broker action"
+            "label": "example-garden/demo-notes"
           },
           "title": "Allow this action once?",
           "urgency": "normal"
@@ -652,7 +652,7 @@
               "label": "Decline"
             }
           ],
-          "prompt": "Review the action to be sent.",
+          "prompt": "example-garden sends close_issue to example-garden/demo-notes.",
           "requester_label": "reserved:aft",
           "scope": {},
           "state": "answered",
@@ -663,7 +663,7 @@
           },
           "target": {
             "kind": "broker_action",
-            "label": "Broker action"
+            "label": "example-garden/demo-notes"
           },
           "title": "Allow this action once?",
           "urgency": "normal"
@@ -715,7 +715,7 @@
               "label": "Decline"
             }
           ],
-          "prompt": "Review the action to be sent.",
+          "prompt": "example-garden sends close_issue to example-garden/demo-notes.",
           "requester_label": "reserved:aft",
           "scope": {},
           "state": "answered",
@@ -726,7 +726,7 @@
           },
           "target": {
             "kind": "broker_action",
-            "label": "Broker action"
+            "label": "example-garden/demo-notes"
           },
           "title": "Allow this action once?",
           "urgency": "normal"
@@ -773,7 +773,7 @@
               "label": "Decline"
             }
           ],
-          "prompt": "Review the action to be sent.",
+          "prompt": "example-garden sends close_issue to example-garden/demo-notes.",
           "requester_label": "reserved:aft",
           "scope": {},
           "state": "expired",
@@ -784,7 +784,7 @@
           },
           "target": {
             "kind": "broker_action",
-            "label": "Broker action"
+            "label": "example-garden/demo-notes"
           },
           "title": "Allow this action once?",
           "urgency": "normal"
@@ -903,7 +903,7 @@
               "label": "Decline"
             }
           ],
-          "prompt": "Review the action to be sent.",
+          "prompt": "example-garden sends close_issue to example-garden/demo-notes.",
           "requester_label": "reserved:aft",
           "scope": {},
           "state": "withdrawn",
@@ -914,7 +914,7 @@
           },
           "target": {
             "kind": "broker_action",
-            "label": "Broker action"
+            "label": "example-garden/demo-notes"
           },
           "title": "Allow this action once?",
           "urgency": "normal"

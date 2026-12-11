@@ -44,11 +44,11 @@
       ],
       "prompt": "Review the vault's repository binding.",
       "requesterLabel": "reserved:plexus",
-      "requesterName": "Plexus",
+      "requesterName": "Service Connections",
       "scope": {},
       "state": "pending",
       "subject": {
-        "label": "Plexus"
+        "label": "Service Connections"
       },
       "target": {
         "kind": "manifest_binding",

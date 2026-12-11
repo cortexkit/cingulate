@@ -59,7 +59,7 @@
         ],
         "prompt": "Review the flow and its vault access.",
         "requesterLabel": "reserved:prefrontal-core",
-        "requesterName": "Prefrontal",
+        "requesterName": "Agent Coordination",
         "scope": {},
         "secretUseAnswer": {
           "decision": "decline",

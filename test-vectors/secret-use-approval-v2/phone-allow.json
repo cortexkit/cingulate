@@ -38,7 +38,7 @@
         ],
         "prompt": "Review the vault's requested access.",
         "requesterLabel": "reserved:aft",
-        "requesterName": "AFT",
+        "requesterName": "Agent Foundational Toolkit",
         "scope": {},
         "secretUse": {
           "items": [
