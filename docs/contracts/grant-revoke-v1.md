@@ -1,7 +1,6 @@
 # grant-revoke/v1: durable revokes over the message bus
 
-Status: agreed with the grant holders on 11 Dec 2026. Cingulate side implemented in the next
-ck-cingulate release; each holder implements its reader and declares the capability when it ships.
+Status: agreed with the grant holders on 11 Dec 2026. Cingulate side implemented in ck-cingulate 0.43.0; each holder implements its reader and declares the capability when it ships.
 Vectors: [`served-revoke-pending`](../../test-vectors/permissions-v1/served-revoke-pending.json),
 [`served-list-all-revoke-pending`](../../test-vectors/permissions-v1/served-list-all-revoke-pending.json).
 
@@ -67,6 +66,8 @@ narrower outcome. A grant given again after the revoke is kept, so a late revoke
 
 Both times come from the clock of the computer that holds the grant, because Cingulate and the holder
 run on the same computer. A holder MUST NOT compare with a time from another computer.
+
+A holder that copies its grant store from another computer, for example in an operator-run move, MUST treat each copied row's `granted_at_ms` as the earlier of its recorded value and the time of the copy on the new computer's clock. It may rewrite the rows once when it imports them, or apply the same rule when it compares. A copied row then always counts as older than any revoke pressed after the move, even if the old computer's clock ran ahead.
 
 Applying the same `revoke_id` again is harmless: it finds `not_found` or `kept_regranted` and confirms
 again. A holder MUST ack the bus message only after its confirmation is published.
