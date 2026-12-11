@@ -109,6 +109,22 @@ impl Fixture {
             .await
     }
 
+    async fn production_phone(&mut self) -> RouteHandle {
+        self.daemon
+            .bind_route(
+                bind(
+                    19,
+                    31,
+                    "fed-phone:48ec112eb467c1045fbd00e05cc64f67",
+                    Principal::Reserved {
+                        module_id: "callosum".into(),
+                    },
+                )
+                .with_peer(RouteBindPeer::new().with_peer_build(Some("production".into()))),
+            )
+            .await
+    }
+
     async fn answer(&mut self, route: RouteHandle, choice: &str) -> Frame {
         call(
             &mut self.daemon,
@@ -251,20 +267,7 @@ async fn desktop_confirmation_wire_has_fixed_summary_and_no_shortcut_fields() {
 #[tokio::test]
 async fn production_phone_run_once_does_not_request_computer_confirmation() {
     let mut fixture = Fixture::start([]).await;
-    let phone = fixture
-        .daemon
-        .bind_route(
-            bind(
-                19,
-                31,
-                "fed-phone:48ec112eb467c1045fbd00e05cc64f67",
-                Principal::Reserved {
-                    module_id: "callosum".into(),
-                },
-            )
-            .with_peer(RouteBindPeer::new().with_peer_build(Some("production".into()))),
-        )
-        .await;
+    let phone = fixture.production_phone().await;
     let answer = result(fixture.answer(phone, "run_once").await);
     assert_eq!(answer["elicitation"]["answeredChoiceId"], "run_once");
     fixture.daemon.shutdown().await;
@@ -387,8 +390,51 @@ async fn paired_app_presence_is_required_for_sandbox_run_once_even_without_the_f
     fixture.daemon.shutdown().await;
 }
 
+fn always_request() -> Value {
+    json!({"kind":"sandbox_escape", "sandbox_escape":{
+        "call_key":"always-test", "command":"printf 'garden inventory'",
+        "cwd":"/example", "shell":"/bin/sh", "escapes_level":"standard",
+        "background":false, "reason":"Show the inventory", "expires_in_ms":600_000,
+        "always_programs":{"project_root":"/example", "programs":["/example/inventory"], "worktrees":["/example-spring"]}
+    }})
+}
+
+fn always_answer_params(id: &str) -> Value {
+    json!({
+        "elicitationId":id, "choiceId":"always_programs",
+        "clientFeatures":["sandbox-escape-approval", "sandbox-escape-always"]
+    })
+}
+
 #[tokio::test]
-async fn always_programs_requires_desktop_confirmation_with_the_fixed_summary() {
+async fn production_phone_always_programs_does_not_request_computer_confirmation() {
+    for require_presence in [false, true] {
+        let mut request = always_request();
+        if require_presence {
+            request["require_presence"] = json!(true);
+        }
+        let mut fixture = Fixture::start_with_request([], request).await;
+        let phone = fixture.production_phone().await;
+        let mut params = always_answer_params(&fixture.id);
+        params["includeWorktrees"] = json!(false);
+        if require_presence {
+            params["userPresence"] = json!("verified");
+        }
+        let approved = result(call(&mut fixture.daemon, phone, "consent.answer", params).await);
+        assert_eq!(
+            approved["elicitation"]["answeredChoiceId"],
+            "always_programs"
+        );
+        if require_presence {
+            assert_eq!(approved["elicitation"]["presence"], "verified");
+        }
+        fixture.daemon.shutdown().await;
+        assert_eq!(fixture.daemon.confirm_requests().count(), 0);
+    }
+}
+
+#[tokio::test]
+async fn always_programs_uses_the_run_once_confirmation_route_for_each_desktop() {
     for paired in [false, true] {
         let mut fixture = Fixture::start_with_request(
             [
@@ -398,22 +444,24 @@ async fn always_programs_requires_desktop_confirmation_with_the_fixed_summary() 
                 },
                 OperatorAnswer::Confirmed,
             ],
-            json!({"kind":"sandbox_escape", "sandbox_escape":{
-                "call_key":"always-test", "command":"printf 'garden inventory'",
-                "cwd":"/example", "shell":"/bin/sh", "escapes_level":"standard",
-                "background":false, "reason":"Show the inventory", "expires_in_ms":600_000,
-                "always_programs":{"project_root":"/example", "programs":["/example/inventory"], "worktrees":["/example-spring"]}
-            }}),
-        ).await;
-        let (route, channel, epoch) = if paired {
-            (fixture.paired_app().await, 21, 33)
-        } else {
-            (fixture.desktop().await, 17, 29)
-        };
-        let mut params = json!({
-            "elicitationId":fixture.id, "choiceId":"always_programs",
-            "clientFeatures":["sandbox-escape-approval", "sandbox-escape-always"]
-        });
+            always_request(),
+        )
+        .await;
+        let (route, channel, epoch, summary) =
+            if paired {
+                (
+                    fixture.paired_app().await,
+                    21,
+                    33,
+                    "Run one command outside the sandbox?",
+                )
+            } else {
+                (
+                fixture.desktop().await, 17, 29,
+                "Always allow the programs shown in Alfonso for this project, outside the sandbox",
+            )
+            };
+        let mut params = always_answer_params(&fixture.id);
         let invalid = call(&mut fixture.daemon, route, "consent.answer", params.clone()).await;
         assert_eq!(invalid.header.ty, FrameType::Error);
         assert_eq!(
@@ -458,7 +506,7 @@ async fn always_programs_requires_desktop_confirmation_with_the_fixed_summary() 
                 serde_json::from_slice::<Value>(&frame.body).unwrap(),
                 json!({
                     "op":"operator.confirm", "route_channel":channel, "route_epoch":epoch,
-                    "summary":"Always allow the programs shown in Alfonso for this project, outside the sandbox"
+                    "summary":summary
                 })
             );
         }

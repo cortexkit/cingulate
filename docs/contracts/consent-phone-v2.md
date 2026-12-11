@@ -509,9 +509,10 @@ to surfaces declaring the feature. Requester readbacks spell the field
 `include_worktrees`.
 
 The same approval rules as `run_once` apply, including the verified
-production phone connection and the computer's own check for desktop. The
-fixed summary for the desktop check is “Always allow the programs shown in
-Alfonso for this project, outside the sandbox”. Follow the
+production phone connection and paired desktop presence check. On a local,
+unscoped, non-federated `direct` route stamped `operator_app: alfonso-desktop`
+by the daemon, the fixed summary for the computer's own check is “Always allow
+the programs shown in Alfonso for this project, outside the sandbox”. Follow the
 [fixed card text](consent-card-text-v1.md#always-allow-these-programs-next) for
 the additional fields, option and checkbox.
 

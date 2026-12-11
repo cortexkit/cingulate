@@ -2090,16 +2090,16 @@ impl Handler {
             // and expiry against the current time before granting anything.
             drop(guard);
             if let Some(card) = presence_card.as_deref() {
-                let confirmed = if paired_app && !always {
+                let confirmed = if paired_app {
                     confirm_paired_app_presence(ctx, &card.request.title).await
-                } else if confirm || always {
+                } else if confirm {
                     confirm_sandbox_escape(ctx, always).await
                 } else {
                     confirm_card.await
                 };
                 verified_presence |= confirmed;
                 card_answer.presence = cingulate_store::PresenceProof::Desktop { card, confirmed };
-            } else if !confirm_sandbox_escape(ctx, always).await {
+            } else if confirm && !confirm_sandbox_escape(ctx, always).await {
                 return Err(Refusal::new(
                     "elicitation_sandbox_escape_approval_required",
                     "The computer's check didn't confirm; the command didn't run",
