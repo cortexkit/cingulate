@@ -3,6 +3,9 @@
 ## Unreleased
 
 - permissions/v1 documents the `project` holder kind, with samples. Cingulate behaviour is unchanged.
+- Cards name each requester by its plain product name (for example "Automations", not "Basal").
+- Broker action cards name the action and the repository in the prompt and target.
+- Tool permission, macOS folder and sandbox-escape cards use plain fact words.
 
 ## 0.43.0 (ck-cingulate), 0.24.0 (cingulate-decode), 0.21.0 (cingulate-store), 0.19.14 (cingulate-vectors)
 

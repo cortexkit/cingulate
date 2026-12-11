@@ -2540,7 +2540,7 @@ async fn permission_phone_pages_and_request_bodies_obey_shared_byte_budgets() {
                 .as_array()
                 .unwrap()
                 .iter()
-                .find(|fact| fact["label"] == "Pattern")
+                .find(|fact| fact["label"] == "Covers")
                 .unwrap()["value"],
             "p".repeat(1_100_000)
         );

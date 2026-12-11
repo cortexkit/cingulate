@@ -250,7 +250,7 @@ async fn manifest_binding_card_projection_decline_and_push_privacy() {
                 source.get(field).unwrap_or(&source["statement"][field])
             );
         }
-        assert_eq!(card["subject"]["label"], "Plexus");
+        assert_eq!(card["subject"]["label"], "Service Connections");
         assert!(card["subject"].get("agentId").is_none());
         if choice == "withdraw" {
             f.ok(&filer(), "consent.withdraw", json!({"elicitation_id":id}))

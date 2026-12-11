@@ -88,7 +88,7 @@ does not affect collection of an existing card, including its one-time answer.
 Unlike producer-authored card text, a `sandbox_escape` card uses fixed wording.
 The title is “Run one command outside the sandbox?” The prompt is “Runs outside
 the `<Level>` sandbox, with full access to your logins and files.” Substitute
-`Credentials`, `Standard` or `Strict` for `<Level>` according to `escapes_level`.
+Substitute `credentials`, `standard` or `strict` for `<Level>` according to `escapes_level`.
 
 Show the stamped agent's name and, when `subject.viaWorker` is true, “A worker
 asked.” Display the exact command as plain data in a fixed-width block. Preserve
@@ -111,6 +111,14 @@ Added to the fixed sandbox-escape text, only when the card offers the third opti
 - The option "Always allow these programs for this project".
 - Under the option, as a warning: "An allowed program can start other programs with full access to
   your logins and files."
-- When `worktrees` is present, a box under the option: "Also in this project's other worktrees",
+ - When `worktrees` is present, a box under the option: "Also in this project's other worktrees",
   unticked by default, with the worktree folders listed under it. The box applies only to the
   third option.
+
+## Secret-use card text
+
+The statement's `duration` token is shown as: `once` → "Once", `hour` → "For an hour", `session` → "For a day" (24 hours), `permanent` → "Until you revoke it". These words match the vault's own contract.
+
+## Access card facts
+
+Tool permission cards name the operation in plain words under `Action`: `read` → "Reads files", `write` → "Changes files", `exec` → "Runs a command"; any other token is shown as is. The `Paths` label is unchanged. The `Pattern` fact is omitted when the pattern equals the only path; otherwise it is labelled `Covers`, with a `<dir>/**` pattern shown as "<dir> and everything in it" and any other pattern shown as is. macOS folder cards label their folder `Folder` for one path and `Folders` for several.

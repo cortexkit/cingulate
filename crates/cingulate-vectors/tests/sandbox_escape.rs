@@ -210,7 +210,7 @@ async fn preserves_full_command_and_fixed_text_on_every_served_surface() {
         assert_eq!(card["title"], "Run one command outside the sandbox?");
         assert_eq!(
             card["prompt"],
-            "Runs outside the Standard sandbox, with full access to your logins and files."
+            "Runs outside the standard sandbox, with full access to your logins and files."
         );
         assert_eq!(card["expiresAtMs"], EXPIRY);
         assert_eq!(card["default"], "decline");

@@ -717,7 +717,7 @@ digits, `_` or `-`; `app_slug` is 1–100 lowercase ASCII letters, digits or `-`
 `repo` has exactly two slash-separated parts of 1–100 ASCII letters, digits,
 `.`, `_` or `-`, with neither part `.` or `..`.
 
-Plexus may file without a carried agent: the subject is Plexus. When either the
+Plexus may file without a carried agent: the subject is Service Connections. When either the
 carried agent or scope agent is daemon-stamped, every such agent must equal the
 statement's `agent_id`, or the filing refuses `elicitation_invalid_request` with
 an `agent_id` reason. Subject identity is never taken from the statement.
@@ -762,6 +762,9 @@ at `c2a9ce2eaf99da646160eeb0c73d6b11d9341cbf`.
 
 See the [broker-action contract](broker-action-v1.md#filing) for scoped filing,
 deduplication, the requester record and the separate `expired` outcome.
+Cingulate names the bot slug, action and repository in the card: the prompt
+reads “<slug> sends <action> to <owner>/<name>.” and the target label is the
+same `<owner>/<name>` text (see [rendering](broker-action-v1.md#rendering-and-answering)).
 
 ## Sandbox-escape requester (0.28.0)
 

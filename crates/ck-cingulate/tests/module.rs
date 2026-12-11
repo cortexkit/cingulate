@@ -1176,7 +1176,7 @@ async fn flow_card_admission_basal_install_without_scope_is_its_own() {
         json!({"elicitationId":id}),
     )
     .await;
-    assert_eq!(phone["requesterName"], "Basal");
+    assert_eq!(phone["requesterName"], "Automations");
     assert_eq!(phone["requesterLabel"], "reserved:basal");
 
     assert_eq!(f.answer(&id, "allow_once").await["ok"], true);
@@ -1393,11 +1393,11 @@ async fn allowlist_table_identity_and_order() {
                 .await;
                 assert_eq!(phone["requesterLabel"], label);
                 let expected_requester_name = match label {
-                    "reserved:cerebellum" => Some("Cerebellum"),
-                    "reserved:plexus" => Some("Plexus"),
-                    "reserved:entorhinal" => Some("Entorhinal"),
-                    "reserved:prefrontal-core" => Some("Prefrontal"),
-                    "reserved:basal" => Some("Basal"),
+                    "reserved:cerebellum" => Some("Browser and Computer Use"),
+                    "reserved:plexus" => Some("Service Connections"),
+                    "reserved:entorhinal" => Some("Agents and Projects"),
+                    "reserved:prefrontal-core" => Some("Agent Coordination"),
+                    "reserved:basal" => Some("Automations"),
                     _ => None,
                 };
                 assert_eq!(

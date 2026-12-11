@@ -160,7 +160,7 @@ fn phone_record(options: Value) -> Value {
         "expiresInMs": 60_000,
         "facts": [],
         "requesterLabel": "reserved:cerebellum",
-        "requesterName": "Cerebellum"
+        "requesterName": "Browser and Computer Use"
     })
 }
 

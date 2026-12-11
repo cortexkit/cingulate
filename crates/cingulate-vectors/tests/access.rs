@@ -166,7 +166,7 @@ async fn access_escalated_phone_decodes_and_allow_once_settles() {
         assert_eq!(card["state"], "pending");
         assert_eq!(card["subject"]["label"], "agent");
         assert_eq!(card["requesterLabel"], "reserved:aft");
-        assert_eq!(card["requesterName"], "AFT");
+        assert_eq!(card["requesterName"], "Agent Foundational Toolkit");
         assert_eq!(
             card["options"],
             serde_json::json!([
@@ -178,10 +178,9 @@ async fn access_escalated_phone_decodes_and_allow_once_settles() {
         assert_eq!(
             card["facts"],
             serde_json::json!([
-                {"label":"Operation","value":"read"},
+                {"label":"Action","value":"Reads files"},
                 {"label":"Paths","value":"/x/y"},
                 {"label":"Reason","value":"Inspect the requested path"},
-                {"label":"Pattern","value":"/x/y"},
                 {"label":"Lead agent's note","value":"Please approve this read"}
             ])
         );
@@ -198,7 +197,10 @@ async fn access_escalated_phone_decodes_and_allow_once_settles() {
     decode_phone_card(answered).expect("answered phone card keeps labeled choices");
     assert_eq!(served(&files, "get-after-answer")["result"], *answered);
     assert_eq!(answer["result"]["elicitation"]["outcome"], "allow_once");
-    assert_eq!(answer["result"]["elicitation"]["requesterName"], "AFT");
+    assert_eq!(
+        answer["result"]["elicitation"]["requesterName"],
+        "Agent Foundational Toolkit"
+    );
     let readback = served(&files, "readback");
     assert_eq!(readback["result"]["outcome"], "allow_once");
     assert_eq!(readback["result"]["answered_by"], "user");
@@ -220,7 +222,7 @@ async fn access_escalated_phone_terminal_gets_preserve_visibility_and_choices() 
         assert_eq!(card["state"], "withdrawn");
         assert_eq!(card["options"], pending["result"]["options"]);
         assert!(card.get("answeredChoiceId").is_none());
-        assert_eq!(card["requesterName"], "AFT");
+        assert_eq!(card["requesterName"], "Agent Foundational Toolkit");
         assert_eq!(card["subject"], pending["result"]["subject"]);
     }
     let hidden: Value =
@@ -270,7 +272,7 @@ async fn access_named_head_sample_shows_the_asking_agent() {
         card["prompt"],
         "Navigator wants to read 1 path: /example/notes"
     );
-    assert_eq!(card["requesterName"], "AFT");
+    assert_eq!(card["requesterName"], "Agent Foundational Toolkit");
 }
 
 #[tokio::test]

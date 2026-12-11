@@ -130,7 +130,7 @@ fn cerebellum_agent_permission_request_inputs_are_pinned_byte_for_byte() {
 fn assert_phone_card(card: &Value, id: &str, via_worker: bool) {
     assert_eq!(card["elicitationId"], id);
     assert_eq!(card["state"], "pending");
-    assert_eq!(card["requesterName"], "Cerebellum");
+    assert_eq!(card["requesterName"], "Browser and Computer Use");
     assert_eq!(card["subject"]["agentId"], "agent-alf");
     assert_eq!(card["subject"]["headAgentId"], "agent-alf");
     assert_eq!(card["subject"]["label"], "ALF");

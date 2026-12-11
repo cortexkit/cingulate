@@ -68,9 +68,15 @@ and `brokerAction: {statement_b64url, statement_sha256, request_id, agent_id,
 service, identity, action, resource}`. Nested names remain snake_case.
 Independently decode the canonical statement and check its digest against the
 card's `statement_sha256`. Refuse a card whose facts or expiry disagree with
-the statement. Render from those bytes, not filer text. Show
-“Allow this action once?”, the agent's display name from its agent record and
-its service identity, then the service, action, resource and method. For
+the statement. Render from those bytes, not filer text. Cingulate names the
+bot, action and repository in the prompt and target: the title is
+“Allow this action once?”, the prompt reads “<slug> sends <action> to
+<owner>/<name>.”, and the target label is the same `<owner>/<name>` text.
+`<slug>` is the bot slug after the `github_app:` prefix, `<action>` is the
+statement action, and `<owner>/<name>` is the repository parsed from the
+binding resource (a `repos/<owner>/<name>/…` resource names it directly;
+otherwise its first two path segments name it). Show the agent's display name
+from its agent record, then the service, action, resource and method. For
 `legs`, show a row for each leg in send order. Show the field labels exactly
 as named and let the person reveal every byte of any shortened value. Show
 `context` last as “Agent's command”, when present. The buttons are “Allow

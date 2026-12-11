@@ -142,7 +142,7 @@ There is no `request` wrapper. Common permission fields:
 - `elicitationId` (`acc_` opaque id), `kind`, `createdAtMs`, `state`,
   `requesterLabel: "reserved:aft"`;
 - optional `requesterName`, the human-readable name of a recognized requester
-  principal (`AFT` for permission asks). It is omitted for `direct` or unknown
+  principal (`Agent Foundational Toolkit` for permission asks). It is omitted for `direct` or unknown
   principals; the raw `requesterLabel` is unchanged and is never used as a fallback;
 - `asker: {scope_ref, scope_epoch, agent_id?}`, worker-only `head` of the same
   shape; these are daemon facts, not body identity;
@@ -533,7 +533,9 @@ statement_b64url}]}`. Nested fields keep the vault's snake_case spelling. Decode
 each canonical statement and render its agent, secret, scope, coverage, use,
 offered durations and request deadline. The subject label comes from Cingulate's
 route-stamped agent resolution. Generic title, prompt and allow/decline labels
-are fixed by Cingulate, never supplied by the filer. The default is decline and
+are fixed by Cingulate, never supplied by the filer. The statement's `duration`
+token is rendered with the words in [Secret-use card text](consent-card-text-v1.md#secret-use-card-text).
+The default is decline and
 `onExpiry` is deny; the earliest `request_expires_at_ms` is `expiresAtMs`.
 
 Decline uses `choiceId: "decline"` with no envelope. For Allow on a paired route,

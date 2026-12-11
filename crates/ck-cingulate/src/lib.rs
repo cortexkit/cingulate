@@ -117,31 +117,31 @@ const REQUESTER_ADMISSIONS: &[RequesterAdmission] = &[
     },
     RequesterAdmission {
         principal: "reserved:cerebellum",
-        requester_name: Some("Cerebellum"),
+        requester_name: Some("Browser and Computer Use"),
         kinds: &["consent", "secret_use"],
         agent: SubjectAgent::Carried,
     },
     RequesterAdmission {
         principal: "reserved:claustrum",
-        requester_name: Some("Vault"),
+        requester_name: Some("Credential Vault"),
         kinds: &["vault_access", "vault_recovery_passkey"],
         agent: SubjectAgent::Never,
     },
     RequesterAdmission {
         principal: "reserved:plexus",
-        requester_name: Some("Plexus"),
+        requester_name: Some("Service Connections"),
         kinds: &["consent", "manifest_binding", "broker_action"],
         agent: SubjectAgent::Carried,
     },
     RequesterAdmission {
         principal: "reserved:broca",
-        requester_name: Some("Broca"),
+        requester_name: Some("Model Runner"),
         kinds: &["consent"],
         agent: SubjectAgent::Carried,
     },
     RequesterAdmission {
         principal: "reserved:entorhinal",
-        requester_name: Some("Entorhinal"),
+        requester_name: Some("Agents and Projects"),
         kinds: &["consent"],
         agent: SubjectAgent::Carried,
     },
@@ -165,19 +165,19 @@ const REQUESTER_ADMISSIONS: &[RequesterAdmission] = &[
     },
     RequesterAdmission {
         principal: "reserved:basal",
-        requester_name: Some("Basal"),
+        requester_name: Some("Automations"),
         kinds: &["flow_decision", "flow_install", "package"],
         agent: SubjectAgent::Never,
     },
     RequesterAdmission {
         principal: "reserved:prefrontal",
-        requester_name: Some("Prefrontal"),
+        requester_name: Some("Agent Coordination"),
         kinds: &["flow_install", "package"],
         agent: SubjectAgent::FromScope,
     },
     RequesterAdmission {
         principal: "reserved:aft",
-        requester_name: Some("AFT"),
+        requester_name: Some("Agent Foundational Toolkit"),
         kinds: &[
             "tool_permission",
             "macos_permission",
@@ -1484,7 +1484,7 @@ impl Handler {
         if request.kind == "manifest_binding" {
             // The binding's target is shown from its statement. Subject identity
             // and any attribution still come only from the daemon's route stamp.
-            subject.label = "Plexus".into();
+            subject.label = "Service Connections".into();
             resolved_name = None;
         }
         if let Some(project) = project {
@@ -2982,21 +2982,25 @@ mod tests {
                 ),
                 (
                     "reserved:cerebellum",
-                    Some("Cerebellum"),
+                    Some("Browser and Computer Use"),
                     vec!["consent", "secret_use"]
                 ),
                 (
                     "reserved:claustrum",
-                    Some("Vault"),
+                    Some("Credential Vault"),
                     vec!["vault_access", "vault_recovery_passkey"]
                 ),
                 (
                     "reserved:plexus",
-                    Some("Plexus"),
+                    Some("Service Connections"),
                     vec!["consent", "manifest_binding", "broker_action"]
                 ),
-                ("reserved:broca", Some("Broca"), vec!["consent"]),
-                ("reserved:entorhinal", Some("Entorhinal"), vec!["consent"]),
+                ("reserved:broca", Some("Model Runner"), vec!["consent"]),
+                (
+                    "reserved:entorhinal",
+                    Some("Agents and Projects"),
+                    vec!["consent"]
+                ),
                 (
                     "reserved:colliculus",
                     Some("Voice and Media"),
@@ -3010,17 +3014,17 @@ mod tests {
                 ("direct", None, vec!["consent"]),
                 (
                     "reserved:basal",
-                    Some("Basal"),
+                    Some("Automations"),
                     vec!["flow_decision", "flow_install", "package"]
                 ),
                 (
                     "reserved:prefrontal",
-                    Some("Prefrontal"),
+                    Some("Agent Coordination"),
                     vec!["flow_install", "package"]
                 ),
                 (
                     "reserved:aft",
-                    Some("AFT"),
+                    Some("Agent Foundational Toolkit"),
                     vec![
                         "tool_permission",
                         "macos_permission",

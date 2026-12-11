@@ -395,11 +395,27 @@ pub(super) fn normalize(body: &Value) -> Result<Value, Refusal> {
         .as_str()
         .ok_or_else(|| invalid("statement_b64url"))?;
     let facts = BrokerAction::from_statement(encoded.into())?;
+    // Name the repository from the binding resource. A `repos/<owner>/<name>/...`
+    // resource names it directly; anything else contributes its first two path
+    // segments, or the whole resource when it has fewer.
+    let segments: Vec<&str> = facts.resource.split('/').collect();
+    let repository = match segments.as_slice() {
+        ["repos", owner, name, ..] => format!("{owner}/{name}"),
+        [owner, name, ..] => format!("{owner}/{name}"),
+        _ => facts.resource.clone(),
+    };
+    // Show the bot's human slug, not the `github_app:` prefix. An identity
+    // without that prefix is shown whole.
+    let identity = facts
+        .identity
+        .strip_prefix("github_app:")
+        .unwrap_or(&facts.identity);
     Ok(json!({
         "kind":"broker_action", "broker_action":facts,
-        "title":"Allow this action once?", "prompt":"Review the action to be sent.",
+        "title":"Allow this action once?",
+        "prompt":format!("{identity} sends {} to {repository}.", facts.action),
         "options":[{"id":"allow","label":"Allow once","effect":"grant"},{"id":"decline","label":"Decline","effect":"decline"}],
         "default":"decline", "on_expiry":"deny", "urgency":"normal", "material_damage":false,
-        "late_execution":"notify_only", "scope":{}, "target":{"kind":"broker_action","label":"Broker action"}
+        "late_execution":"notify_only", "scope":{}, "target":{"kind":"broker_action","label":repository}
     }))
 }

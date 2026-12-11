@@ -310,7 +310,14 @@ impl AccessRecord {
                     };
                     format!("{actor} wants to {operation} {target}")
                 };
-                let mut facts = vec![json!({"label": "Operation", "value": operation})];
+                // Name the operation in plain words. An unknown token is shown as is.
+                let action = match operation.as_str() {
+                    "read" => "Reads files",
+                    "write" => "Changes files",
+                    "exec" => "Runs a command",
+                    _ => operation.as_str(),
+                };
+                let mut facts = vec![json!({"label": "Action", "value": action})];
                 if !paths.is_empty() {
                     facts.push(json!({"label": "Paths", "value": paths.join("\n")}));
                 }
@@ -318,7 +325,17 @@ impl AccessRecord {
                     facts.push(json!({"label": "Command", "value": command}));
                 }
                 facts.push(json!({"label": "Reason", "value": reason}));
-                facts.push(json!({"label": "Pattern", "value": pattern}));
+                // The pattern restates coverage the paths already show when it
+                // equals the only path, so it is omitted then. Otherwise it is
+                // the covered scope: `<dir>/**` covers the directory and
+                // everything in it, any other pattern is shown as is.
+                if !(paths.len() == 1 && paths[0] == *pattern) {
+                    let covers = pattern
+                        .strip_suffix("/**")
+                        .map(|dir| format!("{dir} and everything in it"))
+                        .unwrap_or_else(|| pattern.clone());
+                    facts.push(json!({"label": "Covers", "value": covers}));
+                }
                 (title, prompt, facts)
             }
             AccessRequest::MacosPermission {
@@ -326,14 +343,22 @@ impl AccessRecord {
                 program,
                 steps,
                 ..
-            } => (
-                "macOS permission",
-                format!("{program} needs macOS permission to access {folder}"),
-                vec![
-                    json!({"label": "Paths", "value": folder}),
-                    json!({"label": "Reason", "value": steps}),
-                ],
-            ),
+            } => {
+                // The card names one folder; a joined value would name several.
+                let folder_label = if folder.lines().count() == 1 {
+                    "Folder"
+                } else {
+                    "Folders"
+                };
+                (
+                    "macOS permission",
+                    format!("{program} needs macOS permission to access {folder}"),
+                    vec![
+                        json!({"label": folder_label, "value": folder}),
+                        json!({"label": "Reason", "value": steps}),
+                    ],
+                )
+            }
         }
     }
     fn notice(&self, purpose: &str) -> Value {
@@ -915,7 +940,7 @@ mod phone_tests {
         assert_eq!(
             phone["facts"],
             json!([
-                {"label":"Paths","value":"/protected"},
+                {"label":"Folder","value":"/protected"},
                 {"label":"Reason","value":"Open System Settings"}
             ])
         );

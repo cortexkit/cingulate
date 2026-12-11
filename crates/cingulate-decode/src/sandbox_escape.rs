@@ -223,7 +223,7 @@ pub(super) fn normalize(mut body: Value) -> Result<Value, Refusal> {
     Ok(json!({
         "kind": "sandbox_escape",
         "title": "Run one command outside the sandbox?",
-        "prompt": format!("Runs outside the {} sandbox, with full access to your logins and files.", sandbox_escape.escapes_level.label()),
+        "prompt": format!("Runs outside the {} sandbox, with full access to your logins and files.", sandbox_escape.escapes_level.label().to_lowercase()),
         "options": options,
         "default": "decline", "on_expiry": "deny", "urgency": "normal", "material_damage": false,
         "late_execution": "notify_only", "scope": {}, "target": {"kind": "sandbox_escape", "label": "Shell command"},

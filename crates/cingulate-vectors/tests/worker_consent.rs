@@ -301,7 +301,7 @@ async fn core_flow_install_card_names_the_agent_of_its_scope() {
     )
     .unwrap();
     assert!(phone["result"]["subject"].get("headAgentId").is_none());
-    assert_eq!(phone["result"]["requesterName"], "Prefrontal");
+    assert_eq!(phone["result"]["requesterName"], "Agent Coordination");
     // A body naming an agent changes nothing: the agent comes only from the stamp.
     let mut forged = body.clone();
     forged["agent_id"] = json!("agent-alf");
