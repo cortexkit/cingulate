@@ -783,14 +783,7 @@ async fn down_declared_provider_queues_even_without_a_known_grant_row() {
         revoke_computer_grant(&fixture.handler).await.unwrap(),
         json!({"outcome":"pending"})
     );
-    assert_eq!(
-        *runtime.calls.lock().unwrap(),
-        [(
-            "cerebellum".into(),
-            "permissions.revoke".into(),
-            json!({"id":"computer-1"})
-        )]
-    );
+    assert!(runtime.calls.lock().unwrap().is_empty());
     let sent = fixture.publisher.calls.lock().unwrap();
     assert_eq!(sent.len(), 1);
     assert_eq!(sent[0].granted_at_ms, None);

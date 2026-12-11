@@ -255,14 +255,15 @@ impl Handler {
             };
             if durable {
                 self.queue_grant_revoke(module, id).await?;
-            } else if !ready {
-                return Ok(json!({"outcome":"module_unreachable"}));
             }
             let unreachable = if durable {
                 "pending"
             } else {
                 "module_unreachable"
             };
+            if !ready {
+                return Ok(json!({"outcome":unreachable}));
+            }
             // A lost reply does not prove the grant survived. For durable
             // revokes, the provider's confirmation resolves the uncertainty.
             return Ok(
