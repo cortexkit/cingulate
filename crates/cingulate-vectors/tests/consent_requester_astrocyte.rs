@@ -1,0 +1,394 @@
+mod support;
+
+#[allow(dead_code)]
+#[path = "support/phone.rs"]
+mod phone;
+#[allow(dead_code)]
+#[path = "support/watch_pending.rs"]
+mod watch_pending;
+
+use std::{collections::BTreeMap, fs, time::Duration};
+
+use ck_cingulate::{Stamp, MODULE_ID};
+use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
+use subc_client_rs::{
+    test_support::{ModuleHarness, OperatorAnswer},
+    HandlerOutcome, RouteBindRequest, RouteHandle,
+};
+use subc_protocol::{
+    peer::{OperatorApp, RouteBindPeer},
+    scope::{
+        FederatedAttributes, FederatedPeerClass, ParentState, ScopeAttributes, ScopeKind,
+        ScopeStamp,
+    },
+    BindIdentity, FrameType, Principal, RouteTarget,
+};
+use support::worker::principal;
+use watch_pending::Watch;
+
+const CORPUS: &str = "consent-requester-astrocyte-v1";
+const DEVICE: &str = "11111111111111111111111111111111";
+const STORE_INSTANCE: &str = "0123456789abcdef0123456789abcdef";
+
+fn astrocyte_stamp() -> Stamp {
+    support::stamp("reserved:astrocyte")
+}
+
+fn local_bind() -> RouteBindRequest {
+    RouteBindRequest::new(
+        RouteHandle::detached(17, 1),
+        RouteTarget::ManagementSurface {
+            module_id: MODULE_ID.into(),
+        },
+        BindIdentity::new("local-desktop", "sample-session"),
+    )
+    .with_principal(Principal::Direct)
+    .with_peer(RouteBindPeer::new().with_operator_app(Some(OperatorApp::new("alfonso-desktop", 5))))
+}
+
+fn paired_bind() -> RouteBindRequest {
+    let callosum = principal("callosum");
+    let scope = ScopeStamp::new(callosum.clone(), "sample-pair", 1, ScopeKind::Federated)
+        .with_attributes(
+            ScopeAttributes::new().with_federated(Some(FederatedAttributes::new(
+                FederatedPeerClass::App,
+                DEVICE.into(),
+                "sample-pair".into(),
+                "Example device".into(),
+            ))),
+        )
+        .with_parent_state(Some(ParentState::Linked));
+    RouteBindRequest::new(
+        RouteHandle::detached(19, 3),
+        RouteTarget::ManagementSurface {
+            module_id: MODULE_ID.into(),
+        },
+        BindIdentity::new(format!("fed-app:{DEVICE}"), "sample-session"),
+    )
+    .with_principal(callosum)
+    .with_scope(scope)
+}
+
+fn request_envelope(method: &str, params: Value) -> Vec<u8> {
+    serde_json::to_vec(&json!({"method": method, "params": params})).unwrap()
+}
+
+async fn capture_daemon(
+    files: &mut BTreeMap<String, Vec<u8>>,
+    case: &str,
+    step: &str,
+    daemon: &mut ModuleHarness,
+    route: RouteHandle,
+    method: &str,
+    params: Value,
+) -> Value {
+    let request = request_envelope(method, params);
+    let reply = tokio::time::timeout(Duration::from_secs(5), async {
+        let corr = daemon.send_request(route, request.clone()).await;
+        daemon.read_reply(route, corr).await
+    })
+    .await
+    .unwrap_or_else(|_| panic!("{case}/{step}: module did not reply"));
+    assert_eq!(
+        reply.header.ty,
+        FrameType::Response,
+        "{case}/{step}: {:?}",
+        reply.body
+    );
+    files.insert(format!("{case}-{step}-request.json"), request);
+    files.insert(format!("{case}-{step}-reply.json"), reply.body.to_vec());
+    serde_json::from_slice::<Value>(&reply.body).unwrap()["result"].clone()
+}
+
+fn filing_params(name: &str) -> Value {
+    let verbatim: Value = serde_json::from_slice(
+        &fs::read(support::corpus(CORPUS).join(format!("filing-{name}.json"))).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(verbatim["method"], "consent.request");
+    verbatim["params"].clone()
+}
+
+async fn record_case(files: &mut BTreeMap<String, Vec<u8>>, name: &str) {
+    let params = filing_params(name);
+    let prefix = name;
+    let scratch = tempfile::tempdir().unwrap();
+    let data_home = scratch.path().to_str().unwrap().to_owned();
+    let handler = ck_cingulate::Handler::new(ck_cingulate::Options {
+        data_home: data_home.clone(),
+        sweep_timer: false,
+        clock: std::sync::Arc::new(support::TestClock::new(support::NOW)),
+        ..Default::default()
+    });
+    let mut daemon = ModuleHarness::start(|_| handler.clone(), [OperatorAnswer::Confirmed]).await;
+    let local_route = daemon.bind_route(local_bind()).await;
+    let paired_route = daemon.bind_route(paired_bind()).await;
+    let local_stamp = Stamp::from_bind(&local_bind());
+    let paired_stamp = Stamp::from_bind(&paired_bind());
+
+    // Pin the store instance so watch cursors are reproducible, like the
+    // existing paired samples.
+    let cingulate_store::StorageBackend::Sqlite { path } =
+        cingulate_store::storage_descriptor(None, &data_home).backend
+    else {
+        unreachable!("fallback storage is SQLite");
+    };
+    let updated = rusqlite::Connection::open(&path)
+        .unwrap()
+        .execute(
+            "UPDATE cingulate_change_log SET instance=?1 WHERE singleton=1",
+            [STORE_INSTANCE],
+        )
+        .unwrap();
+    assert_eq!(updated, 1, "{prefix} pin failed");
+    let mut local_watch = Watch::open(&handler, &local_stamp, json!({}));
+    assert_eq!(
+        local_watch.next_value().await,
+        json!({"type": "reread"}),
+        "{prefix} local watch must start with reread"
+    );
+    let mut paired_watch = Watch::open(&handler, &paired_stamp, json!({}));
+    assert_eq!(
+        paired_watch.next_value().await,
+        json!({"type": "reread"}),
+        "{prefix} paired watch must start with reread"
+    );
+    let filer = astrocyte_stamp();
+    let filing_request = request_envelope("consent.request", params.clone());
+    let filed_bytes = match tokio::time::timeout(
+        Duration::from_secs(5),
+        handler.handle_stamped(&filer, &filing_request),
+    )
+    .await
+    .expect("filing did not reply")
+    {
+        HandlerOutcome::Response(bytes) => bytes,
+        other => panic!("{prefix}: filing failed: {other:?}"),
+    };
+    let filed: Value = serde_json::from_slice(&filed_bytes).unwrap();
+    let id = filed["result"]["elicitation_id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    assert!(id.starts_with("el_"));
+    files.insert(format!("{prefix}-filing-request.json"), filing_request);
+    files.insert(format!("{prefix}-filing-reply.json"), filed_bytes);
+
+    let local_item = local_watch.next_value().await;
+    let paired_item = paired_watch.next_value().await;
+    for item in [&local_item, &paired_item] {
+        assert_eq!(item["type"], "changed", "{prefix}");
+        assert_eq!(item["card"]["elicitationId"], id, "{prefix}");
+    }
+    assert_eq!(local_item["card"], paired_item["card"], "{prefix}");
+    files.insert(
+        format!("{prefix}-desktop-watch.json"),
+        serde_json::to_vec(&local_item).unwrap(),
+    );
+    files.insert(
+        format!("{prefix}-paired-watch.json"),
+        serde_json::to_vec(&paired_item).unwrap(),
+    );
+
+    let local_list = capture_daemon(
+        files,
+        prefix,
+        "desktop-list",
+        &mut daemon,
+        local_route,
+        "consent.list_pending",
+        json!({}),
+    )
+    .await;
+    let paired_list = capture_daemon(
+        files,
+        prefix,
+        "paired-list",
+        &mut daemon,
+        paired_route,
+        "consent.list_pending",
+        json!({}),
+    )
+    .await;
+    assert_eq!(
+        local_list["records"].as_array().unwrap().len(),
+        1,
+        "{prefix}"
+    );
+    assert_eq!(paired_list, local_list, "{prefix}");
+    let card = &local_list["records"][0];
+    assert_eq!(card["elicitationId"], id, "{prefix}");
+    assert_eq!(card["requesterLabel"], "reserved:astrocyte", "{prefix}");
+    assert_eq!(card["requesterName"], "Spending Tracker", "{prefix}");
+    assert_eq!(card["target"], params["target"], "{prefix}");
+    assert_eq!(card["state"], "pending", "{prefix}");
+    assert_eq!(card["requirePresence"], true, "{prefix}");
+    assert_eq!(card["default"], "deny", "{prefix}");
+
+    let local_get = capture_daemon(
+        files,
+        prefix,
+        "desktop-get",
+        &mut daemon,
+        local_route,
+        "consent.get",
+        json!({"elicitationId": id}),
+    )
+    .await;
+    let paired_get = capture_daemon(
+        files,
+        prefix,
+        "paired-get",
+        &mut daemon,
+        paired_route,
+        "consent.get",
+        json!({"elicitationId": id}),
+    )
+    .await;
+    assert_eq!(local_get, *card, "{prefix}");
+    assert_eq!(paired_get, *card, "{prefix}");
+    assert_eq!(local_item["card"], *card, "{prefix}");
+
+    let answer = json!({"elicitationId": id, "choiceId": "allow_once"});
+    let approved = capture_daemon(
+        files,
+        prefix,
+        "paired-answer",
+        &mut daemon,
+        paired_route,
+        "consent.answer",
+        answer.clone(),
+    )
+    .await;
+    assert_eq!(approved["ok"], true, "{prefix}: {approved}");
+    let settled = &approved["elicitation"];
+    assert_eq!(settled["state"], "answered", "{prefix}");
+    assert_eq!(settled["answeredChoiceId"], "allow_once", "{prefix}");
+    assert_eq!(settled["presence"], "verified", "{prefix}");
+    assert_eq!(settled["answeredDevice"], DEVICE, "{prefix}");
+    assert!(settled.get("answeredSurface").is_none(), "{prefix}");
+
+    let prompts: Vec<_> = daemon.confirm_requests().collect();
+    assert_eq!(prompts.len(), 1, "{prefix}: only the paired answer prompts");
+    let expected =
+        json!({"op":"operator.confirm","summary":card["title"],"route_channel":19,"route_epoch":3});
+    let prompt_frame = daemon
+        .observed_frames()
+        .iter()
+        .find(|frame| {
+            frame.header.channel == 0
+                && frame.header.ty == FrameType::Request
+                && frame.header.corr == prompts[0].0
+        })
+        .unwrap();
+    assert_eq!(
+        serde_json::from_slice::<Value>(&prompt_frame.body).unwrap(),
+        expected,
+        "{prefix}"
+    );
+    files.insert(
+        format!("{prefix}-paired-operator-confirm.json"),
+        prompt_frame.body.to_vec(),
+    );
+
+    for (label, watch) in [("local", &mut local_watch), ("paired", &mut paired_watch)] {
+        let answered = watch.next_value().await;
+        assert_eq!(answered["type"], "changed", "{prefix} {label}");
+        assert_eq!(answered["card"]["elicitationId"], id, "{prefix} {label}");
+        assert_eq!(answered["card"]["state"], "answered", "{prefix} {label}");
+    }
+    for watch in [local_watch, paired_watch] {
+        watch.unsubscribe();
+        assert!(matches!(watch.outcome().await, HandlerOutcome::Streamed));
+    }
+
+    let requester_get_request = request_envelope("consent.get", json!({"elicitation_id": id}));
+    let requester_get_bytes = match handler.handle_stamped(&filer, &requester_get_request).await {
+        HandlerOutcome::Response(bytes) => bytes,
+        other => panic!("{prefix} requester get failed: {other:?}"),
+    };
+    let requester_get: Value =
+        serde_json::from_slice::<Value>(&requester_get_bytes).unwrap()["result"].clone();
+    assert_eq!(requester_get["elicitation_id"], id, "{prefix}");
+    assert_eq!(
+        requester_get["requester_label"], "reserved:astrocyte",
+        "{prefix}"
+    );
+    assert!(
+        requester_get["subject"].get("agent_id").is_none(),
+        "{prefix}"
+    );
+    assert_eq!(
+        requester_get["subject"]["label"], "reserved:astrocyte",
+        "{prefix}"
+    );
+    assert_eq!(requester_get["target"], params["target"], "{prefix}");
+    assert_eq!(requester_get["state"], "answered", "{prefix}");
+    files.insert(
+        format!("{prefix}-requester-get-request.json"),
+        requester_get_request,
+    );
+    files.insert(
+        format!("{prefix}-requester-get-reply.json"),
+        requester_get_bytes,
+    );
+
+    let answers_request = request_envelope("consent.answers", json!({"since": 0}));
+    let answers_bytes = match handler.handle_stamped(&filer, &answers_request).await {
+        HandlerOutcome::Response(bytes) => bytes,
+        other => panic!("{prefix} answers failed: {other:?}"),
+    };
+    let answers: Value = serde_json::from_slice::<Value>(&answers_bytes).unwrap()["result"].clone();
+    assert_eq!(answers["records"].as_array().unwrap().len(), 1, "{prefix}");
+    assert_eq!(answers["records"][0]["elicitation_id"], id, "{prefix}");
+    files.insert(
+        format!("{prefix}-requester-answers-request.json"),
+        answers_request,
+    );
+    files.insert(
+        format!("{prefix}-requester-answers-reply.json"),
+        answers_bytes,
+    );
+
+    daemon.shutdown().await;
+}
+
+#[tokio::test]
+async fn astrocyte_cards_match_real_handler() {
+    let root = support::corpus(CORPUS);
+    let mut files = BTreeMap::new();
+    for name in ["alfonso-limit", "overall-limit"] {
+        record_case(&mut files, name).await;
+    }
+    for name in ["filing-alfonso-limit.json", "filing-overall-limit.json"] {
+        files.insert(name.into(), fs::read(root.join(name)).unwrap());
+    }
+    files.insert(
+        "README.md".into(),
+        fs::read(root.join("README.md")).unwrap(),
+    );
+    let sums = files
+        .iter()
+        .map(|(name, bytes)| format!("{:x}  {name}\n", Sha256::digest(bytes)))
+        .collect::<String>();
+    files.insert("SHA256SUMS".into(), sums.into_bytes());
+    if std::env::var_os("CK_EMIT_ASTROCYTE_VECTORS").is_some() {
+        for (name, bytes) in &files {
+            if name != "README.md" {
+                fs::write(root.join(name), bytes).unwrap();
+            }
+        }
+    }
+    let mut actual: Vec<_> = fs::read_dir(&root)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect();
+    actual.sort_unstable();
+    let mut expected: Vec<_> = files.keys().cloned().collect();
+    expected.sort_unstable();
+    assert!(actual.iter().eq(expected.iter()), "corpus file coverage");
+    for (name, bytes) in files {
+        assert_eq!(fs::read(root.join(&name)).unwrap(), bytes, "{name}");
+    }
+}

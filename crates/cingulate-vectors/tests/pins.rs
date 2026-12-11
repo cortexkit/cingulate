@@ -134,6 +134,16 @@ fn desktop_paired_vault_cards_manifest_covers_exact_bytes() {
 }
 
 #[test]
+fn astrocyte_requester_manifest_covers_exact_bytes() {
+    let name = "consent-requester-astrocyte-v1";
+    pin(
+        name,
+        "4e8216abee58750c9720a3f1a842f79d8716695ad3ea8a6e7cbcd241bc4c0c33",
+    );
+    coverage(name, 41);
+}
+
+#[test]
 fn danger_option_group_manifest_hash_is_pinned() {
     pin(
         "danger-option-group-v1",
