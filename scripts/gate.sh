@@ -35,4 +35,6 @@ if printf '%s\n' "$tree" | grep -E '^prefrontal-'; then
   echo "an orchestrator crate is a normal dependency" >&2
   exit 1
 fi
+step "tracked .cortexkit paths match the allowlist"
+bash scripts/check-cortexkit-layout.sh
 step "gate passed"

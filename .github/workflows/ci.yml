@@ -113,13 +113,6 @@ jobs:
           fi
           echo "no prefrontal-* crate in the normal dependency tree"
 
-      # Maintainer-local files under .cortexkit/ are ignored; none may be tracked.
-      - name: No ignored .cortexkit file is tracked
-        run: |
-          set -euo pipefail
-          tracked="$(git ls-files -ci --exclude-standard -- .cortexkit)"
-          if [ -n "$tracked" ]; then
-            echo "REFUSING: ignored files are tracked:" >&2
-            printf '%s\n' "$tracked" >&2
-            exit 1
-          fi
+      # Only allowlisted .cortexkit/ paths may be tracked; the rest is maintainer-local.
+      - name: Tracked .cortexkit paths match the allowlist
+        run: bash scripts/check-cortexkit-layout.sh
