@@ -102,7 +102,7 @@ The options are “Run once” and “Don't run”, with “Don't run” the def
 the [phone contract](consent-phone-v2.md#sandbox-escape-approvals-0280) for which
 surfaces may render and answer the card.
 
-### Worker attribution (next)
+### Worker attribution (0.44.0)
 
 When `subject.workerTitle` is present, show “A worker asked: ‹title›.” instead
 of “A worker asked.” Substitute the title as plain text between `‹` and `›`.

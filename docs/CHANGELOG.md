@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.44.0 (ck-cingulate), 0.25.0 (cingulate-decode), 0.22.0 (cingulate-store), 0.19.15 (cingulate-vectors)
 
 - A worker's sandbox-escape card names the worker by its title from Agent Coordination.
 - permissions/v1 documents the `project` holder kind, with samples. Cingulate behaviour is unchanged.

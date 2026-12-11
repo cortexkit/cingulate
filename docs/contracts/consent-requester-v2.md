@@ -830,7 +830,7 @@ Examples and refusals are in
 [desktop confirmation samples](../../test-vectors/sandbox-escape-desktop-v1/README.md)
 recorded separately.
 
-### Worker attribution (next)
+### Worker attribution (0.44.0)
 
 Requester readbacks of a worker's sandbox-escape card can include
 `subject.worker_title`. Cingulate looks up the daemon-stamped worker scope in
