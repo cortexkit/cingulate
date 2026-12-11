@@ -124,10 +124,13 @@ impl Metrics {
 trait Publisher: Send + Sync {
     async fn publish(&self, row: &CardSettled) -> Result<(), ()>;
     fn connected(&self) -> bool;
+    fn client(&self) -> Option<Arc<BusClient>> {
+        None
+    }
 }
 
 #[async_trait]
-impl Publisher for BusClient {
+impl Publisher for Arc<BusClient> {
     async fn publish(&self, row: &CardSettled) -> Result<(), ()> {
         let receipt = self
             .publish_event(EVENT, VERSION, Some(&row.reader), &row.msg_id(), row.body())
@@ -145,6 +148,10 @@ impl Publisher for BusClient {
             async_nats::connection::State::Connected
         ) && self.connection_changes().has_changed().is_ok()
     }
+
+    fn client(&self) -> Option<Arc<BusClient>> {
+        Some(self.clone())
+    }
 }
 
 #[async_trait]
@@ -161,7 +168,7 @@ impl Connector for DaemonAccessRuntime {
             BusClientOptions::new(crate::MODULE_ID).map_err(|_| ())?,
         )
         .await
-        .map(|client| Box::new(client) as Box<dyn Publisher>)
+        .map(|client| Box::new(Arc::new(client)) as Box<dyn Publisher>)
         .map_err(|_| ())
     }
 }
@@ -171,13 +178,15 @@ impl Handler {
     /// are obtained by BusClient through `ckbus.credential` and `ckbus.nonce_sign`
     /// calls on the shared daemon consumer, never from local credential files.
     pub fn start_bus_publisher(&self, runtime: Arc<DaemonAccessRuntime>) {
-        self.start_publisher(runtime);
+        if self.start_publisher(runtime) {
+            self.start_grant_revoke_tasks();
+        }
     }
 
-    fn start_publisher(&self, connector: Arc<dyn Connector>) {
+    fn start_publisher(&self, connector: Arc<dyn Connector>) -> bool {
         let mut task = self.inner.bus_task.lock().expect("bus task lock");
         if task.is_some() {
-            return;
+            return false;
         }
         let weak = Arc::downgrade(&self.inner);
         let mut stopping = self.inner.stopping.subscribe();
@@ -198,11 +207,11 @@ impl Handler {
                     // Refresh even when connecting fails, so outage backlog is visible.
                     handler.refresh_bus_metrics().await;
                     if publisher.is_none() {
-                        publisher = Some(
-                            tokio::time::timeout(TIMEOUT, connector.connect())
-                                .await
-                                .map_err(|_| ())??,
-                        );
+                        let bus = tokio::time::timeout(TIMEOUT, connector.connect())
+                            .await
+                            .map_err(|_| ())??;
+                        handler.inner.grant_revokes.bus.send_replace(bus.client());
+                        publisher = Some(bus);
                     }
                     let bus = publisher.as_ref().expect("connected publisher");
                     if !bus.connected() {
@@ -237,6 +246,10 @@ impl Handler {
                     Err(()) => {
                         if let Some(inner) = weak.upgrade() {
                             inner.bus_metrics.connected.store(false, Ordering::Relaxed);
+                            inner
+                                .grant_revokes
+                                .bus
+                                .send_if_modified(|bus| bus.take().is_some());
                         } else {
                             return;
                         }
@@ -260,6 +273,7 @@ impl Handler {
             }
         });
         *task = Some(handle.abort_handle());
+        true
     }
 
     async fn refresh_bus_metrics(&self) {

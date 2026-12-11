@@ -23,6 +23,7 @@ mod access;
 mod card_picks;
 mod card_settled;
 mod config_plan;
+mod grant_revoke;
 pub use card_settled::{
     CardSettled, CardSettledCounts, CARD_SETTLED_PENDING_CAP, CARD_SETTLED_READERS,
 };
@@ -38,6 +39,7 @@ pub use access::{
 };
 pub use card_picks::{CardAnswerRefusal, CardPicksAnswer, PresenceProof};
 pub use config_plan::ConfigPlanAnswer;
+pub use grant_revoke::{Confirmation, GrantRevoke, PendingRevoke, RevokeConfirmation};
 use person_notice::enqueue_person_notice;
 pub use record::{ElicitationRecord, State, Subject, LATE_ANSWER_PURPOSE};
 
@@ -53,7 +55,7 @@ pub const MIGRATION_NAMESPACE: &str = "cingulate";
 /// How many change-log rows the store keeps for consent.watch_pending. A watch
 /// cursor older than the retained rows cannot be replayed and gets a reread.
 pub const CHANGE_LOG_ROWS: i64 = 4096;
-pub const MIGRATIONS: [Migration; 20] = [
+pub const MIGRATIONS: [Migration; 21] = [
     Migration {
         version: 1,
         statements: include_str!("../migrations/001_elicitation.sql"),
@@ -133,6 +135,10 @@ pub const MIGRATIONS: [Migration; 20] = [
     Migration {
         version: 20,
         statements: include_str!("../migrations/020_vault_recovery_passkey.sql"),
+    },
+    Migration {
+        version: 21,
+        statements: include_str!("../migrations/021_grant_revokes.sql"),
     },
 ];
 
@@ -1635,6 +1641,7 @@ fn expire(conn: &Connection, record: &mut ElicitationRecord) -> Result<()> {
 }
 
 fn prune(conn: &Connection, now_ms: i64, change_log_rows: i64) -> Result<()> {
+    grant_revoke::prune_confirmed(conn, now_ms)?;
     conn.execute(
         "UPDATE elicitation_answers SET sealed_inputs_json=NULL WHERE sealed_inputs_json IS NOT NULL AND \
          (settled_at_ms<=?1 OR elicitation_id IN (SELECT elicitation_id FROM elicitation_records WHERE expires_at_ms<=?2 OR state='withdrawn'))",

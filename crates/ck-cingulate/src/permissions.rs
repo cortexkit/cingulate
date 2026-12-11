@@ -232,7 +232,7 @@ impl Handler {
             if let Some(display_name) = entry.display_name {
                 display_names.insert(entry.module_id.clone(), display_name);
             }
-            if entry.capabilities.as_ref().is_some_and(|capabilities| {
+            if let Some(capabilities) = entry.capabilities.filter(|capabilities| {
                 capabilities
                     .provides
                     .iter()
@@ -242,18 +242,29 @@ impl Handler {
                     matches!(role, ProviderRole::ManagementSurface { operations, .. }
                         if operations.iter().any(|op| op.name == "permissions.list"))
                 });
-                providers.insert(entry.module_id, (entry.ready, supports_list));
+                let durable = capabilities
+                    .provides
+                    .iter()
+                    .any(|cap| cap == grant_revoke::CAPABILITY);
+                providers.insert(entry.module_id, (entry.ready, supports_list, durable));
             }
         }
         if let Some((module, id)) = target {
-            let Some((ready, _)) = providers.get(module) else {
+            let Some(&(ready, _, durable)) = providers.get(module) else {
                 return Ok(json!({"outcome":"refused","code":"not_a_provider"}));
             };
-            if !ready {
+            if durable {
+                self.queue_grant_revoke(module, id).await?;
+            } else if !ready {
                 return Ok(json!({"outcome":"module_unreachable"}));
             }
-            // A lost reply does not prove that the grant survived. Report the
-            // ambiguity and leave reconciliation to the next inventory read.
+            let unreachable = if durable {
+                "pending"
+            } else {
+                "module_unreachable"
+            };
+            // A lost reply does not prove the grant survived. For durable
+            // revokes, the provider's confirmation resolves the uncertainty.
             return Ok(
                 match tokio::time::timeout(
                     PROVIDER_TIMEOUT,
@@ -267,19 +278,19 @@ impl Handler {
                         }
                         Some("revoked") => json!({"outcome":"revoked"}),
                         Some("not_found") => json!({"outcome":"already_gone"}),
-                        _ => json!({"outcome":"module_unreachable"}),
+                        _ => json!({"outcome":unreachable}),
                     },
                     Ok(Err(PermissionsCallError::Refused(code))) => {
                         json!({"outcome":"refused","code":code})
                     }
-                    _ => json!({"outcome":"module_unreachable"}),
+                    _ => json!({"outcome":unreachable}),
                 },
             );
         }
 
         let list_params = agent_id.map_or_else(|| json!({}), |id| json!({"agent_id":id}));
         let mut calls = Vec::new();
-        for (module, (ready, supports_list)) in providers {
+        for (module, (ready, supports_list, _)) in providers {
             let runtime = runtime.clone();
             let params = list_params.clone();
             let name = module.clone();
@@ -314,14 +325,44 @@ impl Handler {
                     .unwrap_or_else(|_| json!({"module":module,"status":"unreachable"})),
             );
         }
+        let pending = self.inner.store.lock().await.as_ref()
+            .map(ConsentStore::pending_grant_revokes)
+            .transpose()
+            .map_err(|error| {
+                tracing::warn!(%error, "could not read pending grant revokes for permissions inventory");
+                Refusal::new("permissions_unavailable", "pending grant revokes could not be read")
+            })?
+            .unwrap_or_default();
         for module in &mut modules {
             if module["status"] != "ok" {
                 continue;
             }
-            let Some(grants) = module["grants"].as_array_mut() else {
+            let module = module.as_object_mut().expect("inventory module object");
+            let module_id = module["module"]
+                .as_str()
+                .expect("inventory module id")
+                .to_owned();
+            let Some(grants) = module.get_mut("grants").and_then(Value::as_array_mut) else {
                 continue;
             };
+            self.inner
+                .grant_revokes
+                .observe(&module_id, grants, agent_id.is_some());
+            let pending = pending.get(&module_id);
             for grant in grants {
+                if let Some(fields) = grant.as_object_mut() {
+                    fields.remove("revoke_pending");
+                    if let Some(requested_at_ms) = fields
+                        .get("id")
+                        .and_then(Value::as_str)
+                        .and_then(|id| pending?.get(id))
+                    {
+                        fields.insert(
+                            "revoke_pending".into(),
+                            json!({"requested_at_ms":requested_at_ms}),
+                        );
+                    }
+                }
                 let Some(holder) = grant.get_mut("holder").and_then(Value::as_object_mut) else {
                     continue;
                 };

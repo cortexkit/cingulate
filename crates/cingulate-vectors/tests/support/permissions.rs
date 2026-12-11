@@ -1,7 +1,9 @@
 #![allow(dead_code)]
 
 use async_trait::async_trait;
-use ck_cingulate::{Handler, Options, PermissionsCallError, PermissionsRuntime, Stamp};
+use ck_cingulate::{
+    Clock, GrantRevokePublisher, Handler, Options, PermissionsCallError, PermissionsRuntime, Stamp,
+};
 use serde_json::{json, Value};
 use std::{
     collections::BTreeMap,
@@ -10,7 +12,7 @@ use std::{
 use subc_client_rs::{consumer::CatalogList, HandlerOutcome, RouteBindRequest, RouteHandle};
 use subc_protocol::{
     manifest::{Concurrency, ManagementOperation, ManagementOperationKind, ProviderRole},
-    BindIdentity, Principal, RouteTarget,
+    BindIdentity, ModuleHelloAckBody, Principal, RouteTarget,
 };
 
 #[derive(Clone)]
@@ -42,6 +44,10 @@ impl Provider {
             list: Answer::Reply(json!({"grants":grants})),
             revoke: Answer::Reply(json!({"outcome":"revoked"})),
         }
+    }
+    pub fn durable(mut self) -> Self {
+        self.capabilities.push("grant-revoke/v1".into());
+        self
     }
     fn catalog_entry(&self) -> Value {
         let mut operations = vec![ManagementOperation {
@@ -197,6 +203,88 @@ pub async fn call(
     }
 }
 
+pub const NOW_MS: i64 = 1060000;
+
+struct FixedClock;
+
+#[async_trait]
+impl Clock for FixedClock {
+    fn now_ms(&self) -> i64 {
+        NOW_MS
+    }
+    async fn sleep_until(&self, _: i64) {
+        panic!("the permissions fixture does not start the sweep timer");
+    }
+}
+
+#[derive(Default)]
+pub struct Publisher {
+    pub fail: bool,
+    pub calls: Mutex<Vec<cingulate_store::GrantRevoke>>,
+}
+
+#[async_trait]
+impl GrantRevokePublisher for Publisher {
+    async fn publish(&self, event: &cingulate_store::GrantRevoke) -> Result<(), String> {
+        self.calls.lock().unwrap().push(event.clone());
+        if self.fail {
+            Err("fake publish failure".into())
+        } else {
+            Ok(())
+        }
+    }
+}
+
+pub struct DurableFixture {
+    pub handler: Handler,
+    pub publisher: Arc<Publisher>,
+    path: std::path::PathBuf,
+    _dir: tempfile::TempDir,
+}
+
+impl DurableFixture {
+    pub async fn open(runtime: Arc<Runtime>, fail: bool) -> Self {
+        let dir = tempfile::tempdir().unwrap();
+        let data_home = dir.path().to_str().unwrap();
+        let descriptor = cingulate_store::storage_descriptor(None, data_home);
+        let cingulate_store::StorageBackend::Sqlite { path } = &descriptor.backend else {
+            panic!("expected a scratch SQLite store");
+        };
+        let handler = Handler::new(Options {
+            data_home: data_home.into(),
+            clock: Arc::new(FixedClock),
+            sweep_timer: false,
+            ..Options::default()
+        });
+        handler
+            .hello_ack(&ModuleHelloAckBody {
+                negotiated_ver: 1,
+                subc_ops: vec![],
+                subc_capabilities: vec![],
+                storage: Some(serde_json::to_value(&descriptor).unwrap()),
+                machine_id: None,
+                resume_token: None,
+            })
+            .await;
+        handler.set_permissions_runtime(runtime);
+        let publisher = Arc::new(Publisher {
+            fail,
+            ..Default::default()
+        });
+        handler.set_grant_revoke_publisher(publisher.clone());
+        Self {
+            handler,
+            publisher,
+            path: path.into(),
+            _dir: dir,
+        }
+    }
+
+    pub fn sql(&self) -> rusqlite::Connection {
+        rusqlite::Connection::open(&self.path).unwrap()
+    }
+}
+
 pub fn root() -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test-vectors/permissions-v1")
 }
@@ -210,9 +298,20 @@ async fn capture(
     params: Value,
 ) {
     let handler = handler(Arc::new(runtime));
-    let mut case = json!({"tag":"permissions-v1","method":method,"now_ms":1060000,"request":params,
+    capture_handler(cases, name, &handler, stamp, method, params).await;
+}
+
+async fn capture_handler(
+    cases: &mut Vec<(&'static str, Value)>,
+    name: &'static str,
+    handler: &Handler,
+    stamp: Stamp,
+    method: &str,
+    params: Value,
+) {
+    let mut case = json!({"tag":"permissions-v1","method":method,"now_ms":NOW_MS,"request":params,
         "route":{"principal":stamp.principal,"operator_surface":stamp.operator_surface,"sim_surface":stamp.sim_surface}});
-    match call(&handler, &stamp, method, params).await {
+    match call(handler, &stamp, method, params).await {
         Ok(reply) => case["reply"] = reply,
         Err(error) => case["error"] = error,
     }
@@ -400,6 +499,37 @@ pub async fn served_cases() -> Vec<(&'static str, Value)> {
         phone(),
         "permissions.revoke",
         json!({"module":"z-hiring","id":"hire-1"}),
+    )
+    .await;
+    let mut provider = Provider::new(
+        "cerebellum",
+        json!([row("cerebellum", "computer-1", "agent-alf")]),
+    )
+    .durable();
+    provider.revoke = Answer::Lost;
+    provider.ready = false;
+    let runtime = Arc::new(Runtime::new(vec![provider.clone()]));
+    let fixture = DurableFixture::open(runtime, false).await;
+    capture_handler(
+        &mut cases,
+        "served-revoke-pending",
+        &fixture.handler,
+        phone(),
+        "permissions.revoke",
+        json!({"module":"cerebellum","id":"computer-1"}),
+    )
+    .await;
+    provider.ready = true;
+    fixture
+        .handler
+        .set_permissions_runtime(Arc::new(Runtime::new(vec![provider])));
+    capture_handler(
+        &mut cases,
+        "served-list-all-revoke-pending",
+        &fixture.handler,
+        phone(),
+        "permissions.list_all",
+        json!({}),
     )
     .await;
     cases

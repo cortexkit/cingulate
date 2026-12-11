@@ -1,0 +1,130 @@
+use super::*;
+use std::sync::atomic::{AtomicBool, AtomicI64};
+
+struct TestClock(AtomicI64);
+
+#[async_trait]
+impl Clock for TestClock {
+    fn now_ms(&self) -> i64 {
+        self.0.load(Ordering::Relaxed)
+    }
+    async fn sleep_until(&self, _: i64) {
+        panic!("the sweep timer is disabled");
+    }
+}
+
+#[derive(Default)]
+struct Publisher {
+    calls: StdMutex<Vec<GrantRevoke>>,
+    fail: AtomicBool,
+    published: tokio::sync::Notify,
+}
+
+impl Publisher {
+    async fn wait_for_calls(&self, count: usize) {
+        tokio::time::timeout(Duration::from_millis(1), async {
+            while self.calls.lock().unwrap().len() < count {
+                self.published.notified().await;
+            }
+        })
+        .await
+        .expect("outbox should publish without waiting for another timer tick");
+    }
+}
+
+#[async_trait]
+impl GrantRevokePublisher for Publisher {
+    async fn publish(&self, event: &GrantRevoke) -> Result<(), String> {
+        self.calls.lock().unwrap().push(event.clone());
+        self.published.notify_one();
+        if self.fail.load(Ordering::Relaxed) {
+            Err("fake publish failure".into())
+        } else {
+            Ok(())
+        }
+    }
+}
+
+async fn setup() -> (tempfile::TempDir, Handler, Arc<TestClock>, Arc<Publisher>) {
+    let dir = tempfile::tempdir().unwrap();
+    let clock = Arc::new(TestClock(AtomicI64::new(100)));
+    let handler = Handler::new(Options {
+        clock: clock.clone(),
+        sweep_timer: false,
+        data_home: dir.path().to_str().unwrap().into(),
+        ..Options::default()
+    });
+    handler
+        .try_open(&storage_descriptor(None, dir.path().to_str().unwrap()))
+        .await
+        .unwrap();
+    let publisher = Arc::new(Publisher::default());
+    handler.set_grant_revoke_publisher(publisher.clone());
+    (dir, handler, clock, publisher)
+}
+
+#[tokio::test]
+async fn wrong_module_confirmation_is_dropped_and_unknown_outcome_confirms() {
+    let (_dir, handler, _, publisher) = setup().await;
+    handler.queue_grant_revoke("aft", "grt").await.unwrap();
+    let event = publisher.calls.lock().unwrap()[0].clone();
+    let body = serde_json::to_vec(&json!({"revoke_id":event.revoke_id, "grant_id":"grt",
+        "outcome":"future_outcome", "applied_at_ms":101}))
+    .unwrap();
+    let pending = || handler.with_store(ConsentStore::pending_grant_revokes);
+    handler
+        .record_grant_revoke_confirmation("broca", &body)
+        .await
+        .unwrap();
+    assert_eq!(pending().await.unwrap()["aft"]["grt"], 100);
+    handler
+        .record_grant_revoke_confirmation("aft", &body)
+        .await
+        .unwrap();
+    assert!(pending().await.unwrap().is_empty());
+}
+
+#[tokio::test(start_paused = true)]
+async fn republish_retries_unpublished_revokes_then_waits_24_hours_after_ack() {
+    let (_dir, handler, clock, publisher) = setup().await;
+    publisher.fail.store(true, Ordering::Relaxed);
+    handler.queue_grant_revoke("aft", "grt").await.unwrap();
+    handler.start_grant_revoke_tasks();
+    publisher.wait_for_calls(2).await;
+    let first = publisher.calls.lock().unwrap()[0].clone();
+    let start_calls = publisher.calls.lock().unwrap().len();
+    assert_eq!(
+        start_calls, 2,
+        "outbox retries an unpublished row on startup"
+    );
+    publisher.fail.store(false, Ordering::Relaxed);
+    tokio::time::advance(Duration::from_secs(29)).await;
+    tokio::task::yield_now().await;
+    assert_eq!(publisher.calls.lock().unwrap().len(), start_calls);
+    let published_at = 30_100;
+    clock.0.store(published_at, Ordering::Relaxed);
+    tokio::time::advance(Duration::from_secs(1)).await;
+    publisher.wait_for_calls(3).await;
+    assert_eq!(
+        publisher.calls.lock().unwrap().as_slice(),
+        [&first, &first, &first].map(Clone::clone)
+    );
+
+    let one_day = 86_400_000;
+    clock.0.store(published_at + one_day - 1, Ordering::Relaxed);
+    handler
+        .republish_grant_revokes(clock.now_ms())
+        .await
+        .unwrap();
+    assert_eq!(publisher.calls.lock().unwrap().len(), 3);
+    clock.0.store(published_at + one_day, Ordering::Relaxed);
+    handler
+        .republish_grant_revokes(clock.now_ms())
+        .await
+        .unwrap();
+    assert_eq!(
+        publisher.calls.lock().unwrap().as_slice(),
+        [first.clone(), first.clone(), first.clone(), first]
+    );
+    handler.inner.stopping.send_replace(true);
+}

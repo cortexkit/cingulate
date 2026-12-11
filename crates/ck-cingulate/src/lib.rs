@@ -44,6 +44,8 @@ pub use access::{AccessRuntime, DaemonAccessRuntime, NoticeResult, ScopeLife};
 pub mod engram;
 mod execution;
 pub mod federated;
+mod grant_revoke;
+pub use grant_revoke::GrantRevokePublisher;
 mod identity;
 pub use identity::EntorhinalResolver;
 mod permissions;
@@ -700,6 +702,7 @@ impl Drop for Registration {
 struct Inner {
     access_runtime: StdMutex<Arc<dyn AccessRuntime>>,
     permissions_runtime: StdMutex<Arc<dyn PermissionsRuntime>>,
+    grant_revokes: grant_revoke::State,
     notice_delivery: Mutex<()>,
     execution_maintenance: Mutex<execution::Maintenance>,
     access_maintenance: Mutex<access::Maintenance>,
@@ -946,6 +949,7 @@ impl Handler {
                 permissions_runtime: StdMutex::new(Arc::new(
                     permissions::UnavailablePermissionsRuntime,
                 )),
+                grant_revokes: grant_revoke::State::default(),
                 notice_delivery: Mutex::new(()),
                 execution_maintenance: Mutex::new(execution::Maintenance::default()),
                 access_maintenance: Mutex::new(access::Maintenance::default()),

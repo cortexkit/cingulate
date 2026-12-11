@@ -19,6 +19,8 @@ use serde_json::{json, Value};
 
 static NEXT_TEMP: AtomicU64 = AtomicU64::new(0);
 
+#[path = "lifecycle/grant_revoke.rs"]
+mod grant_revoke;
 #[path = "lifecycle/prefrontal.rs"]
 mod prefrontal;
 
@@ -479,7 +481,7 @@ fn descriptor_path_wal_and_migrations_are_authoritative() {
             |row| row.get::<_, String>(0)
         )
         .unwrap(),
-        "1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20"
+        "1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21"
     );
     let answer_schema: String = conn
         .query_row(
@@ -565,14 +567,14 @@ fn newer_store_is_refused_before_serving_or_sweeping() {
     scratch
         .sql()
         .execute(
-            "INSERT INTO cortexkit_schema_version VALUES(?1,21,0)",
+            "INSERT INTO cortexkit_schema_version VALUES(?1,22,0)",
             [MIGRATION_NAMESPACE],
         )
         .unwrap();
     let before = snapshot(&scratch);
     let error = ConsentStore::open(&scratch.descriptor, i64::MAX).unwrap_err();
-    assert!(error.to_string().contains("version 21"));
-    assert!(error.to_string().contains("migration 20"));
+    assert!(error.to_string().contains("version 22"));
+    assert!(error.to_string().contains("migration 21"));
     assert!(!error.is_lease_held());
     assert_eq!(snapshot(&scratch), before);
 }
@@ -1539,7 +1541,8 @@ fn pending_revision_migrates_existing_cards_without_rewriting_them() {
     scratch
         .sql()
         .execute_batch(
-            "DROP TABLE card_settled_outbox;
+            "DROP TABLE grant_revokes;
+         DROP TABLE card_settled_outbox;
         DROP TABLE card_settled_counters;
         ALTER TABLE elicitation_answers DROP COLUMN sealed_inputs_json;
         ALTER TABLE elicitation_answers DROP COLUMN sealed_answer_sha256;

@@ -4,7 +4,8 @@ mod support;
 
 use ck_cingulate::{manifest, Stamp};
 use permissions::{
-    bound, call, catalog_module, handler, holder_row, phone, row, Answer, Provider, Runtime,
+    bound, call, catalog_module, handler, holder_row, phone, row, Answer, DurableFixture, Provider,
+    Runtime, NOW_MS,
 };
 use serde_json::{json, Value};
 use std::{fs, sync::Arc};
@@ -670,7 +671,7 @@ async fn permissions_original_aggregator_vectors_match_real_handler_replies() {
 #[tokio::test(start_paused = true)]
 async fn permissions_served_vectors_regenerate_byte_for_byte() {
     let generated = permissions::served_files().await;
-    assert_eq!(generated.len(), 48);
+    assert_eq!(generated.len(), 54);
     for (name, bytes) in generated {
         assert_eq!(
             fs::read(permissions::root().join(&name)).unwrap(),
@@ -678,4 +679,181 @@ async fn permissions_served_vectors_regenerate_byte_for_byte() {
             "served bytes: {name}"
         );
     }
+}
+
+fn grant_provider() -> Provider {
+    Provider::new(
+        "cerebellum",
+        json!([row("cerebellum", "computer-1", "agent-alf")]),
+    )
+    .durable()
+}
+
+async fn revoke_computer_grant(handler: &ck_cingulate::Handler) -> Result<Value, Value> {
+    call(
+        handler,
+        &phone(),
+        "permissions.revoke",
+        json!({"module":"cerebellum","id":"computer-1"}),
+    )
+    .await
+}
+
+#[tokio::test]
+async fn declared_provider_returns_direct_result_and_annotates_pending_inventory() {
+    let runtime = Arc::new(Runtime::new(vec![grant_provider()]));
+    let fixture = DurableFixture::open(runtime.clone(), false).await;
+    let before = call(
+        &fixture.handler,
+        &phone(),
+        "permissions.list_all",
+        json!({}),
+    )
+    .await
+    .unwrap();
+    // A filtered read that omits the row does not discard its observed timestamp.
+    call(
+        &fixture.handler,
+        &phone(),
+        "permissions.list_all",
+        json!({"agent_id":"another-agent"}),
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        revoke_computer_grant(&fixture.handler).await.unwrap(),
+        json!({"outcome":"revoked"})
+    );
+    assert_eq!(
+        revoke_computer_grant(&fixture.handler).await.unwrap(),
+        json!({"outcome":"revoked"})
+    );
+    let after = call(
+        &fixture.handler,
+        &phone(),
+        "permissions.list_all",
+        json!({"since_version":before["version"]}),
+    )
+    .await
+    .unwrap();
+    assert_ne!(before["version"], after["version"]);
+    assert_eq!(
+        after["modules"][0]["grants"][0]["revoke_pending"],
+        json!({"requested_at_ms":NOW_MS})
+    );
+
+    let sent = fixture.publisher.calls.lock().unwrap();
+    assert_eq!(
+        sent.len(),
+        1,
+        "a repeated revoke reused the published pending row"
+    );
+    assert_eq!(sent[0].granted_at_ms, Some(1_000_000));
+    assert_eq!(sent[0].requested_at_ms, NOW_MS);
+    assert_eq!(fixture.sql().query_row(
+        "SELECT last_published_at_ms FROM grant_revokes WHERE revoke_id=?1 AND confirmed_at_ms IS NULL",
+        [&sent[0].revoke_id], |r| r.get::<_, i64>(0),
+    ).unwrap(), NOW_MS);
+    assert_eq!(
+        runtime
+            .calls
+            .lock()
+            .unwrap()
+            .iter()
+            .map(|(_, method, _)| method.as_str())
+            .collect::<Vec<_>>(),
+        [
+            "permissions.list",
+            "permissions.list",
+            "permissions.revoke",
+            "permissions.revoke",
+            "permissions.list"
+        ]
+    );
+}
+
+#[tokio::test]
+async fn down_declared_provider_queues_even_without_a_known_grant_row() {
+    let mut provider = grant_provider();
+    provider.ready = false;
+    provider.revoke = Answer::Lost;
+    let runtime = Arc::new(Runtime::new(vec![provider]));
+    let fixture = DurableFixture::open(runtime.clone(), false).await;
+    assert_eq!(
+        revoke_computer_grant(&fixture.handler).await.unwrap(),
+        json!({"outcome":"pending"})
+    );
+    assert_eq!(
+        *runtime.calls.lock().unwrap(),
+        [(
+            "cerebellum".into(),
+            "permissions.revoke".into(),
+            json!({"id":"computer-1"})
+        )]
+    );
+    let sent = fixture.publisher.calls.lock().unwrap();
+    assert_eq!(sent.len(), 1);
+    assert_eq!(sent[0].granted_at_ms, None);
+    assert!(serde_json::to_value(&sent[0])
+        .unwrap()
+        .get("granted_at_ms")
+        .is_none());
+}
+
+#[tokio::test]
+async fn undeclared_provider_still_revokes_directly_without_using_the_outbox() {
+    let mut provider = grant_provider();
+    provider.capabilities.pop();
+    let runtime = Arc::new(Runtime::new(vec![provider]));
+    let fixture = DurableFixture::open(runtime.clone(), true).await;
+    assert_eq!(
+        revoke_computer_grant(&fixture.handler).await.unwrap(),
+        json!({"outcome":"revoked"})
+    );
+    assert_eq!(
+        *runtime.calls.lock().unwrap(),
+        [(
+            "cerebellum".into(),
+            "permissions.revoke".into(),
+            json!({"id":"computer-1"})
+        )]
+    );
+    assert!(fixture.publisher.calls.lock().unwrap().is_empty());
+    assert_eq!(
+        fixture
+            .sql()
+            .query_row("SELECT count(*) FROM grant_revokes", [], |r| r
+                .get::<_, i64>(0))
+            .unwrap(),
+        0
+    );
+}
+
+#[tokio::test]
+async fn failed_publish_retains_the_unpublished_row_and_still_calls_the_provider() {
+    let runtime = Arc::new(Runtime::new(vec![grant_provider()]));
+    let fixture = DurableFixture::open(runtime.clone(), true).await;
+    assert_eq!(
+        revoke_computer_grant(&fixture.handler).await.unwrap(),
+        json!({"outcome":"revoked"})
+    );
+    assert_eq!(runtime.calls.lock().unwrap().len(), 1);
+    let sent = fixture.publisher.calls.lock().unwrap();
+    assert_eq!(sent.len(), 1);
+    let status = fixture.sql().query_row("SELECT last_published_at_ms FROM grant_revokes WHERE revoke_id=?1 AND confirmed_at_ms IS NULL",
+        [&sent[0].revoke_id], |r| r.get::<_, Option<i64>>(0)).unwrap();
+    assert_eq!(status, None);
+}
+
+#[tokio::test]
+async fn failed_outbox_insert_refuses_without_publish_or_direct_call() {
+    let runtime = Arc::new(Runtime::new(vec![grant_provider()]));
+    let fixture = DurableFixture::open(runtime.clone(), false).await;
+    fixture.sql().execute_batch("CREATE TRIGGER reject_insert BEFORE INSERT ON grant_revokes BEGIN SELECT RAISE(ABORT, 'injected'); END").unwrap();
+    assert_eq!(
+        revoke_computer_grant(&fixture.handler).await.unwrap_err()["code"],
+        "permissions_unavailable"
+    );
+    assert!(fixture.publisher.calls.lock().unwrap().is_empty());
+    assert!(runtime.calls.lock().unwrap().is_empty());
 }

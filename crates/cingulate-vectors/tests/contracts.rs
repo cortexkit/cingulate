@@ -155,7 +155,7 @@ fn danger_corpus_triples_are_canonical() {
 
 #[test]
 fn permissions_corpus_triples_are_canonical() {
-    assert_eq!(cases(PERMISSIONS).len(), 43);
+    assert_eq!(cases(PERMISSIONS).len(), 45);
 }
 
 #[test]
@@ -1035,6 +1035,7 @@ fn revoke_replies_cover_every_outcome_and_admission() {
                 "revoked",
                 "already_gone",
                 "module_unreachable",
+                "pending",
                 "refused",
                 "stopping"
             ]

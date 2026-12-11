@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Queue revokes durably for providers that advertise `grant-revoke/v1`, even
+  when the provider is offline. The permissions inventory marks a listed grant
+  as pending until its provider confirms the revoke. Other providers still use
+  direct revocation only.
+- Store migration 021 adds the revoke outbox. Pending revokes are republished
+  daily with the same id; confirmations are retained for 30 days.
+
 ## 0.42.0 (ck-cingulate)
 
 - Admit `reserved:colliculus` (Voice and Media) and `reserved:astrocyte`
