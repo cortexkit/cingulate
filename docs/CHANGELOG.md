@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- permissions/v1 documents the `project` holder kind, with samples. Cingulate behaviour is unchanged.
+
 ## 0.43.0 (ck-cingulate), 0.24.0 (cingulate-decode), 0.21.0 (cingulate-store), 0.19.14 (cingulate-vectors)
 
 - Queue revokes durably for providers that advertise

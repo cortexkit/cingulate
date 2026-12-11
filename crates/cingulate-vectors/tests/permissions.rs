@@ -671,7 +671,7 @@ async fn permissions_original_aggregator_vectors_match_real_handler_replies() {
 #[tokio::test(start_paused = true)]
 async fn permissions_served_vectors_regenerate_byte_for_byte() {
     let generated = permissions::served_files().await;
-    assert_eq!(generated.len(), 54);
+    assert_eq!(generated.len(), 57);
     for (name, bytes) in generated {
         assert_eq!(
             fs::read(permissions::root().join(&name)).unwrap(),

@@ -1,0 +1,37 @@
+{
+  "method": "permissions.list_all",
+  "now_ms": 1060000,
+  "reply": {
+    "modules": [
+      {
+        "grants": [
+          {
+            "card_ref": "el_9",
+            "granted_at_ms": 1000000,
+            "holder": {
+              "kind": "project",
+              "label": "Example App",
+              "project_root": "/Users/example/Work/app"
+            },
+            "id": "grt_10",
+            "module": "aft",
+            "scope": "programs",
+            "scope_label": "Always allow git and cargo for this project.",
+            "source": "person",
+            "subject_label": "/Users/example/Work/app"
+          }
+        ],
+        "module": "aft",
+        "status": "ok"
+      }
+    ],
+    "version": "1c19ed05762faa2dc523eac1a2e39614ad44eb4c5c8752bf87f6336cafc3758d"
+  },
+  "request": {},
+  "route": {
+    "operator_surface": true,
+    "principal": "reserved:callosum",
+    "sim_surface": false
+  },
+  "tag": "permissions-v1"
+}

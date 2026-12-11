@@ -91,6 +91,17 @@ pub fn holder_row(id: &str, holder: Value) -> Value {
         "scope_label":"the search API key","granted_at_ms":1000000})
 }
 
+pub fn project_grant() -> Value {
+    let root = "/Users/example/Work/app";
+    json!({
+        "id": "grt_10",
+        "holder": {"kind": "project", "project_root": root, "label": "Example App"},
+        "module": "aft", "subject_label": root,
+        "scope": "programs", "scope_label": "Always allow git and cargo for this project.",
+        "source": "person", "granted_at_ms": 1_000_000, "card_ref": "el_9"
+    })
+}
+
 pub struct Runtime {
     pub providers: Vec<Provider>,
     pub catalog_available: bool,
@@ -329,6 +340,15 @@ pub async fn served_cases() -> Vec<(&'static str, Value)> {
         ]
     };
     let mut cases = Vec::new();
+    capture(
+        &mut cases,
+        "served-list-all-project-holder",
+        Runtime::new(vec![Provider::new("aft", json!([project_grant()]))]),
+        phone(),
+        "permissions.list_all",
+        json!({}),
+    )
+    .await;
     let federated = federated_rows(false);
     capture(
         &mut cases,

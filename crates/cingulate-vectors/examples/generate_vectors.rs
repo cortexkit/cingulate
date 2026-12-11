@@ -849,6 +849,32 @@ fn permissions_cases() -> Vec<(&'static str, Value)> {
             ),
         ),
         (
+            "provider-list-project-holder",
+            with_now(
+                case(
+                    PERMISSIONS,
+                    "permissions.list",
+                    cingulate_route(),
+                    json!({}),
+                    reply(json!({"grants": [served_permissions::project_grant()]})),
+                ),
+                listed_at,
+            ),
+        ),
+        (
+            "provider-list-project-holder-agent-filtered",
+            with_now(
+                case(
+                    PERMISSIONS,
+                    "permissions.list",
+                    cingulate_route(),
+                    json!({"agent_id": "agent-alf"}),
+                    reply(json!({"grants": []})),
+                ),
+                listed_at,
+            ),
+        ),
+        (
             "provider-list-federated-deny",
             with_now(
                 case(

@@ -155,7 +155,7 @@ fn danger_corpus_triples_are_canonical() {
 
 #[test]
 fn permissions_corpus_triples_are_canonical() {
-    assert_eq!(cases(PERMISSIONS).len(), 45);
+    assert_eq!(cases(PERMISSIONS).len(), 48);
 }
 
 #[test]

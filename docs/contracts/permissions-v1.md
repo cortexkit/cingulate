@@ -40,8 +40,8 @@ Returns `{grants: [row, ...]}`, live grants only, filtered to one agent when
 | Field | Meaning |
 |---|---|
 | `id` | Opaque, stable for the grant's life. |
-| `agent_id?` | The local agent the grant belongs to; for a local worker grant, its supervising local agent (the head). Absent for operator, flow, module, enrolled and federated grants. |
-| `holder` | An open tagged object: `kind` is `agent`, `worker`, `operator`, `flow`, `module`, `enrolled`, `federated`, or a future kind. See the kind-specific fields below. |
+| `agent_id?` | The local agent the grant belongs to; for a local worker grant, its supervising local agent (the head). Absent for operator, flow, project, module, enrolled and federated grants. |
+| `holder` | An open tagged object: `kind` is `agent`, `worker`, `operator`, `flow`, `project`, `module`, `enrolled`, `federated`, or a future kind. See the kind-specific fields below. |
 | `module` | The provider's module id, so the page can address a revoke. |
 | `subject_label` | What the grant covers, for display: an app name, a site, "Whole computer". |
 | `scope` | A token from the provider's declared vocabulary. Cerebellum declares exactly `app`, `whole_computer`, `site` and `all_sites`. Readers treat it as opaque: a reader that meets a token it doesn't know keeps the row, shows its `scope_label` and offers revoke, and never drops the row or fails the list for it, so a provider can add a grant kind without a reader release ([`provider-list-unknown-scope`](../../test-vectors/permissions-v1/provider-list-unknown-scope.json)). |
@@ -130,6 +130,21 @@ Flow rows appear only in an unfiltered `permissions.list`. They are not listed i
 a `permissions.list {agent_id}` reply, even for a flow that an agent installed:
 a caller filtering by agent asks for one agent's grants, and a flow row names no
 agent.
+
+### Project grants
+
+A grant held by a project covers every agent and worker working in that project. It carries neither the top-level `agent_id` nor a `holder.agent_id`. Its holder is:
+
+```json
+{"kind": "project", "project_root": "/Users/example/Work/app"}
+```
+
+| Holder field | Meaning |
+|---|---|
+| `project_root` | The project's canonical root folder on the computer that holds the grant, an absolute path. |
+| `label?` | A display name for the project, when the provider knows one. |
+
+Surfaces show `holder.label` when present, and otherwise the last component of `project_root`, as "Everyone in <name>". Who answered the card that minted the grant is provenance only, in `card_ref`. Like flow rows, project rows appear only in an unfiltered `permissions.list` and `permissions.list_all`, never in a reply filtered by `agent_id`.
 
 ### Module and enrolled grants
 

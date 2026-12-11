@@ -1,0 +1,28 @@
+{
+  "method": "permissions.list",
+  "now_ms": 1060000,
+  "reply": {
+    "grants": [
+      {
+        "card_ref": "el_9",
+        "granted_at_ms": 1000000,
+        "holder": {
+          "kind": "project",
+          "label": "Example App",
+          "project_root": "/Users/example/Work/app"
+        },
+        "id": "grt_10",
+        "module": "aft",
+        "scope": "programs",
+        "scope_label": "Always allow git and cargo for this project.",
+        "source": "person",
+        "subject_label": "/Users/example/Work/app"
+      }
+    ]
+  },
+  "request": {},
+  "route": {
+    "principal": "reserved:cingulate"
+  },
+  "tag": "permissions-v1"
+}

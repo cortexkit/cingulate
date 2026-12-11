@@ -181,8 +181,7 @@ grant limited by method. `grt_08` is a holder kind from a later version of the
 contract: a reader keeps it, never drops it and never shows it as operator-held.
 All ids, flow names and labels in these rows are invented.
 
-Provider cases (Cerebellum and Claustrum serving `permissions/v1`, called by
-cingulate):
+Provider cases (`permissions/v1` providers called by Cingulate):
 
 | Case | What it pins |
 |---|---|
@@ -190,6 +189,8 @@ cingulate):
 | `provider-list-grant-sources` | Four worker grants with `person`, `head_grant`, `head_policy` and `unknown` sources. The first three have exact grant times (1000000, 1020000, 1040000); the unknown-source grant has `granted_at_bound: "at_or_before"` and `granted_at_ms: 940000`, the earlier store-migration time, not its actual mint time. All ids are invented. |
 | `provider-list-ends-with-holder` | Two worker-held grants with `ends_with_holder: true`, one with `expires_at_ms` and one without, plus an agent-held grant without the member. All ids and names are invented. |
 | `provider-list-unknown-scope` | Two vault grants with `scope` tokens no other sample uses, `local_sudo` (agent-held, expiring) and `local_ssh_sign` (worker-held). A reader keeps both, shows their `scope_label` and offers revoke. All ids, names, hosts and the key fingerprint are invented. |
+| `provider-list-project-holder` | An AFT `programs` grant for two programs, held by the project folder. Card `el_9` minted it; the row has no agent id or expiry. |
+| `provider-list-project-holder-agent-filtered` | The same AFT list filtered to `agent-alf` contains no rows; the project grant is not held by that agent. |
 | `provider-list-federated-deny` | One all-claims federated grant and the contract's exact-agent denial `grt_09` for the same pairing and Mail subject. |
 | `provider-list-after-upgrade` | At 1120000 the TextEdit grant was upgraded to always by card `el_6`: same id `grt_01`, no `expires_at_ms`, new `granted_at_ms` and `card_ref`. |
 | `provider-list-after-expiry` | At exactly 2800000 (the 30-minute expiry) the three expiring rows are gone. The flow and unknown-kind rows stay: neither carries an expiry. |
@@ -211,6 +212,7 @@ Aggregator cases (cingulate, called by the phone through Callosum unless noted):
 |---|---|
 | `list-all-ok` | `permissions.list_all`: one module, `ok`, five rows. |
 | `list-all-holder-labels` | Real-handler reply with exactly three rows: a module holder named from the catalog, an enrolled holder with a provider label, and a module holder whose catalog entry declares no name. |
+| `served-list-all-project-holder` | The real handler relays AFT's project-held grant unchanged, including the project root and provider label. |
 | `federated-holders` | Real-handler relay of six invented provider rows: exact agent, both worker label forms, flow, claimless and explicitly chosen all-claims. No local agent ids. |
 | `federated-holders-agent-filtered` | Filtering for `Sage` includes none of the remote holders, even when their remote claim names `Sage`. |
 | `federated-holders-named` | Remote agent, attributed-worker and flow names appear beside their ids in `holder.label`; names remain optional display-only fields in `holder.claim`. |
@@ -230,8 +232,8 @@ Aggregator cases (cingulate, called by the phone through Callosum unless noted):
 | `revoke-refused-not-operator` | An agent's carrier route: refused by name. |
 | `revoke-refused-no-operator-surface` | `reserved:callosum` without the operator-surface stamp: refused by name. |
 
-Plexus and AFT appear only as illustrative module ids for the unreachable and
-unsupported statuses; neither is committed to serve `permissions/v1` here.
+The unreachable and unsupported cases use Plexus and AFT as illustrative
+module ids for those statuses.
 Claustrum likewise appears only as the provider holding the flow and
 unknown-kind rows; it is not committed to serve `permissions/v1` here. The flow
 rows appear only in the unfiltered `provider-list` read, never in one filtered by

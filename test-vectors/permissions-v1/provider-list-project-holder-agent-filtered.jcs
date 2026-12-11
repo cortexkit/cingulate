@@ -1,0 +1,1 @@
+{"method":"permissions.list","now_ms":1060000,"reply":{"grants":[]},"request":{"agent_id":"agent-alf"},"route":{"principal":"reserved:cingulate"},"tag":"permissions-v1"}
