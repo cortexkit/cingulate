@@ -136,8 +136,8 @@ fn desktop_paired_vault_cards_manifest_covers_exact_bytes() {
 #[test]
 fn danger_option_group_manifest_hash_is_pinned() {
     pin(
+        "danger-option-group-v1",
         "379b7ee933860ac6886f175e1735afccc3598518a04d4314db4f8aa8fbbf7088",
-        "d69d02a1fb00a20582dcaefb8eda78baa07cb4237a2cede26228ff2651e54426",
     );
 }
 
