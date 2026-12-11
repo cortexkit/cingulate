@@ -24,6 +24,7 @@ pub fn generate() -> BTreeMap<String, Vec<u8>> {
                 head_agent_id: String::new(),
                 label: "Private card label".into(),
                 via_worker: false,
+                worker_title: None,
                 federated: None,
             },
             resolved_name: None,

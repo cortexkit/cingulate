@@ -830,6 +830,17 @@ Examples and refusals are in
 [desktop confirmation samples](../../test-vectors/sandbox-escape-desktop-v1/README.md)
 recorded separately.
 
+### Worker attribution (next)
+
+Requester readbacks of a worker's sandbox-escape card can include
+`subject.worker_title`. Cingulate looks up the daemon-stamped worker scope in
+Agent Coordination; the filer cannot supply the title. Cingulate strips control
+and bidi formatting characters, trims whitespace and caps the title at 120
+Unicode scalar values, including the final `…` when shortened. If no usable title
+is available within two seconds, the card is filed without the field. The title
+does not change the stamped head agent, ownership or approval rules. Operator
+reads use `subject.workerTitle`.
+
 ### Always allow these programs (0.43.0)
 
 Cingulate advertises `sandbox-escape-always/v1` in `catalog.list`. File the

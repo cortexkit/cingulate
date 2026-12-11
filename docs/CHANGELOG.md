@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A worker's sandbox-escape card names the worker by its title from Agent Coordination.
 - permissions/v1 documents the `project` holder kind, with samples. Cingulate behaviour is unchanged.
 - Cards name each requester by its plain product name (for example "Automations", not "Basal").
 - Broker action cards name the action and the repository in the prompt and target.

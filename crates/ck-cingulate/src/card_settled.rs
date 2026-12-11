@@ -391,6 +391,7 @@ mod tests {
                         head_agent_id: String::new(),
                         label: "private".into(),
                         via_worker: false,
+                        worker_title: None,
                         federated: None,
                     },
                     resolved_name: None,

@@ -8,7 +8,7 @@ mod support;
 #[allow(dead_code)]
 mod watch_pending;
 
-use std::sync::Arc;
+use std::{sync::Arc, time::Duration};
 
 use ck_cingulate::ScopeLife;
 use sandbox_escape::*;
@@ -268,6 +268,173 @@ async fn worker_uses_daemon_head_attribution_and_head_cannot_answer() {
         f.ok(&phone(), "consent.get", get(&id)).await["subject"],
         card["subject"]
     );
+}
+
+#[tokio::test]
+async fn worker_title_comes_from_agent_coordination_on_both_reads() {
+    let f = fixture().await;
+    let sample: Value = serde_json::from_str(MASON).unwrap();
+    let (worker, describe) = WorkerDescribe::install(&f, &sample, Some(sample["reply"].clone()));
+    let request = filing("with-worker-title");
+    let id = f.request(&worker, request.clone()).await;
+    let card = f.ok(&phone(), "consent.get", get(&id)).await;
+    assert_eq!(
+        card["subject"],
+        json!({
+            "agentId": AGENT, "headAgentId": AGENT, "label": "Lark", "viaWorker": true,
+            "workerTitle": "Restore the index"
+        })
+    );
+    assert_eq!(card["default"], "decline");
+    let requester = f
+        .ok(&worker, "consent.get", json!({"elicitation_id":id}))
+        .await;
+    assert_eq!(
+        requester["subject"],
+        json!({
+            "agent_id": AGENT, "head_agent_id": AGENT, "label": "Lark", "via_worker": true,
+            "worker_title": "Restore the index"
+        })
+    );
+    assert_eq!(
+        f.stored_record(&id).subject.worker_title.as_deref(),
+        Some("Restore the index")
+    );
+    assert_eq!(f.request(&worker, request).await, id);
+    assert_eq!(describe.calls(), 1);
+}
+
+#[tokio::test]
+async fn worker_title_lookup_is_only_for_sandbox_escape_on_workers() {
+    let f = fixture().await;
+    let sample: Value = serde_json::from_str(MASON).unwrap();
+    let (worker, describe) = WorkerDescribe::install(&f, &sample, Some(sample["reply"].clone()));
+    let head = f.request(&filer("aft"), filing("head-no-title")).await;
+    assert!(f.stored_record(&head).subject.worker_title.is_none());
+
+    f.handler
+        .set_access_runtime(worker::Runtime::new(Ok(ScopeLife::Live(
+            cingulate_store::ScopeIdentity {
+                agent_id: Some(AGENT.into()),
+                ..worker::head()
+            },
+        ))));
+    let consent = f.request(&worker, support::app_body()).await;
+    let subject = f.stored_record(&consent).subject;
+    assert!(subject.via_worker);
+    assert!(subject.worker_title.is_none());
+
+    let mut invalid = filing("invalid-worker-title");
+    invalid["sandbox_escape"]["worker_title"] = json!("Spoofed title");
+    assert_eq!(
+        f.call(&worker, "consent.request", invalid)
+            .await
+            .unwrap_err()["code"],
+        "elicitation_invalid_request"
+    );
+    assert_eq!(describe.calls(), 0);
+}
+
+#[tokio::test]
+async fn ended_unknown_expired_and_refused_worker_descriptions_leave_the_card_untitled() {
+    let f = fixture().await;
+    for (name, sample) in [
+        (
+            "ended",
+            include_str!("../../ck-cingulate/tests/fixtures/worker-describe-v1/ended.json"),
+        ),
+        (
+            "unknown",
+            include_str!("../../ck-cingulate/tests/fixtures/worker-describe-v1/unknown.json"),
+        ),
+        (
+            "expired",
+            include_str!("../../ck-cingulate/tests/fixtures/worker-describe-v1/expired.json"),
+        ),
+        (
+            "refused",
+            include_str!("../../ck-cingulate/tests/fixtures/worker-describe-v1/refused.json"),
+        ),
+    ] {
+        let sample: Value = serde_json::from_str(sample).unwrap();
+        let (worker, describe) =
+            WorkerDescribe::install(&f, &sample, Some(sample["reply"].clone()));
+        let id = f.request(&worker, filing(name)).await;
+        let card = f.ok(&phone(), "consent.get", get(&id)).await;
+        assert_eq!(
+            card["subject"],
+            json!({"agentId":AGENT,"headAgentId":AGENT,"label":"Lark","viaWorker":true}),
+            "{name}"
+        );
+        assert_eq!(card["default"], "decline");
+        assert_eq!(describe.calls(), 1);
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn worker_title_lookup_times_out_after_two_seconds_without_refusing_the_card() {
+    let f = fixture().await;
+    let sample: Value = serde_json::from_str(MASON).unwrap();
+    let (worker, describe) = WorkerDescribe::install(&f, &sample, None);
+    let request = serde_json::to_vec(&json!({
+        "method": "consent.request", "params": filing("timed-out-title")
+    }))
+    .unwrap();
+    let started = tokio::time::Instant::now();
+    let outcome = tokio::time::timeout(
+        Duration::from_secs(3),
+        f.handler.handle_stamped(&worker, &request),
+    )
+    .await
+    .expect("the title lookup must not keep the filing waiting");
+    assert!((Duration::from_secs(2)..=Duration::from_millis(2001)).contains(&started.elapsed()));
+    assert_eq!(describe.calls(), 1);
+    let subc_client_rs::HandlerOutcome::Response(bytes) = outcome else {
+        panic!("the filing should succeed after timing out: {outcome:?}");
+    };
+    let reply: Value = serde_json::from_slice(&bytes).unwrap();
+    let id = reply["result"]["elicitation_id"].as_str().unwrap();
+    let subject = f.stored_record(id).subject;
+    assert!(subject.via_worker);
+    assert!(subject.worker_title.is_none());
+}
+
+#[tokio::test]
+async fn worker_title_is_sanitized_bounded_and_omitted_if_missing_or_blank() {
+    let f = fixture().await;
+    let sample: Value = serde_json::from_str(MASON).unwrap();
+    let noisy = format!(
+        " \nR\u{061c}é\u{200f}s\u{202e}u\u{2067}m\u{2028}é\u{009f} {}\t ",
+        "界".repeat(130)
+    );
+    let exact = "界".repeat(120);
+    for (key, title, expected) in [
+        (
+            "bounded-title",
+            Some(noisy),
+            Some(format!("Résumé {}…", "界".repeat(112))),
+        ),
+        ("exact-title", Some(exact.clone()), Some(exact)),
+        ("missing-title", None, None),
+        ("blank-title", Some(" \u{2066}\n ".into()), None),
+    ] {
+        let mut reply = sample["reply"].clone();
+        let result = reply["result"].as_object_mut().unwrap();
+        if let Some(title) = title {
+            result.insert("title".into(), json!(title));
+        } else {
+            result.remove("title");
+        }
+        let (worker, describe) = WorkerDescribe::install(&f, &sample, Some(reply));
+        let id = f.request(&worker, filing(key)).await;
+        let card = f.ok(&phone(), "consent.get", get(&id)).await;
+        assert_eq!(
+            card["subject"].get("workerTitle").and_then(Value::as_str),
+            expected.as_deref(),
+            "{key}"
+        );
+        assert_eq!(describe.calls(), 1);
+    }
 }
 
 #[tokio::test]
@@ -812,6 +979,14 @@ async fn capability_and_served_vector_bytes_are_pinned() {
         .contains(&json!("sandbox-escape-always/v1")));
     let root = support::corpus(CORPUS);
     for (name, bytes) in generate().await {
+        assert_eq!(std::fs::read(root.join(name)).unwrap(), bytes, "{name}");
+    }
+}
+
+#[tokio::test]
+async fn worker_title_served_vector_bytes_are_pinned() {
+    let root = support::corpus(WORKER_TITLE_CORPUS);
+    for (name, bytes) in generate_worker_title().await {
         assert_eq!(std::fs::read(root.join(name)).unwrap(), bytes, "{name}");
     }
 }

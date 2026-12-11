@@ -214,6 +214,7 @@ mod tests {
                 head_agent_id: String::new(),
                 label: "ALF".into(),
                 via_worker: false,
+                worker_title: None,
                 federated: None,
             },
             resolved_name: None,

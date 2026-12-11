@@ -489,6 +489,14 @@ An otherwise authorized answer at or after the deadline refuses
 `elicitation_expired`. A missed card is `expired`, not an answer. Notices carry
 only card metadata, never the command, folder, shell or reason.
 
+### Worker attribution (next)
+
+Reads of a worker's sandbox-escape card can include `subject.workerTitle`, a
+plain-text title from Agent Coordination. The stamped head remains the subject
+agent. Follow the [fixed attribution text](consent-card-text-v1.md#worker-attribution-next)
+when the title is present; without it, show “A worker asked.” as before.
+See the [served readbacks](../../test-vectors/sandbox-escape-worker-title-v1/README.md).
+
 ### Always allow these programs (0.43.0)
 
 Declare `sandbox-escape-always` in `clientFeatures` alongside

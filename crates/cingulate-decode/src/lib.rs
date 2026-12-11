@@ -31,7 +31,7 @@ pub use config_plan::{
 pub use flow_card_structure::{Capabilities, CapabilityRow, Comparison, ComparisonRow};
 pub use flow_secrets::{FlowIdentity, FlowInstallSecrets};
 pub use manifest_binding::{ManifestBinding, ManifestBindingAnswer, ManifestBindingStatement};
-pub use sandbox_escape::{AlwaysPrograms, SandboxEscape, SandboxLevel};
+pub use sandbox_escape::{bound_worker_title, AlwaysPrograms, SandboxEscape, SandboxLevel};
 pub use sealed_text::{
     sealed_answer_fingerprint, HpkeKey, SealedText, SealedTextAnswer, SEALED_TEXT_SUITE,
 };

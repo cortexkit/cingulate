@@ -9,22 +9,33 @@ use std::fs;
 async fn main() {
     let args: Vec<_> = std::env::args().skip(1).collect();
     assert!(args.is_empty() || args == ["--check"]);
-    let root = support::corpus(sandbox_escape::CORPUS);
-    let files = sandbox_escape::generate().await;
-    for (name, bytes) in &files {
-        if args == ["--check"] {
-            assert_eq!(&fs::read(root.join(name)).unwrap(), bytes, "{name}");
-        } else if *name != "README.md" {
-            fs::write(root.join(name), bytes).unwrap();
+    for (corpus, files) in [
+        (sandbox_escape::CORPUS, sandbox_escape::generate().await),
+        (
+            sandbox_escape::WORKER_TITLE_CORPUS,
+            sandbox_escape::generate_worker_title().await,
+        ),
+    ] {
+        let root = support::corpus(corpus);
+        for (name, bytes) in &files {
+            if args == ["--check"] {
+                assert_eq!(
+                    &fs::read(root.join(name)).unwrap(),
+                    bytes,
+                    "{corpus}/{name}"
+                );
+            } else if *name != "README.md" {
+                fs::write(root.join(name), bytes).unwrap();
+            }
         }
+        println!(
+            "{} {} {corpus} vector files",
+            if args.is_empty() {
+                "Generated"
+            } else {
+                "Checked"
+            },
+            files.len()
+        );
     }
-    println!(
-        "{} {} sandbox-escape vector files",
-        if args.is_empty() {
-            "Generated"
-        } else {
-            "Checked"
-        },
-        files.len()
-    );
 }

@@ -1,10 +1,17 @@
-use std::{collections::BTreeMap, fs, sync::Arc};
+use std::{
+    collections::BTreeMap,
+    fs,
+    sync::{
+        atomic::{AtomicUsize, Ordering},
+        Arc,
+    },
+};
 
 use async_trait::async_trait;
-use ck_cingulate::{ResolvedAgent, Resolver, Stamp};
+use ck_cingulate::{PermissionsCallError, PermissionsRuntime, ResolvedAgent, Resolver, Stamp};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
-use subc_client_rs::{RouteBindRequest, RouteHandle};
+use subc_client_rs::{consumer::CatalogList, RouteBindRequest, RouteHandle};
 use subc_protocol::{
     peer::{OperatorApp, RouteBindPeer},
     scope::ScopeKind,
@@ -14,6 +21,9 @@ use subc_protocol::{
 use crate::support::{self, worker, Fixture};
 
 pub const CORPUS: &str = "sandbox-escape-v1";
+pub const WORKER_TITLE_CORPUS: &str = "sandbox-escape-worker-title-v1";
+pub const MASON: &str =
+    include_str!("../../../ck-cingulate/tests/fixtures/worker-describe-v1/mason.json");
 pub const FEATURE: &str = "sandbox-escape-approval";
 pub const ALWAYS_FEATURE: &str = "sandbox-escape-always";
 pub const AGENT: &str = "agent-lark";
@@ -56,6 +66,60 @@ pub fn from_worker() -> Stamp {
     let mut stamp = worker::stamp("aft", ScopeKind::Worker);
     stamp.scope.as_mut().unwrap().attributes.on_behalf_of_agent = Some(AGENT.into());
     stamp
+}
+
+pub struct WorkerDescribe {
+    request: Value,
+    reply: Option<Value>,
+    calls: AtomicUsize,
+}
+
+impl WorkerDescribe {
+    pub fn install(f: &Fixture, sample: &Value, reply: Option<Value>) -> (Stamp, Arc<Self>) {
+        let mut scope = from_worker().scope.unwrap();
+        scope.scope_ref = sample["request"]["params"]["scope_ref"]
+            .as_str()
+            .unwrap()
+            .into();
+        let stamp =
+            Stamp::from_bind(&bind("test-harness", worker::principal("aft")).with_scope(scope));
+        let stub = Arc::new(Self {
+            request: sample["request"].clone(),
+            reply,
+            calls: AtomicUsize::new(0),
+        });
+        f.handler.set_permissions_runtime(stub.clone());
+        (stamp, stub)
+    }
+
+    pub fn calls(&self) -> usize {
+        self.calls.load(Ordering::Relaxed)
+    }
+}
+
+#[async_trait]
+impl PermissionsRuntime for WorkerDescribe {
+    async fn catalog(&self) -> Result<CatalogList, String> {
+        panic!("a worker title lookup should not read the catalog")
+    }
+
+    async fn call(
+        &self,
+        module: &str,
+        method: &str,
+        params: Value,
+    ) -> Result<Value, PermissionsCallError> {
+        assert_eq!(module, "prefrontal");
+        assert_eq!(json!({"method":method,"params":params}), self.request);
+        self.calls.fetch_add(1, Ordering::Relaxed);
+        match &self.reply {
+            Some(reply) if reply["code"].is_string() => Err(PermissionsCallError::Refused(
+                reply["code"].as_str().unwrap().into(),
+            )),
+            Some(reply) => Ok(reply["result"].clone()),
+            None => std::future::pending().await,
+        }
+    }
 }
 
 fn bind(harness: &str, principal: Principal) -> RouteBindRequest {
@@ -494,7 +558,7 @@ fn bytes(value: &Value) -> Vec<u8> {
 
 pub async fn generate() -> BTreeMap<&'static str, Vec<u8>> {
     let root = support::corpus(CORPUS);
-    let mut files = BTreeMap::from([
+    with_sums(BTreeMap::from([
         ("README.md", fs::read(root.join("README.md")).unwrap()),
         ("cases.json", bytes(&cases().await)),
         ("always.json", bytes(&always_cases().await)),
@@ -504,7 +568,30 @@ pub async fn generate() -> BTreeMap<&'static str, Vec<u8>> {
             // manifest checks its bytes; only cases.json is replayed.
             fs::read(root.join("development.json")).unwrap(),
         ),
-    ]);
+    ]))
+}
+
+pub async fn generate_worker_title() -> BTreeMap<&'static str, Vec<u8>> {
+    let f = fixture().await;
+    let sample: Value = serde_json::from_str(MASON).unwrap();
+    let (worker, describe) = WorkerDescribe::install(&f, &sample, Some(sample["reply"].clone()));
+    let id = f.request(&worker, filing("sample-worker-title")).await;
+    assert_eq!(describe.calls(), 1);
+    let corpus = support::corpus(WORKER_TITLE_CORPUS);
+    with_sums(BTreeMap::from([
+        ("README.md", fs::read(corpus.join("README.md")).unwrap()),
+        (
+            "operator-get.json",
+            bytes(&capture(&f, &phone(), "consent.get", get(&id)).await),
+        ),
+        (
+            "requester-get.json",
+            bytes(&capture(&f, &worker, "consent.get", json!({"elicitation_id":id})).await),
+        ),
+    ]))
+}
+
+fn with_sums(mut files: BTreeMap<&'static str, Vec<u8>>) -> BTreeMap<&'static str, Vec<u8>> {
     let sums: String = files
         .iter()
         .map(|(name, bytes)| format!("{:x}  {name}\n", Sha256::digest(bytes)))

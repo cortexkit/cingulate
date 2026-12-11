@@ -289,6 +289,7 @@ mod tests {
                             head_agent_id: String::new(),
                             label: "This computer's settings".into(),
                             via_worker: false,
+                            worker_title: None,
                             federated: None,
                         },
                         resolved_name: None,

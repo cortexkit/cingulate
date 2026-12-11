@@ -54,6 +54,7 @@ pub use permissions::{PermissionsCallError, PermissionsRuntime};
 mod operator_app_tests;
 mod pending_watch;
 mod presence;
+mod worker_title;
 pub use pending_watch::{WatchSink, ITEM_LIMIT_BYTES, MAX_BACKLOG, MAX_WATCHES, WATCH_PENDING};
 
 /// The module id the subc daemon registers. The backup catalog records the same
@@ -1267,6 +1268,7 @@ impl Handler {
                     agent_id: None,
                     head_agent_id: String::new(),
                     via_worker: false,
+                    worker_title: None,
                     label: federated::holder_label(facts, selector)
                         .unwrap_or_else(|| facts.peer_name.clone()),
                     federated: Some(
@@ -1289,6 +1291,7 @@ impl Handler {
                     head_agent_id: String::new(),
                     label: "This computer's settings".into(),
                     via_worker: false,
+                    worker_title: None,
                     federated: None,
                 },
                 resolved_name: None,
@@ -1466,6 +1469,7 @@ impl Handler {
                 label: resolved_name.clone().unwrap_or_else(|| agent_id.to_owned()),
                 via_worker: worker_head.is_some()
                     || sandbox_agent.is_some_and(|(_, worker)| worker),
+                worker_title: None,
             }
         } else {
             Subject {
@@ -1473,6 +1477,7 @@ impl Handler {
                 agent_id: None,
                 head_agent_id: String::new(),
                 via_worker: false,
+                worker_title: None,
                 label: match stamp.label() {
                     "direct" => "an unverified local process",
                     "reserved:basal" if request.kind == "flow_decision" => "operator decision",
@@ -1735,7 +1740,12 @@ impl Handler {
                     return Ok(json!({"elicitation_id": id}));
                 }
             }
-            let identity = self.identity(stamp, &request).await?;
+            let mut identity = self.identity(stamp, &request).await?;
+            if request.sandbox_escape.is_some() && identity.subject.via_worker {
+                if let Some(scope) = &stamp.scope {
+                    identity.subject.worker_title = self.worker_title(&scope.scope_ref).await;
+                }
+            }
             let (id, result) = self
                 .with_store(|store| {
                     if let Some(body) = &request.sandbox_escape {

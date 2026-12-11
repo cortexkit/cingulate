@@ -63,6 +63,23 @@ fn bidi(c: char) -> bool {
     matches!(c, '\u{061c}' | '\u{200e}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
 }
 
+/// Bound the authority's worker title to one line of display text.
+pub fn bound_worker_title(title: &str) -> Option<String> {
+    const LIMIT: usize = 120;
+    let clean: String = title
+        .chars()
+        .filter(|&c| !c.is_control() && !bidi(c) && !matches!(c, '\u{2028}' | '\u{2029}'))
+        .collect();
+    let title = clean.trim();
+    if title.is_empty() {
+        None
+    } else if title.chars().count() > LIMIT {
+        Some(title.chars().take(LIMIT - 1).chain(['…']).collect())
+    } else {
+        Some(title.to_owned())
+    }
+}
+
 fn absolute_path(path: &str) -> bool {
     path.starts_with('/') && !path.contains('\0')
 }

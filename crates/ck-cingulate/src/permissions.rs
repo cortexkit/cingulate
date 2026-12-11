@@ -175,6 +175,14 @@ impl Handler {
             .expect("permissions runtime lock") = runtime;
     }
 
+    pub(super) fn permissions_runtime(&self) -> Arc<dyn PermissionsRuntime> {
+        self.inner
+            .permissions_runtime
+            .lock()
+            .expect("permissions runtime lock")
+            .clone()
+    }
+
     pub(super) async fn permissions_dispatch(
         &self,
         stamp: &Stamp,
@@ -216,12 +224,7 @@ impl Handler {
         } else {
             None
         };
-        let runtime = self
-            .inner
-            .permissions_runtime
-            .lock()
-            .expect("permissions runtime lock")
-            .clone();
+        let runtime = self.permissions_runtime();
         let catalog = tokio::time::timeout(PROVIDER_TIMEOUT, runtime.catalog())
             .await
             .map_err(|_| unavailable())?
