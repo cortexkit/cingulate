@@ -178,6 +178,7 @@ fn pinned_record(id: &str, state: State, choice: Option<&str>, at: i64) -> Elici
         secret_use_answer: None,
         manifest_binding_answer: None,
         broker_action_answer: None,
+        include_worktrees: None,
         input_supplied: false,
         sealed_inputs: None,
         answer_seq: None,

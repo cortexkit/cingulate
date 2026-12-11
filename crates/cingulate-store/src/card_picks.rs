@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use cingulate_decode::ConsentRequest;
+use cingulate_decode::{ConsentRequest, Refusal};
 use serde_json::Value;
 
 use crate::ElicitationRecord;
@@ -9,6 +9,8 @@ use crate::ElicitationRecord;
 pub struct CardPicksAnswer<'a> {
     pub selections: Option<&'a Value>,
     pub digest: Option<&'a Value>,
+    pub include_worktrees: Option<&'a Value>,
+    pub hide_always_programs: bool,
     pub presence: PresenceProof<'a>,
 }
 
@@ -56,6 +58,25 @@ impl CardAnswerRefusal {
 }
 
 impl CardPicksAnswer<'_> {
+    pub fn choice_visible(&self, request: &ConsentRequest, choice: &str) -> bool {
+        !(self.hide_always_programs
+            && request.sandbox_escape.is_some()
+            && choice == "always_programs")
+    }
+
+    pub fn include_worktrees(
+        &self,
+        request: &ConsentRequest,
+        choice: &str,
+    ) -> Result<Option<bool>, Refusal> {
+        if self.choice_visible(request, choice) {
+            request.answer_include_worktrees(choice, self.include_worktrees)
+        } else {
+            // Treat a hidden choice as unknown, without inspecting its checkbox.
+            Ok(None)
+        }
+    }
+
     /// Validate the picks before running a presence check; return whether that check is needed.
     pub fn check(&self, request: &ConsentRequest, choice: &str) -> Result<bool, CardAnswerRefusal> {
         use CardAnswerRefusal::{CardChanged, InvalidChoice, PickInvalid};
@@ -71,7 +92,7 @@ impl CardPicksAnswer<'_> {
         let option = request
             .options
             .iter()
-            .find(|option| option.id == choice)
+            .find(|option| option.id == choice && self.choice_visible(request, choice))
             .ok_or(InvalidChoice)?;
         let approving = option.effect != "decline";
         if let Some(picks) = request.card_picks.as_ref().filter(|_| approving) {

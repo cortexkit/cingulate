@@ -827,6 +827,36 @@ Examples and refusals are in
 [desktop confirmation samples](../../test-vectors/sandbox-escape-desktop-v1/README.md)
 recorded separately.
 
+### Always allow these programs (next)
+
+Cingulate advertises `sandbox-escape-always/v1` in `catalog.list`. File the
+optional `sandbox_escape.always_programs` object only when that capability is
+present. An older Cingulate refuses the unknown member with
+`elicitation_invalid_request`. The object is closed:
+
+| `always_programs` field | Rule |
+|---|---|
+| `project_root` | Absolute `/`-rooted folder, no NUL. The project's canonical root. |
+| `programs` | 1–32 distinct absolute `/`-rooted executable paths, no NUL, each at most 1,024 bytes. Supply them sorted. |
+| `worktrees` | Optional. 1–32 distinct absolute `/`-rooted folders, no NUL, other than `project_root`. The repository's other registered worktrees. |
+
+Invalid fields refuse `elicitation_invalid_request`. Cingulate preserves the
+object and its paths unchanged. AFT files it only when every program resolves
+to a fixed executable path and none is a dispatcher (a program whose job is to
+run other commands). Cingulate checks only the shape. Without the object, the
+card is unchanged.
+
+The additional choice `always_programs` (effect `grant`) follows the
+[same approval rules as `run_once`](consent-phone-v2.md#always-allow-these-programs-next)
+and also covers one run of the recorded command. `decline` stays the default.
+When `worktrees` is present, the operator must send `includeWorktrees` as a
+boolean with this choice; otherwise the field is forbidden. `consent.get`,
+`consent.await` and `consent.answers` return `answered_choice_id: "always_programs"`
+and `include_worktrees` when present. AFT records execution with
+`consent.report_execution`. Cingulate stores no grant. AFT saves and enforces the
+grant from the answer, lists it in `permissions.list` with `card_ref`, and
+revokes it under `grant-revoke/v1`.
+
 ## Vault secret-use requester (0.12.0)
 
 Cingulate advertises `secret-use-approval/v1`. Only `reserved:aft` and

@@ -15,6 +15,7 @@ use crate::support::{self, worker, Fixture};
 
 pub const CORPUS: &str = "sandbox-escape-v1";
 pub const FEATURE: &str = "sandbox-escape-approval";
+pub const ALWAYS_FEATURE: &str = "sandbox-escape-always";
 pub const AGENT: &str = "agent-lark";
 pub const DEVICE: &str = "48ec112eb467c1045fbd00e05cc64f67";
 pub const NOW: i64 = 1_800_000_000_000;
@@ -118,6 +119,106 @@ pub fn answer(id: &str, choice: &str) -> Value {
     let mut params = get(id);
     params["choiceId"] = json!(choice);
     params
+}
+
+pub fn always_filing(call_key: &str, with_worktrees: bool) -> Value {
+    let mut request = filing(call_key);
+    let mut always = json!({
+        "project_root": "/example/orchard",
+        "programs": ["/example/bin/inventory", "/example/bin/report"]
+    });
+    if with_worktrees {
+        always["worktrees"] = json!(["/example/orchard-spring", "/example/orchard-autumn"]);
+    }
+    request["sandbox_escape"]["always_programs"] = always;
+    request
+}
+
+pub fn always_get(id: &str) -> Value {
+    json!({"elicitationId":id,"clientFeatures":[FEATURE,ALWAYS_FEATURE]})
+}
+
+pub fn always_answer(id: &str, include: Option<Value>) -> Value {
+    let mut params = always_get(id);
+    params["choiceId"] = json!("always_programs");
+    if let Some(include) = include {
+        params["includeWorktrees"] = include;
+    }
+    params
+}
+
+pub fn invalid_always_filings() -> Vec<(&'static str, &'static str, Value)> {
+    let mut cases = vec![(
+        "null-always-programs",
+        "always_programs",
+        invalid_filing("always_programs", Value::Null),
+    )];
+    for (name, field, invalid) in [
+        ("unknown-always-field", "extra", json!(true)),
+        (
+            "relative-project-root",
+            "project_root",
+            json!("example/orchard"),
+        ),
+        (
+            "nul-project-root",
+            "project_root",
+            json!("/example/\0orchard"),
+        ),
+        ("wrong-project-root-type", "project_root", json!(false)),
+        ("empty-programs", "programs", json!([])),
+        (
+            "too-many-programs",
+            "programs",
+            json!((0..33)
+                .map(|i| format!("/bin/tool-{i:02}"))
+                .collect::<Vec<_>>()),
+        ),
+        ("unsorted-programs", "programs", json!(["/bin/b", "/bin/a"])),
+        (
+            "duplicate-programs",
+            "programs",
+            json!(["/bin/a", "/bin/a"]),
+        ),
+        ("relative-program", "programs", json!(["bin/tool"])),
+        ("nul-program", "programs", json!(["/bin/\0tool"])),
+        ("non-string-program", "programs", json!([1])),
+        (
+            "long-program",
+            "programs",
+            json!([format!("/{}", "é".repeat(512))]),
+        ),
+        ("empty-worktrees", "worktrees", json!([])),
+        (
+            "too-many-worktrees",
+            "worktrees",
+            json!((0..33)
+                .map(|i| format!("/trees/tree-{i:02}"))
+                .collect::<Vec<_>>()),
+        ),
+        (
+            "duplicate-worktrees",
+            "worktrees",
+            json!(["/tree", "/tree"]),
+        ),
+        ("relative-worktree", "worktrees", json!(["tree"])),
+        ("nul-worktree", "worktrees", json!(["/tr\0ee"])),
+        ("root-as-worktree", "worktrees", json!(["/example/orchard"])),
+        ("null-worktrees", "worktrees", Value::Null),
+    ] {
+        let mut filing = always_filing(name, false);
+        filing["sandbox_escape"]["always_programs"][field] = invalid;
+        cases.push((
+            name,
+            if field == "extra" {
+                "always_programs"
+            } else {
+                field
+            },
+            filing,
+        ));
+    }
+    cases
 }
 
 async fn capture(f: &Fixture, stamp: &Stamp, method: &str, params: Value) -> Value {
@@ -261,6 +362,130 @@ pub async fn cases() -> Value {
     json!(cases)
 }
 
+pub async fn always_cases() -> Value {
+    let f = fixture().await;
+    let aft = filer("aft");
+    let phone = production_phone();
+    let mut cases = BTreeMap::new();
+    for (name, _, filing) in invalid_always_filings() {
+        cases.insert(name, capture(&f, &aft, "consent.request", filing).await);
+    }
+
+    let with_worktrees = capture(
+        &f,
+        &aft,
+        "consent.request",
+        always_filing("with-worktrees", true),
+    )
+    .await;
+    let id = with_worktrees["reply"]["result"]["elicitation_id"]
+        .as_str()
+        .unwrap();
+    cases.insert(
+        "get-with-feature",
+        capture(&f, &phone, "consent.get", always_get(id)).await,
+    );
+    cases.insert(
+        "get-without-feature",
+        capture(&f, &phone, "consent.get", get(id)).await,
+    );
+
+    let mut unsupported = always_answer(id, Some(json!(true)));
+    unsupported["clientFeatures"] = json!([FEATURE]);
+    let mut run_once = answer(id, "run_once");
+    run_once["includeWorktrees"] = json!(false);
+    let mut decline = answer(id, "decline");
+    decline["includeWorktrees"] = json!(true);
+    for (name, params) in [
+        ("answer-without-feature", unsupported),
+        ("answer-without-checkbox", always_answer(id, None)),
+        (
+            "answer-with-non-boolean-checkbox",
+            always_answer(id, Some(json!("true"))),
+        ),
+        ("run-once-with-checkbox", run_once),
+        ("decline-with-checkbox", decline),
+    ] {
+        cases.insert(name, capture(&f, &phone, "consent.answer", params).await);
+    }
+    let approval = always_answer(id, Some(json!(true)));
+    cases.insert(
+        "unverified-phone-refused",
+        capture(&f, &self::phone(), "consent.answer", approval.clone()).await,
+    );
+    cases.insert(
+        "unapproved-desktop-refused",
+        capture(&f, &desktop(), "consent.answer", approval.clone()).await,
+    );
+    let local_desktop = Stamp::from_bind(&bind("local-desktop", Principal::Direct).with_peer(
+        RouteBindPeer::new().with_operator_app(Some(OperatorApp::new("alfonso-desktop", 5))),
+    ));
+    cases.insert(
+        "desktop-without-confirmation-refused",
+        capture(&f, &local_desktop, "consent.answer", approval.clone()).await,
+    );
+    cases.insert(
+        "always-with-checkbox",
+        capture(&f, &phone, "consent.answer", approval).await,
+    );
+    cases.insert(
+        "requester-get",
+        capture(&f, &aft, "consent.get", json!({"elicitation_id":id})).await,
+    );
+    cases.insert(
+        "requester-answers",
+        capture(&f, &aft, "consent.answers", json!({"since":0})).await,
+    );
+    cases.insert("file-with-worktrees", with_worktrees);
+
+    let without_worktrees = capture(
+        &f,
+        &aft,
+        "consent.request",
+        always_filing("without-worktrees", false),
+    )
+    .await;
+    let id = without_worktrees["reply"]["result"]["elicitation_id"]
+        .as_str()
+        .unwrap();
+    cases.insert(
+        "unexpected-checkbox",
+        capture(
+            &f,
+            &phone,
+            "consent.answer",
+            always_answer(id, Some(json!(false))),
+        )
+        .await,
+    );
+    cases.insert(
+        "always-without-checkbox",
+        capture(&f, &phone, "consent.answer", always_answer(id, None)).await,
+    );
+    cases.insert("file-without-worktrees", without_worktrees);
+
+    let no_option = f.request(&aft, filing("without-always-option")).await;
+    cases.insert(
+        "option-not-offered",
+        capture(
+            &f,
+            &phone,
+            "consent.answer",
+            always_answer(&no_option, None),
+        )
+        .await,
+    );
+    let expiring = f
+        .request(&aft, always_filing("expiring-always", false))
+        .await;
+    f.clock.set(EXPIRY);
+    cases.insert(
+        "always-at-expiry",
+        capture(&f, &phone, "consent.answer", always_answer(&expiring, None)).await,
+    );
+    json!(cases)
+}
+
 fn bytes(value: &Value) -> Vec<u8> {
     let mut out = serde_json::to_vec_pretty(value).unwrap();
     out.push(b'\n');
@@ -272,6 +497,7 @@ pub async fn generate() -> BTreeMap<&'static str, Vec<u8>> {
     let mut files = BTreeMap::from([
         ("README.md", fs::read(root.join("README.md")).unwrap()),
         ("cases.json", bytes(&cases().await)),
+        ("always.json", bytes(&always_cases().await)),
         (
             "development.json",
             // This sample documents the removed development route. The pinned

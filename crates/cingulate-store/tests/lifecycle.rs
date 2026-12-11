@@ -124,6 +124,7 @@ fn desktop_confirmation_cannot_settle_picks_changed_while_the_prompt_was_open() 
                         card,
                         confirmed: true,
                     },
+                    ..CardPicksAnswer::default()
                 },
                 102,
             )
@@ -1627,6 +1628,7 @@ fn access_migration_applies_to_version_three_without_changing_existing_cards() {
         secret_use_answer: None,
         manifest_binding_answer: None,
         broker_action_answer: None,
+        include_worktrees: None,
         input_supplied: false,
         sealed_inputs: None,
         answer_seq: None,

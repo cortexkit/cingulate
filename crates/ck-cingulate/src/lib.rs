@@ -299,6 +299,7 @@ pub fn manifest() -> ModuleManifest {
                 "manifest-binding-approval/v1".into(),
                 "broker-action-approval/v1".into(),
                 "sandbox-escape-approval/v1".into(),
+                "sandbox-escape-always/v1".into(),
                 "consent-config-plan/v1".into(),
                 "flow-install-secrets/v1".into(),
                 "scope-workdir/v1".into(),
@@ -869,10 +870,14 @@ async fn confirm_paired_app_presence(ctx: Option<&RequestCtx>, title: &str) -> b
     .await
 }
 
-async fn confirm_sandbox_escape(ctx: Option<&RequestCtx>) -> bool {
+async fn confirm_sandbox_escape(ctx: Option<&RequestCtx>, always: bool) -> bool {
     confirm_on_route(
         ctx,
-        "Run the command shown in Alfonso once, outside the sandbox",
+        if always {
+            "Always allow the programs shown in Alfonso for this project, outside the sandbox"
+        } else {
+            "Run the command shown in Alfonso once, outside the sandbox"
+        },
     )
     .await
 }
@@ -901,11 +906,27 @@ fn feature_declared(params: &Value, feature: &str) -> bool {
         .is_some_and(|features| features.iter().any(|value| value == feature))
 }
 
-fn surface_options(mut value: Value, option_group: bool) -> Value {
-    if !option_group {
-        if let Some(options) = value.get_mut("options").and_then(Value::as_array_mut) {
-            options.retain(|option| option.get("group").and_then(Value::as_str) != Some("danger"));
+const SANDBOX_ESCAPE_ALWAYS: &str = "sandbox-escape-always";
+
+fn surface_options(mut value: Value, option_group: bool, sandbox_escape_always: bool) -> Value {
+    let hide_always = !sandbox_escape_always && value["kind"] == "sandbox_escape";
+    if hide_always {
+        if let Some(body) = value
+            .get_mut("sandboxEscape")
+            .and_then(Value::as_object_mut)
+        {
+            body.remove("always_programs");
         }
+        value
+            .as_object_mut()
+            .expect("card object")
+            .remove("includeWorktrees");
+    }
+    if let Some(options) = value.get_mut("options").and_then(Value::as_array_mut) {
+        options.retain(|option| {
+            (option_group || option["group"] != "danger")
+                && (!hide_always || option["id"] != "always_programs")
+        });
     }
     value
 }
@@ -1146,11 +1167,12 @@ impl Handler {
         record: &ElicitationRecord,
         refusal: cingulate_store::CardAnswerRefusal,
         option_group: bool,
+        sandbox_escape_always: bool,
     ) -> Value {
         let mut reply = json!({
             "ok": false,
             "code": refusal.code(),
-            "elicitation": surface_options(self.project(record, true), option_group),
+            "elicitation": surface_options(self.project(record, true), option_group, sandbox_escape_always),
         });
         if let cingulate_store::CardAnswerRefusal::PickInvalid { section } = refusal {
             reply["message"] = json!({"section": section});
@@ -1866,12 +1888,16 @@ impl Handler {
             .ok_or_else(|| Refusal::new("consent_unavailable", "consent store is not open"))?;
         let now = self.inner.options.clock.now_ms();
         let secret_use = feature_declared(&params, "secret-use-approval");
+        let sandbox_escape_always = feature_declared(&params, SANDBOX_ESCAPE_ALWAYS);
         let mut confirm = false;
+        let mut always = false;
         let mut verified_presence = stamp.verified_phone_presence(&params);
         let paired_app = stamp.paired_app_device().is_some();
         let mut card_answer = cingulate_store::CardPicksAnswer {
             selections: params.get("selections"),
             digest: params.get("picksDigest"),
+            include_worktrees: params.get("includeWorktrees"),
+            hide_always_programs: !sandbox_escape_always,
             presence: if verified_presence {
                 cingulate_store::PresenceProof::ProductionPhone
             } else {
@@ -1934,19 +1960,31 @@ impl Handler {
                     ));
                 }
                 let mut confirm_presence = false;
-                let sandbox_run_once =
-                    choice == Some("run_once") && record.request.sandbox_escape.is_some();
+                let sandbox_approval = record.request.sandbox_escape.as_ref().is_some_and(|body| {
+                    choice.is_some_and(|choice| {
+                        body.approves(choice) && card_answer.choice_visible(&record.request, choice)
+                    })
+                });
+                always = sandbox_approval && choice == Some("always_programs");
                 if let Some(choice) = choice.filter(|_| {
                     record.state == State::Pending
                         && record.expires_at_ms.is_none_or(|expiry| expiry > now)
                 }) {
+                    card_answer
+                        .include_worktrees(&record.request, choice)
+                        .map_err(|refusal| store_error(cingulate_store::Error::Refused(refusal)))?;
                     match card_answer.check(&record.request, choice) {
                         Err(refusal) => {
-                            return Ok(self.card_answer_refused(&record, refusal, option_group))
+                            return Ok(self.card_answer_refused(
+                                &record,
+                                refusal,
+                                option_group,
+                                sandbox_escape_always,
+                            ))
                         }
                         Ok(required)
                             if (required && stamp.is_alfonso_desktop())
-                                || (paired_app && (required || sandbox_run_once)) =>
+                                || (paired_app && (required || sandbox_approval)) =>
                         {
                             // Check the ordinary answer fields before asking the person.
                             if record.request.kind != "config_plan"
@@ -2004,7 +2042,7 @@ impl Handler {
                         ),
                     ));
                 }
-                if sandbox_run_once
+                if sandbox_approval
                     && !stamp.is_alfonso_desktop()
                     && !paired_app
                     && !(stamp.production_peer_build && stamp.paired_phone_device().is_some())
@@ -2012,10 +2050,13 @@ impl Handler {
                 {
                     return Err(Refusal::new(
                         "peer_build_not_production",
-                        "run_once requires a verified production phone connection",
+                        format!(
+                            "{} requires a verified production phone connection",
+                            choice.expect("sandbox approval choice")
+                        ),
                     ));
                 }
-                confirm = sandbox_run_once
+                confirm = sandbox_approval
                     && stamp.is_alfonso_desktop()
                     && record.state == State::Pending
                     && record.expires_at_ms.is_none_or(|expiry| expiry > now);
@@ -2049,16 +2090,16 @@ impl Handler {
             // and expiry against the current time before granting anything.
             drop(guard);
             if let Some(card) = presence_card.as_deref() {
-                let confirmed = if paired_app {
+                let confirmed = if paired_app && !always {
                     confirm_paired_app_presence(ctx, &card.request.title).await
-                } else if confirm {
-                    confirm_sandbox_escape(ctx).await
+                } else if confirm || always {
+                    confirm_sandbox_escape(ctx, always).await
                 } else {
                     confirm_card.await
                 };
                 verified_presence |= confirmed;
                 card_answer.presence = cingulate_store::PresenceProof::Desktop { card, confirmed };
-            } else if !confirm_sandbox_escape(ctx).await {
+            } else if !confirm_sandbox_escape(ctx, always).await {
                 return Err(Refusal::new(
                     "elicitation_sandbox_escape_approval_required",
                     "The computer's check didn't confirm; the command didn't run",
@@ -2097,7 +2138,11 @@ impl Handler {
                         .ok_or_else(|| {
                             Refusal::new("elicitation_not_found", "elicitation not found")
                         })?;
-                    surface_options(self.project(&record, true), option_group)
+                    surface_options(
+                        self.project(&record, true),
+                        option_group,
+                        sandbox_escape_always,
+                    )
                 }
                 "consent.get" => store
                     .get_owned_inputs(&stamp.owner(), id.expect("get id"), now)
@@ -2227,6 +2272,9 @@ impl Handler {
                     }
                     if feature_declared(&params, "sandbox-escape-approval") {
                         revision.push_str(":sandbox-escape");
+                        if sandbox_escape_always {
+                            revision.push_str(":always");
+                        }
                     }
                     if stamp.vault_access_visible(&params) {
                         revision.push_str(":vault-access");
@@ -2260,7 +2308,10 @@ impl Handler {
                             if let Some(name) = requester_name(&record.requester) {
                                 value["requesterName"] = json!(name);
                             }
-                            (key, surface_options(value, option_group))
+                            (
+                                key,
+                                surface_options(value, option_group, sandbox_escape_always),
+                            )
                         })
                         .collect();
                     for record in store.access_pending().map_err(store_error)? {
@@ -2343,6 +2394,12 @@ impl Handler {
                             .transpose()
                     };
                     let mutation = if config {
+                        if card_answer.include_worktrees.is_some() {
+                            return Err(Refusal::new(
+                                "elicitation_invalid_choice",
+                                "includeWorktrees is not allowed for this choice",
+                            ));
+                        }
                         if params.get("inputs").is_some() {
                             return Err(Refusal::new(
                                 "elicitation_invalid_answer",
@@ -2418,19 +2475,24 @@ impl Handler {
                             json!({"ok":false,"code":"statement_reused"})
                         }
                         AnswerOutcome::Conflict(record) => {
-                            json!({"ok":false,"code":"conflict","elicitation":surface_options(self.project(&record, true), option_group)})
+                            json!({"ok":false,"code":"conflict","elicitation":surface_options(self.project(&record, true), option_group, sandbox_escape_always)})
                         }
                         AnswerOutcome::CardRefused { record, refusal }
                             if stamp.card_visible(&record, &params) =>
                         {
-                            self.card_answer_refused(&record, refusal, option_group)
+                            self.card_answer_refused(
+                                &record,
+                                refusal,
+                                option_group,
+                                sandbox_escape_always,
+                            )
                         }
                         AnswerOutcome::CardRefused { .. } => json!({"ok":false,"code":"not_found"}),
                         AnswerOutcome::Answered(record) => {
-                            json!({"ok":true,"alreadyAnswered":false,"elicitation":surface_options(self.project(&record, true), option_group)})
+                            json!({"ok":true,"alreadyAnswered":false,"elicitation":surface_options(self.project(&record, true), option_group, sandbox_escape_always)})
                         }
                         AnswerOutcome::AlreadyAnswered(record) => {
-                            json!({"ok":true,"alreadyAnswered":true,"elicitation":surface_options(self.project(&record, true), option_group)})
+                            json!({"ok":true,"alreadyAnswered":true,"elicitation":surface_options(self.project(&record, true), option_group, sandbox_escape_always)})
                         }
                     }
                 }

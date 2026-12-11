@@ -8,6 +8,12 @@
   provider confirms the revoke. Other providers still use direct revocation only.
 - Store migration 021 adds the revoke outbox. Pending revokes are republished
   daily with the same id; confirmations are retained for 30 days.
+- Advertise `sandbox-escape-always/v1` in `catalog.list`. AFT can file a fixed
+  set of programs for a project on a sandbox-escape card. Supporting operator
+  surfaces offer “Always allow these programs for this project” with the same
+  approval rules as “Run once”; “Don't run” remains the default.
+- Record the answer and, when offered, the choice to include the project's
+  other worktrees. AFT owns the saved grant. No store migration runs.
 
 ## 0.42.0 (ck-cingulate)
 

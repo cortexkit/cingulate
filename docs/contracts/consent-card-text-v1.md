@@ -101,3 +101,16 @@ labelled “Agent's words”, never as card instructions. Show when the card exp
 The options are “Run once” and “Don't run”, with “Don't run” the default. See
 the [phone contract](consent-phone-v2.md#sandbox-escape-approvals-0280) for which
 surfaces may render and answer the card.
+
+### Always allow these programs (next)
+
+Added to the fixed sandbox-escape text, only when the card offers the third option:
+
+- A "Project" line with `project_root`.
+- A "Programs" list, one fixed-width path per line, never shortened.
+- The option "Always allow these programs for this project".
+- Under the option, as a warning: "An allowed program can start other programs with full access to
+  your logins and files."
+- When `worktrees` is present, a box under the option: "Also in this project's other worktrees",
+  unticked by default, with the worktree folders listed under it. The box applies only to the
+  third option.

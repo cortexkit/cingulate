@@ -1,4 +1,6 @@
-use serde::{Deserialize, Serialize};
+use std::collections::BTreeSet;
+
+use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use serde_json::{json, Value};
 
 use crate::Refusal;
@@ -32,6 +34,17 @@ pub struct SandboxEscape {
     pub background: bool,
     pub reason: String,
     pub expires_in_ms: i64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub always_programs: Option<AlwaysPrograms>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct AlwaysPrograms {
+    pub project_root: String,
+    pub programs: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub worktrees: Option<Vec<String>>,
 }
 
 #[derive(Deserialize)]
@@ -50,7 +63,73 @@ fn bidi(c: char) -> bool {
     matches!(c, '\u{061c}' | '\u{200e}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
 }
 
+fn absolute_path(path: &str) -> bool {
+    path.starts_with('/') && !path.contains('\0')
+}
+
+impl AlwaysPrograms {
+    fn decode(value: Value) -> Result<Self, Refusal> {
+        fn field<T: DeserializeOwned>(value: Value, name: &str) -> Result<T, Refusal> {
+            serde_json::from_value(value).map_err(|_| invalid(name))
+        }
+
+        let Value::Object(mut object) = value else {
+            return Err(invalid("always_programs"));
+        };
+        let project_root = field(
+            object.remove("project_root").unwrap_or(Value::Null),
+            "always_programs.project_root",
+        )?;
+        let programs = field(
+            object.remove("programs").unwrap_or(Value::Null),
+            "always_programs.programs",
+        )?;
+        let worktrees = object
+            .remove("worktrees")
+            .map(|value| field(value, "always_programs.worktrees"))
+            .transpose()?;
+        if !object.is_empty() {
+            return Err(invalid("always_programs fields"));
+        }
+        Ok(Self {
+            project_root,
+            programs,
+            worktrees,
+        })
+    }
+
+    fn validate(&self) -> Result<(), Refusal> {
+        if !absolute_path(&self.project_root) {
+            return Err(invalid("always_programs.project_root"));
+        }
+        if !(1..=32).contains(&self.programs.len())
+            || self
+                .programs
+                .iter()
+                .any(|path| !absolute_path(path) || path.len() > 1024)
+            || self.programs.windows(2).any(|pair| pair[0] >= pair[1])
+        {
+            return Err(invalid("always_programs.programs"));
+        }
+        if let Some(worktrees) = &self.worktrees {
+            if !(1..=32).contains(&worktrees.len())
+                || worktrees
+                    .iter()
+                    .any(|path| !absolute_path(path) || *path == self.project_root)
+                || worktrees.iter().collect::<BTreeSet<_>>().len() != worktrees.len()
+            {
+                return Err(invalid("always_programs.worktrees"));
+            }
+        }
+        Ok(())
+    }
+}
+
 impl SandboxEscape {
+    pub fn approves(&self, choice: &str) -> bool {
+        choice == "run_once" || (choice == "always_programs" && self.always_programs.is_some())
+    }
+
     pub(super) fn validate(&self) -> Result<(), Refusal> {
         if self.call_key.trim().is_empty() {
             return Err(invalid("call_key"));
@@ -70,7 +149,7 @@ impl SandboxEscape {
             return Err(invalid("command text direction"));
         }
         for (field, path) in [("cwd", &self.cwd), ("shell", &self.shell)] {
-            if !path.starts_with('/') || path.contains('\0') {
+            if !absolute_path(path) {
                 return Err(invalid(field));
             }
         }
@@ -87,21 +166,65 @@ impl SandboxEscape {
         if !(1..=600_000).contains(&self.expires_in_ms) {
             return Err(invalid("expires_in_ms"));
         }
+        if let Some(always_programs) = &self.always_programs {
+            always_programs.validate()?;
+        }
         Ok(())
     }
 }
 
-pub(super) fn normalize(body: Value) -> Result<Value, Refusal> {
-    let Filing { sandbox_escape, .. } =
-        serde_json::from_value(body).map_err(|_| invalid("fields"))?;
+impl crate::ConsentRequest {
+    pub fn answer_include_worktrees(
+        &self,
+        choice: &str,
+        value: Option<&Value>,
+    ) -> Result<Option<bool>, Refusal> {
+        let required = choice == "always_programs"
+            && self
+                .sandbox_escape
+                .as_ref()
+                .and_then(|body| body.always_programs.as_ref())
+                .is_some_and(|always| always.worktrees.is_some());
+        match (required, value) {
+            (true, Some(Value::Bool(include))) => Ok(Some(*include)),
+            (false, None) => Ok(None),
+            _ => Err(Refusal::new(
+                "elicitation_invalid_choice",
+                if required {
+                    "includeWorktrees must be a boolean for this choice"
+                } else {
+                    "includeWorktrees is not allowed for this choice"
+                },
+            )),
+        }
+    }
+}
+
+pub(super) fn normalize(mut body: Value) -> Result<Value, Refusal> {
+    let always_programs = body
+        .get_mut("sandbox_escape")
+        .and_then(Value::as_object_mut)
+        .and_then(|fields| fields.remove("always_programs"))
+        .map(AlwaysPrograms::decode)
+        .transpose()?;
+    let Filing {
+        mut sandbox_escape, ..
+    } = serde_json::from_value(body).map_err(|_| invalid("fields"))?;
+    sandbox_escape.always_programs = always_programs;
+    let mut options = vec![
+        json!({"id": "run_once", "label": "Run once", "effect": "grant"}),
+        json!({"id": "decline", "label": "Don't run", "effect": "decline"}),
+    ];
+    if sandbox_escape.always_programs.is_some() {
+        options.push(json!({
+            "id": "always_programs", "label": "Always allow these programs for this project", "effect": "grant"
+        }));
+    }
     Ok(json!({
         "kind": "sandbox_escape",
         "title": "Run one command outside the sandbox?",
         "prompt": format!("Runs outside the {} sandbox, with full access to your logins and files.", sandbox_escape.escapes_level.label()),
-        "options": [
-            {"id": "run_once", "label": "Run once", "effect": "grant"},
-            {"id": "decline", "label": "Don't run", "effect": "decline"}
-        ],
+        "options": options,
         "default": "decline", "on_expiry": "deny", "urgency": "normal", "material_damage": false,
         "late_execution": "notify_only", "scope": {}, "target": {"kind": "sandbox_escape", "label": "Shell command"},
         "sandbox_escape": sandbox_escape

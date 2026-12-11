@@ -489,6 +489,32 @@ An otherwise authorized answer at or after the deadline refuses
 `elicitation_expired`. A missed card is `expired`, not an answer. Notices carry
 only card metadata, never the command, folder, shell or reason.
 
+### Always allow these programs (next)
+
+Declare `sandbox-escape-always` in `clientFeatures` alongside
+`sandbox-escape-approval` on `consent.get`, `consent.list_pending`,
+`consent.watch_pending` and `consent.answer`. For cards filed with
+[`always_programs`](consent-requester-v2.md#always-allow-these-programs-next),
+these readers receive `sandboxEscape.always_programs` unchanged and the
+`always_programs` option (effect `grant`). Other sandbox-escape renderers still
+receive the card with only `run_once` and `decline`. `decline` stays the default.
+
+Send `choiceId: "always_programs"` only if offered. It is an unknown choice
+without the feature. When `sandboxEscape.always_programs.worktrees` is present,
+send `includeWorktrees` as a boolean reflecting the checkbox. Omit it if there
+are no worktrees and for every other choice. An invalid choice or checkbox
+field refuses `elicitation_invalid_choice` and leaves the card pending.
+Operator reads and answer results echo `includeWorktrees` when supplied, only
+to surfaces declaring the feature. Requester readbacks spell the field
+`include_worktrees`.
+
+The same approval rules as `run_once` apply, including the verified
+production phone connection and the computer's own check for desktop. The
+fixed summary for the desktop check is “Always allow the programs shown in
+Alfonso for this project, outside the sandbox”. Follow the
+[fixed card text](consent-card-text-v1.md#always-allow-these-programs-next) for
+the additional fields, option and checkbox.
+
 ## Vault secret-use approvals (0.12.0)
 
 Cingulate advertises `secret-use-approval/v1`. Only a daemon-stamped

@@ -15,13 +15,14 @@ and the [rendering rules](../../docs/contracts/consent-phone-v2.md#sandbox-escap
 | `decline`, `withdraw`, `answer-at-expiry`, `requester-expired` | A phone can decline without build verification. No run on decline, withdrawal or expiry. |
 | `unknown-key`, `long-command`, `control-character`, `text-direction`, `relative-cwd`, `long-expiry`, `wrong-filer`, `missing-agent-stamp` | Refusals for malformed or unauthorized filings. |
 | `development.json`: `desktop-get`, `desktop-run-once` | Development builds allow the local operator to answer. |
+| `always.json`: `file-with-worktrees`, `file-without-worktrees`, `get-with-feature`, `get-without-feature` | The optional program set and the feature that exposes it to the operator. |
+| `always.json`: `always-with-checkbox`, `always-without-checkbox`, `requester-get`, `requester-answers` | Approval with or without the checkbox, and the answer returned to AFT. The other cases show malformed project/program/worktree fields, invalid choices or checkbox fields, and refusals for device authority, lack of confirmation or expiry. |
 
-Regenerate both files and `SHA256SUMS` from the repository root:
+Regenerate the served cases and `SHA256SUMS` from the repository root:
 
 ```sh
-cargo run -q -p cingulate-vectors --example generate_sandbox_escape_vectors --locked --features ck-cingulate/dev-local-operator
+cargo run -q -p cingulate-vectors --example generate_sandbox_escape_vectors --locked
 ```
 
-Append `-- --check` to compare without writing. With default features the
-generator checks the release cases and the checksums; the development build
-also regenerates the development cases for comparison.
+Append `-- --check` to compare without writing. `development.json` is a
+historical sample and its bytes are included in the checksums unchanged.

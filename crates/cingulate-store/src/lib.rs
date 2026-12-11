@@ -681,6 +681,7 @@ impl ConsentStore {
                 secret_use_answer: None,
                 manifest_binding_answer: None,
                 broker_action_answer: None,
+                include_worktrees: None,
                 input_supplied: false,
                 sealed_inputs: None,
                 statement: None,
@@ -945,6 +946,12 @@ impl ConsentStore {
                     "config_plan cannot carry inputs",
                 ));
             }
+            if card_answer.include_worktrees.is_some() {
+                return Err(refuse(
+                    "elicitation_invalid_choice",
+                    "includeWorktrees is not allowed for this choice",
+                ));
+            }
             return self.answer_unsigned_config_plan(id, choice, device, now_ms);
         }
         self.transaction(|tx| {
@@ -1000,6 +1007,8 @@ impl ConsentStore {
             {
                 return Err(refuse("elicitation_expired", "vault_recovery_passkey.expires_at_ms has passed"));
             }
+            let choice_visible = card_answer.choice_visible(&record.request, choice);
+            let include_worktrees = card_answer.include_worktrees(&record.request, choice).map_err(Error::Refused)?;
             let sealed_inputs = record.request.answer_inputs(choice, inputs).map_err(Error::Refused)?;
             let fingerprint = cingulate_decode::sealed_answer_fingerprint(choice, &sealed_inputs);
             if record.request.is_secret_card()
@@ -1087,10 +1096,12 @@ impl ConsentStore {
             }
             let value = if record.state != State::Pending {
                 if record.state == State::Answered
+                    && choice_visible
                     && record.answered_choice_id.as_deref() == Some(choice)
                     && record.secret_use_answer == secret_answer
                     && record.manifest_binding_answer == manifest_answer
                     && record.broker_action_answer == broker_action_answer
+                    && record.include_worktrees == include_worktrees
                     && record.selections.as_ref() == card_answer.selections
                     && card_answer.check(&record.request, choice).is_ok()
                     && tx.query_row(
@@ -1103,7 +1114,7 @@ impl ConsentStore {
                     AnswerOutcome::Conflict(record)
                 }
             } else {
-                if !record
+                if !choice_visible || !record
                     .request
                     .options
                     .iter()
@@ -1137,6 +1148,7 @@ impl ConsentStore {
                 record.secret_use_answer = secret_answer;
                 record.manifest_binding_answer = manifest_answer;
                 record.broker_action_answer = broker_action_answer;
+                record.include_worktrees = include_worktrees;
                 record.input_supplied = !sealed_inputs.is_empty();
                 terminal(
                     tx,
@@ -1242,8 +1254,9 @@ impl ConsentStore {
                 return Err(refuse("elicitation_invalid_execution", "reason requires approved_not_executed and a lowercase snake_case code of 1 to 64 bytes"));
             }
             if record.request.kind == "flow_decision"
-                || (record.request.sandbox_escape.is_some()
-                    && record.answered_choice_id.as_deref() != Some("run_once"))
+                || record.request.sandbox_escape.as_ref().is_some_and(|body| {
+                    !record.answered_choice_id.as_deref().is_some_and(|choice| body.approves(choice))
+                })
                 || !matches!(
                     execution,
                     "executed" | "approved_not_executed" | "outcome_unknown"

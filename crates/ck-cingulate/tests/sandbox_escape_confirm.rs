@@ -386,3 +386,82 @@ async fn paired_app_presence_is_required_for_sandbox_run_once_even_without_the_f
     assert_eq!(fixture.requester_record().await["state"], "answered");
     fixture.daemon.shutdown().await;
 }
+
+#[tokio::test]
+async fn always_programs_requires_desktop_confirmation_with_the_fixed_summary() {
+    for paired in [false, true] {
+        let mut fixture = Fixture::start_with_request(
+            [
+                OperatorAnswer::Refused {
+                    refusal: OperatorRefusal::Declined,
+                    reason: "scripted refusal".into(),
+                },
+                OperatorAnswer::Confirmed,
+            ],
+            json!({"kind":"sandbox_escape", "sandbox_escape":{
+                "call_key":"always-test", "command":"printf 'garden inventory'",
+                "cwd":"/example", "shell":"/bin/sh", "escapes_level":"standard",
+                "background":false, "reason":"Show the inventory", "expires_in_ms":600_000,
+                "always_programs":{"project_root":"/example", "programs":["/example/inventory"], "worktrees":["/example-spring"]}
+            }}),
+        ).await;
+        let (route, channel, epoch) = if paired {
+            (fixture.paired_app().await, 21, 33)
+        } else {
+            (fixture.desktop().await, 17, 29)
+        };
+        let mut params = json!({
+            "elicitationId":fixture.id, "choiceId":"always_programs",
+            "clientFeatures":["sandbox-escape-approval", "sandbox-escape-always"]
+        });
+        let invalid = call(&mut fixture.daemon, route, "consent.answer", params.clone()).await;
+        assert_eq!(invalid.header.ty, FrameType::Error);
+        assert_eq!(
+            serde_json::from_slice::<Value>(&invalid.body).unwrap()["code"],
+            "elicitation_invalid_choice"
+        );
+        assert_eq!(fixture.daemon.confirm_requests().count(), 0);
+
+        params["includeWorktrees"] = json!(true);
+        let refused = call(&mut fixture.daemon, route, "consent.answer", params.clone()).await;
+        if paired {
+            assert_eq!(result(refused)["code"], "elicitation_presence_required");
+        } else {
+            assert_eq!(refused.header.ty, FrameType::Error);
+            assert_eq!(
+                serde_json::from_slice::<Value>(&refused.body).unwrap()["code"],
+                "elicitation_sandbox_escape_approval_required"
+            );
+        }
+        assert_eq!(fixture.daemon.confirm_requests().count(), 1);
+        assert_eq!(fixture.requester_record().await["state"], "pending");
+
+        let approved = result(call(&mut fixture.daemon, route, "consent.answer", params).await);
+        assert_eq!(
+            approved["elicitation"]["answeredChoiceId"],
+            "always_programs"
+        );
+        assert_eq!(fixture.requester_record().await["include_worktrees"], true);
+        assert_eq!(fixture.daemon.confirm_requests().count(), 2);
+        for (corr, _) in fixture.daemon.confirm_requests() {
+            let frame = fixture
+                .daemon
+                .observed_frames()
+                .iter()
+                .find(|frame| {
+                    frame.header.channel == 0
+                        && frame.header.ty == FrameType::Request
+                        && frame.header.corr == corr
+                })
+                .unwrap();
+            assert_eq!(
+                serde_json::from_slice::<Value>(&frame.body).unwrap(),
+                json!({
+                    "op":"operator.confirm", "route_channel":channel, "route_epoch":epoch,
+                    "summary":"Always allow the programs shown in Alfonso for this project, outside the sandbox"
+                })
+            );
+        }
+        fixture.daemon.shutdown().await;
+    }
+}

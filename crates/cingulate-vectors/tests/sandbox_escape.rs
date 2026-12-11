@@ -585,12 +585,231 @@ async fn notices_keep_the_approving_device_marker_and_never_include_command_data
 }
 
 #[tokio::test]
+async fn always_programs_validate_the_closed_request_and_preserve_path_bytes() {
+    let f = fixture().await;
+    let aft = filer("aft");
+    for (name, field, params) in invalid_always_filings() {
+        let error = f
+            .call(&aft, "consent.request", params)
+            .await
+            .expect_err(name);
+        assert_eq!(error["code"], "elicitation_invalid_request", "{name}");
+        assert!(
+            error["message"].as_str().unwrap().contains(field),
+            "{name}: {error}"
+        );
+    }
+    assert!(f.rows()[0].is_empty());
+
+    let mut request = always_filing("limits", true);
+    let programs = (0..32).map(|i| format!("/bin/tool-{i:02}{}", "é".repeat(506)));
+    let worktrees = (0..32).rev().map(|i| format!("/example/worktree-{i}"));
+    request["sandbox_escape"]["always_programs"]["programs"] = json!(programs.collect::<Vec<_>>());
+    request["sandbox_escape"]["always_programs"]["worktrees"] =
+        json!(worktrees.collect::<Vec<_>>());
+    let id = f.request(&aft, request.clone()).await;
+    let record = f
+        .ok(&aft, "consent.get", json!({"elicitation_id":id}))
+        .await;
+    assert_eq!(record["sandbox_escape"], request["sandbox_escape"]);
+}
+
+#[tokio::test]
+async fn always_programs_are_hidden_from_legacy_operator_get_list_watch_and_answer() {
+    use watch_pending::{Watch, INSTANCE};
+
+    let f = fixture().await;
+    f.pin_store_instance(INSTANCE);
+    let request = always_filing("feature", true);
+    let id = f.request(&filer("aft"), request.clone()).await;
+    let phone = production_phone();
+    let old = f.ok(&phone, "consent.get", get(&id)).await;
+    let new = f.ok(&phone, "consent.get", always_get(&id)).await;
+    assert!(old["sandboxEscape"].get("always_programs").is_none());
+    assert_eq!(new["sandboxEscape"], request["sandbox_escape"]);
+    assert_eq!(old["options"].as_array().unwrap().len(), 2);
+    assert_eq!(new["options"].as_array().unwrap().len(), 3);
+    assert!(new["options"].as_array().unwrap().contains(&json!({
+        "id":"always_programs", "label":"Always allow these programs for this project", "effect":"grant"
+    })));
+    assert_eq!(new["default"], "decline");
+
+    let listed = f
+        .ok(
+            &phone,
+            "consent.list_pending",
+            json!({"clientFeatures":[FEATURE]}),
+        )
+        .await;
+    assert_eq!(listed["records"], json!([old]));
+    let listed = f
+        .ok(
+            &phone,
+            "consent.list_pending",
+            json!({
+                "clientFeatures":[FEATURE,ALWAYS_FEATURE], "if_revision":listed["revision"]
+            }),
+        )
+        .await;
+    assert_eq!(listed["records"], json!([new]));
+
+    for (features, expected) in [
+        (json!([FEATURE]), old),
+        (json!([FEATURE, ALWAYS_FEATURE]), new),
+    ] {
+        let mut watch = Watch::open(
+            &f.handler,
+            &phone,
+            json!({
+                "clientFeatures":features,"cursor":{"instance":INSTANCE,"version":0}
+            }),
+        );
+        assert_eq!(watch.next_value().await["card"], expected);
+        watch.unsubscribe();
+        watch.outcome().await;
+    }
+
+    let unknown = f
+        .call(&phone, "consent.answer", answer(&id, "not_an_option"))
+        .await
+        .unwrap_err();
+    let mut hidden_choice = answer(&id, "always_programs");
+    hidden_choice["includeWorktrees"] = json!(true);
+    assert_eq!(
+        f.call(&phone, "consent.answer", hidden_choice)
+            .await
+            .unwrap_err(),
+        unknown
+    );
+
+    let mut request = always_filing("feature-with-presence", true);
+    request["require_presence"] = json!(true);
+    let id = f.request(&filer("aft"), request).await;
+    let unknown = f
+        .ok(&phone, "consent.answer", answer(&id, "not_an_option"))
+        .await;
+    let hidden_choice = f
+        .ok(&phone, "consent.answer", answer(&id, "always_programs"))
+        .await;
+    assert_eq!(unknown["code"], "elicitation_invalid_choice");
+    assert_eq!(hidden_choice, unknown);
+}
+
+#[tokio::test]
+async fn always_programs_answer_is_explicit_recorded_and_private_to_the_requester() {
+    let f = fixture().await;
+    let aft = filer("aft");
+    let id = f.request(&aft, always_filing("answer", true)).await;
+    let production = production_phone();
+    let approve = always_answer(&id, Some(json!(false)));
+    let mut run_once = answer(&id, "run_once");
+    run_once["includeWorktrees"] = json!(false);
+    let mut decline = answer(&id, "decline");
+    decline["includeWorktrees"] = Value::Null;
+    for invalid in [
+        always_answer(&id, None),
+        always_answer(&id, Some(json!("false"))),
+        run_once,
+        decline,
+    ] {
+        let refused = f
+            .call(&production, "consent.answer", invalid)
+            .await
+            .unwrap_err();
+        assert_eq!(refused["code"], "elicitation_invalid_choice");
+    }
+    let refused = f
+        .call(&phone(), "consent.answer", approve.clone())
+        .await
+        .unwrap_err();
+    assert_eq!(refused["code"], "peer_build_not_production");
+    let get = json!({"elicitation_id":id});
+    assert_eq!(
+        f.ok(&aft, "consent.get", get.clone()).await["state"],
+        "pending"
+    );
+
+    let approved = f.ok(&production, "consent.answer", approve.clone()).await;
+    assert_eq!(
+        approved["elicitation"]["answeredChoiceId"],
+        "always_programs"
+    );
+    assert_eq!(approved["elicitation"]["includeWorktrees"], false);
+    let visible = f.ok(&production, "consent.get", always_get(&id)).await;
+    assert_eq!(visible["includeWorktrees"], false);
+    let hidden = f
+        .ok(&production, "consent.get", sandbox_escape::get(&id))
+        .await;
+    assert!(hidden.get("includeWorktrees").is_none());
+    let replay = f.ok(&production, "consent.answer", approve).await;
+    assert_eq!(replay["alreadyAnswered"], true);
+    let different = f
+        .ok(
+            &production,
+            "consent.answer",
+            always_answer(&id, Some(json!(true))),
+        )
+        .await;
+    assert_eq!(different["code"], "conflict");
+    assert_eq!(different["elicitation"]["includeWorktrees"], false);
+
+    for record in [
+        f.ok(&aft, "consent.get", get).await,
+        f.ok(
+            &aft,
+            "consent.await",
+            json!({"elicitation_id":id,"timeout_ms":0}),
+        )
+        .await,
+        f.ok(&aft, "consent.answers", json!({"since":0})).await["records"][0].clone(),
+    ] {
+        assert_eq!(record["answered_choice_id"], "always_programs");
+        assert_eq!(record["include_worktrees"], false);
+    }
+    let outcomes = f
+        .ok(&filer("prefrontal"), "consent.outcomes", json!({"since":0}))
+        .await;
+    assert_eq!(outcomes["records"], json!([]));
+    let execution = f
+        .ok(
+            &aft,
+            "consent.report_execution",
+            json!({"elicitation_id":id,"execution":"executed"}),
+        )
+        .await;
+    assert_eq!(execution["execution"], "executed");
+
+    let id = f.request(&aft, always_filing("no-worktrees", false)).await;
+    let refused = f
+        .call(
+            &production,
+            "consent.answer",
+            always_answer(&id, Some(json!(false))),
+        )
+        .await
+        .unwrap_err();
+    assert_eq!(refused["code"], "elicitation_invalid_choice");
+    let approved = f
+        .ok(&production, "consent.answer", always_answer(&id, None))
+        .await;
+    assert_eq!(
+        approved["elicitation"]["answeredChoiceId"],
+        "always_programs"
+    );
+    assert!(approved["elicitation"].get("includeWorktrees").is_none());
+}
+
+#[tokio::test]
 async fn capability_and_served_vector_bytes_are_pinned() {
     let manifest = serde_json::to_value(ck_cingulate::manifest()).unwrap();
     assert!(manifest["capabilities"]["provides"]
         .as_array()
         .unwrap()
         .contains(&json!("sandbox-escape-approval/v1")));
+    assert!(manifest["capabilities"]["provides"]
+        .as_array()
+        .unwrap()
+        .contains(&json!("sandbox-escape-always/v1")));
     let root = support::corpus(CORPUS);
     for (name, bytes) in generate().await {
         assert_eq!(std::fs::read(root.join(name)).unwrap(), bytes, "{name}");
