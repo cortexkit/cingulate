@@ -14,6 +14,8 @@
   approval rules as “Run once”; “Don't run” remains the default.
 - Record the answer and, when offered, the choice to include the project's
   other worktrees. AFT owns the saved grant. No store migration runs.
+- Add `desktop-paired-vault-cards-v1` served samples for feature-gated cards,
+  confirmed and declined presence checks, and simulator answer refusals.
 
 ## 0.42.0 (ck-cingulate)
 

@@ -124,6 +124,16 @@ fn vault_access_served_manifest_covers_exact_bytes() {
 }
 
 #[test]
+fn desktop_paired_vault_cards_manifest_covers_exact_bytes() {
+    let name = "desktop-paired-vault-cards-v1";
+    pin(
+        name,
+        "c8ea8ac1f21e23d7d331bcbe4eaede15c3e24a040818a92e613569be5d8481f1",
+    );
+    coverage(name, 92);
+}
+
+#[test]
 fn danger_option_group_manifest_hash_is_pinned() {
     pin(
         "danger-option-group-v1",
