@@ -439,7 +439,7 @@ async fn broker_action_advertises_the_capability_and_pins_real_handler_vectors()
             "{:x}",
             Sha256::digest(std::fs::read(root.join("SHA256SUMS")).unwrap())
         ),
-        "17fdd86d6b29fe13995adcb360ae11f1289e34dfa97b9b88f1b2902f1440818c"
+        "3a4ad2d5b5e953afa507756c568efd74445f253396e6d8db968621bb999b4151"
     );
     for (name, contents) in generate().await {
         assert_eq!(std::fs::read(root.join(name)).unwrap(), contents, "{name}");

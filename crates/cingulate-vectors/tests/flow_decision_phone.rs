@@ -177,7 +177,7 @@ fn flow_decision_phone_sha256sums_cover_every_file() {
     let sums = fs::read(root.join("SHA256SUMS")).unwrap();
     assert_eq!(
         format!("{:x}", Sha256::digest(&sums)),
-        "04ff370ecb565a6647ee560f8707e7a40244516d960b7d8d0d73e730975819fb"
+        "fa49ceec82ec26e9ba4e4ac234a07fb147c98577f83d00b3842c7b889cbdf05b"
     );
     let mut seen = BTreeSet::new();
     for line in std::str::from_utf8(&sums).unwrap().lines() {

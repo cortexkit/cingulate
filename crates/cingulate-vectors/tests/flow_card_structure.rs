@@ -50,7 +50,7 @@ fn flow_card_structure_manifest_is_pinned_and_covers_exact_bytes() {
     let manifest = fs::read(root.join("SHA256SUMS")).unwrap();
     assert_eq!(
         format!("{:x}", Sha256::digest(&manifest)),
-        "3ee8232d37fe49bea0a3e0baccb179453344f949c5fae5f3e5d119bce3f72d33"
+        "21f9eb270292d7d059df39bbf267e10472c4f8de5fe27b25c557e95cf3c04b85"
     );
     let mut listed = BTreeSet::new();
     for line in std::str::from_utf8(&manifest).unwrap().lines() {

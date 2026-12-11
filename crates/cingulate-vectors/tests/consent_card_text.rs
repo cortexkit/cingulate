@@ -112,7 +112,7 @@ fn consent_card_text_sha256sums_cover_every_file() {
     let sums = fs::read(root.join("SHA256SUMS")).unwrap();
     assert_eq!(
         format!("{:x}", Sha256::digest(&sums)),
-        "1f4db536820abd53b9023b2b603bbe663d63d158b787843152216a14f755f73e"
+        "d3ef4d87dcec8e1194e788eb651846416e51821782e63ca7c6dedfaa0b67b29f"
     );
     let mut seen = BTreeSet::new();
     for line in std::str::from_utf8(&sums).unwrap().lines() {

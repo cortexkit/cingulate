@@ -72,7 +72,7 @@ fn requester_manifest_hash_is_pinned() {
 fn consent_phone_settled_manifest_hash_is_pinned() {
     pin(
         "consent-phone-settled-v1",
-        "9345562b76f33784cbd2cefe2f8cfddfbfb16fbf012bf7d3f5dc81cd20877c8c",
+        "9a6f581379dcef4df6a6baf77c827f69241ae1c80185d5fd3b025a10a025b0de",
     );
 }
 

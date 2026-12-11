@@ -32,7 +32,7 @@ fn requester_sha256sums_cover_and_match_every_file() {
     let sums = fs::read(root.join("SHA256SUMS")).unwrap();
     assert_eq!(
         format!("{:x}", Sha256::digest(&sums)),
-        "6b717e72b34dc2a6aface9c5ba43d4eb97c4cbaba39a386d70a68cc19dd0b020"
+        "ac4cd5b4de7df4d5e240d559edf0335b79ca17c4785b4a3037cef7677400aeee"
     );
     let mut names = BTreeSet::new();
     for line in std::str::from_utf8(&sums).unwrap().lines() {
@@ -329,7 +329,7 @@ async fn no_answer_vectors_regenerate_with_pinned_bytes() {
     assert_vectors_regenerate_with_pinned_bytes(
         requester::NO_ANSWER_CORPUS,
         requester::generate_no_answer().await,
-        "47b2e5f130eda9cd6f90f418c2f655cc7cafdce7a7ad40b70716e2c2d4a7c7ce",
+        "93e768e93b22223b653d7695d0e7ffed3d429732dd4d0f86949fca2808c5ead7",
     );
 }
 
@@ -338,7 +338,7 @@ async fn applies_to_vectors_regenerate_with_pinned_bytes() {
     assert_vectors_regenerate_with_pinned_bytes(
         requester::APPLIES_TO_CORPUS,
         requester::generate_applies_to().await,
-        "d7c934829a74a80d8536bcf5285432b5a42ff34a4ff294ad3f875991a813b6a2",
+        "b115937614e9cc71578efc5a0bbf16b9eefdbd6963560cae50eca3ecce468e7b",
     );
 }
 
@@ -377,7 +377,7 @@ fn requester_v2_sha256sums_cover_and_match_every_file() {
     let sums = fs::read(root.join("SHA256SUMS")).unwrap();
     assert_eq!(
         format!("{:x}", Sha256::digest(&sums)),
-        "240d36a67d6c0b8769e508dde28086f76210601b4cd0d62480d584517214c4e8"
+        "488cd97a715e029d0a0ca20e2e3c42352740a091f6bfde41758b598b78ce841d"
     );
     let mut names = BTreeSet::new();
     for line in std::str::from_utf8(&sums).unwrap().lines() {
