@@ -1,0 +1,136 @@
+# grant-revoke/v1: durable revokes over the message bus
+
+Status: agreed with the grant holders on 11 Dec 2026. Cingulate side implemented in the next
+ck-cingulate release; each holder implements its reader and declares the capability when it ships.
+Vectors: [`served-revoke-pending`](../../test-vectors/permissions-v1/served-revoke-pending.json),
+[`served-list-all-revoke-pending`](../../test-vectors/permissions-v1/served-list-all-revoke-pending.json).
+
+The key words MUST, MUST NOT and MAY are normative.
+
+## Why
+
+Standing grants stay with the module that enforces them (design ruling 12). Before this contract,
+`permissions.revoke {module, id}` called that module once. If the module was down, the page got
+`module_unreachable`, the revoke was lost, and the grant kept working when the module came back.
+This contract makes a revoke durable: it waits on the message bus until the holder applies it.
+
+## Roles
+
+- **Cingulate** is the only publisher of revokes. It keeps a pending-revoke table and shows
+  "Revoke pending" on the permissions page until the holder confirms.
+- **A holder** is a module that provides `permissions/v1`. It reads its revokes with its own durable
+  reader, applies each, and publishes a confirmation. A holder declares `grant-revoke/v1` in
+  `capabilities.provides` when its reader ships. Cingulate uses the bus path only for holders that
+  declare it; the others keep the direct-only path of `permissions/v1`.
+
+## Subjects
+
+| Event | Subject | Publisher | Reader |
+|---|---|---|---|
+| Revoke | `ck.{acct}.event.cingulate.grant_revoke.v1.{module}` | Cingulate | the holder's durable `m_{module}_revokes`, filter `event.cingulate.grant_revoke.v1.{module}` |
+| Confirmation | `ck.{acct}.event.{module}.grant_revoke_applied.v1.cingulate` | the holder | Cingulate's durable `m_cingulate_revokes`, one literal filter per holder |
+
+The bus provisions these durables from the event-consumer table in `cortexkit-bus-naming`
+(0.5.18 or later). A holder's revoke reader is its own durable, separate from its other durables, and
+runs for the module's whole life. Each module publishes only under its own `event.{module}.>`, so the
+module token of a confirmation subject identifies its sender. Cingulate MUST drop a confirmation whose
+subject module differs from the pending revoke's `module`.
+
+## Revoke event
+
+```json
+{"revoke_id": "rvk_42", "module": "cerebellum", "grant_id": "grt_02",
+ "granted_at_ms": 1000000, "requested_at_ms": 1500000}
+```
+
+| Field | Meaning |
+|---|---|
+| `revoke_id` | Opaque, unique per pending revoke. A republish reuses it. |
+| `module` | The holder, the same id as the `permissions/v1` row's `module`. |
+| `grant_id` | The `permissions/v1` row `id` the operator revoked. |
+| `granted_at_ms?` | The row's `granted_at_ms` from Cingulate's last read of the holder, when it has one. Informational only. Absent when Cingulate has not read the row since it started, so a revoke to a holder that is down is never blocked on it. |
+| `requested_at_ms` | Cingulate's clock when it accepted the revoke. |
+
+### Apply rule
+
+A holder MUST serialize applying a revoke with grant changes, as `permissions/v1` already requires.
+
+| Holder state | Action | Outcome |
+|---|---|---|
+| No live row with `grant_id` | none | `not_found` |
+| Live row with `granted_at_ms <= requested_at_ms` | revoke the row | `revoked` |
+| Live row with `granted_at_ms > requested_at_ms` | keep the row | `kept_regranted` |
+
+Comparing with the time the operator revoked, not with the row's earlier time, keeps the
+`permissions/v1` upgrade rule: a row upgraded in place before the revoke is still revoked, the
+narrower outcome. A grant given again after the revoke is kept, so a late revoke can't remove it.
+
+Both times come from the clock of the computer that holds the grant, because Cingulate and the holder
+run on the same computer. A holder MUST NOT compare with a time from another computer.
+
+Applying the same `revoke_id` again is harmless: it finds `not_found` or `kept_regranted` and confirms
+again. A holder MUST ack the bus message only after its confirmation is published.
+
+## Confirmation event
+
+```json
+{"revoke_id": "rvk_42", "grant_id": "grt_02", "outcome": "revoked", "applied_at_ms": 1500200}
+```
+
+`outcome` is `revoked`, `not_found` or `kept_regranted`. Cingulate treats any outcome, including one
+it does not know, as a confirmation: it clears "Revoke pending".
+
+## Cingulate
+
+`permissions.revoke {module, id}` for a holder that declares `grant-revoke/v1`:
+
+1. Store a pending revoke. A second revoke of the same row while one is pending reuses it. If the
+   store fails, refuse `permissions_unavailable`: nothing was accepted, so retrying is safe.
+2. Publish it. Once stored, the revoke is accepted: a publish error, including a lost
+   acknowledgement, leaves it for the outbox to retry with the same `revoke_id`.
+3. If the daemon reports the holder ready, call `permissions.revoke {id}` directly and answer as
+   `permissions/v1` does, except that a failed or lost call answers `pending`. If the holder is not
+   ready, answer `pending` at once.
+
+| outcome | When |
+|---|---|
+| `pending` | The revoke is stored and will reach the holder; the direct call did not settle it. |
+
+Every other outcome keeps its `permissions/v1` meaning. A reader that does not know `pending` treats it
+like `module_unreachable` and reloads the list.
+
+Cingulate republishes every unconfirmed revoke once a day with the same `revoke_id`, so the event
+stream's seven-day retention never drops one. It keeps confirmed revokes for 30 days.
+
+`permissions.list_all` adds `revoke_pending: {requested_at_ms}` to each row with an unconfirmed
+revoke. Surfaces show "Revoke pending" in place of the Revoke action. A reader that does not know the
+member ignores it; a second revoke it sends is harmless.
+
+## Holder start rule
+
+Every row in `permissions.list` is revoked over the bus, whatever made it. The start rule gates
+fewer grants: the **gated grants** are the lasting allows created from a person's card answer, whatever
+their scope or group. Not gated:
+
+- module grants made by an operator command or a built-in default: a module can't answer a card, so
+  gating them would stop unattended work;
+- lasting denials, such as "Don't allow" and "don't ask again", which only narrow and stay enforced;
+- one-time and in-call approvals, which are never listed.
+
+On start, a holder reads its durable until nothing is waiting, and applies and confirms each revoke.
+Until that first drain completes, it does not use its gated grants. A request that a gated grant would
+cover MAY wait up to 2 seconds for the first drain. If the drain has not completed by then, the holder
+asks with a card, exactly as if no grant existed. It never refuses for this reason. So the bus is not a
+start dependency: the holder starts and serves at once, and a healthy bus raises no burst of cards
+after a restart. While the bus is unreachable, the holder retries with backoff and keeps serving with
+cards.
+
+After the first drain, a later bus outage does not suspend gated grants. Revokes sent meanwhile wait in
+the stream, Cingulate's direct call still reaches a running holder, and the page shows
+"Revoke pending" until the holder confirms.
+
+## Holders
+
+Browser and Computer Use (`cerebellum`), AFT (`aft`), Service Connections (`plexus`), Model Runner
+(`broca`), Agents and Projects (`entorhinal`). A new holder needs a row in the event-consumer table
+for its reader and a literal filter on `m_cingulate_revokes` before it declares `grant-revoke/v1`.

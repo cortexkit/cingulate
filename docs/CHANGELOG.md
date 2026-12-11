@@ -2,10 +2,10 @@
 
 ## Unreleased
 
-- Queue revokes durably for providers that advertise `grant-revoke/v1`, even
-  when the provider is offline. The permissions inventory marks a listed grant
-  as pending until its provider confirms the revoke. Other providers still use
-  direct revocation only.
+- Queue revokes durably for providers that advertise
+  [`grant-revoke/v1`](contracts/grant-revoke-v1.md), even when the provider is
+  offline. The permissions inventory marks a listed grant as pending until its
+  provider confirms the revoke. Other providers still use direct revocation only.
 - Store migration 021 adds the revoke outbox. Pending revokes are republished
   daily with the same id; confirmations are retained for 30 days.
 

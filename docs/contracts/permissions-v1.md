@@ -424,7 +424,10 @@ Cingulate forwards `permissions.revoke {id}` to `module` and replies with
 | `stopping` | The provider answered `revoked` with `stopping: true`. The revoke is ending running work; the final state shows on the next read. |
 | `already_gone` | The provider answered `not_found`. |
 | `module_unreachable` | The provider could not be reached or faulted. |
+| `pending` | The provider declares `grant-revoke/v1`; the revoke is stored and will reach it. See grant-revoke/v1. |
 | `refused` with `code` | `not_a_provider` when `module` does not provide `permissions/v1`; otherwise the provider's error code. |
+
+For providers that declare `grant-revoke/v1`, the revoke is also durable and may answer `pending`; see [grant-revoke/v1](grant-revoke-v1.md).
 
 `module_unreachable` covers both a provider that never received the revoke and
 one whose reply was lost, so the grant may or may not be revoked until the list
