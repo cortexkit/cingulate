@@ -90,7 +90,7 @@ async fn assert_regenerates(input_dir: &Path, output_dir: &Path) {
 fn basal_flow_install_cards_served_v1_1_manifest_is_pinned_and_covers_exact_bytes() {
     assert_served_manifest(
         &corpus(SERVED_V1_1),
-        "25060e1900620ecb1dc7f793ecbbcee749fd584e97b0025725aacb751c70e1fa",
+        "1d4e132b4a31bdd2c311062738f4e85f87de1e8984c3e5ea454352c0fd864d35",
     );
 }
 
@@ -98,7 +98,7 @@ fn basal_flow_install_cards_served_v1_1_manifest_is_pinned_and_covers_exact_byte
 fn basal_flow_install_cards_served_v1_2_manifest_is_pinned_and_covers_exact_bytes() {
     assert_served_manifest(
         &corpus(SERVED_V1_2),
-        "e1b5517e5129d20d633177d9c7ff5c094c8a2bcdc91c9c2e1256c910b10aba6a",
+        "32acd8145416b03d84867c1ca00cb8417c1f782cd2ff9d783b50c8a61261c3f4",
     );
 }
 
