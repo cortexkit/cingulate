@@ -11,10 +11,11 @@ impl GrantPayload {
         if bytes.len() > MAX_BYTES {
             return Err(Refusal::new("payload_too_large", "$"));
         }
+        let canonical_bytes = super::canonicalize(bytes)?;
+        // Canonicalization already validated the bytes as JSON, so this parse
+        // cannot fail; keep the invalid JSON mapping for safety.
         let value: Value =
             serde_json::from_slice(bytes).map_err(|_| Refusal::new("invalid_json", "$"))?;
-        let canonical_bytes =
-            serde_jcs::to_vec(&value).map_err(|_| Refusal::new("payload_not_canonical", "$"))?;
         // Parsing into Value collapses duplicate object keys. Reserializing can
         // never reproduce such input, so it too fails this byte comparison.
         if canonical_bytes != bytes {

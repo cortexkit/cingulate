@@ -315,6 +315,18 @@ impl GrantPayload {
     }
 }
 
+/// Returns the payload's canonical form: the RFC 8785 JSON Canonicalization
+/// Scheme bytes for `bytes`.
+///
+/// Parses `bytes` as JSON and re-serializes the value with `serde_jcs`, so the
+/// decoder and external checks share one canonicalization path. Requires
+/// `serde_json` with the `float_roundtrip` feature for conformant number output.
+pub fn canonicalize(bytes: &[u8]) -> Result<Vec<u8>, Refusal> {
+    let value: serde_json::Value =
+        serde_json::from_slice(bytes).map_err(|_| Refusal::new("invalid_json", "$"))?;
+    serde_jcs::to_vec(&value).map_err(|_| Refusal::new("payload_not_canonical", "$"))
+}
+
 fn digest(bytes: &[u8]) -> String {
     hex::encode(Sha256::digest(bytes))
 }
