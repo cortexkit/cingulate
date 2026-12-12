@@ -116,8 +116,10 @@ Added to the fixed sandbox-escape text, only when the card offers the third opti
 - A "Project" line with `project_root`.
 - A "Programs" list, one fixed-width path per line, never shortened.
 - The option "Always allow these programs for this project".
-- Under the option, as a warning: "An allowed program can start other programs with full access to
-  your logins and files."
+- Under the option, as its only warning: "The agent can make these programs run any code, through
+  their options or the project's build files, with your full access." This replaced the earlier
+  line "An allowed program can start other programs with full access to your logins and files."
+  The card body is unchanged; surfaces show this fixed text themselves.
 - When `worktrees` is present, a box under the option: "Also in this project's other worktrees",
   unticked by default, with the worktree folders listed under it. The box applies only to the
   third option.
