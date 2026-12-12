@@ -386,6 +386,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "cingulate-grant"
+version = "0.1.0"
+dependencies = [
+ "hex",
+ "serde",
+ "serde_jcs",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "cingulate-store"
 version = "0.22.0"
 dependencies = [
@@ -407,6 +418,7 @@ dependencies = [
  "async-trait",
  "base64 0.22.1",
  "cingulate-decode",
+ "cingulate-grant",
  "cingulate-store",
  "ck-cingulate",
  "cortexkit-presence",

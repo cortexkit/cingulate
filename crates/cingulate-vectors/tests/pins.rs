@@ -53,6 +53,16 @@ fn coverage(name: &str, count: usize) {
 }
 
 #[test]
+fn grant_payload_manifest_is_pinned_and_covers_exact_bytes() {
+    let name = "grant-payload-v1";
+    pin(
+        name,
+        "83d6e4916f361bda71faf9e443e14dabfe8a117a21ae1ebf4e19c2415ec79f4b",
+    );
+    coverage(name, 3);
+}
+
+#[test]
 fn records_manifest_hash_is_pinned() {
     pin(
         "elicitation-records-v1",

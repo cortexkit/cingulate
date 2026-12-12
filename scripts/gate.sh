@@ -20,6 +20,7 @@ for example in \
   generate_broker_action_vectors \
   generate_consent_card_picks_vectors \
   generate_consent_outcomes_refs_vectors \
+  generate_grant_payload_vectors \
   generate_no_expiry_vectors \
   generate_sandbox_escape_desktop_vectors \
   generate_sandbox_escape_vectors \

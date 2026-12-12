@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add `cingulate-grant` for minting and validating [canonical grant payloads](contracts/grant-payload-v1.md) and rendering deterministic grant cards, with conformance vectors for other apps.
 - consent-card-text-v1: the warning under "Always allow these programs for this project" now reads "The agent can make these programs run any code, through their options or the project's build files, with your full access." Card bodies and samples are unchanged.
 - Add `consent-requester-astrocyte-v1` served samples for Spending Tracker approval cards as Cingulate serves them.
 
