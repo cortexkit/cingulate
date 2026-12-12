@@ -56,7 +56,8 @@ if [ "$failed" -ne 0 ]; then
   exit 1
 fi
 
-if git check-ignore -q .agents/skills/x/SKILL.md; then
+# --no-index: without it git reports "not ignored" for a path that is already tracked.
+if git check-ignore -q --no-index .agents/skills/x/SKILL.md; then
   echo "REFUSING: .agents/ is ignored by .gitignore; skills belong under .agents/skills/" >&2
   exit 1
 fi
