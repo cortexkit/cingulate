@@ -519,7 +519,7 @@ by record id and digest, in batches of no more than 64 records. It preserves
 `revision`. Names come from `callosum.computers_read` (`name_source: "paired"`)
 and fall back to `Unknown computer ‹short id›` (`"unknown"`).
 
-- `this_computer: true` appears only on the entry whose `machine_id` matches
+- **(next)** `this_computer: true` appears only on the entry whose `machine_id` matches
   the id in Cingulate's daemon HELLO acknowledgement. It is omitted from all
   other entries. Apps use this marker rather than inferring the local computer.
 - States and reasons pass through as given by Connected Devices; readers
@@ -568,7 +568,7 @@ lists the row. `revoke: {scope: "this_computer"}` leaves the grant's per-compute
 states visible and allows promotion to `all_computers` when there is no replacement.
 For `all_computers`, `revoke.computers` holds the removal record's states in the
 same shape as `fleet.computers`; `revoke.record: {id, digest}` is absent until
-the guard's confirmation carries the record. Once Cingulate first verifies that
+the guard's confirmation carries the record. **(next)** Once Cingulate first verifies that
 the removal record reports `applied` for every listed computer, it keeps the row
 for 24 hours from that observation. The row carries `revoke.complete: true` and
 the recorded `applied` states and signed `result_at_ms` values, even if a later

@@ -1,10 +1,13 @@
 # Changelog
 
-## 0.45.0 (ck-cingulate), 0.26.0 (cingulate-decode), 0.23.0 (cingulate-store), 0.19.16 (cingulate-vectors)
+## Unreleased
 
 - Show completed shared permission removals for 24 hours, or until a replacement
   appears. Migration 025 saves completion and each computer's signed result.
 - Mark this computer in shared permission lists using the daemon's machine id.
+
+## 0.45.0 (ck-cingulate), 0.26.0 (cingulate-decode), 0.23.0 (cingulate-store), 0.19.16 (cingulate-vectors)
+
 - List shared permissions with each computer's Connected Devices status. The
   Permissions page can revoke a set on this computer or across computers when
   the guard supports it. Migration 024 keeps removed rows visible while other
