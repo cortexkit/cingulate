@@ -186,9 +186,9 @@ system temp directory.
 
 An operation admitted on a plain `direct` route proves only that the caller runs
 as the operator's user. The route alone does not grant operator authority.
-- **`permissions.revoke`.** The [permissions/v1](contracts/permissions-v1.md)
-  contract admits revoke from `direct`, both on providers and on cingulate. The
-  same caveat applies: any local process can revoke. The worst case is a local
-  process revoking a grant, which only narrows authority. The aggregator's
-  admission is in `Handler::permissions` (`crates/ck-cingulate/src/permissions.rs`).
-  Its `direct` list admission has the same lack of proof that a person acted.
+- **Direct permissions calls.** The [permissions/v1](contracts/permissions-v1.md)
+  contract allows a local process to call a provider directly to revoke a grant,
+  which only narrows authority. When the call goes through Cingulate, Cingulate
+  requires daemon confirmation before queueing or forwarding the revoke. A
+  `direct` call to Cingulate's `permissions.list_all` still does not prove that
+  a person acted.

@@ -165,7 +165,7 @@ fn danger_option_group_manifest_hash_is_pinned() {
 fn permissions_manifest_hash_is_pinned() {
     pin(
         "permissions-v1",
-        "d158f2fbfb7217f9b4b4119402492d875f4248147b6e79700c667cb35d99c24e",
+        "e96f4f3646e01ea2e9f15deb88d8a46d1376dcfd444a764d0fb49b6896f19d50",
     );
 }
 
@@ -185,7 +185,7 @@ fn consent_outcomes_refs_manifest_covers_exact_bytes() {
 
 #[test]
 fn permissions_manifest_covers_exact_bytes() {
-    coverage("permissions-v1", 145);
+    coverage("permissions-v1", 148);
 }
 
 #[test]

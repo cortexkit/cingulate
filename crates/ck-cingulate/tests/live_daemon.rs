@@ -11,7 +11,10 @@ use std::{
 
 use async_trait::async_trait;
 use cingulate_store::ScopeIdentity;
-use ck_cingulate::{AccessRuntime, DaemonAccessRuntime, Handler, Options, ScopeLife};
+use ck_cingulate::{
+    AccessRuntime, DaemonAccessRuntime, Handler, Options, PermissionsCallError, PermissionsRuntime,
+    ScopeLife,
+};
 use cortexkit_test_support::ScratchDir;
 use serde_json::{json, Value};
 use subc_client_rs::{
@@ -552,8 +555,17 @@ async fn live_daemon_permissions_routes_return_to_baseline() {
             )
             .await
             .unwrap(),
-        json!({"outcome":"refused","code":"grant_locked"})
+        json!({"outcome":"refused","code":"operator_confirmation_declined"})
     );
+    provider.wait_for_baseline(active).await;
+    assert_eq!(provider.counts.borrow().binds - baseline.binds, 20);
+
+    // This fixture does not establish a trusted Cingulate launch for operator
+    // confirmation. Exercise provider-error route cleanup at the runtime instead.
+    assert!(matches!(
+        fixture.runtime.call("permission-store", "permissions.revoke", json!({"id":"one"})).await,
+        Err(PermissionsCallError::Refused(code)) if code == "grant_locked"
+    ));
     provider.wait_for_baseline(active).await;
     let after = *provider.counts.borrow();
     assert_eq!(after.binds - baseline.binds, 21);

@@ -155,7 +155,7 @@ fn danger_corpus_triples_are_canonical() {
 
 #[test]
 fn permissions_corpus_triples_are_canonical() {
-    assert_eq!(cases(PERMISSIONS).len(), 48);
+    assert_eq!(cases(PERMISSIONS).len(), 49);
 }
 
 #[test]
@@ -993,6 +993,10 @@ fn list_all_versions_hash_the_modules_and_unread_modules_carry_no_rows() {
 #[test]
 fn revoke_replies_cover_every_outcome_and_admission() {
     let cases = cases(PERMISSIONS);
+    assert_eq!(
+        cases["served-revoke-confirmation-declined"]["reply"],
+        serde_json::json!({"outcome":"refused","code":"operator_confirmation_declined"})
+    );
     let mut aggregator = BTreeSet::new();
     let mut provider = BTreeSet::new();
     for case in cases.values() {

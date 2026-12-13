@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Ask the operator once before revoking a permission. The trusted desktop and
+  paired phone confirm silently; other direct callers get a Touch ID or
+  password prompt. Without confirmation, no revoke is sent or queued.
 - Advertise `grant-card/v1` for grant cards filed by the Credential Vault, Service Connections,
   and Browser and Computer Use. Supporting operator surfaces can read, decline and approve them.
 - Store migration 022 records grant-card visibility and creates the signed-container outbox.

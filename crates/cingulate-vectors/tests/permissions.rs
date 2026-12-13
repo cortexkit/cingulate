@@ -4,13 +4,16 @@ mod support;
 
 use ck_cingulate::{manifest, Stamp};
 use permissions::{
-    bound, call, catalog_module, handler, holder_row, phone, row, Answer, DurableFixture, Provider,
-    Runtime, NOW_MS,
+    bind, bound, call, catalog_module, confirmed_phone_revoke, handler, holder_row, phone,
+    phone_bind, request_revoke, routed_revoke, row, Answer, DurableFixture, Provider,
+    RoutedPermissions, Runtime, NOW_MS,
 };
 use serde_json::{json, Value};
 use std::{fs, sync::Arc};
+use subc_client_rs::test_support::{ModuleHarness, OperatorAnswer, OperatorRefusal};
 use subc_protocol::{
     manifest::{ManagementOperationKind, ProviderRole},
+    session::OperatorConfirmKind,
     Principal,
 };
 
@@ -330,10 +333,8 @@ async fn permissions_revoke_routes_once_to_the_holding_provider_and_preserves_co
             Provider::new("cerebellum", json!([])),
             target,
         ]));
-        let reply = call(
+        let reply = confirmed_phone_revoke(
             &handler(runtime.clone()),
-            &phone(),
-            "permissions.revoke",
             json!({"module":"unrelated-name","id":"held-grant"}),
         )
         .await
@@ -355,10 +356,8 @@ async fn permissions_revoke_timeout_is_unknown_and_never_retried() {
     let mut p = Provider::new("entorhinal", json!([]));
     p.revoke = Answer::Hang;
     let runtime = Arc::new(Runtime::new(vec![p]));
-    let reply = call(
+    let reply = confirmed_phone_revoke(
         &handler(runtime.clone()),
-        &phone(),
-        "permissions.revoke",
         json!({"module":"entorhinal","id":"one"}),
     )
     .await
@@ -373,18 +372,24 @@ async fn permissions_catalog_failure_refuses_before_any_provider_call() {
     runtime.catalog_available = false;
     let runtime = Arc::new(runtime);
     let handler = handler(runtime.clone());
-    for (method, params) in [
-        ("permissions.list_all", json!({})),
-        (
-            "permissions.revoke",
-            json!({"module":"entorhinal","id":"one"}),
-        ),
-    ] {
-        assert_eq!(
-            call(&handler, &phone(), method, params).await.unwrap_err(),
-            json!({"code":"permissions_unavailable","message":"permissions catalog is unavailable"})
-        );
-    }
+    let expected =
+        json!({"code":"permissions_unavailable","message":"permissions catalog is unavailable"});
+    assert_eq!(
+        call(&handler, &phone(), "permissions.list_all", json!({}))
+            .await
+            .unwrap_err(),
+        expected
+    );
+    let reply = routed_revoke(
+        &handler,
+        phone_bind(),
+        json!({"module":"entorhinal","id":"one"}),
+        None,
+    )
+    .await
+    .unwrap_err();
+    assert_eq!(reply["code"], expected["code"]);
+    assert_eq!(reply["message"], expected["message"]);
     assert!(runtime.calls.lock().unwrap().is_empty());
 }
 
@@ -408,11 +413,11 @@ async fn permissions_non_provider_and_not_ready_revoke_never_send() {
         ),
     ] {
         assert_eq!(
-            call(
+            routed_revoke(
                 &handler,
-                &phone(),
-                "permissions.revoke",
-                json!({"module":module,"id":"one"})
+                phone_bind(),
+                json!({"module":module,"id":"one"}),
+                None,
             )
             .await
             .unwrap(),
@@ -447,7 +452,23 @@ async fn permissions_harness_vectors_admit_sim_lists_but_only_phone_and_app_muta
                     operator,
                 ),
             ] {
-                let result = call(&fixture.handler, &stamp, method, params).await;
+                let result = if method == "permissions.revoke" {
+                    let route = bind(
+                        Principal::Reserved {
+                            module_id: principal.into(),
+                        },
+                        &stamp.harness,
+                    );
+                    routed_revoke(
+                        &fixture.handler,
+                        route,
+                        params,
+                        operator.then_some(OperatorAnswer::Confirmed),
+                    )
+                    .await
+                } else {
+                    call(&fixture.handler, &stamp, method, params).await
+                };
                 if allowed {
                     let reply = result.unwrap();
                     if method == "permissions.list_all" {
@@ -482,7 +503,7 @@ async fn permissions_harness_vectors_admit_sim_lists_but_only_phone_and_app_muta
 }
 
 #[tokio::test]
-async fn permissions_refuses_body_authority_and_admits_direct_with_its_documented_caveat() {
+async fn permissions_refuses_body_authority_and_requires_a_confirmation_route_for_direct_revoke() {
     let runtime = Arc::new(Runtime::new(vec![Provider::new("entorhinal", json!([]))]));
     let handler = handler(runtime.clone());
     for principal in [
@@ -511,8 +532,9 @@ async fn permissions_refuses_body_authority_and_admits_direct_with_its_documente
         )
         .await
         .unwrap(),
-        json!({"outcome":"revoked"})
+        json!({"outcome":"refused","code":"operator_confirmation_declined"})
     );
+    assert!(runtime.calls.lock().unwrap().is_empty());
     assert!(call(&handler, &direct, "permissions.list_all", json!({}))
         .await
         .is_ok());
@@ -593,6 +615,20 @@ fn permissions_manifest_has_query_and_mutate_without_claiming_provider_capabilit
     }
 }
 
+#[test]
+fn permissions_revoke_is_a_confirmed_operation_not_a_routine_operation() {
+    let manifest = manifest();
+    assert!(manifest.validate_confirm_operations().is_ok());
+    let wire = serde_json::to_value(manifest).unwrap();
+    assert!(wire["confirm_operations"]
+        .as_array()
+        .unwrap()
+        .contains(&json!("permissions.revoke")));
+    assert!(!wire["routine_operations"]
+        .as_array()
+        .is_some_and(|ops| ops.contains(&json!("permissions.revoke"))));
+}
+
 #[tokio::test]
 async fn permissions_original_aggregator_vectors_match_real_handler_replies() {
     let grants = support::vector("permissions-v1", "provider-list.json")["reply"]["grants"].clone();
@@ -651,13 +687,22 @@ async fn permissions_original_aggregator_vectors_match_real_handler_replies() {
                 .unwrap_or(false),
             ..Default::default()
         };
-        let result = call(
-            &handler(Arc::new(Runtime::new(providers))),
-            &stamp,
-            vector["method"].as_str().unwrap(),
-            vector["request"].clone(),
-        )
-        .await;
+        let handler = handler(Arc::new(Runtime::new(providers)));
+        let method = vector["method"].as_str().unwrap();
+        let params = vector["request"].clone();
+        let result = if method == "permissions.revoke"
+            && vector.get("reply").is_some()
+            && vector["reply"]["code"] != "not_a_provider"
+        {
+            let route = if stamp.principal.as_deref() == Some("direct") {
+                bind(Principal::Direct, "local")
+            } else {
+                phone_bind()
+            };
+            routed_revoke(&handler, route, params, Some(OperatorAnswer::Confirmed)).await
+        } else {
+            call(&handler, &stamp, method, params).await
+        };
         if let Some(reply) = vector.get("reply") {
             assert_eq!(&result.unwrap(), reply, "{name}");
         } else {
@@ -671,7 +716,7 @@ async fn permissions_original_aggregator_vectors_match_real_handler_replies() {
 #[tokio::test(start_paused = true)]
 async fn permissions_served_vectors_regenerate_byte_for_byte() {
     let generated = permissions::served_files().await;
-    assert_eq!(generated.len(), 57);
+    assert_eq!(generated.len(), 60);
     for (name, bytes) in generated {
         assert_eq!(
             fs::read(permissions::root().join(&name)).unwrap(),
@@ -690,13 +735,78 @@ fn grant_provider() -> Provider {
 }
 
 async fn revoke_computer_grant(handler: &ck_cingulate::Handler) -> Result<Value, Value> {
-    call(
-        handler,
-        &phone(),
-        "permissions.revoke",
-        json!({"module":"cerebellum","id":"computer-1"}),
+    confirmed_phone_revoke(handler, json!({"module":"cerebellum","id":"computer-1"})).await
+}
+
+#[tokio::test(start_paused = true)]
+async fn permissions_revoke_confirms_once_per_call_before_queueing_or_forwarding() {
+    let mut provider = grant_provider();
+    provider.display_name = Some("Browser and Computer Use".into());
+    let runtime = Arc::new(Runtime::new(vec![provider]));
+    let fixture = DurableFixture::open(runtime.clone(), false).await;
+    let mut daemon = ModuleHarness::start(
+        |_| RoutedPermissions(fixture.handler.clone()),
+        [
+            OperatorAnswer::Refused {
+                refusal: OperatorRefusal::Declined,
+                reason: "operator declined".into(),
+            },
+            OperatorAnswer::NoAnswer,
+            OperatorAnswer::Confirmed,
+            OperatorAnswer::Confirmed,
+        ],
     )
-    .await
+    .await;
+    let route = daemon.bind_route(bind(Principal::Direct, "local")).await;
+    let params = json!({"module":"cerebellum","id":"computer-1"});
+    let count_queued = || {
+        fixture
+            .sql()
+            .query_row("SELECT count(*) FROM grant_revokes", [], |row| {
+                row.get::<_, i64>(0)
+            })
+            .unwrap()
+    };
+
+    let error = request_revoke(&mut daemon, route, json!({"module":"cerebellum"}))
+        .await
+        .unwrap_err();
+    assert_eq!(error["code"], "elicitation_invalid_request");
+    assert_eq!(daemon.confirm_requests().count(), 0);
+    for attempt in 1..=2 {
+        let reply = request_revoke(&mut daemon, route, params.clone())
+            .await
+            .unwrap();
+        assert_eq!(
+            reply,
+            json!({"outcome":"refused","code":"operator_confirmation_declined"})
+        );
+        assert_eq!(daemon.confirm_requests().count(), attempt);
+        assert_eq!(count_queued(), 0);
+        assert!(fixture.publisher.calls.lock().unwrap().is_empty());
+        assert!(runtime.calls.lock().unwrap().is_empty());
+    }
+    for attempt in 1..=2 {
+        let reply = request_revoke(&mut daemon, route, params.clone())
+            .await
+            .unwrap();
+        assert_eq!(reply, json!({"outcome":"revoked"}));
+        assert_eq!(daemon.confirm_requests().count(), attempt + 2);
+        assert_eq!(count_queued(), 1);
+        assert_eq!(runtime.calls.lock().unwrap().len(), attempt);
+    }
+    daemon.shutdown().await;
+    assert_eq!(daemon.confirm_requests().count(), 4);
+    for (_, request) in daemon.confirm_requests() {
+        assert_eq!(request.route_channel, 7);
+        assert_eq!(request.route_epoch, 11);
+        assert_eq!(
+            request.summary,
+            "Revoke this permission in Browser and Computer Use"
+        );
+        assert_eq!(request.kind, Some(OperatorConfirmKind::Operation));
+        assert_eq!(request.operation.as_deref(), Some("permissions.revoke"));
+    }
 }
 
 #[tokio::test]

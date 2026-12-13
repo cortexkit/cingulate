@@ -8,6 +8,7 @@ use subc_client_rs::consumer::{
 use subc_protocol::{BindIdentity, RouteTarget};
 
 const PROVIDER_TIMEOUT: Duration = Duration::from_secs(5);
+pub(super) const REVOKE: &str = "permissions.revoke";
 static NEXT_ROUTE: AtomicU64 = AtomicU64::new(1);
 
 struct ProviderRoute {
@@ -188,14 +189,21 @@ impl Handler {
         stamp: &Stamp,
         method: &str,
         params: &Value,
+        ctx: Option<&RequestCtx>,
     ) -> Option<Reply> {
-        if !matches!(method, "permissions.list_all" | "permissions.revoke") {
+        if !matches!(method, "permissions.list_all" | REVOKE) {
             return None;
         }
-        Some(self.permissions(stamp, method, params).await)
+        Some(self.permissions(stamp, method, params, ctx).await)
     }
 
-    async fn permissions(&self, stamp: &Stamp, method: &str, params: &Value) -> Reply {
+    async fn permissions(
+        &self,
+        stamp: &Stamp,
+        method: &str,
+        params: &Value,
+        ctx: Option<&RequestCtx>,
+    ) -> Reply {
         let admitted = (stamp.label() == "direct" && crate::federated::facts(stamp)?.is_none())
             || (stamp.label() == "reserved:callosum"
                 && (stamp.operator_surface
@@ -219,7 +227,7 @@ impl Handler {
         } else {
             None
         };
-        let target = if method == "permissions.revoke" {
+        let target = if method == REVOKE {
             Some((text(params, "module")?, text(params, "id")?))
         } else {
             None
@@ -256,6 +264,16 @@ impl Handler {
             let Some(&(ready, _, durable)) = providers.get(module) else {
                 return Ok(json!({"outcome":"refused","code":"not_a_provider"}));
             };
+            if !ready && !durable {
+                return Ok(json!({"outcome":"module_unreachable"}));
+            }
+            let summary = match display_names.get(module) {
+                Some(name) => format!("Revoke this permission in {name}"),
+                None => "Revoke this permission".into(),
+            };
+            if !confirm_operation_on_route(ctx, &summary, REVOKE).await {
+                return Ok(json!({"outcome":"refused","code":"operator_confirmation_declined"}));
+            }
             if durable {
                 self.queue_grant_revoke(module, id).await?;
             }
@@ -272,7 +290,7 @@ impl Handler {
             return Ok(
                 match tokio::time::timeout(
                     PROVIDER_TIMEOUT,
-                    runtime.call(module, "permissions.revoke", json!({"id":id})),
+                    runtime.call(module, REVOKE, json!({"id":id})),
                 )
                 .await
                 {

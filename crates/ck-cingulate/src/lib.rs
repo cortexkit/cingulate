@@ -84,7 +84,7 @@ pub const OPERATIONS: [(&str, ManagementOperationKind); 20] = [
     (WATCH_PENDING, ManagementOperationKind::Query),
     ("consent.outcomes", ManagementOperationKind::Query),
     ("permissions.list_all", ManagementOperationKind::Query),
-    ("permissions.revoke", ManagementOperationKind::Mutate),
+    (permissions::REVOKE, ManagementOperationKind::Mutate),
     (
         fleet_records::SETTING_PUBLISH,
         ManagementOperationKind::Mutate,
@@ -251,7 +251,7 @@ fn provider_declarations() -> ProviderDeclarations {
             ("consent.list_pending", PAIRED),
             (WATCH_PENDING, PAIRED),
             ("permissions.list_all", PAIRED),
-            ("permissions.revoke", PAIRED),
+            (permissions::REVOKE, PAIRED),
             (fleet_records::SETTING_PUBLISH, PAIRED),
             ("presence.report", &[Phone]),
         ]
@@ -337,6 +337,7 @@ pub fn manifest() -> ModuleManifest {
             (WATCH_PENDING.to_owned(), OperationDelivery::WATCH),
             ("presence.watch".to_owned(), OperationDelivery::WATCH),
         ]))
+        .confirm_operations(Some(vec![permissions::REVOKE.into()]))
         .build()
 }
 
@@ -854,6 +855,21 @@ async fn confirm_on_route(ctx: Option<&RequestCtx>, summary: &str) -> bool {
         Some(ctx) => ctx
             .module_handle()
             .confirm_operator(summary, &ctx.route_handle())
+            .await
+            .is_ok(),
+        None => false,
+    }
+}
+
+async fn confirm_operation_on_route(
+    ctx: Option<&RequestCtx>,
+    summary: &str,
+    operation: &str,
+) -> bool {
+    match ctx {
+        Some(ctx) => ctx
+            .module_handle()
+            .confirm_operation(summary, &ctx.route_handle(), operation)
             .await
             .is_ok(),
         None => false,
@@ -1636,7 +1652,7 @@ impl Handler {
                 "inputs require consent kind",
             ));
         }
-        if let Some(reply) = self.permissions_dispatch(stamp, method, &params).await {
+        if let Some(reply) = self.permissions_dispatch(stamp, method, &params, ctx).await {
             return reply;
         }
         self.available()?;

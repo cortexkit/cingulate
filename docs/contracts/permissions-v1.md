@@ -457,9 +457,8 @@ Vectors: [`revoke-revoked`](../../test-vectors/permissions-v1/revoke-revoked.jso
 
 ### Authority
 
-Revoke never prompts: it only narrows authority, so no card is raised. The
-request carries no authority field and there is nothing to mint. Authority is the
-route stamp, the same authority `consent.answer` uses today:
+The request carries no authority field and there is nothing to mint. Admission
+uses the route stamp, like `consent.answer`:
 
 - `permissions.revoke` is admitted from `reserved:callosum` on a paired phone or
   Alfonso Desktop operator route and from the local operator's `direct` route
@@ -475,8 +474,13 @@ route stamp, the same authority `consent.answer` uses today:
   [`revoke-refused-no-operator-surface`](../../test-vectors/permissions-v1/revoke-refused-no-operator-surface.json),
   [`list-all-refused`](../../test-vectors/permissions-v1/list-all-refused.json)).
 
-The `direct` admission is not proof that a person acted; see "Known gaps" in
-[`docs/STATUS.md`](../STATUS.md).
+**(next)** Starting with the next Cingulate release, the call asks the person
+once before queueing a revoke or calling the provider. The daemon confirms
+silently from the trusted desktop and the paired phone, and prompts other
+direct callers for Touch ID or a password.
+Without confirmation, the call answers
+`{"outcome":"refused","code":"operator_confirmation_declined"}` and does not
+revoke anything (see [`served-revoke-confirmation-declined`](../../test-vectors/permissions-v1/served-revoke-confirmation-declined.json)).
 
 The daemon's Callosum harness prefixes are `fed-phone:` for the phone,
 `fed-app:` for paired Alfonso Desktop, and `fed-sim:` for a simulator. Under a

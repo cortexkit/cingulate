@@ -8,11 +8,16 @@ use serde_json::{json, Value};
 use std::{
     collections::BTreeMap,
     sync::{Arc, Mutex},
+    time::Duration,
 };
-use subc_client_rs::{consumer::CatalogList, HandlerOutcome, RouteBindRequest, RouteHandle};
+use subc_client_rs::{
+    consumer::CatalogList,
+    test_support::{ModuleHarness, OperatorAnswer},
+    BindDecision, HandlerOutcome, ModuleHandler, RequestCtx, RouteBindRequest, RouteHandle,
+};
 use subc_protocol::{
     manifest::{Concurrency, ManagementOperation, ManagementOperationKind, ProviderRole},
-    BindIdentity, ModuleHelloAckBody, Principal, RouteTarget,
+    BindIdentity, FrameType, ModuleHelloAckBody, Principal, RouteTarget,
 };
 
 #[derive(Clone)]
@@ -177,17 +182,29 @@ pub fn phone() -> Stamp {
     bound("callosum", "fed-phone:device")
 }
 pub fn bound(principal: &str, harness: &str) -> Stamp {
-    Stamp::from_bind(
-        &RouteBindRequest::new(
-            RouteHandle::detached(1, 1),
-            RouteTarget::ManagementSurface {
-                module_id: "cingulate".into(),
-            },
-            BindIdentity::new(harness, "surface"),
-        )
-        .with_principal(Principal::Reserved {
+    Stamp::from_bind(&bind(
+        Principal::Reserved {
             module_id: principal.into(),
-        }),
+        },
+        harness,
+    ))
+}
+pub fn bind(principal: Principal, harness: &str) -> RouteBindRequest {
+    RouteBindRequest::new(
+        RouteHandle::detached(7, 11),
+        RouteTarget::ManagementSurface {
+            module_id: "cingulate".into(),
+        },
+        BindIdentity::new(harness, "surface"),
+    )
+    .with_principal(principal)
+}
+pub fn phone_bind() -> RouteBindRequest {
+    bind(
+        Principal::Reserved {
+            module_id: "callosum".into(),
+        },
+        "fed-phone:device",
     )
 }
 pub fn handler(runtime: Arc<Runtime>) -> Handler {
@@ -212,6 +229,69 @@ pub async fn call(
         HandlerOutcome::Error { code, message } => Err(json!({"code":code,"message":message})),
         other => panic!("unexpected outcome {other:?}"),
     }
+}
+
+// Test fixtures manage their own stores; the stand-in's HELLO must not reopen them.
+pub struct RoutedPermissions(pub Handler);
+
+#[async_trait]
+impl ModuleHandler for RoutedPermissions {
+    async fn on_bind(&self, req: &RouteBindRequest) -> BindDecision {
+        self.0.on_bind(req).await
+    }
+
+    async fn handle(&self, ctx: RequestCtx, body: Vec<u8>) -> HandlerOutcome {
+        self.0.handle(ctx, body).await
+    }
+
+    async fn on_route_gone(&self, route: &RouteHandle) {
+        self.0.on_route_gone(route).await;
+    }
+}
+
+pub async fn request_revoke(
+    daemon: &mut ModuleHarness,
+    route: RouteHandle,
+    params: Value,
+) -> Result<Value, Value> {
+    let body = serde_json::to_vec(&json!({"method":"permissions.revoke","params":params})).unwrap();
+    let reply = tokio::time::timeout(Duration::from_secs(300), async {
+        let corr = daemon.send_request(route, body).await;
+        daemon.read_reply(route, corr).await
+    })
+    .await
+    .expect("permissions.revoke reply");
+    let body: Value = serde_json::from_slice(&reply.body).unwrap();
+    match reply.header.ty {
+        FrameType::Response => Ok(body["result"].clone()),
+        FrameType::Error => Err(body),
+        other => panic!("unexpected permissions reply: {other:?}"),
+    }
+}
+
+pub async fn routed_revoke(
+    handler: &Handler,
+    bind: RouteBindRequest,
+    params: Value,
+    answer: Option<OperatorAnswer>,
+) -> Result<Value, Value> {
+    let expected_confirms = usize::from(answer.is_some());
+    let mut daemon = ModuleHarness::start(|_| RoutedPermissions(handler.clone()), answer).await;
+    let route = daemon.bind_route(bind).await;
+    let result = request_revoke(&mut daemon, route, params).await;
+    daemon.shutdown().await;
+    assert_eq!(daemon.confirm_requests().count(), expected_confirms);
+    result
+}
+
+pub async fn confirmed_phone_revoke(handler: &Handler, params: Value) -> Result<Value, Value> {
+    routed_revoke(
+        handler,
+        phone_bind(),
+        params,
+        Some(OperatorAnswer::Confirmed),
+    )
+    .await
 }
 
 pub const NOW_MS: i64 = 1060000;
@@ -320,9 +400,34 @@ async fn capture_handler(
     method: &str,
     params: Value,
 ) {
+    let reply = call(handler, &stamp, method, params.clone()).await;
+    record_case(cases, name, stamp, method, params, reply);
+}
+
+async fn capture_phone_revoke(
+    cases: &mut Vec<(&'static str, Value)>,
+    name: &'static str,
+    handler: &Handler,
+    params: Value,
+    answer: OperatorAnswer,
+) {
+    let bind = phone_bind();
+    let stamp = Stamp::from_bind(&bind);
+    let reply = routed_revoke(handler, bind, params.clone(), Some(answer)).await;
+    record_case(cases, name, stamp, "permissions.revoke", params, reply);
+}
+
+fn record_case(
+    cases: &mut Vec<(&'static str, Value)>,
+    name: &'static str,
+    stamp: Stamp,
+    method: &str,
+    params: Value,
+    reply: Result<Value, Value>,
+) {
     let mut case = json!({"tag":"permissions-v1","method":method,"now_ms":NOW_MS,"request":params,
         "route":{"principal":stamp.principal,"operator_surface":stamp.operator_surface,"sim_surface":stamp.sim_surface}});
-    match call(handler, &stamp, method, params).await {
+    match reply {
         Ok(reply) => case["reply"] = reply,
         Err(error) => case["error"] = error,
     }
@@ -387,13 +492,14 @@ pub async fn served_cases() -> Vec<(&'static str, Value)> {
         json!({}),
     )
     .await;
-    capture(
+    capture_phone_revoke(
         &mut cases,
         "federated-revoke",
-        Runtime::new(vec![Provider::new("plexus", federated)]),
-        phone(),
-        "permissions.revoke",
+        &handler(Arc::new(Runtime::new(vec![Provider::new(
+            "plexus", federated,
+        )]))),
         json!({"module":"plexus","id":"invented-federated-exact-agent"}),
+        OperatorAnswer::Confirmed,
     )
     .await;
     capture(
@@ -492,33 +598,41 @@ pub async fn served_cases() -> Vec<(&'static str, Value)> {
     }
     let mut refused = providers();
     refused[0].revoke = Answer::Refused("grant_locked");
-    capture(
+    capture_phone_revoke(
         &mut cases,
         "served-revoke-provider-refused",
-        Runtime::new(refused),
-        phone(),
-        "permissions.revoke",
+        &handler(Arc::new(Runtime::new(refused))),
         json!({"module":"z-hiring","id":"hire-1"}),
+        OperatorAnswer::Confirmed,
     )
     .await;
     let mut lost = providers();
     lost[0].revoke = Answer::Lost;
-    capture(
+    capture_phone_revoke(
         &mut cases,
         "served-revoke-reply-lost",
-        Runtime::new(lost),
-        phone(),
-        "permissions.revoke",
+        &handler(Arc::new(Runtime::new(lost))),
         json!({"module":"z-hiring","id":"hire-1"}),
+        OperatorAnswer::Confirmed,
     )
     .await;
-    capture(
+    capture_phone_revoke(
         &mut cases,
         "served-revoke-routed",
-        Runtime::new(providers()),
-        phone(),
-        "permissions.revoke",
+        &handler(Arc::new(Runtime::new(providers()))),
         json!({"module":"z-hiring","id":"hire-1"}),
+        OperatorAnswer::Confirmed,
+    )
+    .await;
+    capture_phone_revoke(
+        &mut cases,
+        "served-revoke-confirmation-declined",
+        &handler(Arc::new(Runtime::new(providers()))),
+        json!({"module":"z-hiring","id":"hire-1"}),
+        OperatorAnswer::Refused {
+            refusal: subc_client_rs::test_support::OperatorRefusal::Declined,
+            reason: "operator declined".into(),
+        },
     )
     .await;
     let mut provider = Provider::new(
@@ -530,13 +644,12 @@ pub async fn served_cases() -> Vec<(&'static str, Value)> {
     provider.ready = false;
     let runtime = Arc::new(Runtime::new(vec![provider.clone()]));
     let fixture = DurableFixture::open(runtime, false).await;
-    capture_handler(
+    capture_phone_revoke(
         &mut cases,
         "served-revoke-pending",
         &fixture.handler,
-        phone(),
-        "permissions.revoke",
         json!({"module":"cerebellum","id":"computer-1"}),
+        OperatorAnswer::Confirmed,
     )
     .await;
     provider.ready = true;
