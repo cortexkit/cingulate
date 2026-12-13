@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.45.0 (ck-cingulate), 0.26.0 (cingulate-decode), 0.23.0 (cingulate-store), 0.19.16 (cingulate-vectors)
 
 - List shared permissions with each computer's Connected Devices status. The
   Permissions page can revoke a set on this computer or across computers when

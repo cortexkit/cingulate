@@ -474,7 +474,7 @@ uses the route stamp, like `consent.answer`:
   [`revoke-refused-no-operator-surface`](../../test-vectors/permissions-v1/revoke-refused-no-operator-surface.json),
   [`list-all-refused`](../../test-vectors/permissions-v1/list-all-refused.json)).
 
-**(next)** Starting with the next Cingulate release, the call asks the person
+**(0.45.0)** Starting with Cingulate 0.45.0, the call asks the person
 once before queueing a revoke or calling the provider. The daemon confirms
 silently from the trusted desktop and the paired phone, and prompts other
 direct callers for Touch ID or a password.
@@ -498,7 +498,7 @@ under a principal other than `reserved:callosum`.
 | `permissions_operator_required` | The route lacks the authority required for this operation. |
 | `permissions_unavailable` | The daemon's `catalog.list` failed or timed out; the complete provider inventory is unknown. This whole-request refusal is retryable, never an empty inventory. On revoke no provider request was sent, so retrying is safe, unlike `module_unreachable`. |
 
-### Shared permissions (next)
+### Shared permissions (0.45.0)
 
 These additions are for the next Cingulate release. On a fleet grant, the
 provider may add:

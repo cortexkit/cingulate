@@ -107,7 +107,7 @@ stream's seven-day retention never drops one. It keeps confirmed revokes for 30 
 revoke. Surfaces show "Revoke pending" in place of the Revoke action. A reader that does not know the
 member ignores it; a second revoke it sends is harmless.
 
-## Fleet removal (next)
+## Fleet removal (0.45.0)
 
 Starting with the next Cingulate release, the version 1 wire can describe a
 fleet removal. Guards ship the updated reader before Cingulate sends them the

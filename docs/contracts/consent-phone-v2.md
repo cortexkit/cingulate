@@ -679,7 +679,7 @@ deadline refuse `elicitation_expired`;
 an unanswered expired card is not an Allow.
 
 
-## Grant cards (next)
+## Grant cards (0.45.0)
 
 To read or answer `kind: "grant"`, declare `clientFeatures: ["grant-card"]`.
 The supported routes are a paired phone, a paired desktop, or the verified
@@ -712,7 +712,7 @@ authenticates the person locally (for example with biometrics or a password) bef
 signing; Cingulate does not call `operator.confirm`. A malformed `grantSignature`
 returns `elicitation_invalid_answer` and leaves the card pending. Cingulate checks
 only the shape; the enforcing guard verifies the container.
-See the [requester contract](consent-requester-v2.md#grant-cards-next) and
+See the [requester contract](consent-requester-v2.md#grant-cards-0450) and
 the [served examples](../../test-vectors/grant-card-v1/README.md).
 
 ## Flow-install secret approvals (0.13.0)

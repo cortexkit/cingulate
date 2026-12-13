@@ -1003,7 +1003,7 @@ See the [app contract](consent-phone-v2.md#vault-recovery-passkey-approvals-0360
 and the [synthetic samples](../../test-vectors/vault-recovery-passkey-synthetic-v1/README.md).
 
 
-## Grant cards (next)
+## Grant cards (0.45.0)
 
 `catalog.list` advertises `grant-card/v1`. The local `reserved:claustrum`,
 `reserved:plexus`, and `reserved:cerebellum` module routes may file this kind:
@@ -1036,10 +1036,10 @@ stored record and payload and the answering device's signer and signature. The
 same three owner reads return the signed container in `grant_container_b64url`
 (unpadded base64url).
 The guard must verify it against its own trusted approval keys before applying
-it. See the [app contract](consent-phone-v2.md#grant-cards-next) and
+it. See the [app contract](consent-phone-v2.md#grant-cards-0450) and
 the [served examples](../../test-vectors/grant-card-v1/README.md).
 
-## Fleet records publishing (next)
+## Fleet records publishing (0.45.0)
 
 Cingulate sends approved grant containers to the fleet hub's `fleet-records`
 bucket at `grant.<record_id>` (`cortexkit_fleet_records::bucket_key`). The bucket
