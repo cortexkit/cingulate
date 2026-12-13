@@ -2,11 +2,9 @@ use std::{collections::BTreeMap, fs, sync::Arc};
 
 use async_trait::async_trait;
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
-use cingulate_grant::{
-    Action, Decision, Effect, GrantInput, GrantPayload, Holder, RowInput, Subject, SubjectKind,
-};
+use cingulate_grant::GrantPayload;
 use ck_cingulate::{PermissionsCallError, PermissionsRuntime, Stamp};
-use cortexkit_fleet_records::{Computers, Context, DeviceKey, Grant, KeyBook, Kind, Record};
+use cortexkit_fleet_records::{Context, DeviceKey, Grant, KeyBook, Kind, Record};
 use serde_json::{json, value::RawValue, Value};
 use sha2::{Digest, Sha256};
 use subc_client_rs::{consumer::CatalogList, HandlerOutcome, RouteBindRequest, RouteHandle};
@@ -20,13 +18,13 @@ use crate::{
     watch_pending::Watch,
 };
 
+#[path = "grant_card_input.rs"]
+mod grant_card_input;
+use grant_card_input::{approved_statement, computers_read, statement, GRANT_ID, LOCAL, PAIRED};
+pub use grant_card_input::{DELIVERY, NOW};
+
 pub const CORPUS: &str = "grant-card-v1";
-pub const NOW: u64 = 1_800_000_000_000;
-pub const DELIVERY: u64 = NOW + 600_000;
 pub const FEATURE: &str = "grant-card";
-const LOCAL: &str = "10000000000000000000000000000000";
-const PAIRED: &str = "20000000000000000000000000000000";
-const GRANT_ID: &str = "abcdef01000000000000000000000000";
 
 fn bind(harness: &str, principal: Principal) -> RouteBindRequest {
     RouteBindRequest::new(
@@ -72,51 +70,6 @@ pub async fn fixture() -> Fixture {
     f
 }
 
-fn statement(issuer: &str, delivery: u64) -> (Grant, GrantPayload) {
-    let computers = vec![LOCAL.into(), PAIRED.into()];
-    let issued_at_ms = NOW - 1_000;
-    let payload = GrantPayload::encode(
-        GrantInput {
-            grant_id: GRANT_ID.into(),
-            issuer: issuer.into(),
-            decision: Decision::Use,
-            rows: vec![RowInput {
-                holder: Holder::Agent {
-                    agent_id: "agent-example".into(),
-                },
-                subject: Subject {
-                    kind: SubjectKind::Connection,
-                    id: "connection:notes".into(),
-                },
-                resource: None,
-                actions: vec![Action {
-                    id: "notes.list".into(),
-                    definition_digest: "34".repeat(32),
-                    label: "List notes".into(),
-                    effect: Effect::Read,
-                }],
-            }],
-            computers: computers.clone(),
-            expires_at_ms: None,
-            replaces: vec![],
-        },
-        issued_at_ms as i64,
-    )
-    .unwrap();
-    (
-        Grant {
-            id: GRANT_ID.into(),
-            fleet_id: "12".repeat(16),
-            issuer: LOCAL.into(),
-            computers: Computers::Listed(computers),
-            payload_digest: payload.payload_digest(),
-            issued_at_ms,
-            deliver_until_ms: delivery,
-        },
-        payload,
-    )
-}
-
 fn encode(record: Grant, payload: &GrantPayload) -> Value {
     json!({"kind":"grant", "grant":{
         "record_b64url":URL_SAFE_NO_PAD.encode(Record::Grant(record).canonical_bytes().unwrap()),
@@ -155,16 +108,6 @@ fn p256_shape() -> Vec<u8> {
         der.extend([byte; 32]);
     }
     der
-}
-
-fn computers_read() -> Value {
-    json!({
-        "method": "callosum.computers_read", "params": {"machine_ids":[LOCAL, PAIRED]},
-        "reply": {
-            "self":{"machine_id":LOCAL,"fingerprint":"78".repeat(32),"name":"Study computer"},
-            "computers":[{"machine_id":PAIRED,"fingerprint":"90".repeat(32),"name":"Travel computer"}]
-        }
-    })
 }
 
 pub enum NameRead {
@@ -667,7 +610,8 @@ async fn approved_cases(operator: &Stamp, signer: &str, signature: &[u8]) -> Val
     let f = fixture().await;
     f.handler.set_permissions_runtime(Arc::new(NameRead::Named));
     let sender = filer("plexus");
-    let filing = filing("plexus", DELIVERY);
+    let (record, payload) = approved_statement();
+    let filing = encode(record, &payload);
     let file = capture(&f, &sender, "consent.request", filing.clone()).await;
     let id = file["reply"]["result"]["elicitation_id"].as_str().unwrap();
     let params = approval(id, signer, signature);

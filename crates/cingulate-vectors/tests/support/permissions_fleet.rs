@@ -4,11 +4,17 @@ use std::{
 };
 
 use async_trait::async_trait;
+use cingulate_grant::Holder;
 use ck_cingulate::{Handler, PermissionsCallError, PermissionsRuntime};
+use cortexkit_fleet_records::Record;
 use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
 use subc_client_rs::consumer::CatalogList;
 
 use super::served_permissions::{self as permissions, DurableFixture, Provider, Runtime, NOW_MS};
+
+#[path = "grant_card_input.rs"]
+mod grant_card_input;
 
 const LOCAL: &str = "0000000000000000000000000000000a";
 const PEER: &str = "0000000000000000000000000000000b";
@@ -26,7 +32,7 @@ struct FleetRuntime {
     rows: Mutex<Vec<Value>>,
     replace_after_list: Mutex<Option<Value>>,
     status: Mutex<Option<Vec<Value>>>,
-    name: Mutex<&'static str>,
+    computers_read: Mutex<Value>,
     calls: Mutex<Vec<(String, Value)>>,
 }
 
@@ -41,7 +47,10 @@ impl FleetRuntime {
             rows: Mutex::new(rows),
             replace_after_list: Mutex::new(None),
             status: Mutex::new(status),
-            name: Mutex::new("Juniper"),
+            computers_read: Mutex::new(json!({
+                "self":{"machine_id":LOCAL,"fingerprint":LOCAL,"name":"My Computer"},
+                "computers":[{"machine_id":PEER,"fingerprint":PEER,"name":"Juniper"}]
+            })),
             calls: Mutex::new(Vec::new()),
         })
     }
@@ -87,10 +96,9 @@ impl PermissionsRuntime for FleetRuntime {
                         .cloned().unwrap_or_else(|| json!({"id":reference["id"],"digest":reference["digest"],"known":false}))
                 }).collect::<Vec<_>>()}))
             }
-            ("callosum", "callosum.computers_read") => Ok(
-                json!({"self":{"machine_id":LOCAL,"fingerprint":LOCAL,"name":"My Computer"},
-                    "computers":[{"machine_id":PEER,"fingerprint":PEER,"name":*self.name.lock().unwrap()}]}),
-            ),
+            ("callosum", "callosum.computers_read") => {
+                Ok(self.computers_read.lock().unwrap().clone())
+            }
             _ => panic!("unexpected call {module} {method}"),
         }
     }
@@ -259,7 +267,7 @@ pub async fn list_cases() -> Vec<(&'static str, Value)> {
         list(&fixture.handler, request.clone()).await["unchanged"],
         true
     );
-    *runtime.name.lock().unwrap() = "Cedar";
+    runtime.computers_read.lock().unwrap()["computers"][0]["name"] = json!("Cedar");
     let renamed = list(&fixture.handler, request.clone()).await;
     assert_ne!(renamed["version"], initial["version"]);
     assert_eq!(grant(&renamed)["fleet"]["computers"][1]["name"], "Cedar");
@@ -523,8 +531,78 @@ pub async fn revoke_cases() -> Vec<(&'static str, Value)> {
     cases
 }
 
+pub async fn approved_grant_list_case() -> Value {
+    let (record, payload) = grant_card_input::approved_statement();
+    let local = record.issuer.clone();
+    let record_id = record.id.clone();
+    let record_bytes = Record::Grant(record).canonical_bytes().unwrap();
+    let record_digest = format!("{:x}", Sha256::digest(record_bytes));
+    let row = &payload.rows()[0];
+    let Holder::Agent { agent_id } = row.holder() else {
+        panic!("the approved grant fixture must have an agent holder");
+    };
+    let approved_at = grant_card_input::NOW;
+    let provider_row = json!({
+        "id":"provider-row", "module":payload.issuer(), "agent_id":agent_id,
+        "holder":row.holder(), "subject_label":row.subject().id,
+        "scope":"connection", "scope_label":row.actions()[0].label,
+        "granted_at_ms":approved_at, "source":"person",
+        "fleet":{
+            "grant_id":record_id, "record_digest":record_digest,
+            "row_key":row.row_key(), "computers":payload.computers()
+        }
+    });
+    let targets: Vec<_> = payload
+        .computers()
+        .iter()
+        .enumerate()
+        .map(|(i, machine_id)| {
+            json!({
+                "machine_id":machine_id, "state":"applied", "revision":1,
+                "result_at_ms":approved_at + 100 * (i as u64 + 1)
+            })
+        })
+        .collect();
+    let runtime = FleetRuntime::new(
+        vec![provider_row.clone()],
+        Some(vec![
+            json!({"id":record_id,"digest":record_digest,"known":true,"targets":targets}),
+        ]),
+        true,
+    );
+    *runtime.computers_read.lock().unwrap() = grant_card_input::computers_read()["reply"].clone();
+    let fixture = DurableFixture::open_with_machine(runtime.clone(), false, Some(&local)).await;
+    let now = approved_at + 1_000;
+    fixture.set_now(now as i64);
+    let reply = list(&fixture.handler, json!({})).await;
+    assert!(runtime
+        .calls
+        .lock()
+        .unwrap()
+        .iter()
+        .any(|(method, params)| {
+            method == STATUS
+                && *params == json!({"records":[{"id":record_id,"digest":record_digest}]})
+        }));
+    let computers = grant(&reply)["fleet"]["computers"].as_array().unwrap();
+    assert_eq!(computers.len(), targets.len());
+    for (computer, target) in computers.iter().zip(&targets) {
+        for key in ["machine_id", "state", "revision", "result_at_ms"] {
+            assert_eq!(computer[key], target[key]);
+        }
+    }
+    let mut case = vector(LIST, json!({}), reply);
+    case["now_ms"] = json!(now);
+    case["provider_row"] = provider_row;
+    case
+}
+
 pub async fn served_cases() -> Vec<(&'static str, Value)> {
     let mut cases = list_cases().await;
+    cases.push((
+        "served-list-approved-grant-card",
+        approved_grant_list_case().await,
+    ));
     cases.extend(revoke_cases().await);
     cases
 }

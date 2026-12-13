@@ -9,6 +9,11 @@ The completed removal sample shows `revoke.complete: true`; the retention expiry
 sample advances the clock past 24 hours and shows the row gone. Computer entries
 that match the daemon's HELLO machine id carry `this_computer: true`.
 
+[`served-list-approved-grant-card`](served-list-approved-grant-card.json) joins
+the grant in the [grant-card approval sample](../grant-card-v1/cases.json)
+with applied states for its computers. The provider row and joined reply
+use the same grant id, record digest, row key and computer ids as the approval.
+
 Each sample gives the route, request parameters, and reply. Scoped revoke
 samples also include the durable event where one was sent. Other computers'
 outcomes appear on later list reads, not in the revoke reply.

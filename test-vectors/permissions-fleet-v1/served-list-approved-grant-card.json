@@ -1,0 +1,86 @@
+{
+  "method": "permissions.list_all",
+  "now_ms": 1800000001000,
+  "provider_row": {
+    "agent_id": "agent-example",
+    "fleet": {
+      "computers": [
+        "10000000000000000000000000000000",
+        "20000000000000000000000000000000"
+      ],
+      "grant_id": "abcdef01000000000000000000000000",
+      "record_digest": "67799643c51362ed66052cd682792f18a74b9721201f6e598b55d975da1cf672",
+      "row_key": "agent:agent-example|connection:connection:notes|*"
+    },
+    "granted_at_ms": 1800000000000,
+    "holder": {
+      "agent_id": "agent-example",
+      "kind": "agent"
+    },
+    "id": "provider-row",
+    "module": "plexus",
+    "scope": "connection",
+    "scope_label": "List notes",
+    "source": "person",
+    "subject_label": "connection:notes"
+  },
+  "reply": {
+    "fleet_status_read_at_ms": 1800000001000,
+    "modules": [
+      {
+        "grants": [
+          {
+            "agent_id": "agent-example",
+            "fleet": {
+              "computers": [
+                {
+                  "machine_id": "10000000000000000000000000000000",
+                  "name": "Study computer",
+                  "name_source": "paired",
+                  "reason": null,
+                  "result_at_ms": 1800000000100,
+                  "revision": 1,
+                  "state": "applied",
+                  "this_computer": true
+                },
+                {
+                  "machine_id": "20000000000000000000000000000000",
+                  "name": "Travel computer",
+                  "name_source": "paired",
+                  "reason": null,
+                  "result_at_ms": 1800000000200,
+                  "revision": 1,
+                  "state": "applied"
+                }
+              ],
+              "grant_id": "abcdef01000000000000000000000000",
+              "record_digest": "67799643c51362ed66052cd682792f18a74b9721201f6e598b55d975da1cf672",
+              "row_key": "agent:agent-example|connection:connection:notes|*"
+            },
+            "granted_at_ms": 1800000000000,
+            "holder": {
+              "agent_id": "agent-example",
+              "kind": "agent"
+            },
+            "id": "provider-row",
+            "module": "plexus",
+            "scope": "connection",
+            "scope_label": "List notes",
+            "source": "person",
+            "subject_label": "connection:notes"
+          }
+        ],
+        "module": "plexus",
+        "status": "ok"
+      }
+    ],
+    "version": "1feea99ac0ce30b181408a34fb6ad58f5416f94874dc1e9e481e8636c01a4938"
+  },
+  "request": {},
+  "route": {
+    "operator_surface": true,
+    "principal": "reserved:callosum",
+    "sim_surface": false
+  },
+  "tag": "permissions-fleet-v1"
+}
