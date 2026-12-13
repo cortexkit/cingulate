@@ -1,6 +1,6 @@
 use std::{collections::BTreeSet, time::Duration};
 
-use cingulate_decode::Refusal;
+use cingulate_decode::{GrantSignature, Refusal};
 use cingulate_grant::{render, Name, Names};
 use cingulate_store::ElicitationRecord;
 use serde::Deserialize;
@@ -51,8 +51,12 @@ impl Handler {
                 machine_ids.extend(grant.payload()?.computers().iter().cloned());
             }
         }
+        Ok(self.lookup_grant_computers(machine_ids).await)
+    }
+
+    async fn lookup_grant_computers(&self, machine_ids: BTreeSet<String>) -> Names {
         if machine_ids.is_empty() {
-            return Ok(Names::default());
+            return Names::default();
         }
         let runtime = self.permissions_runtime();
         let reply = tokio::time::timeout(
@@ -80,7 +84,7 @@ impl Handler {
                 }
             }
         }
-        Ok(names)
+        names
     }
 }
 
@@ -95,25 +99,145 @@ pub(super) fn project(
     Ok(value)
 }
 
-pub(super) fn check_answer(choice: &str, params: &Value) -> Result<(), Refusal> {
+pub(super) fn check_answer(
+    choice: &str,
+    params: &Value,
+) -> Result<Option<GrantSignature>, Refusal> {
     let invalid = |message| Refusal::new("elicitation_invalid_answer", message);
-    if choice == "approve" {
-        return Err(invalid(cingulate_store::GRANT_APPROVAL_UNAVAILABLE));
-    }
-    if params.get("grantSignature").is_some() {
+    let approve = choice == "approve";
+    if !approve && params.get("grantSignature").is_some() {
         return Err(invalid("decline must not carry grantSignature"));
     }
     if params.as_object().is_some_and(|fields| {
         fields.keys().any(|key| {
-            !matches!(
+            !(matches!(
                 key.as_str(),
                 "elicitationId" | "choiceId" | "clientFeatures"
-            )
+            ) || (approve && key == "grantSignature"))
         })
     }) {
-        return Err(invalid(
-            "grant decline takes only an id, a choice and clientFeatures",
-        ));
+        return Err(invalid(if approve {
+            "grant approval takes only an id, a choice, clientFeatures and grantSignature"
+        } else {
+            "grant decline takes only an id, a choice and clientFeatures"
+        }));
     }
-    Ok(())
+    approve
+        .then(|| GrantSignature::parse(params.get("grantSignature")))
+        .transpose()
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use async_trait::async_trait;
+    use cingulate_grant::{
+        Action, Decision, Effect, GrantInput, GrantPayload, Holder, RowInput, Subject, SubjectKind,
+    };
+    use subc_client_rs::consumer::CatalogList;
+
+    use super::*;
+    use crate::{Options, PermissionsCallError, PermissionsRuntime};
+
+    struct ComputersReply {
+        ids: Vec<String>,
+        reply: Value,
+    }
+
+    #[async_trait]
+    impl PermissionsRuntime for ComputersReply {
+        async fn catalog(&self) -> Result<CatalogList, String> {
+            panic!("grant name lookup should not query the catalog")
+        }
+
+        async fn call(
+            &self,
+            module: &str,
+            method: &str,
+            params: Value,
+        ) -> Result<Value, PermissionsCallError> {
+            assert_eq!(module, "callosum");
+            assert_eq!(method, "callosum.computers_read");
+            assert_eq!(params, json!({"machine_ids":self.ids}));
+            Ok(self.reply.clone())
+        }
+    }
+
+    fn payload(computers: Vec<String>) -> GrantPayload {
+        GrantPayload::encode(
+            GrantInput {
+                grant_id: "abcdef01000000000000000000000000".into(),
+                issuer: "plexus".into(),
+                decision: Decision::Use,
+                rows: vec![RowInput {
+                    holder: Holder::Agent {
+                        agent_id: "example".into(),
+                    },
+                    subject: Subject {
+                        kind: SubjectKind::Connection,
+                        id: "connection:notes".into(),
+                    },
+                    resource: None,
+                    actions: vec![Action {
+                        id: "notes.list".into(),
+                        definition_digest: "34".repeat(32),
+                        label: "List notes".into(),
+                        effect: Effect::Read,
+                    }],
+                }],
+                computers,
+                expires_at_ms: None,
+                replaces: vec![],
+            },
+            1_800_000_000_000,
+        )
+        .unwrap()
+    }
+
+    #[tokio::test]
+    async fn grant_names_render_from_tagged_computers_read_replies() {
+        let fixtures: Value = serde_json::from_str(include_str!(
+            "../tests/fixtures/computers-read-v1/cases.json"
+        ))
+        .unwrap();
+        let all: &[(&str, &str, &str)] = &[
+            ("1", "Home Desk", "paired"),
+            ("2", "Work Desk", "paired"),
+            ("3", "Unknown computer ‹33333333›", "unknown"),
+        ];
+        let filtered: &[(&str, &str, &str)] = &[
+            ("1", "Home Desk", "paired"),
+            ("2", "Work Desk", "paired"),
+            ("4", "Unknown computer ‹44444444›", "unknown"),
+            ("5", "Unknown computer ‹55555555›", "unknown"),
+        ];
+        let handler = Handler::new(Options::default());
+        for (case, expected) in [("all", all), ("filtered", filtered)] {
+            let fixture = fixtures["cases"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|entry| entry["name"] == case)
+                .unwrap();
+            let ids: Vec<_> = expected
+                .iter()
+                .map(|(digit, _, _)| digit.repeat(32))
+                .collect();
+            handler.set_permissions_runtime(Arc::new(ComputersReply {
+                ids: ids.clone(),
+                reply: fixture["reply"].clone(),
+            }));
+            let names = handler
+                .lookup_grant_computers(ids.iter().cloned().collect())
+                .await;
+            let card = render(&payload(ids), &names);
+            assert_eq!(card.computers.len(), expected.len(), "{case}");
+            for (computer, (digit, name, source)) in card.computers.iter().zip(expected) {
+                assert_eq!(computer.machine_id, digit.repeat(32), "{case}");
+                assert_eq!(computer.name, *name, "{case}");
+                assert_eq!(computer.name_source, *source, "{case}");
+            }
+        }
+    }
 }

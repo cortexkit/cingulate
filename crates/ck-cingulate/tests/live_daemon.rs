@@ -648,6 +648,7 @@ async fn live_daemon_catalog_contains_consent_manifest() {
             "secret-use-approval/v1",
             "vault-access-approval/v1",
             "vault-recovery-passkey/v1",
+            "grant-card/v1",
             "manifest-binding-approval/v1",
             "broker-action-approval/v1",
             "sandbox-escape-approval/v1",

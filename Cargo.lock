@@ -408,6 +408,7 @@ dependencies = [
 name = "cingulate-store"
 version = "0.22.0"
 dependencies = [
+ "base64 0.22.1",
  "cingulate-decode",
  "cortexkit-lease",
  "cortexkit-store",
@@ -596,9 +597,9 @@ dependencies = [
 
 [[package]]
 name = "cortexkit-fleet-records"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "89a27dc99b1121d6d6a6e3f522e924d6793a16c7297865bd6039f976930c0816"
+checksum = "5b6305c0faa09784c04b50fccfcfc4667f6a1f2baec0cebfa389d4131610e350"
 dependencies = [
  "base64 0.22.1",
  "ed25519-dalek",

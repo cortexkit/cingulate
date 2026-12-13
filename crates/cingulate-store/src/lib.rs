@@ -11,7 +11,8 @@ use std::{
     },
 };
 
-use cingulate_decode::{ConsentRequest, Refusal};
+use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
+use cingulate_decode::{ConsentRequest, GrantSignature, Refusal};
 use cortexkit_lease::LeaseError;
 use cortexkit_store::{open_sqlite, Migration, SqliteStore, StoreError};
 pub use cortexkit_store_types::{sqlite_store_path, Isolation, StorageBackend, StorageDescriptor};
@@ -153,9 +154,6 @@ pub enum Error {
     Json(serde_json::Error),
     Refused(Refusal),
 }
-
-pub const GRANT_APPROVAL_UNAVAILABLE: &str =
-    "grant approval waits for the record format's signer field";
 
 impl Error {
     /// Only lease contention should enter the module's bounded open retry.
@@ -695,6 +693,7 @@ impl ConsentStore {
                 include_worktrees: None,
                 input_supplied: false,
                 sealed_inputs: None,
+                grant_container_b64url: None,
                 statement: None,
                 signature_b64url: None,
                 unverified: None,
@@ -782,7 +781,7 @@ impl ConsentStore {
         self.read(|conn| owned(conn, owner, id, now_ms))
     }
 
-    /// The encrypted payload is joined only for the filer's get/await reads.
+    /// Load answer material for the owner's get/await reads.
     pub fn get_owned_inputs(
         &self,
         owner: &str,
@@ -799,6 +798,8 @@ impl ConsentStore {
                 )?;
                 record.sealed_inputs = raw.map(|raw| serde_json::from_str(&raw)).transpose()?;
             }
+            record.grant_container_b64url =
+                load_grant_container(conn, &record)?.map(|bytes| URL_SAFE_NO_PAD.encode(bytes));
             Ok(record)
         })
     }
@@ -954,7 +955,6 @@ impl ConsentStore {
         card_answer: CardPicksAnswer<'_>,
         now_ms: i64,
     ) -> Result<Mutation<AnswerOutcome>> {
-        let AnswerProvenance { device, surface } = provenance;
         if self
             .get_phone(id, now_ms)?
             .is_some_and(|r| r.request.kind == "config_plan")
@@ -977,8 +977,56 @@ impl ConsentStore {
                     "includeWorktrees is not allowed for this choice",
                 ));
             }
-            return self.answer_unsigned_config_plan(id, choice, device, now_ms);
+            return self.answer_unsigned_config_plan(id, choice, provenance.device, now_ms);
         }
+        self.answer_card(
+            id,
+            choice,
+            console_machine_id,
+            provenance,
+            envelope,
+            inputs,
+            card_answer,
+            None,
+            now_ms,
+        )
+    }
+
+    pub fn approve_grant(
+        &self,
+        id: &str,
+        console_machine_id: Option<&str>,
+        provenance: AnswerProvenance<'_>,
+        signature: &GrantSignature,
+        now_ms: i64,
+    ) -> Result<Mutation<AnswerOutcome>> {
+        self.answer_card(
+            id,
+            "approve",
+            console_machine_id,
+            provenance,
+            None,
+            None,
+            CardPicksAnswer::default(),
+            Some(signature),
+            now_ms,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn answer_card(
+        &self,
+        id: &str,
+        choice: &str,
+        console_machine_id: Option<&str>,
+        provenance: AnswerProvenance<'_>,
+        envelope: Option<&str>,
+        inputs: Option<&Value>,
+        card_answer: CardPicksAnswer<'_>,
+        grant_signature: Option<&GrantSignature>,
+        now_ms: i64,
+    ) -> Result<Mutation<AnswerOutcome>> {
+        let AnswerProvenance { device, surface } = provenance;
         self.transaction(|tx| {
             let Some(mut record) = load(tx, id)? else {
                 return Ok(Mutation {
@@ -1032,17 +1080,22 @@ impl ConsentStore {
             {
                 return Err(refuse("elicitation_expired", "vault_recovery_passkey.expires_at_ms has passed"));
             }
-            if record.request.grant.is_some() {
-                if choice == "approve" {
-                    return Err(refuse(
-                        "elicitation_invalid_answer",
-                        GRANT_APPROVAL_UNAVAILABLE,
-                    ));
-                }
-                if record.expires_at_ms.is_some_and(|expiry| expiry <= now_ms) {
-                    return Err(refuse("elicitation_expired", "grant card expiry has passed"));
-                }
+            if record.request.grant.is_some()
+                && record.expires_at_ms.is_some_and(|expiry| expiry <= now_ms)
+            {
+                return Err(refuse("elicitation_expired", "grant card expiry has passed"));
             }
+            let grant_container = match (&record.request.grant, choice, grant_signature) {
+                (Some(grant), "approve", Some(signature)) =>
+                    Some(grant.signed_container(signature).map_err(Error::Refused)?),
+                (Some(_), "approve", None) => return Err(refuse(
+                    "elicitation_invalid_answer", "grant approval requires grantSignature",
+                )),
+                (_, _, Some(_)) => return Err(refuse(
+                    "elicitation_invalid_answer", "grantSignature requires a grant approval",
+                )),
+                _ => None,
+            };
             let choice_visible = card_answer.choice_visible(&record.request, choice);
             let include_worktrees = card_answer.include_worktrees(&record.request, choice).map_err(Error::Refused)?;
             let sealed_inputs = record.request.answer_inputs(choice, inputs).map_err(Error::Refused)?;
@@ -1140,6 +1193,10 @@ impl ConsentStore {
                     && record.include_worktrees == include_worktrees
                     && record.selections.as_ref() == card_answer.selections
                     && card_answer.check(&record.request, choice).is_ok()
+                    && match &grant_container {
+                        Some((_, bytes)) => load_grant_container(tx, &record)?.as_ref() == Some(bytes),
+                        None => true,
+                    }
                     && tx.query_row(
                         "SELECT sealed_answer_sha256 FROM elicitation_answers WHERE elicitation_id=?1",
                         [id], |row| row.get::<_, Option<String>>(0),
@@ -1193,6 +1250,13 @@ impl ConsentStore {
                     Some(choice.to_owned()),
                     now_ms,
                 )?;
+                if let Some((grant_id, bytes)) = grant_container {
+                    tx.execute(
+                        "INSERT INTO grant_card_outbox (grant_id, elicitation_id, container, state) \
+                         VALUES (?1, ?2, ?3, 'unpublished')",
+                        params![grant_id, id, bytes],
+                    )?;
+                }
                 if record.request.inputs.as_ref().is_some_and(|inputs| !inputs.is_empty()) {
                     tx.execute(
                         "UPDATE elicitation_answers SET sealed_inputs_json=?2,sealed_answer_sha256=?3 WHERE elicitation_id=?1",
@@ -1432,10 +1496,12 @@ impl ConsentStore {
             for (id, at, raw, row_cursor) in rows {
                 let value = match raw.filter(|_| now_ms.saturating_sub(at) < RETENTION_MS) {
                     Some(raw) => {
-                        let record: ElicitationRecord = serde_json::from_str(&raw)?;
+                        let mut record: ElicitationRecord = serde_json::from_str(&raw)?;
                         if owner.is_none() {
                             record.outcome_wire()
                         } else {
+                            record.grant_container_b64url = load_grant_container(&tx, &record)?
+                                .map(|bytes| URL_SAFE_NO_PAD.encode(bytes));
                             record.requester_wire(None)
                         }
                     }
@@ -1494,6 +1560,21 @@ fn load(conn: &Connection, id: &str) -> Result<Option<ElicitationRecord>> {
     raw.flatten()
         .map(|raw| serde_json::from_str(&raw).map_err(Error::from))
         .transpose()
+}
+
+fn load_grant_container(conn: &Connection, record: &ElicitationRecord) -> Result<Option<Vec<u8>>> {
+    if record.request.grant.is_some()
+        && record.state == State::Answered
+        && record.answered_choice_id.as_deref() == Some("approve")
+    {
+        Ok(Some(conn.query_row(
+            "SELECT container FROM grant_card_outbox WHERE elicitation_id=?1",
+            [&record.elicitation_id],
+            |row| row.get(0),
+        )?))
+    } else {
+        Ok(None)
+    }
 }
 
 fn retained(record: &ElicitationRecord, now_ms: i64) -> bool {

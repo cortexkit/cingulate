@@ -298,6 +298,7 @@ pub fn manifest() -> ModuleManifest {
                 "secret-use-approval/v1".into(),
                 "vault-access-approval/v1".into(),
                 "vault-recovery-passkey/v1".into(),
+                "grant-card/v1".into(),
                 "manifest-binding-approval/v1".into(),
                 "broker-action-approval/v1".into(),
                 "sandbox-escape-approval/v1".into(),
@@ -1904,7 +1905,7 @@ impl Handler {
             None
         };
         let mut access_names = HashMap::new();
-        let grant_names = if choice != Some("approve") && stamp.grant_card_visible(&params) {
+        let grant_names = if stamp.grant_card_visible(&params) {
             self.grant_card_names(method, operator_surface, id).await?
         } else {
             cingulate_grant::Names::default()
@@ -1944,6 +1945,7 @@ impl Handler {
             },
         };
         let mut presence_card = None;
+        let mut grant_signature = None;
         if method == "consent.answer" || (method == "consent.get" && operator_surface) {
             if let Some(record) = store
                 .get_phone(id.expect("phone id"), now)
@@ -2004,7 +2006,7 @@ impl Handler {
                 }
                 if let Some(choice) = choice {
                     if record.request.grant.is_some() {
-                        grant_card::check_answer(choice, &params)?;
+                        grant_signature = grant_card::check_answer(choice, &params)?;
                     } else if params.get("grantSignature").is_some() {
                         return Err(Refusal::new(
                             "elicitation_invalid_answer",
@@ -2455,6 +2457,14 @@ impl Handler {
                             })
                             .transpose()
                     };
+                    let provenance = cingulate_store::AnswerProvenance {
+                        device: if secret_card || sandbox_escape {
+                            stamp.paired_answering_device()
+                        } else {
+                            stamp.answering_device()
+                        },
+                        surface: stamp.operator_app.as_ref().map(|_| "operator_app"),
+                    };
                     let mutation = if config {
                         if card_answer.include_worktrees.is_some() {
                             return Err(Refusal::new(
@@ -2492,6 +2502,14 @@ impl Handler {
                             verified_presence,
                             now,
                         )
+                    } else if let Some(signature) = &grant_signature {
+                        store.approve_grant(
+                            id.expect("answer id"),
+                            stamp.console_machine_id.as_deref(),
+                            provenance,
+                            signature,
+                            now,
+                        )
                     } else {
                         if params.get("statement").is_some()
                             || params.get("signature_b64url").is_some()
@@ -2504,14 +2522,7 @@ impl Handler {
                             id.expect("answer id"),
                             choice.expect("choice"),
                             stamp.console_machine_id.as_deref(),
-                            cingulate_store::AnswerProvenance {
-                                device: if secret_card || sandbox_escape {
-                                    stamp.paired_answering_device()
-                                } else {
-                                    stamp.answering_device()
-                                },
-                                surface: stamp.operator_app.as_ref().map(|_| "operator_app"),
-                            },
+                            provenance,
                             params
                                 .get("envelope_b64url")
                                 .map(|v| {

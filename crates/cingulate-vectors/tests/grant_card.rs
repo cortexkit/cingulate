@@ -21,6 +21,34 @@ async fn grant_card_served_vectors_match_live_handler() {
 }
 
 #[tokio::test]
+async fn grant_card_outbox_insert_failure_rolls_back_approval() {
+    let f = grant_card::fixture().await;
+    let issuer = grant_card::filer("plexus");
+    let id = f
+        .request(&issuer, grant_card::filing("plexus", grant_card::DELIVERY))
+        .await;
+    f.sql()
+        .execute_batch(
+            "CREATE TRIGGER refuse_grant_outbox BEFORE INSERT ON grant_card_outbox \
+             BEGIN SELECT RAISE(ABORT, 'outbox insert refused'); END;",
+        )
+        .unwrap();
+    let error = f
+        .call(
+            &grant_card::phone(),
+            "consent.answer",
+            grant_card::approval(&id, &"56".repeat(32), &[0xA5; 256]),
+        )
+        .await
+        .unwrap_err();
+    assert_eq!(error["code"], "elicitation_store_error");
+    assert_eq!(error["message"], "outbox insert refused");
+    assert_eq!(f.stored_record(&id).state, cingulate_store::State::Pending);
+    let answers = f.ok(&issuer, "consent.answers", json!({"since":0})).await;
+    assert_eq!(answers["records"], json!([]));
+}
+
+#[tokio::test]
 async fn grant_card_watch_hides_removal_after_pruning() {
     use cingulate_store::RETENTION_MS;
     use grant_card::{filer, fixture, phone, DELIVERY, FEATURE};

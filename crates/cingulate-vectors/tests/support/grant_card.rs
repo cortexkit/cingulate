@@ -6,8 +6,8 @@ use cingulate_grant::{
     Action, Decision, Effect, GrantInput, GrantPayload, Holder, RowInput, Subject, SubjectKind,
 };
 use ck_cingulate::{PermissionsCallError, PermissionsRuntime, Stamp};
-use cortexkit_fleet_records::{Computers, Grant, Record, Signer};
-use serde_json::{json, Value};
+use cortexkit_fleet_records::{Computers, Context, DeviceKey, Grant, KeyBook, Kind, Record};
+use serde_json::{json, value::RawValue, Value};
 use sha2::{Digest, Sha256};
 use subc_client_rs::{consumer::CatalogList, HandlerOutcome, RouteBindRequest, RouteHandle};
 use subc_protocol::{
@@ -112,9 +112,6 @@ fn statement(issuer: &str, delivery: u64) -> (Grant, GrantPayload) {
             payload_digest: payload.payload_digest(),
             issued_at_ms,
             deliver_until_ms: delivery,
-            signer: Signer::Device {
-                fingerprint: "56".repeat(32),
-            },
         },
         payload,
     )
@@ -140,6 +137,24 @@ fn answer(id: &str, choice: &str) -> Value {
     let mut params = get(id);
     params["choiceId"] = json!(choice);
     params
+}
+
+pub fn approval(id: &str, signer: &str, signature: &[u8]) -> Value {
+    let mut params = answer(id, "approve");
+    params["grantSignature"] = json!({
+        "signer": signer,
+        "signature_b64url": URL_SAFE_NO_PAD.encode(signature),
+    });
+    params
+}
+
+fn p256_shape() -> Vec<u8> {
+    let mut der = vec![0x30, 70];
+    for byte in [0x80, 0x81] {
+        der.extend([0x02, 33, 0]);
+        der.extend([byte; 32]);
+    }
+    der
 }
 
 fn computers_read() -> Value {
@@ -199,6 +214,142 @@ fn refused(case: &Value, code: &str, message: &str) {
             .contains(message),
         "{case}"
     );
+}
+
+async fn shape_refusals(f: &Fixture, operator: &Stamp, id: &str, cases: &mut Value) {
+    let valid = approval(id, &"56".repeat(32), &p256_shape());
+    let mut params = valid.clone();
+    params["requester"] = json!("reserved:plexus");
+    let mut refusals = vec![
+        (
+            "approve-missing-signature",
+            answer(id, "approve"),
+            "approve requires grantSignature",
+        ),
+        ("approve-extra-member", params, "grant approval takes only"),
+    ];
+    for (name, field, value, message) in [
+        (
+            "approve-signature-not-object",
+            None,
+            Value::Null,
+            "approve requires grantSignature",
+        ),
+        (
+            "approve-signature-extra-member",
+            Some("key"),
+            json!("key bytes"),
+            "unknown member",
+        ),
+        (
+            "approve-signer-not-hex",
+            Some("signer"),
+            json!("z".repeat(64)),
+            "64 lowercase hex",
+        ),
+        (
+            "approve-signer-uppercase",
+            Some("signer"),
+            json!("A".repeat(64)),
+            "64 lowercase hex",
+        ),
+        (
+            "approve-signer-wrong-length",
+            Some("signer"),
+            json!("56".repeat(31)),
+            "64 lowercase hex",
+        ),
+        (
+            "approve-signer-not-string",
+            Some("signer"),
+            json!(42),
+            "64 lowercase hex",
+        ),
+        (
+            "approve-signature-not-string",
+            Some("signature_b64url"),
+            json!(42),
+            "must be unpadded base64url",
+        ),
+        (
+            "approve-signature-padded",
+            Some("signature_b64url"),
+            json!(format!("{}=", URL_SAFE_NO_PAD.encode(p256_shape()))),
+            "must be unpadded base64url",
+        ),
+        (
+            "approve-signature-bad-base64url",
+            Some("signature_b64url"),
+            json!("///+"),
+            "must be unpadded base64url",
+        ),
+        (
+            "approve-signature-too-long",
+            Some("signature_b64url"),
+            json!(URL_SAFE_NO_PAD.encode([0; 257])),
+            "must be unpadded base64url",
+        ),
+        (
+            "approve-signature-wrong-length",
+            Some("signature_b64url"),
+            json!(URL_SAFE_NO_PAD.encode([0; 255])),
+            "must decode to 256 bytes or a P-256 DER sequence",
+        ),
+        (
+            "approve-signature-not-der",
+            Some("signature_b64url"),
+            json!(URL_SAFE_NO_PAD.encode([0; 72])),
+            "must decode to 256 bytes or a P-256 DER sequence",
+        ),
+        (
+            "approve-signature-wrong-der-length",
+            Some("signature_b64url"),
+            json!(URL_SAFE_NO_PAD.encode([0x30, 6, 0x02, 1, 1, 0x02, 1, 2, 0])),
+            "must decode to 256 bytes or a P-256 DER sequence",
+        ),
+        (
+            "approve-signature-not-der-integers",
+            Some("signature_b64url"),
+            json!(URL_SAFE_NO_PAD.encode([0x30, 6, 0x04, 1, 1, 0x02, 1, 2])),
+            "must decode to 256 bytes or a P-256 DER sequence",
+        ),
+    ] {
+        let mut params = valid.clone();
+        if let Some(field) = field {
+            params["grantSignature"][field] = value;
+        } else {
+            params["grantSignature"] = value;
+        }
+        refusals.push((name, params, message));
+    }
+    for (field, message) in [
+        ("signer", "64 lowercase hex"),
+        ("signature_b64url", "must be unpadded base64url"),
+    ] {
+        let mut params = valid.clone();
+        params["grantSignature"]
+            .as_object_mut()
+            .unwrap()
+            .remove(field);
+        refusals.push((
+            if field == "signer" {
+                "approve-missing-signer"
+            } else {
+                "approve-missing-signature-bytes"
+            },
+            params,
+            message,
+        ));
+    }
+    for (name, params, message) in refusals {
+        cases[name] = capture(f, operator, "consent.answer", params).await;
+        refused(&cases[name], "elicitation_invalid_answer", message);
+        assert_eq!(
+            f.stored_record(id).state,
+            cingulate_store::State::Pending,
+            "{name}"
+        );
+    }
 }
 
 pub async fn cases() -> Value {
@@ -368,13 +519,6 @@ pub async fn cases() -> Value {
         .remove("clientFeatures");
     for (name, stamp, params, code, message) in [
         (
-            "approve-disabled",
-            operator.clone(),
-            answer(&id, "approve"),
-            "elicitation_invalid_answer",
-            "grant approval waits for the record format's signer field",
-        ),
-        (
             "decline-with-signature",
             operator.clone(),
             decline_signature,
@@ -400,6 +544,20 @@ pub async fn cases() -> Value {
         refused(&cases[name], code, message);
         assert_eq!(f.stored_record(&id).state, cingulate_store::State::Pending);
     }
+    shape_refusals(&f, &operator, &id, &mut cases).await;
+    let mut without_feature = approval(&id, &"56".repeat(32), &p256_shape());
+    without_feature
+        .as_object_mut()
+        .unwrap()
+        .remove("clientFeatures");
+    cases["approve-without-feature"] =
+        capture(&f, &operator, "consent.answer", without_feature).await;
+    refused(
+        &cases["approve-without-feature"],
+        "elicitation_grant_card_required",
+        "clientFeatures grant-card",
+    );
+    assert_eq!(f.stored_record(&id).state, cingulate_store::State::Pending);
 
     cases["decline"] = capture(&f, &operator, "consent.answer", answer(&id, "decline")).await;
     assert_eq!(cases["decline"]["reply"]["result"]["ok"], true);
@@ -452,9 +610,118 @@ pub async fn cases() -> Value {
 
     json!({
         "cases":cases,
+        "approvals": {
+            "p256": approved_cases(&phone(), &"56".repeat(32), &p256_shape()).await,
+            "rsa2048": approved_cases(&desktop(), &"67".repeat(32), &[0xA5; 256]).await,
+        },
         "computers_read":computers_read(),
         "watch_with_feature":{ "params":features, "items":[reread, changed] },
         "watch_without_feature":{ "params":{}, "items":[hidden_reread] }
+    })
+}
+
+struct UntrustedSigner<'a>(&'a str);
+
+impl KeyBook for UntrustedSigner<'_> {
+    fn device(&self, fingerprint: &str) -> Option<DeviceKey> {
+        assert_eq!(fingerprint, self.0);
+        None
+    }
+
+    fn computer(&self, _: &str) -> Vec<[u8; 32]> {
+        panic!("a grant approval must name a device signer")
+    }
+}
+
+fn assert_container(bytes: &[u8], filing: &Value, signer: &str, signature: &[u8]) {
+    // The crate decodes the container before consulting the KeyBook. The
+    // synthetic signature only needs to reach lookup with the right signer.
+    let context = Context {
+        expected_kinds: &[Kind::Grant],
+        fleet_id: &"12".repeat(16),
+        machine_id: LOCAL,
+        now_ms: NOW,
+        keys: &UntrustedSigner(signer),
+        first_apply: true,
+    };
+    assert_eq!(
+        cortexkit_fleet_records::verify(bytes, &context),
+        Err(cortexkit_fleet_records::Refusal::SignerUnknown)
+    );
+    let wire: BTreeMap<String, &RawValue> = serde_json::from_slice(bytes).unwrap();
+    let filed = |field: &str| {
+        URL_SAFE_NO_PAD
+            .decode(filing["grant"][field].as_str().unwrap())
+            .unwrap()
+    };
+    let decoded = |field: &str| {
+        let text: &str = serde_json::from_str(wire[field].get()).unwrap();
+        URL_SAFE_NO_PAD.decode(text).unwrap()
+    };
+    assert_eq!(wire["record"].get().as_bytes(), filed("record_b64url"));
+    assert_eq!(decoded("payload"), filed("payload_b64url"));
+    assert_eq!(decoded("signature"), signature);
+}
+
+async fn approved_cases(operator: &Stamp, signer: &str, signature: &[u8]) -> Value {
+    let f = fixture().await;
+    f.handler.set_permissions_runtime(Arc::new(NameRead::Named));
+    let sender = filer("plexus");
+    let filing = filing("plexus", DELIVERY);
+    let file = capture(&f, &sender, "consent.request", filing.clone()).await;
+    let id = file["reply"]["result"]["elicitation_id"].as_str().unwrap();
+    let params = approval(id, signer, signature);
+    let approve = capture(&f, operator, "consent.answer", params.clone()).await;
+    let result = &approve["reply"]["result"];
+    assert_eq!(result["ok"], true, "{approve}");
+    assert_eq!(result["alreadyAnswered"], false);
+    assert_eq!(result["elicitation"]["answeredChoiceId"], "approve");
+    assert!(result["elicitation"].get("presence").is_none());
+    assert!(result["elicitation"]
+        .get("grant_container_b64url")
+        .is_none());
+    let repeat = capture(&f, operator, "consent.answer", params).await;
+    assert_eq!(repeat["reply"]["result"]["ok"], true);
+    assert_eq!(repeat["reply"]["result"]["alreadyAnswered"], true);
+
+    let sql = f.sql();
+    let (grant_id, elicitation_id, bytes, state): (String, String, Vec<u8>, String) = sql
+        .query_row(
+            "SELECT grant_id, elicitation_id, container, state FROM grant_card_outbox",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+        )
+        .unwrap();
+    assert_eq!(grant_id, GRANT_ID);
+    assert_eq!(elicitation_id, id);
+    assert_eq!(state, "unpublished");
+    assert_container(&bytes, &filing, signer, signature);
+
+    let get = capture(&f, &sender, "consent.get", json!({"elicitation_id":id})).await;
+    let awaited = capture(
+        &f,
+        &sender,
+        "consent.await",
+        json!({"elicitation_id":id,"timeout_ms":0}),
+    )
+    .await;
+    let answers = capture(&f, &sender, "consent.answers", json!({"since":0})).await;
+    let card = &get["reply"]["result"];
+    assert_eq!(card["state"], "answered");
+    assert_eq!(card["answered_choice_id"], "approve");
+    assert_eq!(
+        card["grant_container_b64url"],
+        URL_SAFE_NO_PAD.encode(&bytes)
+    );
+    assert_eq!(awaited["reply"]["result"], *card);
+    assert_eq!(answers["reply"]["result"]["records"], json!([card]));
+    json!({
+        "file":file,
+        "approve":approve,
+        "approve-repeat":repeat,
+        "requester-get":get,
+        "requester-await":awaited,
+        "requester-answers":answers,
     })
 }
 

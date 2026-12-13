@@ -57,6 +57,8 @@ pub struct ElicitationRecord {
     pub input_supplied: bool,
     #[serde(skip)]
     pub sealed_inputs: Option<Vec<cingulate_decode::SealedTextAnswer>>,
+    #[serde(skip)]
+    pub grant_container_b64url: Option<String>,
     pub elicitation_id: String,
     pub request: ConsentRequest,
     pub created_at_ms: i64,
@@ -196,6 +198,9 @@ impl ElicitationRecord {
     /// and typed card payloads are not recursively renamed.
     pub fn requester_wire(&self, block_until: Option<i64>) -> Value {
         let mut value = self.requester_base_wire(block_until, true);
+        if let Some(container) = &self.grant_container_b64url {
+            value["grant_container_b64url"] = json!(container);
+        }
         if let Some(single_use) = self.request.single_use {
             value["single_use"] = json!(single_use);
         }

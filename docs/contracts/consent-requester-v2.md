@@ -1005,7 +1005,7 @@ and the [synthetic samples](../../test-vectors/vault-recovery-passkey-synthetic-
 
 ## Grant cards (next)
 
-`catalog.list` advertises `grant-card/v1` from the release that completes approval. The local `reserved:claustrum`,
+`catalog.list` advertises `grant-card/v1`. The local `reserved:claustrum`,
 `reserved:plexus`, and `reserved:cerebellum` module routes may file this kind:
 
 ```json
@@ -1030,12 +1030,11 @@ that deadline refuses `elicitation_invalid_request`. On decline, the owner sees
 the ordinary `answered` record with `answered_choice_id: "decline"`; `consent.get`,
 `consent.await`, and `consent.answers` return no `grant_container_b64url`.
 
-Approval is not enabled yet. The current record format puts the signer in the
-unsigned record, before an operator chooses which device will answer. Cingulate
-does not use that signer to make a trust decision. Once approval is enabled,
-the answer and an `unpublished` row containing the signed record, signature and
-payload will be written in one transaction. The same three owner reads will
-then return the approved card's signed container in `grant_container_b64url`.
+On approval, Cingulate writes the answer and an `unpublished` outbox row in one
+transaction. The row contains the `cortexkit-fleet-records` container with the
+stored record and payload and the answering device's signer and signature. The
+same three owner reads return the signed container in `grant_container_b64url`
+(unpadded base64url).
 The guard must verify it against its own trusted approval keys before applying
 it. No publisher runs yet: rows will wait until the hub's `fleet-records`
 bucket exists. See the [app contract](consent-phone-v2.md#grant-cards-next) and

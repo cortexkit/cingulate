@@ -1634,6 +1634,7 @@ fn access_migration_applies_to_version_three_without_changing_existing_cards() {
         include_worktrees: None,
         input_supplied: false,
         sealed_inputs: None,
+        grant_container_b64url: None,
         answer_seq: None,
         statement: None,
         signature_b64url: None,

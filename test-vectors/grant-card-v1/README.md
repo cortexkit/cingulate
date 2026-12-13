@@ -12,9 +12,9 @@ and simulator use distinct daemon route stamps.
 `computers_read` carries the sample `callosum.computers_read` exchange. Reads
 with the lookup refused still return a card with unknown computer names. The
 watch streams start with a reread; the watch without the feature emits no grant
-card or ID after that. The requester receives a decline outcome, not a signed
-container. Approval remains disabled until the fleet record format supports a
-signer chosen at answer time.
+card or ID after that. The requester receives a signed container on approval,
+but not on decline. The P-256 and RSA examples use synthetic signatures to
+exercise shape checks, not signatures that a guard will trust.
 
 Regenerate with `cargo run -p cingulate-vectors --example generate_grant_card_vectors --locked`.
 Pass `-- --check` to compare the live replies and SHA256SUMS to these files.

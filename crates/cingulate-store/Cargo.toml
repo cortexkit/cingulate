@@ -8,6 +8,7 @@ publish = false
 description = "Durable, orchestrator-independent consent card lifecycle and feeds."
 
 [dependencies]
+base64 = "0.22"
 cingulate-decode = { path = "../cingulate-decode" }
 cortexkit-lease = "=0.1.2"
 cortexkit-store = { version = "=0.2.4", features = ["sqlite"] }

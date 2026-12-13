@@ -1,6 +1,6 @@
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
 use cingulate_grant::{render, CardRow, GrantPayload, Names, RecordFacts};
-use cortexkit_fleet_records::{Computers, Grant, Record};
+use cortexkit_fleet_records::{encode_container, Computers, Grant, Record, Signer};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
@@ -11,6 +11,80 @@ use crate::{Fact, Refusal};
 pub struct GrantCardBody {
     pub record_b64url: String,
     pub payload_b64url: String,
+}
+
+pub struct GrantSignature {
+    signer: Signer,
+    bytes: Vec<u8>,
+}
+
+impl GrantSignature {
+    pub fn parse(value: Option<&Value>) -> Result<Self, Refusal> {
+        let fields = value.and_then(Value::as_object).ok_or_else(|| {
+            invalid_answer("approve requires grantSignature: {signer, signature_b64url}")
+        })?;
+        if fields
+            .keys()
+            .any(|key| !matches!(key.as_str(), "signer" | "signature_b64url"))
+        {
+            return Err(invalid_answer("grantSignature contains an unknown member"));
+        }
+        let fingerprint = fields
+            .get("signer")
+            .and_then(Value::as_str)
+            .filter(|s| s.len() == 64 && s.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')))
+            .ok_or_else(|| {
+                invalid_answer("grantSignature.signer must be 64 lowercase hex characters")
+            })?;
+        let bytes = fields
+            .get("signature_b64url")
+            .and_then(Value::as_str)
+            .filter(|s| s.len() <= 342) // Unpadded base64url of a 256-byte RSA signature.
+            .and_then(|s| URL_SAFE_NO_PAD.decode(s).ok())
+            .ok_or_else(|| invalid_answer("grantSignature.signature_b64url must be unpadded base64url of at most 256 bytes"))?;
+        if bytes.len() != 256 && !ecdsa_der_shape(&bytes) {
+            return Err(invalid_answer(
+                "grantSignature.signature_b64url must decode to 256 bytes or a P-256 DER sequence",
+            ));
+        }
+        Ok(Self {
+            signer: Signer::Device {
+                fingerprint: fingerprint.to_owned(),
+            },
+            bytes,
+        })
+    }
+}
+
+fn invalid_answer(message: &str) -> Refusal {
+    Refusal::new("elicitation_invalid_answer", message)
+}
+
+// Only check the DER form of the two integers; the guard checks the signature.
+fn ecdsa_der_shape(bytes: &[u8]) -> bool {
+    fn integer(bytes: &[u8]) -> Option<&[u8]> {
+        let [0x02, len @ 1..=33, body @ ..] = bytes else {
+            return None;
+        };
+        let (value, rest) = body.split_at_checked(usize::from(*len))?;
+        let [first, tail @ ..] = value else {
+            return None;
+        };
+        if first & 0x80 != 0
+            || (*len == 33 && *first != 0)
+            || (*first == 0 && tail.first().is_some_and(|next| next & 0x80 == 0))
+        {
+            return None;
+        }
+        Some(rest)
+    }
+
+    match bytes {
+        [0x30, len @ 6..=70, body @ ..] if usize::from(*len) == body.len() => integer(body)
+            .and_then(integer)
+            .is_some_and(|rest| rest.is_empty()),
+        _ => false,
+    }
 }
 
 impl GrantCardBody {
@@ -52,6 +126,25 @@ impl GrantCardBody {
             },
         )
         .map_err(|error| invalid("grant.payload_b64url", error))
+    }
+
+    pub fn signed_container(
+        &self,
+        signature: &GrantSignature,
+    ) -> Result<(String, Vec<u8>), Refusal> {
+        let record = self.record()?;
+        let id = record.id.clone();
+        let payload = URL_SAFE_NO_PAD
+            .decode(&self.payload_b64url)
+            .map_err(|_| invalid("grant.payload_b64url", "expected unpadded base64url"))?;
+        let container = encode_container(
+            &Record::Grant(record),
+            &signature.signer,
+            &signature.bytes,
+            Some(&payload),
+        )
+        .map_err(|error| invalid("grant container", error.code()))?;
+        Ok((id, container))
     }
 
     pub fn deadline(&self, now_ms: i64, ttl_ms: Option<i64>) -> Result<i64, Refusal> {

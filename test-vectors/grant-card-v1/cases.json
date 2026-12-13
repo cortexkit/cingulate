@@ -1,4 +1,902 @@
 {
+  "approvals": {
+    "p256": {
+      "approve": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "approve",
+          "clientFeatures": [
+            "grant-card"
+          ],
+          "elicitationId": "el_1",
+          "grantSignature": {
+            "signature_b64url": "MEYCIQCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgAIhAIGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGB",
+            "signer": "5656565656565656565656565656565656565656565656565656565656565656"
+          }
+        },
+        "reply": {
+          "result": {
+            "alreadyAnswered": false,
+            "elicitation": {
+              "answeredAtMs": 1800000000000,
+              "answeredChoiceId": "approve",
+              "answeredDevice": "20000000000000000000000000000000",
+              "createdAtMs": 1800000000000,
+              "default": "decline",
+              "elicitationId": "el_1",
+              "expiresAtMs": 1800000600000,
+              "facts": [
+                {
+                  "label": "Can read",
+                  "value": "List notes"
+                }
+              ],
+              "grant": {
+                "card": {
+                  "computers": [
+                    {
+                      "clash": false,
+                      "machine_id": "10000000000000000000000000000000",
+                      "name": "Study computer",
+                      "name_source": "paired",
+                      "short_id": "10000000"
+                    },
+                    {
+                      "clash": false,
+                      "machine_id": "20000000000000000000000000000000",
+                      "name": "Travel computer",
+                      "name_source": "paired",
+                      "short_id": "20000000"
+                    }
+                  ],
+                  "decision": "use",
+                  "expert": {
+                    "grant_id": "abcdef01000000000000000000000000",
+                    "issuer": "plexus",
+                    "rows": [
+                      {
+                        "actions": [
+                          {
+                            "definition_digest": "3434343434343434343434343434343434343434343434343434343434343434",
+                            "id": "notes.list"
+                          }
+                        ],
+                        "row_key": "agent:agent-example|connection:connection:notes|*"
+                      }
+                    ]
+                  },
+                  "expires_at_ms": null,
+                  "replaces": [],
+                  "rows": [
+                    {
+                      "changes": [],
+                      "holder": {
+                        "id": "agent-example",
+                        "name": "agent-example",
+                        "name_source": "unknown"
+                      },
+                      "reads": [
+                        "List notes"
+                      ],
+                      "resource": null,
+                      "row_key": "agent:agent-example|connection:connection:notes|*",
+                      "sends": [],
+                      "subject": {
+                        "id": "connection:notes",
+                        "name": "connection:notes",
+                        "name_source": "unknown"
+                      }
+                    }
+                  ],
+                  "title": "Allow this access?"
+                },
+                "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiYWJjZGVmMDEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0IjoicmVhZCIsImlkIjoibm90ZXMubGlzdCIsImxhYmVsIjoiTGlzdCBub3RlcyJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnQtZXhhbXBsZSIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiY29ubmVjdGlvbjpub3RlcyIsImtpbmQiOiJjb25uZWN0aW9uIn19XX0",
+                "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjA1MzcwOWQyY2EyZTVlYTNjNjk0ZjhkZmI3ZmY3NjAwMTUzYmExMDhkZDk5NjVlYjIwN2E4MjNhMmE3OWIxNjMifQ"
+              },
+              "kind": "grant",
+              "lateExecution": "notify_only",
+              "materialDamage": false,
+              "onExpiry": "deny",
+              "options": [
+                {
+                  "effect": "grant",
+                  "id": "approve",
+                  "label": "Approve"
+                },
+                {
+                  "effect": "decline",
+                  "id": "decline",
+                  "label": "Decline"
+                }
+              ],
+              "prompt": "Review 1 access row(s) on 2 computer(s).",
+              "requesterLabel": "reserved:plexus",
+              "requesterName": "Service Connections",
+              "scope": {},
+              "state": "answered",
+              "subject": {
+                "label": "Service Connections"
+              },
+              "target": {
+                "kind": "grant",
+                "label": "Grant"
+              },
+              "title": "Allow this access?",
+              "urgency": "normal"
+            },
+            "ok": true
+          }
+        }
+      },
+      "approve-repeat": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "approve",
+          "clientFeatures": [
+            "grant-card"
+          ],
+          "elicitationId": "el_1",
+          "grantSignature": {
+            "signature_b64url": "MEYCIQCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgAIhAIGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGB",
+            "signer": "5656565656565656565656565656565656565656565656565656565656565656"
+          }
+        },
+        "reply": {
+          "result": {
+            "alreadyAnswered": true,
+            "elicitation": {
+              "answeredAtMs": 1800000000000,
+              "answeredChoiceId": "approve",
+              "answeredDevice": "20000000000000000000000000000000",
+              "createdAtMs": 1800000000000,
+              "default": "decline",
+              "elicitationId": "el_1",
+              "expiresAtMs": 1800000600000,
+              "facts": [
+                {
+                  "label": "Can read",
+                  "value": "List notes"
+                }
+              ],
+              "grant": {
+                "card": {
+                  "computers": [
+                    {
+                      "clash": false,
+                      "machine_id": "10000000000000000000000000000000",
+                      "name": "Study computer",
+                      "name_source": "paired",
+                      "short_id": "10000000"
+                    },
+                    {
+                      "clash": false,
+                      "machine_id": "20000000000000000000000000000000",
+                      "name": "Travel computer",
+                      "name_source": "paired",
+                      "short_id": "20000000"
+                    }
+                  ],
+                  "decision": "use",
+                  "expert": {
+                    "grant_id": "abcdef01000000000000000000000000",
+                    "issuer": "plexus",
+                    "rows": [
+                      {
+                        "actions": [
+                          {
+                            "definition_digest": "3434343434343434343434343434343434343434343434343434343434343434",
+                            "id": "notes.list"
+                          }
+                        ],
+                        "row_key": "agent:agent-example|connection:connection:notes|*"
+                      }
+                    ]
+                  },
+                  "expires_at_ms": null,
+                  "replaces": [],
+                  "rows": [
+                    {
+                      "changes": [],
+                      "holder": {
+                        "id": "agent-example",
+                        "name": "agent-example",
+                        "name_source": "unknown"
+                      },
+                      "reads": [
+                        "List notes"
+                      ],
+                      "resource": null,
+                      "row_key": "agent:agent-example|connection:connection:notes|*",
+                      "sends": [],
+                      "subject": {
+                        "id": "connection:notes",
+                        "name": "connection:notes",
+                        "name_source": "unknown"
+                      }
+                    }
+                  ],
+                  "title": "Allow this access?"
+                },
+                "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiYWJjZGVmMDEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0IjoicmVhZCIsImlkIjoibm90ZXMubGlzdCIsImxhYmVsIjoiTGlzdCBub3RlcyJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnQtZXhhbXBsZSIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiY29ubmVjdGlvbjpub3RlcyIsImtpbmQiOiJjb25uZWN0aW9uIn19XX0",
+                "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjA1MzcwOWQyY2EyZTVlYTNjNjk0ZjhkZmI3ZmY3NjAwMTUzYmExMDhkZDk5NjVlYjIwN2E4MjNhMmE3OWIxNjMifQ"
+              },
+              "kind": "grant",
+              "lateExecution": "notify_only",
+              "materialDamage": false,
+              "onExpiry": "deny",
+              "options": [
+                {
+                  "effect": "grant",
+                  "id": "approve",
+                  "label": "Approve"
+                },
+                {
+                  "effect": "decline",
+                  "id": "decline",
+                  "label": "Decline"
+                }
+              ],
+              "prompt": "Review 1 access row(s) on 2 computer(s).",
+              "requesterLabel": "reserved:plexus",
+              "requesterName": "Service Connections",
+              "scope": {},
+              "state": "answered",
+              "subject": {
+                "label": "Service Connections"
+              },
+              "target": {
+                "kind": "grant",
+                "label": "Grant"
+              },
+              "title": "Allow this access?",
+              "urgency": "normal"
+            },
+            "ok": true
+          }
+        }
+      },
+      "file": {
+        "method": "consent.request",
+        "params": {
+          "grant": {
+            "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiYWJjZGVmMDEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0IjoicmVhZCIsImlkIjoibm90ZXMubGlzdCIsImxhYmVsIjoiTGlzdCBub3RlcyJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnQtZXhhbXBsZSIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiY29ubmVjdGlvbjpub3RlcyIsImtpbmQiOiJjb25uZWN0aW9uIn19XX0",
+            "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjA1MzcwOWQyY2EyZTVlYTNjNjk0ZjhkZmI3ZmY3NjAwMTUzYmExMDhkZDk5NjVlYjIwN2E4MjNhMmE3OWIxNjMifQ"
+          },
+          "kind": "grant"
+        },
+        "reply": {
+          "result": {
+            "elicitation_id": "el_1"
+          }
+        }
+      },
+      "requester-answers": {
+        "method": "consent.answers",
+        "params": {
+          "since": 0
+        },
+        "reply": {
+          "result": {
+            "cursor": 1,
+            "records": [
+              {
+                "answered_at_ms": 1800000000000,
+                "answered_choice_id": "approve",
+                "answered_device": "20000000000000000000000000000000",
+                "created_at_ms": 1800000000000,
+                "default": "decline",
+                "elicitation_id": "el_1",
+                "expires_at_ms": 1800000600000,
+                "facts": [
+                  {
+                    "label": "Can read",
+                    "value": "List notes"
+                  }
+                ],
+                "grant": {
+                  "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiYWJjZGVmMDEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0IjoicmVhZCIsImlkIjoibm90ZXMubGlzdCIsImxhYmVsIjoiTGlzdCBub3RlcyJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnQtZXhhbXBsZSIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiY29ubmVjdGlvbjpub3RlcyIsImtpbmQiOiJjb25uZWN0aW9uIn19XX0",
+                  "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjA1MzcwOWQyY2EyZTVlYTNjNjk0ZjhkZmI3ZmY3NjAwMTUzYmExMDhkZDk5NjVlYjIwN2E4MjNhMmE3OWIxNjMifQ"
+                },
+                "grant_container_b64url": "eyJyZWNvcmQiOnsiY29tcHV0ZXJzIjpbIjEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIiwiMjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTgwMDAwMDYwMDAwMCwiZmxlZXRfaWQiOiIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMiIsImlkIjoiYWJjZGVmMDEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJpc3N1ZWRfYXRfbXMiOjE3OTk5OTk5OTkwMDAsImlzc3VlciI6IjEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIiwia2luZCI6ImZsZWV0LWdyYW50L3YxIiwicGF5bG9hZF9kaWdlc3QiOiIwNTM3MDlkMmNhMmU1ZWEzYzY5NGY4ZGZiN2ZmNzYwMDE1M2JhMTA4ZGQ5OTY1ZWIyMDdhODIzYTJhNzliMTYzIn0sInNpZ25lciI6eyJrZXkiOiJkZXZpY2UiLCJmaW5nZXJwcmludCI6IjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTYifSwic2lnbmF0dXJlIjoiTUVZQ0lRQ0FnSUNBZ0lDQWdJQ0FnSUNBZ0lDQWdJQ0FnSUNBZ0lDQWdJQ0FnSUNBZ0FJaEFJR0JnWUdCZ1lHQmdZR0JnWUdCZ1lHQmdZR0JnWUdCZ1lHQmdZR0JnWUdCIiwicGF5bG9hZCI6ImV5SmpiMjF3ZFhSbGNuTWlPbHNpTVRBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQWlMQ0l5TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01DSmRMQ0prWldOcGMybHZiaUk2SW5WelpTSXNJbVY0Y0dseVpYTmZZWFJmYlhNaU9tNTFiR3dzSW1keVlXNTBYMmxrSWpvaVlXSmpaR1ZtTURFd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREFpTENKcGMzTjFaWElpT2lKd2JHVjRkWE1pTENKcmFXNWtJam9pWjNKaGJuUXRjR0Y1Ykc5aFpDOTJNU0lzSW5KbGNHeGhZMlZ6SWpwYlhTd2ljbTkzY3lJNlczc2lZV04wYVc5dWN5STZXM3NpWkdWbWFXNXBkR2x2Ymw5a2FXZGxjM1FpT2lJek5ETTBNelF6TkRNME16UXpORE0wTXpRek5ETTBNelF6TkRNME16UXpORE0wTXpRek5ETTBNelF6TkRNME16UXpORE0wTXpRek5ETTBNelF6TkRNMElpd2laV1ptWldOMElqb2ljbVZoWkNJc0ltbGtJam9pYm05MFpYTXViR2x6ZENJc0lteGhZbVZzSWpvaVRHbHpkQ0J1YjNSbGN5SjlYU3dpYUc5c1pHVnlJanA3SW1GblpXNTBYMmxrSWpvaVlXZGxiblF0WlhoaGJYQnNaU0lzSW10cGJtUWlPaUpoWjJWdWRDSjlMQ0p6ZFdKcVpXTjBJanA3SW1sa0lqb2lZMjl1Ym1WamRHbHZianB1YjNSbGN5SXNJbXRwYm1RaU9pSmpiMjV1WldOMGFXOXVJbjE5WFgwIn0",
+                "kind": "grant",
+                "late_execution": "notify_only",
+                "material_damage": false,
+                "on_expiry": "deny",
+                "options": [
+                  {
+                    "effect": "grant",
+                    "id": "approve",
+                    "label": "Approve"
+                  },
+                  {
+                    "effect": "decline",
+                    "id": "decline",
+                    "label": "Decline"
+                  }
+                ],
+                "prompt": "Review 1 access row(s) on 2 computer(s).",
+                "requester_label": "reserved:plexus",
+                "scope": {},
+                "state": "answered",
+                "subject": {
+                  "label": "Service Connections"
+                },
+                "target": {
+                  "kind": "grant",
+                  "label": "Grant"
+                },
+                "title": "Allow this access?",
+                "urgency": "normal"
+              }
+            ]
+          }
+        }
+      },
+      "requester-await": {
+        "method": "consent.await",
+        "params": {
+          "elicitation_id": "el_1",
+          "timeout_ms": 0
+        },
+        "reply": {
+          "result": {
+            "answered_at_ms": 1800000000000,
+            "answered_choice_id": "approve",
+            "answered_device": "20000000000000000000000000000000",
+            "created_at_ms": 1800000000000,
+            "default": "decline",
+            "elicitation_id": "el_1",
+            "expires_at_ms": 1800000600000,
+            "facts": [
+              {
+                "label": "Can read",
+                "value": "List notes"
+              }
+            ],
+            "grant": {
+              "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiYWJjZGVmMDEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0IjoicmVhZCIsImlkIjoibm90ZXMubGlzdCIsImxhYmVsIjoiTGlzdCBub3RlcyJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnQtZXhhbXBsZSIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiY29ubmVjdGlvbjpub3RlcyIsImtpbmQiOiJjb25uZWN0aW9uIn19XX0",
+              "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjA1MzcwOWQyY2EyZTVlYTNjNjk0ZjhkZmI3ZmY3NjAwMTUzYmExMDhkZDk5NjVlYjIwN2E4MjNhMmE3OWIxNjMifQ"
+            },
+            "grant_container_b64url": "eyJyZWNvcmQiOnsiY29tcHV0ZXJzIjpbIjEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIiwiMjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTgwMDAwMDYwMDAwMCwiZmxlZXRfaWQiOiIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMiIsImlkIjoiYWJjZGVmMDEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJpc3N1ZWRfYXRfbXMiOjE3OTk5OTk5OTkwMDAsImlzc3VlciI6IjEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIiwia2luZCI6ImZsZWV0LWdyYW50L3YxIiwicGF5bG9hZF9kaWdlc3QiOiIwNTM3MDlkMmNhMmU1ZWEzYzY5NGY4ZGZiN2ZmNzYwMDE1M2JhMTA4ZGQ5OTY1ZWIyMDdhODIzYTJhNzliMTYzIn0sInNpZ25lciI6eyJrZXkiOiJkZXZpY2UiLCJmaW5nZXJwcmludCI6IjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTYifSwic2lnbmF0dXJlIjoiTUVZQ0lRQ0FnSUNBZ0lDQWdJQ0FnSUNBZ0lDQWdJQ0FnSUNBZ0lDQWdJQ0FnSUNBZ0FJaEFJR0JnWUdCZ1lHQmdZR0JnWUdCZ1lHQmdZR0JnWUdCZ1lHQmdZR0JnWUdCIiwicGF5bG9hZCI6ImV5SmpiMjF3ZFhSbGNuTWlPbHNpTVRBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQWlMQ0l5TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01DSmRMQ0prWldOcGMybHZiaUk2SW5WelpTSXNJbVY0Y0dseVpYTmZZWFJmYlhNaU9tNTFiR3dzSW1keVlXNTBYMmxrSWpvaVlXSmpaR1ZtTURFd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREFpTENKcGMzTjFaWElpT2lKd2JHVjRkWE1pTENKcmFXNWtJam9pWjNKaGJuUXRjR0Y1Ykc5aFpDOTJNU0lzSW5KbGNHeGhZMlZ6SWpwYlhTd2ljbTkzY3lJNlczc2lZV04wYVc5dWN5STZXM3NpWkdWbWFXNXBkR2x2Ymw5a2FXZGxjM1FpT2lJek5ETTBNelF6TkRNME16UXpORE0wTXpRek5ETTBNelF6TkRNME16UXpORE0wTXpRek5ETTBNelF6TkRNME16UXpORE0wTXpRek5ETTBNelF6TkRNMElpd2laV1ptWldOMElqb2ljbVZoWkNJc0ltbGtJam9pYm05MFpYTXViR2x6ZENJc0lteGhZbVZzSWpvaVRHbHpkQ0J1YjNSbGN5SjlYU3dpYUc5c1pHVnlJanA3SW1GblpXNTBYMmxrSWpvaVlXZGxiblF0WlhoaGJYQnNaU0lzSW10cGJtUWlPaUpoWjJWdWRDSjlMQ0p6ZFdKcVpXTjBJanA3SW1sa0lqb2lZMjl1Ym1WamRHbHZianB1YjNSbGN5SXNJbXRwYm1RaU9pSmpiMjV1WldOMGFXOXVJbjE5WFgwIn0",
+            "kind": "grant",
+            "late_execution": "notify_only",
+            "material_damage": false,
+            "on_expiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "approve",
+                "label": "Approve"
+              },
+              {
+                "effect": "decline",
+                "id": "decline",
+                "label": "Decline"
+              }
+            ],
+            "prompt": "Review 1 access row(s) on 2 computer(s).",
+            "requester_label": "reserved:plexus",
+            "scope": {},
+            "state": "answered",
+            "subject": {
+              "label": "Service Connections"
+            },
+            "target": {
+              "kind": "grant",
+              "label": "Grant"
+            },
+            "title": "Allow this access?",
+            "urgency": "normal"
+          }
+        }
+      },
+      "requester-get": {
+        "method": "consent.get",
+        "params": {
+          "elicitation_id": "el_1"
+        },
+        "reply": {
+          "result": {
+            "answered_at_ms": 1800000000000,
+            "answered_choice_id": "approve",
+            "answered_device": "20000000000000000000000000000000",
+            "created_at_ms": 1800000000000,
+            "default": "decline",
+            "elicitation_id": "el_1",
+            "expires_at_ms": 1800000600000,
+            "facts": [
+              {
+                "label": "Can read",
+                "value": "List notes"
+              }
+            ],
+            "grant": {
+              "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiYWJjZGVmMDEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0IjoicmVhZCIsImlkIjoibm90ZXMubGlzdCIsImxhYmVsIjoiTGlzdCBub3RlcyJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnQtZXhhbXBsZSIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiY29ubmVjdGlvbjpub3RlcyIsImtpbmQiOiJjb25uZWN0aW9uIn19XX0",
+              "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjA1MzcwOWQyY2EyZTVlYTNjNjk0ZjhkZmI3ZmY3NjAwMTUzYmExMDhkZDk5NjVlYjIwN2E4MjNhMmE3OWIxNjMifQ"
+            },
+            "grant_container_b64url": "eyJyZWNvcmQiOnsiY29tcHV0ZXJzIjpbIjEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIiwiMjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTgwMDAwMDYwMDAwMCwiZmxlZXRfaWQiOiIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMiIsImlkIjoiYWJjZGVmMDEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJpc3N1ZWRfYXRfbXMiOjE3OTk5OTk5OTkwMDAsImlzc3VlciI6IjEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIiwia2luZCI6ImZsZWV0LWdyYW50L3YxIiwicGF5bG9hZF9kaWdlc3QiOiIwNTM3MDlkMmNhMmU1ZWEzYzY5NGY4ZGZiN2ZmNzYwMDE1M2JhMTA4ZGQ5OTY1ZWIyMDdhODIzYTJhNzliMTYzIn0sInNpZ25lciI6eyJrZXkiOiJkZXZpY2UiLCJmaW5nZXJwcmludCI6IjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTYifSwic2lnbmF0dXJlIjoiTUVZQ0lRQ0FnSUNBZ0lDQWdJQ0FnSUNBZ0lDQWdJQ0FnSUNBZ0lDQWdJQ0FnSUNBZ0FJaEFJR0JnWUdCZ1lHQmdZR0JnWUdCZ1lHQmdZR0JnWUdCZ1lHQmdZR0JnWUdCIiwicGF5bG9hZCI6ImV5SmpiMjF3ZFhSbGNuTWlPbHNpTVRBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQWlMQ0l5TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01DSmRMQ0prWldOcGMybHZiaUk2SW5WelpTSXNJbVY0Y0dseVpYTmZZWFJmYlhNaU9tNTFiR3dzSW1keVlXNTBYMmxrSWpvaVlXSmpaR1ZtTURFd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREFpTENKcGMzTjFaWElpT2lKd2JHVjRkWE1pTENKcmFXNWtJam9pWjNKaGJuUXRjR0Y1Ykc5aFpDOTJNU0lzSW5KbGNHeGhZMlZ6SWpwYlhTd2ljbTkzY3lJNlczc2lZV04wYVc5dWN5STZXM3NpWkdWbWFXNXBkR2x2Ymw5a2FXZGxjM1FpT2lJek5ETTBNelF6TkRNME16UXpORE0wTXpRek5ETTBNelF6TkRNME16UXpORE0wTXpRek5ETTBNelF6TkRNME16UXpORE0wTXpRek5ETTBNelF6TkRNMElpd2laV1ptWldOMElqb2ljbVZoWkNJc0ltbGtJam9pYm05MFpYTXViR2x6ZENJc0lteGhZbVZzSWpvaVRHbHpkQ0J1YjNSbGN5SjlYU3dpYUc5c1pHVnlJanA3SW1GblpXNTBYMmxrSWpvaVlXZGxiblF0WlhoaGJYQnNaU0lzSW10cGJtUWlPaUpoWjJWdWRDSjlMQ0p6ZFdKcVpXTjBJanA3SW1sa0lqb2lZMjl1Ym1WamRHbHZianB1YjNSbGN5SXNJbXRwYm1RaU9pSmpiMjV1WldOMGFXOXVJbjE5WFgwIn0",
+            "kind": "grant",
+            "late_execution": "notify_only",
+            "material_damage": false,
+            "on_expiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "approve",
+                "label": "Approve"
+              },
+              {
+                "effect": "decline",
+                "id": "decline",
+                "label": "Decline"
+              }
+            ],
+            "prompt": "Review 1 access row(s) on 2 computer(s).",
+            "requester_label": "reserved:plexus",
+            "scope": {},
+            "state": "answered",
+            "subject": {
+              "label": "Service Connections"
+            },
+            "target": {
+              "kind": "grant",
+              "label": "Grant"
+            },
+            "title": "Allow this access?",
+            "urgency": "normal"
+          }
+        }
+      }
+    },
+    "rsa2048": {
+      "approve": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "approve",
+          "clientFeatures": [
+            "grant-card"
+          ],
+          "elicitationId": "el_1",
+          "grantSignature": {
+            "signature_b64url": "paWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpQ",
+            "signer": "6767676767676767676767676767676767676767676767676767676767676767"
+          }
+        },
+        "reply": {
+          "result": {
+            "alreadyAnswered": false,
+            "elicitation": {
+              "answeredAtMs": 1800000000000,
+              "answeredChoiceId": "approve",
+              "answeredSurface": "operator_app",
+              "createdAtMs": 1800000000000,
+              "default": "decline",
+              "elicitationId": "el_1",
+              "expiresAtMs": 1800000600000,
+              "facts": [
+                {
+                  "label": "Can read",
+                  "value": "List notes"
+                }
+              ],
+              "grant": {
+                "card": {
+                  "computers": [
+                    {
+                      "clash": false,
+                      "machine_id": "10000000000000000000000000000000",
+                      "name": "Study computer",
+                      "name_source": "paired",
+                      "short_id": "10000000"
+                    },
+                    {
+                      "clash": false,
+                      "machine_id": "20000000000000000000000000000000",
+                      "name": "Travel computer",
+                      "name_source": "paired",
+                      "short_id": "20000000"
+                    }
+                  ],
+                  "decision": "use",
+                  "expert": {
+                    "grant_id": "abcdef01000000000000000000000000",
+                    "issuer": "plexus",
+                    "rows": [
+                      {
+                        "actions": [
+                          {
+                            "definition_digest": "3434343434343434343434343434343434343434343434343434343434343434",
+                            "id": "notes.list"
+                          }
+                        ],
+                        "row_key": "agent:agent-example|connection:connection:notes|*"
+                      }
+                    ]
+                  },
+                  "expires_at_ms": null,
+                  "replaces": [],
+                  "rows": [
+                    {
+                      "changes": [],
+                      "holder": {
+                        "id": "agent-example",
+                        "name": "agent-example",
+                        "name_source": "unknown"
+                      },
+                      "reads": [
+                        "List notes"
+                      ],
+                      "resource": null,
+                      "row_key": "agent:agent-example|connection:connection:notes|*",
+                      "sends": [],
+                      "subject": {
+                        "id": "connection:notes",
+                        "name": "connection:notes",
+                        "name_source": "unknown"
+                      }
+                    }
+                  ],
+                  "title": "Allow this access?"
+                },
+                "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiYWJjZGVmMDEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0IjoicmVhZCIsImlkIjoibm90ZXMubGlzdCIsImxhYmVsIjoiTGlzdCBub3RlcyJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnQtZXhhbXBsZSIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiY29ubmVjdGlvbjpub3RlcyIsImtpbmQiOiJjb25uZWN0aW9uIn19XX0",
+                "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjA1MzcwOWQyY2EyZTVlYTNjNjk0ZjhkZmI3ZmY3NjAwMTUzYmExMDhkZDk5NjVlYjIwN2E4MjNhMmE3OWIxNjMifQ"
+              },
+              "kind": "grant",
+              "lateExecution": "notify_only",
+              "materialDamage": false,
+              "onExpiry": "deny",
+              "options": [
+                {
+                  "effect": "grant",
+                  "id": "approve",
+                  "label": "Approve"
+                },
+                {
+                  "effect": "decline",
+                  "id": "decline",
+                  "label": "Decline"
+                }
+              ],
+              "prompt": "Review 1 access row(s) on 2 computer(s).",
+              "requesterLabel": "reserved:plexus",
+              "requesterName": "Service Connections",
+              "scope": {},
+              "state": "answered",
+              "subject": {
+                "label": "Service Connections"
+              },
+              "target": {
+                "kind": "grant",
+                "label": "Grant"
+              },
+              "title": "Allow this access?",
+              "urgency": "normal"
+            },
+            "ok": true
+          }
+        }
+      },
+      "approve-repeat": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "approve",
+          "clientFeatures": [
+            "grant-card"
+          ],
+          "elicitationId": "el_1",
+          "grantSignature": {
+            "signature_b64url": "paWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpQ",
+            "signer": "6767676767676767676767676767676767676767676767676767676767676767"
+          }
+        },
+        "reply": {
+          "result": {
+            "alreadyAnswered": true,
+            "elicitation": {
+              "answeredAtMs": 1800000000000,
+              "answeredChoiceId": "approve",
+              "answeredSurface": "operator_app",
+              "createdAtMs": 1800000000000,
+              "default": "decline",
+              "elicitationId": "el_1",
+              "expiresAtMs": 1800000600000,
+              "facts": [
+                {
+                  "label": "Can read",
+                  "value": "List notes"
+                }
+              ],
+              "grant": {
+                "card": {
+                  "computers": [
+                    {
+                      "clash": false,
+                      "machine_id": "10000000000000000000000000000000",
+                      "name": "Study computer",
+                      "name_source": "paired",
+                      "short_id": "10000000"
+                    },
+                    {
+                      "clash": false,
+                      "machine_id": "20000000000000000000000000000000",
+                      "name": "Travel computer",
+                      "name_source": "paired",
+                      "short_id": "20000000"
+                    }
+                  ],
+                  "decision": "use",
+                  "expert": {
+                    "grant_id": "abcdef01000000000000000000000000",
+                    "issuer": "plexus",
+                    "rows": [
+                      {
+                        "actions": [
+                          {
+                            "definition_digest": "3434343434343434343434343434343434343434343434343434343434343434",
+                            "id": "notes.list"
+                          }
+                        ],
+                        "row_key": "agent:agent-example|connection:connection:notes|*"
+                      }
+                    ]
+                  },
+                  "expires_at_ms": null,
+                  "replaces": [],
+                  "rows": [
+                    {
+                      "changes": [],
+                      "holder": {
+                        "id": "agent-example",
+                        "name": "agent-example",
+                        "name_source": "unknown"
+                      },
+                      "reads": [
+                        "List notes"
+                      ],
+                      "resource": null,
+                      "row_key": "agent:agent-example|connection:connection:notes|*",
+                      "sends": [],
+                      "subject": {
+                        "id": "connection:notes",
+                        "name": "connection:notes",
+                        "name_source": "unknown"
+                      }
+                    }
+                  ],
+                  "title": "Allow this access?"
+                },
+                "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiYWJjZGVmMDEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0IjoicmVhZCIsImlkIjoibm90ZXMubGlzdCIsImxhYmVsIjoiTGlzdCBub3RlcyJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnQtZXhhbXBsZSIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiY29ubmVjdGlvbjpub3RlcyIsImtpbmQiOiJjb25uZWN0aW9uIn19XX0",
+                "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjA1MzcwOWQyY2EyZTVlYTNjNjk0ZjhkZmI3ZmY3NjAwMTUzYmExMDhkZDk5NjVlYjIwN2E4MjNhMmE3OWIxNjMifQ"
+              },
+              "kind": "grant",
+              "lateExecution": "notify_only",
+              "materialDamage": false,
+              "onExpiry": "deny",
+              "options": [
+                {
+                  "effect": "grant",
+                  "id": "approve",
+                  "label": "Approve"
+                },
+                {
+                  "effect": "decline",
+                  "id": "decline",
+                  "label": "Decline"
+                }
+              ],
+              "prompt": "Review 1 access row(s) on 2 computer(s).",
+              "requesterLabel": "reserved:plexus",
+              "requesterName": "Service Connections",
+              "scope": {},
+              "state": "answered",
+              "subject": {
+                "label": "Service Connections"
+              },
+              "target": {
+                "kind": "grant",
+                "label": "Grant"
+              },
+              "title": "Allow this access?",
+              "urgency": "normal"
+            },
+            "ok": true
+          }
+        }
+      },
+      "file": {
+        "method": "consent.request",
+        "params": {
+          "grant": {
+            "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiYWJjZGVmMDEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0IjoicmVhZCIsImlkIjoibm90ZXMubGlzdCIsImxhYmVsIjoiTGlzdCBub3RlcyJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnQtZXhhbXBsZSIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiY29ubmVjdGlvbjpub3RlcyIsImtpbmQiOiJjb25uZWN0aW9uIn19XX0",
+            "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjA1MzcwOWQyY2EyZTVlYTNjNjk0ZjhkZmI3ZmY3NjAwMTUzYmExMDhkZDk5NjVlYjIwN2E4MjNhMmE3OWIxNjMifQ"
+          },
+          "kind": "grant"
+        },
+        "reply": {
+          "result": {
+            "elicitation_id": "el_1"
+          }
+        }
+      },
+      "requester-answers": {
+        "method": "consent.answers",
+        "params": {
+          "since": 0
+        },
+        "reply": {
+          "result": {
+            "cursor": 1,
+            "records": [
+              {
+                "answered_at_ms": 1800000000000,
+                "answered_choice_id": "approve",
+                "answered_surface": "operator_app",
+                "created_at_ms": 1800000000000,
+                "default": "decline",
+                "elicitation_id": "el_1",
+                "expires_at_ms": 1800000600000,
+                "facts": [
+                  {
+                    "label": "Can read",
+                    "value": "List notes"
+                  }
+                ],
+                "grant": {
+                  "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiYWJjZGVmMDEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0IjoicmVhZCIsImlkIjoibm90ZXMubGlzdCIsImxhYmVsIjoiTGlzdCBub3RlcyJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnQtZXhhbXBsZSIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiY29ubmVjdGlvbjpub3RlcyIsImtpbmQiOiJjb25uZWN0aW9uIn19XX0",
+                  "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjA1MzcwOWQyY2EyZTVlYTNjNjk0ZjhkZmI3ZmY3NjAwMTUzYmExMDhkZDk5NjVlYjIwN2E4MjNhMmE3OWIxNjMifQ"
+                },
+                "grant_container_b64url": "eyJyZWNvcmQiOnsiY29tcHV0ZXJzIjpbIjEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIiwiMjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTgwMDAwMDYwMDAwMCwiZmxlZXRfaWQiOiIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMiIsImlkIjoiYWJjZGVmMDEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJpc3N1ZWRfYXRfbXMiOjE3OTk5OTk5OTkwMDAsImlzc3VlciI6IjEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIiwia2luZCI6ImZsZWV0LWdyYW50L3YxIiwicGF5bG9hZF9kaWdlc3QiOiIwNTM3MDlkMmNhMmU1ZWEzYzY5NGY4ZGZiN2ZmNzYwMDE1M2JhMTA4ZGQ5OTY1ZWIyMDdhODIzYTJhNzliMTYzIn0sInNpZ25lciI6eyJrZXkiOiJkZXZpY2UiLCJmaW5nZXJwcmludCI6IjY3Njc2NzY3Njc2NzY3Njc2NzY3Njc2NzY3Njc2NzY3Njc2NzY3Njc2NzY3Njc2NzY3Njc2NzY3Njc2NzY3NjcifSwic2lnbmF0dXJlIjoicGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBRIiwicGF5bG9hZCI6ImV5SmpiMjF3ZFhSbGNuTWlPbHNpTVRBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQWlMQ0l5TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01DSmRMQ0prWldOcGMybHZiaUk2SW5WelpTSXNJbVY0Y0dseVpYTmZZWFJmYlhNaU9tNTFiR3dzSW1keVlXNTBYMmxrSWpvaVlXSmpaR1ZtTURFd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREFpTENKcGMzTjFaWElpT2lKd2JHVjRkWE1pTENKcmFXNWtJam9pWjNKaGJuUXRjR0Y1Ykc5aFpDOTJNU0lzSW5KbGNHeGhZMlZ6SWpwYlhTd2ljbTkzY3lJNlczc2lZV04wYVc5dWN5STZXM3NpWkdWbWFXNXBkR2x2Ymw5a2FXZGxjM1FpT2lJek5ETTBNelF6TkRNME16UXpORE0wTXpRek5ETTBNelF6TkRNME16UXpORE0wTXpRek5ETTBNelF6TkRNME16UXpORE0wTXpRek5ETTBNelF6TkRNMElpd2laV1ptWldOMElqb2ljbVZoWkNJc0ltbGtJam9pYm05MFpYTXViR2x6ZENJc0lteGhZbVZzSWpvaVRHbHpkQ0J1YjNSbGN5SjlYU3dpYUc5c1pHVnlJanA3SW1GblpXNTBYMmxrSWpvaVlXZGxiblF0WlhoaGJYQnNaU0lzSW10cGJtUWlPaUpoWjJWdWRDSjlMQ0p6ZFdKcVpXTjBJanA3SW1sa0lqb2lZMjl1Ym1WamRHbHZianB1YjNSbGN5SXNJbXRwYm1RaU9pSmpiMjV1WldOMGFXOXVJbjE5WFgwIn0",
+                "kind": "grant",
+                "late_execution": "notify_only",
+                "material_damage": false,
+                "on_expiry": "deny",
+                "options": [
+                  {
+                    "effect": "grant",
+                    "id": "approve",
+                    "label": "Approve"
+                  },
+                  {
+                    "effect": "decline",
+                    "id": "decline",
+                    "label": "Decline"
+                  }
+                ],
+                "prompt": "Review 1 access row(s) on 2 computer(s).",
+                "requester_label": "reserved:plexus",
+                "scope": {},
+                "state": "answered",
+                "subject": {
+                  "label": "Service Connections"
+                },
+                "target": {
+                  "kind": "grant",
+                  "label": "Grant"
+                },
+                "title": "Allow this access?",
+                "urgency": "normal"
+              }
+            ]
+          }
+        }
+      },
+      "requester-await": {
+        "method": "consent.await",
+        "params": {
+          "elicitation_id": "el_1",
+          "timeout_ms": 0
+        },
+        "reply": {
+          "result": {
+            "answered_at_ms": 1800000000000,
+            "answered_choice_id": "approve",
+            "answered_surface": "operator_app",
+            "created_at_ms": 1800000000000,
+            "default": "decline",
+            "elicitation_id": "el_1",
+            "expires_at_ms": 1800000600000,
+            "facts": [
+              {
+                "label": "Can read",
+                "value": "List notes"
+              }
+            ],
+            "grant": {
+              "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiYWJjZGVmMDEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0IjoicmVhZCIsImlkIjoibm90ZXMubGlzdCIsImxhYmVsIjoiTGlzdCBub3RlcyJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnQtZXhhbXBsZSIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiY29ubmVjdGlvbjpub3RlcyIsImtpbmQiOiJjb25uZWN0aW9uIn19XX0",
+              "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjA1MzcwOWQyY2EyZTVlYTNjNjk0ZjhkZmI3ZmY3NjAwMTUzYmExMDhkZDk5NjVlYjIwN2E4MjNhMmE3OWIxNjMifQ"
+            },
+            "grant_container_b64url": "eyJyZWNvcmQiOnsiY29tcHV0ZXJzIjpbIjEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIiwiMjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTgwMDAwMDYwMDAwMCwiZmxlZXRfaWQiOiIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMiIsImlkIjoiYWJjZGVmMDEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJpc3N1ZWRfYXRfbXMiOjE3OTk5OTk5OTkwMDAsImlzc3VlciI6IjEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIiwia2luZCI6ImZsZWV0LWdyYW50L3YxIiwicGF5bG9hZF9kaWdlc3QiOiIwNTM3MDlkMmNhMmU1ZWEzYzY5NGY4ZGZiN2ZmNzYwMDE1M2JhMTA4ZGQ5OTY1ZWIyMDdhODIzYTJhNzliMTYzIn0sInNpZ25lciI6eyJrZXkiOiJkZXZpY2UiLCJmaW5nZXJwcmludCI6IjY3Njc2NzY3Njc2NzY3Njc2NzY3Njc2NzY3Njc2NzY3Njc2NzY3Njc2NzY3Njc2NzY3Njc2NzY3Njc2NzY3NjcifSwic2lnbmF0dXJlIjoicGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBRIiwicGF5bG9hZCI6ImV5SmpiMjF3ZFhSbGNuTWlPbHNpTVRBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQWlMQ0l5TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01DSmRMQ0prWldOcGMybHZiaUk2SW5WelpTSXNJbVY0Y0dseVpYTmZZWFJmYlhNaU9tNTFiR3dzSW1keVlXNTBYMmxrSWpvaVlXSmpaR1ZtTURFd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREFpTENKcGMzTjFaWElpT2lKd2JHVjRkWE1pTENKcmFXNWtJam9pWjNKaGJuUXRjR0Y1Ykc5aFpDOTJNU0lzSW5KbGNHeGhZMlZ6SWpwYlhTd2ljbTkzY3lJNlczc2lZV04wYVc5dWN5STZXM3NpWkdWbWFXNXBkR2x2Ymw5a2FXZGxjM1FpT2lJek5ETTBNelF6TkRNME16UXpORE0wTXpRek5ETTBNelF6TkRNME16UXpORE0wTXpRek5ETTBNelF6TkRNME16UXpORE0wTXpRek5ETTBNelF6TkRNMElpd2laV1ptWldOMElqb2ljbVZoWkNJc0ltbGtJam9pYm05MFpYTXViR2x6ZENJc0lteGhZbVZzSWpvaVRHbHpkQ0J1YjNSbGN5SjlYU3dpYUc5c1pHVnlJanA3SW1GblpXNTBYMmxrSWpvaVlXZGxiblF0WlhoaGJYQnNaU0lzSW10cGJtUWlPaUpoWjJWdWRDSjlMQ0p6ZFdKcVpXTjBJanA3SW1sa0lqb2lZMjl1Ym1WamRHbHZianB1YjNSbGN5SXNJbXRwYm1RaU9pSmpiMjV1WldOMGFXOXVJbjE5WFgwIn0",
+            "kind": "grant",
+            "late_execution": "notify_only",
+            "material_damage": false,
+            "on_expiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "approve",
+                "label": "Approve"
+              },
+              {
+                "effect": "decline",
+                "id": "decline",
+                "label": "Decline"
+              }
+            ],
+            "prompt": "Review 1 access row(s) on 2 computer(s).",
+            "requester_label": "reserved:plexus",
+            "scope": {},
+            "state": "answered",
+            "subject": {
+              "label": "Service Connections"
+            },
+            "target": {
+              "kind": "grant",
+              "label": "Grant"
+            },
+            "title": "Allow this access?",
+            "urgency": "normal"
+          }
+        }
+      },
+      "requester-get": {
+        "method": "consent.get",
+        "params": {
+          "elicitation_id": "el_1"
+        },
+        "reply": {
+          "result": {
+            "answered_at_ms": 1800000000000,
+            "answered_choice_id": "approve",
+            "answered_surface": "operator_app",
+            "created_at_ms": 1800000000000,
+            "default": "decline",
+            "elicitation_id": "el_1",
+            "expires_at_ms": 1800000600000,
+            "facts": [
+              {
+                "label": "Can read",
+                "value": "List notes"
+              }
+            ],
+            "grant": {
+              "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiYWJjZGVmMDEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0IjoicmVhZCIsImlkIjoibm90ZXMubGlzdCIsImxhYmVsIjoiTGlzdCBub3RlcyJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnQtZXhhbXBsZSIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiY29ubmVjdGlvbjpub3RlcyIsImtpbmQiOiJjb25uZWN0aW9uIn19XX0",
+              "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjA1MzcwOWQyY2EyZTVlYTNjNjk0ZjhkZmI3ZmY3NjAwMTUzYmExMDhkZDk5NjVlYjIwN2E4MjNhMmE3OWIxNjMifQ"
+            },
+            "grant_container_b64url": "eyJyZWNvcmQiOnsiY29tcHV0ZXJzIjpbIjEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIiwiMjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTgwMDAwMDYwMDAwMCwiZmxlZXRfaWQiOiIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMiIsImlkIjoiYWJjZGVmMDEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJpc3N1ZWRfYXRfbXMiOjE3OTk5OTk5OTkwMDAsImlzc3VlciI6IjEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIiwia2luZCI6ImZsZWV0LWdyYW50L3YxIiwicGF5bG9hZF9kaWdlc3QiOiIwNTM3MDlkMmNhMmU1ZWEzYzY5NGY4ZGZiN2ZmNzYwMDE1M2JhMTA4ZGQ5OTY1ZWIyMDdhODIzYTJhNzliMTYzIn0sInNpZ25lciI6eyJrZXkiOiJkZXZpY2UiLCJmaW5nZXJwcmludCI6IjY3Njc2NzY3Njc2NzY3Njc2NzY3Njc2NzY3Njc2NzY3Njc2NzY3Njc2NzY3Njc2NzY3Njc2NzY3Njc2NzY3NjcifSwic2lnbmF0dXJlIjoicGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBhV2xwYVdscGFXbHBRIiwicGF5bG9hZCI6ImV5SmpiMjF3ZFhSbGNuTWlPbHNpTVRBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQWlMQ0l5TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01DSmRMQ0prWldOcGMybHZiaUk2SW5WelpTSXNJbVY0Y0dseVpYTmZZWFJmYlhNaU9tNTFiR3dzSW1keVlXNTBYMmxrSWpvaVlXSmpaR1ZtTURFd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREFpTENKcGMzTjFaWElpT2lKd2JHVjRkWE1pTENKcmFXNWtJam9pWjNKaGJuUXRjR0Y1Ykc5aFpDOTJNU0lzSW5KbGNHeGhZMlZ6SWpwYlhTd2ljbTkzY3lJNlczc2lZV04wYVc5dWN5STZXM3NpWkdWbWFXNXBkR2x2Ymw5a2FXZGxjM1FpT2lJek5ETTBNelF6TkRNME16UXpORE0wTXpRek5ETTBNelF6TkRNME16UXpORE0wTXpRek5ETTBNelF6TkRNME16UXpORE0wTXpRek5ETTBNelF6TkRNMElpd2laV1ptWldOMElqb2ljbVZoWkNJc0ltbGtJam9pYm05MFpYTXViR2x6ZENJc0lteGhZbVZzSWpvaVRHbHpkQ0J1YjNSbGN5SjlYU3dpYUc5c1pHVnlJanA3SW1GblpXNTBYMmxrSWpvaVlXZGxiblF0WlhoaGJYQnNaU0lzSW10cGJtUWlPaUpoWjJWdWRDSjlMQ0p6ZFdKcVpXTjBJanA3SW1sa0lqb2lZMjl1Ym1WamRHbHZianB1YjNSbGN5SXNJbXRwYm1RaU9pSmpiMjV1WldOMGFXOXVJbjE5WFgwIn0",
+            "kind": "grant",
+            "late_execution": "notify_only",
+            "material_damage": false,
+            "on_expiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "approve",
+                "label": "Approve"
+              },
+              {
+                "effect": "decline",
+                "id": "decline",
+                "label": "Decline"
+              }
+            ],
+            "prompt": "Review 1 access row(s) on 2 computer(s).",
+            "requester_label": "reserved:plexus",
+            "scope": {},
+            "state": "answered",
+            "subject": {
+              "label": "Service Connections"
+            },
+            "target": {
+              "kind": "grant",
+              "label": "Grant"
+            },
+            "title": "Allow this access?",
+            "urgency": "normal"
+          }
+        }
+      }
+    }
+  },
   "cases": {
     "answer-simulator": {
       "method": "consent.answer",
@@ -29,7 +927,28 @@
         }
       }
     },
-    "approve-disabled": {
+    "approve-extra-member": {
+      "method": "consent.answer",
+      "params": {
+        "choiceId": "approve",
+        "clientFeatures": [
+          "grant-card"
+        ],
+        "elicitationId": "el_1",
+        "grantSignature": {
+          "signature_b64url": "MEYCIQCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgAIhAIGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGB",
+          "signer": "5656565656565656565656565656565656565656565656565656565656565656"
+        },
+        "requester": "reserved:plexus"
+      },
+      "reply": {
+        "error": {
+          "code": "elicitation_invalid_answer",
+          "message": "grant approval takes only an id, a choice, clientFeatures and grantSignature"
+        }
+      }
+    },
+    "approve-missing-signature": {
       "method": "consent.answer",
       "params": {
         "choiceId": "approve",
@@ -41,7 +960,340 @@
       "reply": {
         "error": {
           "code": "elicitation_invalid_answer",
-          "message": "grant approval waits for the record format's signer field"
+          "message": "approve requires grantSignature: {signer, signature_b64url}"
+        }
+      }
+    },
+    "approve-missing-signature-bytes": {
+      "method": "consent.answer",
+      "params": {
+        "choiceId": "approve",
+        "clientFeatures": [
+          "grant-card"
+        ],
+        "elicitationId": "el_1",
+        "grantSignature": {
+          "signer": "5656565656565656565656565656565656565656565656565656565656565656"
+        }
+      },
+      "reply": {
+        "error": {
+          "code": "elicitation_invalid_answer",
+          "message": "grantSignature.signature_b64url must be unpadded base64url of at most 256 bytes"
+        }
+      }
+    },
+    "approve-missing-signer": {
+      "method": "consent.answer",
+      "params": {
+        "choiceId": "approve",
+        "clientFeatures": [
+          "grant-card"
+        ],
+        "elicitationId": "el_1",
+        "grantSignature": {
+          "signature_b64url": "MEYCIQCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgAIhAIGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGB"
+        }
+      },
+      "reply": {
+        "error": {
+          "code": "elicitation_invalid_answer",
+          "message": "grantSignature.signer must be 64 lowercase hex characters"
+        }
+      }
+    },
+    "approve-signature-bad-base64url": {
+      "method": "consent.answer",
+      "params": {
+        "choiceId": "approve",
+        "clientFeatures": [
+          "grant-card"
+        ],
+        "elicitationId": "el_1",
+        "grantSignature": {
+          "signature_b64url": "///+",
+          "signer": "5656565656565656565656565656565656565656565656565656565656565656"
+        }
+      },
+      "reply": {
+        "error": {
+          "code": "elicitation_invalid_answer",
+          "message": "grantSignature.signature_b64url must be unpadded base64url of at most 256 bytes"
+        }
+      }
+    },
+    "approve-signature-extra-member": {
+      "method": "consent.answer",
+      "params": {
+        "choiceId": "approve",
+        "clientFeatures": [
+          "grant-card"
+        ],
+        "elicitationId": "el_1",
+        "grantSignature": {
+          "key": "key bytes",
+          "signature_b64url": "MEYCIQCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgAIhAIGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGB",
+          "signer": "5656565656565656565656565656565656565656565656565656565656565656"
+        }
+      },
+      "reply": {
+        "error": {
+          "code": "elicitation_invalid_answer",
+          "message": "grantSignature contains an unknown member"
+        }
+      }
+    },
+    "approve-signature-not-der": {
+      "method": "consent.answer",
+      "params": {
+        "choiceId": "approve",
+        "clientFeatures": [
+          "grant-card"
+        ],
+        "elicitationId": "el_1",
+        "grantSignature": {
+          "signature_b64url": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "signer": "5656565656565656565656565656565656565656565656565656565656565656"
+        }
+      },
+      "reply": {
+        "error": {
+          "code": "elicitation_invalid_answer",
+          "message": "grantSignature.signature_b64url must decode to 256 bytes or a P-256 DER sequence"
+        }
+      }
+    },
+    "approve-signature-not-der-integers": {
+      "method": "consent.answer",
+      "params": {
+        "choiceId": "approve",
+        "clientFeatures": [
+          "grant-card"
+        ],
+        "elicitationId": "el_1",
+        "grantSignature": {
+          "signature_b64url": "MAYEAQECAQI",
+          "signer": "5656565656565656565656565656565656565656565656565656565656565656"
+        }
+      },
+      "reply": {
+        "error": {
+          "code": "elicitation_invalid_answer",
+          "message": "grantSignature.signature_b64url must decode to 256 bytes or a P-256 DER sequence"
+        }
+      }
+    },
+    "approve-signature-not-object": {
+      "method": "consent.answer",
+      "params": {
+        "choiceId": "approve",
+        "clientFeatures": [
+          "grant-card"
+        ],
+        "elicitationId": "el_1",
+        "grantSignature": null
+      },
+      "reply": {
+        "error": {
+          "code": "elicitation_invalid_answer",
+          "message": "approve requires grantSignature: {signer, signature_b64url}"
+        }
+      }
+    },
+    "approve-signature-not-string": {
+      "method": "consent.answer",
+      "params": {
+        "choiceId": "approve",
+        "clientFeatures": [
+          "grant-card"
+        ],
+        "elicitationId": "el_1",
+        "grantSignature": {
+          "signature_b64url": 42,
+          "signer": "5656565656565656565656565656565656565656565656565656565656565656"
+        }
+      },
+      "reply": {
+        "error": {
+          "code": "elicitation_invalid_answer",
+          "message": "grantSignature.signature_b64url must be unpadded base64url of at most 256 bytes"
+        }
+      }
+    },
+    "approve-signature-padded": {
+      "method": "consent.answer",
+      "params": {
+        "choiceId": "approve",
+        "clientFeatures": [
+          "grant-card"
+        ],
+        "elicitationId": "el_1",
+        "grantSignature": {
+          "signature_b64url": "MEYCIQCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgAIhAIGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGB=",
+          "signer": "5656565656565656565656565656565656565656565656565656565656565656"
+        }
+      },
+      "reply": {
+        "error": {
+          "code": "elicitation_invalid_answer",
+          "message": "grantSignature.signature_b64url must be unpadded base64url of at most 256 bytes"
+        }
+      }
+    },
+    "approve-signature-too-long": {
+      "method": "consent.answer",
+      "params": {
+        "choiceId": "approve",
+        "clientFeatures": [
+          "grant-card"
+        ],
+        "elicitationId": "el_1",
+        "grantSignature": {
+          "signature_b64url": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "signer": "5656565656565656565656565656565656565656565656565656565656565656"
+        }
+      },
+      "reply": {
+        "error": {
+          "code": "elicitation_invalid_answer",
+          "message": "grantSignature.signature_b64url must be unpadded base64url of at most 256 bytes"
+        }
+      }
+    },
+    "approve-signature-wrong-der-length": {
+      "method": "consent.answer",
+      "params": {
+        "choiceId": "approve",
+        "clientFeatures": [
+          "grant-card"
+        ],
+        "elicitationId": "el_1",
+        "grantSignature": {
+          "signature_b64url": "MAYCAQECAQIA",
+          "signer": "5656565656565656565656565656565656565656565656565656565656565656"
+        }
+      },
+      "reply": {
+        "error": {
+          "code": "elicitation_invalid_answer",
+          "message": "grantSignature.signature_b64url must decode to 256 bytes or a P-256 DER sequence"
+        }
+      }
+    },
+    "approve-signature-wrong-length": {
+      "method": "consent.answer",
+      "params": {
+        "choiceId": "approve",
+        "clientFeatures": [
+          "grant-card"
+        ],
+        "elicitationId": "el_1",
+        "grantSignature": {
+          "signature_b64url": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "signer": "5656565656565656565656565656565656565656565656565656565656565656"
+        }
+      },
+      "reply": {
+        "error": {
+          "code": "elicitation_invalid_answer",
+          "message": "grantSignature.signature_b64url must decode to 256 bytes or a P-256 DER sequence"
+        }
+      }
+    },
+    "approve-signer-not-hex": {
+      "method": "consent.answer",
+      "params": {
+        "choiceId": "approve",
+        "clientFeatures": [
+          "grant-card"
+        ],
+        "elicitationId": "el_1",
+        "grantSignature": {
+          "signature_b64url": "MEYCIQCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgAIhAIGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGB",
+          "signer": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"
+        }
+      },
+      "reply": {
+        "error": {
+          "code": "elicitation_invalid_answer",
+          "message": "grantSignature.signer must be 64 lowercase hex characters"
+        }
+      }
+    },
+    "approve-signer-not-string": {
+      "method": "consent.answer",
+      "params": {
+        "choiceId": "approve",
+        "clientFeatures": [
+          "grant-card"
+        ],
+        "elicitationId": "el_1",
+        "grantSignature": {
+          "signature_b64url": "MEYCIQCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgAIhAIGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGB",
+          "signer": 42
+        }
+      },
+      "reply": {
+        "error": {
+          "code": "elicitation_invalid_answer",
+          "message": "grantSignature.signer must be 64 lowercase hex characters"
+        }
+      }
+    },
+    "approve-signer-uppercase": {
+      "method": "consent.answer",
+      "params": {
+        "choiceId": "approve",
+        "clientFeatures": [
+          "grant-card"
+        ],
+        "elicitationId": "el_1",
+        "grantSignature": {
+          "signature_b64url": "MEYCIQCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgAIhAIGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGB",
+          "signer": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        }
+      },
+      "reply": {
+        "error": {
+          "code": "elicitation_invalid_answer",
+          "message": "grantSignature.signer must be 64 lowercase hex characters"
+        }
+      }
+    },
+    "approve-signer-wrong-length": {
+      "method": "consent.answer",
+      "params": {
+        "choiceId": "approve",
+        "clientFeatures": [
+          "grant-card"
+        ],
+        "elicitationId": "el_1",
+        "grantSignature": {
+          "signature_b64url": "MEYCIQCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgAIhAIGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGB",
+          "signer": "56565656565656565656565656565656565656565656565656565656565656"
+        }
+      },
+      "reply": {
+        "error": {
+          "code": "elicitation_invalid_answer",
+          "message": "grantSignature.signer must be 64 lowercase hex characters"
+        }
+      }
+    },
+    "approve-without-feature": {
+      "method": "consent.answer",
+      "params": {
+        "choiceId": "approve",
+        "elicitationId": "el_1",
+        "grantSignature": {
+          "signature_b64url": "MEYCIQCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgAIhAIGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGB",
+          "signer": "5656565656565656565656565656565656565656565656565656565656565656"
+        }
+      },
+      "reply": {
+        "error": {
+          "code": "elicitation_grant_card_required",
+          "message": "grant requires an operator with clientFeatures grant-card"
         }
       }
     },
@@ -52,7 +1304,7 @@
         "expires_in_ms": 60000,
         "grant": {
           "payload_b64url": "bm90IGEgcGF5bG9hZA",
-          "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjA1MzcwOWQyY2EyZTVlYTNjNjk0ZjhkZmI3ZmY3NjAwMTUzYmExMDhkZDk5NjVlYjIwN2E4MjNhMmE3OWIxNjMiLCJzaWduZXIiOnsiZmluZ2VycHJpbnQiOiI1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2Iiwia2V5IjoiZGV2aWNlIn19"
+          "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjA1MzcwOWQyY2EyZTVlYTNjNjk0ZjhkZmI3ZmY3NjAwMTUzYmExMDhkZDk5NjVlYjIwN2E4MjNhMmE3OWIxNjMifQ"
         },
         "kind": "grant",
         "requester_ref": "notes-setup-1"
@@ -171,7 +1423,7 @@
                 "title": "Allow this access?"
               },
               "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiYWJjZGVmMDEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0IjoicmVhZCIsImlkIjoibm90ZXMubGlzdCIsImxhYmVsIjoiTGlzdCBub3RlcyJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnQtZXhhbXBsZSIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiY29ubmVjdGlvbjpub3RlcyIsImtpbmQiOiJjb25uZWN0aW9uIn19XX0",
-              "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjA1MzcwOWQyY2EyZTVlYTNjNjk0ZjhkZmI3ZmY3NjAwMTUzYmExMDhkZDk5NjVlYjIwN2E4MjNhMmE3OWIxNjMiLCJzaWduZXIiOnsiZmluZ2VycHJpbnQiOiI1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2Iiwia2V5IjoiZGV2aWNlIn19"
+              "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjA1MzcwOWQyY2EyZTVlYTNjNjk0ZjhkZmI3ZmY3NjAwMTUzYmExMDhkZDk5NjVlYjIwN2E4MjNhMmE3OWIxNjMifQ"
             },
             "kind": "grant",
             "lateExecution": "notify_only",
@@ -294,7 +1546,7 @@
                 "title": "Allow this access?"
               },
               "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiYWJjZGVmMDEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJpc3N1ZXIiOiJjZXJlYmVsbHVtIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjEiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiMzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNCIsImVmZmVjdCI6InJlYWQiLCJpZCI6Im5vdGVzLmxpc3QiLCJsYWJlbCI6Ikxpc3Qgbm90ZXMifV0sImhvbGRlciI6eyJhZ2VudF9pZCI6ImFnZW50LWV4YW1wbGUiLCJraW5kIjoiYWdlbnQifSwic3ViamVjdCI6eyJpZCI6ImNvbm5lY3Rpb246bm90ZXMiLCJraW5kIjoiY29ubmVjdGlvbiJ9fV19",
-              "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjEyZTQwYjNkYmFlYWFkZTNhOGFkYzliMmRkMDVmMTgzNTVhYTQzZTk0Y2YwOTAzNWRmYjU3MWE2ZGQxOGM4OGMiLCJzaWduZXIiOnsiZmluZ2VycHJpbnQiOiI1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2Iiwia2V5IjoiZGV2aWNlIn19"
+              "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjEyZTQwYjNkYmFlYWFkZTNhOGFkYzliMmRkMDVmMTgzNTVhYTQzZTk0Y2YwOTAzNWRmYjU3MWE2ZGQxOGM4OGMifQ"
             },
             "kind": "grant",
             "lateExecution": "notify_only",
@@ -417,7 +1669,7 @@
                 "title": "Allow this access?"
               },
               "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiYWJjZGVmMDEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJpc3N1ZXIiOiJjbGF1c3RydW0iLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0IjoicmVhZCIsImlkIjoibm90ZXMubGlzdCIsImxhYmVsIjoiTGlzdCBub3RlcyJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnQtZXhhbXBsZSIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiY29ubmVjdGlvbjpub3RlcyIsImtpbmQiOiJjb25uZWN0aW9uIn19XX0",
-              "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjQyNTYwZDI2OTAxNjJjMTQwYzJjYTVmM2M5Y2E5ZWYyYTRmMDFiYmMyMzBkMjRiMDM4NzY3Y2QyOGViMWM0MWMiLCJzaWduZXIiOnsiZmluZ2VycHJpbnQiOiI1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2Iiwia2V5IjoiZGV2aWNlIn19"
+              "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjQyNTYwZDI2OTAxNjJjMTQwYzJjYTVmM2M5Y2E5ZWYyYTRmMDFiYmMyMzBkMjRiMDM4NzY3Y2QyOGViMWM0MWMifQ"
             },
             "kind": "grant",
             "lateExecution": "notify_only",
@@ -476,7 +1728,7 @@
       "params": {
         "grant": {
           "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiYWJjZGVmMDEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0IjoicmVhZCIsImlkIjoibm90ZXMubGlzdCIsImxhYmVsIjoiTGlzdCBub3RlcyJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnQtZXhhbXBsZSIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiY29ubmVjdGlvbjpub3RlcyIsImtpbmQiOiJjb25uZWN0aW9uIn19XX0",
-          "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxNzk5OTk5OTk5OTk5LCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjA1MzcwOWQyY2EyZTVlYTNjNjk0ZjhkZmI3ZmY3NjAwMTUzYmExMDhkZDk5NjVlYjIwN2E4MjNhMmE3OWIxNjMiLCJzaWduZXIiOnsiZmluZ2VycHJpbnQiOiI1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2Iiwia2V5IjoiZGV2aWNlIn19"
+          "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxNzk5OTk5OTk5OTk5LCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjA1MzcwOWQyY2EyZTVlYTNjNjk0ZjhkZmI3ZmY3NjAwMTUzYmExMDhkZDk5NjVlYjIwN2E4MjNhMmE3OWIxNjMifQ"
         },
         "kind": "grant"
       },
@@ -492,7 +1744,7 @@
       "params": {
         "grant": {
           "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiYWJjZGVmMDEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0IjoicmVhZCIsImlkIjoibm90ZXMubGlzdCIsImxhYmVsIjoiTGlzdCBub3RlcyJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnQtZXhhbXBsZSIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiY29ubmVjdGlvbjpub3RlcyIsImtpbmQiOiJjb25uZWN0aW9uIn19XX0",
-          "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJzaWduZXIiOnsiZmluZ2VycHJpbnQiOiI1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2Iiwia2V5IjoiZGV2aWNlIn19"
+          "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAifQ"
         },
         "kind": "grant"
       },
@@ -510,7 +1762,7 @@
         "expires_in_ms": 600001,
         "grant": {
           "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiYWJjZGVmMDEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0IjoicmVhZCIsImlkIjoibm90ZXMubGlzdCIsImxhYmVsIjoiTGlzdCBub3RlcyJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnQtZXhhbXBsZSIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiY29ubmVjdGlvbjpub3RlcyIsImtpbmQiOiJjb25uZWN0aW9uIn19XX0",
-          "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjA1MzcwOWQyY2EyZTVlYTNjNjk0ZjhkZmI3ZmY3NjAwMTUzYmExMDhkZDk5NjVlYjIwN2E4MjNhMmE3OWIxNjMiLCJzaWduZXIiOnsiZmluZ2VycHJpbnQiOiI1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2Iiwia2V5IjoiZGV2aWNlIn19"
+          "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjA1MzcwOWQyY2EyZTVlYTNjNjk0ZjhkZmI3ZmY3NjAwMTUzYmExMDhkZDk5NjVlYjIwN2E4MjNhMmE3OWIxNjMifQ"
         },
         "kind": "grant",
         "requester_ref": "notes-setup-1"
@@ -529,7 +1781,7 @@
         "expires_in_ms": 60000,
         "grant": {
           "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiYWJjZGVmMDEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0IjoicmVhZCIsImlkIjoibm90ZXMubGlzdCIsImxhYmVsIjoiTGlzdCBub3RlcyJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnQtZXhhbXBsZSIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiY29ubmVjdGlvbjpub3RlcyIsImtpbmQiOiJjb25uZWN0aW9uIn19XX0",
-          "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjA1MzcwOWQyY2EyZTVlYTNjNjk0ZjhkZmI3ZmY3NjAwMTUzYmExMDhkZDk5NjVlYjIwN2E4MjNhMmE3OWIxNjMiLCJzaWduZXIiOnsiZmluZ2VycHJpbnQiOiI1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2Iiwia2V5IjoiZGV2aWNlIn19"
+          "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjA1MzcwOWQyY2EyZTVlYTNjNjk0ZjhkZmI3ZmY3NjAwMTUzYmExMDhkZDk5NjVlYjIwN2E4MjNhMmE3OWIxNjMifQ"
         },
         "kind": "grant",
         "requester_ref": "notes-setup-1"
@@ -545,7 +1797,7 @@
       "params": {
         "grant": {
           "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiYWJjZGVmMDEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJpc3N1ZXIiOiJjZXJlYmVsbHVtIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjEiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiMzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNCIsImVmZmVjdCI6InJlYWQiLCJpZCI6Im5vdGVzLmxpc3QiLCJsYWJlbCI6Ikxpc3Qgbm90ZXMifV0sImhvbGRlciI6eyJhZ2VudF9pZCI6ImFnZW50LWV4YW1wbGUiLCJraW5kIjoiYWdlbnQifSwic3ViamVjdCI6eyJpZCI6ImNvbm5lY3Rpb246bm90ZXMiLCJraW5kIjoiY29ubmVjdGlvbiJ9fV19",
-          "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjEyZTQwYjNkYmFlYWFkZTNhOGFkYzliMmRkMDVmMTgzNTVhYTQzZTk0Y2YwOTAzNWRmYjU3MWE2ZGQxOGM4OGMiLCJzaWduZXIiOnsiZmluZ2VycHJpbnQiOiI1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2Iiwia2V5IjoiZGV2aWNlIn19"
+          "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjEyZTQwYjNkYmFlYWFkZTNhOGFkYzliMmRkMDVmMTgzNTVhYTQzZTk0Y2YwOTAzNWRmYjU3MWE2ZGQxOGM4OGMifQ"
         },
         "kind": "grant"
       },
@@ -560,7 +1812,7 @@
       "params": {
         "grant": {
           "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiYWJjZGVmMDEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJpc3N1ZXIiOiJjbGF1c3RydW0iLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0IjoicmVhZCIsImlkIjoibm90ZXMubGlzdCIsImxhYmVsIjoiTGlzdCBub3RlcyJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnQtZXhhbXBsZSIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiY29ubmVjdGlvbjpub3RlcyIsImtpbmQiOiJjb25uZWN0aW9uIn19XX0",
-          "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjQyNTYwZDI2OTAxNjJjMTQwYzJjYTVmM2M5Y2E5ZWYyYTRmMDFiYmMyMzBkMjRiMDM4NzY3Y2QyOGViMWM0MWMiLCJzaWduZXIiOnsiZmluZ2VycHJpbnQiOiI1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2Iiwia2V5IjoiZGV2aWNlIn19"
+          "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjQyNTYwZDI2OTAxNjJjMTQwYzJjYTVmM2M5Y2E5ZWYyYTRmMDFiYmMyMzBkMjRiMDM4NzY3Y2QyOGViMWM0MWMifQ"
         },
         "kind": "grant"
       },
@@ -577,7 +1829,7 @@
         "expires_in_ms": 60000,
         "grant": {
           "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiYWJjZGVmMDEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0IjoicmVhZCIsImlkIjoibm90ZXMubGlzdCIsImxhYmVsIjoiTGlzdCBub3RlcyJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnQtZXhhbXBsZSIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiY29ubmVjdGlvbjpub3RlcyIsImtpbmQiOiJjb25uZWN0aW9uIn19XX0",
-          "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjA1MzcwOWQyY2EyZTVlYTNjNjk0ZjhkZmI3ZmY3NjAwMTUzYmExMDhkZDk5NjVlYjIwN2E4MjNhMmE3OWIxNjMiLCJzaWduZXIiOnsiZmluZ2VycHJpbnQiOiI1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2Iiwia2V5IjoiZGV2aWNlIn19"
+          "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjA1MzcwOWQyY2EyZTVlYTNjNjk0ZjhkZmI3ZmY3NjAwMTUzYmExMDhkZDk5NjVlYjIwN2E4MjNhMmE3OWIxNjMifQ"
         },
         "kind": "grant",
         "requester_ref": "notes-setup-1",
@@ -672,7 +1924,7 @@
               "title": "Allow this access?"
             },
             "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiYWJjZGVmMDEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0IjoicmVhZCIsImlkIjoibm90ZXMubGlzdCIsImxhYmVsIjoiTGlzdCBub3RlcyJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnQtZXhhbXBsZSIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiY29ubmVjdGlvbjpub3RlcyIsImtpbmQiOiJjb25uZWN0aW9uIn19XX0",
-            "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjA1MzcwOWQyY2EyZTVlYTNjNjk0ZjhkZmI3ZmY3NjAwMTUzYmExMDhkZDk5NjVlYjIwN2E4MjNhMmE3OWIxNjMiLCJzaWduZXIiOnsiZmluZ2VycHJpbnQiOiI1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2Iiwia2V5IjoiZGV2aWNlIn19"
+            "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjA1MzcwOWQyY2EyZTVlYTNjNjk0ZjhkZmI3ZmY3NjAwMTUzYmExMDhkZDk5NjVlYjIwN2E4MjNhMmE3OWIxNjMifQ"
           },
           "kind": "grant",
           "lateExecution": "notify_only",
@@ -789,7 +2041,7 @@
               "title": "Allow this access?"
             },
             "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiYWJjZGVmMDEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0IjoicmVhZCIsImlkIjoibm90ZXMubGlzdCIsImxhYmVsIjoiTGlzdCBub3RlcyJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnQtZXhhbXBsZSIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiY29ubmVjdGlvbjpub3RlcyIsImtpbmQiOiJjb25uZWN0aW9uIn19XX0",
-            "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjA1MzcwOWQyY2EyZTVlYTNjNjk0ZjhkZmI3ZmY3NjAwMTUzYmExMDhkZDk5NjVlYjIwN2E4MjNhMmE3OWIxNjMiLCJzaWduZXIiOnsiZmluZ2VycHJpbnQiOiI1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2Iiwia2V5IjoiZGV2aWNlIn19"
+            "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjA1MzcwOWQyY2EyZTVlYTNjNjk0ZjhkZmI3ZmY3NjAwMTUzYmExMDhkZDk5NjVlYjIwN2E4MjNhMmE3OWIxNjMifQ"
           },
           "kind": "grant",
           "lateExecution": "notify_only",
@@ -906,7 +2158,7 @@
               "title": "Allow this access?"
             },
             "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiYWJjZGVmMDEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0IjoicmVhZCIsImlkIjoibm90ZXMubGlzdCIsImxhYmVsIjoiTGlzdCBub3RlcyJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnQtZXhhbXBsZSIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiY29ubmVjdGlvbjpub3RlcyIsImtpbmQiOiJjb25uZWN0aW9uIn19XX0",
-            "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjA1MzcwOWQyY2EyZTVlYTNjNjk0ZjhkZmI3ZmY3NjAwMTUzYmExMDhkZDk5NjVlYjIwN2E4MjNhMmE3OWIxNjMiLCJzaWduZXIiOnsiZmluZ2VycHJpbnQiOiI1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2Iiwia2V5IjoiZGV2aWNlIn19"
+            "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjA1MzcwOWQyY2EyZTVlYTNjNjk0ZjhkZmI3ZmY3NjAwMTUzYmExMDhkZDk5NjVlYjIwN2E4MjNhMmE3OWIxNjMifQ"
           },
           "kind": "grant",
           "lateExecution": "notify_only",
@@ -960,7 +2212,7 @@
         "expires_in_ms": 60000,
         "grant": {
           "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiYWJjZGVmMDEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0IjoicmVhZCIsImlkIjoibm90ZXMubGlzdCIsImxhYmVsIjoiTGlzdCBub3RlcyJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnQtZXhhbXBsZSIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiY29ubmVjdGlvbjpub3RlcyIsImtpbmQiOiJjb25uZWN0aW9uIn19XX0",
-          "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjA1MzcwOWQyY2EyZTVlYTNjNjk0ZjhkZmI3ZmY3NjAwMTUzYmExMDhkZDk5NjVlYjIwN2E4MjNhMmE3OWIxNjMiLCJzaWduZXIiOnsiZmluZ2VycHJpbnQiOiI1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2Iiwia2V5IjoiZGV2aWNlIn19",
+          "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjA1MzcwOWQyY2EyZTVlYTNjNjk0ZjhkZmI3ZmY3NjAwMTUzYmExMDhkZDk5NjVlYjIwN2E4MjNhMmE3OWIxNjMifQ",
           "title": "Filer text"
         },
         "kind": "grant",
@@ -980,7 +2232,7 @@
         "expires_in_ms": 60000,
         "grant": {
           "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiYWJjZGVmMDEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0IjoicmVhZCIsImlkIjoibm90ZXMubGlzdCIsImxhYmVsIjoiTGlzdCBub3RlcyJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnQtZXhhbXBsZSIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiY29ubmVjdGlvbjpub3RlcyIsImtpbmQiOiJjb25uZWN0aW9uIn19XX0",
-          "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjA1MzcwOWQyY2EyZTVlYTNjNjk0ZjhkZmI3ZmY3NjAwMTUzYmExMDhkZDk5NjVlYjIwN2E4MjNhMmE3OWIxNjMiLCJzaWduZXIiOnsiZmluZ2VycHJpbnQiOiI1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2Iiwia2V5IjoiZGV2aWNlIn19"
+          "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjA1MzcwOWQyY2EyZTVlYTNjNjk0ZjhkZmI3ZmY3NjAwMTUzYmExMDhkZDk5NjVlYjIwN2E4MjNhMmE3OWIxNjMifQ"
         },
         "kind": "grant",
         "requester_ref": "notes-setup-1"
@@ -1075,7 +2327,7 @@
                   "title": "Allow this access?"
                 },
                 "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiYWJjZGVmMDEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0IjoicmVhZCIsImlkIjoibm90ZXMubGlzdCIsImxhYmVsIjoiTGlzdCBub3RlcyJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnQtZXhhbXBsZSIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiY29ubmVjdGlvbjpub3RlcyIsImtpbmQiOiJjb25uZWN0aW9uIn19XX0",
-                "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjA1MzcwOWQyY2EyZTVlYTNjNjk0ZjhkZmI3ZmY3NjAwMTUzYmExMDhkZDk5NjVlYjIwN2E4MjNhMmE3OWIxNjMiLCJzaWduZXIiOnsiZmluZ2VycHJpbnQiOiI1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2Iiwia2V5IjoiZGV2aWNlIn19"
+                "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjA1MzcwOWQyY2EyZTVlYTNjNjk0ZjhkZmI3ZmY3NjAwMTUzYmExMDhkZDk5NjVlYjIwN2E4MjNhMmE3OWIxNjMifQ"
               },
               "kind": "grant",
               "lateExecution": "notify_only",
@@ -1152,7 +2404,7 @@
               ],
               "grant": {
                 "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiYWJjZGVmMDEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0IjoicmVhZCIsImlkIjoibm90ZXMubGlzdCIsImxhYmVsIjoiTGlzdCBub3RlcyJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnQtZXhhbXBsZSIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiY29ubmVjdGlvbjpub3RlcyIsImtpbmQiOiJjb25uZWN0aW9uIn19XX0",
-                "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjA1MzcwOWQyY2EyZTVlYTNjNjk0ZjhkZmI3ZmY3NjAwMTUzYmExMDhkZDk5NjVlYjIwN2E4MjNhMmE3OWIxNjMiLCJzaWduZXIiOnsiZmluZ2VycHJpbnQiOiI1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2Iiwia2V5IjoiZGV2aWNlIn19"
+                "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjA1MzcwOWQyY2EyZTVlYTNjNjk0ZjhkZmI3ZmY3NjAwMTUzYmExMDhkZDk5NjVlYjIwN2E4MjNhMmE3OWIxNjMifQ"
               },
               "kind": "grant",
               "late_execution": "notify_only",
@@ -1214,7 +2466,7 @@
           ],
           "grant": {
             "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiYWJjZGVmMDEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0IjoicmVhZCIsImlkIjoibm90ZXMubGlzdCIsImxhYmVsIjoiTGlzdCBub3RlcyJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnQtZXhhbXBsZSIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiY29ubmVjdGlvbjpub3RlcyIsImtpbmQiOiJjb25uZWN0aW9uIn19XX0",
-            "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjA1MzcwOWQyY2EyZTVlYTNjNjk0ZjhkZmI3ZmY3NjAwMTUzYmExMDhkZDk5NjVlYjIwN2E4MjNhMmE3OWIxNjMiLCJzaWduZXIiOnsiZmluZ2VycHJpbnQiOiI1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2Iiwia2V5IjoiZGV2aWNlIn19"
+            "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjA1MzcwOWQyY2EyZTVlYTNjNjk0ZjhkZmI3ZmY3NjAwMTUzYmExMDhkZDk5NjVlYjIwN2E4MjNhMmE3OWIxNjMifQ"
           },
           "kind": "grant",
           "late_execution": "notify_only",
@@ -1273,7 +2525,7 @@
           ],
           "grant": {
             "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiYWJjZGVmMDEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0IjoicmVhZCIsImlkIjoibm90ZXMubGlzdCIsImxhYmVsIjoiTGlzdCBub3RlcyJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnQtZXhhbXBsZSIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiY29ubmVjdGlvbjpub3RlcyIsImtpbmQiOiJjb25uZWN0aW9uIn19XX0",
-            "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjA1MzcwOWQyY2EyZTVlYTNjNjk0ZjhkZmI3ZmY3NjAwMTUzYmExMDhkZDk5NjVlYjIwN2E4MjNhMmE3OWIxNjMiLCJzaWduZXIiOnsiZmluZ2VycHJpbnQiOiI1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2Iiwia2V5IjoiZGV2aWNlIn19"
+            "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjA1MzcwOWQyY2EyZTVlYTNjNjk0ZjhkZmI3ZmY3NjAwMTUzYmExMDhkZDk5NjVlYjIwN2E4MjNhMmE3OWIxNjMifQ"
           },
           "kind": "grant",
           "late_execution": "notify_only",
@@ -1315,7 +2567,7 @@
         "expires_in_ms": 60000,
         "grant": {
           "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiYWJjZGVmMDEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0IjoicmVhZCIsImlkIjoibm90ZXMubGlzdCIsImxhYmVsIjoiTGlzdCBub3RlcyJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnQtZXhhbXBsZSIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiY29ubmVjdGlvbjpub3RlcyIsImtpbmQiOiJjb25uZWN0aW9uIn19XX0",
-          "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjA1MzcwOWQyY2EyZTVlYTNjNjk0ZjhkZmI3ZmY3NjAwMTUzYmExMDhkZDk5NjVlYjIwN2E4MjNhMmE3OWIxNjMiLCJzaWduZXIiOnsiZmluZ2VycHJpbnQiOiI1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2Iiwia2V5IjoiZGV2aWNlIn19"
+          "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjA1MzcwOWQyY2EyZTVlYTNjNjk0ZjhkZmI3ZmY3NjAwMTUzYmExMDhkZDk5NjVlYjIwN2E4MjNhMmE3OWIxNjMifQ"
         },
         "kind": "grant",
         "requester_ref": "notes-setup-1"
@@ -1430,7 +2682,7 @@
               "title": "Allow this access?"
             },
             "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiYWJjZGVmMDEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0IjoicmVhZCIsImlkIjoibm90ZXMubGlzdCIsImxhYmVsIjoiTGlzdCBub3RlcyJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnQtZXhhbXBsZSIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiY29ubmVjdGlvbjpub3RlcyIsImtpbmQiOiJjb25uZWN0aW9uIn19XX0",
-            "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjA1MzcwOWQyY2EyZTVlYTNjNjk0ZjhkZmI3ZmY3NjAwMTUzYmExMDhkZDk5NjVlYjIwN2E4MjNhMmE3OWIxNjMiLCJzaWduZXIiOnsiZmluZ2VycHJpbnQiOiI1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2Iiwia2V5IjoiZGV2aWNlIn19"
+            "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjA1MzcwOWQyY2EyZTVlYTNjNjk0ZjhkZmI3ZmY3NjAwMTUzYmExMDhkZDk5NjVlYjIwN2E4MjNhMmE3OWIxNjMifQ"
           },
           "kind": "grant",
           "lateExecution": "notify_only",
