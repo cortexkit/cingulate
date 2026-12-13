@@ -178,8 +178,9 @@ impl Handler {
     /// are obtained by BusClient through `ckbus.credential` and `ckbus.nonce_sign`
     /// calls on the shared daemon consumer, never from local credential files.
     pub fn start_bus_publisher(&self, runtime: Arc<DaemonAccessRuntime>) {
-        if self.start_publisher(runtime) {
+        if self.start_publisher(runtime.clone()) {
             self.start_grant_revoke_tasks();
+            self.start_fleet_records_publisher(runtime);
         }
     }
 

@@ -60,6 +60,7 @@ fn hello_manifest_declares_exactly_the_management_operations_for_paired_clients(
                     {"surface": "management", "name": "consent.watch_pending", "audience": ["phone", "app"]},
                     {"surface": "management", "name": "permissions.list_all", "audience": ["phone", "app"]},
                     {"surface": "management", "name": "permissions.revoke", "audience": ["phone", "app"]},
+                    {"surface": "management", "name": "fleet.setting_publish", "audience": ["phone", "app"]},
                     {"surface": "management", "name": "presence.report", "audience": ["phone"]}
                 ]
             }
@@ -661,6 +662,7 @@ async fn manifest_envelope_health_and_unknown_ops() {
             "vault-access-approval/v1",
             "vault-recovery-passkey/v1",
             "grant-card/v1",
+            "fleet-setting-publish/v1",
             "manifest-binding-approval/v1",
             "broker-action-approval/v1",
             "sandbox-escape-approval/v1",
@@ -701,6 +703,7 @@ async fn manifest_envelope_health_and_unknown_ops() {
         ("consent.outcomes", false),
         ("permissions.list_all", false),
         ("permissions.revoke", true),
+        ("fleet.setting_publish", true),
     ];
     assert_eq!(operations.len(), expected.len());
     for (operation, (name, mutate)) in operations.iter().zip(expected) {
@@ -728,6 +731,8 @@ async fn manifest_envelope_health_and_unknown_ops() {
                 "presence_read_not_allowed"
             } else if method.starts_with("permissions.") {
                 "permissions_operator_required"
+            } else if method == "fleet.setting_publish" {
+                "elicitation_operator_required"
             } else {
                 "consent_unavailable"
             },
@@ -854,6 +859,7 @@ fn route_bind_decodes_flow_attribute_without_declaring_flow_capability() {
             "vault-access-approval/v1",
             "vault-recovery-passkey/v1",
             "grant-card/v1",
+            "fleet-setting-publish/v1",
             "manifest-binding-approval/v1",
             "broker-action-approval/v1",
             "sandbox-escape-approval/v1",

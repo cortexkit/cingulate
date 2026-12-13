@@ -1,0 +1,378 @@
+use std::{
+    future::pending,
+    sync::{Arc, OnceLock},
+    time::Duration,
+};
+
+use async_trait::async_trait;
+use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
+use cingulate_decode::{GrantSignature, Refusal};
+use cingulate_store::{GrantOutboxResult, PendingGrant};
+use cortexkit_bus_client::{BusClientOptions, CreateOutcome, Error, HubBucket, HubClient};
+use cortexkit_bus_naming::federation::FLEET_RECORDS_BUCKET;
+use cortexkit_fleet_records::{bucket_key, Record, Setting};
+use serde::Deserialize;
+use serde_json::{json, value::RawValue, Value};
+use sha2::{Digest, Sha256};
+use tokio::sync::{Mutex, Notify};
+
+use crate::{invalid, operator, DaemonAccessRuntime, Handler, Reply, Stamp, MODULE_ID};
+
+#[cfg(test)]
+mod tests;
+
+pub(super) const SETTING_PUBLISH: &str = "fleet.setting_publish";
+const HUB_TIMEOUT: Duration = Duration::from_secs(5);
+
+/// A fleet-records KV value is the exact fleet-records container with its
+/// payload embedded, not a second envelope. Reads extract only the record;
+/// comparing revisions does not confer trust on the signature or payload.
+struct BucketValue(Vec<u8>);
+
+impl BucketValue {
+    fn from_container(container: Vec<u8>) -> Self {
+        Self(container)
+    }
+
+    fn record(&self) -> Option<Record> {
+        #[derive(Deserialize)]
+        struct Envelope<'a> {
+            #[serde(borrow)]
+            record: &'a RawValue,
+        }
+        let value: Envelope<'_> = serde_json::from_slice(&self.0).ok()?;
+        Record::decode(value.record.get().as_bytes()).ok()
+    }
+}
+
+pub struct RecordsEntry {
+    pub value: Vec<u8>,
+    pub revision: u64,
+}
+
+/// A fleet records bucket. Conditional writes must never replace a value on a failed comparison.
+#[async_trait]
+pub trait RecordsBucket: Send + Sync {
+    async fn get(&self, key: &str) -> Result<Option<RecordsEntry>, Error>;
+    async fn create_or_same(&self, key: &str, value: &[u8]) -> Result<CreateOutcome, Error>;
+    /// With no revision, create only if absent. Otherwise update only at that revision.
+    async fn compare_and_set(
+        &self,
+        key: &str,
+        value: &[u8],
+        revision: Option<u64>,
+    ) -> Result<(), Error>;
+}
+
+struct Hub {
+    runtime: Arc<DaemonAccessRuntime>,
+    client: Mutex<Option<Arc<HubClient>>>,
+}
+
+impl Hub {
+    fn new(runtime: Arc<DaemonAccessRuntime>) -> Self {
+        Self {
+            runtime,
+            client: Mutex::new(None),
+        }
+    }
+
+    async fn bucket(&self) -> Result<(HubBucket, Arc<HubClient>), Error> {
+        let mut cached = self.client.lock().await;
+        if cached
+            .as_ref()
+            .is_some_and(|client| client.connection_changes().has_changed().is_err())
+        {
+            *cached = None;
+        }
+        if cached.is_none() {
+            let consumer = self.runtime.consumer().await.map_err(Error::Nats)?;
+            let client = HubClient::connect(consumer, BusClientOptions::new(MODULE_ID)?).await?;
+            *cached = Some(Arc::new(client));
+        }
+        let client = cached.as_ref().expect("hub client connected");
+        Ok((client.bucket(FLEET_RECORDS_BUCKET), client.clone()))
+    }
+}
+
+#[async_trait]
+impl RecordsBucket for Hub {
+    async fn get(&self, key: &str) -> Result<Option<RecordsEntry>, Error> {
+        let (bucket, _client) = self.bucket().await?;
+        Ok(bucket.get(key).await?.map(|entry| RecordsEntry {
+            value: entry.value.to_vec(),
+            revision: entry.revision,
+        }))
+    }
+
+    async fn create_or_same(&self, key: &str, value: &[u8]) -> Result<CreateOutcome, Error> {
+        let (bucket, _client) = self.bucket().await?;
+        bucket.create_or_same(key, value.to_vec()).await
+    }
+
+    async fn compare_and_set(
+        &self,
+        key: &str,
+        value: &[u8],
+        revision: Option<u64>,
+    ) -> Result<(), Error> {
+        let (bucket, _client) = self.bucket().await?;
+        match revision {
+            Some(revision) => bucket.update(key, value.to_vec(), revision).await,
+            None => bucket.create(key, value.to_vec()).await,
+        }
+        .map(|_| ())
+    }
+}
+
+#[derive(Default)]
+pub(super) struct State {
+    bucket: OnceLock<Arc<dyn RecordsBucket>>,
+    new_grant: Arc<Notify>,
+}
+
+impl State {
+    pub(super) fn wake(&self) {
+        self.new_grant.notify_one();
+    }
+}
+
+impl Handler {
+    pub(super) fn start_fleet_records_publisher(&self, runtime: Arc<DaemonAccessRuntime>) {
+        self.start_records_publisher(Arc::new(Hub::new(runtime)));
+    }
+
+    /// Start publishing against a supplied bucket, for embedders and conformance tests.
+    pub fn start_records_publisher(&self, bucket: Arc<dyn RecordsBucket>) {
+        let state = &self.inner.fleet_records;
+        if state.bucket.set(bucket.clone()).is_err() {
+            return;
+        }
+        let inner = Arc::downgrade(&self.inner);
+        let wake = state.new_grant.clone();
+        let mut stopping = self.inner.stopping.subscribe();
+        tokio::spawn(async move {
+            if *stopping.borrow() {
+                return;
+            }
+            loop {
+                let Some(inner) = inner.upgrade() else { return };
+                let handler = Handler { inner };
+                // Run once at startup, even if nobody is approving new cards.
+                let result = tokio::select! {
+                    _ = stopping.changed() => return,
+                    result = handler.publish_next_grant(bucket.as_ref()) => result,
+                };
+                drop(handler);
+                let delay = match result {
+                    Ok(Some(delay)) if delay.is_zero() => continue,
+                    Ok(delay) => delay,
+                    Err(error) => {
+                        tracing::debug!(%error, "grant outbox not ready; will retry");
+                        Some(Duration::from_secs(1))
+                    }
+                };
+                tokio::select! {
+                    _ = stopping.changed() => return,
+                    _ = wake.notified() => {},
+                    _ = async { match delay {
+                        Some(delay) => tokio::time::sleep(delay).await,
+                        None => pending().await,
+                    } } => {},
+                }
+            }
+        });
+    }
+
+    /// Returns the wait until the next attempt; None waits for an approval.
+    async fn publish_next_grant(
+        &self,
+        bucket: &dyn RecordsBucket,
+    ) -> Result<Option<Duration>, Refusal> {
+        let Some(row) = self.with_store(|store| store.next_pending_grant()).await? else {
+            return Ok(None);
+        };
+        let now = self.inner.options.clock.now_ms();
+        if row.retry_at_ms > now {
+            return Ok(Some(Duration::from_millis(
+                row.retry_at_ms.saturating_sub(now) as u64,
+            )));
+        }
+        let id = row.id.clone();
+        let failed_attempts = row.failed_attempts;
+        let result = match write_grant(bucket, row).await {
+            Ok(CreateOutcome::Created { .. } | CreateOutcome::AlreadyPresent { .. }) => {
+                GrantOutboxResult::Published {
+                    at_ms: self.inner.options.clock.now_ms(),
+                }
+            }
+            Ok(CreateOutcome::Conflict { stored_revision }) => {
+                tracing::error!(grant_id = %id, stored_revision, "fleet records grant conflict; existing value was not overwritten");
+                GrantOutboxResult::Conflict
+            }
+            Ok(_) | Err(_) => {
+                let retry_delay_ms = (1000_i64 << failed_attempts.min(6)).min(60_000);
+                tracing::debug!(grant_id = %id, retry_delay_ms, "could not publish grant; will retry");
+                GrantOutboxResult::Retry {
+                    at_ms: self
+                        .inner
+                        .options
+                        .clock
+                        .now_ms()
+                        .saturating_add(retry_delay_ms),
+                }
+            }
+        };
+        self.with_store(|store| store.finish_grant_attempt(&id, result))
+            .await?;
+        Ok(Some(Duration::ZERO))
+    }
+
+    pub(super) async fn fleet_setting_publish(&self, stamp: &Stamp, params: &Value) -> Reply {
+        operator(stamp)?;
+        if !stamp.is_vault_statement_approver() {
+            return Err(Refusal::new(
+                "elicitation_operator_required",
+                "trusted or paired operator required",
+            ));
+        }
+        let setting = SettingPublish::decode(params)?;
+        let Some(bucket) = self.inner.fleet_records.bucket.get() else {
+            return Ok(json!({"outcome": "hub_unavailable"}));
+        };
+        Ok(
+            match tokio::time::timeout(HUB_TIMEOUT, setting.publish(bucket.as_ref())).await {
+                Ok(Ok(reply)) => reply,
+                _ => json!({"outcome": "hub_unavailable"}),
+            },
+        )
+    }
+}
+
+async fn write_grant(
+    bucket: &dyn RecordsBucket,
+    row: PendingGrant,
+) -> Result<CreateOutcome, Error> {
+    let value = BucketValue::from_container(row.container);
+    let record = value
+        .record()
+        .filter(|record| matches!(record, Record::Grant(grant) if grant.id == row.id))
+        .ok_or(Error::Reply("outbox container does not match grant ID"))?;
+    let key = bucket_key(&record).map_err(|error| Error::Nats(error.to_string()))?;
+    tokio::time::timeout(HUB_TIMEOUT, bucket.create_or_same(&key, &value.0))
+        .await
+        .map_err(|_| Error::Reply("grant publish timed out"))?
+}
+
+struct SettingPublish {
+    record: Setting,
+    key: String,
+    value: BucketValue,
+}
+
+impl SettingPublish {
+    fn decode(params: &Value) -> Result<Self, Refusal> {
+        let fields = params
+            .as_object()
+            .filter(|fields| {
+                fields.keys().all(|key| {
+                    matches!(
+                        key.as_str(),
+                        "record_b64url" | "payload_b64url" | "signer" | "signature_b64url"
+                    )
+                })
+            })
+            .ok_or_else(|| invalid("fleet.setting_publish requires a closed request object"))?;
+        let bytes = |name, max: usize| {
+            fields
+                .get(name)
+                .and_then(Value::as_str)
+                .filter(|text| text.len() <= (max * 4).div_ceil(3))
+                .and_then(|text| URL_SAFE_NO_PAD.decode(text).ok())
+                .filter(|bytes| bytes.len() <= max)
+                .ok_or_else(|| {
+                    invalid(format!(
+                        "{name} must be unpadded base64url of at most {max} bytes"
+                    ))
+                })
+        };
+        let record = Record::decode(&bytes("record_b64url", 16 * 1024)?)
+            .map_err(|error| invalid(format!("record_b64url: {}", error.code())))?;
+        let Record::Setting(setting) = &record else {
+            return Err(invalid("record_b64url: kind_unexpected"));
+        };
+        let payload = bytes("payload_b64url", 64 * 1024)?;
+        let parsed: Value = serde_json::from_slice(&payload)
+            .map_err(|_| invalid("payload_b64url must encode canonical JSON"))?;
+        if !serde_jcs::to_vec(&parsed).is_ok_and(|canonical| canonical == payload) {
+            return Err(invalid("payload_b64url must encode canonical JSON"));
+        }
+        if !parsed.as_object().is_some_and(|fields| {
+            fields.len() == 1
+                && (fields.contains_key("set") || fields.get("clear") == Some(&Value::Bool(true)))
+        }) {
+            return Err(invalid(
+                "payload must be {\"set\": <value>} or {\"clear\": true}",
+            ));
+        }
+        if format!("{:x}", Sha256::digest(&payload)) != setting.value_digest {
+            return Err(invalid("payload_b64url: value_digest mismatch"));
+        }
+        let signature =
+            GrantSignature::parse_fields(fields.get("signer"), fields.get("signature_b64url"))
+                .map_err(invalid)?;
+        let container = signature
+            .encode_container(&record, &payload)
+            .map_err(|error| invalid(format!("setting container: {}", error.code())))?;
+        let value = BucketValue::from_container(container);
+        let key = bucket_key(&record).map_err(|error| invalid(error.to_string()))?;
+        let Record::Setting(record) = record else {
+            unreachable!("decoded setting")
+        };
+        Ok(Self { record, key, value })
+    }
+
+    fn published(&self) -> Value {
+        json!({"outcome": "published", "record_id": self.record.id})
+    }
+
+    async fn publish(&self, bucket: &dyn RecordsBucket) -> Result<Value, Error> {
+        loop {
+            let current = bucket.get(&self.key).await?;
+            if current
+                .as_ref()
+                .is_some_and(|entry| entry.value == self.value.0)
+            {
+                return Ok(self.published());
+            }
+            let revision = match current {
+                Some(entry) => match BucketValue(entry.value).record() {
+                    Some(Record::Setting(record)) if record.id == self.record.id => {
+                        return Ok(json!({"outcome": "refused", "code": "record_conflict"}));
+                    }
+                    Some(Record::Setting(record))
+                        if Some(&record.id) == self.record.supersedes.as_ref() =>
+                    {
+                        Some(entry.revision)
+                    }
+                    _ => return Ok(json!({"outcome": "stale"})),
+                },
+                None if self.record.supersedes.is_none() => None,
+                None => return Ok(json!({"outcome": "stale"})),
+            };
+            // JetStream revisions are only comparable within the same bucket on
+            // the same hub. A hub move or bucket rebuild between get and update
+            // is not covered; receivers still check supersedes and generation.
+            match bucket
+                .compare_and_set(&self.key, &self.value.0, revision)
+                .await
+            {
+                Ok(()) => return Ok(self.published()),
+                // Reread a racing write to distinguish stale from an identical
+                // retry or same-ID conflict. The caller bounds the entire loop.
+                Err(Error::KeyExists | Error::WrongLastRevision) => continue,
+                Err(error) => return Err(error),
+            }
+        }
+    }
+}

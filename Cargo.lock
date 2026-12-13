@@ -430,6 +430,7 @@ dependencies = [
  "cingulate-grant",
  "cingulate-store",
  "ck-cingulate",
+ "cortexkit-bus-client",
  "cortexkit-fleet-records",
  "cortexkit-presence",
  "cortexkit-store",
@@ -470,7 +471,8 @@ dependencies = [
  "cingulate-store",
  "cortexkit-agent-identity",
  "cortexkit-bus-client",
- "cortexkit-bus-naming 0.4.2",
+ "cortexkit-bus-naming",
+ "cortexkit-fleet-records",
  "cortexkit-lease",
  "cortexkit-presence",
  "cortexkit-project-identity",
@@ -536,15 +538,15 @@ dependencies = [
 
 [[package]]
 name = "cortexkit-bus-client"
-version = "0.5.1"
+version = "0.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1e7a2dfb750a3c4356ee0c86b44b1ecaa4d491b32831a010e113da32b4bc12ab"
+checksum = "1fc827bd2d112f8d355c6f3cb408a626bac9b63e4a62ae2a9c28013d29f97bbb"
 dependencies = [
  "async-nats",
  "async-trait",
  "base64 0.22.1",
  "bytes",
- "cortexkit-bus-naming 0.5.5",
+ "cortexkit-bus-naming",
  "cortexkit-bus-nats",
  "cortexkit-bus-trait",
  "futures-util",
@@ -559,15 +561,9 @@ dependencies = [
 
 [[package]]
 name = "cortexkit-bus-naming"
-version = "0.4.2"
+version = "0.5.22"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cb9abdb24284ac1c2086090ffa21770f86540d7c00aceffb42d2ae3bc566d02b"
-
-[[package]]
-name = "cortexkit-bus-naming"
-version = "0.5.5"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "93b3e349aaed14c76cc85d6b4bdfc1553b2d85778b830626a7bb2777a8ed11c1"
+checksum = "6aa6cc8f66c170fffa3e7735b0aeef0a20741b06881a21c03ef392cc9257f145"
 
 [[package]]
 name = "cortexkit-bus-nats"
@@ -578,7 +574,7 @@ dependencies = [
  "async-nats",
  "async-trait",
  "bytes",
- "cortexkit-bus-naming 0.5.5",
+ "cortexkit-bus-naming",
  "cortexkit-bus-trait",
  "futures-util",
  "tokio",

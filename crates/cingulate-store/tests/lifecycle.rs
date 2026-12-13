@@ -483,7 +483,7 @@ fn descriptor_path_wal_and_migrations_are_authoritative() {
             |row| row.get::<_, String>(0)
         )
         .unwrap(),
-        "1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22"
+        "1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23"
     );
     let answer_schema: String = conn
         .query_row(
@@ -559,6 +559,50 @@ fn only_live_lease_contention_is_retryable_and_release_allows_reopen() {
 }
 
 #[test]
+fn grant_publishing_migration_preserves_existing_outbox_rows() {
+    let scratch = Scratch::new();
+    drop(scratch.open(100));
+    scratch
+        .sql()
+        .execute_batch(
+            "DROP TABLE grant_card_outbox;
+         DELETE FROM cortexkit_schema_version WHERE namespace='cingulate' AND version=23;
+         CREATE TABLE grant_card_outbox (
+            grant_id TEXT PRIMARY KEY NOT NULL, elicitation_id TEXT NOT NULL UNIQUE,
+            container BLOB NOT NULL, state TEXT NOT NULL CHECK(state IN ('unpublished','published'))
+         );
+         INSERT INTO grant_card_outbox VALUES ('pending','el_1',X'0001','unpublished');
+         INSERT INTO grant_card_outbox VALUES ('sent','el_2',X'0002','published');",
+        )
+        .unwrap();
+    let (store, _) = scratch.open(100);
+    let pending = store.next_pending_grant().unwrap().unwrap();
+    assert_eq!(pending.id, "pending");
+    assert_eq!(pending.container, [0, 1]);
+    assert_eq!((pending.retry_at_ms, pending.failed_attempts), (0, 0));
+    store
+        .finish_grant_attempt("pending", cingulate_store::GrantOutboxResult::Conflict)
+        .unwrap();
+    assert!(store.next_pending_grant().unwrap().is_none());
+    let conn = scratch.sql();
+    let mut statement = conn.prepare("SELECT elicitation_id, container, state, published_at_ms FROM grant_card_outbox ORDER BY elicitation_id").unwrap();
+    let entries: Vec<(String, Vec<u8>, String, Option<i64>)> = statement
+        .query_map([], |row| {
+            Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?))
+        })
+        .unwrap()
+        .map(|row| row.unwrap())
+        .collect();
+    assert_eq!(
+        entries,
+        [
+            ("el_1".into(), vec![0, 1], "conflict".into(), None),
+            ("el_2".into(), vec![0, 2], "published".into(), None)
+        ]
+    );
+}
+
+#[test]
 fn newer_store_is_refused_before_serving_or_sweeping() {
     let scratch = Scratch::new();
     let (store, _) = scratch.open(0);
@@ -569,14 +613,14 @@ fn newer_store_is_refused_before_serving_or_sweeping() {
     scratch
         .sql()
         .execute(
-            "INSERT INTO cortexkit_schema_version VALUES(?1,23,0)",
+            "INSERT INTO cortexkit_schema_version VALUES(?1,24,0)",
             [MIGRATION_NAMESPACE],
         )
         .unwrap();
     let before = snapshot(&scratch);
     let error = ConsentStore::open(&scratch.descriptor, i64::MAX).unwrap_err();
-    assert!(error.to_string().contains("version 23"));
-    assert!(error.to_string().contains("migration 22"));
+    assert!(error.to_string().contains("version 24"));
+    assert!(error.to_string().contains("migration 23"));
     assert!(!error.is_lease_held());
     assert_eq!(snapshot(&scratch), before);
 }

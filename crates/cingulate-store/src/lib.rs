@@ -24,6 +24,7 @@ mod access;
 mod card_picks;
 mod card_settled;
 mod config_plan;
+mod grant_outbox;
 mod grant_revoke;
 pub use card_settled::{
     CardSettled, CardSettledCounts, CARD_SETTLED_PENDING_CAP, CARD_SETTLED_READERS,
@@ -40,6 +41,7 @@ pub use access::{
 };
 pub use card_picks::{CardAnswerRefusal, CardPicksAnswer, PresenceProof};
 pub use config_plan::ConfigPlanAnswer;
+pub use grant_outbox::{GrantOutboxResult, PendingGrant};
 pub use grant_revoke::{Confirmation, GrantRevoke, PendingRevoke, RevokeConfirmation};
 use person_notice::enqueue_person_notice;
 pub use record::{ElicitationRecord, State, Subject, LATE_ANSWER_PURPOSE};
@@ -56,7 +58,7 @@ pub const MIGRATION_NAMESPACE: &str = "cingulate";
 /// How many change-log rows the store keeps for consent.watch_pending. A watch
 /// cursor older than the retained rows cannot be replayed and gets a reread.
 pub const CHANGE_LOG_ROWS: i64 = 4096;
-pub const MIGRATIONS: [Migration; 22] = [
+pub const MIGRATIONS: [Migration; 23] = [
     Migration {
         version: 1,
         statements: include_str!("../migrations/001_elicitation.sql"),
@@ -144,6 +146,10 @@ pub const MIGRATIONS: [Migration; 22] = [
     Migration {
         version: 22,
         statements: include_str!("../migrations/022_grant_cards.sql"),
+    },
+    Migration {
+        version: 23,
+        statements: include_str!("../migrations/023_grant_publishing.sql"),
     },
 ];
 

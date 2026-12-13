@@ -29,23 +29,30 @@ impl GrantSignature {
         {
             return Err(invalid_answer("grantSignature contains an unknown member"));
         }
-        let fingerprint = fields
-            .get("signer")
+        Self::parse_fields(fields.get("signer"), fields.get("signature_b64url")).map_err(|detail| {
+            Refusal::new(
+                "elicitation_invalid_answer",
+                format!("grantSignature.{detail}"),
+            )
+        })
+    }
+
+    /// Validate the device signer and signature encoding shared by grants and settings.
+    pub fn parse_fields(
+        signer: Option<&Value>,
+        signature: Option<&Value>,
+    ) -> Result<Self, &'static str> {
+        let fingerprint = signer
             .and_then(Value::as_str)
             .filter(|s| s.len() == 64 && s.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')))
-            .ok_or_else(|| {
-                invalid_answer("grantSignature.signer must be 64 lowercase hex characters")
-            })?;
-        let bytes = fields
-            .get("signature_b64url")
+            .ok_or("signer must be 64 lowercase hex characters")?;
+        let bytes = signature
             .and_then(Value::as_str)
             .filter(|s| s.len() <= 342) // Unpadded base64url of a 256-byte RSA signature.
             .and_then(|s| URL_SAFE_NO_PAD.decode(s).ok())
-            .ok_or_else(|| invalid_answer("grantSignature.signature_b64url must be unpadded base64url of at most 256 bytes"))?;
+            .ok_or("signature_b64url must be unpadded base64url of at most 256 bytes")?;
         if bytes.len() != 256 && !ecdsa_der_shape(&bytes) {
-            return Err(invalid_answer(
-                "grantSignature.signature_b64url must decode to 256 bytes or a P-256 DER sequence",
-            ));
+            return Err("signature_b64url must decode to 256 bytes or a P-256 DER sequence");
         }
         Ok(Self {
             signer: Signer::Device {
@@ -53,6 +60,14 @@ impl GrantSignature {
             },
             bytes,
         })
+    }
+
+    pub fn encode_container(
+        &self,
+        record: &Record,
+        payload: &[u8],
+    ) -> Result<Vec<u8>, cortexkit_fleet_records::Refusal> {
+        encode_container(record, &self.signer, &self.bytes, Some(payload))
     }
 }
 
@@ -137,13 +152,9 @@ impl GrantCardBody {
         let payload = URL_SAFE_NO_PAD
             .decode(&self.payload_b64url)
             .map_err(|_| invalid("grant.payload_b64url", "expected unpadded base64url"))?;
-        let container = encode_container(
-            &Record::Grant(record),
-            &signature.signer,
-            &signature.bytes,
-            Some(&payload),
-        )
-        .map_err(|error| invalid("grant container", error.code()))?;
+        let container = signature
+            .encode_container(&Record::Grant(record), &payload)
+            .map_err(|error| invalid("grant container", error.code()))?;
         Ok((id, container))
     }
 

@@ -6,8 +6,11 @@
   and Browser and Computer Use. Supporting operator surfaces can read, decline and approve them.
 - Store migration 022 records grant-card visibility and creates the signed-container outbox.
   An approval settles the card and writes its signed container to the outbox in one transaction.
-  Requesters can read the container immediately. There is no publisher yet; outbox rows stay
-  unpublished.
+  Requesters can read the container immediately. Migration 023 preserves those rows and
+  records publish times, retry deadlines, and conflicts. The outbox now sends approved
+  containers to the fleet hub without replacing an existing different value.
+- Advertise [`fleet-setting-publish/v1`](contracts/fleet-setting-publish-v1.md) for trusted or
+  paired operator surfaces to publish signed settings by compare-and-set. Settings are never queued.
 - Add `cingulate-grant` for minting and validating [canonical grant payloads](contracts/grant-payload-v1.md) and rendering deterministic grant cards, with conformance vectors for other apps.
 - Harden `cingulate-grant` canonicalization: enable `serde_json` `float_roundtrip` explicitly, share the decoder's `canonicalize` helper, and pin the six RFC 8785 reference pairs as byte-exact fixtures.
 - consent-card-text-v1: the warning under "Always allow these programs for this project" now reads "The agent can make these programs run any code, through their options or the project's build files, with your full access." Card bodies and samples are unchanged.

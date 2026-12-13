@@ -7,8 +7,10 @@ repository = "https://github.com/cortexkit/cingulate"
 
 [dependencies]
 async-trait = "0.1"
-cortexkit-bus-client = "=0.5.1"
-cortexkit-bus-naming = "=0.4.2"
+cortexkit-bus-client = "=0.6.0"
+cortexkit-bus-naming = "=0.5.22"
+cortexkit-fleet-records = "0.2"
+base64 = "0.22"
 async-nats = { version = "0.50", default-features = false, features = ["jetstream", "kv", "nkeys", "nuid", "ring", "server_2_10"] }
 cingulate-decode = { path = "../cingulate-decode" }
 cingulate-grant = { path = "../cingulate-grant" }
@@ -19,7 +21,7 @@ cortexkit-lease = "=0.1.2"
 cortexkit-project-identity = "=0.1.5"
 cortexkit-store-types = "=0.2.2"
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+serde_json = { version = "1", features = ["raw_value"] }
 serde_jcs = "0.2"
 sha2 = "0.10"
 subc-client-rs = "=0.47.3"
@@ -30,7 +32,6 @@ tracing = "0.1"
 tracing-subscriber = "0.3"
 
 [dev-dependencies]
-base64 = "0.22"
 tokio = { version = "1", features = ["test-util"] }
 cortexkit-test-support = "=0.1.3"
 rusqlite = { version = "0.32", features = ["bundled"] }

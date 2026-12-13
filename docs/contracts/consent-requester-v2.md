@@ -1036,9 +1036,29 @@ stored record and payload and the answering device's signer and signature. The
 same three owner reads return the signed container in `grant_container_b64url`
 (unpadded base64url).
 The guard must verify it against its own trusted approval keys before applying
-it. No publisher runs yet: rows will wait until the hub's `fleet-records`
-bucket exists. See the [app contract](consent-phone-v2.md#grant-cards-next) and
+it. See the [app contract](consent-phone-v2.md#grant-cards-next) and
 the [served examples](../../test-vectors/grant-card-v1/README.md).
+
+## Fleet records publishing (next)
+
+Cingulate sends approved grant containers to the fleet hub's `fleet-records`
+bucket at `grant.<record_id>` (`cortexkit_fleet_records::bucket_key`). The bucket
+value is the exact encoded signed container with its payload embedded, not the
+base64url text from requester reads or another JSON envelope.
+
+Approval commits locally whether or not the hub is available. The publisher
+runs at startup and wakes on new approvals. It records the publication time
+after the hub acknowledges a new entry or returns identical bytes at that key.
+An existing different value is never overwritten: Cingulate logs an error and
+marks the local row `conflict`. Outages leave the row `unpublished`, with a
+retry time and exponential backoff that survive restart. The outbox retains
+each row independently of card retention, including published and conflicted
+rows. A requester read does not wait for or report hub delivery.
+
+The hub stores records, not authorization decisions. Guards and daemons must
+verify signatures and validate records before applying them. Settings use the
+same bucket value format but have [a separate operation](fleet-setting-publish-v1.md)
+and are never queued.
 
 ## Flow-install secret approvals (0.13.0)
 

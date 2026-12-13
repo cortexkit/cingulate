@@ -16,6 +16,7 @@ async-trait = "0.1"
 cingulate-decode = { path = "../cingulate-decode" }
 cingulate-grant = { path = "../cingulate-grant" }
 cingulate-store = { path = "../cingulate-store" }
+cortexkit-bus-client = "=0.6.0"
 cortexkit-fleet-records = "0.2"
 cortexkit-store = { version = "=0.2.4", features = ["sqlite"] }
 ck-cingulate = { path = "../ck-cingulate" }

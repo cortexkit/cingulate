@@ -45,6 +45,7 @@ pub use access::{AccessRuntime, DaemonAccessRuntime, NoticeResult, ScopeLife};
 pub mod engram;
 mod execution;
 pub mod federated;
+pub mod fleet_records;
 mod grant_revoke;
 pub use grant_revoke::GrantRevokePublisher;
 mod identity;
@@ -64,7 +65,7 @@ pub const MODULE_ID: &str = "cingulate";
 const DISPLAY_NAME: &str = "Approvals";
 const EMPTY_SETTINGS_REQUIRED: &str = "Cingulate accepts only an empty settings object";
 
-pub const OPERATIONS: [(&str, ManagementOperationKind); 19] = [
+pub const OPERATIONS: [(&str, ManagementOperationKind); 20] = [
     ("presence.report", ManagementOperationKind::Mutate),
     ("presence.get", ManagementOperationKind::Query),
     ("presence.watch", ManagementOperationKind::Query),
@@ -84,6 +85,10 @@ pub const OPERATIONS: [(&str, ManagementOperationKind); 19] = [
     ("consent.outcomes", ManagementOperationKind::Query),
     ("permissions.list_all", ManagementOperationKind::Query),
     ("permissions.revoke", ManagementOperationKind::Mutate),
+    (
+        fleet_records::SETTING_PUBLISH,
+        ManagementOperationKind::Mutate,
+    ),
 ];
 
 /// Where a requester's card gets the agent it is about. The agent always comes
@@ -247,6 +252,7 @@ fn provider_declarations() -> ProviderDeclarations {
             (WATCH_PENDING, PAIRED),
             ("permissions.list_all", PAIRED),
             ("permissions.revoke", PAIRED),
+            (fleet_records::SETTING_PUBLISH, PAIRED),
             ("presence.report", &[Phone]),
         ]
         .into_iter()
@@ -299,6 +305,7 @@ pub fn manifest() -> ModuleManifest {
                 "vault-access-approval/v1".into(),
                 "vault-recovery-passkey/v1".into(),
                 "grant-card/v1".into(),
+                "fleet-setting-publish/v1".into(),
                 "manifest-binding-approval/v1".into(),
                 "broker-action-approval/v1".into(),
                 "sandbox-escape-approval/v1".into(),
@@ -714,6 +721,7 @@ struct Inner {
     access_runtime: StdMutex<Arc<dyn AccessRuntime>>,
     permissions_runtime: StdMutex<Arc<dyn PermissionsRuntime>>,
     grant_revokes: grant_revoke::State,
+    fleet_records: fleet_records::State,
     notice_delivery: Mutex<()>,
     execution_maintenance: Mutex<execution::Maintenance>,
     access_maintenance: Mutex<access::Maintenance>,
@@ -981,6 +989,7 @@ impl Handler {
                     permissions::UnavailablePermissionsRuntime,
                 )),
                 grant_revokes: grant_revoke::State::default(),
+                fleet_records: fleet_records::State::default(),
                 notice_delivery: Mutex::new(()),
                 execution_maintenance: Mutex::new(execution::Maintenance::default()),
                 access_maintenance: Mutex::new(access::Maintenance::default()),
@@ -1086,6 +1095,7 @@ impl Handler {
         self.inner.bus_metrics.refresh(&store);
         *self.inner.store.lock().await = Some(store);
         self.inner.health.store(2, Ordering::Release);
+        self.inner.fleet_records.wake();
         self.spawn_pending_notices().await;
         if self.inner.options.sweep_timer {
             self.start_timer();
@@ -1610,6 +1620,9 @@ impl Handler {
         }
         if let Some(reply) = self.presence_dispatch(stamp, method, &params) {
             return reply;
+        }
+        if method == fleet_records::SETTING_PUBLISH {
+            return self.fleet_setting_publish(stamp, &params).await;
         }
         if method == "consent.request"
             && params.get("inputs").is_some()
@@ -2562,6 +2575,9 @@ impl Handler {
                         }
                         AnswerOutcome::CardRefused { .. } => json!({"ok":false,"code":"not_found"}),
                         AnswerOutcome::Answered(record) => {
+                            if grant_signature.is_some() {
+                                self.inner.fleet_records.wake();
+                            }
                             json!({"ok":true,"alreadyAnswered":false,"elicitation":surface_options(grant_card::project(self.project(&record, true), &record, &grant_names)?, option_group, sandbox_escape_always)})
                         }
                         AnswerOutcome::AlreadyAnswered(record) => {
