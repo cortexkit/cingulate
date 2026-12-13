@@ -107,8 +107,8 @@
             "expiresInMs": 60000,
             "facts": [
               {
-                "label": "Issuer",
-                "value": "plexus"
+                "label": "Can read",
+                "value": "List notes"
               }
             ],
             "grant": {
@@ -230,8 +230,8 @@
             "expiresAtMs": 1800000600000,
             "facts": [
               {
-                "label": "Issuer",
-                "value": "cerebellum"
+                "label": "Can read",
+                "value": "List notes"
               }
             ],
             "grant": {
@@ -353,8 +353,8 @@
             "expiresAtMs": 1800000600000,
             "facts": [
               {
-                "label": "Issuer",
-                "value": "claustrum"
+                "label": "Can read",
+                "value": "List notes"
               }
             ],
             "grant": {
@@ -608,8 +608,8 @@
           "expiresInMs": 60000,
           "facts": [
             {
-              "label": "Issuer",
-              "value": "plexus"
+              "label": "Can read",
+              "value": "List notes"
             }
           ],
           "grant": {
@@ -725,8 +725,8 @@
           "expiresInMs": 60000,
           "facts": [
             {
-              "label": "Issuer",
-              "value": "plexus"
+              "label": "Can read",
+              "value": "List notes"
             }
           ],
           "grant": {
@@ -842,8 +842,8 @@
           "expiresInMs": 60000,
           "facts": [
             {
-              "label": "Issuer",
-              "value": "plexus"
+              "label": "Can read",
+              "value": "List notes"
             }
           ],
           "grant": {
@@ -1011,8 +1011,8 @@
               "expiresInMs": 60000,
               "facts": [
                 {
-                  "label": "Issuer",
-                  "value": "plexus"
+                  "label": "Can read",
+                  "value": "List notes"
                 }
               ],
               "grant": {
@@ -1146,8 +1146,8 @@
               "expires_in_ms": 60000,
               "facts": [
                 {
-                  "label": "Issuer",
-                  "value": "plexus"
+                  "label": "Can read",
+                  "value": "List notes"
                 }
               ],
               "grant": {
@@ -1208,8 +1208,8 @@
           "expires_in_ms": 60000,
           "facts": [
             {
-              "label": "Issuer",
-              "value": "plexus"
+              "label": "Can read",
+              "value": "List notes"
             }
           ],
           "grant": {
@@ -1267,8 +1267,8 @@
           "expires_in_ms": 60000,
           "facts": [
             {
-              "label": "Issuer",
-              "value": "plexus"
+              "label": "Can read",
+              "value": "List notes"
             }
           ],
           "grant": {
@@ -1366,8 +1366,8 @@
           "expiresInMs": 60000,
           "facts": [
             {
-              "label": "Issuer",
-              "value": "plexus"
+              "label": "Can read",
+              "value": "List notes"
             }
           ],
           "grant": {

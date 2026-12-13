@@ -1,10 +1,10 @@
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
-use cingulate_grant::{render, GrantPayload, Names, RecordFacts};
+use cingulate_grant::{render, CardRow, GrantPayload, Names, RecordFacts};
 use cortexkit_fleet_records::{Computers, Grant, Record};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
-use crate::Refusal;
+use crate::{Fact, Refusal};
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -92,6 +92,23 @@ fn closed<'a>(
     Ok(object)
 }
 
+fn row_facts(rows: &[CardRow]) -> Vec<Fact> {
+    rows.iter()
+        .flat_map(|row| {
+            [
+                ("Can read", &row.reads),
+                ("Can change", &row.changes),
+                ("Can send", &row.sends),
+            ]
+        })
+        .filter(|(_, actions)| !actions.is_empty())
+        .map(|(label, actions)| Fact {
+            label: label.into(),
+            value: actions.join(", "),
+        })
+        .collect()
+}
+
 pub(super) fn normalize(body: Value) -> Result<Value, Refusal> {
     let optional = ["requester_ref", "dedup_key", "expires_in_ms"];
     let filing = closed(
@@ -125,7 +142,7 @@ pub(super) fn normalize(body: Value) -> Result<Value, Refusal> {
         "kind": "grant", "grant": grant,
         "title": card.title,
         "prompt": format!("Review {} access row(s) on {} computer(s).", card.rows.len(), card.computers.len()),
-        "facts": [{"label":"Issuer", "value":card.expert.issuer}],
+        "facts": row_facts(&card.rows),
         "options": [
             {"id":"approve", "label":"Approve", "effect":"grant"},
             {"id":"decline", "label":"Decline", "effect":"decline"}
@@ -139,4 +156,44 @@ pub(super) fn normalize(body: Value) -> Result<Value, Refusal> {
         }
     }
     Ok(request)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use cingulate_grant::NamedId;
+
+    #[test]
+    fn grant_summary_groups_nonempty_action_labels_by_row_and_effect() {
+        let row = |reads: &[&str], changes: &[&str], sends: &[&str]| {
+            let unnamed = NamedId {
+                id: "sample".into(),
+                name: "sample".into(),
+                name_source: "unknown".into(),
+            };
+            let labels = |labels: &[&str]| labels.iter().map(|label| (*label).into()).collect();
+            CardRow {
+                holder: unnamed.clone(),
+                subject: unnamed,
+                resource: None,
+                reads: labels(reads),
+                changes: labels(changes),
+                sends: labels(sends),
+                row_key: "sample".into(),
+            }
+        };
+        let facts = row_facts(&[
+            row(&["List notes", "Read a note"], &[], &["Share a note"]),
+            row(&["Read folders"], &["Rename folders"], &[]),
+        ]);
+        assert_eq!(
+            json!(facts),
+            json!([
+                {"label":"Can read", "value":"List notes, Read a note"},
+                {"label":"Can send", "value":"Share a note"},
+                {"label":"Can read", "value":"Read folders"},
+                {"label":"Can change", "value":"Rename folders"}
+            ])
+        );
+    }
 }

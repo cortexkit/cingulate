@@ -237,6 +237,11 @@ pub async fn cases() -> Value {
     let card = cases["get"]["reply"]["result"].clone();
     assert_eq!(card, changed["card"]);
     assert_eq!(card["title"], "Allow this access?");
+    assert_eq!(card["requesterName"], "Service Connections");
+    assert_eq!(
+        card["facts"],
+        json!([{"label":"Can read", "value":"List notes"}])
+    );
     assert_eq!(card["default"], "decline");
     assert_eq!(card["onExpiry"], "deny");
     assert_eq!(card["expiresAtMs"], NOW + 60_000);
