@@ -1005,7 +1005,7 @@ and the [synthetic samples](../../test-vectors/vault-recovery-passkey-synthetic-
 
 ## Grant cards (next)
 
-`catalog.list` advertises `grant-card/v1`. The local `reserved:claustrum`,
+`catalog.list` advertises `grant-card/v1` from the release that completes approval. The local `reserved:claustrum`,
 `reserved:plexus`, and `reserved:cerebellum` module routes may file this kind:
 
 ```json

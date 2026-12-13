@@ -2,9 +2,10 @@
 
 ## Unreleased
 
-- Advertise `grant-card/v1` for grant cards filed by the Credential Vault, Service Connections,
-  and Browser and Computer Use. Supporting operator surfaces can read and decline them;
-  approval is disabled until the record format lets the answering device supply its signer.
+- Grant cards filed by the Credential Vault, Service Connections, and Browser and
+  Computer Use: filing, rendering and decline are built, and `grant-card/v1` is
+  advertised once approval lands. Approval stays disabled until the record format
+  lets the answering device supply its signer.
 - Store migration 022 records grant-card visibility and creates the signed-container outbox.
   The outbox is not written while approval is disabled, and will not publish until the hub's
   `fleet-records` bucket exists.

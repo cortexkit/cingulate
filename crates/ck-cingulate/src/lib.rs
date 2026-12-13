@@ -298,7 +298,6 @@ pub fn manifest() -> ModuleManifest {
                 "secret-use-approval/v1".into(),
                 "vault-access-approval/v1".into(),
                 "vault-recovery-passkey/v1".into(),
-                "grant-card/v1".into(),
                 "manifest-binding-approval/v1".into(),
                 "broker-action-approval/v1".into(),
                 "sandbox-escape-approval/v1".into(),
