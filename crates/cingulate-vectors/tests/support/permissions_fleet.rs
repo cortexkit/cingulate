@@ -13,6 +13,7 @@ use super::served_permissions::{self as permissions, DurableFixture, Provider, R
 const LOCAL: &str = "0000000000000000000000000000000a";
 const PEER: &str = "0000000000000000000000000000000b";
 const OTHER: &str = "0000000000000000000000000000000c";
+const DAY_MS: i64 = 24 * 60 * 60 * 1_000;
 const KEY: &str = "computer|connection:example|*";
 const LIST: &str = "permissions.list_all";
 const REVOKE: &str = "permissions.revoke";
@@ -141,6 +142,42 @@ fn scoped(scope: &str, targets: Vec<Value>) -> Value {
     json!({"scope":scope,"targets":targets})
 }
 
+fn persist_removal_record(fixture: &DurableFixture, event_id: &str, removal: &Value) -> Value {
+    // Stand in for a bus confirmation already ingested by Cingulate.
+    let record = json!({"id":removal["id"],"digest":removal["digest"]});
+    assert_eq!(
+        fixture
+            .sql()
+            .execute(
+                "UPDATE fleet_revoke_rows SET record_id=?2,record_digest=?3 WHERE revoke_id=?1",
+                (
+                    event_id,
+                    record["id"].as_str().unwrap(),
+                    record["digest"].as_str().unwrap(),
+                ),
+            )
+            .unwrap(),
+        1
+    );
+    record
+}
+
+fn apply_removal(removal: &mut Value) {
+    removal["targets"] = json!([
+        {"machine_id":LOCAL,"state":"applied","result_at_ms":NOW_MS - 2,"revision":1},
+        {"machine_id":PEER,"state":"applied","result_at_ms":NOW_MS - 1,"revision":2}
+    ]);
+}
+
+fn kept_count(fixture: &DurableFixture) -> i64 {
+    fixture
+        .sql()
+        .query_row("SELECT count(*) FROM fleet_revoke_rows", [], |row| {
+            row.get(0)
+        })
+        .unwrap()
+}
+
 pub async fn list_cases() -> Vec<(&'static str, Value)> {
     let fixture = fixture();
     let mut cases = Vec::new();
@@ -174,7 +211,7 @@ pub async fn list_cases() -> Vec<(&'static str, Value)> {
             Some(vec![status.clone()]),
             true,
         );
-        let fixture = DurableFixture::open(runtime.clone(), false).await;
+        let fixture = DurableFixture::open_with_machine(runtime.clone(), false, Some(LOCAL)).await;
         let reply = list(&fixture.handler, json!({})).await;
         assert_eq!(reply["fleet_status_read_at_ms"], NOW_MS);
         for expected in &targets {
@@ -204,11 +241,13 @@ pub async fn list_cases() -> Vec<(&'static str, Value)> {
         Some(vec![mixed]),
         true,
     );
-    let fixture = DurableFixture::open(runtime.clone(), false).await;
+    let fixture = DurableFixture::open_with_machine(runtime.clone(), false, Some(LOCAL)).await;
     let initial = list(&fixture.handler, json!({})).await;
     let computers = &grant(&initial)["fleet"]["computers"];
     assert_eq!(computers[0]["state"], "refused");
+    assert_eq!(computers[0]["this_computer"], true);
     assert_eq!(computers[1]["state"], "applied");
+    assert!(computers[1].get("this_computer").is_none());
     assert_eq!(computers[2]["state"], "unconfirmed");
     cases.push((
         "served-list-mixed-outcomes",
@@ -257,7 +296,7 @@ pub async fn revoke_cases() -> Vec<(&'static str, Value)> {
         Some(vec![grant_status.clone()]),
         true,
     );
-    let fixture = DurableFixture::open(runtime.clone(), false).await;
+    let fixture = DurableFixture::open_with_machine(runtime.clone(), false, Some(LOCAL)).await;
     let mut cases = Vec::new();
 
     // Both rows are checked before the daemon is asked, and neither is acted on
@@ -351,21 +390,8 @@ pub async fn revoke_cases() -> Vec<(&'static str, Value)> {
         vector(LIST, json!({}), kept),
     ));
 
-    // Stand in for a bus confirmation already ingested by Cingulate. The
-    // confirmation reader's own unit test exercises the persistence step.
     let mut removal = carrier["queued_revoke"].clone();
-    let record = json!({"id":removal["id"],"digest":removal["digest"]});
-    fixture
-        .sql()
-        .execute(
-            "UPDATE fleet_revoke_rows SET record_id=?2,record_digest=?3 WHERE revoke_id=?1",
-            (
-                &event.revoke_id,
-                record["id"].as_str().unwrap(),
-                record["digest"].as_str().unwrap(),
-            ),
-        )
-        .unwrap();
+    let record = persist_removal_record(&fixture, &event.revoke_id, &removal);
     removal["targets"]
         .as_array_mut()
         .unwrap()
@@ -373,6 +399,7 @@ pub async fn revoke_cases() -> Vec<(&'static str, Value)> {
     *runtime.status.lock().unwrap() = Some(vec![grant_status.clone(), removal.clone()]);
     let kept = list(&fixture.handler, json!({})).await;
     assert_eq!(grant(&kept)["revoke"]["record"], record);
+    assert!(grant(&kept)["revoke"].get("complete").is_none());
     assert_eq!(grant(&kept)["revoke"]["computers"][0]["state"], "queued");
     assert_eq!(
         grant(&kept)["revoke"]["computers"][1]["state"],
@@ -390,26 +417,48 @@ pub async fn revoke_cases() -> Vec<(&'static str, Value)> {
         vector(LIST, json!({}), kept.clone()),
     ));
 
-    removal["targets"] = json!([
-        {"machine_id":LOCAL,"state":"applied","result_at_ms":NOW_MS,"revision":1},
-        {"machine_id":PEER,"state":"applied","result_at_ms":NOW_MS,"revision":2}
-    ]);
+    apply_removal(&mut removal);
     *runtime.status.lock().unwrap() = Some(vec![grant_status.clone(), removal]);
     let request = json!({"since_version":kept["version"]});
     let finished = list(&fixture.handler, request.clone()).await;
-    assert_eq!(finished["modules"][0]["grants"], json!([]));
+    assert_ne!(finished["version"], kept["version"]);
+    let revoke = &grant(&finished)["revoke"];
+    assert_eq!(revoke["complete"], true, "every removal target applied");
+    assert_eq!(revoke["computers"][0]["state"], "applied");
+    assert_eq!(revoke["computers"][0]["result_at_ms"], NOW_MS - 2);
+    assert_eq!(revoke["computers"][0]["this_computer"], true);
+    assert_eq!(revoke["computers"][1]["state"], "applied");
+    assert_eq!(revoke["computers"][1]["result_at_ms"], NOW_MS - 1);
+    assert!(revoke["computers"][1].get("this_computer").is_none());
     assert_eq!(
         fixture
             .sql()
-            .query_row("SELECT count(*) FROM fleet_revoke_rows", [], |row| row
-                .get::<_, i64>(0))
+            .query_row("SELECT completed_at_ms FROM fleet_revoke_rows", [], |row| {
+                row.get::<_, i64>(0)
+            })
             .unwrap(),
-        0
+        NOW_MS
     );
     cases.push((
         "served-list-removal-applied",
-        vector(LIST, request, finished),
+        vector(LIST, request, finished.clone()),
     ));
+
+    fixture.set_now(NOW_MS + DAY_MS - 1);
+    *runtime.status.lock().unwrap() = None;
+    let before_expiry = list(&fixture.handler, json!({})).await;
+    assert_eq!(grant(&before_expiry)["revoke"], *revoke);
+    assert_eq!(grant(&before_expiry)["fleet_status_unavailable"], true);
+
+    let past_window = NOW_MS + DAY_MS + 1;
+    fixture.set_now(past_window);
+    let request = json!({"since_version":finished["version"]});
+    let expired = list(&fixture.handler, request.clone()).await;
+    assert_eq!(expired["modules"][0]["grants"], json!([]));
+    assert_eq!(kept_count(&fixture), 0);
+    let mut case = vector(LIST, request, expired);
+    case["now_ms"] = json!(past_window);
+    cases.push(("served-list-removal-retention-expired", case));
 
     for (name, capable, row, request, expected) in [
         (
@@ -528,4 +577,58 @@ pub async fn assert_replacement_during_confirmation() {
         .unwrap()
         .iter()
         .all(|(method, _)| method != REVOKE));
+}
+
+#[allow(dead_code)]
+pub async fn assert_replacement_drops_completed_removal() {
+    let carrier = fixture();
+    let old = &carrier["verified_applied"];
+    let new = &carrier["unconfirmed"];
+    let runtime = FleetRuntime::new(vec![provider_row(old, &[LOCAL, PEER])], None, true);
+    let fixture = DurableFixture::open_with_machine(runtime.clone(), false, Some(LOCAL)).await;
+    let request = scoped("all_computers", vec![target(&old["id"])]);
+    let reply = permissions::confirmed_phone_revoke(&fixture.handler, request)
+        .await
+        .unwrap();
+    assert_eq!(reply["results"][0]["outcome"], "pending");
+    let event_id = fixture.publisher.calls.lock().unwrap()[0].revoke_id.clone();
+    let mut removal = carrier["queued_revoke"].clone();
+    persist_removal_record(&fixture, &event_id, &removal);
+    apply_removal(&mut removal);
+    *runtime.status.lock().unwrap() = Some(vec![removal, new.clone()]);
+    runtime.rows.lock().unwrap().clear();
+    let completed = list(&fixture.handler, json!({})).await;
+    assert_eq!(grant(&completed)["revoke"]["complete"], true);
+    assert_eq!(kept_count(&fixture), 1);
+
+    // The derived row key still identifies a replacement with a new provider id.
+    let mut replacement = provider_row(new, &[LOCAL, PEER]);
+    replacement["id"] = json!("replacement-row");
+    *runtime.rows.lock().unwrap() = vec![replacement];
+    let replaced = list(&fixture.handler, json!({})).await;
+    assert_eq!(
+        replaced["modules"][0]["grants"].as_array().unwrap().len(),
+        1
+    );
+    assert_eq!(grant(&replaced)["fleet"]["grant_id"], new["id"]);
+    assert!(grant(&replaced).get("revoke").is_none());
+    assert_eq!(kept_count(&fixture), 0);
+}
+
+#[allow(dead_code)]
+pub async fn assert_local_marker_comes_from_hello() {
+    let old = &fixture()["verified_applied"];
+    let runtime = FleetRuntime::new(vec![provider_row(old, &[LOCAL, PEER])], None, true);
+    for (stamped, expected) in [(None, None), (Some(PEER), Some(1))] {
+        let fixture = DurableFixture::open_with_machine(runtime.clone(), false, stamped).await;
+        let reply = list(&fixture.handler, json!({})).await;
+        let computers = grant(&reply)["fleet"]["computers"].as_array().unwrap();
+        for (i, computer) in computers.iter().enumerate() {
+            if expected == Some(i) {
+                assert_eq!(computer["this_computer"], true);
+            } else {
+                assert!(computer.get("this_computer").is_none());
+            }
+        }
+    }
 }

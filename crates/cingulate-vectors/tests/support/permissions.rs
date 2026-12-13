@@ -7,7 +7,10 @@ use ck_cingulate::{
 use serde_json::{json, Value};
 use std::{
     collections::BTreeMap,
-    sync::{Arc, Mutex},
+    sync::{
+        atomic::{AtomicI64, Ordering},
+        Arc, Mutex,
+    },
     time::Duration,
 };
 use subc_client_rs::{
@@ -296,12 +299,12 @@ pub async fn confirmed_phone_revoke(handler: &Handler, params: Value) -> Result<
 
 pub const NOW_MS: i64 = 1060000;
 
-struct FixedClock;
+struct FixtureClock(AtomicI64);
 
 #[async_trait]
-impl Clock for FixedClock {
+impl Clock for FixtureClock {
     fn now_ms(&self) -> i64 {
-        NOW_MS
+        self.0.load(Ordering::Relaxed)
     }
     async fn sleep_until(&self, _: i64) {
         panic!("the permissions fixture does not start the sweep timer");
@@ -329,21 +332,31 @@ impl GrantRevokePublisher for Publisher {
 pub struct DurableFixture {
     pub handler: Handler,
     pub publisher: Arc<Publisher>,
+    clock: Arc<FixtureClock>,
     path: std::path::PathBuf,
     _dir: tempfile::TempDir,
 }
 
 impl DurableFixture {
     pub async fn open(runtime: Arc<dyn PermissionsRuntime>, fail: bool) -> Self {
+        Self::open_with_machine(runtime, fail, None).await
+    }
+
+    pub async fn open_with_machine(
+        runtime: Arc<dyn PermissionsRuntime>,
+        fail: bool,
+        machine: Option<&str>,
+    ) -> Self {
         let dir = tempfile::tempdir().unwrap();
         let data_home = dir.path().to_str().unwrap();
         let descriptor = cingulate_store::storage_descriptor(None, data_home);
         let cingulate_store::StorageBackend::Sqlite { path } = &descriptor.backend else {
             panic!("expected a scratch SQLite store");
         };
+        let clock = Arc::new(FixtureClock(AtomicI64::new(NOW_MS)));
         let handler = Handler::new(Options {
             data_home: data_home.into(),
-            clock: Arc::new(FixedClock),
+            clock: clock.clone(),
             sweep_timer: false,
             ..Options::default()
         });
@@ -353,7 +366,7 @@ impl DurableFixture {
                 subc_ops: vec![],
                 subc_capabilities: vec![],
                 storage: Some(serde_json::to_value(&descriptor).unwrap()),
-                machine_id: None,
+                machine_id: machine.map(str::to_owned),
                 resume_token: None,
             })
             .await;
@@ -366,9 +379,14 @@ impl DurableFixture {
         Self {
             handler,
             publisher,
+            clock,
             path: path.into(),
             _dir: dir,
         }
+    }
+
+    pub fn set_now(&self, now: i64) {
+        self.clock.0.store(now, Ordering::Relaxed);
     }
 
     pub fn sql(&self) -> rusqlite::Connection {

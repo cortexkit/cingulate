@@ -39,6 +39,21 @@ pub struct FleetRecordRef {
     pub digest: String,
 }
 
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct FleetStatusTarget {
+    pub machine_id: String,
+    pub state: String,
+    pub reason: Option<String>,
+    pub result_at_ms: Option<i64>,
+    pub revision: Option<u64>,
+}
+
+#[derive(Clone, Debug)]
+pub struct FleetRevokeCompletion {
+    pub at_ms: i64,
+    pub targets: Vec<FleetStatusTarget>,
+}
+
 #[derive(Clone, Debug)]
 pub struct FleetRevokeRow {
     pub module: String,
@@ -48,6 +63,7 @@ pub struct FleetRevokeRow {
     pub row: Value,
     pub revoke_id: Option<String>,
     pub record: Option<FleetRecordRef>,
+    pub completion: Option<FleetRevokeCompletion>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -102,6 +118,14 @@ fn decode_json<T: serde::de::DeserializeOwned>(
         })
     })
     .transpose()
+}
+
+fn read_fleet_completion(row: &Row<'_>, at_col: usize) -> rusqlite::Result<FleetRevokeCompletion> {
+    Ok(FleetRevokeCompletion {
+        at_ms: row.get(at_col)?,
+        targets: decode_json(Some(row.get(at_col + 1)?), at_col + 1)?
+            .expect("targets are non-null"),
+    })
 }
 
 impl ConsentStore {
@@ -233,7 +257,8 @@ impl ConsentStore {
     pub fn fleet_revoke_rows(&self) -> Result<Vec<FleetRevokeRow>> {
         self.read(|conn| {
             let mut stmt = conn.prepare(
-                "SELECT module,row_id,grant_id,row_key,row_json,revoke_id,record_id,record_digest \
+                "SELECT module,row_id,grant_id,row_key,row_json,revoke_id,record_id,record_digest, \
+                        completed_at_ms,completed_targets_json \
                  FROM fleet_revoke_rows ORDER BY module,row_id,grant_id,row_key",
             )?;
             let rows = stmt.query_map([], |row| {
@@ -253,9 +278,44 @@ impl ConsentStore {
                             })
                         })
                         .transpose()?,
+                    completion: row
+                        .get::<_, Option<i64>>(8)?
+                        .map(|_| read_fleet_completion(row, 8))
+                        .transpose()?,
                 })
             })?;
             Ok(rows.collect::<rusqlite::Result<_>>()?)
+        })
+    }
+
+    /// Keep the first verified completion and its answers when inventory reads overlap.
+    pub fn complete_fleet_revoke_row(
+        &self,
+        row: &FleetRevokeRow,
+        at_ms: i64,
+        targets: &[FleetStatusTarget],
+    ) -> Result<Option<FleetRevokeCompletion>> {
+        let targets = serde_json::to_string(targets)?;
+        self.transaction(|tx| {
+            Ok(tx
+                .query_row(
+                    "UPDATE fleet_revoke_rows SET completed_at_ms=coalesce(completed_at_ms,?6), \
+                         completed_targets_json=coalesce(completed_targets_json,?7) \
+                     WHERE module=?1 AND row_id=?2 AND grant_id=?3 AND row_key=?4 \
+                       AND revoke_id=?5 AND record_id IS NOT NULL \
+                     RETURNING completed_at_ms,completed_targets_json",
+                    params![
+                        row.module,
+                        row.row_id,
+                        row.grant_id,
+                        row.row_key,
+                        row.revoke_id,
+                        at_ms,
+                        targets
+                    ],
+                    |row| read_fleet_completion(row, 0),
+                )
+                .optional()?)
         })
     }
 
@@ -332,6 +392,10 @@ pub(crate) fn prune_confirmed(conn: &Connection, now_ms: i64) -> Result<()> {
     conn.execute(
         "DELETE FROM grant_revokes WHERE confirmed_at_ms<=?1",
         [now_ms.saturating_sub(CONFIRMED_RETENTION_MS)],
+    )?;
+    conn.execute(
+        "DELETE FROM fleet_revoke_rows WHERE completed_at_ms<=?1",
+        [now_ms.saturating_sub(crate::RETENTION_MS)],
     )?;
     Ok(())
 }

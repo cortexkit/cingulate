@@ -24,3 +24,13 @@ async fn fleet_status_batches_and_drops_only_malformed_metadata() {
 async fn replacement_after_preflight_does_not_revoke_after_confirmation() {
     fleet::assert_replacement_during_confirmation().await;
 }
+
+#[tokio::test]
+async fn replacement_drops_completed_removal_before_retention_expires() {
+    fleet::assert_replacement_drops_completed_removal().await;
+}
+
+#[tokio::test]
+async fn fleet_local_marker_uses_only_the_daemon_hello_machine() {
+    fleet::assert_local_marker_comes_from_hello().await;
+}

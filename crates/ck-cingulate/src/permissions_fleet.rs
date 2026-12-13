@@ -1,7 +1,7 @@
 //! Join fleet grant and removal records without treating missing answers as success.
 use super::*;
 use cingulate_grant::{render_computers, Names};
-use cingulate_store::{FleetRecordRef, FleetRevokeRow};
+use cingulate_store::{FleetRecordRef, FleetRevokeRow, FleetStatusTarget, RETENTION_MS};
 use serde::Deserialize;
 use std::collections::BTreeSet;
 
@@ -55,6 +55,7 @@ impl Fleet {
             row,
             revoke_id: None,
             record: None,
+            completion: None,
         }
     }
 }
@@ -88,19 +89,10 @@ struct StatusRecord {
     #[serde(flatten)]
     record: FleetRecordRef,
     known: bool,
-    targets: Option<Vec<StatusTarget>>,
+    targets: Option<Vec<FleetStatusTarget>>,
 }
 
-#[derive(Deserialize)]
-struct StatusTarget {
-    machine_id: String,
-    state: String,
-    reason: Option<String>,
-    result_at_ms: Option<i64>,
-    revision: Option<u64>,
-}
-
-type Statuses = BTreeMap<FleetRecordRef, Vec<StatusTarget>>;
+type Statuses = BTreeMap<FleetRecordRef, Vec<FleetStatusTarget>>;
 
 async fn read_statuses(
     runtime: &dyn PermissionsRuntime,
@@ -133,15 +125,19 @@ async fn read_statuses(
         .then_some(statuses)
 }
 
-fn status_for<'a>(targets: Option<&'a Vec<StatusTarget>>, id: &str) -> Option<&'a StatusTarget> {
+fn status_for<'a>(
+    targets: Option<&'a [FleetStatusTarget]>,
+    id: &str,
+) -> Option<&'a FleetStatusTarget> {
     targets?.iter().find(|target| target.machine_id == id)
 }
 
 fn computer_rows(
     fleet: &Fleet,
     names: &Names,
-    status: Option<&Vec<StatusTarget>>,
+    status: Option<&[FleetStatusTarget]>,
     observed_local: Option<&str>,
+    stamped_local: Option<&str>,
 ) -> Vec<Value> {
     render_computers(&fleet.computers, names)
         .into_iter()
@@ -157,12 +153,16 @@ fn computer_rows(
                 },
                 |target| target.state.as_str(),
             );
-            json!({
+            let mut row = json!({
                 "machine_id":computer.machine_id,"name":computer.name,"name_source":computer.name_source,
                 "state":state,"reason":target.and_then(|target| target.reason.as_deref()),
                 "result_at_ms":target.and_then(|target| target.result_at_ms),
                 "revision":target.and_then(|target| target.revision)
-            })
+            });
+            if stamped_local == Some(&computer.machine_id) {
+                row["this_computer"] = json!(true);
+            }
+            row
         })
         .collect()
 }
@@ -173,12 +173,17 @@ fn live_row_matches(row: &Value, snapshot: &FleetRevokeRow) -> bool {
         && row["fleet"]["row_key"] == snapshot.row_key
 }
 
+fn is_replacement(row: &Value, snapshot: &FleetRevokeRow) -> bool {
+    (row["id"] == snapshot.row_id || row["fleet"]["row_key"] == snapshot.row_key)
+        && row["fleet"]["grant_id"] != snapshot.grant_id
+}
+
 fn settled(
     fleet: &Fleet,
     kept: &FleetRevokeRow,
     local: Option<&str>,
-    grant: Option<&Vec<StatusTarget>>,
-    removal: Option<&Vec<StatusTarget>>,
+    grant: Option<&[FleetStatusTarget]>,
+    removal: Option<&[FleetStatusTarget]>,
 ) -> bool {
     fleet.computers.iter().all(|id| {
         (kept.revoke_id.is_none() && local == Some(id))
@@ -200,8 +205,16 @@ impl Handler {
         let mut records = BTreeSet::new();
         let mut machines = BTreeSet::new();
         let mut kept_by_module = BTreeMap::<_, Vec<_>>::new();
+        let now = self.inner.options.clock.now_ms();
+        let mut finished = Vec::new();
         for snapshot in kept {
-            if agent_id.is_none_or(|id| snapshot.row["agent_id"] == id) {
+            if snapshot
+                .completion
+                .as_ref()
+                .is_some_and(|completion| now.saturating_sub(completion.at_ms) >= RETENTION_MS)
+            {
+                finished.push(snapshot);
+            } else if agent_id.is_none_or(|id| snapshot.row["agent_id"] == id) {
                 kept_by_module
                     .entry(snapshot.module.clone())
                     .or_default()
@@ -222,6 +235,11 @@ impl Handler {
                 if grants.iter().any(|row| live_row_matches(row, &snapshot)) {
                     continue;
                 }
+                let replaced = grants.iter().any(|row| is_replacement(row, &snapshot));
+                if replaced && snapshot.completion.is_some() {
+                    finished.push(snapshot);
+                    continue;
+                }
                 if let Some(fleet) = Fleet::from_row(&snapshot.row) {
                     records.insert(fleet.record());
                     records.extend(snapshot.record.iter().cloned());
@@ -229,9 +247,14 @@ impl Handler {
                     additions
                         .entry(module_id.to_owned())
                         .or_default()
-                        .push((snapshot, fleet));
+                        .push((snapshot, fleet, replaced));
                 }
             }
+        }
+        if !finished.is_empty() {
+            self.with_store(|store| store.forget_fleet_revoke_rows(&finished))
+                .await?;
+            finished.clear();
         }
         if records.is_empty() {
             return Ok(None);
@@ -250,6 +273,7 @@ impl Handler {
             },
             self.lookup_grant_computers(machines),
         );
+        let now = self.inner.options.clock.now_ms();
         let read_at = {
             let mut last = self
                 .inner
@@ -257,18 +281,12 @@ impl Handler {
                 .lock()
                 .expect("fleet status timestamp lock");
             if !statuses.is_empty() {
-                *last = Some(self.inner.options.clock.now_ms());
+                *last = Some(now);
             }
             *last
         };
-        let local = self
-            .inner
-            .machine_id
-            .lock()
-            .expect("machine lock")
-            .clone()
-            .or(named_local);
-        let mut finished = Vec::new();
+        let stamped_local = self.inner.machine_id.lock().expect("machine lock").clone();
+        let local = stamped_local.as_deref().or(named_local.as_deref());
         for module in modules {
             let module_id = module["module"]
                 .as_str()
@@ -279,33 +297,79 @@ impl Handler {
             };
             for row in grants.iter_mut() {
                 if let Some(fleet) = Fleet::from_row(row) {
-                    join_grant(row, &fleet, &names, &statuses, local.as_deref());
+                    join_grant(
+                        row,
+                        &fleet,
+                        &names,
+                        &statuses,
+                        local,
+                        stamped_local.as_deref(),
+                    );
                 }
             }
-            for (snapshot, fleet) in additions.remove(&module_id).unwrap_or_default() {
+            for (mut snapshot, fleet, replaced) in additions.remove(&module_id).unwrap_or_default()
+            {
                 let removal = snapshot
                     .record
                     .as_ref()
-                    .and_then(|record| statuses.get(record));
-                if settled(
-                    &fleet,
-                    &snapshot,
-                    local.as_deref(),
-                    statuses.get(&fleet.record()),
-                    removal,
-                ) {
-                    finished.push(snapshot);
-                    continue;
+                    .and_then(|record| statuses.get(record).map(Vec::as_slice));
+                if snapshot.completion.is_none() {
+                    let applied = fleet
+                        .computers
+                        .iter()
+                        .map(|id| {
+                            status_for(removal, id)
+                                .filter(|target| target.state == "applied")
+                                .cloned()
+                        })
+                        .collect::<Option<Vec<_>>>();
+                    if let Some(targets) = applied {
+                        if replaced {
+                            finished.push(snapshot);
+                            continue;
+                        }
+                        snapshot.completion = self
+                            .with_store(|store| {
+                                store.complete_fleet_revoke_row(&snapshot, now, &targets)
+                            })
+                            .await?;
+                        if snapshot.completion.is_none() {
+                            continue;
+                        }
+                    } else if settled(
+                        &fleet,
+                        &snapshot,
+                        local,
+                        statuses.get(&fleet.record()).map(Vec::as_slice),
+                        removal,
+                    ) {
+                        finished.push(snapshot);
+                        continue;
+                    }
                 }
                 let mut row = snapshot.row;
                 if let Some(fields) = row.as_object_mut() {
                     fields.remove("revoke_pending");
                 }
-                join_grant(&mut row, &fleet, &names, &statuses, None);
+                join_grant(
+                    &mut row,
+                    &fleet,
+                    &names,
+                    &statuses,
+                    None,
+                    stamped_local.as_deref(),
+                );
                 if snapshot.revoke_id.is_some() {
+                    let saved = snapshot
+                        .completion
+                        .as_ref()
+                        .map(|completion| completion.targets.as_slice());
                     row["revoke"] = json!({
-                        "scope":"all_computers", "computers":computer_rows(&fleet, &names, removal, None)
+                        "scope":"all_computers", "computers":computer_rows(&fleet, &names, saved.or(removal), None, stamped_local.as_deref())
                     });
+                    if saved.is_some() {
+                        row["revoke"]["complete"] = json!(true);
+                    }
                     if let Some(record) = snapshot.record {
                         row["revoke"]["record"] = json!(record);
                         if removal.is_none() {
@@ -332,11 +396,12 @@ fn join_grant(
     names: &Names,
     statuses: &Statuses,
     observed_local: Option<&str>,
+    stamped_local: Option<&str>,
 ) {
-    let status = statuses.get(&fleet.record());
+    let status = statuses.get(&fleet.record()).map(Vec::as_slice);
     row["fleet"] = json!({
         "grant_id":fleet.grant_id,"record_digest":fleet.record_digest,"row_key":fleet.row_key,
-        "computers":computer_rows(fleet, names, status, observed_local)
+        "computers":computer_rows(fleet, names, status, observed_local, stamped_local)
     });
     if status.is_none() {
         row["fleet_status_unavailable"] = json!(true);

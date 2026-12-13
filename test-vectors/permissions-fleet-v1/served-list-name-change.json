@@ -17,7 +17,8 @@
                   "reason": "policy_denied",
                   "result_at_ms": 1700000000012,
                   "revision": 7,
-                  "state": "refused"
+                  "state": "refused",
+                  "this_computer": true
                 },
                 {
                   "machine_id": "0000000000000000000000000000000b",
@@ -58,10 +59,10 @@
         "status": "ok"
       }
     ],
-    "version": "533ffd9aa6d5f5c44228731f0279735f31db82c3a7a68294aa96d4557a263c64"
+    "version": "9d560a0a7ef75c5636a3cf996527158bf5c9bf1ab50a5a003ff1ba2dfcd1c193"
   },
   "request": {
-    "since_version": "6cd125e6a6446c2b1168ca23b96482474a2e89228c2567d18fb16786cb3a920f"
+    "since_version": "2f11e41f2ad4c0453913d60197e18d493d5293e7c86de13629edf973c7077be1"
   },
   "route": {
     "operator_surface": true,

@@ -17,7 +17,8 @@
                   "reason": null,
                   "result_at_ms": null,
                   "revision": null,
-                  "state": "queued"
+                  "state": "queued",
+                  "this_computer": true
                 }
               ],
               "grant_id": "00000000000000000000000000000001",
@@ -40,7 +41,7 @@
         "status": "ok"
       }
     ],
-    "version": "86298b697ec0b5b1c351155b3d4fd940497770f4ada08d76f7c56a5aff9ff761"
+    "version": "b221f211159f3db8c382a5fc3b40d737c160a23b68c76129c1556f212ff25bb3"
   },
   "request": {},
   "route": {

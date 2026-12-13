@@ -17,7 +17,8 @@
                   "reason": "policy_denied",
                   "result_at_ms": 1700000000012,
                   "revision": 7,
-                  "state": "refused"
+                  "state": "refused",
+                  "this_computer": true
                 },
                 {
                   "machine_id": "0000000000000000000000000000000b",
@@ -58,7 +59,7 @@
         "status": "ok"
       }
     ],
-    "version": "6cd125e6a6446c2b1168ca23b96482474a2e89228c2567d18fb16786cb3a920f"
+    "version": "2f11e41f2ad4c0453913d60197e18d493d5293e7c86de13629edf973c7077be1"
   },
   "request": {},
   "route": {

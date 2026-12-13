@@ -483,7 +483,7 @@ fn descriptor_path_wal_and_migrations_are_authoritative() {
             |row| row.get::<_, String>(0)
         )
         .unwrap(),
-        "1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24"
+        "1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25"
     );
     let answer_schema: String = conn
         .query_row(
@@ -618,14 +618,14 @@ fn newer_store_is_refused_before_serving_or_sweeping() {
     scratch
         .sql()
         .execute(
-            "INSERT INTO cortexkit_schema_version VALUES(?1,25,0)",
+            "INSERT INTO cortexkit_schema_version VALUES(?1,26,0)",
             [MIGRATION_NAMESPACE],
         )
         .unwrap();
     let before = snapshot(&scratch);
     let error = ConsentStore::open(&scratch.descriptor, i64::MAX).unwrap_err();
-    assert!(error.to_string().contains("version 25"));
-    assert!(error.to_string().contains("migration 24"));
+    assert!(error.to_string().contains("version 26"));
+    assert!(error.to_string().contains("migration 25"));
     assert!(!error.is_lease_held());
     assert_eq!(snapshot(&scratch), before);
 }

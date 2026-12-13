@@ -17,7 +17,8 @@
                   "reason": "guard_unavailable",
                   "result_at_ms": null,
                   "revision": null,
-                  "state": "waiting"
+                  "state": "waiting",
+                  "this_computer": true
                 }
               ],
               "grant_id": "00000000000000000000000000000007",
@@ -40,7 +41,7 @@
         "status": "ok"
       }
     ],
-    "version": "e26adc7b5928fb1d8532afb2964e2e2bd4f095172464a7a34eedce7be4e8c72a"
+    "version": "21476b26f47aebd5dff0467bb609991e5b6f97d1400b3375239d90116dc9e82a"
   },
   "request": {},
   "route": {

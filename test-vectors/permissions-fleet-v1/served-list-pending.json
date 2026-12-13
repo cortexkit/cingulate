@@ -17,7 +17,8 @@
                   "reason": null,
                   "result_at_ms": null,
                   "revision": null,
-                  "state": "pending"
+                  "state": "pending",
+                  "this_computer": true
                 }
               ],
               "grant_id": "00000000000000000000000000000001",
@@ -40,7 +41,7 @@
         "status": "ok"
       }
     ],
-    "version": "c9075ce0cdf808a9e15c73fcf049401f63d102e77dcda5aeb221efd1109cfbaf"
+    "version": "33cab15017de0de48c110fc2b0d1ff015b7d4b44e113661bd41d4a4ae1143326"
   },
   "request": {},
   "route": {

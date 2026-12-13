@@ -17,7 +17,8 @@
                   "reason": null,
                   "result_at_ms": null,
                   "revision": null,
-                  "state": "pending"
+                  "state": "pending",
+                  "this_computer": true
                 },
                 {
                   "machine_id": "0000000000000000000000000000000b",
@@ -49,7 +50,7 @@
         "status": "ok"
       }
     ],
-    "version": "3c4363a09fdc1d55e5a51fcd09798a3ca5eff9d96d9868dd6b91564a48c07459"
+    "version": "747514887b9418f0710977c0364331f67880db1a83587f4f1699c7f127b7a7ab"
   },
   "request": {},
   "route": {

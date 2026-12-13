@@ -17,7 +17,8 @@
                   "reason": "signer_unknown",
                   "result_at_ms": null,
                   "revision": null,
-                  "state": "waiting"
+                  "state": "waiting",
+                  "this_computer": true
                 }
               ],
               "grant_id": "00000000000000000000000000000006",
@@ -40,7 +41,7 @@
         "status": "ok"
       }
     ],
-    "version": "9e4886bbef025f37146a14b0b2561e5d9bbc3b3f9936c4d2ea45ed3a5d24e2f7"
+    "version": "0a98e46ac04bd6e9d65fa1758688320c4fee83db0f4577ac388dba90e9bd80aa"
   },
   "request": {},
   "route": {

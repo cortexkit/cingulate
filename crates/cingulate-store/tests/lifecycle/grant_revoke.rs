@@ -1,5 +1,5 @@
 use super::Scratch;
-use cingulate_store::{Confirmation, RevokeConfirmation, RETENTION_MS};
+use cingulate_store::{Confirmation, FleetStatusTarget, RevokeConfirmation, RETENTION_MS};
 
 #[test]
 fn grant_revoke_outbox_survives_reopen_and_dedupes_until_confirmation() {
@@ -77,4 +77,50 @@ fn grant_revoke_outbox_survives_reopen_and_dedupes_until_confirmation() {
         Confirmation::UnknownRevoke
     );
     assert_eq!(store.grant_revokes_due(until).unwrap(), [other, new]);
+}
+
+#[test]
+fn fleet_revoke_completion_keeps_the_first_answers_across_reopen_until_expiry() {
+    let scratch = Scratch::new();
+    drop(scratch.open(100));
+    scratch
+        .sql()
+        .execute_batch(
+            "ALTER TABLE fleet_revoke_rows DROP COLUMN completed_targets_json;
+             ALTER TABLE fleet_revoke_rows DROP COLUMN completed_at_ms;
+             DELETE FROM cortexkit_schema_version WHERE namespace='cingulate' AND version=25;
+             INSERT INTO fleet_revoke_rows VALUES
+                 ('plexus','provider-row','grant','key','{}','rvk_1','record','digest');",
+        )
+        .unwrap();
+
+    let (store, _) = scratch.open(100);
+    let row = store.fleet_revoke_rows().unwrap().pop().unwrap();
+    assert_eq!(row.record.as_ref().unwrap().id, "record");
+    assert!(row.completion.is_none());
+    let mut target = FleetStatusTarget {
+        machine_id: "target".into(),
+        state: "applied".into(),
+        reason: None,
+        result_at_ms: Some(90),
+        revision: Some(1),
+    };
+    store
+        .complete_fleet_revoke_row(&row, 100, std::slice::from_ref(&target))
+        .unwrap()
+        .unwrap();
+    target.result_at_ms = Some(105);
+    store
+        .complete_fleet_revoke_row(&row, 110, &[target])
+        .unwrap()
+        .unwrap();
+    drop(store);
+
+    let (store, _) = scratch.open(100 + RETENTION_MS - 1);
+    let row = store.fleet_revoke_rows().unwrap().pop().unwrap();
+    let completion = row.completion.unwrap();
+    assert_eq!(completion.at_ms, 100);
+    assert_eq!(completion.targets[0].result_at_ms, Some(90));
+    store.sweep(100 + RETENTION_MS).unwrap();
+    assert!(store.fleet_revoke_rows().unwrap().is_empty());
 }

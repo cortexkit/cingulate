@@ -519,13 +519,17 @@ by record id and digest, in batches of no more than 64 records. It preserves
 `revision`. Names come from `callosum.computers_read` (`name_source: "paired"`)
 and fall back to `Unknown computer ‹short id›` (`"unknown"`).
 
+- `this_computer: true` appears only on the entry whose `machine_id` matches
+  the id in Cingulate's daemon HELLO acknowledgement. It is omitted from all
+  other entries. Apps use this marker rather than inferring the local computer.
 - States and reasons pass through as given by Connected Devices; readers
   must not assume a closed vocabulary. A missing target answer is
   `unconfirmed`. Missing reason, signed result time or revision is `null`.
 - When a status read fails, affected rows carry `fleet_status_unavailable: true`.
   A still-listed grant can show `applied` on this computer based on the guard's
-  inventory. No other computer is shown as applied or removed for that failed
-  read. `result_at_ms` is the answer's signed time, not the last read time.
+  inventory. A failed read does not infer a new `applied` or `removed` state for
+  any other computer. `result_at_ms` is the answer's signed time, not the last
+  read time.
 - When available, `fleet_status_read_at_ms` records the last successful status
   read. `version` hashes the joined modules, including their status and name
   fields but excluding the last-read time. An unchanged response has no
@@ -564,10 +568,17 @@ lists the row. `revoke: {scope: "this_computer"}` leaves the grant's per-compute
 states visible and allows promotion to `all_computers` when there is no replacement.
 For `all_computers`, `revoke.computers` holds the removal record's states in the
 same shape as `fleet.computers`; `revoke.record: {id, digest}` is absent until
-the guard's confirmation carries the record. The row stays until every listed
-computer either reports the removal `applied` or reports the grant `removed`,
-`expired`, or `superseded` (for a local revoke, only the other computers count).
-An unanswered grant and a pending removal are independent facts.
+the guard's confirmation carries the record. Once Cingulate first verifies that
+the removal record reports `applied` for every listed computer, it keeps the row
+for 24 hours from that observation. The row carries `revoke.complete: true` and
+the recorded `applied` states and signed `result_at_ms` values, even if a later
+status read fails. It drops sooner if the provider lists a replacement for the
+same row. `revoke.complete` is omitted otherwise.
+
+If the removal is not complete but every listed computer either reports the
+grant `removed`, `expired`, or `superseded` or reports the removal `applied`,
+the row drops without a completion marker. For a local revoke, only the other
+computers count. An unanswered grant and a pending removal are independent facts.
 
 Ship Cingulate's fleet-row reader before providers send `fleet` metadata, and
 ship the phone and desktop readers before enabling multi-computer revokes in
