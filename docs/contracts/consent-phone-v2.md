@@ -679,6 +679,41 @@ deadline refuse `elicitation_expired`;
 an unanswered expired card is not an Allow.
 
 
+## Grant cards (next)
+
+To read or answer `kind: "grant"`, declare `clientFeatures: ["grant-card"]`.
+The supported routes are a paired phone, a paired desktop, or the verified
+unscoped `alfonso-desktop` operator app. Simulators cannot answer. There is no
+production-build requirement beyond the ordinary operator route rules, and
+no `operator.confirm` for grant cards. List and watch omit inaccessible cards,
+including removal IDs; an inaccessible get refuses `elicitation_not_found`.
+An otherwise admitted operator without grant-card access gets
+`elicitation_grant_card_required` on answer.
+
+The app record carries `grant: {record_b64url, payload_b64url, card}`. Use the
+structured `card` rendered as described in [grant-payload/v1](grant-payload-v1.md).
+Display every row, listed computer and duration. Cingulate asks Connected Devices
+for computer names; missing names, unavailable reads, and timeouts never hide a
+computer. Subjects and agent or project holders use their IDs until their names
+are available. The generic title uses the rendered title, and the short prompt
+and facts summarize the same card. The options are `approve` (grant) and
+`decline` (decline). Decline is the default, `onExpiry` is deny, and no partial
+approval is offered.
+
+To decline, send `elicitationId`, `choiceId: "decline"` and the feature, with
+no signature. Approval is not enabled yet: `choiceId: "approve"` returns
+`elicitation_invalid_answer` with message “grant approval waits for the record
+format's signer field” and does not settle the card. Do not send approval until
+the record format supports the answering device's signer. The intended approval
+uses `grantSignature: {signer, signature_b64url}`: the device's approval-key
+fingerprint (64 lowercase hex characters) and the unpadded base64url signature
+over the canonical record (DER P-256 ECDSA up to 72 bytes, or raw 256-byte
+RSA-2048). The device authenticates the person locally (for example with
+biometrics or a password) before signing; Cingulate does not verify trust and
+the enforcing guard re-verifies the container.
+See the [requester contract](consent-requester-v2.md#grant-cards-next) and
+the [served examples](../../test-vectors/grant-card-v1/README.md).
+
 ## Flow-install secret approvals (0.13.0)
 
 `flow-install-secrets/v1` lets one install card approve a flow and its vault

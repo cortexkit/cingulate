@@ -1003,6 +1003,44 @@ See the [app contract](consent-phone-v2.md#vault-recovery-passkey-approvals-0360
 and the [synthetic samples](../../test-vectors/vault-recovery-passkey-synthetic-v1/README.md).
 
 
+## Grant cards (next)
+
+`catalog.list` advertises `grant-card/v1`. The local `reserved:claustrum`,
+`reserved:plexus`, and `reserved:cerebellum` module routes may file this kind:
+
+```json
+{"kind":"grant","grant":{"record_b64url":"<unsigned fleet-grant/v1 record>",
+ "payload_b64url":"<grant-payload/v1>"},"expires_in_ms":600000}
+```
+
+The filing and `grant` object are closed. The only optional filing members are
+`requester_ref`, `dedup_key`, and `expires_in_ms`. Do not send card text, options,
+facts, a target, or requester or subject identity. Both byte strings use unpadded
+base64url. Cingulate decodes the canonical record and checks the canonical
+[payload](grant-payload-v1.md) against its grant ID, computers, digest and issue time.
+The payload's `issuer` must equal the module ID in the daemon's route stamp,
+without the `reserved:` prefix. Wrong filers or issuers refuse
+`elicitation_requester_refused`. Bad records or payloads return
+`elicitation_invalid_request`, naming the field and the decoder's code when one
+is available.
+
+The card defaults to Decline. Omit `expires_in_ms` to use the record's
+`deliver_until_ms`. A passed delivery deadline or a requested card expiry after
+that deadline refuses `elicitation_invalid_request`. On decline, the owner sees
+the ordinary `answered` record with `answered_choice_id: "decline"`; `consent.get`,
+`consent.await`, and `consent.answers` return no `grant_container_b64url`.
+
+Approval is not enabled yet. The current record format puts the signer in the
+unsigned record, before an operator chooses which device will answer. Cingulate
+does not use that signer to make a trust decision. Once approval is enabled,
+the answer and an `unpublished` row containing the signed record, signature and
+payload will be written in one transaction. The same three owner reads will
+then return the approved card's signed container in `grant_container_b64url`.
+The guard must verify it against its own trusted approval keys before applying
+it. No publisher runs yet: rows will wait until the hub's `fleet-records`
+bucket exists. See the [app contract](consent-phone-v2.md#grant-cards-next) and
+the [served examples](../../test-vectors/grant-card-v1/README.md).
+
 ## Flow-install secret approvals (0.13.0)
 
 Cingulate advertises `flow-install-secrets/v1`. Requesters send these fields only

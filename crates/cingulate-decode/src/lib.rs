@@ -14,6 +14,7 @@ mod card_picks;
 mod config_plan;
 mod flow_card_structure;
 mod flow_secrets;
+mod grant;
 mod manifest_binding;
 mod sandbox_escape;
 mod sealed_text;
@@ -30,6 +31,7 @@ pub use config_plan::{
 };
 pub use flow_card_structure::{Capabilities, CapabilityRow, Comparison, ComparisonRow};
 pub use flow_secrets::{FlowIdentity, FlowInstallSecrets};
+pub use grant::GrantCardBody;
 pub use manifest_binding::{ManifestBinding, ManifestBindingAnswer, ManifestBindingStatement};
 pub use sandbox_escape::{bound_worker_title, AlwaysPrograms, SandboxEscape, SandboxLevel};
 pub use sealed_text::{
@@ -155,6 +157,8 @@ pub struct ConsentRequest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub broker_action: Option<BrokerAction>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grant: Option<GrantCardBody>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sandbox_escape: Option<SandboxEscape>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub secret_use: Option<SecretUse>,
@@ -222,8 +226,8 @@ pub struct ConsentRequest {
     pub urgency: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dedup_key: Option<String>,
-    /// Correlates a request with its later outcome record for prefrontal-core,
-    /// without becoming card text or a deduplication key.
+    /// Correlates a request with its later outcome without becoming card text
+    /// or a deduplication key.
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -460,6 +464,10 @@ impl ConsentRequest {
     /// Decode the closed serde shape first, then apply ordered semantic rules.
     /// The returned form has no answer schema, including for equality/dedup.
     pub fn decode(mut body: Value) -> Result<Self, Refusal> {
+        // Check the closed grant filing shape before extracting any generic fields.
+        if body.get("kind").and_then(Value::as_str) == Some("grant") {
+            body = grant::normalize(body)?;
+        }
         card_picks::validate_fields(&body)?;
         // Dedicated filing bodies are closed and normalize to a shared card record.
         // Carry common fields across normalization without widening those bodies.
@@ -540,6 +548,9 @@ impl ConsentRequest {
     pub fn validate(&self) -> Result<(), Refusal> {
         self.validate_inputs()?;
         self.validate_flow_card_structure()?;
+        if (self.kind == "grant") != self.grant.is_some() {
+            return Err(Refusal::invalid("grant body requires grant kind"));
+        }
         if (self.kind == "config_plan") != self.config_plan.is_some() {
             return Err(Refusal::invalid(
                 "config_plan body requires config_plan kind",
@@ -642,7 +653,7 @@ impl ConsentRequest {
         if let Some(dry_run_text) = &self.dry_run_text {
             validate_dry_run_text(dry_run_text)?;
         }
-        if self.requester_ref.is_some() && self.kind != "consent" {
+        if self.requester_ref.is_some() && !matches!(self.kind.as_str(), "consent" | "grant") {
             return Err(Refusal::invalid("requester_ref requires consent kind"));
         }
         if self.single_use.is_some() && self.kind != "consent" {
@@ -768,6 +779,7 @@ impl ConsentRequest {
                 | "vault_access"
                 | "vault_recovery_passkey"
                 | "config_plan"
+                | "grant"
         ) {
             return Err(Refusal::new(
                 "elicitation_unknown_kind",

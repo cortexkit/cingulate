@@ -55,7 +55,7 @@ pub const MIGRATION_NAMESPACE: &str = "cingulate";
 /// How many change-log rows the store keeps for consent.watch_pending. A watch
 /// cursor older than the retained rows cannot be replayed and gets a reread.
 pub const CHANGE_LOG_ROWS: i64 = 4096;
-pub const MIGRATIONS: [Migration; 21] = [
+pub const MIGRATIONS: [Migration; 22] = [
     Migration {
         version: 1,
         statements: include_str!("../migrations/001_elicitation.sql"),
@@ -140,6 +140,10 @@ pub const MIGRATIONS: [Migration; 21] = [
         version: 21,
         statements: include_str!("../migrations/021_grant_revokes.sql"),
     },
+    Migration {
+        version: 22,
+        statements: include_str!("../migrations/022_grant_cards.sql"),
+    },
 ];
 
 #[derive(Debug)]
@@ -149,6 +153,9 @@ pub enum Error {
     Json(serde_json::Error),
     Refused(Refusal),
 }
+
+pub const GRANT_APPROVAL_UNAVAILABLE: &str =
+    "grant approval waits for the record format's signer field";
 
 impl Error {
     /// Only lease contention should enter the module's bounded open retry.
@@ -304,6 +311,7 @@ pub struct Change {
     pub sandbox_escape: bool,
     pub vault_access: bool,
     pub vault_recovery_passkey: bool,
+    pub grant_card: bool,
     pub version: i64,
     pub elicitation_id: String,
 }
@@ -441,7 +449,7 @@ impl ConsentStore {
                 |row| row.get(0),
             )?;
             let mut stmt = tx.prepare(
-                "SELECT MAX(version),elicitation_id,MAX(secret_use),MAX(manifest_binding),MAX(config_plan),MAX(broker_action),MAX(sandbox_escape),MAX(vault_access),MAX(vault_recovery_passkey) FROM cingulate_changes WHERE version>?1 \
+                "SELECT MAX(version),elicitation_id,MAX(secret_use),MAX(manifest_binding),MAX(config_plan),MAX(broker_action),MAX(sandbox_escape),MAX(vault_access),MAX(vault_recovery_passkey),MAX(grant_card) FROM cingulate_changes WHERE version>?1 \
                  GROUP BY elicitation_id ORDER BY 1 LIMIT ?2",
             )?;
             let changes = stmt
@@ -453,6 +461,7 @@ impl ConsentStore {
                         sandbox_escape: row.get(6)?,
                         vault_access: row.get(7)?,
                         vault_recovery_passkey: row.get(8)?,
+                        grant_card: row.get(9)?,
                         config_plan: row.get(4)?,
                         version: row.get(0)?,
                         elicitation_id: row.get(1)?,
@@ -539,7 +548,9 @@ impl ConsentStore {
                 .map(|body| body.expires_in_ms)
                 .or(request.expires_in_ms)
                 .map(|ttl| now_ms.saturating_add(ttl));
-            let deadline = if flow_secrets.is_some() {
+            let deadline = if let Some(body) = &request.grant {
+                Some(body.deadline(now_ms, request.expires_in_ms).map_err(Error::Refused)?)
+            } else if flow_secrets.is_some() {
                 statement_expiry.map(|expiry| filed_expiry.map_or(expiry, |filed| filed.min(expiry)))
             } else {
                 statement_expiry.or(filed_expiry)
@@ -698,8 +709,8 @@ impl ConsentStore {
             };
             tx.execute(
                 "INSERT INTO elicitation_records \
-                 (elicitation_id,owner,dedup_key,record_json,state,expires_at_ms,secret_use,manifest_binding,config_plan,broker_action,sandbox_escape,vault_access,vault_recovery_passkey) \
-                 VALUES (?1,?2,?3,?4,'pending',?5,?6,?7,?8,?9,?10,?11,?12)",
+                 (elicitation_id,owner,dedup_key,record_json,state,expires_at_ms,secret_use,manifest_binding,config_plan,broker_action,sandbox_escape,vault_access,vault_recovery_passkey,grant_card) \
+                 VALUES (?1,?2,?3,?4,'pending',?5,?6,?7,?8,?9,?10,?11,?12,?13)",
                 params![
                     record.elicitation_id,
                     identity.owner,
@@ -712,7 +723,8 @@ impl ConsentStore {
                     record.request.broker_action.is_some(),
                     record.request.sandbox_escape.is_some(),
                     record.request.vault_access.is_some(),
-                    record.request.vault_recovery_passkey.is_some(),
+                     record.request.vault_recovery_passkey.is_some(),
+                     record.request.grant.is_some(),
                 ],
             )?;
             if let Some(body) = &record.request.secret_use {
@@ -825,6 +837,19 @@ impl ConsentStore {
                         .ok_or_else(|| Error::Sqlite(rusqlite::Error::QueryReturnedNoRows))
                 })
                 .collect()
+        })
+    }
+
+    /// Fetch only the grant cards for a pending-list name read. The caller
+    /// resolves names without holding the store lock, then projects the list.
+    pub fn pending_grants(&self, now_ms: i64) -> Result<Vec<ElicitationRecord>> {
+        self.read(|conn| {
+            let mut query = conn.prepare(
+                "SELECT record_json FROM elicitation_records \
+                 WHERE state='pending' AND grant_card=1 AND expires_at_ms>?1",
+            )?;
+            let rows = query.query_map([now_ms], |row| row.get::<_, String>(0))?;
+            rows.map(|row| Ok(serde_json::from_str(&row?)?)).collect()
         })
     }
 
@@ -1006,6 +1031,17 @@ impl ConsentStore {
                 && record.expires_at_ms.is_some_and(|expiry| expiry <= now_ms)
             {
                 return Err(refuse("elicitation_expired", "vault_recovery_passkey.expires_at_ms has passed"));
+            }
+            if record.request.grant.is_some() {
+                if choice == "approve" {
+                    return Err(refuse(
+                        "elicitation_invalid_answer",
+                        GRANT_APPROVAL_UNAVAILABLE,
+                    ));
+                }
+                if record.expires_at_ms.is_some_and(|expiry| expiry <= now_ms) {
+                    return Err(refuse("elicitation_expired", "grant card expiry has passed"));
+                }
             }
             let choice_visible = card_answer.choice_visible(&record.request, choice);
             let include_worktrees = card_answer.include_worktrees(&record.request, choice).map_err(Error::Refused)?;
@@ -1377,7 +1413,7 @@ impl ConsentStore {
             let mut stmt = tx.prepare(
                 "SELECT r.elicitation_id,a.settled_at_ms,r.record_json,a.cursor \
                  FROM elicitation_answers a JOIN elicitation_records r USING(elicitation_id) \
-                 WHERE a.cursor>?1 AND ((?2 IS NULL AND r.broker_action=0 AND r.sandbox_escape=0 AND r.vault_access=0 AND r.vault_recovery_passkey=0) OR \
+                 WHERE a.cursor>?1 AND ((?2 IS NULL AND r.broker_action=0 AND r.sandbox_escape=0 AND r.vault_access=0 AND r.vault_recovery_passkey=0 AND r.grant_card=0) OR \
                  (a.owner=?2 AND r.acknowledged=0 AND r.state IN ('answered','expired'))) \
                  ORDER BY a.cursor",
             )?;

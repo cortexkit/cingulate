@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Advertise `grant-card/v1` for grant cards filed by the Credential Vault, Service Connections,
+  and Browser and Computer Use. Supporting operator surfaces can read and decline them;
+  approval is disabled until the record format lets the answering device supply its signer.
+- Store migration 022 records grant-card visibility and creates the signed-container outbox.
+  The outbox is not written while approval is disabled, and will not publish until the hub's
+  `fleet-records` bucket exists.
 - Add `cingulate-grant` for minting and validating [canonical grant payloads](contracts/grant-payload-v1.md) and rendering deterministic grant cards, with conformance vectors for other apps.
 - Harden `cingulate-grant` canonicalization: enable `serde_json` `float_roundtrip` explicitly, share the decoder's `canonicalize` helper, and pin the six RFC 8785 reference pairs as byte-exact fixtures.
 - consent-card-text-v1: the warning under "Always allow these programs for this project" now reads "The agent can make these programs run any code, through their options or the project's build files, with your full access." Card bodies and samples are unchanged.

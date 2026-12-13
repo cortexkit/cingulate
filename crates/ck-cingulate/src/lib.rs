@@ -40,6 +40,7 @@ use tokio::sync::{watch, Mutex};
 
 mod access;
 pub mod card_settled;
+mod grant_card;
 pub use access::{AccessRuntime, DaemonAccessRuntime, NoticeResult, ScopeLife};
 pub mod engram;
 mod execution;
@@ -119,19 +120,19 @@ const REQUESTER_ADMISSIONS: &[RequesterAdmission] = &[
     RequesterAdmission {
         principal: "reserved:cerebellum",
         requester_name: Some("Browser and Computer Use"),
-        kinds: &["consent", "secret_use"],
+        kinds: &["consent", "secret_use", "grant"],
         agent: SubjectAgent::Carried,
     },
     RequesterAdmission {
         principal: "reserved:claustrum",
         requester_name: Some("Credential Vault"),
-        kinds: &["vault_access", "vault_recovery_passkey"],
+        kinds: &["vault_access", "vault_recovery_passkey", "grant"],
         agent: SubjectAgent::Never,
     },
     RequesterAdmission {
         principal: "reserved:plexus",
         requester_name: Some("Service Connections"),
-        kinds: &["consent", "manifest_binding", "broker_action"],
+        kinds: &["consent", "manifest_binding", "broker_action", "grant"],
         agent: SubjectAgent::Carried,
     },
     RequesterAdmission {
@@ -297,6 +298,7 @@ pub fn manifest() -> ModuleManifest {
                 "secret-use-approval/v1".into(),
                 "vault-access-approval/v1".into(),
                 "vault-recovery-passkey/v1".into(),
+                "grant-card/v1".into(),
                 "manifest-binding-approval/v1".into(),
                 "broker-action-approval/v1".into(),
                 "sandbox-escape-approval/v1".into(),
@@ -465,6 +467,9 @@ impl Stamp {
     }
 
     fn card_visible(&self, record: &ElicitationRecord, params: &Value) -> bool {
+        if record.request.grant.is_some() {
+            return self.grant_card_visible(params);
+        }
         if record.request.vault_access.is_some() {
             return self.vault_access_visible(params);
         }
@@ -501,6 +506,10 @@ impl Stamp {
 
     fn vault_recovery_passkey_visible(&self, params: &Value) -> bool {
         self.is_paired_vault_approver() && feature_declared(params, "vault-recovery-passkey")
+    }
+
+    fn grant_card_visible(&self, params: &Value) -> bool {
+        self.is_vault_statement_approver() && feature_declared(params, "grant-card")
     }
 
     fn is_paired_vault_approver(&self) -> bool {
@@ -1282,14 +1291,16 @@ impl Handler {
                 head: None,
             });
         }
-        if request.kind == "config_plan" {
+        if request.kind == "config_plan" || request.grant.is_some() {
             return Ok(RequestIdentity {
                 owner: stamp.owner(),
                 requester: stamp.label().into(),
                 subject: Subject {
                     agent_id: None,
                     head_agent_id: String::new(),
-                    label: "This computer's settings".into(),
+                    label: requester_name(stamp.label())
+                        .unwrap_or(stamp.label())
+                        .into(),
                     via_worker: false,
                     worker_title: None,
                     federated: None,
@@ -1684,6 +1695,11 @@ impl Handler {
             false
         };
         if method == "consent.request" {
+            if params.get("kind").and_then(Value::as_str) == Some("grant")
+                && (!stamp.admits_kind("grant") || federated::facts(stamp)?.is_some())
+            {
+                return Err(stamp.refuse());
+            }
             if (params.get("kind").and_then(Value::as_str) == Some("config_plan")
                 && (!stamp.admits_kind("config_plan") || federated::facts(stamp)?.is_some()))
                 || (stamp.label() == "reserved:callosum"
@@ -1723,6 +1739,15 @@ impl Handler {
                 return Err(stamp.refuse());
             }
             let mut request = ConsentRequest::decode(params)?;
+            if let Some(grant) = &request.grant {
+                let payload = grant.payload()?;
+                if stamp.label().strip_prefix("reserved:") != Some(payload.issuer()) {
+                    return Err(Refusal::new(
+                        "elicitation_requester_refused",
+                        "grant payload issuer must match the daemon-stamped filer module id",
+                    ));
+                }
+            }
             if let Some(facts) = federated::facts(stamp)? {
                 federated::prepare(facts, &mut request)?;
             }
@@ -1880,6 +1905,11 @@ impl Handler {
             None
         };
         let mut access_names = HashMap::new();
+        let grant_names = if choice != Some("approve") && stamp.grant_card_visible(&params) {
+            self.grant_card_names(method, operator_surface, id).await?
+        } else {
+            cingulate_grant::Names::default()
+        };
         if method == "consent.list_pending" {
             // Resolve display names without holding the store lock, using the
             // same agent resolver as generic worker consent subjects.
@@ -1940,6 +1970,8 @@ impl Handler {
                                 "elicitation_vault_access_approval_required"
                             } else if record.request.kind == "vault_recovery_passkey" {
                                 "elicitation_vault_recovery_passkey_required"
+                            } else if record.request.kind == "grant" {
+                                "elicitation_grant_card_required"
                             } else {
                                 "elicitation_secret_use_approval_required"
                             }
@@ -1961,6 +1993,8 @@ impl Handler {
                                 "vault access requires the verified desktop or a production phone with clientFeatures vault-access-approval"
                             } else if record.request.kind == "vault_recovery_passkey" {
                                 "vault recovery passkey requires a production phone with clientFeatures vault-recovery-passkey"
+                            } else if record.request.kind == "grant" {
+                                "grant requires an operator with clientFeatures grant-card"
                             } else {
                                 "secret use requires a phone with clientFeatures secret-use-approval"
                             }
@@ -1968,6 +2002,16 @@ impl Handler {
                             "elicitation not found"
                         },
                     ));
+                }
+                if let Some(choice) = choice {
+                    if record.request.grant.is_some() {
+                        grant_card::check_answer(choice, &params)?;
+                    } else if params.get("grantSignature").is_some() {
+                        return Err(Refusal::new(
+                            "elicitation_invalid_answer",
+                            "grantSignature requires a grant card",
+                        ));
+                    }
                 }
                 let mut confirm_presence = false;
                 let sandbox_approval = record.request.sandbox_escape.as_ref().is_some_and(|body| {
@@ -2149,7 +2193,7 @@ impl Handler {
                             Refusal::new("elicitation_not_found", "elicitation not found")
                         })?;
                     surface_options(
-                        self.project(&record, true),
+                        grant_card::project(self.project(&record, true), &record, &grant_names)?,
                         option_group,
                         sandbox_escape_always,
                     )
@@ -2292,6 +2336,14 @@ impl Handler {
                     if stamp.vault_recovery_passkey_visible(&params) {
                         revision.push_str(":vault-recovery-passkey");
                     }
+                    if stamp.grant_card_visible(&params) {
+                        revision.push_str(&format!(
+                            ":grant-card:{:x}",
+                            Sha256::digest(
+                                serde_json::to_vec(&grant_names).expect("names serialization")
+                            )
+                        ));
+                    }
                     if feature_declared(&params, "config-plan")
                         && stamp.paired_answering_device().is_some()
                     {
@@ -2318,12 +2370,13 @@ impl Handler {
                             if let Some(name) = requester_name(&record.requester) {
                                 value["requesterName"] = json!(name);
                             }
-                            (
+                            let value = grant_card::project(value, &record, &grant_names)?;
+                            Ok((
                                 key,
                                 surface_options(value, option_group, sandbox_escape_always),
-                            )
+                            ))
                         })
-                        .collect();
+                        .collect::<Result<_, Refusal>>()?;
                     for record in store.access_pending().map_err(store_error)? {
                         if record.state == "pending:user" {
                             // Permission asks share the same creation-order cursor
@@ -2485,7 +2538,7 @@ impl Handler {
                             json!({"ok":false,"code":"statement_reused"})
                         }
                         AnswerOutcome::Conflict(record) => {
-                            json!({"ok":false,"code":"conflict","elicitation":surface_options(self.project(&record, true), option_group, sandbox_escape_always)})
+                            json!({"ok":false,"code":"conflict","elicitation":surface_options(grant_card::project(self.project(&record, true), &record, &grant_names)?, option_group, sandbox_escape_always)})
                         }
                         AnswerOutcome::CardRefused { record, refusal }
                             if stamp.card_visible(&record, &params) =>
@@ -2499,10 +2552,10 @@ impl Handler {
                         }
                         AnswerOutcome::CardRefused { .. } => json!({"ok":false,"code":"not_found"}),
                         AnswerOutcome::Answered(record) => {
-                            json!({"ok":true,"alreadyAnswered":false,"elicitation":surface_options(self.project(&record, true), option_group, sandbox_escape_always)})
+                            json!({"ok":true,"alreadyAnswered":false,"elicitation":surface_options(grant_card::project(self.project(&record, true), &record, &grant_names)?, option_group, sandbox_escape_always)})
                         }
                         AnswerOutcome::AlreadyAnswered(record) => {
-                            json!({"ok":true,"alreadyAnswered":true,"elicitation":surface_options(self.project(&record, true), option_group, sandbox_escape_always)})
+                            json!({"ok":true,"alreadyAnswered":true,"elicitation":surface_options(grant_card::project(self.project(&record, true), &record, &grant_names)?, option_group, sandbox_escape_always)})
                         }
                     }
                 }
@@ -2993,17 +3046,17 @@ mod tests {
                 (
                     "reserved:cerebellum",
                     Some("Browser and Computer Use"),
-                    vec!["consent", "secret_use"]
+                    vec!["consent", "secret_use", "grant"]
                 ),
                 (
                     "reserved:claustrum",
                     Some("Credential Vault"),
-                    vec!["vault_access", "vault_recovery_passkey"]
+                    vec!["vault_access", "vault_recovery_passkey", "grant"]
                 ),
                 (
                     "reserved:plexus",
                     Some("Service Connections"),
-                    vec!["consent", "manifest_binding", "broker_action"]
+                    vec!["consent", "manifest_binding", "broker_action", "grant"]
                 ),
                 ("reserved:broca", Some("Model Runner"), vec!["consent"]),
                 (
@@ -3095,11 +3148,11 @@ mod tests {
         );
         assert_eq!(implemented, documented);
         for name in implemented {
-            // Generic requesters can also have a dedicated vault-card kind.
+            // Generic requesters can also have dedicated statement-card kinds.
             let expected: &[&str] = if name == "reserved:cerebellum" {
-                &["consent", "secret_use"]
+                &["consent", "secret_use", "grant"]
             } else if name == "reserved:plexus" {
-                &["consent", "manifest_binding", "broker_action"]
+                &["consent", "manifest_binding", "broker_action", "grant"]
             } else if name == "reserved:aft" {
                 &[
                     "tool_permission",

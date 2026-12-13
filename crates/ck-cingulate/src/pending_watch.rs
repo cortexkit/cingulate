@@ -292,6 +292,8 @@ impl Handler {
                     stamp.vault_access_visible(params)
                 } else if change.vault_recovery_passkey {
                     stamp.vault_recovery_passkey_visible(params)
+                } else if change.grant_card {
+                    stamp.grant_card_visible(params)
                 } else {
                     stamp.kind_visible(
                         change.secret_use,
