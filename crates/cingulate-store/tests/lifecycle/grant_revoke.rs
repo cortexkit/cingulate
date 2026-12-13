@@ -32,6 +32,7 @@ fn grant_revoke_outbox_survives_reopen_and_dedupes_until_confirmation() {
     assert_ne!(other.event.revoke_id, first.event.revoke_id);
 
     let mut confirmation = RevokeConfirmation {
+        fleet_revoke: None,
         revoke_id: first.event.revoke_id.clone(),
         grant_id: "grt".into(),
         outcome: "future_outcome".into(),

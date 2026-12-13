@@ -262,9 +262,7 @@ fn holder(node: Node<'_>) -> Result<Holder, Refusal> {
             object.closed(&["kind", "project_root"])?;
             let project_root = object
                 .member("project_root")?
-                .checked_string(|path| {
-                    path.starts_with('/') && path.len() <= 1024 && !path.contains('\0')
-                })?
+                .checked_string(project_root)?
                 .into();
             Holder::Project { project_root }
         }
@@ -287,23 +285,7 @@ fn subject(node: Node<'_>) -> Result<Subject, Refusal> {
     let kind = object.member("kind")?.parse(SubjectKind::parse)?;
     let id = object
         .member("id")?
-        .checked_string(|id| {
-            stable_id(id)
-                && match kind {
-                    SubjectKind::Bot => id.strip_prefix("github_app:").is_some_and(|id| {
-                        id.as_bytes()
-                            .first()
-                            .is_some_and(|c| matches!(c, b'1'..=b'9'))
-                            && id.len() <= 20
-                            && id.bytes().all(|c| c.is_ascii_digit())
-                    }),
-                    SubjectKind::Credential => ["credential:", "category:"].iter().any(|prefix| {
-                        id.strip_prefix(prefix)
-                            .is_some_and(|suffix| !suffix.is_empty())
-                    }),
-                    _ => true,
-                }
-        })?
+        .checked_string(|id| subject_id(kind, id))?
         .into();
     Ok(Subject { kind, id })
 }
@@ -314,12 +296,87 @@ fn resource(node: Node<'_>) -> Result<Resource, Refusal> {
     let kind = object.member("kind")?.parse(ResourceKind::parse)?;
     let key = object
         .member("key")?
-        .checked_string(|key| {
-            stable_id(key) && (kind != ResourceKind::Repository || repository_key(key))
-        })?
+        .checked_string(|key| resource_key(kind, key))?
         .into();
     let label = object.member("label")?.checked_string(label)?.into();
     Ok(Resource { kind, key, label })
+}
+
+fn subject_id(kind: SubjectKind, id: &str) -> bool {
+    stable_id(id)
+        && match kind {
+            SubjectKind::Bot => id.strip_prefix("github_app:").is_some_and(|id| {
+                id.as_bytes()
+                    .first()
+                    .is_some_and(|c| matches!(c, b'1'..=b'9'))
+                    && id.len() <= 20
+                    && id.bytes().all(|c| c.is_ascii_digit())
+            }),
+            SubjectKind::Credential => ["credential:", "category:"].iter().any(|prefix| {
+                id.strip_prefix(prefix)
+                    .is_some_and(|suffix| !suffix.is_empty())
+            }),
+            _ => true,
+        }
+}
+
+fn resource_key(kind: ResourceKind, key: &str) -> bool {
+    stable_id(key) && (kind != ResourceKind::Repository || repository_key(key))
+}
+
+fn project_root(path: &str) -> bool {
+    path.starts_with('/') && path.len() <= 1024 && !path.contains('\0')
+}
+
+/// Check the syntax of a derived row key without needing the grant payload.
+pub fn valid_row_key(key: &str) -> bool {
+    fn component(part: &str) -> Option<(&str, String)> {
+        let (kind, escaped) = part.split_once(':')?;
+        let mut decoded = String::new();
+        let mut chunks = escaped.split('%');
+        let first = chunks.next()?;
+        if first.contains('*') {
+            return None;
+        }
+        decoded.push_str(first);
+        for chunk in chunks {
+            if chunk.contains('*') {
+                return None;
+            }
+            let (escape, rest) = chunk.split_at_checked(2)?;
+            decoded.push(match escape {
+                "25" => '%',
+                "7C" => '|',
+                "2A" => '*',
+                _ => return None,
+            });
+            decoded.push_str(rest);
+        }
+        Some((kind, decoded))
+    }
+
+    if key.len() > 5_000 {
+        return false;
+    }
+    let mut parts = key.split('|');
+    let (Some(holder), Some(subject), Some(resource), None) =
+        (parts.next(), parts.next(), parts.next(), parts.next())
+    else {
+        return false;
+    };
+    (holder == "computer"
+        || component(holder).is_some_and(|(kind, id)| match kind {
+            "agent" | "package" => stable_id(&id),
+            "project" => project_root(&id),
+            _ => false,
+        }))
+        && component(subject).is_some_and(|(kind, id)| {
+            SubjectKind::parse(kind).is_some_and(|kind| subject_id(kind, &id))
+        })
+        && (resource == "*"
+            || component(resource).is_some_and(|(kind, key)| {
+                ResourceKind::parse(kind).is_some_and(|kind| resource_key(kind, &key))
+            }))
 }
 
 fn action(node: Node<'_>) -> Result<Action, Refusal> {

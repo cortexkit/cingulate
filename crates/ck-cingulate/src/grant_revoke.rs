@@ -1,6 +1,8 @@
 //! Durable revokes share the module's bus connection with the card outbox.
 use super::*;
-use cingulate_store::{Confirmation, GrantRevoke, PendingRevoke, RevokeConfirmation};
+use cingulate_store::{
+    Confirmation, FleetRevokeRow, GrantRevoke, PendingRevoke, RevokeConfirmation,
+};
 use cortexkit_bus_client::{BusClient, EventItem, EventReader};
 
 #[cfg(test)]
@@ -48,14 +50,18 @@ pub(super) struct State {
     pub(super) bus: watch::Sender<Option<Arc<BusClient>>>,
     publisher: StdMutex<Option<Arc<dyn GrantRevokePublisher>>>,
     observed: StdMutex<BTreeMap<String, BTreeMap<String, i64>>>,
+    observed_fleet: StdMutex<BTreeMap<String, BTreeMap<String, FleetRevokeRow>>>,
 }
 
 impl State {
     pub(super) fn observe(&self, module: &str, rows: &[Value], filtered: bool) {
         let mut inventory = self.observed.lock().expect("grant inventory lock");
         let grants = inventory.entry(module.to_owned()).or_default();
+        let mut fleet_inventory = self.observed_fleet.lock().expect("fleet inventory lock");
+        let fleet_grants = fleet_inventory.entry(module.to_owned()).or_default();
         if !filtered {
             grants.clear();
+            fleet_grants.clear();
         }
         for row in rows {
             if let Some(id) = row["id"].as_str() {
@@ -64,8 +70,22 @@ impl State {
                 } else {
                     grants.remove(id);
                 }
+                if let Some(fleet) = permissions_fleet::Fleet::from_row(row) {
+                    fleet_grants.insert(id.to_owned(), fleet.snapshot(module, id, row.clone()));
+                } else {
+                    fleet_grants.remove(id);
+                }
             }
         }
+    }
+
+    pub(super) fn fleet_row(&self, module: &str, id: &str) -> Option<FleetRevokeRow> {
+        self.observed_fleet
+            .lock()
+            .expect("fleet inventory lock")
+            .get(module)?
+            .get(id)
+            .cloned()
     }
 
     fn granted_at_ms(&self, module: &str, grant_id: &str) -> Option<i64> {
@@ -101,15 +121,23 @@ impl Handler {
             .expect("grant revoke publisher lock") = Some(publisher);
     }
 
-    pub(super) async fn queue_grant_revoke(&self, module: &str, id: &str) -> Result<(), Refusal> {
-        let granted_at_ms = self.inner.grant_revokes.granted_at_ms(module, id);
+    pub(super) async fn queue_grant_revoke(
+        &self,
+        module: &str,
+        id: &str,
+        fleet: Option<(&FleetRevokeRow, bool)>,
+    ) -> Result<(), Refusal> {
+        let granted_at_ms = fleet
+            .map(|(row, _)| row.row["granted_at_ms"].as_i64())
+            .unwrap_or_else(|| self.inner.grant_revokes.granted_at_ms(module, id));
         let row = self
             .with_store(|store| {
-                store.enqueue_grant_revoke(
+                store.enqueue_revoke(
                     module,
                     id,
                     granted_at_ms,
                     self.inner.options.clock.now_ms(),
+                    fleet,
                 )
             })
             .await
@@ -165,7 +193,38 @@ impl Handler {
         let rows = self
             .with_store(|store| store.grant_revokes_due(now_ms.saturating_sub(REPUBLISH_MS)))
             .await?;
+        // A guard may have been downgraded since enqueue. An old reader would
+        // ignore the fleet identity and apply a local revoke to the wrong row.
+        let fleet_guards = if rows.iter().any(|row| row.event.fleet.is_some()) {
+            tokio::time::timeout(
+                permissions::PROVIDER_TIMEOUT,
+                self.permissions_runtime().catalog(),
+            )
+            .await
+            .ok()
+            .and_then(Result::ok)
+            .map(|catalog| {
+                catalog
+                    .modules
+                    .into_iter()
+                    .filter_map(|entry| {
+                        let provides = entry.capabilities?.provides;
+                        (provides.iter().any(|cap| cap == CAPABILITY)
+                            && provides
+                                .iter()
+                                .any(|cap| cap == permissions_fleet::CAPABILITY))
+                        .then_some(entry.module_id)
+                    })
+                    .collect::<std::collections::BTreeSet<_>>()
+            })
+            .unwrap_or_default()
+        } else {
+            Default::default()
+        };
         for row in &rows {
+            if row.event.fleet.is_some() && !fleet_guards.contains(&row.event.module) {
+                continue;
+            }
             self.publish_grant_revoke(publisher.as_ref(), row).await;
         }
         Ok(())
@@ -240,13 +299,20 @@ impl Handler {
         module: &str,
         body: &[u8],
     ) -> Result<(), Refusal> {
-        let event: RevokeConfirmation = match serde_json::from_slice(body) {
+        let mut event: RevokeConfirmation = match serde_json::from_slice(body) {
             Ok(event) => event,
             Err(error) => {
                 tracing::warn!(%error, module, "dropping malformed grant revoke confirmation");
                 return Ok(());
             }
         };
+        if event.fleet_revoke.as_ref().is_some_and(|record| {
+            !permissions_fleet::lower_hex(&record.id, 32)
+                || !permissions_fleet::lower_hex(&record.digest, 64)
+        }) {
+            tracing::warn!(module, "dropping malformed fleet removal reference");
+            event.fleet_revoke = None;
+        }
         let disposition = self
             .with_store(|store| {
                 store.confirm_grant_revoke(module, &event, self.inner.options.clock.now_ms())

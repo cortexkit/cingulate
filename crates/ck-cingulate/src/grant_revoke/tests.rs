@@ -66,7 +66,10 @@ async fn setup() -> (tempfile::TempDir, Handler, Arc<TestClock>, Arc<Publisher>)
 #[tokio::test]
 async fn wrong_module_confirmation_is_dropped_and_unknown_outcome_confirms() {
     let (_dir, handler, _, publisher) = setup().await;
-    handler.queue_grant_revoke("aft", "grt").await.unwrap();
+    handler
+        .queue_grant_revoke("aft", "grt", None)
+        .await
+        .unwrap();
     let event = publisher.calls.lock().unwrap()[0].clone();
     let body = serde_json::to_vec(&json!({"revoke_id":event.revoke_id, "grant_id":"grt",
         "outcome":"future_outcome", "applied_at_ms":101}))
@@ -84,11 +87,55 @@ async fn wrong_module_confirmation_is_dropped_and_unknown_outcome_confirms() {
     assert!(pending().await.unwrap().is_empty());
 }
 
+#[tokio::test]
+async fn fleet_confirmation_binds_signed_removal_to_its_snapshot() {
+    let (_dir, handler, _, publisher) = setup().await;
+    let snapshot = FleetRevokeRow {
+        module: "plexus".into(),
+        row_id: "provider-row".into(),
+        grant_id: "a".repeat(32),
+        row_key: "computer|connection:example|*".into(),
+        row: json!({"id":"provider-row","granted_at_ms":50}),
+        revoke_id: None,
+        record: None,
+    };
+    handler
+        .queue_grant_revoke("plexus", "provider-row", Some((&snapshot, true)))
+        .await
+        .unwrap();
+    let event = publisher.calls.lock().unwrap()[0].clone();
+    let mut confirmation = json!({
+        "revoke_id":event.revoke_id, "grant_id":"provider-row", "outcome":"revoked", "applied_at_ms":101,
+        "fleet_revoke":{"id":"b".repeat(32),"digest":"c".repeat(64)}
+    });
+    let read = || handler.with_store(ConsentStore::fleet_revoke_rows);
+    handler
+        .record_grant_revoke_confirmation("broca", &serde_json::to_vec(&confirmation).unwrap())
+        .await
+        .unwrap();
+    assert!(read().await.unwrap()[0].record.is_none());
+    handler
+        .record_grant_revoke_confirmation("plexus", &serde_json::to_vec(&confirmation).unwrap())
+        .await
+        .unwrap();
+    let recorded = read().await.unwrap().pop().unwrap().record.unwrap();
+    assert_eq!(json!(recorded), confirmation["fleet_revoke"]);
+    confirmation["fleet_revoke"]["id"] = json!("d".repeat(32));
+    handler
+        .record_grant_revoke_confirmation("plexus", &serde_json::to_vec(&confirmation).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(read().await.unwrap()[0].record.as_ref(), Some(&recorded));
+}
+
 #[tokio::test(start_paused = true)]
 async fn republish_retries_unpublished_revokes_then_waits_24_hours_after_ack() {
     let (_dir, handler, clock, publisher) = setup().await;
     publisher.fail.store(true, Ordering::Relaxed);
-    handler.queue_grant_revoke("aft", "grt").await.unwrap();
+    handler
+        .queue_grant_revoke("aft", "grt", None)
+        .await
+        .unwrap();
     handler.start_grant_revoke_tasks();
     publisher.wait_for_calls(2).await;
     let first = publisher.calls.lock().unwrap()[0].clone();

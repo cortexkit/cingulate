@@ -1,0 +1,61 @@
+{
+  "method": "permissions.list_all",
+  "now_ms": 1060000,
+  "reply": {
+    "fleet_status_read_at_ms": 1060000,
+    "modules": [
+      {
+        "grants": [
+          {
+            "agent_id": "agent-alf",
+            "fleet": {
+              "computers": [
+                {
+                  "machine_id": "0000000000000000000000000000000a",
+                  "name": "My Computer",
+                  "name_source": "paired",
+                  "reason": null,
+                  "result_at_ms": null,
+                  "revision": null,
+                  "state": "pending"
+                },
+                {
+                  "machine_id": "0000000000000000000000000000000b",
+                  "name": "Juniper",
+                  "name_source": "paired",
+                  "reason": null,
+                  "result_at_ms": null,
+                  "revision": null,
+                  "state": "unconfirmed"
+                }
+              ],
+              "grant_id": "00000000000000000000000000000003",
+              "record_digest": "9873bd349bd0c7ec223e837d87f96f0ac2a99c1903522f5e9e7ee02fe0f3c9e1",
+              "row_key": "computer|connection:example|*"
+            },
+            "granted_at_ms": 1000000,
+            "holder": {
+              "agent_id": "agent-alf",
+              "kind": "agent"
+            },
+            "id": "provider-row",
+            "module": "plexus",
+            "scope": "agent_hires",
+            "scope_label": "hire helpers without asking again",
+            "subject_label": "Hire helpers"
+          }
+        ],
+        "module": "plexus",
+        "status": "ok"
+      }
+    ],
+    "version": "fc8127d334d504818b46401f87b5f1db295b4c615df5c2b014834eb08c804126"
+  },
+  "request": {},
+  "route": {
+    "operator_surface": true,
+    "principal": "reserved:callosum",
+    "sim_surface": false
+  },
+  "tag": "permissions-fleet-v1"
+}

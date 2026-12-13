@@ -1,0 +1,61 @@
+{
+  "method": "permissions.list_all",
+  "now_ms": 1060000,
+  "reply": {
+    "fleet_status_read_at_ms": 1060000,
+    "modules": [
+      {
+        "grants": [
+          {
+            "agent_id": "agent-alf",
+            "fleet": {
+              "computers": [
+                {
+                  "machine_id": "0000000000000000000000000000000a",
+                  "name": "My Computer",
+                  "name_source": "paired",
+                  "reason": null,
+                  "result_at_ms": null,
+                  "revision": null,
+                  "state": "pending"
+                },
+                {
+                  "machine_id": "0000000000000000000000000000000d",
+                  "name": "Unknown computer ‹0000000000000000000000000000000d›",
+                  "name_source": "unknown",
+                  "reason": "key_unknown",
+                  "result_at_ms": null,
+                  "revision": null,
+                  "state": "unverifiable"
+                }
+              ],
+              "grant_id": "00000000000000000000000000000005",
+              "record_digest": "8cbb3f8f14cdf7230b5898e4fff20145e68fd7e27ee990eb1394539926f28bc6",
+              "row_key": "computer|connection:example|*"
+            },
+            "granted_at_ms": 1000000,
+            "holder": {
+              "agent_id": "agent-alf",
+              "kind": "agent"
+            },
+            "id": "provider-row",
+            "module": "plexus",
+            "scope": "agent_hires",
+            "scope_label": "hire helpers without asking again",
+            "subject_label": "Hire helpers"
+          }
+        ],
+        "module": "plexus",
+        "status": "ok"
+      }
+    ],
+    "version": "9b3295851101259af69197ff4a698158550c4bc8c58a96e5e32c2b5edf717495"
+  },
+  "request": {},
+  "route": {
+    "operator_surface": true,
+    "principal": "reserved:callosum",
+    "sim_surface": false
+  },
+  "tag": "permissions-fleet-v1"
+}

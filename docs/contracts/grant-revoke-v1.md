@@ -107,6 +107,38 @@ stream's seven-day retention never drops one. It keeps confirmed revokes for 30 
 revoke. Surfaces show "Revoke pending" in place of the Revoke action. A reader that does not know the
 member ignores it; a second revoke it sends is harmless.
 
+## Fleet removal (next)
+
+Starting with the next Cingulate release, the version 1 wire can describe a
+fleet removal. Guards ship the updated reader before Cingulate sends them the
+new form. The top-level `grant_id` remains the provider row id. An all-computers
+revoke additionally carries:
+
+```json
+{"fleet":{"scope":"all_computers","grant_id":"<32 lowercase hex fleet grant id>",
+          "row_key":"<grant-payload/v1 derived row key>"}}
+```
+
+A guard MUST match the fleet grant id and row key together when applying
+the revoke. A replacement with the same provider row id is not a match.
+The guard removes the reviewed local grant and submits the corresponding
+unsigned `fleet-revoke/v1` to `callosum.fleet_revoke_sign`. It can do so for a
+reviewed row already removed locally; no other grant may be removed. Cingulate
+does not sign fleet records or send the legacy direct revoke for this scope.
+
+The guard's `grant_revoke_applied` confirmation may include
+`"fleet_revoke":{"id":"<32 lowercase hex>","digest":"<64 lowercase hex>"}`.
+Cingulate stores that reference and reads the removal record's status to learn
+whether the other computers applied the removal. The confirmation alone does
+not establish what happened on another computer. An identical delivery of
+the revoke should confirm with the same removal reference, if one was issued.
+
+An old reader ignores the optional member and would perform only a local
+revoke. Guards MUST advertise `grant-revoke-fleet/v1` alongside `grant-revoke/v1`
+only after they understand the new fields and can request fleet signing.
+Cingulate sends the fleet form only to such guards. Legacy messages and
+confirmations do not change.
+
 ## Holder start rule
 
 Every row in `permissions.list` is revoked over the bus, whatever made it. The start rule gates

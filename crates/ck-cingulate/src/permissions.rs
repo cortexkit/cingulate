@@ -1,13 +1,15 @@
 //! The permissions inventory belongs to its providers, not the consent store.
 //! Catalog and provider failures must never look like an empty grant inventory.
 use super::*;
+use crate::permissions_fleet::{sanitize_rows, Fleet};
+use cingulate_store::FleetRevokeRow;
 use std::{collections::BTreeMap, sync::atomic::AtomicU64};
 use subc_client_rs::consumer::{
     CallError, CallOptions, CatalogList, CloseRouteOptions, SubcConsumer,
 };
 use subc_protocol::{BindIdentity, RouteTarget};
 
-const PROVIDER_TIMEOUT: Duration = Duration::from_secs(5);
+pub(super) const PROVIDER_TIMEOUT: Duration = Duration::from_secs(5);
 pub(super) const REVOKE: &str = "permissions.revoke";
 static NEXT_ROUTE: AtomicU64 = AtomicU64::new(1);
 
@@ -167,6 +169,310 @@ fn optional_text<'a>(params: &'a Value, key: &str) -> Result<Option<&'a str>, Re
     params.get(key).map(|_| text(params, key)).transpose()
 }
 
+#[derive(Clone, Copy)]
+struct Provider {
+    ready: bool,
+    supports_list: bool,
+    durable: bool,
+    fleet: bool,
+}
+
+async fn provider_list(
+    runtime: &dyn PermissionsRuntime,
+    module: &str,
+    provider: Provider,
+    params: Value,
+) -> Result<Vec<Value>, &'static str> {
+    if !provider.ready {
+        return Err("unreachable");
+    }
+    if !provider.supports_list {
+        return Err("unsupported");
+    }
+    match tokio::time::timeout(
+        PROVIDER_TIMEOUT,
+        runtime.call(module, "permissions.list", params),
+    )
+    .await
+    {
+        Ok(Ok(mut reply)) => {
+            let rows = reply
+                .get_mut("grants")
+                .and_then(Value::as_array_mut)
+                .ok_or("unreachable")?;
+            sanitize_rows(module, rows);
+            Ok(std::mem::take(rows))
+        }
+        Ok(Err(PermissionsCallError::Refused(code))) if code == "unknown_method" => {
+            Err("unsupported")
+        }
+        _ => Err("unreachable"),
+    }
+}
+
+async fn direct_revoke(
+    runtime: &dyn PermissionsRuntime,
+    provider: Provider,
+    module: &str,
+    id: &str,
+) -> Value {
+    let unreachable = if provider.durable {
+        "pending"
+    } else {
+        "module_unreachable"
+    };
+    if !provider.ready {
+        return json!({"outcome":unreachable});
+    }
+    // A lost reply does not prove the grant survived. A durable revoke's
+    // confirmation resolves the uncertainty.
+    match tokio::time::timeout(
+        PROVIDER_TIMEOUT,
+        runtime.call(module, REVOKE, json!({"id":id})),
+    )
+    .await
+    {
+        Ok(Ok(reply)) => match reply["outcome"].as_str() {
+            Some("revoked") if reply["stopping"] == true => json!({"outcome":"stopping"}),
+            Some("revoked") => json!({"outcome":"revoked"}),
+            Some("not_found") => json!({"outcome":"already_gone"}),
+            _ => json!({"outcome":unreachable}),
+        },
+        Ok(Err(PermissionsCallError::Refused(code))) => refused(&code),
+        _ => json!({"outcome":unreachable}),
+    }
+}
+
+fn refused(code: &str) -> Value {
+    json!({"outcome":"refused","code":code})
+}
+
+struct ScopedRevoke<'a> {
+    all: bool,
+    targets: Vec<Target<'a>>,
+}
+
+struct Target<'a> {
+    module: &'a str,
+    id: &'a str,
+    grant_id: Option<&'a str>,
+    row_key: Option<&'a str>,
+}
+
+impl Target<'_> {
+    fn result(&self, mut outcome: Value, row_key: Option<&str>) -> Value {
+        outcome["module"] = json!(self.module);
+        outcome["id"] = json!(self.id);
+        if let Some(key) = row_key.or(self.row_key) {
+            outcome["row_key"] = json!(key);
+        }
+        outcome
+    }
+}
+
+impl<'a> ScopedRevoke<'a> {
+    fn parse(params: &'a Value) -> Result<Self, Refusal> {
+        let all = match text(params, "scope")? {
+            "this_computer" => false,
+            "all_computers" => true,
+            _ => return Err(invalid("permissions revoke scope is not supported")),
+        };
+        let targets = params["targets"]
+            .as_array()
+            .filter(|targets| !targets.is_empty())
+            .ok_or_else(|| invalid("permissions revoke requires a nonempty targets array"))?;
+        let mut parsed = Vec::new();
+        for target in targets {
+            parsed.push(Target {
+                module: text(target, "module")?,
+                id: text(target, "id")?,
+                grant_id: optional_text(target, "grant_id")?,
+                row_key: optional_text(target, "row_key")?,
+            });
+        }
+        Ok(Self {
+            all,
+            targets: parsed,
+        })
+    }
+
+    fn refuse(&self, outcome: Value) -> Value {
+        json!({"results":self.targets.iter().map(|target| target.result(outcome.clone(), None)).collect::<Vec<_>>()})
+    }
+}
+
+struct PreparedRevoke {
+    snapshot: Option<FleetRevokeRow>,
+    already_queued: bool,
+}
+
+async fn preflight(
+    runtime: &dyn PermissionsRuntime,
+    providers: &BTreeMap<String, Provider>,
+    scoped: &ScopedRevoke<'_>,
+    kept: &[FleetRevokeRow],
+) -> Result<Vec<PreparedRevoke>, Value> {
+    let mut inventories = BTreeMap::new();
+    let mut prepared = Vec::new();
+    for target in &scoped.targets {
+        let Some(&provider) = providers.get(target.module) else {
+            return Err(refused("not_a_provider"));
+        };
+        if scoped.all && !(provider.fleet && provider.durable) {
+            return Err(refused("scope_unsupported"));
+        }
+        if let std::collections::btree_map::Entry::Vacant(slot) = inventories.entry(target.module) {
+            let rows = provider_list(runtime, target.module, provider, json!({}))
+                .await
+                .map_err(|_| json!({"outcome":"module_unreachable"}))?;
+            slot.insert(rows);
+        }
+        let rows = &inventories[target.module];
+        let matching = rows.iter().find(|row| row["id"] == target.id);
+        let kept_row = kept.iter().find(|row| {
+            row.module == target.module
+                && row.row_id == target.id
+                && target.grant_id.is_none_or(|id| id == row.grant_id)
+                && target.row_key.is_none_or(|key| key == row.row_key)
+        });
+        let row = matching.or_else(|| scoped.all.then_some(kept_row).flatten().map(|row| &row.row));
+        if let Some((fleet, row)) = row.and_then(|row| Some((Fleet::from_row(row)?, row))) {
+            let Some(grant_id) = target.grant_id else {
+                return Err(refused("grant_id_required"));
+            };
+            if fleet.grant_id != grant_id
+                || target.row_key.is_some_and(|key| key != fleet.row_key)
+                || (matching.is_none()
+                    && rows.iter().any(|row| {
+                        Fleet::from_row(row).is_some_and(|live| live.row_key == fleet.row_key)
+                    }))
+            {
+                return Err(refused("row_changed"));
+            }
+            let already_queued = scoped.all
+                && kept_row.is_some_and(|row| {
+                    row.revoke_id.is_some()
+                        && row.grant_id == fleet.grant_id
+                        && row.row_key == fleet.row_key
+                });
+            prepared.push(PreparedRevoke {
+                snapshot: Some(fleet.snapshot(target.module, target.id, row.clone())),
+                already_queued,
+            });
+        } else {
+            if target.grant_id.is_some() {
+                return Err(refused("row_changed"));
+            }
+            if scoped.all {
+                return Err(refused("scope_unsupported"));
+            }
+            prepared.push(PreparedRevoke {
+                snapshot: None,
+                already_queued: false,
+            });
+        }
+    }
+    Ok(prepared)
+}
+
+impl Handler {
+    async fn scoped_kept_rows(&self) -> Result<Vec<FleetRevokeRow>, Refusal> {
+        self.inner
+            .store
+            .lock()
+            .await
+            .as_ref()
+            .map(ConsentStore::fleet_revoke_rows)
+            .transpose()
+            .map(Option::unwrap_or_default)
+            .map_err(|error| {
+                tracing::warn!(%error, "could not read kept fleet permissions");
+                unavailable()
+            })
+    }
+
+    async fn revoke_scoped(
+        &self,
+        runtime: &dyn PermissionsRuntime,
+        providers: &BTreeMap<String, Provider>,
+        scoped: ScopedRevoke<'_>,
+        ctx: Option<&RequestCtx>,
+    ) -> Reply {
+        let kept = self.scoped_kept_rows().await?;
+        if let Err(outcome) = preflight(runtime, providers, &scoped, &kept).await {
+            return Ok(scoped.refuse(outcome));
+        }
+        let count = scoped.targets.len();
+        let scope = if scoped.all {
+            "all computers"
+        } else {
+            "this computer"
+        };
+        let noun = if count == 1 {
+            "permission"
+        } else {
+            "permissions"
+        };
+        if !confirm_operation_on_route(ctx, &format!("Revoke {count} {noun} on {scope}"), REVOKE)
+            .await
+        {
+            return Ok(scoped.refuse(refused("operator_confirmation_declined")));
+        }
+        if scoped.all {
+            let catalog = tokio::time::timeout(PROVIDER_TIMEOUT, runtime.catalog())
+                .await
+                .map_err(|_| unavailable())?
+                .map_err(|_| unavailable())?;
+            if scoped.targets.iter().any(|target| {
+                !catalog.modules.iter().any(|entry| {
+                    entry.module_id == target.module
+                        && entry.capabilities.as_ref().is_some_and(|caps| {
+                            caps.provides
+                                .iter()
+                                .any(|cap| cap == permissions_fleet::CAPABILITY)
+                                && caps
+                                    .provides
+                                    .iter()
+                                    .any(|cap| cap == grant_revoke::CAPABILITY)
+                        })
+                })
+            }) {
+                return Ok(scoped.refuse(refused("scope_unsupported")));
+            }
+        }
+        // The confirmation may have waited for a person while a provider
+        // replaced one of the reviewed grants. Check every target again first.
+        let kept = self.scoped_kept_rows().await?;
+        let prepared = match preflight(runtime, providers, &scoped, &kept).await {
+            Ok(prepared) => prepared,
+            Err(outcome) => return Ok(scoped.refuse(outcome)),
+        };
+        let mut results = Vec::with_capacity(count);
+        for (target, prepared) in scoped.targets.iter().zip(prepared) {
+            let provider = providers[target.module];
+            let row = prepared.snapshot.as_ref();
+            let outcome = if scoped.all {
+                if !prepared.already_queued {
+                    self.queue_grant_revoke(target.module, target.id, row.map(|row| (row, true)))
+                        .await?;
+                }
+                json!({"outcome":"pending"})
+            } else {
+                if provider.durable {
+                    self.queue_grant_revoke(target.module, target.id, row.map(|row| (row, false)))
+                        .await?;
+                } else if let Some(row) = row {
+                    self.with_store(|store| store.save_local_fleet_revoke(row))
+                        .await?;
+                }
+                direct_revoke(runtime, provider, target.module, target.id).await
+            };
+            results.push(target.result(outcome, row.map(|row| row.row_key.as_str())));
+        }
+        Ok(json!({"results":results}))
+    }
+}
+
 impl Handler {
     pub fn set_permissions_runtime(&self, runtime: Arc<dyn PermissionsRuntime>) {
         *self
@@ -227,7 +533,12 @@ impl Handler {
         } else {
             None
         };
-        let target = if method == REVOKE {
+        let scoped = if method == REVOKE && params.get("targets").is_some() {
+            Some(ScopedRevoke::parse(params)?)
+        } else {
+            None
+        };
+        let target = if method == REVOKE && scoped.is_none() {
             Some((text(params, "module")?, text(params, "id")?))
         } else {
             None
@@ -257,14 +568,31 @@ impl Handler {
                     .provides
                     .iter()
                     .any(|cap| cap == grant_revoke::CAPABILITY);
-                providers.insert(entry.module_id, (entry.ready, supports_list, durable));
+                let fleet = capabilities
+                    .provides
+                    .iter()
+                    .any(|cap| cap == permissions_fleet::CAPABILITY);
+                providers.insert(
+                    entry.module_id,
+                    Provider {
+                        ready: entry.ready,
+                        supports_list,
+                        durable,
+                        fleet,
+                    },
+                );
             }
         }
+        if let Some(scoped) = scoped {
+            return self
+                .revoke_scoped(runtime.as_ref(), &providers, scoped, ctx)
+                .await;
+        }
         if let Some((module, id)) = target {
-            let Some(&(ready, _, durable)) = providers.get(module) else {
+            let Some(&provider) = providers.get(module) else {
                 return Ok(json!({"outcome":"refused","code":"not_a_provider"}));
             };
-            if !ready && !durable {
+            if !provider.ready && !provider.durable {
                 return Ok(json!({"outcome":"module_unreachable"}));
             }
             let summary = match display_names.get(module) {
@@ -274,68 +602,32 @@ impl Handler {
             if !confirm_operation_on_route(ctx, &summary, REVOKE).await {
                 return Ok(json!({"outcome":"refused","code":"operator_confirmation_declined"}));
             }
-            if durable {
-                self.queue_grant_revoke(module, id).await?;
-            }
-            let unreachable = if durable {
-                "pending"
-            } else {
-                "module_unreachable"
-            };
-            if !ready {
-                return Ok(json!({"outcome":unreachable}));
-            }
-            // A lost reply does not prove the grant survived. For durable
-            // revokes, the provider's confirmation resolves the uncertainty.
-            return Ok(
-                match tokio::time::timeout(
-                    PROVIDER_TIMEOUT,
-                    runtime.call(module, REVOKE, json!({"id":id})),
-                )
-                .await
+            let fleet = self.inner.grant_revokes.fleet_row(module, id);
+            if provider.durable {
+                self.queue_grant_revoke(module, id, fleet.as_ref().map(|row| (row, false)))
+                    .await?;
+            } else if let Some(row) = &fleet {
+                // Legacy callers still get the direct call even if no consent store is open.
+                if let Err(error) = self
+                    .with_store(|store| store.save_local_fleet_revoke(row))
+                    .await
                 {
-                    Ok(Ok(reply)) => match reply["outcome"].as_str() {
-                        Some("revoked") if reply["stopping"] == true => {
-                            json!({"outcome":"stopping"})
-                        }
-                        Some("revoked") => json!({"outcome":"revoked"}),
-                        Some("not_found") => json!({"outcome":"already_gone"}),
-                        _ => json!({"outcome":unreachable}),
-                    },
-                    Ok(Err(PermissionsCallError::Refused(code))) => {
-                        json!({"outcome":"refused","code":code})
-                    }
-                    _ => json!({"outcome":unreachable}),
-                },
-            );
+                    tracing::warn!(%error, module, "could not keep legacy fleet revoke row");
+                }
+            }
+            return Ok(direct_revoke(runtime.as_ref(), provider, module, id).await);
         }
 
         let list_params = agent_id.map_or_else(|| json!({}), |id| json!({"agent_id":id}));
         let mut calls = Vec::new();
-        for (module, (ready, supports_list, _)) in providers {
+        for (module, provider) in providers {
             let runtime = runtime.clone();
             let params = list_params.clone();
             let name = module.clone();
             let call = tokio::spawn(async move {
-                if !ready {
-                    return json!({"module":name,"status":"unreachable"});
-                }
-                if !supports_list {
-                    return json!({"module":name,"status":"unsupported"});
-                }
-                match tokio::time::timeout(
-                    PROVIDER_TIMEOUT,
-                    runtime.call(&name, "permissions.list", params),
-                )
-                .await
-                {
-                    Ok(Ok(reply)) if reply["grants"].is_array() => {
-                        json!({"module":name,"status":"ok","grants":reply["grants"]})
-                    }
-                    Ok(Err(PermissionsCallError::Refused(code))) if code == "unknown_method" => {
-                        json!({"module":name,"status":"unsupported"})
-                    }
-                    _ => json!({"module":name,"status":"unreachable"}),
+                match provider_list(runtime.as_ref(), &name, provider, params).await {
+                    Ok(grants) => json!({"module":name,"status":"ok","grants":grants}),
+                    Err(status) => json!({"module":name,"status":status}),
                 }
             });
             calls.push((module, call));
@@ -347,14 +639,21 @@ impl Handler {
                     .unwrap_or_else(|_| json!({"module":module,"status":"unreachable"})),
             );
         }
-        let pending = self.inner.store.lock().await.as_ref()
-            .map(ConsentStore::pending_grant_revokes)
+        let (pending, kept) = self.inner.store.lock().await.as_ref()
+            .map(|store| Ok::<_, cingulate_store::Error>((store.pending_permission_revokes()?, store.fleet_revoke_rows()?)))
             .transpose()
             .map_err(|error| {
                 tracing::warn!(%error, "could not read pending grant revokes for permissions inventory");
                 Refusal::new("permissions_unavailable", "pending grant revokes could not be read")
             })?
             .unwrap_or_default();
+        let mut pending_by_module = BTreeMap::<_, Vec<_>>::new();
+        for event in &pending {
+            pending_by_module
+                .entry(event.module.as_str())
+                .or_default()
+                .push(event);
+        }
         for module in &mut modules {
             if module["status"] != "ok" {
                 continue;
@@ -370,14 +669,26 @@ impl Handler {
             self.inner
                 .grant_revokes
                 .observe(&module_id, grants, agent_id.is_some());
-            let pending = pending.get(&module_id);
+            let pending = pending_by_module.get(module_id.as_str());
             for grant in grants {
                 if let Some(fields) = grant.as_object_mut() {
                     fields.remove("revoke_pending");
-                    if let Some(requested_at_ms) = fields
-                        .get("id")
-                        .and_then(Value::as_str)
-                        .and_then(|id| pending?.get(id))
+                    if let Some(requested_at_ms) =
+                        fields.get("id").and_then(Value::as_str).and_then(|id| {
+                            pending?
+                                .iter()
+                                .filter(|event| {
+                                    event.grant_id == id
+                                        && event.fleet.as_ref().is_none_or(|fleet| {
+                                            fields.get("fleet").is_some_and(|row| {
+                                                row["grant_id"] == fleet.grant_id
+                                                    && row["row_key"] == fleet.row_key
+                                            })
+                                        })
+                                })
+                                .map(|event| event.requested_at_ms)
+                                .max()
+                        })
                     {
                         fields.insert(
                             "revoke_pending".into(),
@@ -402,12 +713,21 @@ impl Handler {
                 }
             }
         }
+        let read_at = self
+            .join_fleet_permissions(runtime.as_ref(), &mut modules, kept, agent_id)
+            .await?;
+        // Hash the joined modules, including computer names and status, but not
+        // the read timestamp: another identical read is not an inventory change.
         let canonical = serde_jcs::to_vec(&modules).map_err(|_| unavailable())?;
         let version = format!("{:x}", Sha256::digest(canonical));
-        if since_version == Some(&version) {
-            Ok(json!({"version":version,"unchanged":true}))
+        let mut reply = if since_version == Some(&version) {
+            json!({"version":version,"unchanged":true})
         } else {
-            Ok(json!({"version":version,"modules":modules}))
+            json!({"version":version,"modules":modules})
+        };
+        if let Some(read_at) = read_at {
+            reply["fleet_status_read_at_ms"] = json!(read_at);
         }
+        Ok(reply)
     }
 }

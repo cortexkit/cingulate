@@ -1,0 +1,54 @@
+{
+  "method": "permissions.revoke",
+  "now_ms": 1060000,
+  "provider_row": {
+    "agent_id": "agent-alf",
+    "fleet": {
+      "computers": [
+        "0000000000000000000000000000000a",
+        "0000000000000000000000000000000b"
+      ],
+      "grant_id": "00000000000000000000000000000002",
+      "record_digest": "e52972b1e32512dee2762015727bed85737863b01f1f50a54f2fb7a03c321963",
+      "row_key": "computer|connection:example|*"
+    },
+    "granted_at_ms": 1000000,
+    "holder": {
+      "agent_id": "agent-alf",
+      "kind": "agent"
+    },
+    "id": "provider-row",
+    "module": "plexus",
+    "scope": "agent_hires",
+    "scope_label": "hire helpers without asking again",
+    "subject_label": "Hire helpers"
+  },
+  "reply": {
+    "results": [
+      {
+        "code": "scope_unsupported",
+        "id": "provider-row",
+        "module": "plexus",
+        "outcome": "refused",
+        "row_key": "computer|connection:example|*"
+      }
+    ]
+  },
+  "request": {
+    "scope": "all_computers",
+    "targets": [
+      {
+        "grant_id": "00000000000000000000000000000002",
+        "id": "provider-row",
+        "module": "plexus",
+        "row_key": "computer|connection:example|*"
+      }
+    ]
+  },
+  "route": {
+    "operator_surface": true,
+    "principal": "reserved:callosum",
+    "sim_surface": false
+  },
+  "tag": "permissions-fleet-v1"
+}

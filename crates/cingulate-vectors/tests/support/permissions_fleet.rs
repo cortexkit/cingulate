@@ -1,0 +1,531 @@
+use std::{
+    collections::BTreeMap,
+    sync::{Arc, Mutex},
+};
+
+use async_trait::async_trait;
+use ck_cingulate::{Handler, PermissionsCallError, PermissionsRuntime};
+use serde_json::{json, Value};
+use subc_client_rs::consumer::CatalogList;
+
+use super::served_permissions::{self as permissions, DurableFixture, Provider, Runtime, NOW_MS};
+
+const LOCAL: &str = "0000000000000000000000000000000a";
+const PEER: &str = "0000000000000000000000000000000b";
+const OTHER: &str = "0000000000000000000000000000000c";
+const KEY: &str = "computer|connection:example|*";
+const LIST: &str = "permissions.list_all";
+const REVOKE: &str = "permissions.revoke";
+const STATUS: &str = "callosum.fleet_record_status";
+const FIXTURE: &[u8] =
+    include_bytes!("../../../ck-cingulate/tests/fixtures/fleet-record-status-v1/cases.json");
+
+struct FleetRuntime {
+    catalog: Runtime,
+    rows: Mutex<Vec<Value>>,
+    replace_after_list: Mutex<Option<Value>>,
+    status: Mutex<Option<Vec<Value>>>,
+    name: Mutex<&'static str>,
+    calls: Mutex<Vec<(String, Value)>>,
+}
+
+impl FleetRuntime {
+    fn new(rows: Vec<Value>, status: Option<Vec<Value>>, capable: bool) -> Arc<Self> {
+        let mut provider = Provider::new("plexus", json!([])).durable();
+        if capable {
+            provider.capabilities.push("grant-revoke-fleet/v1".into());
+        }
+        Arc::new(Self {
+            catalog: Runtime::new(vec![provider]),
+            rows: Mutex::new(rows),
+            replace_after_list: Mutex::new(None),
+            status: Mutex::new(status),
+            name: Mutex::new("Juniper"),
+            calls: Mutex::new(Vec::new()),
+        })
+    }
+}
+
+#[async_trait]
+impl PermissionsRuntime for FleetRuntime {
+    async fn catalog(&self) -> Result<CatalogList, String> {
+        self.catalog.catalog().await
+    }
+
+    async fn call(
+        &self,
+        module: &str,
+        method: &str,
+        params: Value,
+    ) -> Result<Value, PermissionsCallError> {
+        self.calls
+            .lock()
+            .unwrap()
+            .push((method.into(), params.clone()));
+        match (module, method) {
+            ("plexus", "permissions.list") => {
+                let mut rows = self.rows.lock().unwrap();
+                let reply = json!({"grants":rows.iter().filter(|row| params.get("agent_id").is_none_or(|agent| &row["agent_id"] == agent)).collect::<Vec<_>>()});
+                if let Some(replacement) = self.replace_after_list.lock().unwrap().take() {
+                    *rows = vec![replacement];
+                }
+                Ok(reply)
+            }
+            ("plexus", REVOKE) => {
+                assert_eq!(params, json!({"id":"provider-row"}));
+                self.rows.lock().unwrap().clear();
+                Ok(json!({"outcome":"revoked"}))
+            }
+            ("callosum", STATUS) => {
+                let records = params["records"].as_array().unwrap();
+                assert!(records.len() <= 64);
+                let status = self.status.lock().unwrap();
+                let status = status.as_ref().ok_or(PermissionsCallError::Unreachable)?;
+                Ok(json!({"records":records.iter().map(|reference| {
+                    status.iter().find(|row| row["id"] == reference["id"] && row["digest"] == reference["digest"])
+                        .cloned().unwrap_or_else(|| json!({"id":reference["id"],"digest":reference["digest"],"known":false}))
+                }).collect::<Vec<_>>()}))
+            }
+            ("callosum", "callosum.computers_read") => Ok(
+                json!({"self":{"machine_id":LOCAL,"fingerprint":LOCAL,"name":"My Computer"},
+                    "computers":[{"machine_id":PEER,"fingerprint":PEER,"name":*self.name.lock().unwrap()}]}),
+            ),
+            _ => panic!("unexpected call {module} {method}"),
+        }
+    }
+}
+
+fn provider_row(record: &Value, computers: &[&str]) -> Value {
+    let mut row = permissions::row("plexus", "provider-row", "agent-alf");
+    row["fleet"] = json!({"grant_id":record["id"],"record_digest":record["digest"],"row_key":KEY,"computers":computers});
+    row
+}
+
+fn fixture() -> BTreeMap<String, Value> {
+    let fixture: Value = serde_json::from_slice(FIXTURE).unwrap();
+    fixture["cases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|case| {
+            Some((
+                case["name"].as_str()?.to_owned(),
+                case["reply"]["records"].as_array()?.first()?.clone(),
+            ))
+        })
+        .collect()
+}
+
+async fn list(handler: &Handler, request: Value) -> Value {
+    permissions::call(handler, &permissions::phone(), LIST, request)
+        .await
+        .unwrap()
+}
+
+fn vector(method: &str, request: Value, reply: Value) -> Value {
+    let stamp = permissions::phone();
+    json!({"tag":"permissions-fleet-v1","method":method,"now_ms":NOW_MS,"request":request,
+        "route":{"principal":stamp.principal,"operator_surface":stamp.operator_surface,"sim_surface":stamp.sim_surface},
+        "reply":reply})
+}
+
+fn grant(reply: &Value) -> &Value {
+    &reply["modules"][0]["grants"][0]
+}
+
+fn target(id: &Value) -> Value {
+    json!({"module":"plexus","id":"provider-row","row_key":KEY,"grant_id":id})
+}
+
+fn scoped(scope: &str, targets: Vec<Value>) -> Value {
+    json!({"scope":scope,"targets":targets})
+}
+
+pub async fn list_cases() -> Vec<(&'static str, Value)> {
+    let fixture = fixture();
+    let mut cases = Vec::new();
+    for (name, sample) in [
+        ("served-list-unknown", "unknown"),
+        ("served-list-pending", "pending"),
+        ("served-list-queued", "queued_answer"),
+        ("served-list-applied", "verified_applied"),
+        ("served-list-unconfirmed", "unconfirmed"),
+        ("served-list-not-paired", "unverifiable_not_paired"),
+        ("served-list-key-unknown", "unverifiable_key_unknown"),
+        ("served-list-waiting-signer", "waiting_signer_unknown"),
+        ("served-list-waiting-guard", "waiting_guard_unavailable"),
+        ("served-list-refused", "verified_refused"),
+        ("served-list-superseded", "verified_superseded"),
+        ("served-list-removed", "verified_removed"),
+        ("served-list-mixed-membership", "fleet_fresh_member_view"),
+    ] {
+        let status = &fixture[sample];
+        let targets = status["targets"].as_array().cloned().unwrap_or_default();
+        let mut computers = targets
+            .iter()
+            .map(|target| target["machine_id"].as_str().unwrap())
+            .collect::<Vec<_>>();
+        if computers.is_empty() {
+            computers.push(PEER);
+        }
+        computers.sort_unstable();
+        let runtime = FleetRuntime::new(
+            vec![provider_row(status, &computers)],
+            Some(vec![status.clone()]),
+            true,
+        );
+        let fixture = DurableFixture::open(runtime.clone(), false).await;
+        let reply = list(&fixture.handler, json!({})).await;
+        assert_eq!(reply["fleet_status_read_at_ms"], NOW_MS);
+        for expected in &targets {
+            let actual = grant(&reply)["fleet"]["computers"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|row| row["machine_id"] == expected["machine_id"])
+                .unwrap();
+            for key in ["state", "reason", "revision", "result_at_ms"] {
+                assert_eq!(actual[key], expected[key], "{sample} {key}");
+            }
+        }
+        cases.push((name, vector(LIST, json!({}), reply)));
+    }
+
+    let mut mixed = fixture["verified_applied"].clone();
+    let mut refused = fixture["verified_refused"]["targets"][1].clone();
+    refused["machine_id"] = json!(LOCAL);
+    mixed["targets"][0] = refused;
+    mixed["targets"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({"machine_id":OTHER,"state":"unconfirmed"}));
+    let runtime = FleetRuntime::new(
+        vec![provider_row(&mixed, &[LOCAL, PEER, OTHER])],
+        Some(vec![mixed]),
+        true,
+    );
+    let fixture = DurableFixture::open(runtime.clone(), false).await;
+    let initial = list(&fixture.handler, json!({})).await;
+    let computers = &grant(&initial)["fleet"]["computers"];
+    assert_eq!(computers[0]["state"], "refused");
+    assert_eq!(computers[1]["state"], "applied");
+    assert_eq!(computers[2]["state"], "unconfirmed");
+    cases.push((
+        "served-list-mixed-outcomes",
+        vector(LIST, json!({}), initial.clone()),
+    ));
+
+    let request = json!({"since_version":initial["version"]});
+    assert_eq!(
+        list(&fixture.handler, request.clone()).await["unchanged"],
+        true
+    );
+    *runtime.name.lock().unwrap() = "Cedar";
+    let renamed = list(&fixture.handler, request.clone()).await;
+    assert_ne!(renamed["version"], initial["version"]);
+    assert_eq!(grant(&renamed)["fleet"]["computers"][1]["name"], "Cedar");
+    cases.push((
+        "served-list-name-change",
+        vector(LIST, request, renamed.clone()),
+    ));
+
+    *runtime.status.lock().unwrap() = None;
+    let request = json!({"since_version":renamed["version"]});
+    let failed = list(&fixture.handler, request.clone()).await;
+    assert_eq!(grant(&failed)["fleet_status_unavailable"], true);
+    assert_eq!(grant(&failed)["fleet"]["computers"][0]["state"], "applied");
+    assert_eq!(
+        grant(&failed)["fleet"]["computers"][1]["state"],
+        "unconfirmed"
+    );
+    cases.push((
+        "served-list-status-unavailable",
+        vector(LIST, request, failed),
+    ));
+    cases
+}
+
+pub async fn revoke_cases() -> Vec<(&'static str, Value)> {
+    let carrier = fixture();
+    let grant_status = &carrier["verified_applied"];
+    let fleet_row = provider_row(grant_status, &[LOCAL, PEER]);
+    let reviewed = target(&grant_status["id"]);
+    let local = scoped("this_computer", vec![reviewed.clone()]);
+    let all = scoped("all_computers", vec![reviewed.clone()]);
+    let runtime = FleetRuntime::new(
+        vec![fleet_row.clone()],
+        Some(vec![grant_status.clone()]),
+        true,
+    );
+    let fixture = DurableFixture::open(runtime.clone(), false).await;
+    let mut cases = Vec::new();
+
+    // Both rows are checked before the daemon is asked, and neither is acted on
+    // when the second target omits the fleet identity.
+    let mut missing = reviewed.clone();
+    missing.as_object_mut().unwrap().remove("grant_id");
+    let request = scoped("this_computer", vec![reviewed.clone(), missing]);
+    let refused = permissions::routed_revoke(
+        &fixture.handler,
+        permissions::phone_bind(),
+        request.clone(),
+        None,
+    )
+    .await
+    .unwrap();
+    let results = refused["results"].as_array().unwrap();
+    assert_eq!(results.len(), 2);
+    assert!(results
+        .iter()
+        .all(|result| result["code"] == "grant_id_required"));
+    assert!(fixture.publisher.calls.lock().unwrap().is_empty());
+    assert!(runtime
+        .calls
+        .lock()
+        .unwrap()
+        .iter()
+        .all(|(method, _)| method != REVOKE));
+    cases.push((
+        "served-revoke-grant-id-required",
+        vector(REVOKE, request, refused),
+    ));
+
+    let removed = permissions::confirmed_phone_revoke(&fixture.handler, local.clone())
+        .await
+        .unwrap();
+    assert_eq!(removed["results"][0]["outcome"], "revoked");
+    let local_message = serde_json::to_value(&fixture.publisher.calls.lock().unwrap()[0]).unwrap();
+    assert!(local_message.get("fleet").is_none());
+    let mut local_vector = vector(REVOKE, local, removed);
+    local_vector["durable_event"] = local_message;
+    cases.push(("served-revoke-this-computer", local_vector));
+
+    let kept = list(&fixture.handler, json!({})).await;
+    assert_eq!(grant(&kept)["revoke"], json!({"scope":"this_computer"}));
+    assert_eq!(grant(&kept)["fleet"]["computers"][1]["state"], "applied");
+    cases.push((
+        "served-list-kept-local-removal",
+        vector(LIST, json!({}), kept),
+    ));
+    let other_agent = list(&fixture.handler, json!({"agent_id":"not-agent-alf"})).await;
+    assert_eq!(other_agent["modules"][0]["grants"], json!([]));
+
+    let accepted = permissions::confirmed_phone_revoke(&fixture.handler, all.clone())
+        .await
+        .unwrap();
+    assert_eq!(accepted["results"][0]["outcome"], "pending");
+    let event = {
+        let calls = fixture.publisher.calls.lock().unwrap();
+        assert_eq!(calls.len(), 2);
+        assert_ne!(calls[1].revoke_id, calls[0].revoke_id);
+        calls[1].clone()
+    };
+    let mut all_vector = vector(REVOKE, all.clone(), accepted);
+    let event_body = serde_json::to_value(&event).unwrap();
+    assert_eq!(event_body["grant_id"], "provider-row");
+    assert_eq!(
+        event_body["fleet"],
+        json!({"scope":"all_computers","grant_id":grant_status["id"],"row_key":KEY})
+    );
+    all_vector["durable_event"] = event_body;
+    cases.push(("served-revoke-all-computers", all_vector));
+    assert_eq!(
+        runtime
+            .calls
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|(method, _)| method == REVOKE)
+            .count(),
+        1
+    );
+
+    let kept = list(&fixture.handler, json!({})).await;
+    assert_eq!(
+        grant(&kept)["revoke"]["computers"][1]["state"],
+        "unconfirmed"
+    );
+    assert!(grant(&kept)["revoke"].get("record").is_none());
+    cases.push((
+        "served-list-kept-awaiting-removal-record",
+        vector(LIST, json!({}), kept),
+    ));
+
+    // Stand in for a bus confirmation already ingested by Cingulate. The
+    // confirmation reader's own unit test exercises the persistence step.
+    let mut removal = carrier["queued_revoke"].clone();
+    let record = json!({"id":removal["id"],"digest":removal["digest"]});
+    fixture
+        .sql()
+        .execute(
+            "UPDATE fleet_revoke_rows SET record_id=?2,record_digest=?3 WHERE revoke_id=?1",
+            (
+                &event.revoke_id,
+                record["id"].as_str().unwrap(),
+                record["digest"].as_str().unwrap(),
+            ),
+        )
+        .unwrap();
+    removal["targets"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({"machine_id":PEER,"state":"unconfirmed"}));
+    *runtime.status.lock().unwrap() = Some(vec![grant_status.clone(), removal.clone()]);
+    let kept = list(&fixture.handler, json!({})).await;
+    assert_eq!(grant(&kept)["revoke"]["record"], record);
+    assert_eq!(grant(&kept)["revoke"]["computers"][0]["state"], "queued");
+    assert_eq!(
+        grant(&kept)["revoke"]["computers"][1]["state"],
+        "unconfirmed"
+    );
+    assert_eq!(grant(&kept)["fleet"]["computers"][1]["state"], "applied");
+    assert!(runtime
+        .calls
+        .lock()
+        .unwrap()
+        .iter()
+        .any(|(method, args)| method == STATUS && args["records"].as_array().unwrap().len() == 2));
+    cases.push((
+        "served-list-kept-removal-in-progress",
+        vector(LIST, json!({}), kept.clone()),
+    ));
+
+    removal["targets"] = json!([
+        {"machine_id":LOCAL,"state":"applied","result_at_ms":NOW_MS,"revision":1},
+        {"machine_id":PEER,"state":"applied","result_at_ms":NOW_MS,"revision":2}
+    ]);
+    *runtime.status.lock().unwrap() = Some(vec![grant_status.clone(), removal]);
+    let request = json!({"since_version":kept["version"]});
+    let finished = list(&fixture.handler, request.clone()).await;
+    assert_eq!(finished["modules"][0]["grants"], json!([]));
+    assert_eq!(
+        fixture
+            .sql()
+            .query_row("SELECT count(*) FROM fleet_revoke_rows", [], |row| row
+                .get::<_, i64>(0))
+            .unwrap(),
+        0
+    );
+    cases.push((
+        "served-list-removal-applied",
+        vector(LIST, request, finished),
+    ));
+
+    for (name, capable, row, request, expected) in [
+        (
+            "served-revoke-scope-unsupported",
+            false,
+            fleet_row,
+            all,
+            "scope_unsupported",
+        ),
+        (
+            "served-revoke-row-changed",
+            true,
+            provider_row(&carrier["unconfirmed"], &[LOCAL, PEER]),
+            scoped("this_computer", vec![reviewed]),
+            "row_changed",
+        ),
+    ] {
+        let runtime = FleetRuntime::new(vec![row.clone()], Some(vec![]), capable);
+        let fixture = DurableFixture::open(runtime.clone(), false).await;
+        let reply = permissions::routed_revoke(
+            &fixture.handler,
+            permissions::phone_bind(),
+            request.clone(),
+            None,
+        )
+        .await
+        .unwrap();
+        assert_eq!(reply["results"][0]["code"], expected);
+        assert!(fixture.publisher.calls.lock().unwrap().is_empty());
+        assert!(runtime
+            .calls
+            .lock()
+            .unwrap()
+            .iter()
+            .all(|(method, _)| method != REVOKE));
+        let mut case = vector(REVOKE, request, reply);
+        case["provider_row"] = row;
+        cases.push((name, case));
+    }
+
+    let runtime = FleetRuntime::new(
+        vec![permissions::row("plexus", "provider-row", "agent-alf")],
+        None,
+        true,
+    );
+    let fixture = DurableFixture::open(runtime, false).await;
+    let request = json!({"module":"plexus","id":"provider-row"});
+    let reply = permissions::confirmed_phone_revoke(&fixture.handler, request.clone())
+        .await
+        .unwrap();
+    assert_eq!(reply, json!({"outcome":"revoked"}));
+    assert!(
+        serde_json::to_value(&fixture.publisher.calls.lock().unwrap()[0])
+            .unwrap()
+            .get("fleet")
+            .is_none()
+    );
+    cases.push((
+        "served-revoke-legacy-single-target",
+        vector(REVOKE, request, reply),
+    ));
+    cases
+}
+
+pub async fn served_cases() -> Vec<(&'static str, Value)> {
+    let mut cases = list_cases().await;
+    cases.extend(revoke_cases().await);
+    cases
+}
+
+#[allow(dead_code)]
+pub async fn assert_batching_and_malformed_rows() {
+    let rows = (1..=65).map(|id| {
+        let mut row = provider_row(
+            &json!({"id":format!("{id:032x}"),"digest":"d".repeat(64)}),
+            &[LOCAL],
+        );
+        row["id"] = json!(format!("row-{id}"));
+        row
+    });
+    let mut invalid = provider_row(&fixture()["pending"], &[LOCAL, LOCAL]);
+    invalid["id"] = json!("local-row");
+    let runtime = FleetRuntime::new(rows.chain([invalid]).collect(), Some(vec![]), true);
+    let fixture = DurableFixture::open(runtime.clone(), false).await;
+    let result = list(&fixture.handler, json!({})).await;
+    let rows = result["modules"][0]["grants"].as_array().unwrap();
+    assert_eq!(rows.len(), 66);
+    assert_eq!(rows[65]["id"], "local-row");
+    assert!(rows[65].get("fleet").is_none());
+    let calls = runtime.calls.lock().unwrap();
+    let calls = calls
+        .iter()
+        .filter(|(method, _)| method == STATUS)
+        .map(|(_, params)| params["records"].as_array().unwrap().len())
+        .collect::<Vec<_>>();
+    assert_eq!(calls, [64, 1]);
+}
+
+#[allow(dead_code)]
+pub async fn assert_replacement_during_confirmation() {
+    let fixture = fixture();
+    let old = &fixture["verified_applied"];
+    let new = &fixture["unconfirmed"];
+    let runtime = FleetRuntime::new(vec![provider_row(old, &[LOCAL, PEER])], None, true);
+    *runtime.replace_after_list.lock().unwrap() = Some(provider_row(new, &[LOCAL, PEER]));
+    let fixture = DurableFixture::open(runtime.clone(), false).await;
+    let request = scoped("this_computer", vec![target(&old["id"])]);
+    let reply = permissions::confirmed_phone_revoke(&fixture.handler, request)
+        .await
+        .unwrap();
+    assert_eq!(reply["results"][0]["code"], "row_changed");
+    assert!(fixture.publisher.calls.lock().unwrap().is_empty());
+    assert!(runtime
+        .calls
+        .lock()
+        .unwrap()
+        .iter()
+        .all(|(method, _)| method != REVOKE));
+}

@@ -1,0 +1,344 @@
+//! Join fleet grant and removal records without treating missing answers as success.
+use super::*;
+use cingulate_grant::{render_computers, Names};
+use cingulate_store::{FleetRecordRef, FleetRevokeRow};
+use serde::Deserialize;
+use std::collections::BTreeSet;
+
+use crate::permissions::{PermissionsRuntime, PROVIDER_TIMEOUT};
+
+pub(super) const CAPABILITY: &str = "grant-revoke-fleet/v1";
+const STATUS_BATCH: usize = 64;
+
+#[derive(Clone, Debug, Deserialize)]
+pub(super) struct Fleet {
+    pub grant_id: String,
+    pub record_digest: String,
+    pub row_key: String,
+    pub computers: Vec<String>,
+}
+
+pub(super) fn lower_hex(value: &str, len: usize) -> bool {
+    value.len() == len
+        && value
+            .bytes()
+            .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
+}
+
+impl Fleet {
+    pub(super) fn from_row(row: &Value) -> Option<Self> {
+        serde_json::from_value(row.get("fleet")?.clone()).ok()
+    }
+
+    fn valid(&self) -> bool {
+        lower_hex(&self.grant_id, 32)
+            && lower_hex(&self.record_digest, 64)
+            && cingulate_grant::valid_row_key(&self.row_key)
+            && (1..=64).contains(&self.computers.len())
+            && self.computers.iter().all(|id| lower_hex(id, 32))
+            && self.computers.windows(2).all(|pair| pair[0] < pair[1])
+    }
+
+    fn record(&self) -> FleetRecordRef {
+        FleetRecordRef {
+            id: self.grant_id.clone(),
+            digest: self.record_digest.clone(),
+        }
+    }
+
+    pub(super) fn snapshot(&self, module: &str, id: &str, row: Value) -> FleetRevokeRow {
+        FleetRevokeRow {
+            module: module.into(),
+            row_id: id.into(),
+            grant_id: self.grant_id.clone(),
+            row_key: self.row_key.clone(),
+            row,
+            revoke_id: None,
+            record: None,
+        }
+    }
+}
+
+pub(super) fn sanitize_rows(module: &str, rows: &mut [Value]) {
+    for row in rows {
+        let Some(fields) = row.as_object_mut() else {
+            continue;
+        };
+        fields.remove("fleet_status_unavailable");
+        fields.remove("revoke");
+        if fields.get("fleet").is_some_and(|fleet| {
+            !serde_json::from_value::<Fleet>(fleet.clone()).is_ok_and(|fleet| fleet.valid())
+        }) {
+            tracing::warn!(
+                module,
+                "dropping malformed provider fleet permission metadata"
+            );
+            fields.remove("fleet");
+        }
+    }
+}
+
+#[derive(Deserialize)]
+struct StatusReply {
+    records: Vec<StatusRecord>,
+}
+
+#[derive(Deserialize)]
+struct StatusRecord {
+    #[serde(flatten)]
+    record: FleetRecordRef,
+    known: bool,
+    targets: Option<Vec<StatusTarget>>,
+}
+
+#[derive(Deserialize)]
+struct StatusTarget {
+    machine_id: String,
+    state: String,
+    reason: Option<String>,
+    result_at_ms: Option<i64>,
+    revision: Option<u64>,
+}
+
+type Statuses = BTreeMap<FleetRecordRef, Vec<StatusTarget>>;
+
+async fn read_statuses(
+    runtime: &dyn PermissionsRuntime,
+    records: &[FleetRecordRef],
+) -> Option<Statuses> {
+    let reply = tokio::time::timeout(
+        PROVIDER_TIMEOUT,
+        runtime.call(
+            "callosum",
+            "callosum.fleet_record_status",
+            json!({"records":records}),
+        ),
+    )
+    .await
+    .ok()?
+    .ok()?;
+    let reply: StatusReply = serde_json::from_value(reply).ok()?;
+    let mut statuses = BTreeMap::new();
+    for status in reply.records {
+        let targets = if status.known {
+            status.targets?
+        } else {
+            Vec::new()
+        };
+        if statuses.insert(status.record, targets).is_some() {
+            return None;
+        }
+    }
+    (statuses.len() == records.len() && records.iter().all(|key| statuses.contains_key(key)))
+        .then_some(statuses)
+}
+
+fn status_for<'a>(targets: Option<&'a Vec<StatusTarget>>, id: &str) -> Option<&'a StatusTarget> {
+    targets?.iter().find(|target| target.machine_id == id)
+}
+
+fn computer_rows(
+    fleet: &Fleet,
+    names: &Names,
+    status: Option<&Vec<StatusTarget>>,
+    observed_local: Option<&str>,
+) -> Vec<Value> {
+    render_computers(&fleet.computers, names)
+        .into_iter()
+        .map(|computer| {
+            let target = status_for(status, &computer.machine_id);
+            let state = target.map_or_else(
+                || {
+                    if status.is_none() && observed_local == Some(&computer.machine_id) {
+                        "applied"
+                    } else {
+                        "unconfirmed"
+                    }
+                },
+                |target| target.state.as_str(),
+            );
+            json!({
+                "machine_id":computer.machine_id,"name":computer.name,"name_source":computer.name_source,
+                "state":state,"reason":target.and_then(|target| target.reason.as_deref()),
+                "result_at_ms":target.and_then(|target| target.result_at_ms),
+                "revision":target.and_then(|target| target.revision)
+            })
+        })
+        .collect()
+}
+
+fn live_row_matches(row: &Value, snapshot: &FleetRevokeRow) -> bool {
+    row["id"] == snapshot.row_id
+        && row["fleet"]["grant_id"] == snapshot.grant_id
+        && row["fleet"]["row_key"] == snapshot.row_key
+}
+
+fn settled(
+    fleet: &Fleet,
+    kept: &FleetRevokeRow,
+    local: Option<&str>,
+    grant: Option<&Vec<StatusTarget>>,
+    removal: Option<&Vec<StatusTarget>>,
+) -> bool {
+    fleet.computers.iter().all(|id| {
+        (kept.revoke_id.is_none() && local == Some(id))
+            || status_for(grant, id).is_some_and(|target| {
+                matches!(target.state.as_str(), "removed" | "expired" | "superseded")
+            })
+            || status_for(removal, id).is_some_and(|target| target.state == "applied")
+    })
+}
+
+impl Handler {
+    pub(super) async fn join_fleet_permissions(
+        &self,
+        runtime: &dyn PermissionsRuntime,
+        modules: &mut [Value],
+        kept: Vec<FleetRevokeRow>,
+        agent_id: Option<&str>,
+    ) -> Result<Option<i64>, Refusal> {
+        let mut records = BTreeSet::new();
+        let mut machines = BTreeSet::new();
+        let mut kept_by_module = BTreeMap::<_, Vec<_>>::new();
+        for snapshot in kept {
+            if agent_id.is_none_or(|id| snapshot.row["agent_id"] == id) {
+                kept_by_module
+                    .entry(snapshot.module.clone())
+                    .or_default()
+                    .push(snapshot);
+            }
+        }
+        let mut additions = BTreeMap::<_, Vec<_>>::new();
+        for module in modules.iter() {
+            let Some(grants) = module["grants"].as_array() else {
+                continue;
+            };
+            let module_id = module["module"].as_str().expect("inventory module id");
+            for fleet in grants.iter().filter_map(Fleet::from_row) {
+                records.insert(fleet.record());
+                machines.extend(fleet.computers);
+            }
+            for snapshot in kept_by_module.remove(module_id).unwrap_or_default() {
+                if grants.iter().any(|row| live_row_matches(row, &snapshot)) {
+                    continue;
+                }
+                if let Some(fleet) = Fleet::from_row(&snapshot.row) {
+                    records.insert(fleet.record());
+                    records.extend(snapshot.record.iter().cloned());
+                    machines.extend(fleet.computers.iter().cloned());
+                    additions
+                        .entry(module_id.to_owned())
+                        .or_default()
+                        .push((snapshot, fleet));
+                }
+            }
+        }
+        if records.is_empty() {
+            return Ok(None);
+        }
+
+        let records = records.into_iter().collect::<Vec<_>>();
+        let (statuses, (names, named_local)) = tokio::join!(
+            async {
+                let mut statuses = BTreeMap::new();
+                for batch in records.chunks(STATUS_BATCH) {
+                    if let Some(reply) = read_statuses(runtime, batch).await {
+                        statuses.extend(reply);
+                    }
+                }
+                statuses
+            },
+            self.lookup_grant_computers(machines),
+        );
+        let read_at = {
+            let mut last = self
+                .inner
+                .fleet_status_read_at_ms
+                .lock()
+                .expect("fleet status timestamp lock");
+            if !statuses.is_empty() {
+                *last = Some(self.inner.options.clock.now_ms());
+            }
+            *last
+        };
+        let local = self
+            .inner
+            .machine_id
+            .lock()
+            .expect("machine lock")
+            .clone()
+            .or(named_local);
+        let mut finished = Vec::new();
+        for module in modules {
+            let module_id = module["module"]
+                .as_str()
+                .expect("inventory module id")
+                .to_owned();
+            let Some(grants) = module.get_mut("grants").and_then(Value::as_array_mut) else {
+                continue;
+            };
+            for row in grants.iter_mut() {
+                if let Some(fleet) = Fleet::from_row(row) {
+                    join_grant(row, &fleet, &names, &statuses, local.as_deref());
+                }
+            }
+            for (snapshot, fleet) in additions.remove(&module_id).unwrap_or_default() {
+                let removal = snapshot
+                    .record
+                    .as_ref()
+                    .and_then(|record| statuses.get(record));
+                if settled(
+                    &fleet,
+                    &snapshot,
+                    local.as_deref(),
+                    statuses.get(&fleet.record()),
+                    removal,
+                ) {
+                    finished.push(snapshot);
+                    continue;
+                }
+                let mut row = snapshot.row;
+                if let Some(fields) = row.as_object_mut() {
+                    fields.remove("revoke_pending");
+                }
+                join_grant(&mut row, &fleet, &names, &statuses, None);
+                if snapshot.revoke_id.is_some() {
+                    row["revoke"] = json!({
+                        "scope":"all_computers", "computers":computer_rows(&fleet, &names, removal, None)
+                    });
+                    if let Some(record) = snapshot.record {
+                        row["revoke"]["record"] = json!(record);
+                        if removal.is_none() {
+                            row["fleet_status_unavailable"] = json!(true);
+                        }
+                    }
+                } else {
+                    row["revoke"] = json!({"scope":"this_computer"});
+                }
+                grants.push(row);
+            }
+        }
+        if !finished.is_empty() {
+            self.with_store(|store| store.forget_fleet_revoke_rows(&finished))
+                .await?;
+        }
+        Ok(read_at)
+    }
+}
+
+fn join_grant(
+    row: &mut Value,
+    fleet: &Fleet,
+    names: &Names,
+    statuses: &Statuses,
+    observed_local: Option<&str>,
+) {
+    let status = statuses.get(&fleet.record());
+    row["fleet"] = json!({
+        "grant_id":fleet.grant_id,"record_digest":fleet.record_digest,"row_key":fleet.row_key,
+        "computers":computer_rows(fleet, names, status, observed_local)
+    });
+    if status.is_none() {
+        row["fleet_status_unavailable"] = json!(true);
+    }
+}

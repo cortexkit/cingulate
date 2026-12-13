@@ -141,7 +141,7 @@ pub fn render(payload: &GrantPayload, names: &Names) -> GrantCard {
         title,
         decision: payload.decision(),
         rows,
-        computers: computers(payload.computers(), names),
+        computers: render_computers(payload.computers(), names),
         expires_at_ms: payload.expires_at_ms(),
         replaces: payload.replaces().to_vec(),
         expert: CardExpert {
@@ -164,7 +164,8 @@ fn named(id: &str, names: &BTreeMap<String, Name>) -> NamedId {
     }
 }
 
-fn computers(ids: &[String], names: &Names) -> Vec<CardComputer> {
+/// Render distinct, fixed-length machine IDs from a validated list.
+pub fn render_computers(ids: &[String], names: &Names) -> Vec<CardComputer> {
     let mut computers: Vec<_> = ids
         .iter()
         .map(|id| {

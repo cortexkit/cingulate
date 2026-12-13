@@ -31,9 +31,12 @@ use sha2::{Digest, Sha256};
 
 #[path = "../tests/support/permissions.rs"]
 mod served_permissions;
+#[path = "../tests/support/permissions_fleet.rs"]
+mod served_permissions_fleet;
 
 const DANGER: &str = "danger-option-group-v1";
 const PERMISSIONS: &str = "permissions-v1";
+const FLEET: &str = "permissions-fleet-v1";
 
 /// Fixed clock: the moment the grants below were minted.
 const NOW_MS: i64 = 1_000_000;
@@ -1230,7 +1233,11 @@ async fn main() -> ExitCode {
     let mut total = 0;
     let mut permissions = permissions_cases();
     permissions.extend(served_permissions::served_cases().await);
-    for (corpus, cases) in [(DANGER, danger_cases()), (PERMISSIONS, permissions)] {
+    for (corpus, cases) in [
+        (DANGER, danger_cases()),
+        (PERMISSIONS, permissions),
+        (FLEET, served_permissions_fleet::served_cases().await),
+    ] {
         let dir = root().join(corpus);
         let count = cases.len();
         let files = corpus_files(&dir, cases);
@@ -1254,7 +1261,10 @@ async fn main() -> ExitCode {
             }
         } else {
             for (name, bytes) in &files {
-                fs::write(dir.join(name), bytes).expect("write vector file");
+                let path = dir.join(name);
+                if fs::read(&path).ok().as_ref() != Some(bytes) {
+                    fs::write(path, bytes).expect("write vector file");
+                }
             }
         }
         println!("{corpus}: {count} cases, {} generated files", files.len());

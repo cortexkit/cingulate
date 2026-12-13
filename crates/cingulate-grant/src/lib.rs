@@ -22,9 +22,10 @@ mod render;
 
 use std::{collections::BTreeSet, fmt};
 
+pub use decode::valid_row_key;
 pub use render::{
-    render, CardComputer, CardExpert, CardResource, CardRow, ExpertAction, ExpertRow, GrantCard,
-    Name, NamedId, Names,
+    render, render_computers, CardComputer, CardExpert, CardResource, CardRow, ExpertAction,
+    ExpertRow, GrantCard, Name, NamedId, Names,
 };
 use serde::Serialize;
 use sha2::{Digest, Sha256};

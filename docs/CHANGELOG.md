@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- List shared permissions with each computer's Connected Devices status. The
+  Permissions page can revoke a set on this computer or across computers when
+  the guard supports it. Migration 024 keeps removed rows visible while other
+  computers may still hold the grant.
 - Ask the operator once before revoking a permission. The trusted desktop and
   paired phone confirm silently; other direct callers get a Touch ID or
   password prompt. Without confirmation, no revoke is sent or queued.

@@ -334,7 +334,7 @@ pub struct DurableFixture {
 }
 
 impl DurableFixture {
-    pub async fn open(runtime: Arc<Runtime>, fail: bool) -> Self {
+    pub async fn open(runtime: Arc<dyn PermissionsRuntime>, fail: bool) -> Self {
         let dir = tempfile::tempdir().unwrap();
         let data_home = dir.path().to_str().unwrap();
         let descriptor = cingulate_store::storage_descriptor(None, data_home);

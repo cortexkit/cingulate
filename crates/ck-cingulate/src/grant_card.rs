@@ -51,12 +51,15 @@ impl Handler {
                 machine_ids.extend(grant.payload()?.computers().iter().cloned());
             }
         }
-        Ok(self.lookup_grant_computers(machine_ids).await)
+        Ok(self.lookup_grant_computers(machine_ids).await.0)
     }
 
-    async fn lookup_grant_computers(&self, machine_ids: BTreeSet<String>) -> Names {
+    pub(super) async fn lookup_grant_computers(
+        &self,
+        machine_ids: BTreeSet<String>,
+    ) -> (Names, Option<String>) {
         if machine_ids.is_empty() {
-            return Names::default();
+            return (Names::default(), None);
         }
         let runtime = self.permissions_runtime();
         let reply = tokio::time::timeout(
@@ -72,7 +75,9 @@ impl Handler {
         .and_then(Result::ok)
         .and_then(|value| serde_json::from_value::<ComputersRead>(value).ok());
         let mut names = Names::default();
+        let mut local = None;
         if let Some(reply) = reply {
+            local = Some(reply.local.machine_id.clone());
             for computer in std::iter::once(reply.local).chain(reply.computers) {
                 if machine_ids.contains(&computer.machine_id) {
                     if let Some(name) = computer.name.filter(|name| !name.trim().is_empty()) {
@@ -84,7 +89,7 @@ impl Handler {
                 }
             }
         }
-        names
+        (names, local)
     }
 }
 
@@ -231,7 +236,7 @@ mod tests {
             let names = handler
                 .lookup_grant_computers(ids.iter().cloned().collect())
                 .await;
-            let card = render(&payload(ids), &names);
+            let card = render(&payload(ids), &names.0);
             assert_eq!(card.computers.len(), expected.len(), "{case}");
             for (computer, (digit, name, source)) in card.computers.iter().zip(expected) {
                 assert_eq!(computer.machine_id, digit.repeat(32), "{case}");

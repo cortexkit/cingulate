@@ -51,6 +51,7 @@ pub use grant_revoke::GrantRevokePublisher;
 mod identity;
 pub use identity::EntorhinalResolver;
 mod permissions;
+mod permissions_fleet;
 pub use permissions::{PermissionsCallError, PermissionsRuntime};
 #[cfg(test)]
 mod operator_app_tests;
@@ -722,6 +723,7 @@ struct Inner {
     access_runtime: StdMutex<Arc<dyn AccessRuntime>>,
     permissions_runtime: StdMutex<Arc<dyn PermissionsRuntime>>,
     grant_revokes: grant_revoke::State,
+    fleet_status_read_at_ms: StdMutex<Option<i64>>,
     fleet_records: fleet_records::State,
     notice_delivery: Mutex<()>,
     execution_maintenance: Mutex<execution::Maintenance>,
@@ -1005,6 +1007,7 @@ impl Handler {
                     permissions::UnavailablePermissionsRuntime,
                 )),
                 grant_revokes: grant_revoke::State::default(),
+                fleet_status_read_at_ms: StdMutex::new(None),
                 fleet_records: fleet_records::State::default(),
                 notice_delivery: Mutex::new(()),
                 execution_maintenance: Mutex::new(execution::Maintenance::default()),

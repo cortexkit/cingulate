@@ -498,6 +498,81 @@ under a principal other than `reserved:callosum`.
 | `permissions_operator_required` | The route lacks the authority required for this operation. |
 | `permissions_unavailable` | The daemon's `catalog.list` failed or timed out; the complete provider inventory is unknown. This whole-request refusal is retryable, never an empty inventory. On revoke no provider request was sent, so retrying is safe, unlike `module_unreachable`. |
 
+### Shared permissions (next)
+
+These additions are for the next Cingulate release. On a fleet grant, the
+provider may add:
+
+```json
+{"fleet":{"grant_id":"<32 lowercase hex>","record_digest":"<64 lowercase hex>",
+          "row_key":"<grant-payload/v1 derived row key>","computers":["<32 lowercase hex>"]}}
+```
+
+`computers` contains 1–64 distinct machine ids, sorted lexicographically.
+Cingulate warns and discards malformed `fleet` metadata but keeps the local row.
+A replacement can keep the provider `id` and `row_key`, but has a new `grant_id`.
+
+**List.** On `permissions.list_all`, Cingulate joins Connected Devices' statuses
+by record id and digest, in batches of no more than 64 records. It preserves
+`grant_id`, `record_digest` and `row_key`. Each object in `fleet.computers` has
+`machine_id`, `name`, `name_source`, `state`, `reason`, `result_at_ms` and
+`revision`. Names come from `callosum.computers_read` (`name_source: "paired"`)
+and fall back to `Unknown computer ‹short id›` (`"unknown"`).
+
+- States and reasons pass through as given by Connected Devices; readers
+  must not assume a closed vocabulary. A missing target answer is
+  `unconfirmed`. Missing reason, signed result time or revision is `null`.
+- When a status read fails, affected rows carry `fleet_status_unavailable: true`.
+  A still-listed grant can show `applied` on this computer based on the guard's
+  inventory. No other computer is shown as applied or removed for that failed
+  read. `result_at_ms` is the answer's signed time, not the last read time.
+- When available, `fleet_status_read_at_ms` records the last successful status
+  read. `version` hashes the joined modules, including their status and name
+  fields but excluding the last-read time. An unchanged response has no
+  `modules` but can still carry `fleet_status_read_at_ms`.
+
+**Revoke.** Operator surfaces may send:
+
+```json
+{"targets":[{"module":"plexus","id":"<provider row id>","row_key":"<optional>",
+             "grant_id":"<required for a fleet row>"}],"scope":"this_computer"}
+```
+
+`scope` is `this_computer` or `all_computers`. Cingulate checks the current
+provider inventory and makes one `operator.confirm` on the caller's route for
+the entire set. It checks again after confirmation before sending any revoke.
+A validation failure refuses the full set with its first error. A declined or
+failed confirmation sends no revoke and returns `operator_confirmation_declined`
+for every target. The legacy `{module, id}` request and its `{outcome}` reply
+are unchanged and affect only this computer.
+
+| Refusal code | Meaning |
+|---|---|
+| `grant_id_required` | A fleet target did not carry its reviewed grant id. |
+| `row_changed` | The reviewed fleet identity no longer matches the provider row. Reload before offering another revoke. |
+| `scope_unsupported` | An `all_computers` target is not a fleet row on a guard that supports `grant-revoke-fleet/v1`. |
+
+The reply is `{results: [{module, id, row_key?, outcome, code?}]}`; the
+outcomes retain their existing meaning. `this_computer` uses the existing direct
+and, where supported, durable path. `all_computers` uses only the durable
+path with the reviewed fleet identity (see [grant-revoke/v1](grant-revoke-v1.md)).
+Only later list reads report outcomes from other computers.
+
+**Kept rows.** Removal on this computer does not prove removal elsewhere.
+Cingulate retains a snapshot from its revoke store when the guard no longer
+lists the row. `revoke: {scope: "this_computer"}` leaves the grant's per-computer
+states visible and allows promotion to `all_computers` when there is no replacement.
+For `all_computers`, `revoke.computers` holds the removal record's states in the
+same shape as `fleet.computers`; `revoke.record: {id, digest}` is absent until
+the guard's confirmation carries the record. The row stays until every listed
+computer either reports the removal `applied` or reports the grant `removed`,
+`expired`, or `superseded` (for a local revoke, only the other computers count).
+An unanswered grant and a pending removal are independent facts.
+
+Ship Cingulate's fleet-row reader before providers send `fleet` metadata, and
+ship the phone and desktop readers before enabling multi-computer revokes in
+those apps. See the [served shared-permission vectors](../../test-vectors/permissions-fleet-v1/README.md).
+
 The original contract-authored vectors remain byte-for-byte unchanged. Additive
 `served-*` vectors in the same corpus are captured from Cingulate's real handler
 with fake catalog entries and providers. Regenerate or check both sets with
