@@ -1,0 +1,1 @@
+{"method":"permissions.revoke","now_ms":1060000,"reply":{"code":"operator_confirmation_declined","outcome":"refused"},"request":{"id":"provider-row","module":"plexus"},"route":{"operator_surface":true,"principal":"reserved:callosum","sim_surface":false},"tag":"permissions-fleet-v1"}

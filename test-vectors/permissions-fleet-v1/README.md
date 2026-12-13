@@ -14,6 +14,12 @@ the grant in the [grant-card approval sample](../grant-card-v1/cases.json)
 with applied states for its computers. The provider row and joined reply
 use the same grant id, record digest, row key and computer ids as the approval.
 
+The confirmation samples record a declined revoke in both the
+[single-target](served-revoke-single-target-confirmation-declined.json) and
+[`targets`](served-revoke-targets-confirmation-declined.json) forms. The
+[confirmed single-target request](served-revoke-legacy-single-target.json)
+removes the same provider row.
+
 Each sample gives the route, request parameters, and reply. Scoped revoke
 samples also include the durable event where one was sent. Other computers'
 outcomes appear on later list reads, not in the revoke reply.

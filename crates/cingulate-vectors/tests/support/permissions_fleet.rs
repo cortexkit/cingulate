@@ -9,7 +9,10 @@ use ck_cingulate::{Handler, PermissionsCallError, PermissionsRuntime};
 use cortexkit_fleet_records::Record;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
-use subc_client_rs::consumer::CatalogList;
+use subc_client_rs::{
+    consumer::CatalogList,
+    test_support::{OperatorAnswer, OperatorRefusal},
+};
 
 use super::served_permissions::{self as permissions, DurableFixture, Provider, Runtime, NOW_MS};
 
@@ -512,18 +515,62 @@ pub async fn revoke_cases() -> Vec<(&'static str, Value)> {
         None,
         true,
     );
-    let fixture = DurableFixture::open(runtime, false).await;
+    let fixture = DurableFixture::open(runtime.clone(), false).await;
     let request = json!({"module":"plexus","id":"provider-row"});
+    for (name, params, expected) in [
+        (
+            "served-revoke-single-target-confirmation-declined",
+            request.clone(),
+            json!({"outcome":"refused","code":"operator_confirmation_declined"}),
+        ),
+        (
+            "served-revoke-targets-confirmation-declined",
+            scoped("this_computer", vec![request.clone()]),
+            json!({"results":[{"module":"plexus","id":"provider-row",
+                "outcome":"refused","code":"operator_confirmation_declined"}]}),
+        ),
+    ] {
+        let reply = permissions::routed_revoke(
+            &fixture.handler,
+            permissions::phone_bind(),
+            params.clone(),
+            Some(OperatorAnswer::Refused {
+                refusal: OperatorRefusal::Declined,
+                reason: "operator declined".into(),
+            }),
+        )
+        .await
+        .unwrap();
+        assert_eq!(reply, expected);
+        assert!(fixture.publisher.calls.lock().unwrap().is_empty());
+        assert!(runtime
+            .calls
+            .lock()
+            .unwrap()
+            .iter()
+            .all(|(method, _)| method != REVOKE));
+        assert_eq!(
+            fixture
+                .sql()
+                .query_row("SELECT count(*) FROM grant_revokes", [], |row| row
+                    .get::<_, i64>(0))
+                .unwrap(),
+            0
+        );
+        cases.push((name, vector(REVOKE, params, reply)));
+    }
+
     let reply = permissions::confirmed_phone_revoke(&fixture.handler, request.clone())
         .await
         .unwrap();
     assert_eq!(reply, json!({"outcome":"revoked"}));
-    assert!(
-        serde_json::to_value(&fixture.publisher.calls.lock().unwrap()[0])
-            .unwrap()
-            .get("fleet")
-            .is_none()
-    );
+    assert!(runtime.rows.lock().unwrap().is_empty());
+    let published = fixture.publisher.calls.lock().unwrap();
+    assert_eq!(published.len(), 1);
+    assert!(serde_json::to_value(&published[0])
+        .unwrap()
+        .get("fleet")
+        .is_none());
     cases.push((
         "served-revoke-legacy-single-target",
         vector(REVOKE, request, reply),
