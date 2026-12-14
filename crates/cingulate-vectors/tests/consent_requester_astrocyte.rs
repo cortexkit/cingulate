@@ -29,6 +29,7 @@ use watch_pending::Watch;
 
 const CORPUS: &str = "consent-requester-astrocyte-v1";
 const MEDIA_CORPUS: &str = "consent-requester-astrocyte-media-v1";
+const MEDIA_CORPUS_V1_1: &str = "consent-requester-astrocyte-media-v1.1";
 const DEVICE: &str = "11111111111111111111111111111111";
 const STORE_INSTANCE: &str = "0123456789abcdef0123456789abcdef";
 
@@ -69,6 +70,34 @@ fn paired_bind() -> RouteBindRequest {
     )
     .with_principal(callosum)
     .with_scope(scope)
+}
+
+fn phone_bind() -> RouteBindRequest {
+    // Paired phone route, as other served sets record it: the Connected
+    // Devices principal `reserved:callosum`, harness `fed-phone:<device>`,
+    // federated peer class `phone`, with the production build mark
+    // (`peer_build: "production"`) the existing phone samples carry.
+    let callosum = principal("callosum");
+    let scope = ScopeStamp::new(callosum.clone(), "sample-pair", 1, ScopeKind::Federated)
+        .with_attributes(
+            ScopeAttributes::new().with_federated(Some(FederatedAttributes::new(
+                FederatedPeerClass::Phone,
+                DEVICE.into(),
+                "sample-pair".into(),
+                "Example device".into(),
+            ))),
+        )
+        .with_parent_state(Some(ParentState::Linked));
+    RouteBindRequest::new(
+        RouteHandle::detached(21, 3),
+        RouteTarget::ManagementSurface {
+            module_id: MODULE_ID.into(),
+        },
+        BindIdentity::new(format!("fed-phone:{DEVICE}"), "sample-session"),
+    )
+    .with_principal(callosum)
+    .with_scope(scope)
+    .with_peer(RouteBindPeer::new().with_peer_build(Some("production".into())))
 }
 
 fn request_envelope(method: &str, params: Value) -> Vec<u8> {
@@ -379,6 +408,176 @@ async fn record_case(files: &mut BTreeMap<String, Vec<u8>>, corpus: &str, name: 
     daemon.shutdown().await;
 }
 
+/// Record the paired-phone list, get, watch and answer for one media case in
+/// a second isolated store, so the first store's desktop and paired-desktop
+/// recordings stay byte-identical to v1. The phone's answer is the initial
+/// settlement here: limit cards send the owner's verified mark, media cards
+/// send no presence mark, and the handler never asks the phone route for
+/// `operator.confirm`.
+async fn record_phone_case(files: &mut BTreeMap<String, Vec<u8>>, name: &str) {
+    let params = filing_params(MEDIA_CORPUS, name);
+    let expects_presence = params.get("require_presence").and_then(Value::as_bool) == Some(true);
+    let prefix = name;
+    let scratch = tempfile::tempdir().unwrap();
+    let data_home = scratch.path().to_str().unwrap().to_owned();
+    let handler = ck_cingulate::Handler::new(ck_cingulate::Options {
+        data_home: data_home.clone(),
+        sweep_timer: false,
+        clock: std::sync::Arc::new(support::TestClock::new(support::NOW)),
+        ..Default::default()
+    });
+    let mut daemon = ModuleHarness::start(|_| handler.clone(), [OperatorAnswer::Confirmed]).await;
+    let phone_route = daemon.bind_route(phone_bind()).await;
+    let phone_stamp = Stamp::from_bind(&phone_bind());
+
+    // Pin the store instance so watch cursors are reproducible, like the
+    // existing paired samples.
+    let cingulate_store::StorageBackend::Sqlite { path } =
+        cingulate_store::storage_descriptor(None, &data_home).backend
+    else {
+        unreachable!("fallback storage is SQLite");
+    };
+    let updated = rusqlite::Connection::open(&path)
+        .unwrap()
+        .execute(
+            "UPDATE cingulate_change_log SET instance=?1 WHERE singleton=1",
+            [STORE_INSTANCE],
+        )
+        .unwrap();
+    assert_eq!(updated, 1, "{prefix} phone pin failed");
+    let mut phone_watch = Watch::open(&handler, &phone_stamp, json!({}));
+    assert_eq!(
+        phone_watch.next_value().await,
+        json!({"type": "reread"}),
+        "{prefix} phone watch must start with reread"
+    );
+    let filer = astrocyte_stamp();
+    let filing_request = request_envelope("consent.request", params.clone());
+    let filed_bytes = match tokio::time::timeout(
+        Duration::from_secs(5),
+        handler.handle_stamped(&filer, &filing_request),
+    )
+    .await
+    .expect("phone filing did not reply")
+    {
+        HandlerOutcome::Response(bytes) => bytes,
+        other => panic!("{prefix}: phone filing failed: {other:?}"),
+    };
+    let filed: Value = serde_json::from_slice(&filed_bytes).unwrap();
+    let id = filed["result"]["elicitation_id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    assert_eq!(id, "el_1", "{prefix}");
+
+    let phone_item = phone_watch.next_value().await;
+    assert_eq!(phone_item["type"], "changed", "{prefix}");
+    assert_eq!(phone_item["card"]["elicitationId"], id, "{prefix}");
+    assert_eq!(phone_item["card"]["scope"], params["scope"], "{prefix}");
+    files.insert(
+        format!("{prefix}-phone-watch.json"),
+        serde_json::to_vec(&phone_item).unwrap(),
+    );
+
+    let phone_list = capture_daemon(
+        files,
+        prefix,
+        "phone-list",
+        &mut daemon,
+        phone_route,
+        "consent.list_pending",
+        json!({}),
+    )
+    .await;
+    assert_eq!(
+        phone_list["records"].as_array().unwrap().len(),
+        1,
+        "{prefix}"
+    );
+    let phone_card = &phone_list["records"][0];
+    assert_eq!(phone_card["elicitationId"], id, "{prefix}");
+    assert_eq!(
+        phone_card["requesterLabel"], "reserved:astrocyte",
+        "{prefix}"
+    );
+    assert_eq!(phone_card["requesterName"], "Spending Tracker", "{prefix}");
+    assert_eq!(phone_card["target"], params["target"], "{prefix}");
+    assert_eq!(phone_card["scope"], params["scope"], "{prefix}");
+    assert_eq!(phone_card["state"], "pending", "{prefix}");
+    if expects_presence {
+        assert_eq!(phone_card["requirePresence"], true, "{prefix}");
+    } else {
+        assert!(
+            phone_card.get("requirePresence").is_none()
+                || phone_card["requirePresence"] == json!(false),
+            "{prefix}"
+        );
+    }
+    assert_eq!(phone_card["default"], "deny", "{prefix}");
+
+    let phone_get = capture_daemon(
+        files,
+        prefix,
+        "phone-get",
+        &mut daemon,
+        phone_route,
+        "consent.get",
+        json!({"elicitationId": id}),
+    )
+    .await;
+    assert_eq!(phone_get, *phone_card, "{prefix}");
+    assert_eq!(phone_item["card"], *phone_card, "{prefix}");
+
+    let mut answer = json!({"elicitationId": id, "choiceId": "allow_once"});
+    if expects_presence {
+        answer["userPresence"] = json!("verified");
+    }
+    let approved = capture_daemon(
+        files,
+        prefix,
+        "phone-answer",
+        &mut daemon,
+        phone_route,
+        "consent.answer",
+        answer,
+    )
+    .await;
+    assert_eq!(approved["ok"], true, "{prefix}: {approved}");
+    let settled = &approved["elicitation"];
+    assert_eq!(settled["state"], "answered", "{prefix}");
+    assert_eq!(settled["answeredChoiceId"], "allow_once", "{prefix}");
+    assert_eq!(settled["scope"], params["scope"], "{prefix}");
+    assert!(settled.get("answeredSurface").is_none(), "{prefix}");
+    // The phone route proves the person with its own verified mark; the
+    // handler never asks the phone for `operator.confirm`.
+    assert!(
+        daemon.confirm_requests().next().is_none(),
+        "{prefix}: phone answer must not prompt operator.confirm"
+    );
+    if expects_presence {
+        assert_eq!(settled["presence"], "verified", "{prefix}");
+        assert_eq!(settled["answeredDevice"], DEVICE, "{prefix}");
+    } else {
+        assert!(
+            settled.get("presence").is_none(),
+            "{prefix}: no verified presence without require_presence"
+        );
+        assert_eq!(settled["answeredDevice"], DEVICE, "{prefix}");
+    }
+
+    let answered = phone_watch.next_value().await;
+    assert_eq!(answered["type"], "changed", "{prefix}");
+    assert_eq!(answered["card"]["elicitationId"], id, "{prefix}");
+    assert_eq!(answered["card"]["state"], "answered", "{prefix}");
+    phone_watch.unsubscribe();
+    assert!(matches!(
+        phone_watch.outcome().await,
+        HandlerOutcome::Streamed
+    ));
+
+    daemon.shutdown().await;
+}
+
 #[tokio::test]
 async fn astrocyte_cards_match_real_handler() {
     let root = support::corpus(CORPUS);
@@ -463,6 +662,202 @@ async fn astrocyte_media_cards_match_real_handler() {
     }
     for name in MEDIA_FILING_FILES {
         files.insert(name.into(), fs::read(root.join(name)).unwrap());
+    }
+    files.insert(
+        "README.md".into(),
+        fs::read(root.join("README.md")).unwrap(),
+    );
+    let sums = files
+        .iter()
+        .map(|(name, bytes)| format!("{:x}  {name}\n", Sha256::digest(bytes)))
+        .collect::<String>();
+    files.insert("SHA256SUMS".into(), sums.into_bytes());
+    if std::env::var_os("CK_EMIT_ASTROCYTE_MEDIA_VECTORS").is_some() {
+        for (name, bytes) in &files {
+            if name != "README.md" {
+                fs::write(root.join(name), bytes).unwrap();
+            }
+        }
+    }
+    let mut actual: Vec<_> = fs::read_dir(&root)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect();
+    actual.sort_unstable();
+    let mut expected: Vec<_> = files.keys().cloned().collect();
+    expected.sort_unstable();
+    assert!(actual.iter().eq(expected.iter()), "corpus file coverage");
+    for (name, bytes) in files {
+        assert_eq!(fs::read(root.join(&name)).unwrap(), bytes, "{name}");
+    }
+}
+
+/// Record the paired-desktop answer with the shipped desktop's extra
+/// `clientFeatures: ["option-group"]` member in a third isolated store, so
+/// the v1-identical files stay unchanged. The answer is the initial
+/// settlement there; the extra member does not change processing for these
+/// cards, which carry no option group.
+async fn record_option_group_answer(files: &mut BTreeMap<String, Vec<u8>>, name: &str) {
+    let params = filing_params(MEDIA_CORPUS, name);
+    let expects_presence = params.get("require_presence").and_then(Value::as_bool) == Some(true);
+    let prefix = name;
+    let scratch = tempfile::tempdir().unwrap();
+    let data_home = scratch.path().to_str().unwrap().to_owned();
+    let handler = ck_cingulate::Handler::new(ck_cingulate::Options {
+        data_home: data_home.clone(),
+        sweep_timer: false,
+        clock: std::sync::Arc::new(support::TestClock::new(support::NOW)),
+        ..Default::default()
+    });
+    let mut daemon = ModuleHarness::start(|_| handler.clone(), [OperatorAnswer::Confirmed]).await;
+    let paired_route = daemon.bind_route(paired_bind()).await;
+    let paired_stamp = Stamp::from_bind(&paired_bind());
+    let cingulate_store::StorageBackend::Sqlite { path } =
+        cingulate_store::storage_descriptor(None, &data_home).backend
+    else {
+        unreachable!("fallback storage is SQLite");
+    };
+    let updated = rusqlite::Connection::open(&path)
+        .unwrap()
+        .execute(
+            "UPDATE cingulate_change_log SET instance=?1 WHERE singleton=1",
+            [STORE_INSTANCE],
+        )
+        .unwrap();
+    assert_eq!(updated, 1, "{prefix} option-group pin failed");
+    let mut watch = Watch::open(&handler, &paired_stamp, json!({}));
+    assert_eq!(
+        watch.next_value().await,
+        json!({"type": "reread"}),
+        "{prefix} option-group watch must start with reread"
+    );
+    let filer = astrocyte_stamp();
+    let filing_request = request_envelope("consent.request", params.clone());
+    let filed_bytes = match tokio::time::timeout(
+        Duration::from_secs(5),
+        handler.handle_stamped(&filer, &filing_request),
+    )
+    .await
+    .expect("option-group filing did not reply")
+    {
+        HandlerOutcome::Response(bytes) => bytes,
+        other => panic!("{prefix}: option-group filing failed: {other:?}"),
+    };
+    let filed: Value = serde_json::from_slice(&filed_bytes).unwrap();
+    let id = filed["result"]["elicitation_id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    assert_eq!(id, "el_1", "{prefix}");
+    let item = watch.next_value().await;
+    assert_eq!(item["type"], "changed", "{prefix}");
+    assert_eq!(item["card"]["elicitationId"], id, "{prefix}");
+    assert_eq!(item["card"]["scope"], params["scope"], "{prefix}");
+    let answer = json!({
+        "elicitationId": id,
+        "choiceId": "allow_once",
+        "clientFeatures": ["option-group"],
+    });
+    let approved = capture_daemon(
+        files,
+        prefix,
+        "paired-desktop-answer-option-group",
+        &mut daemon,
+        paired_route,
+        "consent.answer",
+        answer,
+    )
+    .await;
+    assert_eq!(approved["ok"], true, "{prefix}: {approved}");
+    let settled = &approved["elicitation"];
+    assert_eq!(settled["state"], "answered", "{prefix}");
+    assert_eq!(settled["answeredChoiceId"], "allow_once", "{prefix}");
+    assert_eq!(settled["scope"], params["scope"], "{prefix}");
+    assert!(settled.get("answeredSurface").is_none(), "{prefix}");
+    let prompts: Vec<_> = daemon.confirm_requests().collect();
+    if expects_presence {
+        assert_eq!(settled["presence"], "verified", "{prefix}");
+        assert_eq!(settled["answeredDevice"], DEVICE, "{prefix}");
+        assert_eq!(
+            prompts.len(),
+            1,
+            "{prefix}: only the option-group answer prompts"
+        );
+        let expected = json!({"op":"operator.confirm","summary":item["card"]["title"],"route_channel":19,"route_epoch":3});
+        let prompt_frame = daemon
+            .observed_frames()
+            .iter()
+            .find(|frame| {
+                frame.header.channel == 0
+                    && frame.header.ty == FrameType::Request
+                    && frame.header.corr == prompts[0].0
+            })
+            .unwrap();
+        assert_eq!(
+            serde_json::from_slice::<Value>(&prompt_frame.body).unwrap(),
+            expected,
+            "{prefix}"
+        );
+    } else {
+        assert!(
+            prompts.is_empty(),
+            "{prefix}: no presence prompt without require_presence"
+        );
+        assert!(
+            settled.get("presence").is_none(),
+            "{prefix}: no verified presence without require_presence"
+        );
+        assert_eq!(settled["answeredDevice"], DEVICE, "{prefix}");
+    }
+    let answered = watch.next_value().await;
+    assert_eq!(answered["type"], "changed", "{prefix}");
+    assert_eq!(answered["card"]["elicitationId"], id, "{prefix}");
+    assert_eq!(answered["card"]["state"], "answered", "{prefix}");
+    watch.unsubscribe();
+    assert!(matches!(watch.outcome().await, HandlerOutcome::Streamed));
+    daemon.shutdown().await;
+}
+
+#[tokio::test]
+async fn astrocyte_media_phone_cards_match_real_handler() {
+    let root = support::corpus(MEDIA_CORPUS_V1_1);
+    let v1_root = support::corpus(MEDIA_CORPUS);
+    // Same typed-scope shape as v1: media cards use `spend_kind: "media"`
+    // with a full `media` object, limit cards use `spend_kind: "limit"`
+    // with no `media` object. Read the filings from v1: v1.1 carries the
+    // same six filings under the same names.
+    for name in MEDIA_CASES {
+        let params = filing_params(MEDIA_CORPUS, name);
+        let scope = &params["scope"];
+        let spend_kind = scope["spend_kind"].as_str().unwrap_or_default();
+        if matches!(
+            name,
+            "default-ask" | "rule-ask" | "allowance-exhausted" | "ordinary-limit-only"
+        ) {
+            assert_eq!(spend_kind, "media", "{name}");
+            assert!(scope["media"].is_object(), "{name}");
+        } else {
+            assert_eq!(spend_kind, "limit", "{name}");
+            assert!(scope.get("media").is_none(), "{name}");
+        }
+    }
+    let mut files = BTreeMap::new();
+    // First store per case: the v1-identical desktop and paired-desktop
+    // recordings. Second store per case: the paired-phone recordings, where
+    // the phone's answer is the initial settlement. Third store per case:
+    // the paired-desktop answer with the shipped `option-group` member,
+    // also as the initial settlement.
+    for name in MEDIA_CASES {
+        record_case(&mut files, MEDIA_CORPUS, name).await;
+    }
+    for name in MEDIA_CASES {
+        record_phone_case(&mut files, name).await;
+    }
+    for name in MEDIA_CASES {
+        record_option_group_answer(&mut files, name).await;
+    }
+    for name in MEDIA_FILING_FILES {
+        files.insert(name.into(), fs::read(v1_root.join(name)).unwrap());
     }
     files.insert(
         "README.md".into(),

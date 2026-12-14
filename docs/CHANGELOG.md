@@ -9,6 +9,12 @@
   media and limit spending cards as Cingulate serves them, with the typed
   `scope.spend_kind` and `scope.media` passing through every served reply
   unchanged. Existing corpora are unchanged.
+- Add `consent-requester-astrocyte-media-v1.1` with the paired-phone route
+  (`reserved:callosum`, `fed-phone:<device>`, federated peer class `phone`
+  with the production build mark) for all six cards: phone list, get, watch
+  and answer from separate stores where the phone settles first, plus the
+  paired-desktop answer with the shipped `option-group` member (which changes
+  nothing on these cards). The v1 folder is byte-identical.
 
 ## 0.45.0 (ck-cingulate), 0.26.0 (cingulate-decode), 0.23.0 (cingulate-store), 0.19.16 (cingulate-vectors)
 
