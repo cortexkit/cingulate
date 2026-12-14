@@ -1,6 +1,10 @@
 use std::{collections::BTreeMap, sync::Mutex as StdMutex};
 
-use cortexkit_fleet_records::{SettingSubject, Signer};
+use cortexkit_fleet_records::{
+    encode_container, fingerprint, signing_input, verify, Context, DeviceKey, KeyBook, Kind,
+    SettingSubject, Signer,
+};
+use p256::ecdsa::{signature::Signer as _, Signature, SigningKey};
 use subc_client_rs::{RouteBindRequest, RouteHandle};
 use subc_protocol::{
     peer::{OperatorApp, RouteBindPeer},
@@ -292,6 +296,130 @@ fn request(record: &Record, payload: &[u8], signature: &[u8]) -> Value {
         "signer": "ab".repeat(32),
         "signature_b64url": URL_SAFE_NO_PAD.encode(signature),
     })
+}
+
+struct TestApprovalKey(Vec<u8>);
+
+impl KeyBook for TestApprovalKey {
+    fn device(&self, id: &str) -> Option<DeviceKey> {
+        (id == fingerprint(&self.0)).then(|| DeviceKey {
+            public_key: self.0.clone(),
+            registered_at_ms: 0,
+            removed_after: None,
+        })
+    }
+
+    fn computer(&self, _: &str) -> Vec<[u8; 32]> {
+        Vec::new()
+    }
+}
+
+#[tokio::test]
+async fn publishes_daemon_fleet_setting_plan_sample() {
+    let sample: Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/subc-fleet-settings-v1/fleet-plan.json"
+    ))
+    .unwrap();
+    let reply = &sample["reply"];
+    assert_eq!(reply["op"], "config.plan");
+    let text = |field: &str| {
+        reply[field]
+            .as_str()
+            .unwrap_or_else(|| panic!("fleet-plan.json reply.{field} must be a string"))
+    };
+    let record_b64url = text("record_b64url");
+    let payload_b64url = text("payload_b64url");
+    let key = format!("setting.{}", text("subject_key"));
+    let record_bytes = URL_SAFE_NO_PAD.decode(record_b64url).unwrap();
+    let payload = URL_SAFE_NO_PAD.decode(payload_b64url).unwrap();
+    // The typed decoder checks each record field. The JSON comparison also
+    // checks that the daemon's inline record agrees with the bytes we sign.
+    let record = Record::decode(&record_bytes).expect("fleet-plan.json reply.record_b64url");
+    assert_eq!(reply["record"], serde_json::to_value(&record).unwrap());
+    let Record::Setting(setting) = &record else {
+        panic!("fleet-plan.json reply.record must be a fleet setting");
+    };
+
+    let approval_key = SigningKey::from_slice(&[7; 32]).unwrap();
+    let keys = TestApprovalKey(
+        approval_key
+            .verifying_key()
+            .to_encoded_point(false)
+            .as_bytes()
+            .to_vec(),
+    );
+    let signer_id = fingerprint(&keys.0);
+    let signer = Signer::Device {
+        fingerprint: signer_id.clone(),
+    };
+    let sign = |record| -> Signature { approval_key.sign(&signing_input(record, &signer)) };
+
+    // The daemon's sample supersedes an existing setting, so seed that
+    // subject's bucket entry without changing any bytes of the sample.
+    let previous_payload = br#"{"set":11}"#;
+    let previous = Record::Setting(Setting {
+        id: setting.supersedes.clone().expect("sample predecessor ID"),
+        generation: 1,
+        supersedes: None,
+        value_digest: format!("{:x}", Sha256::digest(previous_payload)),
+        ..setting.clone()
+    });
+    let hub = Arc::new(FakeBucket::default());
+    let previous_bytes = encode_container(
+        &previous,
+        &signer,
+        sign(&previous).to_der().as_bytes(),
+        Some(previous_payload),
+    )
+    .unwrap();
+    hub.0
+        .lock()
+        .unwrap()
+        .values
+        .insert(key.clone(), (1, previous_bytes));
+    let handler = Handler::new(Options::default());
+    handler.start_records_publisher(hub.clone());
+    let signature = sign(&record).to_der();
+    let published = handler
+        .dispatch(
+            &desktop(),
+            SETTING_PUBLISH,
+            json!({
+                "record_b64url": record_b64url,
+                "payload_b64url": payload_b64url,
+                "signer": signer_id,
+                "signature_b64url": URL_SAFE_NO_PAD.encode(signature.as_bytes()),
+            }),
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        published,
+        json!({"outcome":"published","record_id":setting.id})
+    );
+
+    let state = hub.0.lock().unwrap();
+    let (revision, stored) = &state.values[&key];
+    assert_eq!(*revision, 2);
+    assert_eq!(
+        *stored,
+        encode_container(&record, &signer, signature.as_bytes(), Some(&payload)).unwrap()
+    );
+    let decoded = verify(
+        stored,
+        &Context {
+            expected_kinds: &[Kind::Setting],
+            fleet_id: &setting.fleet_id,
+            machine_id: &setting.issuer,
+            now_ms: setting.issued_at_ms,
+            keys: &keys,
+            first_apply: true,
+        },
+    )
+    .expect("stored value must be a verifiable setting container");
+    assert_eq!(decoded.record, record);
+    assert_eq!(decoded.signer, signer);
+    assert_eq!(decoded.payload, Some(payload));
 }
 
 #[tokio::test]
