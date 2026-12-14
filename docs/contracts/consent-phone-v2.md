@@ -23,7 +23,7 @@ Generic consent also admits worker sessions without their own agent id, as
 specified below. Cards raised by other sessions and existing served vectors
 remain unchanged.
 
-## Quick sessions (next)
+## Quick sessions (0.46.0)
 
 Tool-permission cards filed by a daemon-stamped `head` without an `agent_id`
 offer only Allow once and Don't allow. Sandbox-escape cards from such a session

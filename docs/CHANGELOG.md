@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.46.0 (ck-cingulate), 0.24.0 (cingulate-store), 0.19.18 (cingulate-vectors)
 
 - Offer only one-time approval or denial on tool-permission and sandbox-escape
   cards from quick sessions. Trying to choose a lasting answer leaves the card

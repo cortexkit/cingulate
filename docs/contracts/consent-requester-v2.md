@@ -19,7 +19,7 @@ Package and flow-install `consent.request`/`consent.get` also support the option
 `consent-card-explanations/v1` is declared. The same objects appear unchanged in
 app pending lists; they never appear in notices.
 
-## Quick sessions (next)
+## Quick sessions (0.46.0)
 
 A quick session is a daemon-stamped `head` scope with no `agent_id`. Cingulate
 records that fact at filing, so it still applies if the filing route closes.
