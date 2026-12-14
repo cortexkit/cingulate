@@ -4,6 +4,12 @@
 
 - Declare the `shield-check` Lucide icon in the module manifest so Alfonso
   Desktop's Settings page shows one for Approvals (Cingulate).
+- Add `consent-requester-astrocyte-media-v1.2` served samples for Spending Tracker
+  media and limit spending cards: media cards ask for the computer's presence
+  check only when a limit or allowance is passed, so `allowance-exhausted`,
+  `ordinary-limit-only` and the new `scoped-limit` join the two limit cards in
+  requiring presence. The filings are the `budget-media-v1.4` and
+  `budget-owner-v1.4` bytes; v1 and v1.1 are unchanged.
 
 ## 0.45.1 (ck-cingulate), 0.23.1 (cingulate-store), 0.19.17 (cingulate-vectors)
 

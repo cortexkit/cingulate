@@ -30,6 +30,7 @@ use watch_pending::Watch;
 const CORPUS: &str = "consent-requester-astrocyte-v1";
 const MEDIA_CORPUS: &str = "consent-requester-astrocyte-media-v1";
 const MEDIA_CORPUS_V1_1: &str = "consent-requester-astrocyte-media-v1.1";
+const MEDIA_CORPUS_V1_2: &str = "consent-requester-astrocyte-media-v1.2";
 const DEVICE: &str = "11111111111111111111111111111111";
 const STORE_INSTANCE: &str = "0123456789abcdef0123456789abcdef";
 
@@ -414,8 +415,8 @@ async fn record_case(files: &mut BTreeMap<String, Vec<u8>>, corpus: &str, name: 
 /// settlement here: limit cards send the owner's verified mark, media cards
 /// send no presence mark, and the handler never asks the phone route for
 /// `operator.confirm`.
-async fn record_phone_case(files: &mut BTreeMap<String, Vec<u8>>, name: &str) {
-    let params = filing_params(MEDIA_CORPUS, name);
+async fn record_phone_case(files: &mut BTreeMap<String, Vec<u8>>, corpus: &str, name: &str) {
+    let params = filing_params(corpus, name);
     let expects_presence = params.get("require_presence").and_then(Value::as_bool) == Some(true);
     let prefix = name;
     let scratch = tempfile::tempdir().unwrap();
@@ -635,6 +636,26 @@ const MEDIA_FILING_FILES: [&str; 6] = [
     "filing-overall-limit.json",
 ];
 
+const MEDIA_CASES_V1_2: [&str; 7] = [
+    "default-ask",
+    "rule-ask",
+    "allowance-exhausted",
+    "ordinary-limit-only",
+    "scoped-limit",
+    "alfonso-limit",
+    "overall-limit",
+];
+
+const MEDIA_FILING_FILES_V1_2: [&str; 7] = [
+    "filing-default-ask.json",
+    "filing-rule-ask.json",
+    "filing-allowance-exhausted.json",
+    "filing-ordinary-limit-only.json",
+    "filing-scoped-limit.json",
+    "filing-alfonso-limit.json",
+    "filing-overall-limit.json",
+];
+
 #[tokio::test]
 async fn astrocyte_media_cards_match_real_handler() {
     let root = support::corpus(MEDIA_CORPUS);
@@ -697,8 +718,12 @@ async fn astrocyte_media_cards_match_real_handler() {
 /// the v1-identical files stay unchanged. The answer is the initial
 /// settlement there; the extra member does not change processing for these
 /// cards, which carry no option group.
-async fn record_option_group_answer(files: &mut BTreeMap<String, Vec<u8>>, name: &str) {
-    let params = filing_params(MEDIA_CORPUS, name);
+async fn record_option_group_answer(
+    files: &mut BTreeMap<String, Vec<u8>>,
+    corpus: &str,
+    name: &str,
+) {
+    let params = filing_params(corpus, name);
     let expects_presence = params.get("require_presence").and_then(Value::as_bool) == Some(true);
     let prefix = name;
     let scratch = tempfile::tempdir().unwrap();
@@ -851,13 +876,86 @@ async fn astrocyte_media_phone_cards_match_real_handler() {
         record_case(&mut files, MEDIA_CORPUS, name).await;
     }
     for name in MEDIA_CASES {
-        record_phone_case(&mut files, name).await;
+        record_phone_case(&mut files, MEDIA_CORPUS, name).await;
     }
     for name in MEDIA_CASES {
-        record_option_group_answer(&mut files, name).await;
+        record_option_group_answer(&mut files, MEDIA_CORPUS, name).await;
     }
     for name in MEDIA_FILING_FILES {
         files.insert(name.into(), fs::read(v1_root.join(name)).unwrap());
+    }
+    files.insert(
+        "README.md".into(),
+        fs::read(root.join("README.md")).unwrap(),
+    );
+    let sums = files
+        .iter()
+        .map(|(name, bytes)| format!("{:x}  {name}\n", Sha256::digest(bytes)))
+        .collect::<String>();
+    files.insert("SHA256SUMS".into(), sums.into_bytes());
+    if std::env::var_os("CK_EMIT_ASTROCYTE_MEDIA_VECTORS").is_some() {
+        for (name, bytes) in &files {
+            if name != "README.md" {
+                fs::write(root.join(name), bytes).unwrap();
+            }
+        }
+    }
+    let mut actual: Vec<_> = fs::read_dir(&root)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect();
+    actual.sort_unstable();
+    let mut expected: Vec<_> = files.keys().cloned().collect();
+    expected.sort_unstable();
+    assert!(actual.iter().eq(expected.iter()), "corpus file coverage");
+    for (name, bytes) in files {
+        assert_eq!(fs::read(root.join(&name)).unwrap(), bytes, "{name}");
+    }
+}
+
+#[tokio::test]
+async fn astrocyte_media_v1_2_phone_cards_match_real_handler() {
+    let root = support::corpus(MEDIA_CORPUS_V1_2);
+    // Same typed-scope shape as v1: media cards use `spend_kind: "media"`
+    // with a full `media` object, limit cards use `spend_kind: "limit"`
+    // with no `media` object. v1.2 carries five media filings (including
+    // the project-scoped limit) and the two ordinary limit filings.
+    for name in MEDIA_CASES_V1_2 {
+        let params = filing_params(MEDIA_CORPUS_V1_2, name);
+        let scope = &params["scope"];
+        let spend_kind = scope["spend_kind"].as_str().unwrap_or_default();
+        if matches!(
+            name,
+            "default-ask"
+                | "rule-ask"
+                | "allowance-exhausted"
+                | "ordinary-limit-only"
+                | "scoped-limit"
+        ) {
+            assert_eq!(spend_kind, "media", "{name}");
+            assert!(scope["media"].is_object(), "{name}");
+        } else {
+            assert_eq!(spend_kind, "limit", "{name}");
+            assert!(scope.get("media").is_none(), "{name}");
+        }
+    }
+    let mut files = BTreeMap::new();
+    // First store per case: the desktop and paired-desktop recordings.
+    // Second store per case: the paired-phone recordings, where the phone's
+    // answer is the initial settlement. Third store per case: the
+    // paired-desktop answer with the shipped `option-group` member, also as
+    // the initial settlement.
+    for name in MEDIA_CASES_V1_2 {
+        record_case(&mut files, MEDIA_CORPUS_V1_2, name).await;
+    }
+    for name in MEDIA_CASES_V1_2 {
+        record_phone_case(&mut files, MEDIA_CORPUS_V1_2, name).await;
+    }
+    for name in MEDIA_CASES_V1_2 {
+        record_option_group_answer(&mut files, MEDIA_CORPUS_V1_2, name).await;
+    }
+    for name in MEDIA_FILING_FILES_V1_2 {
+        files.insert(name.into(), fs::read(root.join(name)).unwrap());
     }
     files.insert(
         "README.md".into(),
