@@ -347,6 +347,94 @@ async fn vault_recovery_passkey_records_choice_without_applying_recovery() {
     );
 }
 
+#[tokio::test]
+async fn vault_recovery_passkey_production_phone_answers_with_full_features() {
+    // The filing reuses the served vectors' checked-in vault sample. The
+    // answering stamp is a paired phone on a production build, which is the
+    // only route that can list, read and answer a vault recovery card.
+    const FULL_FEATURES: [&str; 8] = [
+        "option-group",
+        "secret-use-approval",
+        "manifest-binding-approval",
+        "config-plan",
+        "sandbox-escape-approval",
+        "sandbox-escape-always",
+        "vault-access-approval",
+        "vault-recovery-passkey",
+    ];
+    fn full_features() -> Value {
+        json!(FULL_FEATURES)
+    }
+    // The phone's answer carries only an id, a choice and the feature list.
+    fn full_answer(id: &str, choice: &str) -> Value {
+        json!({
+            "elicitationId": id,
+            "choiceId": choice,
+            "clientFeatures": full_features(),
+        })
+    }
+
+    let filing: Value =
+        serde_json::from_slice(&fs::read(corpus(SERVED).join(FILING_INPUT)).unwrap()).unwrap();
+
+    for choice in ["allow", "decline"] {
+        let f = Fixture::open(None).await;
+        f.clock.set(FILED_AT);
+        let owner = bind("claustrum", principal("claustrum"), RouteBindPeer::new());
+        let phone = phone(Some("production"));
+        let id = f.request(&owner, filing.clone()).await;
+
+        let list_params = json!({"clientFeatures": full_features()});
+        let get_params = json!({"elicitationId": id, "clientFeatures": full_features()});
+        let card = f.ok(&phone, "consent.get", get_params).await;
+        assert_eq!(card["state"], "pending", "{choice}");
+        assert_eq!(card["kind"], "vault_recovery_passkey", "{choice}");
+        let list = f.ok(&phone, "consent.list_pending", list_params).await;
+        assert_eq!(list["records"], json!([card]), "{choice}");
+
+        let result = f
+            .ok(&phone, "consent.answer", full_answer(&id, choice))
+            .await;
+        assert_eq!(result["ok"], true, "{choice}");
+        assert_eq!(result["elicitation"]["state"], "answered", "{choice}");
+        assert_eq!(
+            result["elicitation"]["answeredChoiceId"], choice,
+            "{choice}"
+        );
+    }
+
+    // An extra member outside the id, choice and feature list is refused and
+    // the card stays pending.
+    let f = Fixture::open(None).await;
+    f.clock.set(FILED_AT);
+    let owner = bind("claustrum", principal("claustrum"), RouteBindPeer::new());
+    let phone = phone(Some("production"));
+    let id = f.request(&owner, filing.clone()).await;
+    let mut bad = full_answer(&id, "decline");
+    bad["harness"] = json!("x");
+    assert_eq!(
+        f.call(&phone, "consent.answer", bad).await.unwrap_err()["code"],
+        "invalid_params"
+    );
+    let card = f
+        .ok(
+            &phone,
+            "consent.get",
+            json!({"elicitationId": id, "clientFeatures": full_features()}),
+        )
+        .await;
+    assert_eq!(card["state"], "pending");
+    assert!(card.get("answeredChoiceId").is_none());
+    let list = f
+        .ok(
+            &phone,
+            "consent.list_pending",
+            json!({"clientFeatures": full_features()}),
+        )
+        .await;
+    assert_eq!(list["records"], json!([card]));
+}
+
 #[derive(Default)]
 struct ServedFiles(BTreeMap<String, Vec<u8>>);
 
