@@ -5,6 +5,10 @@
 - Show completed shared permission removals for 24 hours, or until a replacement
   appears. Migration 025 saves completion and each computer's signed result.
 - Mark this computer in shared permission lists using the daemon's machine id.
+- Add `consent-requester-astrocyte-media-v1` served samples for Spending Tracker
+  media and limit spending cards as Cingulate serves them, with the typed
+  `scope.spend_kind` and `scope.media` passing through every served reply
+  unchanged. Existing corpora are unchanged.
 
 ## 0.45.0 (ck-cingulate), 0.26.0 (cingulate-decode), 0.23.0 (cingulate-store), 0.19.16 (cingulate-vectors)
 

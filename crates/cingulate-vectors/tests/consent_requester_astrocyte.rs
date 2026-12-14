@@ -28,6 +28,7 @@ use support::worker::principal;
 use watch_pending::Watch;
 
 const CORPUS: &str = "consent-requester-astrocyte-v1";
+const MEDIA_CORPUS: &str = "consent-requester-astrocyte-media-v1";
 const DEVICE: &str = "11111111111111111111111111111111";
 const STORE_INSTANCE: &str = "0123456789abcdef0123456789abcdef";
 
@@ -101,17 +102,18 @@ async fn capture_daemon(
     serde_json::from_slice::<Value>(&reply.body).unwrap()["result"].clone()
 }
 
-fn filing_params(name: &str) -> Value {
+fn filing_params(corpus: &str, name: &str) -> Value {
     let verbatim: Value = serde_json::from_slice(
-        &fs::read(support::corpus(CORPUS).join(format!("filing-{name}.json"))).unwrap(),
+        &fs::read(support::corpus(corpus).join(format!("filing-{name}.json"))).unwrap(),
     )
     .unwrap();
     assert_eq!(verbatim["method"], "consent.request");
     verbatim["params"].clone()
 }
 
-async fn record_case(files: &mut BTreeMap<String, Vec<u8>>, name: &str) {
-    let params = filing_params(name);
+async fn record_case(files: &mut BTreeMap<String, Vec<u8>>, corpus: &str, name: &str) {
+    let params = filing_params(corpus, name);
+    let expects_presence = params.get("require_presence").and_then(Value::as_bool) == Some(true);
     let prefix = name;
     let scratch = tempfile::tempdir().unwrap();
     let data_home = scratch.path().to_str().unwrap().to_owned();
@@ -180,6 +182,7 @@ async fn record_case(files: &mut BTreeMap<String, Vec<u8>>, name: &str) {
     for item in [&local_item, &paired_item] {
         assert_eq!(item["type"], "changed", "{prefix}");
         assert_eq!(item["card"]["elicitationId"], id, "{prefix}");
+        assert_eq!(item["card"]["scope"], params["scope"], "{prefix}");
     }
     assert_eq!(local_item["card"], paired_item["card"], "{prefix}");
     files.insert(
@@ -222,8 +225,16 @@ async fn record_case(files: &mut BTreeMap<String, Vec<u8>>, name: &str) {
     assert_eq!(card["requesterLabel"], "reserved:astrocyte", "{prefix}");
     assert_eq!(card["requesterName"], "Spending Tracker", "{prefix}");
     assert_eq!(card["target"], params["target"], "{prefix}");
+    assert_eq!(card["scope"], params["scope"], "{prefix}");
     assert_eq!(card["state"], "pending", "{prefix}");
-    assert_eq!(card["requirePresence"], true, "{prefix}");
+    if expects_presence {
+        assert_eq!(card["requirePresence"], true, "{prefix}");
+    } else {
+        assert!(
+            card.get("requirePresence").is_none() || card["requirePresence"] == json!(false),
+            "{prefix}"
+        );
+    }
     assert_eq!(card["default"], "deny", "{prefix}");
 
     let local_get = capture_daemon(
@@ -265,32 +276,44 @@ async fn record_case(files: &mut BTreeMap<String, Vec<u8>>, name: &str) {
     let settled = &approved["elicitation"];
     assert_eq!(settled["state"], "answered", "{prefix}");
     assert_eq!(settled["answeredChoiceId"], "allow_once", "{prefix}");
-    assert_eq!(settled["presence"], "verified", "{prefix}");
-    assert_eq!(settled["answeredDevice"], DEVICE, "{prefix}");
+    assert_eq!(settled["scope"], params["scope"], "{prefix}");
     assert!(settled.get("answeredSurface").is_none(), "{prefix}");
 
     let prompts: Vec<_> = daemon.confirm_requests().collect();
-    assert_eq!(prompts.len(), 1, "{prefix}: only the paired answer prompts");
-    let expected =
-        json!({"op":"operator.confirm","summary":card["title"],"route_channel":19,"route_epoch":3});
-    let prompt_frame = daemon
-        .observed_frames()
-        .iter()
-        .find(|frame| {
-            frame.header.channel == 0
-                && frame.header.ty == FrameType::Request
-                && frame.header.corr == prompts[0].0
-        })
-        .unwrap();
-    assert_eq!(
-        serde_json::from_slice::<Value>(&prompt_frame.body).unwrap(),
-        expected,
-        "{prefix}"
-    );
-    files.insert(
-        format!("{prefix}-paired-operator-confirm.json"),
-        prompt_frame.body.to_vec(),
-    );
+    if expects_presence {
+        assert_eq!(settled["presence"], "verified", "{prefix}");
+        assert_eq!(settled["answeredDevice"], DEVICE, "{prefix}");
+        assert_eq!(prompts.len(), 1, "{prefix}: only the paired answer prompts");
+        let expected = json!({"op":"operator.confirm","summary":card["title"],"route_channel":19,"route_epoch":3});
+        let prompt_frame = daemon
+            .observed_frames()
+            .iter()
+            .find(|frame| {
+                frame.header.channel == 0
+                    && frame.header.ty == FrameType::Request
+                    && frame.header.corr == prompts[0].0
+            })
+            .unwrap();
+        assert_eq!(
+            serde_json::from_slice::<Value>(&prompt_frame.body).unwrap(),
+            expected,
+            "{prefix}"
+        );
+        files.insert(
+            format!("{prefix}-paired-operator-confirm.json"),
+            prompt_frame.body.to_vec(),
+        );
+    } else {
+        assert!(
+            prompts.is_empty(),
+            "{prefix}: no presence prompt without require_presence"
+        );
+        assert!(
+            settled.get("presence").is_none(),
+            "{prefix}: no verified presence without require_presence"
+        );
+        assert_eq!(settled["answeredDevice"], DEVICE, "{prefix}");
+    }
 
     for (label, watch) in [("local", &mut local_watch), ("paired", &mut paired_watch)] {
         let answered = watch.next_value().await;
@@ -324,6 +347,7 @@ async fn record_case(files: &mut BTreeMap<String, Vec<u8>>, name: &str) {
         "{prefix}"
     );
     assert_eq!(requester_get["target"], params["target"], "{prefix}");
+    assert_eq!(requester_get["scope"], params["scope"], "{prefix}");
     assert_eq!(requester_get["state"], "answered", "{prefix}");
     files.insert(
         format!("{prefix}-requester-get-request.json"),
@@ -342,6 +366,7 @@ async fn record_case(files: &mut BTreeMap<String, Vec<u8>>, name: &str) {
     let answers: Value = serde_json::from_slice::<Value>(&answers_bytes).unwrap()["result"].clone();
     assert_eq!(answers["records"].as_array().unwrap().len(), 1, "{prefix}");
     assert_eq!(answers["records"][0]["elicitation_id"], id, "{prefix}");
+    assert_eq!(answers["records"][0]["scope"], params["scope"], "{prefix}");
     files.insert(
         format!("{prefix}-requester-answers-request.json"),
         answers_request,
@@ -359,7 +384,7 @@ async fn astrocyte_cards_match_real_handler() {
     let root = support::corpus(CORPUS);
     let mut files = BTreeMap::new();
     for name in ["alfonso-limit", "overall-limit"] {
-        record_case(&mut files, name).await;
+        record_case(&mut files, CORPUS, name).await;
     }
     for name in ["filing-alfonso-limit.json", "filing-overall-limit.json"] {
         files.insert(name.into(), fs::read(root.join(name)).unwrap());
@@ -374,6 +399,81 @@ async fn astrocyte_cards_match_real_handler() {
         .collect::<String>();
     files.insert("SHA256SUMS".into(), sums.into_bytes());
     if std::env::var_os("CK_EMIT_ASTROCYTE_VECTORS").is_some() {
+        for (name, bytes) in &files {
+            if name != "README.md" {
+                fs::write(root.join(name), bytes).unwrap();
+            }
+        }
+    }
+    let mut actual: Vec<_> = fs::read_dir(&root)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect();
+    actual.sort_unstable();
+    let mut expected: Vec<_> = files.keys().cloned().collect();
+    expected.sort_unstable();
+    assert!(actual.iter().eq(expected.iter()), "corpus file coverage");
+    for (name, bytes) in files {
+        assert_eq!(fs::read(root.join(&name)).unwrap(), bytes, "{name}");
+    }
+}
+
+const MEDIA_CASES: [&str; 6] = [
+    "default-ask",
+    "rule-ask",
+    "allowance-exhausted",
+    "ordinary-limit-only",
+    "alfonso-limit",
+    "overall-limit",
+];
+
+const MEDIA_FILING_FILES: [&str; 6] = [
+    "filing-default-ask.json",
+    "filing-rule-ask.json",
+    "filing-allowance-exhausted.json",
+    "filing-ordinary-limit-only.json",
+    "filing-alfonso-limit.json",
+    "filing-overall-limit.json",
+];
+
+#[tokio::test]
+async fn astrocyte_media_cards_match_real_handler() {
+    let root = support::corpus(MEDIA_CORPUS);
+    // Every filing carries the typed spending scope: media cards use
+    // `spend_kind: "media"` with a full `media` object, limit cards use
+    // `spend_kind: "limit"` with no `media` object.
+    for name in MEDIA_CASES {
+        let params = filing_params(MEDIA_CORPUS, name);
+        let scope = &params["scope"];
+        let spend_kind = scope["spend_kind"].as_str().unwrap_or_default();
+        if matches!(
+            name,
+            "default-ask" | "rule-ask" | "allowance-exhausted" | "ordinary-limit-only"
+        ) {
+            assert_eq!(spend_kind, "media", "{name}");
+            assert!(scope["media"].is_object(), "{name}");
+        } else {
+            assert_eq!(spend_kind, "limit", "{name}");
+            assert!(scope.get("media").is_none(), "{name}");
+        }
+    }
+    let mut files = BTreeMap::new();
+    for name in MEDIA_CASES {
+        record_case(&mut files, MEDIA_CORPUS, name).await;
+    }
+    for name in MEDIA_FILING_FILES {
+        files.insert(name.into(), fs::read(root.join(name)).unwrap());
+    }
+    files.insert(
+        "README.md".into(),
+        fs::read(root.join("README.md")).unwrap(),
+    );
+    let sums = files
+        .iter()
+        .map(|(name, bytes)| format!("{:x}  {name}\n", Sha256::digest(bytes)))
+        .collect::<String>();
+    files.insert("SHA256SUMS".into(), sums.into_bytes());
+    if std::env::var_os("CK_EMIT_ASTROCYTE_MEDIA_VECTORS").is_some() {
         for (name, bytes) in &files {
             if name != "README.md" {
                 fs::write(root.join(name), bytes).unwrap();
