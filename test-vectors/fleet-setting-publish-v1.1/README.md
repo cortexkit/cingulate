@@ -1,0 +1,30 @@
+# Fleet setting publishing served vectors v1.1
+
+`cases.json` records requests and responses from the Cingulate handler against
+an in-memory fleet records bucket. It contains the 13 `fleet-setting-publish-v1`
+cases unchanged, plus three cases built from the daemon's real `config.plan`
+reply in `crates/ck-cingulate/tests/fixtures/subc-fleet-settings-v1/fleet-plan.json`
+(from subconscious tag `config-settings-v1-v1.25`). The `record_b64url` and
+`payload_b64url` in those three cases are the daemon's bytes unchanged.
+
+The daemon sample supersedes an existing setting, so the published case seeds
+that subject's bucket entry with its predecessor (record id
+`aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa`, payload `{"set":11}`) before publishing.
+The identical-retry case sends the same bytes again and publishes with no new
+revision. The stale case sends the same request when the bucket holds a
+different predecessor and is refused as stale.
+
+The test approval key is P-256 with private bytes 32 times `0x07` (test-only,
+never a production key). Its SPKI DER is in `test-approval-key-spki.b64url`
+(unpadded base64url, trailing newline). The `signer` in the daemon cases is the
+SHA-256 hex of the 65-byte uncompressed SEC1 public key (the last 65 bytes of
+the SPKI DER). The `signature_b64url` is the deterministic RFC 6979 signature
+over `cortexkit_fleet_records::signing_input(record, signer)`, DER-encoded.
+To check: base64url-decode the SPKI DER, extract the SEC1 point, hash it for
+the signer fingerprint, rebuild the signing input from the record and signer,
+and verify the DER signature with the P-256 public key.
+
+Run the cases in order against an empty bucket. The v1 cases use one subject
+key and the daemon cases use another, so they do not interfere. Regenerate with
+`cargo run -p cingulate-vectors --example generate_fleet_setting_publish_vectors --locked`.
+Pass `-- --check` to compare the live replies and SHA256SUMS to these files.

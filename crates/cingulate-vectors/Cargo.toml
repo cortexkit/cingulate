@@ -21,6 +21,7 @@ cortexkit-fleet-records = "0.2"
 cortexkit-store = { version = "=0.2.4", features = ["sqlite"] }
 ck-cingulate = { path = "../ck-cingulate" }
 cortexkit-presence = "0.1.0"
+p256 = { version = "0.13", default-features = false, features = ["ecdsa", "std"] }
 rusqlite = { version = "0.32", features = ["bundled"] }
 serde_json = "1"
 serde_jcs = "0.2"
