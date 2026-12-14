@@ -16,7 +16,10 @@ use cortexkit_fleet_records::{
     bucket_key, encode_container, fingerprint, signing_input, Record, Setting, SettingSubject,
     Signer,
 };
-use p256::ecdsa::{signature::Signer as _, Signature, SigningKey};
+use p256::ecdsa::{
+    signature::{Signer as _, Verifier as _},
+    Signature, SigningKey,
+};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use subc_client_rs::{HandlerOutcome, RouteBindRequest, RouteHandle};
@@ -429,6 +432,10 @@ pub async fn generate_v1_1(v1_root: &Path, v11_root: &Path) -> BTreeMap<&'static
     ));
 
     let signature = sign(&record).to_der();
+    approval_key
+        .verifying_key()
+        .verify(&signing_input(&record, &signer), &signature)
+        .expect("daemon signature must verify");
     let daemon_request = json!({
         "method": "fleet.setting_publish",
         "params": {

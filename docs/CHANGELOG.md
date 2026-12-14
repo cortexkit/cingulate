@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Add `fleet-setting-publish-v1.1` served samples built from the daemon's real
+  `config.plan` reply: the published write, its identical retry, and the stale
+  refusal when the bucket holds a different predecessor, with the test-only
+  approval key. The `fleet-setting-publish-v1` folder is unchanged.
+
 ## 0.46.0 (ck-cingulate), 0.24.0 (cingulate-store), 0.19.18 (cingulate-vectors)
 
 - Offer only one-time approval or denial on tool-permission and sandbox-escape

@@ -308,3 +308,13 @@ fn requester_source_sha_table_pins_json_bytes_and_scenario_order() {
     }
     assert_eq!(files, REQUESTER_ORDER);
 }
+
+#[test]
+fn fleet_setting_publish_v1_1_manifest_covers_exact_bytes() {
+    let name = "fleet-setting-publish-v1.1";
+    pin(
+        name,
+        "cbae0a27c431b4f7d9841c3f864d1d3f5a9329c16c5e625a434edcebbf2b84f8",
+    );
+    coverage(name, 3);
+}
