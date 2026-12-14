@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.45.1 (ck-cingulate), 0.23.1 (cingulate-store), 0.19.17 (cingulate-vectors)
 
 - Test shared permission lists against Connected Devices' fleet record status
   v1.1 samples, including local answers and revocations; serve samples for a
