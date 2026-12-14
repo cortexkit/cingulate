@@ -1,0 +1,1 @@
+{"method":"consent.answer","params":{"choiceId":"always_programs","clientFeatures":["sandbox-escape-approval","sandbox-escape-always"],"elicitationId":"el_2","includeWorktrees":true}}

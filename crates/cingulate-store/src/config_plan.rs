@@ -282,6 +282,7 @@ mod tests {
             self.db()
                 .create(
                     &RequestIdentity {
+                        quick_session: false,
                         owner: "callosum-owner".into(),
                         requester: "reserved:callosum".into(),
                         subject: Subject {

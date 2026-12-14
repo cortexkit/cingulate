@@ -41,6 +41,7 @@ impl<'a> PresenceProof<'a> {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CardAnswerRefusal {
     InvalidChoice,
+    ChoiceNotOffered,
     CardChanged,
     PickInvalid { section: String },
     PresenceRequired,
@@ -50,6 +51,7 @@ impl CardAnswerRefusal {
     pub fn code(&self) -> &'static str {
         match self {
             Self::InvalidChoice => "elicitation_invalid_choice",
+            Self::ChoiceNotOffered => "elicitation_choice_not_offered",
             Self::CardChanged => "elicitation_card_changed",
             Self::PickInvalid { .. } => "elicitation_pick_invalid",
             Self::PresenceRequired => "elicitation_presence_required",

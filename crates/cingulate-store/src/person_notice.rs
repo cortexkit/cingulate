@@ -207,6 +207,7 @@ mod tests {
 
     fn identity() -> RequestIdentity {
         RequestIdentity {
+            quick_session: false,
             owner: "attested-owner".into(),
             requester: "reserved:cerebellum".into(),
             subject: Subject {

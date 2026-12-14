@@ -5,7 +5,7 @@ use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
-use crate::{is_prefrontal_principal, ConsentStore, Result};
+use crate::{is_prefrontal_principal, CardAnswerRefusal, ConsentStore, Result};
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct ScopeIdentity {
@@ -123,6 +123,22 @@ impl AccessRecord {
                 .flatten()
         })
     }
+    pub fn quick_session(&self) -> bool {
+        self.identity.scope_kind == "head" && self.identity.asker.agent_id.is_none()
+    }
+
+    pub fn session_choice_not_offered(&self, choice: &str) -> bool {
+        self.quick_session() && choice == "allow_scope"
+    }
+
+    fn user_answers(&self) -> Vec<&'static str> {
+        if self.session_choice_not_offered("allow_scope") {
+            vec!["allow_once", "deny"]
+        } else {
+            vec!["allow_once", "allow_scope", "deny"]
+        }
+    }
+
     pub fn answers(&self) -> Vec<&'static str> {
         if self.request.informational() || !self.pending() {
             return vec![];
@@ -134,7 +150,7 @@ impl AccessRecord {
                 vec!["deny", "escalate"]
             }
         } else {
-            vec!["allow_once", "allow_scope", "deny"]
+            self.user_answers()
         }
     }
     pub fn wire(&self, phone: bool, block: Option<i64>) -> Value {
@@ -203,7 +219,7 @@ impl AccessRecord {
             let mut subject = json!({
                 "agentId": agent_id,
                 "headAgentId": agent_id,
-                "label": agent_id,
+                "label": if self.quick_session() { "Quick session" } else { agent_id },
             });
             if self.identity.scope_kind == "worker" {
                 subject["viaWorker"] = json!(true);
@@ -237,7 +253,7 @@ impl AccessRecord {
             // Keep the user leg's choices after settlement so phones can name
             // the selected option without making the settled ask answerable again.
             let answers = if self.reached_user() && !self.request.informational() {
-                vec!["allow_once", "allow_scope", "deny"]
+                self.user_answers()
             } else {
                 self.answers()
             };
@@ -279,12 +295,18 @@ impl AccessRecord {
             } => {
                 let title = if self.identity.scope_kind == "worker" {
                     "Worker permission"
+                } else if self.quick_session() {
+                    "Session permission"
                 } else {
                     "Agent permission"
                 };
-                let actor = asker_name
-                    .filter(|name| !name.trim().is_empty())
-                    .unwrap_or("An agent");
+                let actor = asker_name.filter(|name| !name.trim().is_empty()).unwrap_or(
+                    if self.quick_session() {
+                        "A quick session"
+                    } else {
+                        "An agent"
+                    },
+                );
                 let prompt = if let Some(command) = command {
                     format!("{actor} wants to run: {command}")
                 } else {
@@ -597,6 +619,7 @@ impl ConsentStore {
                     else if grant && record.request.head_policy() != Some("allow") { Some("access_head_not_held") }
                     else if !record.answers().contains(&answer.answer.as_str()) { Some("elicitation_invalid_choice") } else { None }
                 } else if answer.surface != "user" || (answer.principal != "reserved:callosum" && !operator_authorized) || record.state != "pending:user" { Some("access_wrong_leg") }
+                else if record.session_choice_not_offered(&answer.answer) { Some(CardAnswerRefusal::ChoiceNotOffered.code()) }
                 else if !record.answers().contains(&answer.answer.as_str()) { Some("elicitation_invalid_choice") }
                 else if requires_presence && !presence_verified { Some("elicitation_presence_required") }
                 else { None };

@@ -110,6 +110,7 @@ fn asker() -> ScopeIdentity {
 /// Cerebellum's stamped identity on a route whose scope is the agent session.
 fn cerebellum() -> RequestIdentity {
     RequestIdentity {
+        quick_session: false,
         owner: json!(["reserved:cerebellum", "agent-session"]).to_string(),
         requester: "reserved:cerebellum".into(),
         subject: Subject {
@@ -164,6 +165,7 @@ fn pinned_record(id: &str, state: State, choice: Option<&str>, at: i64) -> Elici
         },
     ];
     ElicitationRecord {
+        quick_session: false,
         elicitation_id: id.into(),
         request,
         created_at_ms: at - 1000,

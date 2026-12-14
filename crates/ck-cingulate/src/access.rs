@@ -327,6 +327,12 @@ impl Handler {
     }
 
     pub(super) async fn access_phone_names(&self, record: &AccessRecord) -> AccessPhoneNames {
+        if record.quick_session() {
+            return AccessPhoneNames {
+                subject: None,
+                asker: None,
+            };
+        }
         let subject_id = access_phone_subject_id(record);
         let subject = self.access_agent_name(subject_id).await;
         // Worker cards are grouped under their lead agent, but the headline
@@ -588,6 +594,7 @@ impl Handler {
                                 .filter(|record| {
                                     record.state == "pending:user"
                                         && !record.request.informational()
+                                        && !record.session_choice_not_offered(&answer.answer)
                                         && record.request.requires_presence()
                                 })
                         } else {

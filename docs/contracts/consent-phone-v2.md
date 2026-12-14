@@ -23,6 +23,17 @@ Generic consent also admits worker sessions without their own agent id, as
 specified below. Cards raised by other sessions and existing served vectors
 remain unchanged.
 
+## Quick sessions (next)
+
+Tool-permission cards filed by a daemon-stamped `head` without an `agent_id`
+offer only Allow once and Don't allow. Sandbox-escape cards from such a session
+offer only Run once and Don't run, with no `always_programs` or worktree checkbox,
+even on clients that declare `sandbox-escape-always`. List, get, watch and answer
+replies show the same restriction. An answer selecting an omitted lasting
+choice returns `ok: false` and `code: "elicitation_choice_not_offered"`; the card
+stays pending. Generic consent, signed grant cards and vault statement approvals
+are unchanged. See the [served samples](../../test-vectors/session-cards-v1/README.md).
+
 ## Structured flow-card content
 
 Since ck-cingulate 0.25.3, `package` and `flow_install` cards may also carry

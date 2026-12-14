@@ -1,0 +1,1 @@
+{"method":"consent.request","params":{"args_hash":"example-hash","call_key":"session-read","kind":"tool_permission","operation":"read","paths":["/example/orchard/inventory.txt"],"pattern":"/example/orchard/inventory.txt","reason":"Read the garden inventory.","tool":"read"}}

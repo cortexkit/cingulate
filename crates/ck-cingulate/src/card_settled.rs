@@ -385,6 +385,7 @@ mod tests {
         let id = store
             .create(
                 &RequestIdentity {
+                    quick_session: false,
                     owner: format!(r#"["reserved:{reader}","stamped"]"#),
                     requester: format!("reserved:{reader}"),
                     subject: Subject {

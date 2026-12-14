@@ -467,6 +467,13 @@ impl Stamp {
             .or_else(|| self.paired_app_device())
     }
 
+    fn quick_session(&self) -> bool {
+        self.scope.as_ref().is_some_and(|scope| {
+            scope.kind == subc_protocol::scope::ScopeKind::Head
+                && scope.attributes.agent_id.is_none()
+        })
+    }
+
     fn sandbox_escape_agent(&self) -> Option<(&str, bool)> {
         use subc_protocol::scope::ScopeKind;
         let scope = self.scope.as_ref()?;
@@ -1321,6 +1328,7 @@ impl Handler {
                 // Remote scopes must never drive local-agent notices or session checks.
                 asker: None,
                 head: None,
+                quick_session: false,
             });
         }
         if request.kind == "config_plan" || request.grant.is_some() {
@@ -1340,6 +1348,7 @@ impl Handler {
                 resolved_name: None,
                 asker: None,
                 head: None,
+                quick_session: stamp.quick_session(),
             });
         }
         if let Some(body) = &request.secret_use {
@@ -1444,6 +1453,7 @@ impl Handler {
                     Refusal::new("access_no_head", "stamped parent head has no agent_id")
                 })?,
             (None, Some((agent, _))) => agent,
+            (None, _) if sandbox_escape && stamp.quick_session() => "",
             (None, _) if sandbox_escape => return Err(stamp.refuse()),
             (None, _) if broker_action || request.kind == "secret_use" => stamped_secret_agent,
             (None, _)
@@ -1543,6 +1553,7 @@ impl Handler {
         Ok(RequestIdentity {
             owner: stamp.owner(),
             requester: stamp.label().into(),
+            quick_session: stamp.quick_session(),
             subject,
             resolved_name,
             asker: stamp.scope.as_ref().map(|scope| ScopeIdentity {
@@ -1791,7 +1802,7 @@ impl Handler {
             if let Some(body) = request
                 .sandbox_escape
                 .as_ref()
-                .filter(|_| stamp.sandbox_escape_agent().is_some())
+                .filter(|_| stamp.quick_session() || stamp.sandbox_escape_agent().is_some())
             {
                 if let Some(id) = self
                     .with_store(|store| store.sandbox_escape_id(&stamp.owner(), &body.call_key))
@@ -2052,7 +2063,9 @@ impl Handler {
                 let mut confirm_presence = false;
                 let sandbox_approval = record.request.sandbox_escape.as_ref().is_some_and(|body| {
                     choice.is_some_and(|choice| {
-                        body.approves(choice) && card_answer.choice_visible(&record.request, choice)
+                        body.approves(choice)
+                            && !record.session_choice_not_offered(choice)
+                            && card_answer.choice_visible(&record.request, choice)
                     })
                 });
                 always = sandbox_approval && choice == Some("always_programs");
@@ -2060,6 +2073,14 @@ impl Handler {
                     record.state == State::Pending
                         && record.expires_at_ms.is_none_or(|expiry| expiry > now)
                 }) {
+                    if record.session_choice_not_offered(choice) {
+                        return Ok(self.card_answer_refused(
+                            &record,
+                            cingulate_store::CardAnswerRefusal::ChoiceNotOffered,
+                            option_group,
+                            sandbox_escape_always,
+                        ));
+                    }
                     card_answer
                         .include_worktrees(&record.request, choice)
                         .map_err(|refusal| store_error(cingulate_store::Error::Refused(refusal)))?;

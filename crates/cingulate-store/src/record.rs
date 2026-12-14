@@ -116,9 +116,16 @@ pub struct ElicitationRecord {
     /// Parent scope attested when the card was filed; older cards have none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub head: Option<ScopeIdentity>,
+    /// The filing route was a daemon-stamped head without an agent.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub quick_session: bool,
 }
 
 impl ElicitationRecord {
+    pub fn session_choice_not_offered(&self, choice: &str) -> bool {
+        self.quick_session && self.request.sandbox_escape.is_some() && choice == "always_programs"
+    }
+
     pub fn requester_inputs_wire(&self, block_until: Option<i64>) -> Value {
         let mut value = self.requester_wire(block_until);
         if self.input_supplied {
@@ -149,6 +156,7 @@ impl ElicitationRecord {
         object.remove("detached");
         object.remove("asker");
         object.remove("head");
+        object.remove("quickSession");
         object.remove("late");
         object.remove("noticeRound");
         if self.notice_round > 0 {
@@ -169,6 +177,18 @@ impl ElicitationRecord {
                     object.insert(camel(key), value.clone());
                 }
             }
+        }
+        if self.session_choice_not_offered("always_programs") {
+            if let Some(body) = object
+                .get_mut("sandboxEscape")
+                .and_then(Value::as_object_mut)
+            {
+                body.remove("always_programs");
+            }
+            if let Some(options) = object.get_mut("options").and_then(Value::as_array_mut) {
+                options.retain(|option| option["id"] != "always_programs");
+            }
+            object.remove("includeWorktrees");
         }
         // Historical cards without a restart summary cannot show the full
         // change, so their only available decision is to decline.

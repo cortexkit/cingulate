@@ -359,6 +359,7 @@ fn card_settled_outbox_cap_is_per_reader_and_preserves_newest() {
 
 fn identity(principal: &str, session: &str) -> RequestIdentity {
     RequestIdentity {
+        quick_session: false,
         owner: json!([principal, session]).to_string(),
         requester: principal.into(),
         subject: cingulate_store::Subject {
@@ -1666,6 +1667,7 @@ fn access_migration_applies_to_version_three_without_changing_existing_cards() {
     old.migrate(MIGRATION_NAMESPACE, &cingulate_store::MIGRATIONS[..3])
         .unwrap();
     let legacy = ElicitationRecord {
+        quick_session: false,
         elicitation_id: "el_1".into(),
         request: request(),
         created_at_ms: 100,

@@ -17,6 +17,7 @@ pub fn generate() -> BTreeMap<String, Vec<u8>> {
     for filer in ["aft", "plexus", "basal", "broca"] {
         let principal = format!("reserved:{filer}");
         let identity = RequestIdentity {
+            quick_session: false,
             owner: json!([principal, "daemon-stamped-session"]).to_string(),
             requester: principal,
             subject: Subject {

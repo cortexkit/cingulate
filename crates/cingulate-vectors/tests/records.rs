@@ -32,6 +32,7 @@ async fn stored_phone_projections_match_all_record_vectors() {
         ConsentStore::open(&descriptor(&dir.path().join("records.sqlite")), NOW).unwrap();
     assert!(settlements.is_empty());
     let identity = RequestIdentity {
+        quick_session: false,
         owner: json!(["reserved:plexus", "provider-session"]).to_string(),
         requester: "reserved:plexus".into(),
         subject: Subject {

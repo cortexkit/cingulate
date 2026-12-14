@@ -240,6 +240,7 @@ pub struct RequestIdentity {
     pub asker: Option<ScopeIdentity>,
     /// The requesting worker's daemon-stamped parent, never a body-supplied session.
     pub head: Option<ScopeIdentity>,
+    pub quick_session: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -722,6 +723,7 @@ impl ConsentStore {
                 late: false,
                 asker: identity.asker.clone(),
                 head: identity.head.clone(),
+                quick_session: identity.quick_session,
             };
             tx.execute(
                 "INSERT INTO elicitation_records \
@@ -1086,6 +1088,12 @@ impl ConsentStore {
                 && record.expires_at_ms.is_some_and(|expiry| expiry <= now_ms)
             {
                 return Err(refuse("elicitation_expired", "sandbox_escape deadline has passed"));
+            }
+            if record.session_choice_not_offered(choice) {
+                return Ok(Mutation {
+                    value: AnswerOutcome::CardRefused { record, refusal: CardAnswerRefusal::ChoiceNotOffered },
+                    settlements: vec![],
+                });
             }
             if record.request.vault_access.is_some()
                 && record.expires_at_ms.is_some_and(|expiry| expiry <= now_ms)

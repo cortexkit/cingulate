@@ -19,6 +19,18 @@ Package and flow-install `consent.request`/`consent.get` also support the option
 `consent-card-explanations/v1` is declared. The same objects appear unchanged in
 app pending lists; they never appear in notices.
 
+## Quick sessions (next)
+
+A quick session is a daemon-stamped `head` scope with no `agent_id`. Cingulate
+records that fact at filing, so it still applies if the filing route closes.
+`tool_permission` offers only `allow_once` and `deny` (no `allow_scope`).
+`sandbox_escape` offers only `run_once` and `decline`, even if the filing
+includes `always_programs`. An attempt to use either omitted choice returns
+`elicitation_choice_not_offered` without settling the card. Other admission
+rules still apply. Generic `consent` options are the filer's and are not
+classified here; signed `grant` cards and vault statement approvals keep their
+separate device approval contracts.
+
 ## Federated consent carriers
 
 Since ck-cingulate 0.16.0, Cingulate declares `scope-federated/v1`. An admitted

@@ -169,10 +169,12 @@ async fn refuses_filer_other_than_aft() {
 }
 
 #[tokio::test]
-async fn refuses_aft_without_daemon_agent_scope() {
+async fn refuses_aft_without_scope_or_with_agentless_ephemeral_scope() {
     let f = fixture().await;
     let mut aft = filer("aft");
-    aft.scope.as_mut().unwrap().attributes.agent_id = None;
+    let scope = aft.scope.as_mut().unwrap();
+    scope.kind = subc_protocol::scope::ScopeKind::Ephemeral;
+    scope.attributes.agent_id = None;
     for stamp in [
         &aft,
         &ck_cingulate::Stamp {

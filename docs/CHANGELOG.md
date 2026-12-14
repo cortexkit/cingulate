@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Offer only one-time approval or denial on tool-permission and sandbox-escape
+  cards from quick sessions. Trying to choose a lasting answer leaves the card
+  pending. Add `session-cards-v1` served samples for desktop and paired phone.
 - Declare the `shield-check` Lucide icon in the module manifest so Alfonso
   Desktop's Settings page shows one for Approvals (Cingulate).
 - Add `consent-requester-astrocyte-media-v1.2` served samples for Spending Tracker
