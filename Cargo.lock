@@ -435,6 +435,7 @@ dependencies = [
  "cortexkit-presence",
  "cortexkit-store",
  "hpke",
+ "p256",
  "rand_chacha",
  "rusqlite",
  "serde_jcs",
