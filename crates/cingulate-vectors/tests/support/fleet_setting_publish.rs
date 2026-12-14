@@ -307,8 +307,8 @@ pub async fn generate(root: &Path) -> BTreeMap<&'static str, Vec<u8>> {
 
 /// P-256 SPKI DER prefix before the 65-byte uncompressed SEC1 point.
 const P256_SPKI_PREFIX: [u8; 26] = [
-    0x30, 0x59, 0x30, 0x13, 0x06, 0x07, 0x2A, 0x86, 0x48, 0xCE, 0x3D, 0x02, 0x01, 0x06, 0x08,
-    0x2A, 0x86, 0x48, 0xCE, 0x3D, 0x03, 0x01, 0x07, 0x03, 0x42, 0x00,
+    0x30, 0x59, 0x30, 0x13, 0x06, 0x07, 0x2A, 0x86, 0x48, 0xCE, 0x3D, 0x02, 0x01, 0x06, 0x08, 0x2A,
+    0x86, 0x48, 0xCE, 0x3D, 0x03, 0x01, 0x07, 0x03, 0x42, 0x00,
 ];
 
 /// Same as [`scenario`], but the expected container uses the daemon test key.
@@ -357,8 +357,10 @@ pub async fn generate_v1_1(v1_root: &Path, v11_root: &Path) -> BTreeMap<&'static
     assert_eq!(cases.len(), 13, "v1 case count");
 
     let sample: Value = serde_json::from_slice(
-        &fs::read(v11_root.join("../../crates/ck-cingulate/tests/fixtures/subc-fleet-settings-v1/fleet-plan.json"))
-            .unwrap(),
+        &fs::read(v11_root.join(
+            "../../crates/ck-cingulate/tests/fixtures/subc-fleet-settings-v1/fleet-plan.json",
+        ))
+        .unwrap(),
     )
     .unwrap();
     let reply = &sample["reply"];
@@ -393,7 +395,8 @@ pub async fn generate_v1_1(v1_root: &Path, v11_root: &Path) -> BTreeMap<&'static
     let signer = Signer::Device {
         fingerprint: signer_id.clone(),
     };
-    let sign = |record: &Record| -> Signature { approval_key.sign(&signing_input(record, &signer)) };
+    let sign =
+        |record: &Record| -> Signature { approval_key.sign(&signing_input(record, &signer)) };
 
     let mut spki_der = P256_SPKI_PREFIX.to_vec();
     spki_der.extend_from_slice(&public_sec1);
@@ -524,10 +527,7 @@ pub async fn generate_v1_1(v1_root: &Path, v11_root: &Path) -> BTreeMap<&'static
     let mut files = BTreeMap::from([
         ("README.md", fs::read(v11_root.join("README.md")).unwrap()),
         ("cases.json", encoded),
-        (
-            "test-approval-key-spki.b64url",
-            pubkey_file,
-        ),
+        ("test-approval-key-spki.b64url", pubkey_file),
     ]);
     let sums: String = files
         .iter()
