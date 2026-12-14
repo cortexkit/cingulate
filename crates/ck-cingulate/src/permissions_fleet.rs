@@ -407,3 +407,42 @@ fn join_grant(
         row["fleet_status_unavailable"] = json!(true);
     }
 }
+
+#[cfg(test)]
+mod fixture_tests {
+    use super::StatusReply;
+    use serde_json::Value;
+
+    #[test]
+    fn published_fleet_status_replies_parse() {
+        for (version, bytes) in [
+            (
+                "v1",
+                include_bytes!("../tests/fixtures/fleet-record-status-v1/cases.json").as_slice(),
+            ),
+            (
+                "v1.1",
+                include_bytes!("../tests/fixtures/fleet-record-status-v1.1/cases.json").as_slice(),
+            ),
+        ] {
+            let fixture: Value = serde_json::from_slice(bytes).unwrap();
+            for case in fixture["cases"].as_array().unwrap() {
+                if let Some(reply) = case.get("reply") {
+                    serde_json::from_value::<StatusReply>(reply.clone())
+                        .unwrap_or_else(|error| panic!("{version} {}: {error}", case["name"]));
+                } else {
+                    assert!(case.get("error").is_some(), "{version} {}", case["name"]);
+                }
+            }
+            for (index, notice) in fixture["watch"]["notices"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .enumerate()
+            {
+                serde_json::from_value::<StatusReply>(notice.clone())
+                    .unwrap_or_else(|error| panic!("{version} watch notice {index}: {error}"));
+            }
+        }
+    }
+}

@@ -9,6 +9,10 @@ The completed removal sample shows `revoke.complete: true`; the retention expiry
 sample advances the clock past 24 hours and shows the row gone. Computer entries
 that match the daemon's HELLO machine id carry `this_computer: true`.
 
+The [local published answer](served-list-local-published.json) and its
+[higher-revision replacement](served-list-local-revision-replaced.json) use
+the [`fleet-record-status-v1.1` fixture][fixture-v1.1].
+
 [`served-list-approved-grant-card`](served-list-approved-grant-card.json) joins
 the grant in the [grant-card approval sample](../grant-card-v1/cases.json)
 with applied states for its computers. The provider row and joined reply
@@ -28,3 +32,4 @@ Regenerate with `cargo run -p cingulate-vectors --example generate_vectors --loc
 Add `-- --check` to compare the generated corpus without rewriting it.
 
 [fixture]: ../../crates/ck-cingulate/tests/fixtures/fleet-record-status-v1/README.md
+[fixture-v1.1]: ../../crates/ck-cingulate/tests/fixtures/fleet-record-status-v1.1/README.md

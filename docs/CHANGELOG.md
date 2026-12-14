@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Test shared permission lists against Connected Devices' fleet record status
+  v1.1 samples, including local answers and revocations; serve samples for a
+  local answer and its higher-revision replacement.
 - Show completed shared permission removals for 24 hours, or until a replacement
   appears. Migration 025 saves completion and each computer's signed result.
 - Mark this computer in shared permission lists using the daemon's machine id.

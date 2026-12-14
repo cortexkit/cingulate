@@ -29,6 +29,8 @@ const REVOKE: &str = "permissions.revoke";
 const STATUS: &str = "callosum.fleet_record_status";
 const FIXTURE: &[u8] =
     include_bytes!("../../../ck-cingulate/tests/fixtures/fleet-record-status-v1/cases.json");
+const FIXTURE_V1_1: &[u8] =
+    include_bytes!("../../../ck-cingulate/tests/fixtures/fleet-record-status-v1.1/cases.json");
 
 struct FleetRuntime {
     catalog: Runtime,
@@ -114,7 +116,11 @@ fn provider_row(record: &Value, computers: &[&str]) -> Value {
 }
 
 fn fixture() -> BTreeMap<String, Value> {
-    let fixture: Value = serde_json::from_slice(FIXTURE).unwrap();
+    fixture_from(FIXTURE)
+}
+
+fn fixture_from(bytes: &[u8]) -> BTreeMap<String, Value> {
+    let fixture: Value = serde_json::from_slice(bytes).unwrap();
     fixture["cases"]
         .as_array()
         .unwrap()
@@ -237,6 +243,68 @@ pub async fn list_cases() -> Vec<(&'static str, Value)> {
             }
         }
         cases.push((name, vector(LIST, json!({}), reply)));
+    }
+
+    let published = fixture_from(FIXTURE_V1_1);
+    for sequence in [
+        &[
+            (
+                "local_applied_revision_1",
+                "applied",
+                Some(1),
+                Some(1_700_000_000_012_i64),
+                Some("served-list-local-published"),
+            ),
+            (
+                "local_refused_replaces_applied",
+                "refused",
+                Some(2),
+                Some(1_700_000_000_012),
+                Some("served-list-local-revision-replaced"),
+            ),
+        ][..],
+        &[
+            (
+                "local_revoke_pending_after_publication",
+                "pending",
+                None,
+                None,
+                None,
+            ),
+            ("local_revoke_answer_queued", "queued", None, None, None),
+            (
+                "local_revoke_removed_revision_1",
+                "removed",
+                Some(1),
+                Some(1_700_000_000_012),
+                None,
+            ),
+        ][..],
+    ] {
+        let first = &published[sequence[0].0];
+        let runtime = FleetRuntime::new(vec![provider_row(first, &[LOCAL])], None, true);
+        let store = DurableFixture::open_with_machine(runtime.clone(), false, Some(LOCAL)).await;
+        for &(sample, state, revision, result_at_ms, served_name) in sequence {
+            let status = &published[sample];
+            assert_eq!(status["id"], first["id"], "{sample}");
+            assert_eq!(status["digest"], first["digest"], "{sample}");
+            let expected = &status["targets"][0];
+            assert_eq!(expected["machine_id"], LOCAL, "{sample}");
+            assert_eq!(expected["state"], state, "{sample}");
+            assert_eq!(expected["revision"], json!(revision), "{sample}");
+            assert_eq!(expected["result_at_ms"], json!(result_at_ms), "{sample}");
+            *runtime.status.lock().unwrap() = Some(vec![status.clone()]);
+            let reply = list(&store.handler, json!({})).await;
+            let actual = &grant(&reply)["fleet"]["computers"][0];
+            assert_eq!(actual["machine_id"], LOCAL, "{sample}");
+            for key in ["state", "revision", "result_at_ms"] {
+                assert_eq!(actual[key], expected[key], "{sample} {key}");
+            }
+            assert_eq!(actual["this_computer"], true, "{sample}");
+            if let Some(name) = served_name {
+                cases.push((name, vector(LIST, json!({}), reply)));
+            }
+        }
     }
 
     let mut mixed = fixture["verified_applied"].clone();
