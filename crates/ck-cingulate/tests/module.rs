@@ -43,9 +43,11 @@ fn hello_manifest_declares_exactly_the_management_operations_for_paired_clients(
     let manifest = ck_cingulate::manifest();
     assert_eq!(manifest.module_name.as_deref(), Some("Cingulate"));
     assert_eq!(manifest.display_name.as_deref(), Some("Approvals"));
+    assert_eq!(manifest.icon.as_deref(), Some("shield-check"));
     assert_eq!(manifest.hosts_third_party_code, Some(false));
 
     let wire = serde_json::to_value(&manifest).unwrap();
+    assert_eq!(wire["icon"], json!("shield-check"));
     assert_eq!(wire["hosts_third_party_code"], json!(false));
     let declarations = &wire["provider_declarations"];
     assert_eq!(

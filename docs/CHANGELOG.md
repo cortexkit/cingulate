@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Declare the `shield-check` Lucide icon in the module manifest so Alfonso
+  Desktop's Settings page shows one for Approvals (Cingulate).
+
 ## 0.45.1 (ck-cingulate), 0.23.1 (cingulate-store), 0.19.17 (cingulate-vectors)
 
 - Test shared permission lists against Connected Devices' fleet record status

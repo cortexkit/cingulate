@@ -277,6 +277,9 @@ pub fn manifest() -> ModuleManifest {
         .expect("valid module name")
         .display_name(Some(DISPLAY_NAME.into()))
         .expect("valid display name")
+        // Alfonso Desktop's Settings page shows this Lucide icon beside Approvals.
+        .icon("shield-check")
+        .expect("valid icon name")
         .hosts_third_party_code(false)
         .provider_declarations(Some(provider_declarations()))
         .registration_channel(true)
