@@ -1,0 +1,300 @@
+#[path = "support/permissions.rs"]
+mod permissions;
+
+use async_trait::async_trait;
+use ck_cingulate::{PermissionsCallError, PermissionsRuntime};
+use permissions::{DurableFixture, Provider, RoutedPermissions, Runtime};
+use serde_json::{json, value::RawValue, Value};
+use sha2::{Digest, Sha256};
+use std::{
+    collections::BTreeMap,
+    sync::{Arc, Mutex},
+};
+use subc_client_rs::{
+    consumer::CatalogList,
+    test_support::{ModuleHarness, OperatorAnswer, OperatorRefusal},
+};
+use subc_protocol::session::OperatorConfirmKind;
+use tracing_subscriber::{
+    layer::{Context, SubscriberExt},
+    Layer,
+};
+
+const FIXTURE: &[u8] =
+    include_bytes!("../../ck-cingulate/tests/fixtures/claustrum-fleet-revoke-v1/cases.json");
+const CHECKSUM: &str =
+    include_str!("../../ck-cingulate/tests/fixtures/claustrum-fleet-revoke-v1/SHA256SUMS");
+const LOCAL: &str = "0000000000000000000000000000000a";
+const MODULE: &str = "claustrum";
+const LIST: &str = "permissions.list";
+const LIST_ALL: &str = "permissions.list_all";
+const REVOKE: &str = "permissions.revoke";
+
+type Cases = BTreeMap<&'static str, &'static RawValue>;
+
+fn cases() -> Cases {
+    serde_json::from_slice(FIXTURE).unwrap()
+}
+
+struct ResponseSample {
+    params: Value,
+    body: &'static RawValue,
+}
+
+impl ResponseSample {
+    fn new(cases: &Cases, name: &str, method: &str) -> Self {
+        let fields: Cases = serde_json::from_str(cases[name].get()).unwrap();
+        let request: Value = serde_json::from_str(fields["request"].get()).unwrap();
+        assert_eq!(request["method"], method, "{name}");
+        assert_eq!(fields["reply_frame"].get(), "\"response\"", "{name}");
+        Self {
+            params: request["params"].clone(),
+            body: fields["reply"],
+        }
+    }
+
+    fn result(&self) -> Value {
+        // The real permissions runtime unwraps the response before the handler sees it.
+        let mut body: Value = serde_json::from_slice(self.body.get().as_bytes()).unwrap();
+        body.as_object_mut().unwrap().remove("result").unwrap()
+    }
+}
+
+struct Vault {
+    catalog: Runtime,
+    list: ResponseSample,
+    revoke: ResponseSample,
+    repeated: ResponseSample,
+    forwarded: Mutex<Vec<Value>>,
+}
+
+impl Vault {
+    fn new(cases: &Cases, list: &str) -> Arc<Self> {
+        Arc::new(Self {
+            catalog: Runtime::new(vec![Provider::new(MODULE, json!([]))]),
+            list: ResponseSample::new(cases, list, LIST),
+            revoke: ResponseSample::new(cases, "revoke", REVOKE),
+            repeated: ResponseSample::new(cases, "revoke_repeated", REVOKE),
+            forwarded: Mutex::new(Vec::new()),
+        })
+    }
+
+    fn assert_forwarded(&self, expected: &[Value]) {
+        assert_eq!(*self.forwarded.lock().unwrap(), expected);
+    }
+}
+
+#[async_trait]
+impl PermissionsRuntime for Vault {
+    async fn catalog(&self) -> Result<CatalogList, String> {
+        self.catalog.catalog().await
+    }
+
+    async fn call(
+        &self,
+        module: &str,
+        method: &str,
+        params: Value,
+    ) -> Result<Value, PermissionsCallError> {
+        Ok(match (module, method) {
+            (MODULE, LIST) => {
+                assert_eq!(params, self.list.params);
+                if self.forwarded.lock().unwrap().is_empty() {
+                    self.list.result()
+                } else {
+                    // The Vault removes the row from its inventory on the first revoke.
+                    json!({"grants":[]})
+                }
+            }
+            (MODULE, REVOKE) => {
+                let mut forwarded = self.forwarded.lock().unwrap();
+                let sample = match forwarded.len() {
+                    0 => &self.revoke,
+                    1 => &self.repeated,
+                    _ => panic!("unexpected third Vault revoke"),
+                };
+                assert_eq!(params, sample.params);
+                forwarded.push(params);
+                sample.result()
+            }
+            ("callosum", "callosum.fleet_record_status") => {
+                let result = self.list.result();
+                let fleet = &result["grants"][0]["fleet"];
+                let id = &fleet["grant_id"];
+                let digest = &fleet["record_digest"];
+                assert_eq!(params, json!({"records":[{"id":id,"digest":digest}]}));
+                json!({"records":[{
+                    "id":id,"digest":digest,"known":true,
+                    "targets":[{"machine_id":LOCAL,"state":"applied","revision":1}]
+                }]})
+            }
+            ("callosum", "callosum.computers_read") => json!({
+                "self":{"machine_id":LOCAL,"fingerprint":LOCAL,"name":"My Computer"},
+                "computers":[]
+            }),
+            _ => panic!("unexpected provider call {module} {method}"),
+        })
+    }
+}
+
+#[derive(Clone, Default)]
+struct Warnings(Arc<Mutex<Vec<&'static str>>>);
+
+impl<S: tracing::Subscriber> Layer<S> for Warnings {
+    fn on_event(&self, event: &tracing::Event<'_>, _: Context<'_, S>) {
+        if *event.metadata().level() <= tracing::Level::WARN {
+            self.0.lock().unwrap().push(event.metadata().target());
+        }
+    }
+}
+
+#[test]
+fn vault_fixture_matches_the_producer_checksum() {
+    assert_eq!(
+        format!("{:x}  cases.json\n", Sha256::digest(FIXTURE)),
+        CHECKSUM
+    );
+}
+
+#[tokio::test]
+async fn vault_list_samples_join_without_dropping_fleet_metadata() {
+    let cases = cases();
+    for (name, _) in cases.iter().filter(|(name, _)| name.starts_with("list_")) {
+        let runtime = Vault::new(&cases, name);
+        let provider = runtime.list.result();
+        let fixture = DurableFixture::open_with_machine(runtime, false, Some(LOCAL)).await;
+        let warnings = Warnings::default();
+        // The current-thread test runtime also runs the spawned provider list task.
+        let reply = {
+            let _guard = tracing::subscriber::set_default(
+                tracing_subscriber::registry().with(warnings.clone()),
+            );
+            permissions::call(&fixture.handler, &permissions::phone(), LIST_ALL, json!({}))
+                .await
+                .unwrap()
+        };
+        assert!(
+            warnings.0.lock().unwrap().is_empty(),
+            "{name}: unexpected reader warnings"
+        );
+        assert_eq!(
+            reply["fleet_status_read_at_ms"],
+            permissions::NOW_MS,
+            "{name}"
+        );
+        let modules = reply["modules"].as_array().unwrap();
+        assert_eq!(modules.len(), 1, "{name}");
+        assert_eq!(modules[0]["module"], MODULE, "{name}");
+        assert_eq!(modules[0]["status"], "ok", "{name}");
+        let actual = modules[0]["grants"].as_array().unwrap();
+        let expected = provider["grants"].as_array().unwrap();
+        assert_eq!(actual.len(), expected.len(), "{name}");
+        for (joined, raw) in actual.iter().zip(expected) {
+            assert_eq!(joined["id"], raw["id"], "{name}");
+            for key in ["grant_id", "record_digest", "row_key"] {
+                assert_eq!(
+                    joined["fleet"][key], raw["fleet"][key],
+                    "{name}: fleet.{key}"
+                );
+            }
+            assert!(joined.get("fleet_status_unavailable").is_none(), "{name}");
+            let computers = joined["fleet"]["computers"].as_array().unwrap();
+            let machines = computers
+                .iter()
+                .map(|row| &row["machine_id"])
+                .collect::<Vec<_>>();
+            assert_eq!(json!(machines), raw["fleet"]["computers"], "{name}");
+            assert_eq!(computers[0]["state"], "applied", "{name}");
+            assert_eq!(computers[0]["name"], "My Computer", "{name}");
+            assert_eq!(computers[0]["this_computer"], true, "{name}");
+        }
+    }
+}
+
+#[tokio::test]
+async fn vault_revoke_replays_first_removal_and_distinguishes_the_scoped_and_direct_retry() {
+    let runtime = Vault::new(&cases(), "list_replaced");
+    let fixture = DurableFixture::open_with_machine(runtime.clone(), false, Some(LOCAL)).await;
+    let reviewed = runtime.list.result();
+    let row = &reviewed["grants"][0];
+    let id = &row["id"];
+    let row_key = &row["fleet"]["row_key"];
+    let scoped = json!({"scope":"this_computer","targets":[{
+        "module":MODULE,"id":id,"row_key":row_key,"grant_id":row["fleet"]["grant_id"]
+    }]});
+
+    let mut daemon = ModuleHarness::start(
+        |_| RoutedPermissions(fixture.handler.clone()),
+        [
+            OperatorAnswer::Refused {
+                refusal: OperatorRefusal::Declined,
+                reason: "operator declined".into(),
+            },
+            OperatorAnswer::Confirmed,
+            OperatorAnswer::Confirmed,
+        ],
+    )
+    .await;
+    let route = daemon.bind_route(permissions::phone_bind()).await;
+
+    let declined = permissions::request_revoke(&mut daemon, route, scoped.clone())
+        .await
+        .unwrap();
+    assert_eq!(
+        declined,
+        json!({"results":[{
+            "module":MODULE,"id":id,"row_key":row_key,"outcome":"refused","code":"operator_confirmation_declined"
+        }]})
+    );
+    assert_eq!(daemon.confirm_requests().count(), 1);
+    runtime.assert_forwarded(&[]);
+
+    let revoked = permissions::request_revoke(&mut daemon, route, scoped.clone())
+        .await
+        .unwrap();
+    assert_eq!(
+        revoked,
+        json!({"results":[{
+            "module":MODULE,"id":id,"row_key":row_key,"outcome":"revoked"
+        }]}),
+        "revoke"
+    );
+    assert_eq!(daemon.confirm_requests().count(), 2);
+    runtime.assert_forwarded(std::slice::from_ref(&runtime.revoke.params));
+
+    let repeated = permissions::request_revoke(&mut daemon, route, scoped)
+        .await
+        .unwrap();
+    assert_eq!(
+        repeated,
+        json!({"results":[{
+            "module":MODULE,"id":id,"row_key":row_key,"outcome":"refused","code":"row_changed"
+        }]}),
+        "revoke_repeated (scoped)"
+    );
+    assert_eq!(daemon.confirm_requests().count(), 2);
+    runtime.assert_forwarded(std::slice::from_ref(&runtime.revoke.params));
+
+    let legacy = permissions::request_revoke(&mut daemon, route, json!({"module":MODULE,"id":id}))
+        .await
+        .unwrap();
+    assert_eq!(
+        legacy,
+        json!({"outcome":"already_gone"}),
+        "revoke_repeated (legacy)"
+    );
+    runtime.assert_forwarded(&[
+        runtime.revoke.params.clone(),
+        runtime.repeated.params.clone(),
+    ]);
+
+    daemon.shutdown().await;
+    assert_eq!(daemon.confirm_requests().count(), 3);
+    for (_, request) in daemon.confirm_requests() {
+        assert_eq!(request.route_channel, 7);
+        assert_eq!(request.route_epoch, 11);
+        assert_eq!(request.kind, Some(OperatorConfirmKind::Operation));
+        assert_eq!(request.operation.as_deref(), Some(REVOKE));
+    }
+    assert!(fixture.publisher.calls.lock().unwrap().is_empty());
+}
