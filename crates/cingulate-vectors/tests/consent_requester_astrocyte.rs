@@ -1059,3 +1059,295 @@ async fn astrocyte_media_v1_3_phone_cards_match_real_handler() {
         assert_eq!(fs::read(root.join(&name)).unwrap(), bytes, "{name}");
     }
 }
+const WITHDRAW_CORPUS: &str = "consent-requester-astrocyte-withdraw-v1";
+const WITHDRAW_FILING: &str = "rule-ask";
+
+/// One isolated store for a withdraw case: the handler the requester calls
+/// directly, plus the daemon the paired phone answers through.
+struct WithdrawCase {
+    _scratch: tempfile::TempDir,
+    handler: ck_cingulate::Handler,
+    daemon: ModuleHarness,
+    phone_route: RouteHandle,
+}
+
+async fn withdraw_case_store(case: &str) -> WithdrawCase {
+    let scratch = tempfile::tempdir().unwrap();
+    let data_home = scratch.path().to_str().unwrap().to_owned();
+    let handler = ck_cingulate::Handler::new(ck_cingulate::Options {
+        data_home: data_home.clone(),
+        sweep_timer: false,
+        clock: std::sync::Arc::new(support::TestClock::new(support::NOW)),
+        ..Default::default()
+    });
+    let mut daemon = ModuleHarness::start(|_| handler.clone(), [OperatorAnswer::Confirmed]).await;
+    let phone_route = daemon.bind_route(phone_bind()).await;
+
+    // Pin the store instance so recorded bytes are reproducible, like the
+    // existing paired samples.
+    let cingulate_store::StorageBackend::Sqlite { path } =
+        cingulate_store::storage_descriptor(None, &data_home).backend
+    else {
+        unreachable!("fallback storage is SQLite");
+    };
+    let updated = rusqlite::Connection::open(&path)
+        .unwrap()
+        .execute(
+            "UPDATE cingulate_change_log SET instance=?1 WHERE singleton=1",
+            [STORE_INSTANCE],
+        )
+        .unwrap();
+    assert_eq!(updated, 1, "{case} withdraw pin failed");
+    WithdrawCase {
+        _scratch: scratch,
+        handler,
+        daemon,
+        phone_route,
+    }
+}
+
+/// Record a requester op through the real handler: successes as `-reply.json`
+/// response bytes, transport refusals as `-refusal.json` code/message pairs.
+async fn capture_requester(
+    files: &mut BTreeMap<String, Vec<u8>>,
+    handler: &ck_cingulate::Handler,
+    stamp: &Stamp,
+    name: &str,
+    method: &str,
+    params: Value,
+) -> Value {
+    let request = request_envelope(method, params);
+    files.insert(format!("{name}-request.json"), request.clone());
+    match tokio::time::timeout(
+        Duration::from_secs(5),
+        handler.handle_stamped(stamp, &request),
+    )
+    .await
+    .expect("withdraw vector op did not reply")
+    {
+        HandlerOutcome::Response(bytes) => {
+            let value: Value = serde_json::from_slice(&bytes).unwrap();
+            files.insert(format!("{name}-reply.json"), bytes);
+            value["result"].clone()
+        }
+        HandlerOutcome::Error { code, message } => {
+            files.insert(
+                format!("{name}-refusal.json"),
+                serde_json::to_vec(&json!({"code": code, "message": message})).unwrap(),
+            );
+            Value::Null
+        }
+        other => panic!("{name}: unexpected outcome {other:?}"),
+    }
+}
+
+/// File the shared rule-ask media card in a fresh withdraw-case store.
+async fn withdraw_file(
+    files: &mut BTreeMap<String, Vec<u8>>,
+    case: &WithdrawCase,
+    prefix: &str,
+) -> String {
+    let params = filing_params(MEDIA_CORPUS_V1_3, WITHDRAW_FILING);
+    let filed = capture_requester(
+        files,
+        &case.handler,
+        &astrocyte_stamp(),
+        &format!("{prefix}-filing"),
+        "consent.request",
+        params,
+    )
+    .await;
+    let id = filed["elicitation_id"].as_str().unwrap().to_owned();
+    assert_eq!(id, "el_1", "{prefix}");
+    id
+}
+
+#[tokio::test]
+async fn astrocyte_withdraw_cards_match_real_handler() {
+    let root = support::corpus(WITHDRAW_CORPUS);
+    // Every case files the same rule-ask media card: it carries no
+    // `require_presence`, so the paired-phone `allow_once` answers below
+    // settle with no presence mark, exactly as the media v1.3 phone samples
+    // show.
+    let params = filing_params(MEDIA_CORPUS_V1_3, WITHDRAW_FILING);
+    assert_eq!(params["scope"]["spend_kind"], "media");
+    assert!(params["scope"]["media"].is_object());
+    assert!(params.get("require_presence").is_none());
+    let mut files = BTreeMap::new();
+
+    // Withdrawing a pending card settles it as withdrawn with no choice.
+    {
+        let prefix = "withdraw-pending";
+        let mut case = withdraw_case_store(prefix).await;
+        let filer = astrocyte_stamp();
+        let id = withdraw_file(&mut files, &case, prefix).await;
+        let withdrawn = capture_requester(
+            &mut files,
+            &case.handler,
+            &filer,
+            &format!("{prefix}-withdraw"),
+            "consent.withdraw",
+            json!({"elicitation_id": id}),
+        )
+        .await;
+        assert_eq!(withdrawn["state"], "withdrawn", "{prefix}");
+        assert!(withdrawn.get("answered_choice_id").is_none(), "{prefix}");
+        let get = capture_requester(
+            &mut files,
+            &case.handler,
+            &filer,
+            &format!("{prefix}-requester-get"),
+            "consent.get",
+            json!({"elicitation_id": id}),
+        )
+        .await;
+        assert_eq!(get, withdrawn, "{prefix} get reads the withdrawn card");
+        let late = capture_daemon(
+            &mut files,
+            prefix,
+            "phone-answer",
+            &mut case.daemon,
+            case.phone_route,
+            "consent.answer",
+            json!({"elicitationId": id, "choiceId": "allow_once"}),
+        )
+        .await;
+        assert_eq!(late["ok"], false, "{prefix}: {late}");
+        assert_eq!(late["code"], "conflict", "{prefix}: {late}");
+        assert_eq!(late["elicitation"]["elicitationId"], id, "{prefix}");
+        assert_eq!(late["elicitation"]["state"], "withdrawn", "{prefix}");
+        case.daemon.shutdown().await;
+    }
+
+    // Withdrawing an answered card leaves the answer in place: the first
+    // settlement wins.
+    {
+        let prefix = "answered-then-withdraw";
+        let mut case = withdraw_case_store(prefix).await;
+        let filer = astrocyte_stamp();
+        let id = withdraw_file(&mut files, &case, prefix).await;
+        let approved = capture_daemon(
+            &mut files,
+            prefix,
+            "phone-answer",
+            &mut case.daemon,
+            case.phone_route,
+            "consent.answer",
+            json!({"elicitationId": id, "choiceId": "allow_once"}),
+        )
+        .await;
+        assert_eq!(approved["ok"], true, "{prefix}: {approved}");
+        assert_eq!(approved["elicitation"]["state"], "answered", "{prefix}");
+        assert_eq!(
+            approved["elicitation"]["answeredChoiceId"], "allow_once",
+            "{prefix}"
+        );
+        let mut unrecorded = BTreeMap::new();
+        let before = capture_requester(
+            &mut unrecorded,
+            &case.handler,
+            &filer,
+            &format!("{prefix}-requester-get"),
+            "consent.get",
+            json!({"elicitation_id": id}),
+        )
+        .await;
+        assert_eq!(before["state"], "answered", "{prefix}");
+        let kept = capture_requester(
+            &mut files,
+            &case.handler,
+            &filer,
+            &format!("{prefix}-withdraw"),
+            "consent.withdraw",
+            json!({"elicitation_id": id}),
+        )
+        .await;
+        assert_eq!(kept, before, "{prefix} withdraw keeps the answer");
+        case.daemon.shutdown().await;
+    }
+
+    // Withdrawing a withdrawn card returns the same record.
+    {
+        let prefix = "withdraw-twice";
+        let mut case = withdraw_case_store(prefix).await;
+        let filer = astrocyte_stamp();
+        let id = withdraw_file(&mut files, &case, prefix).await;
+        let first = capture_requester(
+            &mut files,
+            &case.handler,
+            &filer,
+            &format!("{prefix}-withdraw"),
+            "consent.withdraw",
+            json!({"elicitation_id": id}),
+        )
+        .await;
+        assert_eq!(first["state"], "withdrawn", "{prefix}");
+        assert!(first.get("answered_choice_id").is_none(), "{prefix}");
+        let second = capture_requester(
+            &mut files,
+            &case.handler,
+            &filer,
+            &format!("{prefix}-withdraw-again"),
+            "consent.withdraw",
+            json!({"elicitation_id": id}),
+        )
+        .await;
+        assert_eq!(second, first, "{prefix} repeat keeps the record");
+        case.daemon.shutdown().await;
+    }
+
+    // Withdrawing an id that names no card refuses ownership, like any id
+    // outside this route's owner.
+    {
+        let prefix = "withdraw-unknown";
+        let mut case = withdraw_case_store(prefix).await;
+        capture_requester(
+            &mut files,
+            &case.handler,
+            &astrocyte_stamp(),
+            &format!("{prefix}-withdraw"),
+            "consent.withdraw",
+            json!({"elicitation_id": "el_missing"}),
+        )
+        .await;
+        let refusal_name = format!("{prefix}-withdraw-refusal.json");
+        let refusal: Value = serde_json::from_slice(&files[refusal_name.as_str()]).unwrap();
+        assert_eq!(
+            refusal["code"], "elicitation_not_owner",
+            "{prefix}: {refusal}"
+        );
+        case.daemon.shutdown().await;
+    }
+
+    files.insert(
+        "filing-rule-ask.json".into(),
+        fs::read(root.join("filing-rule-ask.json")).unwrap(),
+    );
+    files.insert(
+        "README.md".into(),
+        fs::read(root.join("README.md")).unwrap(),
+    );
+    let sums = files
+        .iter()
+        .map(|(name, bytes)| format!("{:x}  {name}\n", Sha256::digest(bytes)))
+        .collect::<String>();
+    files.insert("SHA256SUMS".into(), sums.into_bytes());
+    if std::env::var_os("CK_EMIT_ASTROCYTE_WITHDRAW_VECTORS").is_some() {
+        for (name, bytes) in &files {
+            if name != "README.md" {
+                fs::write(root.join(name), bytes).unwrap();
+            }
+        }
+    }
+    let mut actual: Vec<_> = fs::read_dir(&root)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect();
+    actual.sort_unstable();
+    let mut expected: Vec<_> = files.keys().cloned().collect();
+    expected.sort_unstable();
+    assert!(actual.iter().eq(expected.iter()), "corpus file coverage");
+    for (name, bytes) in files {
+        assert_eq!(fs::read(root.join(&name)).unwrap(), bytes, "{name}");
+    }
+}
