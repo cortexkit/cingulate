@@ -1,7 +1,7 @@
 #[path = "grant_payload_v2.rs"]
 mod inputs;
 
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, sync::Arc};
 
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
 use cingulate_grant::{GrantInput, GrantPayload};
@@ -19,6 +19,7 @@ use grant_card::{capture, refused, DELIVERY, FEATURE};
 
 pub const CORPUS: &str = "grant-card-v2";
 pub const CORPUS_VAULT: &str = "grant-card-v2.1";
+pub const CORPUS_V22: &str = "grant-card-v2.2";
 pub const GROUPS_FEATURE: &str = "grant-card-groups";
 
 pub fn use_groups() -> Value {
@@ -38,6 +39,22 @@ fn statement(input: GrantInput) -> (Grant, GrantPayload) {
         deliver_until_ms: DELIVERY,
     };
     (grant, payload)
+}
+
+fn assert_issuer(record: &Grant, payload: &GrantPayload) {
+    assert_eq!(
+        record.issuer,
+        payload.issuer(),
+        "record issuer must equal payload issuer"
+    );
+}
+
+fn statement_v22(input: GrantInput) -> (Grant, GrantPayload) {
+    let issuer = input.issuer.clone();
+    let (mut record, payload) = statement(input);
+    record.issuer = issuer;
+    assert_issuer(&record, &payload);
+    (record, payload)
 }
 
 pub async fn generate() -> BTreeMap<&'static str, Vec<u8>> {
@@ -69,6 +86,20 @@ async fn generate_for(corpus: &'static str, vault: bool) -> BTreeMap<&'static st
 }
 
 async fn case_for(name: &str, input: GrantInput, on_phone: bool, vault: bool) -> Value {
+    case_for_with(statement, name, input, on_phone, vault).await
+}
+
+async fn case_for_v22(name: &str, input: GrantInput, on_phone: bool) -> Value {
+    case_for_with(statement_v22, name, input, on_phone, true).await
+}
+
+async fn case_for_with(
+    make_statement: fn(GrantInput) -> (Grant, GrantPayload),
+    name: &str,
+    input: GrantInput,
+    on_phone: bool,
+    vault: bool,
+) -> Value {
     let f = grant_card::fixture().await;
     f.pin_store_instance(crate::watch_pending::INSTANCE);
     let requester = grant_card::filer(&input.issuer);
@@ -77,7 +108,7 @@ async fn case_for(name: &str, input: GrantInput, on_phone: bool, vault: bool) ->
     } else {
         grant_card::desktop()
     };
-    let (record, payload) = statement(input);
+    let (record, payload) = make_statement(input);
     let (signer, public_key, signature) = sign(&Record::Grant(record.clone()), on_phone);
     let filing = grant_card::encode(record, &payload);
 
@@ -289,6 +320,10 @@ async fn old_reader(
 
 fn sign(record: &Record, on_phone: bool) -> (String, String, Vec<u8>) {
     let scalar = if on_phone { [7; 32] } else { [8; 32] };
+    sign_scalar(record, scalar)
+}
+
+fn sign_scalar(record: &Record, scalar: [u8; 32]) -> (String, String, Vec<u8>) {
     let key = SigningKey::from_slice(&scalar).unwrap();
     let public = key.verifying_key().to_encoded_point(false);
     let public = public.as_bytes();
@@ -305,4 +340,359 @@ fn sign(record: &Record, on_phone: bool) -> (String, String, Vec<u8>) {
         URL_SAFE_NO_PAD.encode(public),
         signature.to_der().as_bytes().to_vec(),
     )
+}
+
+fn v2_filing() -> (Grant, GrantPayload, Value) {
+    let (record, payload) = statement_v22(inputs::use_groups_vault());
+    let filing = grant_card::encode(record.clone(), &payload);
+    (record, payload, filing)
+}
+
+fn v1_filing_parts() -> (Grant, GrantPayload) {
+    grant_card::corrected_statement("plexus", DELIVERY)
+}
+
+fn v1_filing() -> Value {
+    let (record, payload) = v1_filing_parts();
+    let mut filing = grant_card::encode(record, &payload);
+    filing["requester_ref"] = json!("notes-setup-1");
+    filing["dedup_key"] = json!("notes-setup");
+    filing["expires_in_ms"] = json!(60_000);
+    filing
+}
+
+fn v2_operator_get(id: &str) -> Value {
+    json!({"elicitationId": id, "clientFeatures": [FEATURE, GROUPS_FEATURE]})
+}
+
+fn v2_approve_params(id: &str, signer: &str, signature: &[u8]) -> Value {
+    let mut params = grant_card::approval(id, signer, signature);
+    params["clientFeatures"] = json!([FEATURE, GROUPS_FEATURE]);
+    params
+}
+
+fn v2_decline_params(id: &str) -> Value {
+    let mut params = v2_operator_get(id);
+    params["choiceId"] = json!("decline");
+    params
+}
+
+fn v1_synthetic(signer_hex: &str) -> Vec<u8> {
+    if signer_hex.starts_with("56") {
+        grant_card::p256_shape()
+    } else {
+        vec![0xA5; 256]
+    }
+}
+
+async fn v2_approve_recovery(route: &str, approver: Stamp, scalar: [u8; 32]) -> Value {
+    let f = grant_card::fixture().await;
+    let requester = grant_card::filer("claustrum");
+    let (record, _, filing) = v2_filing();
+    let (signer, public_key, signature) = sign_scalar(&Record::Grant(record), scalar);
+    let file = capture(&f, &requester, "consent.request", filing.clone()).await;
+    let id = file["reply"]["result"]["elicitation_id"]
+        .as_str()
+        .unwrap_or_else(|| panic!("v2 approve {route} filing failed: {}", file["reply"]))
+        .to_owned();
+    let pending = capture(&f, &approver, "consent.get", v2_operator_get(&id)).await;
+    assert_eq!(
+        pending["reply"]["result"]["state"], "pending",
+        "{route} pending"
+    );
+    assert_eq!(pending["reply"]["result"]["default"], "decline");
+    let answer_params = v2_approve_params(&id, &signer, &signature);
+    let answer = capture(&f, &approver, "consent.answer", answer_params.clone()).await;
+    assert_eq!(answer["reply"]["result"]["ok"], true, "{answer}");
+    assert_eq!(answer["reply"]["result"]["alreadyAnswered"], false);
+    assert_eq!(
+        answer["reply"]["result"]["elicitation"]["answeredChoiceId"],
+        "approve"
+    );
+    let answered = capture(&f, &approver, "consent.get", v2_operator_get(&id)).await;
+    assert_eq!(answered["reply"]["result"]["state"], "answered");
+    assert_eq!(answered["reply"]["result"]["answeredChoiceId"], "approve");
+    let retry = capture(&f, &approver, "consent.answer", answer_params).await;
+    let retry_result = &retry["reply"]["result"];
+    assert!(
+        (retry_result["ok"] == true && retry_result["alreadyAnswered"] == true)
+            || (retry_result["ok"] == false && retry_result["code"] == "conflict"),
+        "v2 approve {route} identical retry must be alreadyAnswered or conflict: {retry}"
+    );
+    let conflict = capture(&f, &approver, "consent.answer", v2_decline_params(&id)).await;
+    assert_eq!(conflict["reply"]["result"]["ok"], false, "{conflict}");
+    assert_eq!(conflict["reply"]["result"]["code"], "conflict");
+    assert_eq!(
+        conflict["reply"]["result"]["elicitation"]["answeredChoiceId"],
+        "approve"
+    );
+    let requester_get = capture(&f, &requester, "consent.get", json!({"elicitation_id": id})).await;
+    assert_eq!(requester_get["reply"]["result"]["state"], "answered");
+    assert_eq!(
+        requester_get["reply"]["result"]["answered_choice_id"],
+        "approve"
+    );
+    let bytes = URL_SAFE_NO_PAD
+        .decode(
+            requester_get["reply"]["result"]["grant_container_b64url"]
+                .as_str()
+                .unwrap(),
+        )
+        .unwrap();
+    grant_card::assert_container(&bytes, &filing, &signer, &signature);
+    json!({
+        "case": format!("v2-use-one-repository-{route}-approve"),
+        "version": "v2",
+        "card": "use-one-repository",
+        "approver": route,
+        "signer_public_key_sec1_b64url": public_key,
+        "signer": signer,
+        "file": file,
+        "operator_get_pending": pending,
+        "answer": answer,
+        "operator_get_answered": answered,
+        "approve_retry": retry,
+        "conflict_decline_after_approve": conflict,
+        "requester_get": requester_get,
+    })
+}
+
+async fn v2_decline_recovery(route: &str, approver: Stamp, scalar: [u8; 32]) -> Value {
+    let f = grant_card::fixture().await;
+    let requester = grant_card::filer("claustrum");
+    let (record, _, filing) = v2_filing();
+    let (signer, public_key, signature) = sign_scalar(&Record::Grant(record), scalar);
+    let file = capture(&f, &requester, "consent.request", filing.clone()).await;
+    let id = file["reply"]["result"]["elicitation_id"]
+        .as_str()
+        .unwrap_or_else(|| panic!("v2 decline {route} filing failed: {}", file["reply"]))
+        .to_owned();
+    let pending = capture(&f, &approver, "consent.get", v2_operator_get(&id)).await;
+    assert_eq!(
+        pending["reply"]["result"]["state"], "pending",
+        "{route} pending"
+    );
+    let answer = capture(&f, &approver, "consent.answer", v2_decline_params(&id)).await;
+    assert_eq!(answer["reply"]["result"]["ok"], true, "{answer}");
+    assert_eq!(
+        answer["reply"]["result"]["elicitation"]["answeredChoiceId"],
+        "decline"
+    );
+    let answered = capture(&f, &approver, "consent.get", v2_operator_get(&id)).await;
+    assert_eq!(answered["reply"]["result"]["state"], "answered");
+    assert_eq!(answered["reply"]["result"]["answeredChoiceId"], "decline");
+    let conflict = capture(
+        &f,
+        &approver,
+        "consent.answer",
+        v2_approve_params(&id, &signer, &signature),
+    )
+    .await;
+    assert_eq!(conflict["reply"]["result"]["ok"], false, "{conflict}");
+    assert_eq!(conflict["reply"]["result"]["code"], "conflict");
+    assert_eq!(
+        conflict["reply"]["result"]["elicitation"]["answeredChoiceId"],
+        "decline"
+    );
+    let requester_get = capture(&f, &requester, "consent.get", json!({"elicitation_id": id})).await;
+    assert_eq!(requester_get["reply"]["result"]["state"], "answered");
+    assert_eq!(
+        requester_get["reply"]["result"]["answered_choice_id"],
+        "decline"
+    );
+    assert!(
+        requester_get["reply"]["result"]
+            .get("grant_container_b64url")
+            .is_none(),
+        "{requester_get}"
+    );
+    json!({
+        "case": format!("v2-use-one-repository-{route}-decline"),
+        "version": "v2",
+        "card": "use-one-repository",
+        "approver": route,
+        "signer_public_key_sec1_b64url": public_key,
+        "signer": signer,
+        "file": file,
+        "operator_get_pending": pending,
+        "answer": answer,
+        "operator_get_answered": answered,
+        "conflict_approve_after_decline": conflict,
+        "requester_get": requester_get,
+    })
+}
+
+async fn v1_approve_recovery(route: &str, approver: Stamp, signer: &str) -> Value {
+    let f = grant_card::fixture().await;
+    f.handler
+        .set_permissions_runtime(Arc::new(grant_card::NameRead::Named));
+    let requester = grant_card::filer("plexus");
+    let filing = v1_filing();
+    let signature = v1_synthetic(signer);
+    let file = capture(&f, &requester, "consent.request", filing.clone()).await;
+    let id = file["reply"]["result"]["elicitation_id"]
+        .as_str()
+        .unwrap_or_else(|| panic!("v1 approve {route} filing failed: {}", file["reply"]))
+        .to_owned();
+    let pending = capture(&f, &approver, "consent.get", grant_card::get(&id)).await;
+    assert_eq!(
+        pending["reply"]["result"]["state"], "pending",
+        "{route} pending"
+    );
+    let answer_params = grant_card::approval(&id, signer, &signature);
+    let answer = capture(&f, &approver, "consent.answer", answer_params.clone()).await;
+    assert_eq!(answer["reply"]["result"]["ok"], true, "{answer}");
+    assert_eq!(answer["reply"]["result"]["alreadyAnswered"], false);
+    assert_eq!(
+        answer["reply"]["result"]["elicitation"]["answeredChoiceId"],
+        "approve"
+    );
+    let answered = capture(&f, &approver, "consent.get", grant_card::get(&id)).await;
+    assert_eq!(answered["reply"]["result"]["state"], "answered");
+    assert_eq!(answered["reply"]["result"]["answeredChoiceId"], "approve");
+    let retry = capture(&f, &approver, "consent.answer", answer_params).await;
+    let retry_result = &retry["reply"]["result"];
+    assert!(
+        (retry_result["ok"] == true && retry_result["alreadyAnswered"] == true)
+            || (retry_result["ok"] == false && retry_result["code"] == "conflict"),
+        "v1 approve {route} identical retry must be alreadyAnswered or conflict: {retry}"
+    );
+    let mut decline_params = grant_card::get(&id);
+    decline_params["choiceId"] = json!("decline");
+    let conflict = capture(&f, &approver, "consent.answer", decline_params).await;
+    assert_eq!(conflict["reply"]["result"]["ok"], false, "{conflict}");
+    assert_eq!(conflict["reply"]["result"]["code"], "conflict");
+    assert_eq!(
+        conflict["reply"]["result"]["elicitation"]["answeredChoiceId"],
+        "approve"
+    );
+    let requester_get = capture(&f, &requester, "consent.get", json!({"elicitation_id": id})).await;
+    assert_eq!(requester_get["reply"]["result"]["state"], "answered");
+    assert_eq!(
+        requester_get["reply"]["result"]["answered_choice_id"],
+        "approve"
+    );
+    let bytes = URL_SAFE_NO_PAD
+        .decode(
+            requester_get["reply"]["result"]["grant_container_b64url"]
+                .as_str()
+                .unwrap(),
+        )
+        .unwrap();
+    grant_card::assert_container(&bytes, &filing, signer, &signature);
+    json!({
+        "case": format!("v1-main-{route}-approve"),
+        "version": "v1",
+        "card": "main",
+        "approver": route,
+        "signer": signer,
+        "file": file,
+        "operator_get_pending": pending,
+        "answer": answer,
+        "operator_get_answered": answered,
+        "approve_retry": retry,
+        "conflict_decline_after_approve": conflict,
+        "requester_get": requester_get,
+    })
+}
+
+async fn v1_decline_recovery(route: &str, approver: Stamp, signer: &str) -> Value {
+    let f = grant_card::fixture().await;
+    f.handler
+        .set_permissions_runtime(Arc::new(grant_card::NameRead::Named));
+    let requester = grant_card::filer("plexus");
+    let filing = v1_filing();
+    let signature = v1_synthetic(signer);
+    let file = capture(&f, &requester, "consent.request", filing.clone()).await;
+    let id = file["reply"]["result"]["elicitation_id"]
+        .as_str()
+        .unwrap_or_else(|| panic!("v1 decline {route} filing failed: {}", file["reply"]))
+        .to_owned();
+    let pending = capture(&f, &approver, "consent.get", grant_card::get(&id)).await;
+    assert_eq!(
+        pending["reply"]["result"]["state"], "pending",
+        "{route} pending"
+    );
+    let mut decline_params = grant_card::get(&id);
+    decline_params["choiceId"] = json!("decline");
+    let answer = capture(&f, &approver, "consent.answer", decline_params).await;
+    assert_eq!(answer["reply"]["result"]["ok"], true, "{answer}");
+    assert_eq!(
+        answer["reply"]["result"]["elicitation"]["answeredChoiceId"],
+        "decline"
+    );
+    let answered = capture(&f, &approver, "consent.get", grant_card::get(&id)).await;
+    assert_eq!(answered["reply"]["result"]["state"], "answered");
+    assert_eq!(answered["reply"]["result"]["answeredChoiceId"], "decline");
+    let conflict = capture(
+        &f,
+        &approver,
+        "consent.answer",
+        grant_card::approval(&id, signer, &signature),
+    )
+    .await;
+    assert_eq!(conflict["reply"]["result"]["ok"], false, "{conflict}");
+    assert_eq!(conflict["reply"]["result"]["code"], "conflict");
+    assert_eq!(
+        conflict["reply"]["result"]["elicitation"]["answeredChoiceId"],
+        "decline"
+    );
+    let requester_get = capture(&f, &requester, "consent.get", json!({"elicitation_id": id})).await;
+    assert_eq!(requester_get["reply"]["result"]["state"], "answered");
+    assert_eq!(
+        requester_get["reply"]["result"]["answered_choice_id"],
+        "decline"
+    );
+    assert!(
+        requester_get["reply"]["result"]
+            .get("grant_container_b64url")
+            .is_none(),
+        "{requester_get}"
+    );
+    json!({
+        "case": format!("v1-main-{route}-decline"),
+        "version": "v1",
+        "card": "main",
+        "approver": route,
+        "signer": signer,
+        "file": file,
+        "operator_get_pending": pending,
+        "answer": answer,
+        "operator_get_answered": answered,
+        "conflict_approve_after_decline": conflict,
+        "requester_get": requester_get,
+    })
+}
+
+async fn vault_cases() -> Vec<Value> {
+    let mut cases = Vec::new();
+    for (name, input, on_phone) in [
+        ("keep-existing-37-rows", inputs::keep_existing_vault(), true),
+        ("use-mixed", inputs::mixed_vault(), false),
+        ("use-one-repository", inputs::use_groups_vault(), false),
+    ] {
+        cases.push(case_for_v22(name, input, on_phone).await);
+    }
+    cases
+}
+
+async fn recovery_cases() -> Vec<Value> {
+    let paired = grant_card::paired_desktop();
+    let local = grant_card::desktop();
+    vec![
+        v2_approve_recovery("paired-desktop", paired.clone(), [9; 32]).await,
+        v2_decline_recovery("paired-desktop", paired.clone(), [9; 32]).await,
+        v2_approve_recovery("local-desktop", local.clone(), [8; 32]).await,
+        v2_decline_recovery("local-desktop", local.clone(), [8; 32]).await,
+        v1_approve_recovery("paired-desktop", paired.clone(), &"56".repeat(32)).await,
+        v1_decline_recovery("paired-desktop", paired, &"56".repeat(32)).await,
+        v1_approve_recovery("local-desktop", local.clone(), &"67".repeat(32)).await,
+        v1_decline_recovery("local-desktop", local, &"67".repeat(32)).await,
+    ]
+}
+
+pub async fn generate_v22() -> BTreeMap<&'static str, Vec<u8>> {
+    let mut cases = vault_cases().await;
+    cases.extend(recovery_cases().await);
+    grant_card::vector_files(CORPUS_V22, json!({"kind": CORPUS_V22, "cases": cases}))
 }

@@ -26,6 +26,10 @@ async fn main() {
             grant_card_v2::CORPUS_VAULT,
             grant_card_v2::generate_vault().await,
         ),
+        (
+            grant_card_v2::CORPUS_V22,
+            grant_card_v2::generate_v22().await,
+        ),
     ] {
         let root = support::corpus(corpus);
         if check {

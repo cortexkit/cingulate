@@ -103,6 +103,16 @@ fn grant_card_v2_1_manifest_is_pinned_and_covers_exact_bytes() {
 }
 
 #[test]
+fn grant_card_v2_2_manifest_is_pinned_and_covers_exact_bytes() {
+    let name = "grant-card-v2.2";
+    pin(
+        name,
+        "1a7b317291de5d3a0f505efeb25cda358ab974fc36b946f2ef297eb7664af197",
+    );
+    coverage(name, 2);
+}
+
+#[test]
 fn records_manifest_hash_is_pinned() {
     pin(
         "elicitation-records-v1",

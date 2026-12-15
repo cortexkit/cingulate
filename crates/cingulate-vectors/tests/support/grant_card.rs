@@ -58,6 +58,11 @@ pub fn phone() -> Stamp {
     paired("phone")
 }
 
+#[allow(dead_code)]
+pub(super) fn paired_desktop() -> Stamp {
+    paired("app")
+}
+
 pub(super) fn desktop() -> Stamp {
     Stamp::from_bind(&bind("desktop", Principal::Direct).with_peer(
         RouteBindPeer::new().with_operator_app(Some(OperatorApp::new("alfonso-desktop", 1))),
@@ -82,11 +87,23 @@ pub fn filing(issuer: &str, delivery: u64) -> Value {
     encode(record, &payload)
 }
 
+#[allow(dead_code)]
+pub(super) fn corrected_statement(issuer: &str, delivery: u64) -> (Grant, GrantPayload) {
+    let (mut record, payload) = statement(issuer, delivery);
+    record.issuer = payload.issuer().into();
+    assert_eq!(
+        record.issuer,
+        payload.issuer(),
+        "record issuer must equal payload issuer"
+    );
+    (record, payload)
+}
+
 pub fn get(id: &str) -> Value {
     json!({"elicitationId":id,"clientFeatures":[FEATURE]})
 }
 
-fn answer(id: &str, choice: &str) -> Value {
+pub(super) fn answer(id: &str, choice: &str) -> Value {
     let mut params = get(id);
     params["choiceId"] = json!(choice);
     params
@@ -101,7 +118,7 @@ pub fn approval(id: &str, signer: &str, signature: &[u8]) -> Value {
     params
 }
 
-fn p256_shape() -> Vec<u8> {
+pub(super) fn p256_shape() -> Vec<u8> {
     let mut der = vec![0x30, 70];
     for byte in [0x80, 0x81] {
         der.extend([0x02, 33, 0]);

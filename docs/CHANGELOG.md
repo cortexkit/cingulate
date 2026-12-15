@@ -7,6 +7,13 @@
   operator surfaces with `flow-install-entry-statements` and existing secret
   approval support can see or answer these cards. Watch removals retain the same
   visibility after pruning. Existing cards and answer bindings are unchanged.
+- Add `grant-card-v2.2` served samples. The three `grant-card-v2.1` vault cases
+  are re-recorded with the record `issuer` equal to the payload `issuer`
+  (`claustrum`, or `plexus` for `use-mixed`), as guards require. New cases cover
+  answer recovery for a v2 and a v1 card on the paired and local desktop routes:
+  an identical approve re-sent returns `alreadyAnswered: true`, a conflicting
+  choice returns `conflict`, and a decline carries no signature.
+  `grant-payload-v2.1` stays current; v1, v2 and v2.1 are unchanged.
 
 ## 0.47.0 (ck-cingulate), 0.27.0 (cingulate-decode), 0.25.0 (cingulate-store), 0.19.19 (cingulate-vectors), 0.2.0 (cingulate-grant, unpublished)
 
