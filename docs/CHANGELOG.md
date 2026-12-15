@@ -10,6 +10,12 @@
   withdraw with the requester readback and the conflicting late phone answer,
   answer-then-withdraw, double withdraw, and unknown id).
 
+- Add `consent-requester-astrocyte-card-wait-v1` served samples: Spending Tracker
+  search card from astrocyte `budget-card-wait-v1` as Cingulate serves it
+  (paired phone list, get and watch, paired and local desktop gets, phone get
+  and watch after the requester withdraw, and phone get after a phone
+  `allow_once` answer).
+
 ## 0.48.0 (ck-cingulate), 0.28.0 (cingulate-decode), 0.26.0 (cingulate-store), 0.19.20 (cingulate-vectors)
 
 - Flow-install approvals can include vault statements for a saved key or

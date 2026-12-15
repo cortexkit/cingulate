@@ -1351,3 +1351,330 @@ async fn astrocyte_withdraw_cards_match_real_handler() {
         assert_eq!(fs::read(root.join(&name)).unwrap(), bytes, "{name}");
     }
 }
+
+const CARD_WAIT_CORPUS: &str = "consent-requester-astrocyte-card-wait-v1";
+const CARD_WAIT_FILING: &str = "search";
+
+/// Served Spending Tracker search card with the call stopped and cancelled,
+/// then settled by the phone: one withdraw store for the pending readbacks
+/// and the requester withdraw, plus one answer store for the phone allow_once.
+#[tokio::test]
+async fn astrocyte_card_wait_search_cards_match_real_handler() {
+    let root = support::corpus(CARD_WAIT_CORPUS);
+    let params = filing_params(CARD_WAIT_CORPUS, CARD_WAIT_FILING);
+    // The search filing is a typed limit card that requires the person's check.
+    assert_eq!(params["scope"]["spend_kind"], json!("limit"));
+    assert!(params["scope"].get("media").is_none());
+    assert_eq!(params["scope"]["limit"], json!("overall"));
+    assert_eq!(params["require_presence"], json!(true));
+    assert_eq!(params["title"], json!("Spending limit reached"));
+    assert_eq!(
+        params["target"],
+        json!({"kind": "spend", "label": "Spending Tracker"})
+    );
+    let mut files = BTreeMap::new();
+
+    // Pending readbacks, then the requester withdraws the waiting call.
+    {
+        let prefix = "search";
+        let scratch = tempfile::tempdir().unwrap();
+        let data_home = scratch.path().to_str().unwrap().to_owned();
+        let handler = ck_cingulate::Handler::new(ck_cingulate::Options {
+            data_home: data_home.clone(),
+            sweep_timer: false,
+            clock: std::sync::Arc::new(support::TestClock::new(support::NOW)),
+            ..Default::default()
+        });
+        let mut daemon =
+            ModuleHarness::start(|_| handler.clone(), [OperatorAnswer::Confirmed]).await;
+        let local_route = daemon.bind_route(local_bind()).await;
+        let paired_route = daemon.bind_route(paired_bind()).await;
+        let phone_route = daemon.bind_route(phone_bind()).await;
+        let phone_stamp = Stamp::from_bind(&phone_bind());
+
+        let cingulate_store::StorageBackend::Sqlite { path } =
+            cingulate_store::storage_descriptor(None, &data_home).backend
+        else {
+            unreachable!("fallback storage is SQLite");
+        };
+        let updated = rusqlite::Connection::open(&path)
+            .unwrap()
+            .execute(
+                "UPDATE cingulate_change_log SET instance=?1 WHERE singleton=1",
+                [STORE_INSTANCE],
+            )
+            .unwrap();
+        assert_eq!(updated, 1, "{prefix} pin failed");
+        let mut phone_watch = Watch::open(&handler, &phone_stamp, json!({}));
+        assert_eq!(
+            phone_watch.next_value().await,
+            json!({"type": "reread"}),
+            "{prefix} phone watch must start with reread"
+        );
+
+        let filed = capture_requester(
+            &mut files,
+            &handler,
+            &astrocyte_stamp(),
+            &format!("{prefix}-filing"),
+            "consent.request",
+            params.clone(),
+        )
+        .await;
+        let id = filed["elicitation_id"].as_str().unwrap().to_owned();
+        assert_eq!(id, "el_1", "{prefix}");
+
+        let phone_item = phone_watch.next_value().await;
+        assert_eq!(phone_item["type"], "changed", "{prefix}");
+        assert_eq!(phone_item["card"]["elicitationId"], id, "{prefix}");
+        assert_eq!(phone_item["card"]["scope"], params["scope"], "{prefix}");
+        files.insert(
+            format!("{prefix}-phone-watch.json"),
+            serde_json::to_vec(&phone_item).unwrap(),
+        );
+
+        let phone_list = capture_daemon(
+            &mut files,
+            prefix,
+            "phone-list",
+            &mut daemon,
+            phone_route,
+            "consent.list_pending",
+            json!({}),
+        )
+        .await;
+        assert_eq!(
+            phone_list["records"].as_array().unwrap().len(),
+            1,
+            "{prefix}"
+        );
+        let card = &phone_list["records"][0];
+        assert_eq!(card["elicitationId"], id, "{prefix}");
+        assert_eq!(card["requesterLabel"], "reserved:astrocyte", "{prefix}");
+        assert_eq!(card["requesterName"], "Spending Tracker", "{prefix}");
+        assert_eq!(card["target"], params["target"], "{prefix}");
+        assert_eq!(card["scope"], params["scope"], "{prefix}");
+        assert_eq!(card["state"], "pending", "{prefix}");
+        assert_eq!(card["requirePresence"], true, "{prefix}");
+        assert_eq!(card["default"], "deny", "{prefix}");
+        assert_eq!(card["title"], params["title"], "{prefix}");
+        assert_eq!(card["prompt"], params["prompt"], "{prefix}");
+        assert_eq!(card["facts"], params["facts"], "{prefix}");
+        assert_eq!(card["options"], params["options"], "{prefix}");
+        assert_eq!(card["noAnswer"], params["no_answer"], "{prefix}");
+        assert_eq!(phone_item["card"], *card, "{prefix}");
+
+        let phone_get = capture_daemon(
+            &mut files,
+            prefix,
+            "phone-get",
+            &mut daemon,
+            phone_route,
+            "consent.get",
+            json!({"elicitationId": id}),
+        )
+        .await;
+        assert_eq!(phone_get, *card, "{prefix}");
+
+        let paired_get = capture_daemon(
+            &mut files,
+            prefix,
+            "paired-get",
+            &mut daemon,
+            paired_route,
+            "consent.get",
+            json!({"elicitationId": id}),
+        )
+        .await;
+        assert_eq!(paired_get, *card, "{prefix}");
+
+        let desktop_get = capture_daemon(
+            &mut files,
+            prefix,
+            "desktop-get",
+            &mut daemon,
+            local_route,
+            "consent.get",
+            json!({"elicitationId": id}),
+        )
+        .await;
+        assert_eq!(desktop_get, *card, "{prefix}");
+
+        let withdrawn = capture_requester(
+            &mut files,
+            &handler,
+            &astrocyte_stamp(),
+            &format!("{prefix}-withdraw"),
+            "consent.withdraw",
+            json!({"elicitation_id": id}),
+        )
+        .await;
+        assert_eq!(withdrawn["state"], "withdrawn", "{prefix}");
+        assert!(withdrawn.get("answered_choice_id").is_none(), "{prefix}");
+        assert_eq!(withdrawn["elicitation_id"], id, "{prefix}");
+
+        let withdrawn_card = capture_daemon(
+            &mut files,
+            prefix,
+            "phone-get-withdrawn",
+            &mut daemon,
+            phone_route,
+            "consent.get",
+            json!({"elicitationId": id}),
+        )
+        .await;
+        assert_eq!(withdrawn_card["elicitationId"], id, "{prefix}");
+        assert_eq!(withdrawn_card["state"], "withdrawn", "{prefix}");
+        assert_eq!(withdrawn_card["title"], params["title"], "{prefix}");
+        assert_eq!(withdrawn_card["prompt"], params["prompt"], "{prefix}");
+        assert_eq!(withdrawn_card["facts"], params["facts"], "{prefix}");
+        assert_eq!(withdrawn_card["options"], params["options"], "{prefix}");
+        assert_eq!(withdrawn_card["noAnswer"], params["no_answer"], "{prefix}");
+        assert_eq!(withdrawn_card["scope"], params["scope"], "{prefix}");
+
+        let withdrawn_item = phone_watch.next_value().await;
+        assert_eq!(withdrawn_item["type"], "changed", "{prefix}");
+        assert_eq!(withdrawn_item["card"]["elicitationId"], id, "{prefix}");
+        assert_eq!(withdrawn_item["card"]["state"], "withdrawn", "{prefix}");
+        assert_eq!(withdrawn_item["card"], withdrawn_card, "{prefix}");
+        files.insert(
+            format!("{prefix}-phone-watch-withdrawn.json"),
+            serde_json::to_vec(&withdrawn_item).unwrap(),
+        );
+
+        phone_watch.unsubscribe();
+        assert!(matches!(
+            phone_watch.outcome().await,
+            HandlerOutcome::Streamed
+        ));
+        daemon.shutdown().await;
+    }
+    // The same search card settled by the paired phone's allow_once answer.
+    {
+        let prefix = "search-answered";
+        let scratch = tempfile::tempdir().unwrap();
+        let data_home = scratch.path().to_str().unwrap().to_owned();
+        let handler = ck_cingulate::Handler::new(ck_cingulate::Options {
+            data_home: data_home.clone(),
+            sweep_timer: false,
+            clock: std::sync::Arc::new(support::TestClock::new(support::NOW)),
+            ..Default::default()
+        });
+        let mut daemon =
+            ModuleHarness::start(|_| handler.clone(), [OperatorAnswer::Confirmed]).await;
+        let phone_route = daemon.bind_route(phone_bind()).await;
+
+        let cingulate_store::StorageBackend::Sqlite { path } =
+            cingulate_store::storage_descriptor(None, &data_home).backend
+        else {
+            unreachable!("fallback storage is SQLite");
+        };
+        let updated = rusqlite::Connection::open(&path)
+            .unwrap()
+            .execute(
+                "UPDATE cingulate_change_log SET instance=?1 WHERE singleton=1",
+                [STORE_INSTANCE],
+            )
+            .unwrap();
+        assert_eq!(updated, 1, "{prefix} pin failed");
+
+        let filed = capture_requester(
+            &mut files,
+            &handler,
+            &astrocyte_stamp(),
+            &format!("{prefix}-filing"),
+            "consent.request",
+            params.clone(),
+        )
+        .await;
+        let id = filed["elicitation_id"].as_str().unwrap().to_owned();
+        assert_eq!(id, "el_1", "{prefix}");
+
+        let answer = json!({
+            "elicitationId": id,
+            "choiceId": "allow_once",
+            "userPresence": "verified",
+        });
+        let approved = capture_daemon(
+            &mut files,
+            prefix,
+            "phone-answer",
+            &mut daemon,
+            phone_route,
+            "consent.answer",
+            answer,
+        )
+        .await;
+        assert_eq!(approved["ok"], true, "{prefix}: {approved}");
+        let settled = &approved["elicitation"];
+        assert_eq!(settled["state"], "answered", "{prefix}");
+        assert_eq!(settled["answeredChoiceId"], "allow_once", "{prefix}");
+        assert_eq!(settled["scope"], params["scope"], "{prefix}");
+        assert_eq!(settled["presence"], "verified", "{prefix}");
+        assert_eq!(settled["answeredDevice"], DEVICE, "{prefix}");
+        assert!(settled.get("answeredSurface").is_none(), "{prefix}");
+        // The phone proves the person with its own verified mark; the handler
+        // never asks the phone route for `operator.confirm`.
+        assert!(
+            daemon.confirm_requests().next().is_none(),
+            "{prefix}: phone answer must not prompt operator.confirm"
+        );
+
+        let settled_get = capture_daemon(
+            &mut files,
+            prefix,
+            "phone-get",
+            &mut daemon,
+            phone_route,
+            "consent.get",
+            json!({"elicitationId": id}),
+        )
+        .await;
+        assert_eq!(settled_get["elicitationId"], id, "{prefix}");
+        assert_eq!(settled_get["state"], "answered", "{prefix}");
+        assert_eq!(settled_get["answeredChoiceId"], "allow_once", "{prefix}");
+        assert_eq!(settled_get["presence"], "verified", "{prefix}");
+        assert_eq!(settled_get["answeredDevice"], DEVICE, "{prefix}");
+        assert_eq!(settled_get["title"], params["title"], "{prefix}");
+        assert_eq!(settled_get["prompt"], params["prompt"], "{prefix}");
+        assert_eq!(settled_get["facts"], params["facts"], "{prefix}");
+        assert_eq!(settled_get["options"], params["options"], "{prefix}");
+        assert_eq!(settled_get["noAnswer"], params["no_answer"], "{prefix}");
+        assert_eq!(settled_get["scope"], params["scope"], "{prefix}");
+        assert_eq!(settled_get, *settled, "{prefix}");
+
+        daemon.shutdown().await;
+    }
+
+    files.insert(
+        "filing-search.json".into(),
+        fs::read(root.join("filing-search.json")).unwrap(),
+    );
+    files.insert(
+        "README.md".into(),
+        fs::read(root.join("README.md")).unwrap(),
+    );
+    let sums = files
+        .iter()
+        .map(|(name, bytes)| format!("{:x}  {name}\n", Sha256::digest(bytes)))
+        .collect::<String>();
+    files.insert("SHA256SUMS".into(), sums.into_bytes());
+    if std::env::var_os("CK_EMIT_ASTROCYTE_CARD_WAIT_VECTORS").is_some() {
+        for (name, bytes) in &files {
+            if name != "README.md" {
+                fs::write(root.join(name), bytes).unwrap();
+            }
+        }
+    }
+    let mut actual: Vec<_> = fs::read_dir(&root)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect();
+    actual.sort_unstable();
+    let mut expected: Vec<_> = files.keys().cloned().collect();
+    expected.sort_unstable();
+    assert!(actual.iter().eq(expected.iter()), "corpus file coverage");
+    for (name, bytes) in files {
+        assert_eq!(fs::read(root.join(&name)).unwrap(), bytes, "{name}");
+    }
+}
