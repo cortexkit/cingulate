@@ -352,7 +352,17 @@ async fn publishes_daemon_fleet_setting_plan_sample() {
     let signer = Signer::Device {
         fingerprint: signer_id.clone(),
     };
-    let sign = |record| -> Signature { approval_key.sign(&signing_input(record, &signer)) };
+    // The desktop verifier refuses high-S signatures, so emit the deterministic
+    // RFC 6979 signature in low-S form and assert the emitted S stays low.
+    let sign = |record| -> Signature {
+        let signature: Signature = approval_key.sign(&signing_input(record, &signer));
+        let signature = signature.normalize_s().unwrap_or(signature);
+        assert!(
+            signature.normalize_s().is_none(),
+            "daemon signature S must be low"
+        );
+        signature
+    };
 
     // The daemon's sample supersedes an existing setting, so seed that
     // subject's bucket entry without changing any bytes of the sample.

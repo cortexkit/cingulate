@@ -352,7 +352,7 @@ async fn daemon_scenario(
     case
 }
 
-pub async fn generate_v1_1(v1_root: &Path, v11_root: &Path) -> BTreeMap<&'static str, Vec<u8>> {
+pub async fn generate_v1_2(v1_root: &Path, v12_root: &Path) -> BTreeMap<&'static str, Vec<u8>> {
     let v1_cases: Value =
         serde_json::from_slice(&fs::read(v1_root.join("cases.json")).unwrap()).unwrap();
     assert_eq!(v1_cases["tag"], "fleet-setting-publish-v1");
@@ -360,7 +360,7 @@ pub async fn generate_v1_1(v1_root: &Path, v11_root: &Path) -> BTreeMap<&'static
     assert_eq!(cases.len(), 13, "v1 case count");
 
     let sample: Value = serde_json::from_slice(
-        &fs::read(v11_root.join(
+        &fs::read(v12_root.join(
             "../../crates/ck-cingulate/tests/fixtures/subc-fleet-settings-v1/fleet-plan.json",
         ))
         .unwrap(),
@@ -398,8 +398,17 @@ pub async fn generate_v1_1(v1_root: &Path, v11_root: &Path) -> BTreeMap<&'static
     let signer = Signer::Device {
         fingerprint: signer_id.clone(),
     };
-    let sign =
-        |record: &Record| -> Signature { approval_key.sign(&signing_input(record, &signer)) };
+    // The desktop verifier refuses high-S signatures, so emit the deterministic
+    // RFC 6979 signature in low-S form and assert the emitted S stays low.
+    let sign = |record: &Record| -> Signature {
+        let signature: Signature = approval_key.sign(&signing_input(record, &signer));
+        let signature = signature.normalize_s().unwrap_or(signature);
+        assert!(
+            signature.normalize_s().is_none(),
+            "daemon signature S must be low"
+        );
+        signature
+    };
 
     let mut spki_der = P256_SPKI_PREFIX.to_vec();
     spki_der.extend_from_slice(&public_sec1);
@@ -523,16 +532,16 @@ pub async fn generate_v1_1(v1_root: &Path, v11_root: &Path) -> BTreeMap<&'static
     );
     cases.push(stale);
 
-    assert_eq!(cases.len(), 16, "v1.1 case count");
+    assert_eq!(cases.len(), 16, "v1.2 case count");
     let mut encoded =
-        serde_json::to_vec_pretty(&json!({"tag":"fleet-setting-publish-v1.1","cases":cases}))
+        serde_json::to_vec_pretty(&json!({"tag":"fleet-setting-publish-v1.2","cases":cases}))
             .unwrap();
     encoded.push(b'\n');
     let pubkey_b64url = URL_SAFE_NO_PAD.encode(&spki_der);
     let mut pubkey_file = pubkey_b64url.into_bytes();
     pubkey_file.push(b'\n');
     let mut files = BTreeMap::from([
-        ("README.md", fs::read(v11_root.join("README.md")).unwrap()),
+        ("README.md", fs::read(v12_root.join("README.md")).unwrap()),
         ("cases.json", encoded),
         ("test-approval-key-spki.b64url", pubkey_file),
     ]);

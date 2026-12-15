@@ -318,3 +318,13 @@ fn fleet_setting_publish_v1_1_manifest_covers_exact_bytes() {
     );
     coverage(name, 3);
 }
+
+#[test]
+fn fleet_setting_publish_v1_2_manifest_covers_exact_bytes() {
+    let name = "fleet-setting-publish-v1.2";
+    pin(
+        name,
+        "1bb64cf9a951ca189d0dd0d7ade813538736e27545b758791bd21580da62e24b",
+    );
+    coverage(name, 3);
+}

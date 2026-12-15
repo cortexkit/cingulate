@@ -6,6 +6,10 @@
   `config.plan` reply: the published write, its identical retry, and the stale
   refusal when the bucket holds a different predecessor, with the test-only
   approval key. The `fleet-setting-publish-v1` folder is unchanged.
+- Add `fleet-setting-publish-v1.2` served samples: the same 16 cases with
+  low-S P-256 DER signatures, as the desktop verifier requires. v1.1's
+  daemon-plan signatures are high-S and must not be used; the v1.1 folder is
+  unchanged.
 
 ## 0.46.0 (ck-cingulate), 0.24.0 (cingulate-store), 0.19.18 (cingulate-vectors)
 

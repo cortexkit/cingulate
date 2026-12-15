@@ -10,7 +10,7 @@ async fn main() {
     let check = !args.is_empty();
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
     let v1_root = manifest.join("../../test-vectors/fleet-setting-publish-v1");
-    let v11_root = manifest.join("../../test-vectors/fleet-setting-publish-v1.1");
+    let v12_root = manifest.join("../../test-vectors/fleet-setting-publish-v1.2");
     for (name, root, files) in [
         (
             "fleet-setting-publish-v1",
@@ -18,9 +18,9 @@ async fn main() {
             vectors::generate(&v1_root).await,
         ),
         (
-            "fleet-setting-publish-v1.1",
-            v11_root.clone(),
-            vectors::generate_v1_1(&v1_root, &v11_root).await,
+            "fleet-setting-publish-v1.2",
+            v12_root.clone(),
+            vectors::generate_v1_2(&v1_root, &v12_root).await,
         ),
     ] {
         if check {
