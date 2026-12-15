@@ -11,6 +11,7 @@ async fn main() {
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
     let v1_root = manifest.join("../../test-vectors/fleet-setting-publish-v1");
     let v12_root = manifest.join("../../test-vectors/fleet-setting-publish-v1.2");
+    let v13_root = manifest.join("../../test-vectors/fleet-setting-publish-v1.3");
     for (name, root, files) in [
         (
             "fleet-setting-publish-v1",
@@ -20,7 +21,24 @@ async fn main() {
         (
             "fleet-setting-publish-v1.2",
             v12_root.clone(),
-            vectors::generate_v1_2(&v1_root, &v12_root).await,
+            vectors::generate_daemon(
+                &v1_root,
+                &v12_root,
+                "fleet-setting-publish-v1.2",
+                "fleet-plan-v1.25.json",
+            )
+            .await,
+        ),
+        (
+            "fleet-setting-publish-v1.3",
+            v13_root.clone(),
+            vectors::generate_daemon(
+                &v1_root,
+                &v13_root,
+                "fleet-setting-publish-v1.3",
+                "fleet-plan.json",
+            )
+            .await,
         ),
     ] {
         if check {
@@ -37,7 +55,9 @@ async fn main() {
         for (file, bytes) in &files {
             if check {
                 assert_eq!(fs::read(root.join(file)).unwrap(), *bytes, "{name}/{file}");
-            } else if *file != "README.md" {
+            } else if *file != "README.md"
+                && fs::read(root.join(file)).ok().as_deref() != Some(bytes)
+            {
                 fs::write(root.join(file), bytes).unwrap();
             }
         }

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add `fleet-setting-publish-v1.3` served samples using daemon plan records
+  whose `issuer` is `subc`.
+
 - Add `grant-card-v2.3` served lifetime and delivery-deadline samples, and
   correct the issuer on the legacy watch filings inherited from v2.2.
 

@@ -408,3 +408,61 @@ fn fleet_setting_publish_v1_2_manifest_covers_exact_bytes() {
     );
     coverage(name, 3);
 }
+
+#[test]
+fn fleet_setting_publish_v1_3_manifest_covers_exact_bytes() {
+    let name = "fleet-setting-publish-v1.3";
+    pin(
+        name,
+        "3f0e1e45784bc5a656e1768b9083f4d10e0b29228cd552bfd0cb46ac9dc4eb65",
+    );
+    coverage(name, 3);
+}
+
+#[test]
+fn fleet_setting_publish_v1_3_daemon_records_match_plan_and_are_low_s() {
+    use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
+    use p256::ecdsa::Signature;
+    use serde_json::Value;
+
+    let vectors: Value = serde_json::from_slice(
+        &fs::read(corpus("fleet-setting-publish-v1.3").join("cases.json")).unwrap(),
+    )
+    .unwrap();
+    let old: Value = serde_json::from_slice(
+        &fs::read(corpus("fleet-setting-publish-v1.2").join("cases.json")).unwrap(),
+    )
+    .unwrap();
+    let plan: Value = serde_json::from_str(include_str!(
+        "../../ck-cingulate/tests/fixtures/subc-fleet-settings-v1/fleet-plan.json"
+    ))
+    .unwrap();
+    let cases = vectors["cases"].as_array().unwrap();
+    assert_eq!(cases.len(), 16);
+    assert_eq!(&cases[..13], &old["cases"].as_array().unwrap()[..13]);
+    let expected = URL_SAFE_NO_PAD
+        .decode(plan["reply"]["record_b64url"].as_str().unwrap())
+        .unwrap();
+    for (case, name) in cases[13..].iter().zip([
+        "daemon-plan-published",
+        "daemon-plan-identical-retry",
+        "daemon-plan-stale",
+    ]) {
+        assert_eq!(case["name"], name);
+        let params = &case["request"]["params"];
+        let record = URL_SAFE_NO_PAD
+            .decode(params["record_b64url"].as_str().unwrap())
+            .unwrap();
+        assert_eq!(record, expected, "{name}");
+        let record_json: Value = serde_json::from_slice(&record).unwrap();
+        assert_eq!(record_json["issuer"], "subc", "{name}");
+        let der = URL_SAFE_NO_PAD
+            .decode(params["signature_b64url"].as_str().unwrap())
+            .unwrap();
+        let signature = Signature::from_der(&der).unwrap();
+        assert!(
+            signature.normalize_s().is_none(),
+            "{name} signature is high-S"
+        );
+    }
+}
