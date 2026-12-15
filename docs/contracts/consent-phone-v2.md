@@ -703,7 +703,7 @@ An otherwise admitted operator without grant-card access gets
 
 The app record carries `grant: {record_b64url, payload_b64url, card}`. Use the
 structured `card` rendered as described in [grant-payload/v1](grant-payload-v1.md)
-or [grant-payload/v2 (next)](grant-payload-v2.md). Version 2 also requires the
+or [grant-payload/v2 (0.47.0)](grant-payload-v2.md). Version 2 also requires the
 `grant-card-groups` client feature.
 Display every row, listed computer and duration. Cingulate asks Connected Devices
 for computer names; missing names, unavailable reads, and timeouts never hide a

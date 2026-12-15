@@ -1,4 +1,4 @@
-# grant-payload/v2: action groups (next)
+# grant-payload/v2: action groups (0.47.0)
 
 Vectors: [`grant-payload-v2`](../../test-vectors/grant-payload-v2/) and
 [`grant-card-v2`](../../test-vectors/grant-card-v2/). The key words MUST, MUST NOT

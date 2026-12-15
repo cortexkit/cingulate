@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.47.0 (ck-cingulate), 0.27.0 (cingulate-decode), 0.25.0 (cingulate-store), 0.19.19 (cingulate-vectors), 0.2.0 (cingulate-grant, unpublished)
 
 - Accept [grant-payload/v2](contracts/grant-payload-v2.md) for grant cards with
   action groups. Cingulate advertises `grant-payload-v2/v1` and shows these cards

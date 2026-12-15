@@ -3,7 +3,7 @@
 Vectors: [`grant-payload-v1`](../../test-vectors/grant-payload-v1/).
 The key words MUST, MUST NOT and MAY are normative.
 
-For action groups, see [grant-payload/v2 (next)](grant-payload-v2.md).
+For action groups, see [grant-payload/v2 (0.47.0)](grant-payload-v2.md).
 
 ## Roles
 
