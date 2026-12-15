@@ -78,6 +78,9 @@ snapshots may retain the ciphertext bytes until overwritten.
 [`docs/design.md`](docs/design.md) and [`docs/designs/`](docs/designs) keep the reasoning behind
 the design; the contracts are authoritative.
 
+Signed grant cards use [grant-payload/v1](docs/contracts/grant-payload-v1.md)
+or [grant-payload/v2 (next)](docs/contracts/grant-payload-v2.md) for action groups.
+
 ## Build and test
 
 You need only the stable Rust toolchain; every dependency comes from crates.io.

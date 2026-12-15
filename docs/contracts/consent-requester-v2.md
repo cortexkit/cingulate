@@ -1030,6 +1030,8 @@ The filing and `grant` object are closed. The only optional filing members are
 facts, a target, or requester or subject identity. Both byte strings use unpadded
 base64url. Cingulate decodes the canonical record and checks the canonical
 [payload](grant-payload-v1.md) against its grant ID, computers, digest and issue time.
+When `catalog.list` also advertises `grant-payload-v2/v1`, the requester can use
+[grant-payload/v2 (next)](grant-payload-v2.md) to file rows with action groups.
 The payload's `issuer` must equal the module ID in the daemon's route stamp,
 without the `reserved:` prefix. Wrong filers or issuers refuse
 `elicitation_requester_refused`. Bad records or payloads return

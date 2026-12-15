@@ -61,7 +61,7 @@ pub const MIGRATION_NAMESPACE: &str = "cingulate";
 /// How many change-log rows the store keeps for consent.watch_pending. A watch
 /// cursor older than the retained rows cannot be replayed and gets a reread.
 pub const CHANGE_LOG_ROWS: i64 = 4096;
-pub const MIGRATIONS: [Migration; 25] = [
+pub const MIGRATIONS: [Migration; 26] = [
     Migration {
         version: 1,
         statements: include_str!("../migrations/001_elicitation.sql"),
@@ -161,6 +161,10 @@ pub const MIGRATIONS: [Migration; 25] = [
     Migration {
         version: 25,
         statements: include_str!("../migrations/025_fleet_revoke_completion.sql"),
+    },
+    Migration {
+        version: 26,
+        statements: include_str!("../migrations/026_grant_card_groups.sql"),
     },
 ];
 
@@ -328,6 +332,8 @@ pub struct Change {
     pub vault_access: bool,
     pub vault_recovery_passkey: bool,
     pub grant_card: bool,
+    /// Version 2 grant-card visibility, retained after payload pruning.
+    pub grant_card_groups: bool,
     pub version: i64,
     pub elicitation_id: String,
 }
@@ -465,7 +471,7 @@ impl ConsentStore {
                 |row| row.get(0),
             )?;
             let mut stmt = tx.prepare(
-                "SELECT MAX(version),elicitation_id,MAX(secret_use),MAX(manifest_binding),MAX(config_plan),MAX(broker_action),MAX(sandbox_escape),MAX(vault_access),MAX(vault_recovery_passkey),MAX(grant_card) FROM cingulate_changes WHERE version>?1 \
+                "SELECT MAX(version),elicitation_id,MAX(secret_use),MAX(manifest_binding),MAX(config_plan),MAX(broker_action),MAX(sandbox_escape),MAX(vault_access),MAX(vault_recovery_passkey),MAX(grant_card),MAX(grant_card_groups) FROM cingulate_changes WHERE version>?1 \
                  GROUP BY elicitation_id ORDER BY 1 LIMIT ?2",
             )?;
             let changes = stmt
@@ -478,6 +484,7 @@ impl ConsentStore {
                         vault_access: row.get(7)?,
                         vault_recovery_passkey: row.get(8)?,
                         grant_card: row.get(9)?,
+                        grant_card_groups: row.get(10)?,
                         config_plan: row.get(4)?,
                         version: row.get(0)?,
                         elicitation_id: row.get(1)?,
@@ -531,6 +538,13 @@ impl ConsentStore {
         // Transient schemas are never part of storage or dedup identity, even
         // when a caller constructed the already-validated request directly.
         request.requested_schema = None;
+        let grant_card_groups = request
+            .grant
+            .as_ref()
+            .map(|body| body.requires_groups_feature())
+            .transpose()
+            .map_err(Error::Refused)?
+            .unwrap_or(false);
         self.transaction(|tx| {
             let flow_secrets = request.flow_install_secrets().map_err(Error::Refused)?;
             let mut dedup_key = request.dedup_key.clone();
@@ -727,8 +741,8 @@ impl ConsentStore {
             };
             tx.execute(
                 "INSERT INTO elicitation_records \
-                 (elicitation_id,owner,dedup_key,record_json,state,expires_at_ms,secret_use,manifest_binding,config_plan,broker_action,sandbox_escape,vault_access,vault_recovery_passkey,grant_card) \
-                 VALUES (?1,?2,?3,?4,'pending',?5,?6,?7,?8,?9,?10,?11,?12,?13)",
+                  (elicitation_id,owner,dedup_key,record_json,state,expires_at_ms,secret_use,manifest_binding,config_plan,broker_action,sandbox_escape,vault_access,vault_recovery_passkey,grant_card,grant_card_groups) \
+                  VALUES (?1,?2,?3,?4,'pending',?5,?6,?7,?8,?9,?10,?11,?12,?13,?14)",
                 params![
                     record.elicitation_id,
                     identity.owner,
@@ -743,6 +757,7 @@ impl ConsentStore {
                     record.request.vault_access.is_some(),
                      record.request.vault_recovery_passkey.is_some(),
                      record.request.grant.is_some(),
+                     grant_card_groups,
                 ],
             )?;
             if let Some(body) = &record.request.secret_use {

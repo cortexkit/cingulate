@@ -1,7 +1,7 @@
 use std::{collections::BTreeSet, time::Duration};
 
 use cingulate_decode::{GrantSignature, Refusal};
-use cingulate_grant::{render, Name, Names};
+use cingulate_grant::{render, Name, Names, PayloadKind};
 use cingulate_store::ElicitationRecord;
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -34,6 +34,7 @@ impl Handler {
         method: &str,
         operator_surface: bool,
         id: Option<&str>,
+        show_groups: bool,
     ) -> Result<Names, Refusal> {
         let now = self.inner.options.clock.now_ms();
         let records = match method {
@@ -48,7 +49,10 @@ impl Handler {
         let mut machine_ids = BTreeSet::new();
         for record in records {
             if let Some(grant) = record.request.grant {
-                machine_ids.extend(grant.payload()?.computers().iter().cloned());
+                let payload = grant.payload()?;
+                if payload.kind() == PayloadKind::V1 || show_groups {
+                    machine_ids.extend(payload.computers().iter().cloned());
+                }
             }
         }
         Ok(self.lookup_grant_computers(machine_ids).await.0)
@@ -190,6 +194,7 @@ mod tests {
                         label: "List notes".into(),
                         effect: Effect::Read,
                     }],
+                    groups: vec![],
                 }],
                 computers,
                 expires_at_ms: None,

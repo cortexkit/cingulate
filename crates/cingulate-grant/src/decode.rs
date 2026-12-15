@@ -1,8 +1,9 @@
 use serde_json::{Map, Value};
 
 use super::{
-    derive_row_key, digest, Action, Decision, Effect, GrantPayload, Holder, RecordFacts, Refusal,
-    Resource, ResourceKind, Row, RowInput, Subject, SubjectKind, KIND, MAX_BYTES, MAX_SAFE_INTEGER,
+    derive_row_key, digest, Action, Decision, Effect, GrantPayload, Group, Holder, PayloadKind,
+    RecordFacts, Refusal, Resource, ResourceKind, Row, RowInput, Subject, SubjectKind, MAX_BYTES,
+    MAX_SAFE_INTEGER,
 };
 
 impl GrantPayload {
@@ -59,12 +60,12 @@ impl GrantPayload {
             "expires_at_ms",
             "replaces",
         ])?;
-        root.member("kind")?.checked_string(|kind| kind == KIND)?;
+        let kind = root.member("kind")?.parse(PayloadKind::parse)?;
         root.member("grant_id")?
             .checked_string(|id| lower_hex(id, 32))?;
         let issuer = root.member("issuer")?.checked_string(module_id)?.into();
         let decision = root.member("decision")?.parse(Decision::parse)?;
-        let rows = root.member("rows")?.list(1, 64, row)?;
+        let rows = root.member("rows")?.list(1, 64, |node| row(node, kind))?;
         let expires_at_ms = root
             .member("expires_at_ms")?
             .expiration(record.issued_at_ms)?;
@@ -86,6 +87,7 @@ impl GrantPayload {
 
         Ok(Self {
             canonical_bytes,
+            kind,
             grant_id: grant_id.into(),
             issuer,
             decision,
@@ -226,27 +228,48 @@ impl<'a> Object<'a> {
     }
 }
 
-fn row(node: Node<'_>) -> Result<Row, Refusal> {
+fn row(node: Node<'_>, kind: PayloadKind) -> Result<Row, Refusal> {
     let object = node.object()?;
-    object.closed(&["holder", "subject", "resource", "actions"])?;
+    match kind {
+        PayloadKind::V1 => object.closed(&["holder", "subject", "resource", "actions"]),
+        PayloadKind::V2 => object.closed(&["holder", "subject", "resource", "actions", "groups"]),
+    }?;
     let holder = holder(object.member("holder")?)?;
     let subject = subject(object.member("subject")?)?;
     let resource = object.optional("resource").map(resource).transpose()?;
-    let node = object.member("actions")?;
-    let actions = node.list(1, 32, action)?;
-    ordered(
-        &actions,
-        |action| &action.id,
-        |index| format!("{}[{index}].id", node.path),
-    )?;
+    let actions = match kind {
+        PayloadKind::V1 => Some(object.member("actions")?),
+        PayloadKind::V2 => object.optional("actions"),
+    };
+    let groups = object.optional("groups");
+    if actions.is_none() && groups.is_none() {
+        return Err(Refusal::invalid(object.path));
+    }
+    let actions = ordered_list(actions, 32, action, |action| &action.id)?;
+    let groups = ordered_list(groups, 8, group, |group| &group.id)?;
     let input = RowInput {
         holder,
         subject,
         resource,
         actions,
+        groups,
     };
     let row_key = derive_row_key(&input);
     Ok(Row { input, row_key })
+}
+
+fn ordered_list<T>(
+    node: Option<Node<'_>>,
+    max: usize,
+    parse: impl Fn(Node<'_>) -> Result<T, Refusal>,
+    key: impl Fn(&T) -> &str,
+) -> Result<Vec<T>, Refusal> {
+    let Some(node) = node else {
+        return Ok(Vec::new());
+    };
+    let entries = node.list(1, max, parse)?;
+    ordered(&entries, key, |index| format!("{}[{index}].id", node.path))?;
+    Ok(entries)
 }
 
 fn holder(node: Node<'_>) -> Result<Holder, Refusal> {
@@ -397,6 +420,23 @@ fn action(node: Node<'_>) -> Result<Action, Refusal> {
         definition_digest,
         label,
         effect,
+    })
+}
+
+fn group(node: Node<'_>) -> Result<Group, Refusal> {
+    let object = node.object()?;
+    object.closed(&["id", "digest", "label", "effect"])?;
+    Ok(Group {
+        id: object
+            .member("id")?
+            .checked_string(|id| id.len() <= 128 && stable_id(id))?
+            .into(),
+        digest: object
+            .member("digest")?
+            .checked_string(|value| lower_hex(value, 64))?
+            .into(),
+        label: object.member("label")?.checked_string(label)?.into(),
+        effect: object.member("effect")?.parse(Effect::parse)?,
     })
 }
 

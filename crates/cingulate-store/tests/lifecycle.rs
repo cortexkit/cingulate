@@ -484,7 +484,7 @@ fn descriptor_path_wal_and_migrations_are_authoritative() {
             |row| row.get::<_, String>(0)
         )
         .unwrap(),
-        "1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25"
+        "1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26"
     );
     let answer_schema: String = conn
         .query_row(
@@ -563,10 +563,10 @@ fn only_live_lease_contention_is_retryable_and_release_allows_reopen() {
 fn grant_publishing_migration_preserves_existing_outbox_rows() {
     let scratch = Scratch::new();
     drop(scratch.open(100));
-    scratch
-        .sql()
-        .execute_batch(
-            "DROP TABLE fleet_revoke_rows;
+    let conn = scratch.sql();
+    revert_grant_card_groups_migration(&conn);
+    conn.execute_batch(
+        "DROP TABLE fleet_revoke_rows;
          DROP INDEX grant_revokes_pending_grant;
          ALTER TABLE grant_revokes DROP COLUMN fleet;
          CREATE UNIQUE INDEX grant_revokes_pending_grant ON grant_revokes (module, grant_id)
@@ -579,8 +579,8 @@ fn grant_publishing_migration_preserves_existing_outbox_rows() {
          );
          INSERT INTO grant_card_outbox VALUES ('pending','el_1',X'0001','unpublished');
          INSERT INTO grant_card_outbox VALUES ('sent','el_2',X'0002','published');",
-        )
-        .unwrap();
+    )
+    .unwrap();
     let (store, _) = scratch.open(100);
     let pending = store.next_pending_grant().unwrap().unwrap();
     assert_eq!(pending.id, "pending");
@@ -619,14 +619,14 @@ fn newer_store_is_refused_before_serving_or_sweeping() {
     scratch
         .sql()
         .execute(
-            "INSERT INTO cortexkit_schema_version VALUES(?1,26,0)",
+            "INSERT INTO cortexkit_schema_version VALUES(?1,27,0)",
             [MIGRATION_NAMESPACE],
         )
         .unwrap();
     let before = snapshot(&scratch);
     let error = ConsentStore::open(&scratch.descriptor, i64::MAX).unwrap_err();
-    assert!(error.to_string().contains("version 26"));
-    assert!(error.to_string().contains("migration 25"));
+    assert!(error.to_string().contains("version 27"));
+    assert!(error.to_string().contains("migration 26"));
     assert!(!error.is_lease_held());
     assert_eq!(snapshot(&scratch), before);
 }
@@ -1604,6 +1604,7 @@ fn pending_revision_migrates_existing_cards_without_rewriting_them() {
         DROP TRIGGER cingulate_change_card_update;
           DROP TRIGGER cingulate_change_card_delete;
           ALTER TABLE elicitation_records DROP COLUMN grant_card;
+          ALTER TABLE elicitation_records DROP COLUMN grant_card_groups;
           ALTER TABLE elicitation_records DROP COLUMN vault_recovery_passkey;
          ALTER TABLE elicitation_records DROP COLUMN vault_access;
          DROP TABLE sandbox_escape_requests;
@@ -1642,6 +1643,64 @@ fn pending_revision_migrates_existing_cards_without_rewriting_them() {
     drop(store);
     let (store, _) = scratch.open(102);
     assert_eq!(store.pending_revision().unwrap(), 1);
+}
+
+fn revert_grant_card_groups_migration(conn: &Connection) {
+    conn.execute_batch(
+        "DROP TRIGGER cingulate_change_card_insert;
+         DROP TRIGGER cingulate_change_card_update;
+         DROP TRIGGER cingulate_change_card_delete;
+         ALTER TABLE elicitation_records DROP COLUMN grant_card_groups;
+         ALTER TABLE cingulate_changes DROP COLUMN grant_card_groups;
+         DELETE FROM cortexkit_schema_version WHERE namespace='cingulate' AND version=26;",
+    )
+    .unwrap();
+    // Migration 022's triggers were still in place in schema 25.
+    let migration = include_str!("../migrations/022_grant_cards.sql");
+    let start = migration
+        .find("CREATE TRIGGER cingulate_change_card_insert")
+        .unwrap();
+    let end = migration.find("-- Keep signed containers").unwrap();
+    conn.execute_batch(&migration[start..end]).unwrap();
+}
+
+#[test]
+fn grant_card_group_visibility_migrates_existing_grant_journal_entries() {
+    let scratch = Scratch::new();
+    let (store, _) = scratch.open(100);
+    let record = store
+        .create(&identity("direct", "s"), request(), 100)
+        .unwrap()
+        .record;
+    drop(store);
+
+    let conn = scratch.sql();
+    revert_grant_card_groups_migration(&conn);
+    conn.execute(
+        "UPDATE elicitation_records SET grant_card=1 WHERE elicitation_id=?1",
+        [&record.elicitation_id],
+    )
+    .unwrap();
+    conn.execute(
+        "UPDATE cingulate_changes SET grant_card=1 WHERE elicitation_id=?1",
+        [&record.elicitation_id],
+    )
+    .unwrap();
+
+    let (store, _) = scratch.open(100);
+    let page = store.changes_after(0, 10).unwrap();
+    assert_eq!(page.changes.len(), 1);
+    let change = &page.changes[0];
+    assert_eq!(change.elicitation_id, record.elicitation_id);
+    assert!(change.grant_card);
+    assert!(!change.grant_card_groups);
+    store
+        .answer(&record.elicitation_id, "allow_once", None, 101)
+        .unwrap();
+    let page = store.changes_after(page.head, 10).unwrap();
+    assert_eq!(page.changes.len(), 1);
+    assert!(page.changes[0].grant_card);
+    assert!(!page.changes[0].grant_card_groups);
 }
 
 #[test]
@@ -1709,7 +1768,7 @@ fn access_migration_applies_to_version_three_without_changing_existing_cards() {
     let mut before = rows(&scratch.sql(), "elicitation_records");
     for row in &mut before {
         // The later kind-visibility columns default to false for consent.
-        row.extend((0..8).map(|_| json!(0)));
+        row.extend((0..9).map(|_| json!(0)));
     }
     let (store, settlements) = scratch.open(100);
     assert!(settlements.is_empty());
@@ -1925,7 +1984,7 @@ fn optional_expiry_migration_preserves_all_existing_rows_and_cursors() {
         row.push(Value::Null);
     }
     for row in &mut before.records {
-        row.extend((0..8).map(|_| json!(0)));
+        row.extend((0..9).map(|_| json!(0)));
     }
     let notices = rows(&scratch.sql(), "access_notices");
     let (store, events) = scratch.open(102);

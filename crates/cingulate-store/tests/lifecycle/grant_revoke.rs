@@ -1,4 +1,4 @@
-use super::Scratch;
+use super::{revert_grant_card_groups_migration, Scratch};
 use cingulate_store::{Confirmation, FleetStatusTarget, RevokeConfirmation, RETENTION_MS};
 
 #[test]
@@ -83,16 +83,16 @@ fn grant_revoke_outbox_survives_reopen_and_dedupes_until_confirmation() {
 fn fleet_revoke_completion_keeps_the_first_answers_across_reopen_until_expiry() {
     let scratch = Scratch::new();
     drop(scratch.open(100));
-    scratch
-        .sql()
-        .execute_batch(
-            "ALTER TABLE fleet_revoke_rows DROP COLUMN completed_targets_json;
+    let conn = scratch.sql();
+    revert_grant_card_groups_migration(&conn);
+    conn.execute_batch(
+        "ALTER TABLE fleet_revoke_rows DROP COLUMN completed_targets_json;
              ALTER TABLE fleet_revoke_rows DROP COLUMN completed_at_ms;
              DELETE FROM cortexkit_schema_version WHERE namespace='cingulate' AND version=25;
              INSERT INTO fleet_revoke_rows VALUES
                  ('plexus','provider-row','grant','key','{}','rvk_1','record','digest');",
-        )
-        .unwrap();
+    )
+    .unwrap();
 
     let (store, _) = scratch.open(100);
     let row = store.fleet_revoke_rows().unwrap().pop().unwrap();

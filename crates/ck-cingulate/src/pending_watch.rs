@@ -293,7 +293,7 @@ impl Handler {
                 } else if change.vault_recovery_passkey {
                     stamp.vault_recovery_passkey_visible(params)
                 } else if change.grant_card {
-                    stamp.grant_card_visible(params)
+                    stamp.grant_card_visible(params, change.grant_card_groups)
                 } else {
                     stamp.kind_visible(
                         change.secret_use,

@@ -1,8 +1,9 @@
 use std::collections::BTreeSet;
 
 use cingulate_grant::{
-    render, Action, Decision, Effect, GrantFacts, GrantInput, GrantPayload, Holder, Name, Names,
-    RecordFacts, Resource, ResourceKind, RowFacts, RowInput, Subject, SubjectKind,
+    render, Action, Decision, Effect, GrantFacts, GrantInput, GrantPayload, Group, Holder, Name,
+    Names, PayloadKind, RecordFacts, Resource, ResourceKind, RowFacts, RowInput, Subject,
+    SubjectKind,
 };
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -36,6 +37,7 @@ fn input() -> GrantInput {
                 label: "Read mail".into(),
                 effect: Effect::Read,
             }],
+            groups: vec![],
         }],
         computers: vec![COMPUTER_C.into(), COMPUTER_B.into(), COMPUTER_A.into()],
         expires_at_ms: Some(2000),
@@ -73,6 +75,7 @@ fn rfc8785_string_escaping_and_utf16_member_order() {
 fn encode_and_decode_project_exact_grant_facts() {
     let payload = GrantPayload::encode(input(), 1000).unwrap();
     let payload = decode(payload.canonical_bytes()).unwrap();
+    assert_eq!(payload.kind(), PayloadKind::V1);
     assert_eq!(
         payload.to_grant_facts(1000),
         GrantFacts {
@@ -84,8 +87,43 @@ fn encode_and_decode_project_exact_grant_facts() {
                 row_key: "agent:agent%7Ca%25|connection:mail%7Ca|mail_domain:%2A".into(),
                 subject: "connection:mail|a".into(),
                 actions: BTreeSet::from(["mail.read".into()]),
+                groups: BTreeSet::new(),
             }],
         }
+    );
+}
+
+#[test]
+fn encode_sorts_groups_and_projects_them_separately_from_actions() {
+    let mut body = input();
+    let row = &mut body.rows[0];
+    row.actions.clear();
+    row.groups = [
+        ("mail.read", "Read", Effect::Read),
+        ("mail.change", "Change", Effect::Change),
+    ]
+    .map(|(id, label, effect)| Group {
+        id: id.into(),
+        digest: "da".repeat(32),
+        label: label.into(),
+        effect,
+    })
+    .to_vec();
+    let payload = GrantPayload::encode(body, 1000).unwrap();
+    assert_eq!(payload.kind(), PayloadKind::V2);
+    let wire: Value = serde_json::from_slice(payload.canonical_bytes()).unwrap();
+    assert_eq!(wire["kind"], "grant-payload/v2");
+    assert!(wire["rows"][0].get("actions").is_none());
+    assert_eq!(wire["rows"][0]["groups"][0]["id"], "mail.change");
+    assert_eq!(wire["rows"][0]["groups"][1]["id"], "mail.read");
+    let facts = payload.to_grant_facts(1000);
+    assert!(facts.rows[0].actions.is_empty());
+    assert_eq!(
+        facts.rows[0].groups,
+        BTreeSet::from([
+            ("mail.change".into(), "da".repeat(32)),
+            ("mail.read".into(), "da".repeat(32)),
+        ])
     );
 }
 

@@ -1,5 +1,5 @@
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
-use cingulate_grant::{render, CardRow, GrantPayload, Names, RecordFacts};
+use cingulate_grant::{render, CardRow, GrantPayload, Names, PayloadKind, RecordFacts};
 use cortexkit_fleet_records::{encode_container, Computers, Grant, Record, Signer};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -143,6 +143,10 @@ impl GrantCardBody {
         .map_err(|error| invalid("grant.payload_b64url", error))
     }
 
+    pub fn requires_groups_feature(&self) -> Result<bool, Refusal> {
+        Ok(self.payload()?.kind() == PayloadKind::V2)
+    }
+
     pub fn signed_container(
         &self,
         signature: &GrantSignature,
@@ -284,6 +288,7 @@ mod tests {
                 changes: labels(changes),
                 sends: labels(sends),
                 row_key: "sample".into(),
+                groups: vec![],
             }
         };
         let facts = row_facts(&[

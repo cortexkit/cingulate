@@ -1,4 +1,4 @@
-//! Canonical `grant-payload/v1` encoding and deterministic card rendering.
+//! Canonical grant payload encoding and deterministic card rendering.
 //!
 //! Verify the carrying record before calling [`GrantPayload::decode`]. This crate
 //! checks the payload against the record, not the record's signature or the guard's
@@ -24,13 +24,12 @@ use std::{collections::BTreeSet, fmt};
 
 pub use decode::valid_row_key;
 pub use render::{
-    render, render_computers, CardComputer, CardExpert, CardResource, CardRow, ExpertAction,
-    ExpertRow, GrantCard, Name, NamedId, Names,
+    render, render_computers, CardComputer, CardExpert, CardGroup, CardResource, CardRow,
+    ExpertAction, ExpertGroup, ExpertRow, GrantCard, Name, NamedId, Names,
 };
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 
-const KIND: &str = "grant-payload/v1";
 const MAX_BYTES: usize = 64 * 1024;
 const MAX_SAFE_INTEGER: i64 = (1 << 53) - 1;
 
@@ -116,6 +115,8 @@ wire_enum!(ResourceKind {
 
 wire_enum!(Effect { Read => "read", Change => "change", Send => "send" });
 
+wire_enum!(PayloadKind { V1 => "grant-payload/v1", V2 => "grant-payload/v2" });
+
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Holder {
@@ -146,6 +147,14 @@ pub struct Action {
     pub effect: Effect,
 }
 
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+pub struct Group {
+    pub id: String,
+    pub digest: String,
+    pub label: String,
+    pub effect: Effect,
+}
+
 /// One row to mint. The row key is derived rather than supplied by the guard.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 pub struct RowInput {
@@ -153,7 +162,10 @@ pub struct RowInput {
     pub subject: Subject,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub resource: Option<Resource>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
     pub actions: Vec<Action>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub groups: Vec<Group>,
 }
 
 /// Inputs to [`GrantPayload::encode`], before sorting and validation.
@@ -188,6 +200,9 @@ impl Row {
     pub fn actions(&self) -> &[Action] {
         &self.input.actions
     }
+    pub fn groups(&self) -> &[Group] {
+        &self.input.groups
+    }
     pub fn row_key(&self) -> &str {
         &self.row_key
     }
@@ -197,6 +212,7 @@ impl Row {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct GrantPayload {
     canonical_bytes: Vec<u8>,
+    kind: PayloadKind,
     grant_id: String,
     issuer: String,
     decision: Decision,
@@ -221,6 +237,8 @@ pub struct RowFacts {
     pub row_key: String,
     pub subject: String,
     pub actions: BTreeSet<String>,
+    /// Unexpanded `(id, digest)` references, distinct from explicit actions.
+    pub groups: BTreeSet<(String, String)>,
 }
 
 impl GrantPayload {
@@ -237,6 +255,7 @@ impl GrantPayload {
         }
         for row in &mut input.rows {
             row.actions.sort_by(|a, b| a.id.cmp(&b.id));
+            row.groups.sort_by(|a, b| a.id.cmp(&b.id));
         }
         input.rows.sort_by_cached_key(derive_row_key);
         input.computers.sort();
@@ -244,12 +263,16 @@ impl GrantPayload {
 
         #[derive(Serialize)]
         struct Wire<'a> {
-            kind: &'static str,
+            kind: PayloadKind,
             #[serde(flatten)]
             input: &'a GrantInput,
         }
         let bytes = serde_jcs::to_vec(&Wire {
-            kind: KIND,
+            kind: if input.rows.iter().any(|row| !row.groups.is_empty()) {
+                PayloadKind::V2
+            } else {
+                PayloadKind::V1
+            },
             input: &input,
         })
         .map_err(|_| Refusal::invalid("$"))?;
@@ -266,6 +289,9 @@ impl GrantPayload {
 
     pub fn canonical_bytes(&self) -> &[u8] {
         &self.canonical_bytes
+    }
+    pub fn kind(&self) -> PayloadKind {
+        self.kind
     }
     pub fn payload_digest(&self) -> String {
         digest(self.canonical_bytes())
@@ -293,6 +319,8 @@ impl GrantPayload {
     }
 
     /// Project the grant using the carrying record's verified issuance timestamp.
+    /// A group-only row has no explicit actions. Before enforcing a grant, the
+    /// guard must validate and expand each group against its own vocabulary.
     pub fn to_grant_facts(&self, issued_at_ms: i64) -> GrantFacts {
         GrantFacts {
             grant_id: self.grant_id.clone(),
@@ -309,6 +337,11 @@ impl GrantPayload {
                         .actions()
                         .iter()
                         .map(|action| action.id.clone())
+                        .collect(),
+                    groups: row
+                        .groups()
+                        .iter()
+                        .map(|group| (group.id.clone(), group.digest.clone()))
                         .collect(),
                 })
                 .collect(),

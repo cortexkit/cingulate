@@ -22,7 +22,9 @@ for example in \
   generate_consent_outcomes_refs_vectors \
   generate_fleet_setting_publish_vectors \
   generate_grant_card_vectors \
+  generate_grant_card_v2_vectors \
   generate_grant_payload_vectors \
+  generate_grant_payload_v2_vectors \
   generate_no_expiry_vectors \
   generate_sandbox_escape_desktop_vectors \
   generate_sandbox_escape_vectors \

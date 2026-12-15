@@ -1,8 +1,8 @@
 use std::{fs, path::PathBuf};
 
 use cingulate_grant::{
-    render, Action, Decision, Effect, GrantInput, GrantPayload, Holder, Name, Names, RecordFacts,
-    Resource, ResourceKind, RowInput, Subject, SubjectKind,
+    render, Action, Decision, Effect, GrantInput, GrantPayload, Holder, Name, Names, PayloadKind,
+    RecordFacts, Resource, ResourceKind, RowInput, Subject, SubjectKind,
 };
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -88,6 +88,7 @@ fn row(
         },
         resource,
         actions,
+        groups: vec![],
     }
 }
 
@@ -818,12 +819,19 @@ fn refusal(name: &str, bytes: &[u8], record: Value, code: &str, field: &str) -> 
         payload_digest: record["payload_digest"].as_str().unwrap(),
         issued_at_ms: record["issued_at_ms"].as_i64().unwrap(),
     };
-    let actual = GrantPayload::decode(bytes, facts).unwrap_err();
-    assert_eq!(
-        (actual.code, actual.field.as_str()),
-        (code, field),
-        "{name}"
-    );
+    let decoded = GrantPayload::decode(bytes, facts);
+    if name == "wrong-kind" {
+        // The pinned refusal records a v1-only reader. These bytes now decode as v2.
+        assert_eq!(decoded.unwrap().kind(), PayloadKind::V2);
+        assert_eq!((code, field), ("invalid_field", "kind"));
+    } else {
+        let actual = decoded.unwrap_err();
+        assert_eq!(
+            (actual.code, actual.field.as_str()),
+            (code, field),
+            "{name}"
+        );
+    }
     let mut vector =
         json!({"case": name, "record": record, "refusal": {"code": code, "field": field}});
     match std::str::from_utf8(bytes) {

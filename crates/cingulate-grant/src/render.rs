@@ -40,6 +40,25 @@ pub struct CardRow {
     pub changes: Vec<String>,
     pub sends: Vec<String>,
     pub row_key: String,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub groups: Vec<CardGroup>,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+pub struct CardGroup {
+    pub label: String,
+    pub effect: Effect,
+}
+
+impl CardRow {
+    fn push_label(&mut self, effect: Effect, label: &str) {
+        match effect {
+            Effect::Read => &mut self.reads,
+            Effect::Change => &mut self.changes,
+            Effect::Send => &mut self.sends,
+        }
+        .push(label.into());
+    }
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
@@ -75,12 +94,20 @@ pub struct CardExpert {
 pub struct ExpertRow {
     pub row_key: String,
     pub actions: Vec<ExpertAction>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub groups: Vec<ExpertGroup>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 pub struct ExpertAction {
     pub id: String,
     pub definition_digest: String,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+pub struct ExpertGroup {
+    pub id: String,
+    pub digest: String,
 }
 
 /// Render structured card facts without applying policy or formatting dates.
@@ -116,18 +143,26 @@ pub fn render(payload: &GrantPayload, names: &Names) -> GrantCard {
             changes: Vec::new(),
             sends: Vec::new(),
             row_key: row.row_key().into(),
+            groups: Vec::with_capacity(row.groups().len()),
         };
         let mut expert_row = ExpertRow {
             row_key: row.row_key().into(),
             actions: Vec::with_capacity(row.actions().len()),
+            groups: Vec::with_capacity(row.groups().len()),
         };
+        for group in row.groups() {
+            card_row.push_label(group.effect, &group.label);
+            card_row.groups.push(CardGroup {
+                label: group.label.clone(),
+                effect: group.effect,
+            });
+            expert_row.groups.push(ExpertGroup {
+                id: group.id.clone(),
+                digest: group.digest.clone(),
+            });
+        }
         for action in row.actions() {
-            match action.effect {
-                Effect::Read => &mut card_row.reads,
-                Effect::Change => &mut card_row.changes,
-                Effect::Send => &mut card_row.sends,
-            }
-            .push(action.label.clone());
+            card_row.push_label(action.effect, &action.label);
             expert_row.actions.push(ExpertAction {
                 id: action.id.clone(),
                 definition_digest: action.definition_digest.clone(),

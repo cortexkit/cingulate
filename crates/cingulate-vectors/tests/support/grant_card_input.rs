@@ -37,6 +37,7 @@ pub fn statement(issuer: &str, delivery: u64) -> (Grant, GrantPayload) {
                     label: "List notes".into(),
                     effect: Effect::Read,
                 }],
+                groups: vec![],
             }],
             computers: computers.clone(),
             expires_at_ms: None,

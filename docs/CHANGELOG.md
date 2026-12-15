@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Accept [grant-payload/v2](contracts/grant-payload-v2.md) for grant cards with
+  action groups. Cingulate advertises `grant-payload-v2/v1` and shows these cards
+  only to operator surfaces that declare both `grant-card` and `grant-card-groups`.
+  Migration 026 retains this visibility in the watch journal after card pruning.
+- Pin `grant-payload-v2` and `grant-card-v2` samples, including the vault's
+  one-row use and 37-row migration cards. The version 1 samples are unchanged.
+- Bump `cingulate-grant` to 0.2.0. Encoders can mint action group rows; the fact
+  projection now carries group ID and digest pairs separately from action IDs.
 - Add `fleet-setting-publish-v1.1` served samples built from the daemon's real
   `config.plan` reply: the published write, its identical retry, and the stale
   refusal when the bucket holds a different predecessor, with the test-only

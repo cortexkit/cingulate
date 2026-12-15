@@ -58,7 +58,7 @@ pub fn phone() -> Stamp {
     paired("phone")
 }
 
-fn desktop() -> Stamp {
+pub(super) fn desktop() -> Stamp {
     Stamp::from_bind(&bind("desktop", Principal::Direct).with_peer(
         RouteBindPeer::new().with_operator_app(Some(OperatorApp::new("alfonso-desktop", 1))),
     ))
@@ -70,7 +70,7 @@ pub async fn fixture() -> Fixture {
     f
 }
 
-fn encode(record: Grant, payload: &GrantPayload) -> Value {
+pub(super) fn encode(record: Grant, payload: &GrantPayload) -> Value {
     json!({"kind":"grant", "grant":{
         "record_b64url":URL_SAFE_NO_PAD.encode(Record::Grant(record).canonical_bytes().unwrap()),
         "payload_b64url":URL_SAFE_NO_PAD.encode(payload.canonical_bytes())
@@ -140,7 +140,7 @@ impl PermissionsRuntime for NameRead {
     }
 }
 
-async fn capture(f: &Fixture, stamp: &Stamp, method: &str, params: Value) -> Value {
+pub(super) async fn capture(f: &Fixture, stamp: &Stamp, method: &str, params: Value) -> Value {
     let reply = match f.call(stamp, method, params.clone()).await {
         Ok(result) => json!({"result":result}),
         Err(error) => json!({"error":error}),
@@ -148,7 +148,7 @@ async fn capture(f: &Fixture, stamp: &Stamp, method: &str, params: Value) -> Val
     json!({"method":method,"params":params,"reply":reply})
 }
 
-fn refused(case: &Value, code: &str, message: &str) {
+pub(super) fn refused(case: &Value, code: &str, message: &str) {
     assert_eq!(case["reply"]["error"]["code"], code, "{case}");
     assert!(
         case["reply"]["error"]["message"]
@@ -576,9 +576,9 @@ impl KeyBook for UntrustedSigner<'_> {
     }
 }
 
-fn assert_container(bytes: &[u8], filing: &Value, signer: &str, signature: &[u8]) {
+pub(super) fn assert_container(bytes: &[u8], filing: &Value, signer: &str, signature: &[u8]) {
     // The crate decodes the container before consulting the KeyBook. The
-    // synthetic signature only needs to reach lookup with the right signer.
+    // fixture does not install a trusted key in the KeyBook.
     let context = Context {
         expected_kinds: &[Kind::Grant],
         fleet_id: &"12".repeat(16),
@@ -670,12 +670,16 @@ async fn approved_cases(operator: &Stamp, signer: &str, signature: &[u8]) -> Val
 }
 
 pub async fn generate() -> BTreeMap<&'static str, Vec<u8>> {
-    let mut cases = serde_json::to_vec_pretty(&cases().await).unwrap();
+    vector_files(CORPUS, cases().await)
+}
+
+pub(super) fn vector_files(corpus: &str, cases: Value) -> BTreeMap<&'static str, Vec<u8>> {
+    let mut cases = serde_json::to_vec_pretty(&cases).unwrap();
     cases.push(b'\n');
     let mut files = BTreeMap::from([
         (
             "README.md",
-            fs::read(support::corpus(CORPUS).join("README.md")).unwrap(),
+            fs::read(support::corpus(corpus).join("README.md")).unwrap(),
         ),
         ("cases.json", cases),
     ]);
