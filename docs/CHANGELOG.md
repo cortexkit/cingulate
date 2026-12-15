@@ -8,6 +8,11 @@
   Migration 026 retains this visibility in the watch journal after card pruning.
 - Pin `grant-payload-v2` and `grant-card-v2` samples, including the vault's
   one-row use and 37-row migration cards. The version 1 samples are unchanged.
+- Add `grant-payload-v2.1` and `grant-card-v2.1` samples: the same cases as v2
+  with the vault's real GitHub action-group digests from claustrum tag
+  `github-vocabulary-v1.2` (commit `8fd89251b15bddfce51f230b4a972afe8988b967`).
+  The mixed rows use the real `github.commit.check_runs` action. The v2 folders
+  keep their placeholders and are byte-identical.
 - Bump `cingulate-grant` to 0.2.0. Encoders can mint action group rows; the fact
   projection now carries group ID and digest pairs separately from action IDs.
 - Add `fleet-setting-publish-v1.1` served samples built from the daemon's real

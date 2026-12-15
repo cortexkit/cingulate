@@ -18,6 +18,7 @@ use crate::{grant_card, support::Fixture, watch_pending::Watch};
 use grant_card::{capture, refused, DELIVERY, FEATURE};
 
 pub const CORPUS: &str = "grant-card-v2";
+pub const CORPUS_VAULT: &str = "grant-card-v2.1";
 pub const GROUPS_FEATURE: &str = "grant-card-groups";
 
 pub fn use_groups() -> Value {
@@ -40,18 +41,34 @@ fn statement(input: GrantInput) -> (Grant, GrantPayload) {
 }
 
 pub async fn generate() -> BTreeMap<&'static str, Vec<u8>> {
-    let mut cases = Vec::new();
-    for (name, input, on_phone) in [
-        ("keep-existing-37-rows", inputs::keep_existing(), true),
-        ("use-mixed", inputs::mixed(), false),
-        ("use-one-repository", inputs::use_groups(), false),
-    ] {
-        cases.push(case(name, input, on_phone).await);
-    }
-    grant_card::vector_files(CORPUS, json!({"kind": CORPUS, "cases": cases}))
+    generate_for(CORPUS, false).await
 }
 
-async fn case(name: &str, input: GrantInput, on_phone: bool) -> Value {
+pub async fn generate_vault() -> BTreeMap<&'static str, Vec<u8>> {
+    generate_for(CORPUS_VAULT, true).await
+}
+
+async fn generate_for(corpus: &'static str, vault: bool) -> BTreeMap<&'static str, Vec<u8>> {
+    let mut cases = Vec::new();
+    for (name, input, on_phone) in if vault {
+        [
+            ("keep-existing-37-rows", inputs::keep_existing_vault(), true),
+            ("use-mixed", inputs::mixed_vault(), false),
+            ("use-one-repository", inputs::use_groups_vault(), false),
+        ]
+    } else {
+        [
+            ("keep-existing-37-rows", inputs::keep_existing(), true),
+            ("use-mixed", inputs::mixed(), false),
+            ("use-one-repository", inputs::use_groups(), false),
+        ]
+    } {
+        cases.push(case_for(name, input, on_phone, vault).await);
+    }
+    grant_card::vector_files(corpus, json!({"kind": corpus, "cases": cases}))
+}
+
+async fn case_for(name: &str, input: GrantInput, on_phone: bool, vault: bool) -> Value {
     let f = grant_card::fixture().await;
     f.pin_store_instance(crate::watch_pending::INSTANCE);
     let requester = grant_card::filer(&input.issuer);
@@ -108,13 +125,22 @@ async fn case(name: &str, input: GrantInput, on_phone: bool) -> Value {
             {"label":"Send","effect":"send"}
         ])
     );
-    assert_eq!(
-        rendered["expert"]["rows"][0]["groups"][1],
-        json!({
-            "id":"github.group.read", "digest":"11".repeat(32)
-        })
-    );
-    check_card(name, rendered);
+    if vault {
+        assert_eq!(
+            rendered["expert"]["rows"][0]["groups"][1],
+            json!({
+                "id":"github.group.read", "digest": inputs::VAULT_GROUP_READ_DIGEST
+            })
+        );
+    } else {
+        assert_eq!(
+            rendered["expert"]["rows"][0]["groups"][1],
+            json!({
+                "id":"github.group.read", "digest":"11".repeat(32)
+            })
+        );
+    }
+    check_card_for(name, rendered, vault);
 
     let list = capture(&f, &approver, "consent.list_pending", current.clone()).await;
     assert_eq!(list["reply"]["result"]["records"], json!([card]));
@@ -179,7 +205,7 @@ async fn case(name: &str, input: GrantInput, on_phone: bool) -> Value {
     })
 }
 
-fn check_card(name: &str, card: &Value) {
+fn check_card_for(name: &str, card: &Value, vault: bool) {
     let rows = card["rows"].as_array().unwrap();
     let expert = card["expert"]["rows"].as_array().unwrap();
     match name {
@@ -193,8 +219,16 @@ fn check_card(name: &str, card: &Value) {
         }
         "use-mixed" => {
             assert_eq!(card["decision"], "use");
-            assert_eq!(rows[0]["reads"], json!(["Read", "Read check runs"]));
-            assert_eq!(rows[1]["reads"], json!(["Read check runs"]));
+            if vault {
+                assert_eq!(
+                    rows[0]["reads"],
+                    json!(["Read", inputs::VAULT_ACTION_LABEL])
+                );
+                assert_eq!(rows[1]["reads"], json!([inputs::VAULT_ACTION_LABEL]));
+            } else {
+                assert_eq!(rows[0]["reads"], json!(["Read", "Read check runs"]));
+                assert_eq!(rows[1]["reads"], json!(["Read check runs"]));
+            }
             assert!(rows[1].get("groups").is_none());
             assert!(expert[1].get("groups").is_none());
         }

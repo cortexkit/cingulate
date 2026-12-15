@@ -83,6 +83,26 @@ fn grant_card_v2_manifest_is_pinned_and_covers_exact_bytes() {
 }
 
 #[test]
+fn grant_payload_v2_1_manifest_is_pinned_and_covers_exact_bytes() {
+    let name = "grant-payload-v2.1";
+    pin(
+        name,
+        "0158b5dbf106af81c442f78357b57745d8ac2adc88da8fa6e7b4e1fa10a60423",
+    );
+    coverage(name, 3);
+}
+
+#[test]
+fn grant_card_v2_1_manifest_is_pinned_and_covers_exact_bytes() {
+    let name = "grant-card-v2.1";
+    pin(
+        name,
+        "06cca439c743d8a8aa649d4954e27582637bd0aeeb87082d8e410839638af9e3",
+    );
+    coverage(name, 2);
+}
+
+#[test]
 fn records_manifest_hash_is_pinned() {
     pin(
         "elicitation-records-v1",
