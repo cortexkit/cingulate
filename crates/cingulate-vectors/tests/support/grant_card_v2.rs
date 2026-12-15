@@ -20,6 +20,7 @@ use grant_card::{capture, refused, DELIVERY, FEATURE};
 pub const CORPUS: &str = "grant-card-v2";
 pub const CORPUS_VAULT: &str = "grant-card-v2.1";
 pub const CORPUS_V22: &str = "grant-card-v2.2";
+pub const CORPUS_V23: &str = "grant-card-v2.3";
 pub const GROUPS_FEATURE: &str = "grant-card-groups";
 
 pub fn use_groups() -> Value {
@@ -86,11 +87,11 @@ async fn generate_for(corpus: &'static str, vault: bool) -> BTreeMap<&'static st
 }
 
 async fn case_for(name: &str, input: GrantInput, on_phone: bool, vault: bool) -> Value {
-    case_for_with(statement, name, input, on_phone, vault).await
+    case_for_with(statement, name, input, on_phone, vault, false).await
 }
 
 async fn case_for_v22(name: &str, input: GrantInput, on_phone: bool) -> Value {
-    case_for_with(statement_v22, name, input, on_phone, true).await
+    case_for_with(statement_v22, name, input, on_phone, true, false).await
 }
 
 async fn case_for_with(
@@ -99,6 +100,7 @@ async fn case_for_with(
     input: GrantInput,
     on_phone: bool,
     vault: bool,
+    correct_legacy: bool,
 ) -> Value {
     let f = grant_card::fixture().await;
     f.pin_store_instance(crate::watch_pending::INSTANCE);
@@ -209,7 +211,12 @@ async fn case_for_with(
         &f,
         &grant_card::filer("plexus"),
         "consent.request",
-        grant_card::filing("plexus", DELIVERY),
+        if correct_legacy {
+            let (record, payload) = grant_card::corrected_statement("plexus", DELIVERY);
+            grant_card::encode(record, &payload)
+        } else {
+            grant_card::filing("plexus", DELIVERY)
+        },
     )
     .await;
     let old_changed = old_watch.next_value().await;
@@ -695,4 +702,101 @@ pub async fn generate_v22() -> BTreeMap<&'static str, Vec<u8>> {
     let mut cases = vault_cases().await;
     cases.extend(recovery_cases().await);
     grant_card::vector_files(CORPUS_V22, json!({"kind": CORPUS_V22, "cases": cases}))
+}
+
+async fn lifetime_cases() -> Vec<Value> {
+    let f = grant_card::fixture().await;
+    let requester = grant_card::filer("claustrum");
+    let operator = grant_card::desktop();
+    let (_, _, mut filing) = v2_filing();
+    filing["dedup_key"] = json!("lifetime-use-one-repository");
+    let now = grant_card::NOW;
+    let first = capture(&f, &requester, "consent.request", filing.clone()).await;
+    let id = first["reply"]["result"]["elicitation_id"]
+        .as_str()
+        .unwrap_or_else(|| panic!("initial filing: {first}"));
+    let get = capture(&f, &operator, "consent.get", v2_operator_get(id)).await;
+    assert_eq!(get["reply"]["result"]["expiresAtMs"], DELIVERY, "{get}");
+
+    let later = now + 1_000;
+    f.clock.set(later as i64);
+    let refresh = capture(&f, &requester, "consent.request", filing.clone()).await;
+    assert_eq!(
+        refresh["reply"]["result"]["elicitation_id"], id,
+        "{refresh}"
+    );
+    let refresh_get = capture(&f, &operator, "consent.get", v2_operator_get(id)).await;
+    assert_eq!(
+        refresh_get["reply"]["result"]["expiresAtMs"], DELIVERY,
+        "{refresh_get}"
+    );
+
+    let mut past_filing = filing.clone();
+    past_filing["expires_in_ms"] = json!(DELIVERY - later + 1);
+    let past = capture(&f, &requester, "consent.request", past_filing).await;
+    refused(
+        &past,
+        "elicitation_invalid_request",
+        "expires_in_ms: card expiry exceeds deliver_until_ms",
+    );
+    let past_get = capture(&f, &operator, "consent.get", v2_operator_get(id)).await;
+    assert_eq!(
+        past_get["reply"]["result"], refresh_get["reply"]["result"],
+        "{past_get}"
+    );
+
+    filing["expires_in_ms"] = json!(300_000);
+    let within = capture(&f, &requester, "consent.request", filing).await;
+    assert_eq!(within["reply"]["result"]["elicitation_id"], id, "{within}");
+    let within_get = capture(&f, &operator, "consent.get", v2_operator_get(id)).await;
+    assert_eq!(
+        within_get["reply"]["result"]["expiresAtMs"],
+        later + 300_000,
+        "{within_get}"
+    );
+
+    vec![
+        json!({"case":"lifetime-omitted", "now_ms":now, "file":first, "get":get}),
+        json!({"case":"refresh-omitted", "now_ms":later, "file":refresh, "get":refresh_get}),
+        json!({"case":"refresh-past-delivery", "now_ms":later, "file":past, "get":past_get}),
+        json!({"case":"refresh-within-delivery", "now_ms":later, "file":within, "get":within_get}),
+    ]
+}
+
+fn assert_all_issuers(value: &Value) {
+    match value {
+        Value::Array(values) => values.iter().for_each(assert_all_issuers),
+        Value::Object(object) => {
+            if let Some(record) = object.get("record_b64url") {
+                let decode = |value: &Value| -> Value {
+                    serde_json::from_slice(
+                        &URL_SAFE_NO_PAD.decode(value.as_str().unwrap()).unwrap(),
+                    )
+                    .unwrap()
+                };
+                let record = decode(record);
+                let payload = decode(object.get("payload_b64url").unwrap());
+                assert!(record["issuer"].is_string() && payload["issuer"].is_string());
+                assert_eq!(record["issuer"], payload["issuer"], "{value}");
+            }
+            object.values().for_each(assert_all_issuers);
+        }
+        _ => {}
+    }
+}
+
+pub async fn generate_v23() -> BTreeMap<&'static str, Vec<u8>> {
+    let mut cases = Vec::new();
+    for (name, input, on_phone) in [
+        ("keep-existing-37-rows", inputs::keep_existing_vault(), true),
+        ("use-mixed", inputs::mixed_vault(), false),
+        ("use-one-repository", inputs::use_groups_vault(), false),
+    ] {
+        cases.push(case_for_with(statement_v22, name, input, on_phone, true, true).await);
+    }
+    cases.extend(recovery_cases().await);
+    cases.extend(lifetime_cases().await);
+    let corpus = json!({"kind": CORPUS_V23, "cases": cases});
+    assert_all_issuers(&corpus);
+    grant_card::vector_files(CORPUS_V23, corpus)
 }

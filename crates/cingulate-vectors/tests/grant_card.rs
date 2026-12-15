@@ -47,6 +47,14 @@ async fn grant_card_v2_2_served_vectors_match_live_handler() {
 }
 
 #[tokio::test]
+async fn grant_card_v2_3_served_vectors_match_live_handler() {
+    let root = support::corpus(grant_card_v2::CORPUS_V23);
+    for (name, bytes) in grant_card_v2::generate_v23().await {
+        assert_eq!(fs::read(root.join(name)).unwrap(), bytes, "{name}");
+    }
+}
+
+#[tokio::test]
 async fn grant_card_outbox_insert_failure_rolls_back_approval() {
     let f = grant_card::fixture().await;
     let issuer = grant_card::filer("plexus");

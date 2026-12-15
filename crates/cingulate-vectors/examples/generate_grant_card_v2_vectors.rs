@@ -30,6 +30,10 @@ async fn main() {
             grant_card_v2::CORPUS_V22,
             grant_card_v2::generate_v22().await,
         ),
+        (
+            grant_card_v2::CORPUS_V23,
+            grant_card_v2::generate_v23().await,
+        ),
     ] {
         let root = support::corpus(corpus);
         if check {
@@ -47,7 +51,7 @@ async fn main() {
             let path = root.join(name);
             if check {
                 assert_eq!(fs::read(path).unwrap(), *bytes, "{corpus}/{name}");
-            } else if *name != "README.md" {
+            } else if *name != "README.md" && fs::read(&path).ok().as_deref() != Some(bytes) {
                 fs::write(path, bytes).unwrap();
             }
         }
