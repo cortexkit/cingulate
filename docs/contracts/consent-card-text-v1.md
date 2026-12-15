@@ -128,6 +128,17 @@ Added to the fixed sandbox-escape text, only when the card offers the third opti
 
 The statement's `duration` token is shown as: `once` → "Once", `hour` → "For an hour", `session` → "For a day" (24 hours), `permanent` → "Until you revoke it". These words match the vault's own contract.
 
+## Flow-install secret entry text
+
+Operator surfaces render each signed `flowInstall.secrets` entry in the existing
+flow-secret layout. For `ck-secret-flow-credential-statement/v1`, show
+`credential.name` with the kind word “Saved key”. For
+`ck-secret-flow-connect-statement/v1`, show `connect.name` with the kind word
+“Connection” and show `connect.provider`. For either kind, show the host, path
+and methods lines as for existing API-key entries when the statement has an
+API-key scope. Cingulate relays the signed bytes; it does not supply these lines
+as card facts.
+
 ## Access card facts
 
 Tool permission cards name the operation in plain words under `Action`: `read` → "Reads files", `write` → "Changes files", `exec` → "Runs a command"; any other token is shown as is. The `Paths` label is unchanged. The `Pattern` fact is omitted when the pattern equals the only path; otherwise it is labelled `Covers`, with a `<dir>/**` pattern shown as "<dir> and everything in it" and any other pattern shown as is. macOS folder cards label their folder `Folder` for one path and `Folders` for several.

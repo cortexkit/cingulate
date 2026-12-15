@@ -1133,6 +1133,37 @@ bytes, as for `secret_use`. A desktop answer records only its choice and
 `answered_surface: "operator_app"`. See the
 [generated phone vectors](../../test-vectors/flow-install-secrets-v1/README.md).
 
+### Saved-key and connection statements (next)
+
+When `catalog.list` advertises `flow-install-entry-statements/v1`, a requester
+can include either of these local vault statement kinds in `flow_install.secrets`:
+
+| `v` | Field replacing `secret` |
+|---|---|
+| `ck-secret-flow-credential-statement/v1` | `credential: {id, incarnation, name}` |
+| `ck-secret-flow-connect-statement/v1` | `connect: {connect_ref, name, provider}` |
+
+The statements and nested objects are closed; all fields of `credential` and
+`connect` are strings and the vault owns their identifier grammar. Neither
+statement can carry `asking_member_id`, even as `null`. All other fields have
+the v1 meanings and checks above, including the closed `use` shapes (`{origin}`
+or `{host, path_prefix, location, methods}`), canonical encoding, and the
+`["version"]` duration. A card may mix statement kinds, but all entries still
+share one flow identity and serving `member_id`, have distinct request ids, and
+omit `asking_member_id` if any entry is a saved key or connection. The earliest
+expiry across all entries still bounds the card's deadline. Existing filing
+refusal codes apply.
+
+In addition to existing secret-approval requirements, an operator needs
+`clientFeatures` containing `flow-install-entry-statements` to read or answer
+such a card. List and watch omit it (including pruned removal ids), get returns
+`elicitation_not_found`, and answer refuses with
+`elicitation_secret_use_approval_required`. Answers and recorded hashes are
+unchanged. Cingulate relays the statements unchanged; the operator shows the
+entry's name with “Saved key” or “Connection” (and the provider for a connection),
+as specified in [Consent card text](consent-card-text-v1.md#flow-install-secret-entry-text).
+See the [served samples](../../test-vectors/flow-install-entry-statements-v1/README.md).
+
 ## Forwarded secret statements v2 (0.13.1)
 
 When an agent or flow on another paired computer asks for a secret, the home

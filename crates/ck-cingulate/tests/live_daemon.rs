@@ -669,6 +669,7 @@ async fn live_daemon_catalog_contains_consent_manifest() {
             "sandbox-escape-always/v1",
             "consent-config-plan/v1",
             "flow-install-secrets/v1",
+            "flow-install-entry-statements/v1",
             "scope-workdir/v1",
             "scope-federated/v1"
         ]

@@ -317,6 +317,7 @@ pub fn manifest() -> ModuleManifest {
                 "sandbox-escape-always/v1".into(),
                 "consent-config-plan/v1".into(),
                 "flow-install-secrets/v1".into(),
+                "flow-install-entry-statements/v1".into(),
                 "scope-workdir/v1".into(),
                 "scope-federated/v1".into(),
             ],
@@ -505,7 +506,7 @@ impl Stamp {
             record.request.broker_action.is_some(),
             record.request.sandbox_escape.is_some(),
             params,
-        )
+        ) && flow_entry_statements_visible(&record.request, params)
     }
 
     fn is_alfonso_desktop(&self) -> bool {
@@ -955,6 +956,15 @@ fn feature_declared(params: &Value, feature: &str) -> bool {
         .get("clientFeatures")
         .and_then(Value::as_array)
         .is_some_and(|features| features.iter().any(|value| value == feature))
+}
+
+const FLOW_ENTRY_STATEMENTS: &str = "flow-install-entry-statements";
+
+fn flow_entry_statements_visible(request: &ConsentRequest, params: &Value) -> bool {
+    feature_declared(params, FLOW_ENTRY_STATEMENTS)
+        || request
+            .retained_flow_install_secrets()
+            .is_ok_and(|body| body.is_none_or(|body| !body.requires_entry_statements))
 }
 
 const SANDBOX_ESCAPE_ALWAYS: &str = "sandbox-escape-always";
@@ -2036,7 +2046,11 @@ impl Handler {
                         } else {
                             "elicitation_not_found"
                         },
-                        if method == "consent.answer" && paired_app {
+                        if method == "consent.answer"
+                            && !flow_entry_statements_visible(&record.request, &params)
+                        {
+                            "saved-key and connection flow approvals require clientFeatures flow-install-entry-statements"
+                        } else if method == "consent.answer" && paired_app {
                             "paired desktop must declare the card's approval feature in clientFeatures"
                         } else if method == "consent.answer" {
                             if record.request.kind == "config_plan" {
@@ -2381,6 +2395,9 @@ impl Handler {
                     }
                     if secret_use && stamp.is_vault_statement_approver() {
                         revision.push_str(":secret-use");
+                        if feature_declared(&params, FLOW_ENTRY_STATEMENTS) {
+                            revision.push_str(":flow-install-entry-statements");
+                        }
                     }
                     if feature_declared(&params, "manifest-binding-approval")
                         && stamp.is_vault_statement_approver()

@@ -672,6 +672,7 @@ async fn manifest_envelope_health_and_unknown_ops() {
             "sandbox-escape-always/v1",
             "consent-config-plan/v1",
             "flow-install-secrets/v1",
+            "flow-install-entry-statements/v1",
             "scope-workdir/v1",
             "scope-federated/v1"
         ]
@@ -870,6 +871,7 @@ fn route_bind_decodes_flow_attribute_without_declaring_flow_capability() {
             "sandbox-escape-always/v1",
             "consent-config-plan/v1",
             "flow-install-secrets/v1",
+            "flow-install-entry-statements/v1",
             "scope-workdir/v1",
             "scope-federated/v1"
         ]

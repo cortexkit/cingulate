@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Map, Value};
 
 use crate::{
@@ -17,6 +17,8 @@ const USE_V2: &str = "ck-secret-use-statement/v2";
 const FLOW_V2: &str = "ck-secret-flow-statement/v2";
 const USE_V3: &str = "ck-secret-use-statement/v3";
 const FLOW_V3: &str = "ck-secret-flow-statement/v3";
+const CREDENTIAL_V1: &str = "ck-secret-flow-credential-statement/v1";
+const CONNECT_V1: &str = "ck-secret-flow-connect-statement/v1";
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
@@ -65,10 +67,77 @@ struct FlowStatement {
     #[serde(default, deserialize_with = "present_string")]
     asking_member_id: Option<String>,
     flow: FlowIdentity,
-    secret: crate::secret_use::StatementSecret,
+    #[serde(default, deserialize_with = "present_subject")]
+    secret: Option<crate::secret_use::StatementSecret>,
+    #[serde(default, deserialize_with = "present_subject")]
+    credential: Option<StatementCredential>,
+    #[serde(default, deserialize_with = "present_subject")]
+    connect: Option<StatementConnect>,
     r#use: FlowUse,
     durations: Vec<String>,
     request_expires_at_ms: u64,
+}
+
+// An unused subject key must be absent, not null.
+fn present_subject<'de, D: Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct StatementCredential {
+    #[serde(rename = "id")]
+    _id: String,
+    #[serde(rename = "incarnation")]
+    _incarnation: String,
+    #[serde(rename = "name")]
+    _name: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct StatementConnect {
+    #[serde(rename = "connect_ref")]
+    _connect_ref: String,
+    #[serde(rename = "name")]
+    _name: String,
+    #[serde(rename = "provider")]
+    _provider: String,
+}
+
+impl FlowStatement {
+    fn validate_shape(&self) -> Result<bool, Refusal> {
+        match (&self.secret, &self.credential, &self.connect) {
+            (None, Some(_), None) if self.v == CREDENTIAL_V1 => self.validate_entry_shape(),
+            (None, None, Some(_)) if self.v == CONNECT_V1 => self.validate_entry_shape(),
+            (Some(secret), None, None)
+                if statement_version_ok(
+                    &self.v,
+                    "ck-secret-flow-statement",
+                    self.asking_member_id.as_deref(),
+                    &self.member_id,
+                ) && self.r#use.shape_ok(self.v == FLOW_V3, &secret.kind)
+                    // Extended scopes reserve the v3 tags even locally; every
+                    // forwarded request also reserves the legacy v2 tags.
+                    && !(self.v == FLOW_V3
+                        && matches!(self.flow.flow_id.as_str(), USE_V3 | FLOW_V3))
+                    && !(self.asking_member_id.is_some()
+                        && matches!(self.flow.flow_id.as_str(), USE_V2 | FLOW_V2)) =>
+            {
+                Ok(false)
+            }
+            _ => Err(invalid()),
+        }
+    }
+
+    fn validate_entry_shape(&self) -> Result<bool, Refusal> {
+        if self.asking_member_id.is_some() || !self.r#use.is_v1_shape() {
+            return Err(invalid());
+        }
+        Ok(true)
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -95,6 +164,10 @@ enum FlowUse {
 }
 
 impl FlowUse {
+    fn is_v1_shape(&self) -> bool {
+        matches!(self, Self::ApiKey { .. } | Self::Login { .. })
+    }
+
     fn shape_ok(&self, v3: bool, kind: &str) -> bool {
         match self {
             Self::ApiKey { .. } | Self::Login { .. } => !v3,
@@ -134,6 +207,7 @@ impl FlowUse {
 pub struct FlowInstallSecrets {
     pub identity: FlowIdentity,
     pub approvals: SecretUse,
+    pub requires_entry_statements: bool,
 }
 
 impl FlowInstallSecrets {
@@ -162,15 +236,16 @@ impl FlowInstallSecrets {
             items: serde_json::from_value(secrets.clone())
                 .map_err(|_| invalid().reason("request_shape"))?,
         };
-        let result = Self {
+        let mut result = Self {
             identity,
             approvals,
+            requires_entry_statements: false,
         };
-        result.expiries(validation)?;
+        result.requires_entry_statements = result.validate_statements(validation)?.1;
         Ok(Some(result))
     }
 
-    fn expiries(&self, validation: StatementValidation) -> Result<Vec<i64>, Refusal> {
+    fn validate_statements(&self, validation: StatementValidation) -> Result<(i64, bool), Refusal> {
         if !(1..=16).contains(&self.approvals.items.len()) {
             return Err(invalid().reason("request_shape"));
         }
@@ -180,6 +255,7 @@ impl FlowInstallSecrets {
         let mut asking: Option<Option<String>> = None;
         // One home vault holds the account's flow grants and agent secrets.
         let mut member: Option<String> = None;
+        let mut requires_entry_statements = false;
         self.approvals
             .items
             .iter()
@@ -195,23 +271,7 @@ impl FlowInstallSecrets {
                 };
                 let (statement, _): (FlowStatement, _) =
                     parse_statement(&item.statement_b64url, invalid, refusal)?;
-                if !statement_version_ok(
-                    &statement.v,
-                    "ck-secret-flow-statement",
-                    statement.asking_member_id.as_deref(),
-                    &statement.member_id,
-                ) || !statement
-                    .r#use
-                    .shape_ok(statement.v == FLOW_V3, &statement.secret.kind)
-                    // Extended scopes reserve the v3 tags even locally; every
-                    // forwarded request also reserves the legacy v2 tags.
-                    || (statement.v == FLOW_V3
-                        && matches!(statement.flow.flow_id.as_str(), USE_V3 | FLOW_V3))
-                    || (statement.asking_member_id.is_some()
-                        && matches!(statement.flow.flow_id.as_str(), USE_V2 | FLOW_V2))
-                {
-                    return Err(invalid());
-                }
+                requires_entry_statements |= statement.validate_shape()?;
                 if *member.get_or_insert_with(|| statement.member_id.clone()) != statement.member_id
                 {
                     return Err(refusal("member_id must match the first statement"));
@@ -256,14 +316,13 @@ impl FlowInstallSecrets {
                 i64::try_from(statement.request_expires_at_ms)
                     .map_err(|_| invalid().reason("expiry_invalid"))
             })
-            .collect()
+            .try_fold(i64::MAX, |earliest, expiry| Ok(earliest.min(expiry?)))
+            .map(|earliest| (earliest, requires_entry_statements))
     }
 
     pub fn expires_at_ms(&self) -> Result<i64, Refusal> {
-        self.expiries(StatementValidation::Filing)?
-            .into_iter()
-            .min()
-            .ok_or_else(invalid)
+        self.validate_statements(StatementValidation::Filing)
+            .map(|(expiry, _)| expiry)
     }
 
     pub fn answer(

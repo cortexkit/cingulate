@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Flow-install approvals can include vault statements for a saved key or
+  connection. Cingulate advertises `flow-install-entry-statements/v1`; only
+  operator surfaces with `flow-install-entry-statements` and existing secret
+  approval support can see or answer these cards. Watch removals retain the same
+  visibility after pruning. Existing cards and answer bindings are unchanged.
+
 ## 0.47.0 (ck-cingulate), 0.27.0 (cingulate-decode), 0.25.0 (cingulate-store), 0.19.19 (cingulate-vectors), 0.2.0 (cingulate-grant, unpublished)
 
 - Accept [grant-payload/v2](contracts/grant-payload-v2.md) for grant cards with

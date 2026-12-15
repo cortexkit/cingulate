@@ -19,7 +19,10 @@ use serde_json::{json, Value};
 use subc_client_rs::{HandlerOutcome, RequestCtx};
 use tokio::sync::Semaphore;
 
-use crate::{invalid, operator, option_group_declared, Handler, Stamp};
+use crate::{
+    feature_declared, invalid, operator, option_group_declared, Handler, Stamp,
+    FLOW_ENTRY_STATEMENTS,
+};
 
 /// The watch operation's name, declared with watch delivery in the manifest.
 pub const WATCH_PENDING: &str = "consent.watch_pending";
@@ -287,6 +290,10 @@ impl Handler {
             for change in page.changes {
                 // Advance over hidden changes without emitting even a removal id.
                 position = change.version;
+                if change.flow_entry_statements && !feature_declared(params, FLOW_ENTRY_STATEMENTS)
+                {
+                    continue;
+                }
                 // `secret_use` includes all secret cards, not just the secret-use kind.
                 let visible = if change.vault_access {
                     stamp.vault_access_visible(params)

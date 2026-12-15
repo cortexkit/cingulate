@@ -770,6 +770,31 @@ conflicts. Cingulate does not verify the signature or release secrets: the vault
 does. [Generated filing, phone, answer and refusal vectors](../../test-vectors/flow-install-secrets-v1/README.md)
 pin the contract without changing older corpora.
 
+### Saved-key and connection statements (next)
+
+`catalog.list` advertises `flow-install-entry-statements/v1` for cards whose
+`flowInstall.secrets` can carry two additional closed statement kinds:
+`ck-secret-flow-credential-statement/v1` has `credential: {id, incarnation, name}`
+in place of `secret`, and `ck-secret-flow-connect-statement/v1` has
+`connect: {connect_ref, name, provider}` instead. These nested fields are strings;
+the vault owns their identifier grammar. Both kinds are local (no
+`asking_member_id`) and use the v1 login or API-key `use` shape and `version`
+duration. The [requester contract](consent-requester-v2.md#saved-key-and-connection-statements-next)
+details the shared grammar and rules for mixed cards.
+
+Declare `flow-install-entry-statements` **and** `secret-use-approval` in
+`clientFeatures` on list, get, watch and answer. A card with any new entry is
+hidden from readers without the new feature, including pruned watch-removal ids.
+Get returns `elicitation_not_found`; even a decline refuses with
+`elicitation_secret_use_approval_required`. Cards with only existing entries
+are unchanged. Paired and trusted local desktop rules, the envelope, its
+`version` duration and recorded hashes are unchanged.
+
+Show each entry's name with “Saved key” or “Connection”; show the provider for
+a connection. Use the existing API-key layout for host, path and methods. See
+[Consent card text](consent-card-text-v1.md#flow-install-secret-entry-text) and
+the [served samples](../../test-vectors/flow-install-entry-statements-v1/README.md).
+
 ## Forwarded secret statements v2 (0.13.1)
 
 `secret_use` and secret-bearing `flow_install` cards may carry v2 statements:
