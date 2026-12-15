@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.48.0 (ck-cingulate), 0.28.0 (cingulate-decode), 0.26.0 (cingulate-store), 0.19.20 (cingulate-vectors)
 
 - Flow-install approvals can include vault statements for a saved key or
   connection. Cingulate advertises `flow-install-entry-statements/v1`; only

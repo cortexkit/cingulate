@@ -1133,7 +1133,7 @@ bytes, as for `secret_use`. A desktop answer records only its choice and
 `answered_surface: "operator_app"`. See the
 [generated phone vectors](../../test-vectors/flow-install-secrets-v1/README.md).
 
-### Saved-key and connection statements (next)
+### Saved-key and connection statements (0.48.0)
 
 When `catalog.list` advertises `flow-install-entry-statements/v1`, a requester
 can include either of these local vault statement kinds in `flow_install.secrets`:

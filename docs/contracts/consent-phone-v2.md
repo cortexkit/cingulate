@@ -770,7 +770,7 @@ conflicts. Cingulate does not verify the signature or release secrets: the vault
 does. [Generated filing, phone, answer and refusal vectors](../../test-vectors/flow-install-secrets-v1/README.md)
 pin the contract without changing older corpora.
 
-### Saved-key and connection statements (next)
+### Saved-key and connection statements (0.48.0)
 
 `catalog.list` advertises `flow-install-entry-statements/v1` for cards whose
 `flowInstall.secrets` can carry two additional closed statement kinds:
@@ -779,7 +779,7 @@ in place of `secret`, and `ck-secret-flow-connect-statement/v1` has
 `connect: {connect_ref, name, provider}` instead. These nested fields are strings;
 the vault owns their identifier grammar. Both kinds are local (no
 `asking_member_id`) and use the v1 login or API-key `use` shape and `version`
-duration. The [requester contract](consent-requester-v2.md#saved-key-and-connection-statements-next)
+duration. The [requester contract](consent-requester-v2.md#saved-key-and-connection-statements-0480)
 details the shared grammar and rules for mixed cards.
 
 Declare `flow-install-entry-statements` **and** `secret-use-approval` in
