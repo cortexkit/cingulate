@@ -4,7 +4,7 @@ Served samples of Spending Tracker (`reserved:astrocyte`) withdrawing its own
 spending cards through the real handler. Every case files the verbatim
 `rule-ask` media filing from
 `../consent-requester-astrocyte-media-v1.3/filing-rule-ask.json` (astrocyte tag
-`budget-media-v1.6`, commit `bb3039a92047fb5dd32d275fb5454343222b18b`),
+`budget-media-v1.6`, commit `bb303b9a92047fb5dd32d275fb5454343222b18b`),
 which carries no `require_presence` member, so the paired-phone `allow_once`
 answer settles with no presence mark and no `operator.confirm` prompt.
 
