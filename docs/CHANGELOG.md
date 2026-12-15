@@ -10,6 +10,11 @@
   low-S P-256 DER signatures, as the desktop verifier requires. v1.1's
   daemon-plan signatures are high-S and must not be used; the v1.1 folder is
   unchanged.
+- Add `consent-requester-astrocyte-media-v1.3` served samples for Spending Tracker
+  media and limit spending cards from the newer `budget-media-v1.6` filings:
+  only `allowance-exhausted` changed there (now $0.12 and $1.12 left). The
+  other four media filings and the two limit filings are the v1.2 bytes, and
+  v1, v1.1 and v1.2 are unchanged.
 
 ## 0.46.0 (ck-cingulate), 0.24.0 (cingulate-store), 0.19.18 (cingulate-vectors)
 

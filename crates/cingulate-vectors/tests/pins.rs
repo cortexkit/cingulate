@@ -184,6 +184,16 @@ fn astrocyte_media_v1_2_requester_manifest_covers_exact_bytes() {
 }
 
 #[test]
+fn astrocyte_media_v1_3_requester_manifest_covers_exact_bytes() {
+    let name = "consent-requester-astrocyte-media-v1.3";
+    pin(
+        name,
+        "5e0d3a167b9ac3c713dd9d2d97c84cc9526dec6baef341e046f9ae582a8790e8",
+    );
+    coverage(name, 202);
+}
+
+#[test]
 fn danger_option_group_manifest_hash_is_pinned() {
     pin(
         "danger-option-group-v1",
