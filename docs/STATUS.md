@@ -119,8 +119,8 @@ tombstones until pruned. The store's own contract is in
 - Each new card and each settlement sends a pointer (`{elicitationId, kind,
   eventAtMs, machineId?}`, never card content) through the `Notifier`, only after
   the commit (`Handler::pointer`, `lib.rs:472-482`).
-- `at_console` cards are answerable only from a stamp carrying that machine id;
-  otherwise `user_not_at_console`.
+- Every card is answerable from any of the person's paired devices; there is
+  no machine-scoped card.
 
 ## Which tests prove each part
 
@@ -128,7 +128,7 @@ tombstones until pruned. The store's own contract is in
 |---|---|
 | Request decoding and the refusal order | `crates/cingulate-decode/tests/decoding.rs`; `crates/cingulate-decode/tests/corpus.rs` against `test-vectors/elicitation-request-v1/` |
 | Store: migrations, lease, ids, first-settlement-wins, expiry, dedup, feeds, ack, retention, rollback | `crates/cingulate-store/tests/lifecycle.rs` |
-| Module: manifest, envelope, admission per op, allowlist, console gates, await, timer, notifier ordering, lease retry | `crates/ck-cingulate/tests/module.rs` (for example `owner_principal_and_operator_refusals_write_nothing`, `allowlist_table_identity_and_order`, `console_machine_request_and_answer_gates`, `notifier_is_awaited_after_commit_and_errors_do_not_fail_ops`) |
+| Module: manifest, envelope, admission per op, allowlist, answer surfaces, await, timer, notifier ordering, lease retry | `crates/ck-cingulate/tests/module.rs` (for example `owner_principal_and_operator_refusals_write_nothing`, `allowlist_table_identity_and_order`, `at_console_filing_is_refused_as_an_unknown_member`, `ordinary_card_is_answerable_from_every_paired_surface`, `notifier_is_awaited_after_commit_and_errors_do_not_fail_ops`) |
 | Real daemon transport: registration/catalog, unlisted requester refusal, scoped carrier ownership and epoch isolation, direct answer refusal | `crates/ck-cingulate/tests/live_daemon.rs`; daemon and SDK module serve in process over authenticated TCP, with scratch connection files and stores and seeded supervisor nonce records |
 | Exact current SDK/protocol release pins and lockfile resolutions | `crates/ck-cingulate/tests/dependencies.rs::current_subc_releases_are_exactly_pinned_and_locked` |
 | Wire compatibility with core's shapes | `crates/cingulate-vectors/tests/records.rs`, `requester.rs`, `consent.rs`, against `test-vectors/elicitation-records-v1/`, `elicitation-requester-v1/`, `consent-records-v1/` |
@@ -148,7 +148,6 @@ system temp directory.
   JSON, and carried agent is `attributes.agent_id`. Scoped Cerebellum, Plexus
   and Entorhinal requests can therefore carry their subjects in production.
   Unscoped routes keep the previous empty identity and fail closed for carriers.
-  No console machine source exists yet: `at_console` answers remain fail-closed.
   Operator answers require `reserved:callosum` **and** a bind identity harness
   with the literal `fed-phone:` prefix; other paired device classes cannot answer.
   Live-daemon tests now exercise scope sync, carrier admission, stamped bind
@@ -167,8 +166,7 @@ system temp directory.
   Claustrum vault, the phone can open authenticated (HPKE Auth mode) pushes, and
   Callosum admits `reserved:cingulate` on `push_submit`, in that order.
 - **Not built:** the phone and desktop presence reporters (Cingulate serves
-  `presence/v1` from 0.15.0, with tagged samples to build against) and holding
-  `at_console` cards until unlock.
+  `presence/v1` from 0.15.0, with tagged samples to build against).
 
 ## Who consumes which operations
 

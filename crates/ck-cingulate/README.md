@@ -45,8 +45,7 @@ device cannot choose it. `secret_use`, `manifest_binding`, `config_plan`, and
 recognition alone is not a signed approval.
 The harness only
 narrows Callosum's answer authority; on any other principal it grants nothing. Body identity
-and the bind identity's session are never trusted. Console machine stays empty:
-no attested console source exists, so `at_console` answers still fail closed.
+and the bind identity's session are never trusted.
 
 Plain local programs can use requester operations but cannot list or watch
 operator cards or answer them. Escalated notices carry the authoritative

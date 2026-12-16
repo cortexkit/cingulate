@@ -93,8 +93,5 @@ Stated plainly, so nobody relies on a property Cingulate does not have.
 - **A compromised daemon, phone or desktop app.** Cingulate trusts the daemon's stamps and the
   answers that arrive on operator routes. Someone who controls the daemon, the paired phone or
   the recognised desktop app can answer cards.
-- **Console-bound cards.** A card marked `at_console` may only be answered by someone at that
-  machine. Nothing yet attests to Cingulate that an answer came from the machine's own
-  console, so such answers are refused rather than trusted.
 - **What a requester does with an answer.** A grant answer is a record; the requester decides
   whether and how to act on it, and reports execution itself.

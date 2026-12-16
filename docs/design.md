@@ -5,6 +5,10 @@ Entorhinal, Cerebellum, the phone app, Callosum, Basal and Plexus, and the revie
 below supersede the draft where they differ. Current behavior is specified by the contracts in
 [contracts/](contracts/) and summarized in [STATUS.md](STATUS.md).
 
+Update: the `at_console` request field described below was removed. No filer
+uses it, and every card is answerable from any of the person's paired devices.
+A filing that still carries the field is refused as an unknown member.
+
 ## Why
 
 Consent cards ("elicitations") live in prefrontal today, which causes three problems:
@@ -32,7 +36,7 @@ The subc daemon does what it does now: it stamps verified caller identity, so th
 Each machine runs its own modules, including its own consent module. A card is never copied or moved between machines:
 
 - **A card lives on the machine where its requester runs.** The provider waiting on the answer is local, the card is short-lived, and only one machine has anything to decide. Replication would add a second authority for a decision that has exactly one.
-- **Surfaces reach cards through Callosum's federation.** Alfonso apps connect to every machine Callosum federates, list pending cards across all of them, and send each answer back to the card's own machine. `at_console: <machine_id>` refers to the requester's machine.
+- **Surfaces reach cards through Callosum's federation.** Alfonso apps connect to every machine Callosum federates, list pending cards across all of them, and send each answer back to the card's own machine. (`at_console: <machine_id>`, which once referred to the requester's machine, has since been removed.)
 - **Mirroring is for durable shared state that every machine needs**, such as Claustrum credentials and Insula quota: one leased writer per item (for example one OAuth refresher) and replicas everywhere else. Cards are the opposite case.
 - **Standing grants follow the resource.** A browser grant is per machine because the browser profile is; a grant on a shared service follows wherever that service runs.
 
@@ -58,7 +62,7 @@ New:
 - **The subject is an Entorhinal agent id,** plus an optional session reference that the module treats as opaque. The module resolves names for display from Entorhinal and does not interpret sessions.
 - **Requester identity comes only from the daemon's stamp,** resolved through Entorhinal for display ("ALF wants to ..."). An agent id in the request body is never trusted; a forged one is refused, as core does today.
 - **Direct callers are accepted.** A process running as the operator outside any route (for example an agent shelling out to `ck`) may raise a card. It has no verified agent identity, so the card names it as "an unverified local process", the same way flow install cards label a local author.
-- **Answerability constraint** on each card: `anywhere` (the default), or `at_console: <machine_id>`, meaning answerable only by someone at that machine, unlocked. `computer_use` cards use `at_console`.
+- **Answerability constraint** on each card: `anywhere` (the default), or `at_console: <machine_id>`, meaning answerable only by someone at that machine, unlocked. `computer_use` cards use `at_console`. (Since removed: every card is answerable from anywhere the person has a paired device.)
 - **Outcome subscribers.** The orchestrator subscribes to outcomes for the cards it raised for its heads and delivers notices itself. The consent module never injects into agent sessions.
 
 ## Routing by presence
@@ -68,7 +72,7 @@ New:
   - the desktop app knows it has focus and recent input;
   - Cerebellum knows whether the Mac's screen is locked.
 - **Delivery:** a card goes to the surface the user is active on, else to the phone. Answering on one surface retracts it on all of them.
-- **`at_console` cards:** these reach only that machine's desktop surface. If the machine is locked or the user is away, the module does not page the phone. It either holds the card until unlock, within its expiry, or refuses at once with `user_not_at_console`, depending on what the requester asked for. A computer-use request then fails fast with a reason the agent can act on, instead of waiting out a long card.
+- **`at_console` cards:** these reach only that machine's desktop surface. If the machine is locked or the user is away, the module does not page the phone. It either holds the card until unlock, within its expiry, or refuses at once with `user_not_at_console`, depending on what the requester asked for. A computer-use request then fails fast with a reason the agent can act on, instead of waiting out a long card. (Since removed: `at_console` cards no longer exist; any paired device may answer.)
 
 ## Dependency direction
 
@@ -120,7 +124,7 @@ The module is named `cingulate` (operator approval). These rulings supersede the
    - Cerebellum's `screen_locked`;
    - Callosum's local `sessions_read`.
    Unknown never means present, and the consent module and wake routing both read it.
-7. **`at_console` applies to the takeover card only.** Cerebellum already refuses app actions on a locked screen before raising a card, and app cards stay answerable from anywhere. An answer stamped `reserved:callosum` never satisfies `at_console`. The phone lists such cards read-only as "Answer at <Mac>". Only an answer whose route the daemon stamps as a registered console surface satisfies it: a daemon-attested module or principal identity on cingulate's own allowlist. A bare `direct` route never does, because any process of the same user can open one, and a harness string sent by the caller never does. The desktop app therefore needs a daemon-registered identity of its own.
+7. **`at_console` applies to the takeover card only.** Cerebellum already refuses app actions on a locked screen before raising a card, and app cards stay answerable from anywhere. An answer stamped `reserved:callosum` never satisfies `at_console`. The phone lists such cards read-only as "Answer at <Mac>". Only an answer whose route the daemon stamps as a registered console surface satisfies it: a daemon-attested module or principal identity on cingulate's own allowlist. A bare `direct` route never does, because any process of the same user can open one, and a harness string sent by the caller never does. The desktop app therefore needs a daemon-registered identity of its own. (Superseded: the `at_console` field was removed; a person may answer any card from any of their paired devices.)
 8. **Push goes through Callosum's `callosum.push_submit` and `callosum.push_targets_read`** (already live; `surface-notify/v1` will not be built). The sender seals the payload and passes a `kind` (`delivery | thread_update | retraction | resolved`), a `collapse_id` and an interruption level; the rendezvous worker composes the alert text from the kind and holds the only APNs key. Consent cards use `delivery` ("A decision needs you"). Both ops admit only `reserved:prefrontal` today; Callosum adds `reserved:cingulate` when the push sender switches from core to cingulate. The rest of the push plan:
    - **Auth mode (HPKE `mode_auth`):** belongs to the sender and the phone. It needs the Mac's notification private key, which lives in Callosum's enrollment files today, so it waits on moving that key into Claustrum, matching the rule that each vault key has one dedicated purpose. Order after that: the phone ships Auth-mode opening, then the sender switches.
    - **Ids:** card ids are never reused across raises, and retractions carry the raise's id.
