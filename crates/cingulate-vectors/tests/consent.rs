@@ -1,6 +1,5 @@
 mod support;
 
-use ck_cingulate::Stamp;
 use serde_json::json;
 use support::*;
 
@@ -36,66 +35,31 @@ async fn consent_requester_record_matches_unfiltered_answered_owner_reply() {
     assert_eq!(reply, vector["reply"]);
 }
 
+// The tagged `consent-records-v1` console vectors (`phone-pending-at-console.json`
+// and `answer-not-at-console.json`) pin the removed `at_console` behavior and are
+// intentionally left untouched. A filing that still carries the field is refused
+// as an unknown member, exactly like any other unknown key.
 #[tokio::test]
-async fn consent_console_vectors_match_unfiltered_ops_and_notifier_payloads() {
+async fn at_console_filing_is_refused_as_an_unknown_member() {
     let fixture = Fixture::open(Some("m1")).await;
     let direct = stamp("direct");
     let mut body = app_body();
     body["at_console"] = json!("m1");
-    let id = fixture.request(&direct, body).await;
-    let substitution = Substitution {
-        id: &id,
-        now: NOW,
-        expires: NOW + 60_000,
-        answered: ANSWERED,
-    };
-    let new =
-        substitution.apply(&vector("consent-records-v1", "push-new-machine.json"))["reply"].clone();
-    assert_eq!(fixture.payloads(), vec![new.clone()]);
-    let phone = substitution.apply(&vector(
-        "consent-records-v1",
-        "phone-pending-at-console.json",
-    ));
-    let reply = fixture
-        .ok(
-            &operator(),
-            phone["method"].as_str().unwrap(),
-            phone["request"].clone(),
-        )
-        .await;
-    assert_eq!(reply, phone["reply"]);
-
-    let refusal = substitution.apply(&vector("consent-records-v1", "answer-not-at-console.json"));
     let rows = fixture.rows();
     let payloads = fixture.payloads();
-    let operator = Stamp {
-        console_machine_id: None,
-        ..operator()
-    };
     let error = fixture
-        .call(
-            &operator,
-            refusal["method"].as_str().unwrap(),
-            refusal["request"].clone(),
-        )
+        .call(&direct, "consent.request", body)
         .await
         .unwrap_err();
-    assert_eq!(error, refusal["error"]);
+    assert_eq!(
+        error,
+        json!({
+            "code": "elicitation_invalid_request",
+            "message": "consent request fields are invalid"
+        })
+    );
     assert_eq!(fixture.rows(), rows);
     assert_eq!(fixture.payloads(), payloads);
-
-    fixture.clock.set(ANSWERED);
-    let withdrawn = fixture
-        .ok(&direct, "consent.withdraw", json!({"elicitation_id":id}))
-        .await;
-    assert_eq!(withdrawn["state"], "withdrawn");
-    assert_eq!(withdrawn["answered_at_ms"], ANSWERED);
-    let retraction = substitution.apply(&vector(
-        "consent-records-v1",
-        "push-retraction-machine.json",
-    ))["reply"]
-        .clone();
-    assert_eq!(fixture.payloads(), vec![new, retraction]);
 }
 
 #[tokio::test]

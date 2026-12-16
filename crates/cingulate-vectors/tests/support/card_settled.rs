@@ -45,7 +45,7 @@ pub fn generate() -> BTreeMap<String, Vec<u8>> {
             .unwrap()
             .record
             .elicitation_id;
-        store.answer(&id, "allow_once", None, 101).unwrap();
+        store.answer(&id, "allow_once", 101).unwrap();
         for row in store
             .card_settled_pending(64)
             .unwrap()

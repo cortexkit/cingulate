@@ -405,7 +405,7 @@ mod tests {
             )?
             .record
             .elicitation_id;
-        store.answer(&id, "allow_once", None, 101)?;
+        store.answer(&id, "allow_once", 101)?;
         Ok(id)
     }
 

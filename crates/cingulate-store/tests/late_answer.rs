@@ -251,7 +251,7 @@ fn late_answer_notice_never_carries_requester_ref_or_card_content() {
         .record
         .elicitation_id;
     store.detach(&cerebellum().owner, &id, 101).unwrap();
-    store.answer(&id, "allow_once", None, 102).unwrap();
+    store.answer(&id, "allow_once", 102).unwrap();
     let notices = scratch.late_notices();
     assert_eq!(notices.len(), 1);
     let body = &notices[0].1;
@@ -294,12 +294,7 @@ fn detach_then_settle_queues_exactly_one_late_answer_notice() {
         // Detach on a pending card queues nothing yet.
         assert!(scratch.late_notices().is_empty(), "{settle}");
         let settled = match settle {
-            "answer" => {
-                store
-                    .answer(&id, "allow_once", None, 102)
-                    .unwrap()
-                    .settlements
-            }
+            "answer" => store.answer(&id, "allow_once", 102).unwrap().settlements,
             "expire" => store.sweep(100 + 60_000).unwrap(),
             "withdraw" => store.withdraw(&owner, &id, 102).unwrap().settlements,
             "replace" => {
@@ -363,7 +358,7 @@ fn settle_then_detach_returns_the_settled_record_unmarked() {
         let owner = cerebellum().owner;
         let id = create(&store, 100);
         let detach_at = if settle == "answer" {
-            store.answer(&id, "allow_once", None, 101).unwrap();
+            store.answer(&id, "allow_once", 101).unwrap();
             102
         } else {
             // The card is already due when detach arrives: the detach
@@ -408,13 +403,11 @@ fn never_detached_card_queues_no_late_answer_notice() {
         .elicitation_id;
     let held_then_detached = create(&store, 100);
     let expired = create(&store, 1000);
-    store.answer(&answered, "allow_once", None, 101).unwrap();
+    store.answer(&answered, "allow_once", 101).unwrap();
     store.withdraw(&owner, &withdrawn, 101).unwrap();
     consent.title = "Changed content withdraws the old card".into();
     store.create(&cerebellum(), consent, 101).unwrap();
-    store
-        .answer(&held_then_detached, "deny", None, 101)
-        .unwrap();
+    store.answer(&held_then_detached, "deny", 101).unwrap();
     store.detach(&owner, &held_then_detached, 102).unwrap();
     let swept = store.sweep(1000 + 60_000).unwrap();
     assert!(swept.iter().any(|record| record.elicitation_id == expired));
@@ -492,7 +485,7 @@ fn concurrent_detach_and_answer_classify_every_card_exactly_once() {
             let (store, barrier, id) = (store.clone(), barrier.clone(), id.clone());
             std::thread::spawn(move || {
                 barrier.wait();
-                store.answer(&id, "allow_once", None, 101).unwrap()
+                store.answer(&id, "allow_once", 101).unwrap()
             })
         };
         let reply = detach.join().unwrap();
@@ -590,7 +583,7 @@ fn shared_outbox_migration_upgrades_version_four_keeping_rows_and_order() {
     // for a generic consent card.
     let id = create(&store, 100);
     store.detach(&cerebellum().owner, &id, 101).unwrap();
-    store.answer(&id, "allow_once", None, 102).unwrap();
+    store.answer(&id, "allow_once", 102).unwrap();
     assert_eq!(scratch.late_notices().len(), 1);
     let notices = store.access_notices(1000).unwrap();
     assert_eq!(

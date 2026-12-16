@@ -21,7 +21,6 @@ fn normalized_phone(record: &ElicitationRecord, fixture_id: &str) -> Value {
         }
     }
     object.remove("requesterLabel");
-    object.remove("atConsole");
     phone
 }
 
@@ -105,7 +104,7 @@ async fn stored_phone_projections_match_all_record_vectors() {
         ("answer-conflict.json", "deny", "conflict"),
     ] {
         let result = store
-            .answer(&head.elicitation_id, choice, None, ANSWERED)
+            .answer(&head.elicitation_id, choice, ANSWERED)
             .unwrap();
         match (variant, result.value) {
             ("answered", AnswerOutcome::Answered(_)) => assert_eq!(result.settlements.len(), 1),

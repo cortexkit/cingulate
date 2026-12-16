@@ -146,7 +146,6 @@ fn serde_refusal(body: Value, message_contains: &str) {
     );
     let safe_message = match message_contains {
         "single_use must be a boolean" => "single_use must be a boolean",
-        "at_console must be nonempty" => "at_console must be nonempty",
         _ => "consent request fields are invalid",
     };
     assert_eq!(error.message, safe_message);
@@ -521,7 +520,6 @@ fn semantic_boundaries_and_optional_defaults() {
     assert!(minimal.preview.is_none());
     assert!(minimal.options[0].detail.is_none());
     assert!(minimal.binding.is_none());
-    assert!(minimal.at_console.is_none());
     assert!(minimal.source.is_none());
     assert!(minimal.dry_run_text.is_none());
 
@@ -567,19 +565,17 @@ fn semantic_boundaries_and_optional_defaults() {
 }
 
 #[test]
-fn at_console_is_an_optional_nonblank_string() {
-    for value in [json!(""), json!(" \t\n")] {
+fn at_console_is_refused_as_an_unknown_member() {
+    for value in [json!("m1"), json!(""), json!(true)] {
         let mut body = consent();
         body["at_console"] = value;
-        serde_refusal(body, "at_console must be nonempty");
+        serde_refusal(body, "unknown field `at_console`");
     }
     let mut body = consent();
-    body["at_console"] = json!(true);
-    serde_refusal(body, "invalid type: boolean `true`, expected a string");
-    let mut body = consent();
     body["at_console"] = json!("m1");
-    let stored = serde_json::to_value(ConsentRequest::decode(body).unwrap()).unwrap();
-    assert_eq!(stored["at_console"], "m1");
+    let error = ConsentRequest::decode(body).unwrap_err();
+    assert_eq!(error.code, INVALID);
+    assert_eq!(error.message, "consent request fields are invalid");
 }
 
 #[test]

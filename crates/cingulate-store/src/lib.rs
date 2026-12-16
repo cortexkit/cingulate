@@ -898,33 +898,25 @@ impl ConsentStore {
 
     /// Answer one card atomically. The module checks operator authorization and
     /// params, sweeps globally, then calls this. Expiry is rechecked inside the
-    /// transaction, before choice and console checks, so time can never grant.
-    pub fn answer(
-        &self,
-        id: &str,
-        choice: &str,
-        console_machine_id: Option<&str>,
-        now_ms: i64,
-    ) -> Result<Mutation<AnswerOutcome>> {
-        self.answer_from_device(id, choice, console_machine_id, None, now_ms)
+    /// transaction, before choice checks, so time can never grant.
+    pub fn answer(&self, id: &str, choice: &str, now_ms: i64) -> Result<Mutation<AnswerOutcome>> {
+        self.answer_from_device(id, choice, None, now_ms)
     }
 
     pub fn answer_from_device(
         &self,
         id: &str,
         choice: &str,
-        console_machine_id: Option<&str>,
         device: Option<&str>,
         now_ms: i64,
     ) -> Result<Mutation<AnswerOutcome>> {
-        self.answer_with_envelope(id, choice, console_machine_id, device, None, now_ms)
+        self.answer_with_envelope(id, choice, device, None, now_ms)
     }
 
     pub fn answer_with_envelope(
         &self,
         id: &str,
         choice: &str,
-        console_machine_id: Option<&str>,
         device: Option<&str>,
         envelope: Option<&str>,
         now_ms: i64,
@@ -932,7 +924,6 @@ impl ConsentStore {
         self.answer_with_provenance(
             id,
             choice,
-            console_machine_id,
             AnswerProvenance {
                 device,
                 surface: None,
@@ -946,20 +937,11 @@ impl ConsentStore {
         &self,
         id: &str,
         choice: &str,
-        console_machine_id: Option<&str>,
         provenance: AnswerProvenance<'_>,
         envelope: Option<&str>,
         now_ms: i64,
     ) -> Result<Mutation<AnswerOutcome>> {
-        self.answer_with_inputs(
-            id,
-            choice,
-            console_machine_id,
-            provenance,
-            envelope,
-            None,
-            now_ms,
-        )
+        self.answer_with_inputs(id, choice, provenance, envelope, None, now_ms)
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -967,7 +949,6 @@ impl ConsentStore {
         &self,
         id: &str,
         choice: &str,
-        console_machine_id: Option<&str>,
         provenance: AnswerProvenance<'_>,
         envelope: Option<&str>,
         inputs: Option<&Value>,
@@ -976,7 +957,6 @@ impl ConsentStore {
         self.answer_with_card_picks(
             id,
             choice,
-            console_machine_id,
             provenance,
             envelope,
             inputs,
@@ -990,7 +970,6 @@ impl ConsentStore {
         &self,
         id: &str,
         choice: &str,
-        console_machine_id: Option<&str>,
         provenance: AnswerProvenance<'_>,
         envelope: Option<&str>,
         inputs: Option<&Value>,
@@ -1024,7 +1003,6 @@ impl ConsentStore {
         self.answer_card(
             id,
             choice,
-            console_machine_id,
             provenance,
             envelope,
             inputs,
@@ -1037,7 +1015,6 @@ impl ConsentStore {
     pub fn approve_grant(
         &self,
         id: &str,
-        console_machine_id: Option<&str>,
         provenance: AnswerProvenance<'_>,
         signature: &GrantSignature,
         now_ms: i64,
@@ -1045,7 +1022,6 @@ impl ConsentStore {
         self.answer_card(
             id,
             "approve",
-            console_machine_id,
             provenance,
             None,
             None,
@@ -1060,7 +1036,6 @@ impl ConsentStore {
         &self,
         id: &str,
         choice: &str,
-        console_machine_id: Option<&str>,
         provenance: AnswerProvenance<'_>,
         envelope: Option<&str>,
         inputs: Option<&Value>,
@@ -1265,14 +1240,6 @@ impl ConsentStore {
                         "elicitation_invalid_choice",
                         "choice must name an option",
                     ));
-                }
-                if let Some(required) = record.request.at_console.as_deref() {
-                    if console_machine_id != Some(required) {
-                        return Err(refuse(
-                            "user_not_at_console",
-                            "answering machine must match at_console",
-                        ));
-                    }
                 }
                 let presence = match card_answer.check(&record.request, choice)
                     .and_then(|required| card_answer.verified(required)) {

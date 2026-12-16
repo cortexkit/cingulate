@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Remove the `at_console` request field and the `user_not_at_console` answer
+  refusal. A person may answer any card from any of their paired devices;
+  a card answerable only at the filing computer was a defect, and no filer
+  in the fleet uses the field. A filing that still carries it is refused as
+  an unknown member, and `atConsole` no longer appears on served cards.
+  The tagged `consent-records-v1` console vectors pin the old behavior and
+  are left untouched.
+
 - Replay the vault's `bot-grants-switch-v1` consent requests through signed
   grant-card approval and its inventory rows through `permissions.list_all`.
 

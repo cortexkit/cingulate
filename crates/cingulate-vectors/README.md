@@ -30,7 +30,7 @@ then update the manifest pins in `pins.rs`.
 The core outcomes vectors use
 `cargo run -p cingulate-vectors --example generate_consent_outcomes_refs_vectors --locked -- --check`.
 
-Comparisons remove only `requesterLabel` and `atConsole` from the vectors' phone
+Comparisons remove only `requesterLabel` from the vectors' phone
 projections, or `requester_label` from their requester records. Opaque nested
 JSON is never filtered. Placeholder substitution preserves numeric clock values
 as JSON integers. No test regenerates fixtures from the implementation.

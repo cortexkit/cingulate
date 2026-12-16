@@ -1480,11 +1480,7 @@ async fn allowlist_table_identity_and_order() {
     let production = Stamp::from_principal(Some(&Principal::Reserved {
         module_id: "plexus".into(),
     }));
-    assert!(
-        production.bind_session.is_empty()
-            && production.carried_agent_id.is_empty()
-            && production.console_machine_id.is_none()
-    );
+    assert!(production.bind_session.is_empty() && production.carried_agent_id.is_empty());
     assert!(!production.operator_surface);
     assert!(
         !Stamp::from_principal(Some(&Principal::Reserved {
@@ -1495,75 +1491,64 @@ async fn allowlist_table_identity_and_order() {
 }
 
 #[tokio::test]
-async fn console_machine_request_and_answer_gates() {
-    for machine in [Some("m1"), None] {
-        let f = Fixture::open(machine).await;
-        f.request(&direct(), body()).await;
-        let mut request = body();
-        request["at_console"] = json!("m2");
+async fn at_console_filing_is_refused_as_an_unknown_member() {
+    let f = Fixture::open(Some("m1")).await;
+    let mut request = body();
+    request["at_console"] = json!("m1");
+    assert_eq!(
         f.unchanged_error(
             &direct(),
             "consent.request",
             request,
             "elicitation_invalid_request",
         )
+        .await,
+        "consent request fields are invalid"
+    );
+}
+
+fn paired_phone() -> Stamp {
+    bound_surface(
+        Principal::Reserved {
+            module_id: "callosum".into(),
+        },
+        "fed-phone:0123456789abcdef0123456789abcdef",
+    )
+}
+
+fn paired_desktop() -> Stamp {
+    bound_surface(
+        Principal::Reserved {
+            module_id: "callosum".into(),
+        },
+        "fed-app:abcdef0123456789abcdef0123456789",
+    )
+}
+
+fn local_desktop() -> Stamp {
+    Stamp {
+        operator_surface: true,
+        operator_app: Some("alfonso-desktop".into()),
+        ..stamp("direct")
+    }
+}
+
+#[tokio::test]
+async fn ordinary_card_is_answerable_from_every_paired_surface() {
+    let f = Fixture::open(Some("m1")).await;
+    for answerer in [paired_phone(), paired_desktop(), local_desktop()] {
+        assert!(answerer.operator_surface);
+        let id = f.request(&direct(), body()).await;
+        let card = ok(
+            &f.handler,
+            &answerer,
+            "consent.answer",
+            json!({"elicitationId":id,"choiceId":"allow_once"}),
+        )
         .await;
-        let mut request = body();
-        request["at_console"] = json!("m1");
-        if machine.is_none() {
-            f.unchanged_error(
-                &direct(),
-                "consent.request",
-                request,
-                "elicitation_invalid_request",
-            )
-            .await;
-            continue;
-        }
-        let id = f.request(&direct(), request).await;
-        assert_eq!(
-            ok(
-                &f.handler,
-                &operator(),
-                "consent.get",
-                json!({"elicitationId":id})
-            )
-            .await["atConsole"],
-            "m1"
-        );
-        for console in [None, Some("m2")] {
-            let answerer = Stamp {
-                console_machine_id: console.map(str::to_owned),
-                ..operator()
-            };
-            f.unchanged_error(
-                &answerer,
-                "consent.answer",
-                json!({"elicitationId":id,"choiceId":"allow_once"}),
-                "user_not_at_console",
-            )
-            .await;
-        }
-        assert_eq!(f.get(&id).await["state"], "pending");
-        let answerer = Stamp {
-            console_machine_id: Some("m1".into()),
-            ..operator()
-        };
-        assert_eq!(
-            ok(
-                &f.handler,
-                &answerer,
-                "consent.answer",
-                json!({"elicitationId":id,"choiceId":"allow_once"})
-            )
-            .await["elicitation"]["state"],
-            "answered"
-        );
-        assert_eq!(f.counts(), (2, 1));
-        assert_eq!(
-            f.payloads().last().unwrap(),
-            &json!({"elicitationId":id,"kind":"retraction","eventAtMs":1000,"machineId":"m1"})
-        );
+        assert_eq!(card["ok"], true);
+        assert_eq!(card["elicitation"]["state"], "answered");
+        assert!(card["elicitation"].get("atConsole").is_none());
     }
 }
 
@@ -1599,16 +1584,13 @@ async fn answer_order_repeats_conflicts_and_expiry() {
     assert_eq!(f.rows(), rows);
     assert_eq!(f.payloads(), pointers);
 
-    for case in ["flow_decision", "at_console", "non-option"] {
+    for case in ["flow_decision", "non-option"] {
         let mut request = if case == "flow_decision" {
             kind_body(case)
         } else {
             body()
         };
         request["expires_in_ms"] = json!(10);
-        if case == "at_console" {
-            request["at_console"] = json!("m1");
-        }
         let owner = if case == "flow_decision" {
             stamp("reserved:basal")
         } else {
@@ -1622,10 +1604,8 @@ async fn answer_order_repeats_conflicts_and_expiry() {
                 &id,
                 if case == "flow_decision" {
                     "deny"
-                } else if case == "non-option" {
-                    "bogus"
                 } else {
-                    "allow_once"
+                    "bogus"
                 },
             )
             .await;
@@ -1641,7 +1621,7 @@ async fn answer_order_repeats_conflicts_and_expiry() {
             ]
         );
     }
-    assert_eq!(f.counts(), (4, 4));
+    assert_eq!(f.counts(), (3, 3));
     f.clock.set(1000 + RETENTION_MS + 1);
     ok(&f.handler, &direct(), "consent.answers", json!({"since":0})).await;
     let rows = f.rows();
@@ -2124,7 +2104,6 @@ async fn dedup_content_replacements_retract_before_delivery() {
         "source",
         "dry_run_text",
         "binding",
-        "at_console",
     ] {
         let f = Fixture::open(Some("m1")).await;
         let install = matches!(key, "flow_install" | "source" | "dry_run_text");
@@ -2144,7 +2123,6 @@ async fn dedup_content_replacements_retract_before_delivery() {
         f.clear();
         request[key] = match key {
             "args_digest" => json!("changed-digest"),
-            "at_console" => json!("m1"),
             "source" => json!({"language":"Cedar","text":"changed source"}),
             "dry_run_text" => json!({"summary":"Changed summary","would":[],"problems":[]}),
             _ => json!({"changed":true}),

@@ -125,7 +125,7 @@ protect it from. Push pointers carry no card content and are unaffected.
 `consent.answer` whose `choiceId` names a danger option, from a call that did not
 declare `option-group`, refuses with `elicitation_option_group_required`. The
 message names the option. Nothing is written, settled or notified. The check runs
-once the card is found, before the state, choice and `at_console` checks, so it
+once the card is found, before the state and choice checks, so it
 answers the same for pending and settled cards
 ([`answer-danger-undeclared`](../../test-vectors/danger-option-group-v1/answer-danger-undeclared.json)).
 With the feature declared the answer proceeds as today

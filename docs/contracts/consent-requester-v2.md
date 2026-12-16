@@ -519,8 +519,7 @@ same `ok:false` form. Invalid options use `elicitation_invalid_choice`.
 ### Person-facing elicitation cards (`el_`)
 
 Phone-answerable cards with a daemon-stamped asker scope queue an `escalated`
-notice in their filing transaction, regardless of the filing module. Cards
-requiring `at_console` do not push: a phone has no attested console-machine identity.
+notice in their filing transaction, regardless of the filing module.
 The existing subject string supplies the agent name (or resolved fallback), plus
 `in project <name>` when the daemon stamp identifies a project. It is truncated
 to at most 200 Unicode characters, including a trailing `…` when shortened.

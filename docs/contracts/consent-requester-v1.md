@@ -148,7 +148,6 @@ except the explicitly spelled `requestedSchema`. No camelCase aliases exist.
 | `facts` | Array | Optional, defaults to `[]`; each item has exactly string `label` and `value`. No facts are synthesized from the decision body. |
 | `preview` | Object | Optional: exactly string `label` and `text`. |
 | `binding` | JSON value | Optional; opaque correlation data returned to the requester, never to the phone. |
-| `at_console` | Nonblank string | Optional; must match the hosting daemon's machine id at request time. Adds an answering-machine constraint; not requester identity. Phone answering currently cannot satisfy it. |
 | `requestedSchema` | JSON value | Optional; `/properties/decision/enum` must be an array of strings equal to the option ids (order ignored). Checked then discarded, never stored/served. Other schema semantics are not enforced. |
 
 `package`, `flow_install`, `session_ref`, and `parent_session_ref` are not usable
@@ -239,8 +238,7 @@ values. Both interfaces support optional `dedup_key`, `duration`, `args_digest`,
 references on decision cards. The core envelope additionally declares optional
 `call_key`, `executor`, `module`, `tool`, `schema_pin`, `args_jcs`, `args_hash`,
 and transport-only `approval_scope` / `requester_session`; these are **not**
-accepted Cingulate params. Cingulate additionally accepts `binding` and
-`at_console`. No compatibility shim or decoder change is made.
+accepted Cingulate params. Cingulate additionally accepts `binding`. No compatibility shim or decoder change is made.
 
 Lifecycle differences also matter:
 
@@ -413,7 +411,7 @@ a cancelled mutation may already have committed, so read back before deciding.
 | Code | Requester-specific condition |
 |---|---|
 | `elicitation_requester_refused` | Principal not allowed, kind not allowed for it, or carrier missing an attested agent. |
-| `elicitation_invalid_request` | Closed envelope/type/range errors, unknown keys, invalid options/target/expiry/schema, missing decision object or scope/digest; bad operation params/cursors; or single record exceeding a page budget. An `at_console` request not matching the daemon machine also uses this code. |
+| `elicitation_invalid_request` | Closed envelope/type/range errors, unknown keys, invalid options/target/expiry/schema, missing decision object or scope/digest; bad operation params/cursors; or single record exceeding a page budget. |
 | `elicitation_unknown_kind` | Unsupported request kind after decoding. |
 | `elicitation_fail_closed_required` | Default is not a decline option, or `on_expiry` is not `deny`. |
 | `consent_retired` | A carrier's attested subject resolves as retired. Unavailable name resolution falls back to raw agent id, not authority. |

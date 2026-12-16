@@ -111,7 +111,6 @@ fn route_adapter_preserves_authority_and_exact_placeholder_types() {
     assert_eq!(operator.bind_session, "phone");
     assert!(operator.operator_surface);
     assert!(operator.carried_agent_id.is_empty());
-    assert!(operator.console_machine_id.is_none());
     let substitution = Substitution {
         id: "el_9",
         now: 100,

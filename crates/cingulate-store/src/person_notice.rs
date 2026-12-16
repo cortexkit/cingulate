@@ -49,9 +49,6 @@ impl ElicitationRecord {
         purpose: &'a str,
         asker: Option<&ScopeIdentity>,
     ) -> Option<PersonNotice<'a>> {
-        if self.request.at_console.is_some() {
-            return None;
-        }
         let card_kind = match self.request.kind.as_str() {
             "consent" | "package" | "flow_decision" => "consent",
             "secret_use" => "secret_use",

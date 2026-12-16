@@ -273,12 +273,6 @@ pub struct ConsentRequest {
     pub requested_schema: Option<Value>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub binding: Option<Value>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "deserialize_at_console"
-    )]
-    pub at_console: Option<String>,
 }
 
 fn deserialize_requester_ref<'de, D>(deserializer: D) -> Result<Option<String>, D::Error>
@@ -314,17 +308,6 @@ where
         .as_bool()
         .map(Some)
         .ok_or_else(|| de::Error::custom("single_use must be a boolean"))
-}
-
-fn deserialize_at_console<'de, D>(deserializer: D) -> Result<Option<String>, D::Error>
-where
-    D: Deserializer<'de>,
-{
-    let value = Option::<String>::deserialize(deserializer)?;
-    if value.as_ref().is_some_and(|id| id.trim().is_empty()) {
-        return Err(de::Error::custom("at_console must be nonempty"));
-    }
-    Ok(value)
 }
 
 fn deserialize_source<'de, D>(deserializer: D) -> Result<Option<Source>, D::Error>
@@ -525,7 +508,6 @@ impl ConsentRequest {
             // errors may quote caller-authored keys or values.
             Refusal::invalid(match error.to_string().as_str() {
                 "single_use must be a boolean" => "single_use must be a boolean",
-                "at_console must be nonempty" => "at_console must be nonempty",
                 "requester_ref must be a string of 1 to 128 printable ASCII characters" => {
                     "requester_ref must be a string of 1 to 128 printable ASCII characters"
                 }

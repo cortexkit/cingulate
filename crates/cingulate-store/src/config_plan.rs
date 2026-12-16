@@ -434,7 +434,7 @@ mod tests {
     #[test]
     fn config_plan_reopened_unsigned_decline_from_device() {
         assert_reopened_unsigned_decline(|store, id, choice| {
-            store.answer_from_device(id, choice, None, Some("fake-phone"), 103)
+            store.answer_from_device(id, choice, Some("fake-phone"), 103)
         });
     }
 
@@ -444,14 +444,14 @@ mod tests {
         f.open();
         let id = f.file();
         f.db()
-            .answer_from_device(&id, "decline", None, Some("fake-phone"), 101)
+            .answer_from_device(&id, "decline", Some("fake-phone"), 101)
             .unwrap();
         let first = f.db().card_settled_pending(64).unwrap().remove(0);
         f.db()
             .report_unverified("callosum-owner", &id, 1, "signature", 102)
             .unwrap();
         f.db()
-            .answer_from_device(&id, "decline", None, Some("fake-phone"), 103)
+            .answer_from_device(&id, "decline", Some("fake-phone"), 103)
             .unwrap();
         let rows = f.db().card_settled_pending(64).unwrap();
         assert_eq!(rows.len(), 2);
@@ -472,7 +472,7 @@ mod tests {
             .report_unverified("callosum-owner", &id, 2, "signature", 104)
             .unwrap();
         f.db()
-            .answer_from_device(&id, "decline", None, Some("fake-phone"), 105)
+            .answer_from_device(&id, "decline", Some("fake-phone"), 105)
             .unwrap();
         let third = f.db().card_settled_pending(64).unwrap();
         assert_eq!(third.len(), 1);
@@ -483,7 +483,7 @@ mod tests {
     #[test]
     fn config_plan_reopened_unsigned_decline_with_envelope() {
         assert_reopened_unsigned_decline(|store, id, choice| {
-            store.answer_with_envelope(id, choice, None, Some("fake-phone"), None, 103)
+            store.answer_with_envelope(id, choice, Some("fake-phone"), None, 103)
         });
     }
 
@@ -533,7 +533,7 @@ mod tests {
             "elicitation_invalid_request"
         );
         assert_eq!(
-            f.db().answer(&id, "decline", None, 103).unwrap_err().code(),
+            f.db().answer(&id, "decline", 103).unwrap_err().code(),
             "elicitation_requester_refused"
         );
         assert_eq!(

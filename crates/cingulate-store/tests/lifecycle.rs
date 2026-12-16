@@ -110,7 +110,6 @@ fn desktop_confirmation_cannot_settle_picks_changed_while_the_prompt_was_open() 
             .answer_with_card_picks(
                 &first.elicitation_id,
                 "allow_once",
-                None,
                 AnswerProvenance {
                     device: None,
                     surface: Some("operator_app"),
@@ -169,8 +168,8 @@ fn card_settled_outbox_exact_readers_sequences_and_idempotence() {
             .unwrap()
             .record
             .elicitation_id;
-        store.answer(&id, "allow_once", None, 101).unwrap();
-        store.answer(&id, "allow_once", None, 102).unwrap();
+        store.answer(&id, "allow_once", 101).unwrap();
+        store.answer(&id, "allow_once", 102).unwrap();
         store.withdraw(&owner.owner, &id, 103).unwrap();
         let rows: Vec<_> = store
             .card_settled_pending(64)
@@ -217,7 +216,7 @@ fn card_settled_outbox_rolls_back_with_failed_settlement() {
         .record
         .elicitation_id;
     scratch.sql().execute_batch("CREATE TRIGGER fail_after_settle BEFORE INSERT ON card_settled_outbox WHEN NEW.reader='prefrontal' BEGIN SELECT RAISE(ABORT,'injected rollback'); END;").unwrap();
-    assert!(store.answer(&id, "allow_once", None, 101).is_err());
+    assert!(store.answer(&id, "allow_once", 101).is_err());
     assert_eq!(store.get(&id, 102).unwrap().unwrap().state, State::Pending);
     assert!(
         store.card_settled_pending(64).unwrap().is_empty(),
@@ -228,7 +227,7 @@ fn card_settled_outbox_rolls_back_with_failed_settlement() {
         .sql()
         .execute_batch("DROP TRIGGER fail_after_settle")
         .unwrap();
-    store.answer(&id, "allow_once", None, 103).unwrap();
+    store.answer(&id, "allow_once", 103).unwrap();
     assert_eq!(store.card_settled_pending(64).unwrap().len(), 2);
 }
 
@@ -278,12 +277,12 @@ fn card_settled_outbox_ack_deletes_once_and_counters_survive_reopen() {
         .unwrap()
         .record
         .elicitation_id;
-    store.answer(&id, "allow_once", None, 101).unwrap();
+    store.answer(&id, "allow_once", 101).unwrap();
     let row = store.card_settled_pending(64).unwrap().remove(0);
     assert_eq!(row.reader, "aft");
     store.card_settled_published(&row).unwrap();
     store.card_settled_published(&row).unwrap();
-    store.answer(&id, "allow_once", None, 102).unwrap();
+    store.answer(&id, "allow_once", 102).unwrap();
     drop(store);
     let (store, _) = scratch.open(103);
     let counts = store.card_settled_counts().unwrap();
@@ -327,7 +326,7 @@ fn card_settled_outbox_cap_is_per_reader_and_preserves_newest() {
             [CARD_SETTLED_PENDING_CAP],
         )
         .unwrap();
-    store.answer(&id, "allow_once", None, 101).unwrap();
+    store.answer(&id, "allow_once", 101).unwrap();
     let conn = scratch.sql();
     let counts = store.card_settled_counts().unwrap();
     assert_eq!(counts[4].pending, CARD_SETTLED_PENDING_CAP as u64);
@@ -656,7 +655,7 @@ fn durable_ids_do_not_reuse_any_value_after_settlement_prune_and_restart() {
     assert!(new.record.elicitation_id.starts_with("el_"));
     assert_eq!(
         store
-            .answer("el_1", "allow_once", None, 200 + RETENTION_MS)
+            .answer("el_1", "allow_once", 200 + RETENTION_MS)
             .unwrap()
             .value,
         AnswerOutcome::NotFound
@@ -681,7 +680,7 @@ fn first_terminal_state_wins_and_retries_add_no_log_rows() {
         .unwrap()
         .record
         .elicitation_id;
-    let answered = store.answer(&id, "allow_once", None, 101).unwrap();
+    let answered = store.answer(&id, "allow_once", 101).unwrap();
     let AnswerOutcome::Answered(record) = answered.value else {
         panic!("fresh answer")
     };
@@ -689,13 +688,13 @@ fn first_terminal_state_wins_and_retries_add_no_log_rows() {
     assert_eq!(record.answered_choice_id.as_deref(), Some("allow_once"));
     assert_settlement(&scratch, &record, 1);
     let before = snapshot(&scratch);
-    let repeated = store.answer(&id, "allow_once", None, 102).unwrap();
+    let repeated = store.answer(&id, "allow_once", 102).unwrap();
     assert_eq!(
         repeated.value,
         AnswerOutcome::AlreadyAnswered(record.clone())
     );
     assert!(repeated.settlements.is_empty());
-    let conflict = store.answer(&id, "deny", None, 103).unwrap();
+    let conflict = store.answer(&id, "deny", 103).unwrap();
     assert_eq!(conflict.value, AnswerOutcome::Conflict(record.clone()));
     assert!(conflict.settlements.is_empty());
     let withdrawn = store.withdraw(&owner.owner, &id, 104).unwrap();
@@ -718,7 +717,7 @@ fn first_terminal_state_wins_and_retries_add_no_log_rows() {
         .settlements
         .is_empty());
     assert_eq!(
-        store.answer(&id2, "allow_once", None, 107).unwrap().value,
+        store.answer(&id2, "allow_once", 107).unwrap().value,
         AnswerOutcome::Conflict(withdrawn.value)
     );
     assert_eq!(snapshot(&scratch), before);
@@ -746,7 +745,7 @@ fn concurrent_answer_and_withdraw_commit_exactly_one_terminal_state() {
                 barrier.wait();
                 if i % 2 == 0 {
                     store
-                        .answer(&id, "allow_once", None, 101)
+                        .answer(&id, "allow_once", 101)
                         .unwrap()
                         .settlements
                         .len()
@@ -775,10 +774,9 @@ fn expiry_never_records_a_choice_for_any_kind() {
     let owner = identity("direct", "s");
     let mut consent = request();
     consent.expires_in_ms = Some(5);
-    consent.at_console = Some("m1".into());
     let record = store.create(&owner, consent, 100).unwrap().record;
     let result = store
-        .answer(&record.elicitation_id, "not-an-option", None, 105)
+        .answer(&record.elicitation_id, "not-an-option", 105)
         .unwrap();
     let AnswerOutcome::Conflict(expired) = result.value else {
         panic!("due answer conflicts")
@@ -791,9 +789,7 @@ fn expiry_never_records_a_choice_for_any_kind() {
     let mut flow = flow_decision();
     flow.expires_in_ms = Some(2);
     let flow = store.create(&owner, flow, 106).unwrap().record;
-    let result = store
-        .answer(&flow.elicitation_id, "decline", None, 108)
-        .unwrap();
+    let result = store.answer(&flow.elicitation_id, "decline", 108).unwrap();
     let AnswerOutcome::Conflict(expired) = result.value else {
         panic!("default is not a repeat answer")
     };
@@ -845,30 +841,19 @@ fn open_sweep_settles_downtime_expiry_exactly_once_for_all_kinds() {
 }
 
 #[test]
-fn pending_choice_console_and_owner_refusals_write_nothing() {
+fn pending_choice_and_owner_refusals_write_nothing() {
     let scratch = Scratch::new();
     let (store, _) = scratch.open(100);
     let owner = identity("direct", "s");
-    let mut req = request();
-    req.at_console = Some("m1".into());
-    let record = store.create(&owner, req, 100).unwrap().record;
+    let record = store.create(&owner, request(), 100).unwrap().record;
     let before = snapshot(&scratch);
     assert_eq!(
         store
-            .answer(&record.elicitation_id, "invalid", Some("m1"), 101)
+            .answer(&record.elicitation_id, "invalid", 101)
             .unwrap_err()
             .code(),
         "elicitation_invalid_choice"
     );
-    for machine in [None, Some("m2")] {
-        assert_eq!(
-            store
-                .answer(&record.elicitation_id, "allow_once", machine, 101)
-                .unwrap_err()
-                .code(),
-            "user_not_at_console"
-        );
-    }
     for id in ["never-stored", record.elicitation_id.as_str()] {
         assert_eq!(
             store.get_owned("wrong-owner", id, 101).unwrap_err().code(),
@@ -889,7 +874,7 @@ fn pending_choice_console_and_owner_refusals_write_nothing() {
     assert_eq!(snapshot(&scratch), before);
     assert!(matches!(
         store
-            .answer(&record.elicitation_id, "allow_once", Some("m1"), 101)
+            .answer(&record.elicitation_id, "allow_once", 101)
             .unwrap()
             .value,
         AnswerOutcome::Answered(_)
@@ -922,7 +907,7 @@ fn execution_updates_only_an_answered_non_decision_card_without_logging() {
         "elicitation_store_error"
     );
     assert_eq!(snapshot(&scratch), before);
-    store.answer(&id, "allow_once", None, 102).unwrap();
+    store.answer(&id, "allow_once", 102).unwrap();
     let log = rows(&scratch.sql(), "elicitation_answers");
     for execution in ["executed", "approved_not_executed", "outcome_unknown"] {
         let record = store
@@ -937,7 +922,7 @@ fn execution_updates_only_an_answered_non_decision_card_without_logging() {
         .unwrap()
         .record
         .elicitation_id;
-    store.answer(&id, "proceed", None, 105).unwrap();
+    store.answer(&id, "proceed", 105).unwrap();
     let before = snapshot(&scratch);
     assert_eq!(
         store
@@ -1001,7 +986,6 @@ fn dedup_content_changes_withdraw_then_insert_new_content_atomically() {
         ("scope", json!({"changed":true})),
         ("args_digest", json!("changed")),
         ("binding", json!({"k":2})),
-        ("at_console", json!("m1")),
         ("title", json!("Changed title")),
         ("preview", json!({"label":"Preview","text":"changed"})),
     ];
@@ -1032,7 +1016,7 @@ fn dedup_content_changes_withdraw_then_insert_new_content_atomically() {
         assert_settlement(&scratch, &changed.settlements[0], 1);
         assert!(matches!(
             store
-                .answer(&first.elicitation_id, "allow_once", None, 102)
+                .answer(&first.elicitation_id, "allow_once", 102)
                 .unwrap()
                 .value,
             AnswerOutcome::Conflict(_)
@@ -1096,7 +1080,7 @@ fn dedup_matches_only_pending_owner_key_and_no_key_always_inserts() {
     assert!(other.created);
     assert_ne!(other.record.elicitation_id, first.elicitation_id);
     store
-        .answer(&first.elicitation_id, "allow_once", None, 101)
+        .answer(&first.elicitation_id, "allow_once", 101)
         .unwrap();
     let settled = store.get(&first.elicitation_id, 101).unwrap().unwrap();
     let new = store.create(&a, req, 102).unwrap();
@@ -1194,7 +1178,7 @@ fn failing_answer_log_insert_rolls_back_record_and_all_sweep_work() {
     store.create(&owner, req, 100).unwrap();
     scratch.sql().execute_batch("CREATE TRIGGER fail_log BEFORE INSERT ON elicitation_answers BEGIN SELECT RAISE(ABORT,'injected log failure'); END;").unwrap();
     let before = snapshot(&scratch);
-    assert!(store.answer(&id, "allow_once", None, 101).is_err());
+    assert!(store.answer(&id, "allow_once", 101).is_err());
     assert_eq!(snapshot(&scratch), before);
     assert!(store.sweep(110).is_err());
     assert_eq!(snapshot(&scratch), before);
@@ -1221,9 +1205,7 @@ fn answers_and_outcomes_order_filter_and_global_high_water_survive_ack_and_resta
     expiring.expires_in_ms = Some(1);
     let b = store.create(&owners[1], expiring, 100).unwrap().record;
     let c = store.create(&owners[2], req, 100).unwrap().record;
-    store
-        .answer(&a.elicitation_id, "allow_once", None, 100)
-        .unwrap();
+    store.answer(&a.elicitation_id, "allow_once", 100).unwrap();
     store.sweep(101).unwrap();
     store
         .withdraw(&owners[2].owner, &c.elicitation_id, 101)
@@ -1298,7 +1280,7 @@ fn answers_and_outcomes_order_filter_and_global_high_water_survive_ack_and_resta
         .unwrap()
         .record;
     store
-        .answer(&next.elicitation_id, "allow_once", None, 103 + RETENTION_MS)
+        .answer(&next.elicitation_id, "allow_once", 103 + RETENTION_MS)
         .unwrap();
     let feed = store.outcomes(3, 103 + RETENTION_MS).unwrap();
     assert_eq!(feed.cursor, 4);
@@ -1324,10 +1306,10 @@ fn ack_is_cumulative_owner_scoped_and_includes_withdrawals_only_up_to_cursor() {
         .withdraw(&a.owner, &first.elicitation_id, 101)
         .unwrap();
     store
-        .answer(&second.elicitation_id, "allow_once", None, 101)
+        .answer(&second.elicitation_id, "allow_once", 101)
         .unwrap();
     store
-        .answer(&third.elicitation_id, "allow_once", None, 101)
+        .answer(&third.elicitation_id, "allow_once", 101)
         .unwrap();
     store.ack(&a.owner, 2).unwrap();
     assert!(store.get(&first.elicitation_id, 101).unwrap().is_none());
@@ -1357,7 +1339,7 @@ fn retention_exact_bound_builds_tombstones_at_read_time_without_changing_the_log
     let answered = store.create(&owner, request(), 100).unwrap().record;
     let withdrawn = store.create(&owner, request(), 100).unwrap().record;
     store
-        .answer(&answered.elicitation_id, "allow_once", None, 101)
+        .answer(&answered.elicitation_id, "allow_once", 101)
         .unwrap();
     store
         .withdraw(&owner.owner, &withdrawn.elicitation_id, 101)
@@ -1408,12 +1390,7 @@ fn retention_exact_bound_builds_tombstones_at_read_time_without_changing_the_log
         .is_none());
     let before = snapshot(&scratch);
     let result = store
-        .answer(
-            &answered.elicitation_id,
-            "allow_once",
-            None,
-            101 + RETENTION_MS,
-        )
+        .answer(&answered.elicitation_id, "allow_once", 101 + RETENTION_MS)
         .unwrap();
     assert_eq!(result.value, AnswerOutcome::NotFound);
     assert!(result.settlements.is_empty());
@@ -1438,7 +1415,7 @@ fn prune_deletes_acknowledged_answers_explicitly_before_record_deletion() {
     let owner = identity("direct", "s");
     let record = store.create(&owner, request(), 100).unwrap().record;
     store
-        .answer(&record.elicitation_id, "allow_once", None, 101)
+        .answer(&record.elicitation_id, "allow_once", 101)
         .unwrap();
     store.ack(&owner.owner, 1).unwrap();
     // The trigger observes the order even though the shared-store connection
@@ -1457,7 +1434,7 @@ fn prune_delete_failure_rolls_back_nulling_and_explicit_answer_delete_together()
     let owner = identity("direct", "s");
     let record = store.create(&owner, request(), 100).unwrap().record;
     store
-        .answer(&record.elicitation_id, "allow_once", None, 101)
+        .answer(&record.elicitation_id, "allow_once", 101)
         .unwrap();
     store.ack(&owner.owner, 1).unwrap();
     scratch.sql().execute_batch("CREATE TRIGGER fail_prune BEFORE DELETE ON elicitation_records BEGIN SELECT RAISE(ABORT,'injected prune failure'); END;").unwrap();
@@ -1504,7 +1481,7 @@ fn pending_order_and_saturating_expiry_are_durable() {
     assert_eq!(near_limit.expires_at_ms, Some(i64::MAX));
     assert!(matches!(
         store
-            .answer(&near_limit.elicitation_id, "allow_once", None, i64::MAX)
+            .answer(&near_limit.elicitation_id, "allow_once", i64::MAX)
             .unwrap()
             .value,
         AnswerOutcome::Conflict(_)
@@ -1522,7 +1499,6 @@ fn record_projections_preserve_opaque_content_but_do_not_leak_binding_to_phone()
     let mut req = request();
     req.scope = Some(json!({"MixedCase":{"inside_key":true}}));
     req.binding = Some(json!({"nestedOpaque":{"KeepCase":1}}));
-    req.at_console = Some("m1".into());
     req.preview = Some(cingulate_decode::Preview {
         label: "Preview".into(),
         text: "Some text".into(),
@@ -1532,7 +1508,6 @@ fn record_projections_preserve_opaque_content_but_do_not_leak_binding_to_phone()
     let phone = record.phone(Some(i64::MAX));
     assert_eq!(phone["requesterLabel"], "reserved:plexus");
     assert_eq!(phone["subject"]["headAgentId"], "worker");
-    assert_eq!(phone["atConsole"], "m1");
     assert_eq!(phone["blockUntilMs"], record.expires_at_ms.unwrap());
     assert_eq!(phone["scope"], json!({"MixedCase":{"inside_key":true}}));
     assert_eq!(
@@ -1540,6 +1515,7 @@ fn record_projections_preserve_opaque_content_but_do_not_leak_binding_to_phone()
         json!({"label":"Preview","text":"Some text"})
     );
     assert_eq!(phone["options"][0]["detail"], "More detail");
+    assert!(phone.get("atConsole").is_none());
     for key in [
         "binding",
         "request",
@@ -1554,9 +1530,9 @@ fn record_projections_preserve_opaque_content_but_do_not_leak_binding_to_phone()
     assert_eq!(requester["requester_label"], "reserved:plexus");
     assert_eq!(requester["subject"]["head_agent_id"], "worker");
     assert_eq!(requester["binding"], json!({"nestedOpaque":{"KeepCase":1}}));
-    assert_eq!(requester["at_console"], "m1");
     assert_eq!(requester["block_until_ms"], 101);
     assert!(requester.get("elicitationId").is_none());
+    assert!(requester.get("at_console").is_none());
     assert!(requester.get("requester").is_none());
     let result = store
         .withdraw(&owner.owner, &record.elicitation_id, 102)
@@ -1567,7 +1543,7 @@ fn record_projections_preserve_opaque_content_but_do_not_leak_binding_to_phone()
         .requester_wire(None)
         .get("block_until_ms")
         .is_none());
-    // Binding and console are durable inside record_json, not extra columns.
+    // Binding is durable inside record_json, not an extra column.
     let raw: String = scratch
         .sql()
         .query_row(
@@ -1638,7 +1614,7 @@ fn pending_revision_migrates_existing_cards_without_rewriting_them() {
     assert_eq!(rows(&scratch.sql(), "elicitation_records"), before);
     assert_eq!(store.pending_revision().unwrap(), 0);
     store
-        .answer(&record.elicitation_id, "allow_once", None, 101)
+        .answer(&record.elicitation_id, "allow_once", 101)
         .unwrap();
     assert_eq!(store.pending_revision().unwrap(), 1);
     drop(store);
@@ -1699,7 +1675,7 @@ fn grant_card_group_visibility_migrates_existing_grant_journal_entries() {
     assert!(!change.grant_card_groups);
     assert!(!change.flow_entry_statements);
     store
-        .answer(&record.elicitation_id, "allow_once", None, 101)
+        .answer(&record.elicitation_id, "allow_once", 101)
         .unwrap();
     let page = store.changes_after(page.head, 10).unwrap();
     assert_eq!(page.changes.len(), 1);
@@ -1932,7 +1908,7 @@ fn no_deadline_survives_future_sweep_refresh_restart_and_late_answer() {
     let (store, events) = scratch.open(future + 1);
     assert!(events.is_empty());
     let answered = store
-        .answer(&original.elicitation_id, "allow_once", None, future + 2)
+        .answer(&original.elicitation_id, "allow_once", future + 2)
         .unwrap();
     assert!(matches!(answered.value, AnswerOutcome::Answered(_)));
     assert_eq!(answered.settlements.len(), 1);
@@ -2109,23 +2085,13 @@ fn person_notice_subject_is_bounded_by_characters_and_keeps_attested_project() {
 }
 
 #[test]
-fn person_notice_backfill_survives_two_starts_and_excludes_unanswerable_cards() {
+fn person_notice_backfill_survives_two_starts() {
     let scratch = Scratch::new();
     let (store, _) = scratch.open(100);
     let owner = scoped_identity();
     let pending = store.create(&owner, request(), 100).unwrap().record;
     let answered = store.create(&owner, request(), 100).unwrap().record;
-    store
-        .answer(&answered.elicitation_id, "deny", None, 101)
-        .unwrap();
-    let mut console = request();
-    console.at_console = Some("machine".into());
-    let console = store.create(&owner, console, 100).unwrap().record;
-    assert!(!store
-        .access_notices(101)
-        .unwrap()
-        .iter()
-        .any(|notice| notice.elicitation_id == console.elicitation_id));
+    store.answer(&answered.elicitation_id, "deny", 101).unwrap();
     drop(store);
     let db = scratch.sql();
     db.execute("DELETE FROM access_notices", []).unwrap();
@@ -2180,7 +2146,7 @@ fn person_notice_failure_rolls_back_filing_and_answer() {
         .record
         .elicitation_id;
     db.execute_batch("CREATE TRIGGER reject_notice BEFORE INSERT ON access_notices WHEN NEW.purpose='settled' BEGIN SELECT RAISE(ABORT, 'notice rejected'); END;").unwrap();
-    assert!(store.answer(&id, "deny", None, 101).is_err());
+    assert!(store.answer(&id, "deny", 101).is_err());
     assert_eq!(store.get(&id, 101).unwrap().unwrap().state, State::Pending);
     assert_eq!(store.access_notices(101).unwrap()[0].purpose, "escalated");
 }
@@ -2197,7 +2163,7 @@ fn execution_backstop_installs_only_on_retained_generic_answers() {
         .elicitation_id;
     store.execution_session_ended(&id, 101).unwrap();
     assert!(store.get(&id, 101).unwrap().unwrap().execution.is_none());
-    store.answer(&id, "allow_once", None, 102).unwrap();
+    store.answer(&id, "allow_once", 102).unwrap();
     let feed = store.answers(&owner.owner, 0, 103).unwrap();
     store.ack(&owner.owner, feed.cursor).unwrap();
     assert_eq!(
@@ -2223,7 +2189,7 @@ fn execution_backstop_installs_only_on_retained_generic_answers() {
         .unwrap()
         .record
         .elicitation_id;
-    store.answer(&decision, "proceed", None, 105).unwrap();
+    store.answer(&decision, "proceed", 105).unwrap();
     store.execution_session_ended(&decision, 106).unwrap();
     assert!(store
         .get(&decision, 106)
@@ -2236,7 +2202,7 @@ fn execution_backstop_installs_only_on_retained_generic_answers() {
         .unwrap()
         .record
         .elicitation_id;
-    store.answer(&pruned, "allow_once", None, 108).unwrap();
+    store.answer(&pruned, "allow_once", 108).unwrap();
     store
         .execution_session_ended(&pruned, 108 + RETENTION_MS)
         .unwrap();
@@ -2265,7 +2231,7 @@ fn execution_backstop_never_overwrites_a_requester_report() {
         .unwrap()
         .record
         .elicitation_id;
-    store.answer(&id, "allow_once", None, 102).unwrap();
+    store.answer(&id, "allow_once", 102).unwrap();
     // The liveness probe can be in flight when the requester reports its effect.
     assert_eq!(
         store
@@ -2292,7 +2258,7 @@ fn requester_report_replaces_session_ended_backstop() {
         .unwrap()
         .record
         .elicitation_id;
-    store.answer(&id, "allow_once", None, 102).unwrap();
+    store.answer(&id, "allow_once", 102).unwrap();
     store.execution_session_ended(&id, 103).unwrap();
     let backstop = store.get_phone(&id, 103).unwrap().unwrap();
     assert_eq!(backstop.execution.as_deref(), Some("approved_not_executed"));
@@ -2318,7 +2284,7 @@ fn requester_report_racing_session_ended_backstop_keeps_exactly_one_report() {
             .unwrap()
             .record
             .elicitation_id;
-        store.answer(&id, "allow_once", None, 102).unwrap();
+        store.answer(&id, "allow_once", 102).unwrap();
         let cursor = store.outcomes(0, 103).unwrap().cursor;
         let barrier = Arc::new(Barrier::new(2));
         let backstop = {
@@ -2356,7 +2322,7 @@ fn execution_scan_bounds_ineligible_rows_and_reaches_later_answers() {
         .unwrap()
         .record
         .elicitation_id;
-    store.answer(&id, "allow_once", None, 102).unwrap();
+    store.answer(&id, "allow_once", 102).unwrap();
     let mut after = None;
     let mut found = Vec::new();
     for scanned in 0..=40 {
@@ -2392,7 +2358,7 @@ fn change_log_records_every_card_change_and_compacts_with_a_stale_boundary() {
         .unwrap()
         .record
         .elicitation_id;
-    store.answer(&first, "allow_once", None, 1).unwrap();
+    store.answer(&first, "allow_once", 1).unwrap();
     // Each card is listed once, at its latest change, ordered by that change.
     let page = store.changes_after(0, 64).unwrap();
     assert_eq!(page.head, 3);

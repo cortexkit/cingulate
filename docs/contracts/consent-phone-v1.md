@@ -54,7 +54,7 @@ ignored, not validated and not used to authorize or filter:
 | Subject / agent | `subject`, `agent_id`, `agentId`, `head_agent_id`, `headAgentId`, `carried_agent_id`, `carriedAgentId` |
 | Session | `session`, `session_id`, `sessionId`, `session_ref`, `sessionRef`, `parent_session_ref`, `parentSessionRef`, `bind_session`, `bindSession` |
 | Route / scope / operator authority | `scope`, `scope_ref`, `scopeRef`, `scope_epoch`, `scopeEpoch`, `route`, `bind`, `identity`, `harness`, `operator_surface`, `operatorSurface` |
-| Device / answering machine | `device_id`, `deviceId`, `device_fingerprint`, `deviceFingerprint`, `machine_id`, `machineId`, `console_machine_id`, `consoleMachineId`, `at_console`, `atConsole` |
+| Device / answering machine | `device_id`, `deviceId`, `device_fingerprint`, `deviceFingerprint`, `machine_id`, `machineId`, `console_machine_id`, `consoleMachineId` |
 
 This is not a closed allowlist of ignored keys: any other key not listed as an
 operation param below is also ignored. Do not send extra identity keys. The
@@ -106,8 +106,7 @@ consent cards.
 
 Optional requester-provided fields are omitted when absent: `dedupKey` (string),
 `scope` and `duration` (JSON values), `argsDigest` (string), `sessionRef` and
-`parentSessionRef` (strings), `preview` (`{label: string, text: string}`), and
-`atConsole` (nonempty string). Session references here are card display data,
+`parentSessionRef` (strings), and `preview` (`{label: string, text: string}`). Session references here are card display data,
 not caller identity. The request's private `binding` and transient
 `requestedSchema` are never served to the phone.
 
@@ -214,11 +213,11 @@ acknowledgment rules in the requester contract.
 | `choiceId` | String | Yes | Exact option id, not label/effect. No `choice_id` alias. |
 
 The first settlement wins. Terminal-state and retention checks happen before
-choice validation and the answering-machine check.
+choice validation.
 
 | Card / attempted answer | Normal result |
 |---|---|
-| Pending, valid choice, machine check passes | `{ok: true, alreadyAnswered: false, elicitation: Card}`; card is now `answered` with that choice. |
+| Pending, valid choice | `{ok: true, alreadyAnswered: false, elicitation: Card}`; card is now `answered` with that choice. |
 | Already answered, same choice | `{ok: true, alreadyAnswered: true, elicitation: Card}`; no new answer is committed. |
 | Already answered, different choice (even an unoffered id) | `{ok: false, code: "conflict", elicitation: Card}`; returned card holds the committed choice. |
 | Expired | `{ok: false, code: "conflict", elicitation: Card}` with `state: "expired"`, no selected choice. This also applies at the exact deadline. |
@@ -234,7 +233,6 @@ until retention ends. Never infer a grant from get's not-found refusal.
 | `elicitation_operator_required` | Route is not an operator route. |
 | `elicitation_invalid_request` | Required id/choice missing or not a string. |
 | `elicitation_invalid_choice` | A still-pending card does not offer `choiceId`. Card remains pending; no answer took effect. |
-| `user_not_at_console` | A still-pending card requires `atConsole` and the route has no matching attested answering machine. Body `machineId` / `atConsole` cannot bypass this. Currently phone route binds have no attested console machine, so these cards fail closed. |
 
 ### Lost or ambiguous answers
 
@@ -281,7 +279,7 @@ their own Callosum codes, which this contract does not invent.
 param spellings, identity-key behavior, answer outcomes and get retention.
 `crates/ck-cingulate/tests/module.rs` checks conditional polling, all durable
 pending events, read-triggered expiry, reopen, continuation and waiter deadlines.
-Existing module and store tests also check console refusal, authorization,
+Existing module and store tests also check authorization,
 transaction rollback, bounded pages and cancellation. These are checks of the
 implemented interface, not promises of unimplemented card features.
 

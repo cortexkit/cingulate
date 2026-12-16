@@ -584,12 +584,11 @@ async fn danger_feature_declarations_are_typed_and_poll_revisions_are_projection
 }
 
 #[tokio::test]
-async fn danger_answer_refusal_precedes_expiry_and_console_checks_without_writes() {
+async fn danger_answer_refusal_precedes_expiry_without_writes() {
     let cases = cases(DANGER);
     let fixture = support::Fixture::open(Some("local")).await;
     fixture.clock.set(1_000_000);
-    let mut body = cases["file-card"]["request"].clone();
-    body["at_console"] = serde_json::json!("local");
+    let body = cases["file-card"]["request"].clone();
     let id = fixture
         .request(&danger_stamp(&cases["file-card"]), body)
         .await;

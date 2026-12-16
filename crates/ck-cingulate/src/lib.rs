@@ -362,7 +362,6 @@ pub struct Stamp {
     /// Whether the daemon marked this connection as a verified production build.
     pub production_peer_build: bool,
     pub sim_surface: bool,
-    pub console_machine_id: Option<String>,
 }
 
 impl Stamp {
@@ -1481,12 +1480,6 @@ impl Handler {
         if carrier && agent_id.trim().is_empty() {
             return Err(stamp.refuse());
         }
-        if let Some(console) = &request.at_console {
-            if self.inner.machine_id.lock().expect("machine lock").as_ref() != Some(console) {
-                return Err(invalid("at_console must match the daemon's machine_id")
-                    .reason("at_console_mismatch"));
-            }
-        }
         let has_agent = carrier
             || worker_head.is_some()
             || (from_scope && !agent_id.trim().is_empty())
@@ -2140,14 +2133,6 @@ impl Handler {
                                 ));
                             }
                             record.request.answer_inputs(choice, params.get("inputs"))?;
-                            if let Some(required) = record.request.at_console.as_deref() {
-                                if stamp.console_machine_id.as_deref() != Some(required) {
-                                    return Err(Refusal::new(
-                                        "user_not_at_console",
-                                        "answering machine must match at_console",
-                                    ));
-                                }
-                            }
                             confirm_presence = true;
                         }
                         Ok(_) => {}
@@ -2590,13 +2575,7 @@ impl Handler {
                             now,
                         )
                     } else if let Some(signature) = &grant_signature {
-                        store.approve_grant(
-                            id.expect("answer id"),
-                            stamp.console_machine_id.as_deref(),
-                            provenance,
-                            signature,
-                            now,
-                        )
+                        store.approve_grant(id.expect("answer id"), provenance, signature, now)
                     } else {
                         if params.get("statement").is_some()
                             || params.get("signature_b64url").is_some()
@@ -2608,7 +2587,6 @@ impl Handler {
                         store.answer_with_card_picks(
                             id.expect("answer id"),
                             choice.expect("choice"),
-                            stamp.console_machine_id.as_deref(),
                             provenance,
                             params
                                 .get("envelope_b64url")
@@ -2946,12 +2924,12 @@ mod tests {
         let secret_request = json!({"kind":"secret_use", "secret_use":{"items":[{
             "request_id":statement["request_id"], "statement_b64url":statement["statement_b64url"]
         }]}});
-        let mut console_request: Value = serde_json::from_str(include_str!(
+        let mut unknown_request: Value = serde_json::from_str(include_str!(
             "../../../test-vectors/elicitation-request-v1/valid/app-grant-once.json"
         ))
         .unwrap();
-        console_request["at_console"] = json!("PRIVATE_CONSOLE");
-        console_request["prompt"] = json!("PRIVATE_PROMPT");
+        unknown_request["at_console"] = json!("PRIVATE_CONSOLE");
+        unknown_request["prompt"] = json!("PRIVATE_PROMPT");
 
         let bytes = Arc::new(StdMutex::new(Vec::new()));
         let buffer = LogBuffer(bytes.clone());
@@ -2968,9 +2946,9 @@ mod tests {
                 "secret use agent_id must match the stamped agent_id",
             ),
             (
-                console_request,
-                "at_console_mismatch",
-                "at_console must match the daemon's machine_id",
+                unknown_request,
+                "envelope_invalid",
+                "consent request fields are invalid",
             ),
         ] {
             let result = handler
@@ -3352,7 +3330,6 @@ mod tests {
             stamp.scope.as_ref().unwrap().project_id.as_deref(),
             Some("pj-cingulate")
         );
-        assert!(stamp.console_machine_id.is_none());
         let mut changed = req.clone();
         changed.scope.as_mut().unwrap().scope_epoch += 1;
         assert_ne!(Stamp::from_bind(&changed).owner(), stamp.owner());
@@ -3385,7 +3362,6 @@ mod tests {
         let stamp = handler.inner.routes.lock().unwrap()[&req.handle].clone();
         assert!(stamp.bind_session.is_empty());
         assert!(stamp.carried_agent_id.is_empty());
-        assert!(stamp.console_machine_id.is_none());
     }
 
     macro_rules! phone_case {
