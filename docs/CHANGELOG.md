@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.49.0 (ck-cingulate), 0.29.0 (cingulate-decode), 0.27.0 (cingulate-store), 0.19.21 (cingulate-vectors)
 
 - Remove the `at_console` request field and the `user_not_at_console` answer
   refusal. A person may answer any card from any of their paired devices;
