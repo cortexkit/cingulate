@@ -1,6 +1,6 @@
 # Served bot-grant switch vectors, v1
 
-For `ck-cingulate` 0.49.0. These files record what Cingulate actually serves
+Served by `ck-cingulate` 0.48.0 and later (no code change was needed). These files record what Cingulate actually serves
 for the Credential Vault bot-grant switch, not the vault's filings. The card
 cases reuse the served shape of [`grant-card-v2.3`](../grant-card-v2.3/): each
 case records `file`, operator `get`, `list` and `watch`, the signed `approve`
