@@ -32,6 +32,12 @@
   and watch after the requester withdraw, and phone get after a phone
   `allow_once` answer).
 
+- Add `answer-any-device-v1` served samples: the `at_console` filing refusal
+  and a fresh ordinary `consent` card with `require_presence: true` answered
+  from each device (paired phone with verified presence, paired desktop with
+  its `operator.confirm`, local desktop with its confirmation, plus the
+  requester readback), showing no `atConsole` on any route.
+
 ## 0.48.0 (ck-cingulate), 0.28.0 (cingulate-decode), 0.26.0 (cingulate-store), 0.19.20 (cingulate-vectors)
 
 - Flow-install approvals can include vault statements for a saved key or
