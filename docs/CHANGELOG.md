@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Add `config-plan-v5` served samples for paired Desktop settings approvals,
+  declines, removed-key reopening and the local Desktop's current visibility.
+
 ## 0.49.0 (ck-cingulate), 0.29.0 (cingulate-decode), 0.27.0 (cingulate-store), 0.19.21 (cingulate-vectors)
 
 - Remove the `at_console` request field and the `user_not_at_console` answer

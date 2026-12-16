@@ -24,6 +24,7 @@ for example in \
   generate_flow_entry_statements_vectors \
   generate_grant_card_vectors \
   generate_bot_grants_served_vectors \
+  generate_config_plan_desktop_vectors \
   generate_grant_card_v2_vectors \
   generate_grant_payload_vectors \
   generate_grant_payload_v2_vectors \
