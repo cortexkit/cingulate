@@ -608,6 +608,10 @@ pub(super) fn assert_container(bytes: &[u8], filing: &Value, signer: &str, signa
         cortexkit_fleet_records::verify(bytes, &context),
         Err(cortexkit_fleet_records::Refusal::SignerUnknown)
     );
+    assert_container_bytes(bytes, filing, signature);
+}
+
+pub(super) fn assert_container_bytes(bytes: &[u8], filing: &Value, signature: &[u8]) {
     let wire: BTreeMap<String, &RawValue> = serde_json::from_slice(bytes).unwrap();
     let filed = |field: &str| {
         URL_SAFE_NO_PAD

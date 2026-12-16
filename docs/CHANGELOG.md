@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Replay the vault's `bot-grants-switch-v1` consent requests through signed
+  grant-card approval and its inventory rows through `permissions.list_all`.
+
 - Add `fleet-setting-publish-v1.3` served samples using daemon plan records
   whose `issuer` is `subc`.
 

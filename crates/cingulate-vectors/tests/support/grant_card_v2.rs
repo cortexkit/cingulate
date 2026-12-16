@@ -325,7 +325,7 @@ async fn old_reader(
     json!({"list":list, "groups_feature_only_list":groups_only, "get":get, "answer":answer})
 }
 
-fn sign(record: &Record, on_phone: bool) -> (String, String, Vec<u8>) {
+pub(super) fn sign(record: &Record, on_phone: bool) -> (String, String, Vec<u8>) {
     let scalar = if on_phone { [7; 32] } else { [8; 32] };
     sign_scalar(record, scalar)
 }

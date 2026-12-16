@@ -1,3 +1,5 @@
+#[path = "support/claustrum_bot_grants_switch.rs"]
+mod claustrum_bot_grants_switch;
 #[path = "support/grant_card.rs"]
 mod grant_card;
 #[path = "support/grant_card_v2.rs"]
