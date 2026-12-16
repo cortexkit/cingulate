@@ -5,6 +5,8 @@
 - Replay the vault's `bot-grants-switch-v1` consent requests through signed
   grant-card approval and its inventory rows through `permissions.list_all`.
 
+- Add `bot-grants-served-v1` served samples for the vault's `bot-grants-switch-v1` switch: the proposal and migration grant cards as Cingulate serves them (filing, paired phone and paired desktop list, get and watch, local desktop get, signed approve and requester container, old-reader list/get/answer and watch) and the four vault inventory rows as `permissions.list_all` replies.
+
 - Add `fleet-setting-publish-v1.3` served samples using daemon plan records
   whose `issuer` is `subc`.
 

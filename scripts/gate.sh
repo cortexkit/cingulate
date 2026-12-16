@@ -23,6 +23,7 @@ for example in \
   generate_fleet_setting_publish_vectors \
   generate_flow_entry_statements_vectors \
   generate_grant_card_vectors \
+  generate_bot_grants_served_vectors \
   generate_grant_card_v2_vectors \
   generate_grant_payload_vectors \
   generate_grant_payload_v2_vectors \
