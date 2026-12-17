@@ -305,7 +305,7 @@ The person's check on a `requirePresence` card:
 - **Trusted local desktop.** Send the answer only; the app runs no check of its own. Cingulate
   asks the daemon's operator check (Touch ID or the password, Windows Hello,
   polkit) while the answer call is open, so the call waits for the person.
-  **(next)** See the [local Desktop sandbox-escape rule](#local-desktop-sandbox-escape-check-next)
+  **(0.51.0)** See the [local Desktop sandbox-escape rule](#local-desktop-sandbox-escape-check-0510)
   for capability detection and when to show the Touch ID hint (17 Dec 2026 ruling
   `ask_ffe8b6013de317b3`).
 - **Phone.** Run the owner check (Face ID or the device passcode) before sending,
@@ -488,7 +488,7 @@ answering, not that the person read it; the rule to show the full text before
 an approve covers that. See the
 [served samples](../../test-vectors/transient-preview-v1/README.md).
 
-## Send-once choices on complete temporary previews (next)
+## Send-once choices on complete temporary previews (0.51.0)
 
 Cingulate advertises `transient-preview-once/v1`. A reader that sends both
 `transient-preview` and `transient-preview-once` in `clientFeatures` receives
@@ -514,7 +514,7 @@ binds to the card's stored preview digest. Do not send a digest in the answer. `
 still applies, and neither answer replies nor refusals contain the text or
 challenge. This choice does not set a standing permission.
 
-See the [filer contract](consent-requester-v2.md#send-once-choices-on-complete-temporary-previews-next)
+See the [filer contract](consent-requester-v2.md#send-once-choices-on-complete-temporary-previews-0510)
 and the [served samples](../../test-vectors/transient-preview-once-v1/README.md).
 
 ## Manifest-binding approvals (0.18.0)
@@ -627,7 +627,7 @@ An otherwise authorized answer at or after the deadline refuses
 `elicitation_expired`. A missed card is `expired`, not an answer. Notices carry
 only card metadata, never the command, folder, shell or reason.
 
-### Local Desktop sandbox-escape check (next)
+### Local Desktop sandbox-escape check (0.51.0)
 
 When the serving module lists `sandbox-escape-card-presence/v1` in
 `capabilities.provides`, Run once and Always allow on the daemon-stamped local
@@ -674,7 +674,7 @@ to surfaces declaring the feature. Requester readbacks spell the field
 The same approval rules as `run_once` apply, including the verified
 production phone connection and paired desktop presence check. On a local,
 unscoped, non-federated `direct` route stamped `operator_app: alfonso-desktop`
-by the daemon, the [local Desktop check rule](#local-desktop-sandbox-escape-check-next)
+by the daemon, the [local Desktop check rule](#local-desktop-sandbox-escape-check-0510)
 determines whether to prompt. The fixed summary when it prompts is “Always allow
 the programs shown in Alfonso for this project, outside the sandbox”. Follow the
 [fixed card text](consent-card-text-v1.md#always-allow-these-programs-0430) for
@@ -957,7 +957,7 @@ a connection. Use the existing API-key layout for host, path and methods. See
 [Consent card text](consent-card-text-v1.md#flow-install-secret-entry-text) and
 the [served samples](../../test-vectors/flow-install-entry-statements-v1/README.md).
 
-### Automation install grant entries (next)
+### Automation install grant entries (0.51.0)
 
 `catalog.list` advertises `flow-install-grants/v1` for install cards whose
 `flowInstall.secrets` entries can carry the vault's prepared grant in place of a
@@ -971,7 +971,7 @@ automation, its version and its computer come from the holder and are the same
 on every row. The served rows are a convenience: render the rows yourself from
 the payload with `cingulate-grant`, and you may refuse a card whose served rows
 differ. What the person approves is what the signature covers. The
-[requester contract](consent-requester-v2.md#automation-install-grant-entries-next)
+[requester contract](consent-requester-v2.md#automation-install-grant-entries-0510)
 lists the filing checks.
 
 Declare `flow-install-grants` with `secret-use-approval` on list, get, watch

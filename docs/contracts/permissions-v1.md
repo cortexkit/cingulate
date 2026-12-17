@@ -56,7 +56,7 @@ Returns `{grants: [row, ...]}`, live grants only, filtered to one agent when
 | `card_ref?` | The id of the Cingulate card whose answer minted it: an `elicitation_id` (`el_…`) for a consent card, or an access ask id (`acc_…`) for a folder or permission ask. Absent when no card minted it, for example a grant from a worker's launch plan. Surfaces treat it as opaque. |
 | `effect?` | `"deny"` for a [standing denial](#standing-denials). Absent for every grant. Providers emit it only after the readers-first step in that section. |
 
-**(next)** In the next Cingulate release, each `permissions.list_all` row's `module` equals its
+**(0.51.0)** In the next Cingulate release, each `permissions.list_all` row's `module` equals its
 enclosing `modules[].module`. Approvals enforces this, and a revoke addresses
 that module using the row's id.
 
@@ -399,7 +399,7 @@ kinds before any provider emits a `federated` row. Ignore unknown kind-specific
 semantics, not the row itself; the keep-row rule above still applies. Cingulate
 relays unknown holder kinds without changing or rejecting them.
 
-### Email rule rows (next)
+### Email rule rows (0.51.0)
 
 The Gmail holder (`plexus`) and Apple Mail holder (`cerebellum`) can add
 `email_scope` to a standing email rule. Each row represents one rule for one
@@ -468,7 +468,7 @@ Vectors: [`list-all-ok`](../../test-vectors/permissions-v1/list-all-ok.json),
 [`list-all-unsupported`](../../test-vectors/permissions-v1/list-all-unsupported.json),
 [`list-all-unchanged`](../../test-vectors/permissions-v1/list-all-unchanged.json).
 
-### Serving email rule scope (next)
+### Serving email rule scope (0.51.0)
 
 `permissions.list_all` accepts optional `clientFeatures`, an array of strings.
 Like consent reads, it refuses invalid declarations with

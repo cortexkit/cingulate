@@ -353,7 +353,7 @@ change which requesters may file or which surfaces may answer each kind.
 From the trusted Alfonso desktop app, Cingulate asks the daemon for the OS check
 (Touch ID or system password, Windows Hello, or polkit) on the answering route.
 The system summary is "Approve the request shown in Alfonso". For
-`sandbox_escape`, the [command-specific OS prompt](#local-desktop-sandbox-escape-answers-next)
+`sandbox_escape`, the [command-specific OS prompt](#local-desktop-sandbox-escape-answers-0510)
 satisfies the flag; there is no second prompt. The desktop app does not supply a
 presence mark.
 From a phone, the answer must carry `userPresence: "verified"` on a route the
@@ -486,7 +486,7 @@ The person's side (marker, `consent.preview_open` and the answer challenge)
 is in [the phone contract](consent-phone-v2.md#temporary-previews-0500). See
 the [served samples](../../test-vectors/transient-preview-v1/README.md).
 
-## Send-once choices on complete temporary previews (next)
+## Send-once choices on complete temporary previews (0.51.0)
 
 When `catalog.list` advertises `transient-preview-once/v1`, a generic
 `consent` filing may add `complete: true` to `transient_preview`. This is the
@@ -513,7 +513,7 @@ Approvals stores the completeness and choice flags but not the label or text.
 The digest still covers only the label and text. Changing either flag on a
 `dedup_key` refresh replaces the card, even when the digest is the same.
 Requester reads still return `preview_digest`, not the preview or either flag.
-See the [reader contract](consent-phone-v2.md#send-once-choices-on-complete-temporary-previews-next)
+See the [reader contract](consent-phone-v2.md#send-once-choices-on-complete-temporary-previews-0510)
 and the [served samples](../../test-vectors/transient-preview-once-v1/README.md).
 
 ## Admission and stamped identity
@@ -963,7 +963,7 @@ Examples and refusals are in
 [desktop confirmation samples](../../test-vectors/sandbox-escape-desktop-v1/README.md)
 recorded separately.
 
-### Local Desktop sandbox-escape answers (next)
+### Local Desktop sandbox-escape answers (0.51.0)
 
 Since 0.30.0, the Alfonso desktop app may answer on an unscoped, non-federated
 `direct` route the daemon stamped `operator_app: alfonso-desktop`. When the
@@ -1313,7 +1313,7 @@ entry's name with “Saved key” or “Connection” (and the provider for a co
 as specified in [Consent card text](consent-card-text-v1.md#flow-install-secret-entry-text).
 See the [served samples](../../test-vectors/flow-install-entry-statements-v1/README.md).
 
-### Automation install grant entries (next)
+### Automation install grant entries (0.51.0)
 
 When `catalog.list` advertises `flow-install-grants/v1`, a `flow_install.secrets[]`
 entry can carry the vault's prepared grant instead of a statement. Don't send
@@ -1365,7 +1365,7 @@ grants' delivery, not refused.
 Only a reader that declares `flow-install-grants` (and
 `flow-install-entry-statements` when the card also has statement entries), in
 addition to the existing secret-approval requirements, can read or answer the
-card. The [app contract](consent-phone-v2.md#automation-install-grant-entries-next)
+card. The [app contract](consent-phone-v2.md#automation-install-grant-entries-0510)
 describes the served rows and the answer. An approval carries one device
 signature per grant; in the answer's transaction Approvals writes one
 `unpublished` row per signed container to the fleet records outbox, and the

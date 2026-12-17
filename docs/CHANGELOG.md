@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.51.0 (ck-cingulate), 0.31.0 (cingulate-decode), 0.29.0 (cingulate-store), 0.19.23 (cingulate-vectors)
 
 - Bind each listed permission row's `module` to the provider that listed it, so
   revokes address the correct module.
