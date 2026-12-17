@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add `transient-preview-once/v1`: generic consent cards can mark a grant choice
+  for one send when the temporary preview covers the whole content. Supporting
+  readers see the new markers; preview challenges and presence checks are unchanged.
+
 - Match the vault's local-program target rules in `cingulate-grant` 0.3.0 and
   render the destination computer's name and source as `destination_computer`.
   Re-record the `grant-secrets-v1` and `grant-card-secrets-v1` samples; no store

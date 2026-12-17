@@ -194,8 +194,16 @@ impl ElicitationRecord {
             .expect("request object")
         {
             match key.as_str() {
-                "binding" | "requester_ref" | "single_use" => {}
+                "binding" | "requester_ref" | "single_use" | "preview_complete" => {}
                 "preview_digest" if phone => {}
+                "options" => {
+                    // Only feature-aware operator reads add the send-once marker.
+                    let mut options = value.clone();
+                    for option in options.as_array_mut().expect("card options") {
+                        option.as_object_mut().expect("card option").remove("once");
+                    }
+                    object.insert("options".into(), options);
+                }
                 "require_presence" if phone && value != &Value::Bool(true) => {}
                 "card_picks" if phone => {
                     object.insert("cardPicks".into(), crate::card_picks::phone_picks(value));

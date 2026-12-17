@@ -484,6 +484,36 @@ The person's side (marker, `consent.preview_open` and the answer challenge)
 is in [the phone contract](consent-phone-v2.md#temporary-previews-0500). See
 the [served samples](../../test-vectors/transient-preview-v1/README.md).
 
+## Send-once choices on complete temporary previews (next)
+
+When `catalog.list` advertises `transient-preview-once/v1`, a generic
+`consent` filing may add `complete: true` to `transient_preview`. This is the
+filer's assertion that the text is the whole content the action uses. Don't
+set it for excerpts. On a card with that assertion, one option with
+`effect: "grant"` may carry `once: true`. For example, an email send card
+offers `Send` with `once: true` and `Don't send` with effect `decline` as the
+default. The choice approves only this send, not a standing permission.
+
+These rules refuse `elicitation_invalid_request` without quoting the label or
+text. All temporary preview limits and the decline default still apply.
+
+| Message | Cause |
+|---|---|
+| `transient_preview.complete must be true or omitted` | `complete` is present and isn't `true`. |
+| `options[].once must be true or omitted` | `once` is present and isn't `true`. |
+| `options[].once requires consent kind` | An option carries `once: true` on any other kind. |
+| `at most one option may carry options[].once` | More than one option carries `once: true`. |
+| `options[].once requires effect grant` | The marked option has an effect other than `grant`. |
+| `options[].once requires transient_preview.complete: true` | The card has no temporary preview or its preview does not assert completeness. |
+| `preview_complete is set by Approvals; file transient_preview.complete instead` | The filing sends the internal `preview_complete` member directly. |
+
+Approvals stores the completeness and choice flags but not the label or text.
+The digest still covers only the label and text. Changing either flag on a
+`dedup_key` refresh replaces the card, even when the digest is the same.
+Requester reads still return `preview_digest`, not the preview or either flag.
+See the [reader contract](consent-phone-v2.md#send-once-choices-on-complete-temporary-previews-next)
+and the [served samples](../../test-vectors/transient-preview-once-v1/README.md).
+
 ## Admission and stamped identity
 
 Only `reserved:aft` may request `tool_permission` or `macos_permission`.

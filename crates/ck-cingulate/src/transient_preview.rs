@@ -1,7 +1,7 @@
 //! Temporary previews held in this process's memory only.
 //!
-//! A card filed with `transient_preview` stores just the preview's digest. The
-//! label and text stay here, keyed by card id, until the card settles. Each
+//! A card filed with `transient_preview` stores the digest, not the label or
+//! text, which stay here, keyed by card id, until the card settles. Each
 //! device that opens the text with `consent.preview_open` gets its own one-off
 //! challenge, which an approving answer from that device must echo. Nothing
 //! here is written to the store, logged or sent in a notice.
@@ -19,10 +19,16 @@ use crate::{
 
 /// The client feature a reader declares to see cards with a temporary preview.
 pub(crate) const FEATURE: &str = "transient-preview";
+/// Adds completeness and send-once markings to the operator's preview card.
+pub(crate) const ONCE_FEATURE: &str = "transient-preview-once";
 /// The operator query that returns the text and a fresh challenge.
 pub(crate) const OPEN: &str = "consent.preview_open";
 /// The answer member that carries the challenge.
 pub(crate) const CHALLENGE_MEMBER: &str = "previewChallenge";
+
+pub(crate) fn once_declared(params: &Value) -> bool {
+    feature_declared(params, FEATURE) && feature_declared(params, ONCE_FEATURE)
+}
 
 /// Produces the 32 challenge bytes for one open.
 pub type ChallengeSource = Arc<dyn Fn() -> [u8; 32] + Send + Sync>;
@@ -124,10 +130,22 @@ impl Previews {
 
     /// The operator projection's marker: the label and the text's size, never
     /// the text. Only a pending card whose text is held has one.
-    pub(crate) fn mark(&self, record: &ElicitationRecord, value: &mut Value) {
-        if let Some(held) = self.current(record) {
-            value["transientPreview"] =
-                json!({"label": held.preview.label, "bytes": held.preview.bytes()});
+    pub(crate) fn mark(&self, record: &ElicitationRecord, value: &mut Value, once_feature: bool) {
+        let Some(held) = self.current(record) else {
+            return;
+        };
+        value["transientPreview"] =
+            json!({"label": held.preview.label, "bytes": held.preview.bytes()});
+        if once_feature && record.request.preview_complete {
+            value["transientPreview"]["complete"] = json!(true);
+            if let Some(once) = record.request.options.iter().find(|option| option.once) {
+                if let Some(option) = value["options"]
+                    .as_array_mut()
+                    .and_then(|options| options.iter_mut().find(|option| option["id"] == once.id))
+                {
+                    option["once"] = json!(true);
+                }
+            }
         }
     }
 
@@ -345,6 +363,7 @@ mod tests {
             TransientPreview {
                 label: "Draft".into(),
                 text: "MARKER-debug".into(),
+                complete: false,
             },
         );
         assert!(!format!("{previews:?}").contains("MARKER-debug"));

@@ -25,6 +25,7 @@ pub const TEXT_MAX_BYTES: usize = 81_920;
 pub struct TransientPreview {
     pub label: String,
     pub text: String,
+    pub complete: bool,
 }
 
 impl fmt::Debug for TransientPreview {
@@ -60,6 +61,11 @@ impl TransientPreview {
         if object.contains_key("preview_digest") {
             return Err(invalid(
                 "preview_digest is set by Approvals; file transient_preview instead",
+            ));
+        }
+        if object.contains_key("preview_complete") {
+            return Err(invalid(
+                "preview_complete is set by Approvals; file transient_preview.complete instead",
             ));
         }
         let Some(value) = object.remove(FIELD) else {
@@ -106,11 +112,56 @@ impl TransientPreview {
         };
         let label = member("label", &mut object)?;
         let text = member("text", &mut object)?;
+        let complete = match object.remove("complete") {
+            Some(Value::Bool(true)) => true,
+            Some(_) => {
+                return Err(invalid(
+                    "transient_preview.complete must be true or omitted",
+                ))
+            }
+            None => false,
+        };
         if !object.is_empty() {
             return Err(shape());
         }
-        Ok(Self { label, text })
+        Ok(Self {
+            label,
+            text,
+            complete,
+        })
     }
+}
+
+/// Check the raw options before any dedicated card kind normalizes them away.
+pub(crate) fn validate_once(body: &Value, complete: bool) -> Result<(), Refusal> {
+    let Some(options) = body.get("options").and_then(Value::as_array) else {
+        return Ok(());
+    };
+    let mut seen = false;
+    for option in options {
+        let Some(once) = option.get("once") else {
+            continue;
+        };
+        if once != &Value::Bool(true) {
+            return Err(invalid("options[].once must be true or omitted"));
+        }
+        if body.get("kind").and_then(Value::as_str) != Some("consent") {
+            return Err(invalid("options[].once requires consent kind"));
+        }
+        if seen {
+            return Err(invalid("at most one option may carry options[].once"));
+        }
+        if option.get("effect").and_then(Value::as_str) != Some("grant") {
+            return Err(invalid("options[].once requires effect grant"));
+        }
+        if !complete {
+            return Err(invalid(
+                "options[].once requires transient_preview.complete: true",
+            ));
+        }
+        seen = true;
+    }
+    Ok(())
 }
 
 fn invalid(message: &'static str) -> Refusal {
@@ -130,6 +181,7 @@ mod tests {
         let preview = TransientPreview {
             label: "Draft".into(),
             text: "To: a@example.com\n\tHi \"there\" é".into(),
+            complete: true,
         };
         // RFC 8785 sorts members and escapes only what JSON requires.
         let canonical =
@@ -146,6 +198,7 @@ mod tests {
         let preview = TransientPreview {
             label: "Draft".into(),
             text: "secret body".into(),
+            complete: false,
         };
         let debug = format!("{preview:?}");
         assert!(
@@ -160,6 +213,78 @@ mod tests {
         let preview = TransientPreview::take(&mut value).unwrap().unwrap();
         assert_eq!(preview.text, "a\n\tb\r\n");
         assert!(value.get(FIELD).is_none());
+    }
+
+    #[test]
+    fn completeness_and_once_accept_only_literal_true_when_present() {
+        let hidden = "PRIVATE-6eff";
+        for value in [
+            Value::Null,
+            json!(false),
+            json!(1),
+            json!(hidden),
+            json!([]),
+            json!({}),
+        ] {
+            let mut request = body(json!({"label": hidden, "text": hidden, "complete": value}));
+            let error = TransientPreview::take(&mut request).unwrap_err();
+            assert_eq!(error.code, "elicitation_invalid_request");
+            assert_eq!(
+                error.message,
+                "transient_preview.complete must be true or omitted"
+            );
+
+            let request =
+                json!({"kind": "consent", "options": [{"effect": "grant", "once": value}]});
+            let error = validate_once(&request, true).unwrap_err();
+            assert_eq!(error.code, "elicitation_invalid_request");
+            assert_eq!(error.message, "options[].once must be true or omitted");
+        }
+        let mut request = body(json!({"label": hidden, "text": hidden, "complete": true}));
+        assert!(
+            TransientPreview::take(&mut request)
+                .unwrap()
+                .unwrap()
+                .complete
+        );
+        let request = json!({"kind": "consent", "options": [{"effect": "grant", "once": true}]});
+        assert!(validate_once(&request, true).is_ok());
+    }
+
+    #[test]
+    fn once_is_only_one_generic_grant_with_a_complete_preview() {
+        let grant = json!({"effect": "grant", "once": true});
+        for (kind, options, complete, expected) in [
+            (
+                "package",
+                json!([grant]),
+                true,
+                "options[].once requires consent kind",
+            ),
+            (
+                "consent",
+                json!([grant, grant]),
+                true,
+                "at most one option may carry options[].once",
+            ),
+            (
+                "consent",
+                json!([{"effect": "decline", "once": true}]),
+                true,
+                "options[].once requires effect grant",
+            ),
+            (
+                "consent",
+                json!([grant]),
+                false,
+                "options[].once requires transient_preview.complete: true",
+            ),
+        ] {
+            let request = json!({"kind": kind, "options": options});
+            let error = validate_once(&request, complete).unwrap_err();
+            assert_eq!(error.code, "elicitation_invalid_request");
+            assert_eq!(error.message, expected);
+        }
     }
 
     #[test]

@@ -682,6 +682,7 @@ async fn manifest_envelope_health_and_unknown_ops() {
             "flow-install-entry-statements/v1",
             "flow-install-grants/v1",
             "transient-preview/v1",
+            "transient-preview-once/v1",
             "scope-workdir/v1",
             "scope-federated/v1"
         ]
@@ -886,6 +887,7 @@ fn route_bind_decodes_flow_attribute_without_declaring_flow_capability() {
             "flow-install-entry-statements/v1",
             "flow-install-grants/v1",
             "transient-preview/v1",
+            "transient-preview-once/v1",
             "scope-workdir/v1",
             "scope-federated/v1"
         ]

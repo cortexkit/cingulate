@@ -364,6 +364,16 @@ fn transient_preview_manifest_covers_exact_bytes() {
 }
 
 #[test]
+fn transient_preview_once_manifest_covers_exact_bytes() {
+    let name = "transient-preview-once-v1";
+    pin(
+        name,
+        "beca936614abbe66010c44e329e5c92a4a97173af29c52bea46b71e04ef1a55b",
+    );
+    coverage(name, 6);
+}
+
+#[test]
 fn answer_uptime_manifest_covers_exact_bytes() {
     let name = "answer-uptime-v1";
     pin(

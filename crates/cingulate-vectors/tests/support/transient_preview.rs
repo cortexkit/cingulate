@@ -86,7 +86,7 @@ fn seed(f: &Fixture) {
     }));
 }
 
-async fn fixture() -> Fixture {
+pub(crate) async fn fixture() -> Fixture {
     let f = Fixture::open(Some("m1")).await;
     f.pin_store_instance(INSTANCE);
     seed(&f);

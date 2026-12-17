@@ -13,6 +13,21 @@ fn preview_body(text: &str) -> Value {
     body
 }
 
+fn send_filing() -> Value {
+    let mut body = preview_body(TEXT);
+    body["transient_preview"]["label"] = json!("Email");
+    body["transient_preview"]["complete"] = json!(true);
+    body["options"] = json!([
+        {"id": "send", "label": "Send", "effect": "grant", "once": true},
+        {"id": "deny", "label": "Don't send", "effect": "decline"}
+    ]);
+    body
+}
+
+fn once_features() -> Value {
+    json!([FEATURE, "transient-preview-once"])
+}
+
 /// Computed here from the definition rather than by the code under test:
 /// SHA-256 of the RFC 8785 bytes of `{"label":…,"text":…}`.
 fn digest(label: &str, text: &str) -> String {
@@ -71,6 +86,333 @@ fn assert_pending_refusal(reply: &Value, code: &str) {
     assert_eq!(reply["ok"], false, "{reply}");
     assert_eq!(reply["code"], code, "{reply}");
     assert_eq!(reply["elicitation"]["state"], "pending", "{reply}");
+}
+
+#[tokio::test]
+async fn send_once_readers_get_different_projections_and_list_revisions() {
+    let f = Fixture::open(Some("m1")).await;
+    let id = f.request(&direct(), send_filing()).await;
+    let stored: String = f
+        .db()
+        .query_row(
+            "SELECT record_json FROM elicitation_records WHERE elicitation_id=?1",
+            [&id],
+            |row| row.get(0),
+        )
+        .unwrap();
+    let record: Value = serde_json::from_str(&stored).unwrap();
+    assert_eq!(record["request"]["preview_complete"], true);
+    assert_eq!(record["request"]["options"][0]["once"], true);
+    assert_eq!(record["request"]["preview_digest"], digest("Email", TEXT));
+    assert!(
+        !stored.contains("Café") && !stored.contains("Email"),
+        "{stored}"
+    );
+    assert_eq!(f.get(&id).await["preview_digest"], digest("Email", TEXT));
+
+    for reader in [paired_phone(), paired_desktop(), local_desktop()] {
+        let old = get(&f, &reader, &id).await;
+        assert_eq!(
+            old["transientPreview"],
+            json!({"label": "Email", "bytes": TEXT.len()})
+        );
+        assert!(old["options"][0].get("once").is_none());
+        let new = ok(
+            &f.handler,
+            &reader,
+            "consent.get",
+            json!({
+                "elicitationId": id, "clientFeatures": once_features(),
+            }),
+        )
+        .await;
+        let mut expected = old.clone();
+        expected["transientPreview"]["complete"] = json!(true);
+        expected["options"][0]["once"] = json!(true);
+        assert_eq!(new, expected);
+
+        let old_list = ok(
+            &f.handler,
+            &reader,
+            "consent.list_pending",
+            json!({"clientFeatures": features()}),
+        )
+        .await;
+        assert_eq!(old_list["records"], json!([old]));
+        let new_list = ok(
+            &f.handler,
+            &reader,
+            "consent.list_pending",
+            json!({
+                "clientFeatures": once_features(), "if_revision": old_list["revision"],
+            }),
+        )
+        .await;
+        assert_eq!(new_list["records"], json!([new]));
+        assert_ne!(old_list["revision"], new_list["revision"]);
+        let unchanged = ok(
+            &f.handler,
+            &reader,
+            "consent.list_pending",
+            json!({
+                "clientFeatures": once_features(), "if_revision": new_list["revision"],
+            }),
+        )
+        .await;
+        assert_eq!(
+            unchanged,
+            json!({"unchanged": true, "revision": new_list["revision"]})
+        );
+    }
+    f.unchanged_error(
+        &paired_phone(),
+        "consent.get",
+        json!({
+            "elicitationId": id, "clientFeatures": ["transient-preview-once"],
+        }),
+        "elicitation_not_found",
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn changing_either_preview_flag_replaces_the_pending_card() {
+    let f = Fixture::open(Some("m1")).await;
+    let mut filing = send_filing();
+    filing["dedup_key"] = json!("same-email");
+    let first = f.request(&direct(), filing.clone()).await;
+    assert_eq!(first, f.request(&direct(), filing.clone()).await);
+    filing["options"][0].as_object_mut().unwrap().remove("once");
+    let complete = f.request(&direct(), filing.clone()).await;
+    assert_ne!(complete, first);
+    assert_eq!(f.get(&first).await["state"], "withdrawn");
+    let card = ok(
+        &f.handler,
+        &paired_phone(),
+        "consent.get",
+        json!({
+            "elicitationId": complete, "clientFeatures": once_features(),
+        }),
+    )
+    .await;
+    assert_eq!(card["transientPreview"]["complete"], true);
+    assert!(card["options"][0].get("once").is_none());
+    filing["transient_preview"]
+        .as_object_mut()
+        .unwrap()
+        .remove("complete");
+    let ordinary = f.request(&direct(), filing).await;
+    assert_ne!(ordinary, complete);
+    assert_eq!(f.get(&complete).await["state"], "withdrawn");
+    let card = ok(
+        &f.handler,
+        &paired_phone(),
+        "consent.get",
+        json!({
+            "elicitationId": ordinary, "clientFeatures": once_features(),
+        }),
+    )
+    .await;
+    assert_eq!(
+        card["transientPreview"],
+        json!({"label": "Email", "bytes": TEXT.len()})
+    );
+    assert!(card["options"][0].get("once").is_none());
+}
+
+#[tokio::test]
+async fn send_once_requires_a_device_challenge_and_never_waives_presence() {
+    let f = Fixture::open(Some("m1")).await;
+    let mut filing = send_filing();
+    filing["require_presence"] = json!(true);
+    let id = f.request(&direct(), filing).await;
+    let phone = paired_phone();
+    let mut params =
+        json!({"elicitationId": id, "clientFeatures": once_features(), "choiceId": "send"});
+    let missing = ok(&f.handler, &phone, "consent.answer", params.clone()).await;
+    assert_pending_refusal(&missing, "elicitation_preview_required");
+    let opened = ok(
+        &f.handler,
+        &phone,
+        "consent.preview_open",
+        json!({
+            "elicitationId": id, "clientFeatures": once_features(),
+        }),
+    )
+    .await;
+    let challenge = opened["challenge"].as_str().unwrap();
+    params["previewChallenge"] = json!(challenge);
+    let wrong = ok(
+        &f.handler,
+        &second_phone(),
+        "consent.answer",
+        params.clone(),
+    )
+    .await;
+    assert_pending_refusal(&wrong, "elicitation_card_changed");
+    let no_presence = ok(&f.handler, &phone, "consent.answer", params.clone()).await;
+    assert_pending_refusal(&no_presence, "elicitation_presence_required");
+    params.as_object_mut().unwrap().remove("previewChallenge");
+    params["choiceId"] = json!("deny");
+    let declined = ok(&f.handler, &phone, "consent.answer", params).await;
+    assert_eq!(declined["ok"], true);
+    assert_eq!(declined["elicitation"]["answeredChoiceId"], "deny");
+    for reply in [missing, wrong, no_presence, declined] {
+        assert!(reply["elicitation"]["transientPreview"]
+            .get("complete")
+            .is_none());
+        assert!(reply["elicitation"]["options"][0].get("once").is_none());
+        let encoded = reply.to_string();
+        assert!(!encoded.contains("Café") && !encoded.contains(challenge));
+    }
+}
+
+#[tokio::test]
+async fn send_once_watch_replays_with_current_features_and_keeps_removal_ids() {
+    fn watch(
+        f: &Fixture,
+        features: Value,
+        cursor: Value,
+    ) -> (
+        tokio::task::JoinHandle<HandlerOutcome>,
+        mpsc::UnboundedReceiver<Value>,
+    ) {
+        let (send, items) = mpsc::unbounded_channel();
+        let handler = f.handler.clone();
+        let request = serde_json::to_vec(&json!({"method": "consent.watch_pending", "params": {
+            "cursor": cursor, "clientFeatures": features,
+        }}))
+        .unwrap();
+        let task = tokio::spawn(async move {
+            handler
+                .handle_watch_stamped(&paired_phone(), &request, &OperatorWatch(send))
+                .await
+        });
+        (task, items)
+    }
+
+    let f = Fixture::open(Some("m1")).await;
+    let (initial, mut items) = watch(&f, features(), Value::Null);
+    assert_eq!(
+        next_operator_item(&mut items).await,
+        json!({"type": "reread"})
+    );
+    f.request(&direct(), body()).await;
+    let before = next_operator_item(&mut items).await["cursor"].clone();
+    let id = f.request(&direct(), send_filing()).await;
+    let old = next_operator_item(&mut items).await;
+    assert!(old["card"]["options"][0].get("once").is_none());
+    initial.abort();
+
+    let (new, mut items) = watch(&f, once_features(), before);
+    let replayed = next_operator_item(&mut items).await;
+    let mut expected = old;
+    expected["card"]["transientPreview"]["complete"] = json!(true);
+    expected["card"]["options"][0]["once"] = json!(true);
+    assert_eq!(replayed, expected);
+
+    assert_eq!(
+        answer(&f, &paired_phone(), &id, "deny", None).await["ok"],
+        true
+    );
+    let settled = next_operator_item(&mut items).await;
+    assert!(settled["card"].get("transientPreview").is_none());
+    assert!(settled["card"]["options"][0].get("once").is_none());
+    new.abort();
+
+    // Exercise the same delete trigger retention uses, then replay its row.
+    f.db()
+        .execute(
+            "DELETE FROM elicitation_records WHERE elicitation_id=?1",
+            [&id],
+        )
+        .unwrap();
+    for declared in [features(), once_features()] {
+        let (replay, mut items) = watch(&f, declared, settled["cursor"].clone());
+        let removed = next_operator_item(&mut items).await;
+        assert_eq!(removed["type"], "removed");
+        assert_eq!(removed["elicitation_id"], id);
+        replay.abort();
+    }
+}
+
+#[tokio::test]
+async fn send_once_filing_refusals_name_fields_without_preview_content() {
+    type Case = (fn(&mut Value), &'static str);
+    let cases: [Case; 10] = [
+        (
+            |b| b["transient_preview"]["complete"] = json!(false),
+            "transient_preview.complete must be true or omitted",
+        ),
+        (
+            |b| b["transient_preview"]["complete"] = json!(TEXT),
+            "transient_preview.complete must be true or omitted",
+        ),
+        (
+            |b| b["options"][0]["once"] = json!(false),
+            "options[].once must be true or omitted",
+        ),
+        (
+            |b| b["options"][0]["once"] = json!("Email"),
+            "options[].once must be true or omitted",
+        ),
+        (
+            |b| {
+                b["kind"] = json!("package");
+                b.as_object_mut().unwrap().remove("transient_preview");
+            },
+            "options[].once requires consent kind",
+        ),
+        (
+            |b| {
+                b["options"].as_array_mut().unwrap().push(
+                    json!({"id": "another", "label": "Another", "effect": "grant", "once": true}),
+                )
+            },
+            "at most one option may carry options[].once",
+        ),
+        (
+            |b| {
+                b["options"][0].as_object_mut().unwrap().remove("once");
+                b["options"][1]["once"] = json!(true);
+            },
+            "options[].once requires effect grant",
+        ),
+        (
+            |b| {
+                b.as_object_mut().unwrap().remove("transient_preview");
+            },
+            "options[].once requires transient_preview.complete: true",
+        ),
+        (
+            |b| {
+                b["transient_preview"]
+                    .as_object_mut()
+                    .unwrap()
+                    .remove("complete");
+            },
+            "options[].once requires transient_preview.complete: true",
+        ),
+        (
+            |b| b["preview_complete"] = json!(true),
+            "preview_complete is set by Approvals; file transient_preview.complete instead",
+        ),
+    ];
+    let f = Fixture::open(Some("m1")).await;
+    for (mutate, expected) in cases {
+        let mut filing = send_filing();
+        mutate(&mut filing);
+        let message = f
+            .unchanged_error(
+                &direct(),
+                "consent.request",
+                filing,
+                "elicitation_invalid_request",
+            )
+            .await;
+        assert_eq!(message, expected);
+        assert!(!message.contains("Café") && !message.contains("Email"));
+    }
 }
 
 #[tokio::test]

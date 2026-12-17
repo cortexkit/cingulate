@@ -65,6 +65,8 @@ pub struct ConsentOption {
         deserialize_with = "deserialize_option_group"
     )]
     pub group: Option<OptionGroup>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub once: bool,
 }
 
 fn deserialize_option_group<'de, D>(deserializer: D) -> Result<Option<OptionGroup>, D::Error>
@@ -271,6 +273,9 @@ pub struct ConsentRequest {
     /// A filing that sends this member directly is refused.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub preview_digest: Option<String>,
+    /// The filer's assertion that the temporary preview covers the whole content.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub preview_complete: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub expires_in_ms: Option<i64>,
     /// Checked against the option ids, then cleared by `decode`. Never serialized
@@ -457,12 +462,14 @@ impl ConsentRequest {
     }
 
     /// Decode a filing and return its temporary preview separately. The
-    /// returned request carries only the preview's digest, so storing it never
-    /// stores the preview's label or text.
+    /// returned request carries its digest and completeness, never its label or text.
     pub fn decode_filing(mut body: Value) -> Result<(Self, Option<TransientPreview>), Refusal> {
         let transient = TransientPreview::take(&mut body)?;
+        let complete = transient.as_ref().is_some_and(|preview| preview.complete);
+        transient_preview::validate_once(&body, complete)?;
         let mut request = Self::decode_body(body)?;
         request.preview_digest = transient.as_ref().map(TransientPreview::digest);
+        request.preview_complete = complete;
         Ok((request, transient))
     }
 

@@ -485,6 +485,35 @@ answering, not that the person read it; the rule to show the full text before
 an approve covers that. See the
 [served samples](../../test-vectors/transient-preview-v1/README.md).
 
+## Send-once choices on complete temporary previews (next)
+
+Cingulate advertises `transient-preview-once/v1`. A reader that sends both
+`transient-preview` and `transient-preview-once` in `clientFeatures` receives
+`transientPreview.complete: true` on a pending preview when the filer has
+asserted it covers the whole content. An option marked for one send carries
+`once: true` only while the card has that preview marker. Neither member is
+sent as `false`. A settled card has neither the marker nor `once` on any
+option. These additions apply to `consent.list_pending`,
+`consent.get` and the cards in `consent.watch_pending`.
+
+A reader that declares only `transient-preview` sees the same cards without
+either member. A reader without `transient-preview` still cannot see them.
+List revisions for readers with both features end `:transient-preview-once`;
+watch cursors are unchanged and replay uses the watch's current features.
+If the reader changes its feature set, fetch a fresh list or open a watch
+without a cursor so unchanged cards get the right shape too.
+
+`consent.preview_open` and `consent.answer` still require only
+`transient-preview` for these cards. They accept `transient-preview-once`
+without changing behavior. Send the same full `clientFeatures` list on every
+call. An approve still needs this device's `previewChallenge`, which Approvals
+binds to the card's stored preview digest. Do not send a digest in the answer. `requirePresence`
+still applies, and neither answer replies nor refusals contain the text or
+challenge. This choice does not set a standing permission.
+
+See the [filer contract](consent-requester-v2.md#send-once-choices-on-complete-temporary-previews-next)
+and the [served samples](../../test-vectors/transient-preview-once-v1/README.md).
+
 ## Manifest-binding approvals (0.18.0)
 
 **Readers first.** Phone and desktop renderers must implement this kind before

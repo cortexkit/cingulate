@@ -36,6 +36,7 @@ for example in \
   generate_sandbox_escape_vectors \
   generate_session_ended_vectors \
   generate_transient_preview_vectors \
+  generate_transient_preview_once_vectors \
   generate_vault_recovery_passkey_served_vectors \
   generate_watch_pending_vectors; do
   cargo run -q -p cingulate-vectors --example "$example" --locked -- --check

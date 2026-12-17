@@ -328,6 +328,7 @@ pub fn manifest() -> ModuleManifest {
                 "flow-install-entry-statements/v1".into(),
                 "flow-install-grants/v1".into(),
                 "transient-preview/v1".into(),
+                "transient-preview-once/v1".into(),
                 "scope-workdir/v1".into(),
                 "scope-federated/v1".into(),
             ],
@@ -1339,15 +1340,23 @@ impl Handler {
     fn project(&self, record: &ElicitationRecord, phone: bool) -> Value {
         let block = self.block_until(&record.elicitation_id);
         if phone {
-            let mut value = record.phone(block);
-            if let Some(name) = requester_name(&record.requester) {
-                value["requesterName"] = json!(name);
-            }
-            self.previews().mark(record, &mut value);
-            value
+            self.project_phone(record, block, false)
         } else {
             record.requester_wire(block)
         }
+    }
+    fn project_phone(
+        &self,
+        record: &ElicitationRecord,
+        block: Option<i64>,
+        preview_once: bool,
+    ) -> Value {
+        let mut value = record.phone(block);
+        if let Some(name) = requester_name(&record.requester) {
+            value["requesterName"] = json!(name);
+        }
+        self.previews().mark(record, &mut value, preview_once);
+        value
     }
     fn card_answer_refused(
         &self,
@@ -2438,8 +2447,13 @@ impl Handler {
                         .ok_or_else(|| {
                             Refusal::new("elicitation_not_found", "elicitation not found")
                         })?;
+                    let value = self.project_phone(
+                        &record,
+                        self.block_until(&record.elicitation_id),
+                        transient_preview::once_declared(&params),
+                    );
                     surface_options(
-                        grant_card::project(self.project(&record, true), &record, &grant_names)?,
+                        grant_card::project(value, &record, &grant_names)?,
                         option_group,
                         sandbox_escape_always,
                     )
@@ -2618,7 +2632,10 @@ impl Handler {
                     {
                         revision.push_str(":config-plan");
                     }
-                    if feature_declared(&params, transient_preview::FEATURE) {
+                    let preview_once = transient_preview::once_declared(&params);
+                    if preview_once {
+                        revision.push_str(":transient-preview-once");
+                    } else if feature_declared(&params, transient_preview::FEATURE) {
                         revision.push_str(":transient-preview");
                     }
                     if after.is_none()
@@ -2637,12 +2654,11 @@ impl Handler {
                         .filter(|record| stamp.card_visible(record, &params))
                         .map(|record| {
                             let key = (record.created_at_ms, record.elicitation_id.clone());
-                            let mut value =
-                                record.phone(blocks.get(&record.elicitation_id).copied());
-                            if let Some(name) = requester_name(&record.requester) {
-                                value["requesterName"] = json!(name);
-                            }
-                            self.previews().mark(&record, &mut value);
+                            let value = self.project_phone(
+                                &record,
+                                blocks.get(&record.elicitation_id).copied(),
+                                preview_once,
+                            );
                             let value = grant_card::project(value, &record, &grant_names)?;
                             Ok((
                                 key,
