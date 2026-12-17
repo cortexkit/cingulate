@@ -143,6 +143,16 @@ fn grant_card_secrets_manifest_is_pinned_and_covers_exact_bytes() {
 }
 
 #[test]
+fn flow_install_grants_manifest_is_pinned_and_covers_exact_bytes() {
+    let name = "flow-install-grants-v1";
+    pin(
+        name,
+        "55683b6a36666e3f0c513fc3a46ac20ba0ade17203436d24a4f23f7709f6a170",
+    );
+    coverage(name, 8);
+}
+
+#[test]
 fn bot_grants_served_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "bot-grants-served-v1";
     pin(

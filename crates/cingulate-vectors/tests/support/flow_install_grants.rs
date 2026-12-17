@@ -1,0 +1,709 @@
+//! Automation install cards that carry the vault's prepared grant rows,
+//! recorded from the real handler. The vault's `secret.request_flow_approval`
+//! replies don't carry grants yet, so the grant records here are synthetic:
+//! built with `cingulate-grant`'s encoder in the shape the vault will send.
+
+use std::{collections::BTreeMap, fs, sync::Arc};
+
+use async_trait::async_trait;
+use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
+use cingulate_grant::{
+    Action, Decision, Effect, GrantInput, GrantPayload, Holder, RowInput, SecretDestination,
+    SecretKind, Subject, SubjectKind,
+};
+use ck_cingulate::{PermissionsCallError, PermissionsRuntime, Stamp};
+use cortexkit_fleet_records::{Computers, Grant, Record};
+use serde_json::{json, value::RawValue, Value};
+use sha2::{Digest, Sha256};
+use subc_client_rs::{consumer::CatalogList, HandlerOutcome};
+
+use crate::{
+    grant_card::{self, capture, DELIVERY, NOW},
+    grant_card_v2::sign_scalar,
+    support::{corpus, Fixture},
+    watch_pending::{Watch, INSTANCE},
+};
+
+pub const CORPUS: &str = "flow-install-grants-v1";
+const LOCAL: &str = "10000000000000000000000000000000";
+const PAIRED: &str = "20000000000000000000000000000000";
+const CODE_HASH: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+const SECRET: &str = "secret-use-approval";
+const GRANTS: &str = "flow-install-grants";
+const FEATURES: [&str; 2] = [SECRET, GRANTS];
+// An app that reads saved-key and connection statements but not grant entries.
+const OLD_FEATURES: [&str; 2] = [SECRET, "flow-install-entry-statements"];
+
+/// Connected Devices' reply naming this computer and one paired computer.
+struct ConnectedDevices {
+    available: bool,
+}
+
+#[async_trait]
+impl PermissionsRuntime for ConnectedDevices {
+    async fn catalog(&self) -> Result<CatalogList, String> {
+        panic!("automation install grants never read the catalog")
+    }
+
+    async fn call(
+        &self,
+        module: &str,
+        method: &str,
+        _params: Value,
+    ) -> Result<Value, PermissionsCallError> {
+        assert_eq!((module, method), ("callosum", "callosum.computers_read"));
+        if !self.available {
+            return Err(PermissionsCallError::Refused("unknown_method".into()));
+        }
+        Ok(json!({
+            "self":{"machine_id":LOCAL,"fingerprint":"78".repeat(32),"name":"Study computer"},
+            "computers":[{"machine_id":PAIRED,"fingerprint":"90".repeat(32),"name":"Travel computer"}]
+        }))
+    }
+}
+
+fn holder(machine_id: &str, version: i64) -> Holder {
+    Holder::Flow {
+        machine_id: machine_id.into(),
+        flow_id: "daily-fetch".into(),
+        install_id: "install-A".into(),
+        version,
+        code_hash: CODE_HASH.into(),
+    }
+}
+
+fn action(id: &str, label: &str, effect: Effect, digest: &str) -> Action {
+    Action {
+        id: id.into(),
+        effect,
+        label: label.into(),
+        definition_digest: digest.into(),
+    }
+}
+
+fn secret_row(id: &str, kind: SecretKind, r#use: Value) -> RowInput {
+    RowInput {
+        holder: holder(LOCAL, 7),
+        methods: (kind == SecretKind::AgentApiKey).then(|| vec!["GET".into(), "POST".into()]),
+        subject: Subject {
+            kind: SubjectKind::Secret,
+            id: id.into(),
+            destination: Some(SecretDestination {
+                kind,
+                r#use,
+                machine_id: None,
+            }),
+        },
+        actions: vec![action(
+            "use",
+            "Use this secret",
+            Effect::Send,
+            "68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe",
+        )],
+        groups: vec![],
+        resource: None,
+    }
+}
+
+fn api_key() -> RowInput {
+    secret_row(
+        "github-token",
+        SecretKind::AgentApiKey,
+        json!({"host":"api.github.com","path_prefix":"/repos","location":"authorization_bearer"}),
+    )
+}
+
+fn site_login() -> RowInput {
+    secret_row(
+        "site-password",
+        SecretKind::SiteLogin,
+        json!({"origin":"https://accounts.example.com"}),
+    )
+}
+
+fn saved_key() -> RowInput {
+    RowInput {
+        holder: holder(LOCAL, 7),
+        methods: Some(vec!["GET".into()]),
+        subject: Subject {
+            kind: SubjectKind::Credential,
+            id: "credential:tokenkey:appstoreconnect".into(),
+            destination: None,
+        },
+        actions: vec![action(
+            "use-token",
+            "Use App Store Connect key",
+            Effect::Send,
+            &"ab".repeat(32),
+        )],
+        groups: vec![],
+        resource: None,
+    }
+}
+
+fn connection() -> RowInput {
+    RowInput {
+        holder: holder(LOCAL, 7),
+        methods: None,
+        subject: Subject {
+            kind: SubjectKind::Connection,
+            id: "connection:github".into(),
+            destination: None,
+        },
+        actions: vec![action(
+            "repos.read",
+            "Read repositories",
+            Effect::Read,
+            &"cd".repeat(32),
+        )],
+        groups: vec![],
+        resource: None,
+    }
+}
+
+/// One grant entry: the vault's prepared record and its one-row payload.
+struct Prepared {
+    request_id: String,
+    record: Grant,
+    payload: GrantPayload,
+}
+
+impl Prepared {
+    fn new(n: u8, row: RowInput) -> Self {
+        Self::with(n, n, vec![row], "claustrum")
+    }
+
+    fn with(n: u8, id: u8, rows: Vec<RowInput>, issuer: &str) -> Self {
+        let issued_at_ms = NOW - 1_000;
+        let payload = GrantPayload::encode(
+            GrantInput {
+                grant_id: format!("{id:02x}").repeat(16),
+                issuer: issuer.into(),
+                decision: Decision::Use,
+                rows,
+                computers: vec![LOCAL.into()],
+                expires_at_ms: None,
+                replaces: vec![],
+            },
+            issued_at_ms as i64,
+        )
+        .unwrap();
+        let record = Grant {
+            id: payload.grant_id().into(),
+            fleet_id: "12".repeat(16),
+            issuer: issuer.into(),
+            computers: Computers::Listed(vec![LOCAL.into()]),
+            payload_digest: payload.payload_digest(),
+            issued_at_ms,
+            deliver_until_ms: DELIVERY,
+        };
+        Self {
+            request_id: format!("01HF7YAT0000000000000000{n:02}"),
+            record,
+            payload,
+        }
+    }
+
+    fn entry(&self) -> Value {
+        json!({"request_id":self.request_id,"grant":{
+            "record_b64url":URL_SAFE_NO_PAD.encode(Record::Grant(self.record.clone()).canonical_bytes().unwrap()),
+            "payload_b64url":URL_SAFE_NO_PAD.encode(self.payload.canonical_bytes()),
+        }})
+    }
+
+    /// A device signature over the record, made as a grant card's is.
+    fn sign(&self, scalar: u8) -> (Value, String) {
+        let (signer, public_key, signature) =
+            sign_scalar(&Record::Grant(self.record.clone()), [scalar; 32]);
+        (
+            json!({"grant_id":self.record.id,"signer":signer,
+                "signature_b64url":URL_SAFE_NO_PAD.encode(signature)}),
+            public_key,
+        )
+    }
+}
+
+fn card(entries: &[Value]) -> Value {
+    json!({
+        "kind":"flow_install", "title":"Install daily-fetch",
+        "prompt":"Review the automation and the vault access it will use.",
+        "options":[{"id":"install","label":"Install","effect":"grant"},{"id":"decline","label":"Decline","effect":"decline"}],
+        "default":"decline", "on_expiry":"deny", "urgency":"normal", "material_damage":false,
+        "late_execution":"notify_only", "scope":{}, "target":{"kind":"flow","label":"daily-fetch"},
+        "flow_install":{"flow":"daily-fetch",
+            "flow_identity":{"flow_id":"daily-fetch","install_id":"install-A","version":7,"code_hash":CODE_HASH},
+            "secrets":entries}
+    })
+}
+
+fn filing(grants: &[Prepared]) -> Value {
+    card(&grants.iter().map(Prepared::entry).collect::<Vec<_>>())
+}
+
+fn cases() -> [(&'static str, Vec<Prepared>); 3] {
+    [
+        ("one-key", vec![Prepared::new(11, api_key())]),
+        (
+            "two-keys",
+            vec![
+                Prepared::new(11, api_key()),
+                Prepared::new(12, site_login()),
+            ],
+        ),
+        (
+            "saved-key-and-connection",
+            vec![
+                Prepared::new(13, saved_key()),
+                Prepared::new(14, connection()),
+            ],
+        ),
+    ]
+}
+
+fn basal() -> Stamp {
+    grant_card::filer("basal")
+}
+
+async fn fixture(available: bool) -> Fixture {
+    let f = grant_card::fixture().await;
+    f.pin_store_instance(INSTANCE);
+    f.handler
+        .set_permissions_runtime(Arc::new(ConnectedDevices { available }));
+    f
+}
+
+fn features(list: &[&str]) -> Value {
+    json!({"clientFeatures":list})
+}
+
+fn answer(id: &str, choice: &str, signatures: Option<Value>) -> Value {
+    let mut params = json!({"elicitationId":id,"choiceId":choice,"clientFeatures":FEATURES});
+    if let Some(signatures) = signatures {
+        params["grantSignatures"] = signatures;
+    }
+    params
+}
+
+fn outbox(f: &Fixture) -> Vec<(String, Vec<u8>, String)> {
+    let sql = f.sql();
+    let mut statement = sql
+        .prepare("SELECT grant_id, container, state FROM grant_card_outbox ORDER BY grant_id")
+        .unwrap();
+    statement
+        .query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))
+        .unwrap()
+        .map(Result::unwrap)
+        .collect()
+}
+
+/// The container holds the stored record and payload bytes, unchanged, with
+/// the answering device's signature.
+fn assert_container(encoded: &Value, grant: &Prepared, signature: &Value) {
+    let bytes = URL_SAFE_NO_PAD.decode(encoded.as_str().unwrap()).unwrap();
+    let wire: BTreeMap<String, &RawValue> = serde_json::from_slice(&bytes).unwrap();
+    let text = |field: &str| -> Vec<u8> {
+        let text: &str = serde_json::from_str(wire[field].get()).unwrap();
+        URL_SAFE_NO_PAD.decode(text).unwrap()
+    };
+    assert_eq!(
+        wire["record"].get().as_bytes(),
+        Record::Grant(grant.record.clone()).canonical_bytes().unwrap()
+    );
+    assert_eq!(text("payload"), grant.payload.canonical_bytes());
+    assert_eq!(
+        text("signature"),
+        URL_SAFE_NO_PAD
+            .decode(signature["signature_b64url"].as_str().unwrap())
+            .unwrap()
+    );
+}
+
+/// List, get, watch and approve with every signature on one route, then the
+/// requester's read with its containers; and a decline on a fresh store.
+async fn served(grants: &[Prepared], operator: &Stamp, scalar: u8) -> Value {
+    let f = fixture(true).await;
+    let body = filing(grants);
+    let current = features(&FEATURES);
+    let mut watch = Watch::open(&f.handler, operator, current.clone());
+    let reread = watch.next_value().await;
+    assert_eq!(reread, json!({"type":"reread"}));
+    let file = capture(&f, &basal(), "consent.request", body.clone()).await;
+    let id = file["reply"]["result"]["elicitation_id"]
+        .as_str()
+        .unwrap_or_else(|| panic!("filing: {file}"))
+        .to_owned();
+    let get = capture(
+        &f,
+        operator,
+        "consent.get",
+        json!({"elicitationId":id,"clientFeatures":FEATURES}),
+    )
+    .await;
+    let served = &get["reply"]["result"];
+    assert_eq!(served["default"], "decline");
+    assert_eq!(served["expiresAtMs"], DELIVERY);
+    for (index, grant) in grants.iter().enumerate() {
+        let entry = &served["flowInstall"]["secrets"][index];
+        assert_eq!(entry["request_id"], grant.request_id);
+        assert_eq!(entry["grant"]["record_b64url"], grant.entry()["grant"]["record_b64url"]);
+        assert_eq!(entry["grant"]["payload_b64url"], grant.entry()["grant"]["payload_b64url"]);
+        let rows = entry["grant"]["rows"].as_array().unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0]["holder"]["flow"]["computer"]["name"], "Study computer");
+    }
+    let changed = watch.next_value().await;
+    assert_eq!(changed["type"], "changed");
+    assert_eq!(changed["card"], *served);
+    let list = capture(&f, operator, "consent.list_pending", current.clone()).await;
+    assert_eq!(list["reply"]["result"]["records"], json!([served]));
+
+    let signed: Vec<_> = grants
+        .iter()
+        .enumerate()
+        .map(|(index, grant)| grant.sign(scalar + index as u8))
+        .collect();
+    let approve = capture(
+        &f,
+        operator,
+        "consent.answer",
+        answer(
+            &id,
+            "install",
+            Some(signed.iter().map(|(signature, _)| signature.clone()).collect()),
+        ),
+    )
+    .await;
+    assert_eq!(approve["reply"]["result"]["ok"], true, "{approve}");
+    assert_eq!(
+        approve["reply"]["result"]["elicitation"]["answeredChoiceId"],
+        "install"
+    );
+    let rows = outbox(&f);
+    assert_eq!(rows.len(), grants.len());
+    assert!(rows.iter().all(|(_, _, state)| state == "unpublished"));
+    let requester_get =
+        capture(&f, &basal(), "consent.get", json!({"elicitation_id":id})).await;
+    let containers = requester_get["reply"]["result"]["grant_containers"]
+        .as_array()
+        .unwrap();
+    assert_eq!(containers.len(), grants.len());
+    for ((container, grant), (signature, _)) in containers.iter().zip(grants).zip(&signed) {
+        assert_eq!(container["request_id"], grant.request_id);
+        assert_eq!(container["grant_id"], grant.record.id);
+        assert_container(&container["container_b64url"], grant, signature);
+    }
+    watch.unsubscribe();
+    assert!(matches!(watch.outcome().await, HandlerOutcome::Streamed));
+
+    let f = fixture(true).await;
+    let id = f.request(&basal(), body).await;
+    let decline = capture(&f, operator, "consent.answer", answer(&id, "decline", None)).await;
+    assert_eq!(decline["reply"]["result"]["ok"], true, "{decline}");
+    let declined =
+        capture(&f, &basal(), "consent.get", json!({"elicitation_id":id})).await;
+    assert_eq!(declined["reply"]["result"]["answered_choice_id"], "decline");
+    assert!(declined["reply"]["result"].get("grant_containers").is_none());
+    assert!(outbox(&f).is_empty());
+    json!({
+        "signer_public_keys_sec1_b64url": signed.iter().map(|(_, key)| key.clone()).collect::<Vec<_>>(),
+        "file":file, "get":get, "list_pending":list,
+        "watch_pending":{"params":current,"items":[reread,changed]},
+        "approve":approve, "requester_get":requester_get,
+        "decline":{"answer":decline,"requester_get":declined},
+    })
+}
+
+/// The requester's three reads after an approval, each with every container.
+async fn requester_reads(grants: &[Prepared]) -> Value {
+    let f = fixture(true).await;
+    let id = f.request(&basal(), filing(grants)).await;
+    let signatures: Vec<_> = grants
+        .iter()
+        .enumerate()
+        .map(|(index, grant)| grant.sign(7 + index as u8).0)
+        .collect();
+    let approve = f
+        .ok(
+            &grant_card::phone(),
+            "consent.answer",
+            answer(&id, "install", Some(json!(signatures))),
+        )
+        .await;
+    assert_eq!(approve["ok"], true);
+    let get = capture(&f, &basal(), "consent.get", json!({"elicitation_id":id})).await;
+    let awaited = capture(
+        &f,
+        &basal(),
+        "consent.await",
+        json!({"elicitation_id":id,"timeout_ms":0}),
+    )
+    .await;
+    let answers = capture(&f, &basal(), "consent.answers", json!({"since":0})).await;
+    let card = &get["reply"]["result"];
+    assert_eq!(card["grant_containers"].as_array().unwrap().len(), grants.len());
+    assert_eq!(awaited["reply"]["result"], *card);
+    assert_eq!(answers["reply"]["result"]["records"], json!([card]));
+    json!({"consent.get":get,"consent.await":awaited,"consent.answers":answers})
+}
+
+/// Approvals with a signature missing, one extra and one malformed. Each is
+/// refused and the card stays pending with nothing queued.
+async fn approve_refusals(grants: &[Prepared]) -> Value {
+    let f = fixture(true).await;
+    let id = f.request(&basal(), filing(grants)).await;
+    let signatures: Vec<_> = grants.iter().map(|grant| grant.sign(7).0).collect();
+    let extra = Prepared::new(15, api_key()).sign(7).0;
+    let mut malformed = signatures.clone();
+    malformed[1]["signature_b64url"] = json!("AAAA");
+    let mut cases = serde_json::Map::new();
+    for (name, list, message) in [
+        (
+            "missing",
+            vec![signatures[0].clone()],
+            "exactly one signature for every grant entry",
+        ),
+        (
+            "extra",
+            [signatures.clone(), vec![extra]].concat(),
+            "grantSignatures[2].grant_id names no grant entry on this card",
+        ),
+        (
+            "malformed",
+            malformed,
+            "grantSignatures[1].signature_b64url must decode",
+        ),
+    ] {
+        let reply = capture(
+            &f,
+            &grant_card::phone(),
+            "consent.answer",
+            answer(&id, "install", Some(json!(list))),
+        )
+        .await;
+        assert_eq!(reply["reply"]["error"]["code"], "elicitation_invalid_answer");
+        assert!(
+            reply["reply"]["error"]["message"]
+                .as_str()
+                .unwrap()
+                .contains(message),
+            "{name}: {reply}"
+        );
+        cases.insert(name.into(), reply);
+    }
+    assert_eq!(f.stored_record(&id).state, cingulate_store::State::Pending);
+    assert!(outbox(&f).is_empty());
+    Value::Object(cases)
+}
+
+fn refusal(reply: &Value, code: &str, message: &str) {
+    assert_eq!(reply["reply"]["error"]["code"], code, "{reply}");
+    assert!(
+        reply["reply"]["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains(message),
+        "{reply}"
+    );
+}
+
+async fn filing_refusals() -> Value {
+    let key = Prepared::new(11, api_key());
+    let other_version = Prepared::with(11, 11, vec![secret_row_for(LOCAL, 8)], "claustrum");
+    let other_computer = Prepared::with(11, 11, vec![secret_row_for(PAIRED, 7)], "claustrum");
+    let mut both = key.entry();
+    // Any statement bytes: the entry is refused before they are read.
+    both["statement_b64url"] = json!(URL_SAFE_NO_PAD.encode(b"{}"));
+    let duplicate = Prepared::with(12, 11, vec![site_login()], "claustrum");
+    let cases: [(&str, Value, bool, &str, &str); 5] = [
+        (
+            "holder-not-flow-identity",
+            filing(&[other_version]),
+            true,
+            "elicitation_invalid_request",
+            "flow_install.secrets[0].grant.payload_b64url.rows[0].holder: must be a flow holder equal to flow_identity",
+        ),
+        (
+            "another-computer",
+            filing(&[other_computer]),
+            true,
+            "elicitation_invalid_request",
+            "flow_install.secrets[0].grant.payload_b64url.rows[0].holder.machine_id: must be this computer's Connected Devices machine id",
+        ),
+        (
+            "statement-and-grant",
+            card(&[both]),
+            true,
+            "elicitation_invalid_request",
+            "flow_install.secrets[0]: an entry carries statement_b64url or grant, never both",
+        ),
+        (
+            "duplicate-grant-ids",
+            filing(&[key, duplicate]),
+            true,
+            "elicitation_invalid_request",
+            "flow_install.secrets[1].grant.payload_b64url.grant_id: repeats the grant id of an earlier entry",
+        ),
+        (
+            "connected-devices-unavailable",
+            filing(&[Prepared::new(11, api_key())]),
+            false,
+            "consent_unavailable",
+            "Connected Devices did not report this computer's machine id",
+        ),
+    ];
+    let mut records = serde_json::Map::new();
+    for (name, body, available, code, message) in cases {
+        let f = fixture(available).await;
+        let reply = capture(&f, &basal(), "consent.request", body).await;
+        refusal(&reply, code, message);
+        assert!(f.rows().iter().all(Vec::is_empty), "{name} stored a row");
+        records.insert(name.into(), reply);
+    }
+    Value::Object(records)
+}
+
+fn secret_row_for(machine_id: &str, version: i64) -> RowInput {
+    RowInput {
+        holder: holder(machine_id, version),
+        ..api_key()
+    }
+}
+
+/// A reader without `flow-install-grants` never sees the card: list and watch
+/// omit it, including its removal after pruning; get and answer refuse.
+async fn old_reader(grants: &[Prepared]) -> Value {
+    let f = fixture(true).await;
+    let phone = grant_card::phone();
+    let old = features(&OLD_FEATURES);
+    let mut watch = Watch::open(&f.handler, &phone, old.clone());
+    let reread = watch.next_value().await;
+    let id = f.request(&basal(), filing(grants)).await;
+    // A later install card without secrets proves the watch advanced past the
+    // grant card without emitting it.
+    let mut plain = card(&[]);
+    plain["flow_install"] = json!({"flow":"weekly-digest"});
+    plain["target"]["label"] = json!("weekly-digest");
+    let later = capture(&f, &basal(), "consent.request", plain).await;
+    let later_id = later["reply"]["result"]["elicitation_id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let changed = watch.next_value().await;
+    assert_eq!(changed["card"]["elicitationId"], later_id);
+    watch.unsubscribe();
+    assert!(matches!(watch.outcome().await, HandlerOutcome::Streamed));
+    let list = capture(&f, &phone, "consent.list_pending", old.clone()).await;
+    let records = list["reply"]["result"]["records"].as_array().unwrap();
+    assert_eq!(records.len(), 1);
+    assert_eq!(records[0]["elicitationId"], later_id);
+    let get = capture(
+        &f,
+        &phone,
+        "consent.get",
+        json!({"elicitationId":id,"clientFeatures":OLD_FEATURES}),
+    )
+    .await;
+    refusal(&get, "elicitation_not_found", "not found");
+    let decline = capture(
+        &f,
+        &phone,
+        "consent.answer",
+        json!({"elicitationId":id,"choiceId":"decline","clientFeatures":OLD_FEATURES}),
+    )
+    .await;
+    refusal(
+        &decline,
+        "elicitation_flow_install_grants_required",
+        "flow-install-grants",
+    );
+    assert_eq!(f.stored_record(&id).state, cingulate_store::State::Pending);
+
+    // Settle both cards, prune them, and replay the whole change log.
+    for (card, list) in [(&id, &FEATURES[..]), (&later_id, &OLD_FEATURES[..])] {
+        let reply = f
+            .ok(
+                &phone,
+                "consent.answer",
+                json!({"elicitationId":card,"choiceId":"decline","clientFeatures":list}),
+            )
+            .await;
+        assert_eq!(reply["ok"], true);
+    }
+    f.clock
+        .set((NOW as i64) + cingulate_store::RETENTION_MS);
+    f.ok(&phone, "consent.list_pending", features(&FEATURES)).await;
+    let replay_params =
+        json!({"clientFeatures":OLD_FEATURES,"cursor":{"instance":INSTANCE,"version":0}});
+    let mut replay = Watch::open(&f.handler, &phone, replay_params.clone());
+    let removed = replay.next_value().await;
+    assert_eq!(removed["type"], "removed");
+    assert_eq!(removed["elicitation_id"], later_id);
+    replay.quiet().await;
+    replay.unsubscribe();
+    assert!(matches!(replay.outcome().await, HandlerOutcome::Streamed));
+    json!({
+        "list_pending":list, "get":get, "answer":decline,
+        "watch_pending":{"params":old,"items":[reread,changed],"later_filing":later},
+        "watch_after_pruning":{"params":replay_params,"items":[removed]},
+    })
+}
+
+pub async fn generate() -> BTreeMap<String, Vec<u8>> {
+    let mut values = BTreeMap::new();
+    for (name, grants) in cases() {
+        let mut routes = serde_json::Map::new();
+        for (route, operator, scalar) in [
+            ("paired-phone", grant_card::phone(), 7),
+            ("paired-desktop", grant_card::paired_desktop(), 17),
+            ("local-desktop", grant_card::desktop(), 27),
+        ] {
+            routes.insert(route.into(), served(&grants, &operator, scalar).await);
+        }
+        values.insert(
+            format!("{name}.json"),
+            json!({"case":name,"requester":"reserved:basal","routes":routes}),
+        );
+    }
+    let [_, (_, two_keys), _] = cases();
+    values.insert("requester-reads.json".into(), requester_reads(&two_keys).await);
+    values.insert("approve-refusals.json".into(), approve_refusals(&two_keys).await);
+    values.insert("old-reader.json".into(), old_reader(&two_keys).await);
+    values.insert("filing-refusals.json".into(), filing_refusals().await);
+    let mut files: BTreeMap<String, Vec<u8>> = values
+        .into_iter()
+        .map(|(name, value)| {
+            let mut bytes = serde_json::to_vec_pretty(&value).unwrap();
+            bytes.push(b'\n');
+            (name, bytes)
+        })
+        .collect();
+    files.insert(
+        "README.md".into(),
+        fs::read(corpus(CORPUS).join("README.md")).unwrap(),
+    );
+    let sums: String = files
+        .iter()
+        .map(|(name, bytes)| format!("{:x}  {name}\n", Sha256::digest(bytes)))
+        .collect();
+    files.insert("SHA256SUMS".into(), sums.into_bytes());
+    files
+}
+
+/// Compare the generated files with the corpus, byte for byte, and the corpus
+/// listing with the generated names, so a stray file also fails.
+pub fn check(files: &BTreeMap<String, Vec<u8>>) {
+    let root = corpus(CORPUS);
+    let listed: Vec<String> = fs::read_dir(&root)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect::<std::collections::BTreeSet<_>>()
+        .into_iter()
+        .collect();
+    assert_eq!(listed, files.keys().cloned().collect::<Vec<_>>());
+    for (name, bytes) in files {
+        assert!(
+            fs::read(root.join(name)).is_ok_and(|actual| actual == *bytes),
+            "{CORPUS}/{name} differs from the handler's output"
+        );
+    }
+}

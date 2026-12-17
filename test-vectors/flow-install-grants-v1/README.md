@@ -1,0 +1,55 @@
+# Automation install cards with signed grant rows
+
+These samples pin `flow-install-grants/v1`: an automation install
+(`flow_install`) card whose `secrets[]` entries carry the vault's prepared,
+unsigned `fleet-grant/v1` record and its one-row `grant-payload/v2` payload as
+`grant: {record_b64url, payload_b64url}`, approved by one device signature per
+grant. Every file is recorded from the real Cingulate handler.
+
+The grant records are **synthetic**. The vault's `secret.request_flow_approval`
+replies don't carry grants yet, so the generator builds each record and payload
+with `cingulate-grant`'s encoder in the shape the vault will send: issuer
+`claustrum` on record and payload, decision `use`, one row held by the
+automation `daily-fetch` (install `install-A`, version 7) on this computer
+(`1000…0000`), issued at `1799999999000` and deliverable until `1800000600000`.
+A later set will record the vault's real replies instead.
+
+The handler runs with its clock at `1800000000000`. The filer is a
+`reserved:basal` route. Connected Devices (`callosum.computers_read`) is
+answered by a stub that names this computer "Study computer" as `self` and a
+paired computer "Travel computer". The signatures are real P-256 signatures by
+fixed test keys over `signing_input(record, device signer)`; their public keys
+are in `signer_public_keys_sec1_b64url`. They are not live grants.
+
+| File | Contents |
+|---|---|
+| `one-key.json` | One API key. |
+| `two-keys.json` | An API key and a site login. |
+| `saved-key-and-connection.json` | A saved key (`credential` subject) and a connection. |
+| `requester-reads.json` | `consent.get`, `consent.await` and `consent.answers` after an approval, each with `grant_containers`. |
+| `approve-refusals.json` | Approvals with one signature missing, one extra and one malformed, each refused `elicitation_invalid_answer` while the card stays pending. |
+| `old-reader.json` | A paired phone declaring `secret-use-approval` and `flow-install-entry-statements` but not `flow-install-grants`. |
+| `filing-refusals.json` | A holder that isn't the card's `flow_identity`, another computer's `machine_id`, both `statement_b64url` and `grant` in one entry, duplicate grant ids, and Connected Devices unable to name this computer (`consent_unavailable`). |
+
+The first three files hold one case each under `routes`, for the paired phone
+(`paired-phone`), the paired desktop (`paired-desktop`) and the local Alfonso
+desktop (`local-desktop`). Each route records the filing, `consent.get`,
+`consent.list_pending` and `consent.watch_pending` with
+`clientFeatures: ["secret-use-approval", "flow-install-grants"]`; the approval
+with every signature in `grantSignatures`; the requester's `consent.get` with
+one `grant_containers` entry per grant; and, on a fresh store, a decline that
+carries no signature and reads no containers.
+
+`old-reader.json` shows that list and watch omit the card, including its
+removal after pruning (the replay from version 0 emits only the later plain
+install card's removal), that get returns `elicitation_not_found`, and that even
+a decline refuses `elicitation_flow_install_grants_required`.
+
+Regenerate with:
+
+```sh
+cargo run -p cingulate-vectors --example generate_flow_install_grants_vectors --locked
+```
+
+Pass `-- --check` to compare the handler's output, the file list and
+`SHA256SUMS` without rewriting any files.
