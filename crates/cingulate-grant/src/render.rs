@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use super::{Decision, Effect, GrantPayload, Holder};
+use super::{Decision, Effect, GrantPayload, Holder, SecretDestination, SecretKind};
 
 /// Authority-supplied names, keyed by the raw IDs in the payload.
 #[derive(Clone, Debug, Default, Eq, PartialEq, Deserialize, Serialize)]
@@ -42,6 +42,8 @@ pub struct CardRow {
     pub row_key: String,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub groups: Vec<CardGroup>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub methods: Option<Vec<String>>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
@@ -64,6 +66,28 @@ impl CardRow {
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 pub struct NamedId {
     pub id: String,
+    pub name: String,
+    pub name_source: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub flow: Option<CardFlow>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub destination: Option<SecretDestination>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub destination_line: Option<String>,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+pub struct CardFlow {
+    pub machine_id: String,
+    pub computer: CardComputerName,
+    pub flow_id: String,
+    pub install_id: String,
+    pub version: i64,
+    pub code_hash_short: String,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+pub struct CardComputerName {
     pub name: String,
     pub name_source: String,
 }
@@ -119,6 +143,23 @@ pub fn render(payload: &GrantPayload, names: &Names) -> GrantCard {
         Decision::KeepExisting => "Keep what your bots can do today?",
     };
 
+    let mut machine_ids = payload.computers().to_vec();
+    for row in payload.rows() {
+        if let Holder::Flow { machine_id, .. } = row.holder() {
+            machine_ids.push(machine_id.clone());
+        }
+        if let Some(machine_id) = row
+            .subject()
+            .destination
+            .as_ref()
+            .and_then(|d| d.machine_id.as_ref())
+        {
+            machine_ids.push(machine_id.clone());
+        }
+    }
+    machine_ids.sort();
+    machine_ids.dedup();
+
     let mut rows = Vec::with_capacity(payload.rows().len());
     let mut expert_rows = Vec::with_capacity(payload.rows().len());
     for row in payload.rows() {
@@ -130,11 +171,48 @@ pub fn render(payload: &GrantPayload, names: &Names) -> GrantCard {
                 id: "computer".into(),
                 name: "This computer".into(),
                 name_source: "fixed".into(),
+                flow: None,
+                destination: None,
+                destination_line: None,
             },
+            Holder::Flow {
+                machine_id,
+                flow_id,
+                install_id,
+                version,
+                code_hash,
+            } => NamedId {
+                id: flow_id.clone(),
+                name: flow_id.clone(),
+                name_source: "payload".into(),
+                flow: Some(CardFlow {
+                    machine_id: machine_id.clone(),
+                    computer: computer_name(machine_id, short_id(machine_id, &machine_ids), names),
+                    flow_id: flow_id.clone(),
+                    install_id: install_id.clone(),
+                    version: *version,
+                    code_hash_short: code_hash[..12].into(),
+                }),
+                destination: None,
+                destination_line: None,
+            },
+        };
+        let subject = row.subject();
+        let subject = if let Some(destination) = &subject.destination {
+            NamedId {
+                id: subject.id.clone(),
+                name: format!("Secret {}", subject.id),
+                name_source: "payload".into(),
+                flow: None,
+                destination: Some(destination.clone()),
+                destination_line: Some(destination_line(destination, &machine_ids, names)),
+            }
+        } else {
+            named(&subject.id, &names.subjects)
         };
         let mut card_row = CardRow {
             holder,
-            subject: named(&row.subject().id, &names.subjects),
+            subject,
             resource: row.resource().map(|resource| CardResource {
                 key: resource.key.clone(),
                 label: resource.label.clone(),
@@ -144,6 +222,7 @@ pub fn render(payload: &GrantPayload, names: &Names) -> GrantCard {
             sends: Vec::new(),
             row_key: row.row_key().into(),
             groups: Vec::with_capacity(row.groups().len()),
+            methods: row.methods().map(<[_]>::to_vec),
         };
         let mut expert_row = ExpertRow {
             row_key: row.row_key().into(),
@@ -196,7 +275,68 @@ fn named(id: &str, names: &BTreeMap<String, Name>) -> NamedId {
         id: id.into(),
         name,
         name_source,
+        flow: None,
+        destination: None,
+        destination_line: None,
     }
+}
+
+fn destination_line(destination: &SecretDestination, ids: &[String], names: &Names) -> String {
+    let value = &destination.r#use;
+    // The decoder ensures all of these fields have their required shape.
+    match destination.kind {
+        SecretKind::AgentApiKey => {
+            let rule = |value: &serde_json::Value| {
+                format!(
+                    "{}{}",
+                    value["host"].as_str().unwrap(),
+                    value["path_prefix"].as_str().unwrap()
+                )
+            };
+            let targets = value["rules"].as_array().map_or_else(
+                || rule(value),
+                |rules| rules.iter().map(rule).collect::<Vec<_>>().join(", "),
+            );
+            format!("Sent only to {targets}")
+        }
+        SecretKind::SiteLogin => {
+            let targets = value["origins"].as_array().map_or_else(
+                || value["origin"].as_str().unwrap().into(),
+                |origins| {
+                    origins
+                        .iter()
+                        .map(|origin| origin.as_str().unwrap())
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                },
+            );
+            format!("Sent only to {targets}")
+        }
+        SecretKind::LocalProgram => {
+            let id = destination.machine_id.as_deref().unwrap();
+            let computer = computer_name(id, short_id(id, ids), names);
+            format!("Used by sudo on {}", computer.name)
+        }
+    }
+}
+
+fn short_id<'a>(id: &'a str, ids: &[String]) -> &'a str {
+    // IDs are distinct, fixed-length ASCII hex. The full ID is always unique.
+    (8..id.len())
+        .map(|len| &id[..len])
+        .find(|prefix| {
+            ids.iter()
+                .all(|other| other == id || !other.starts_with(prefix))
+        })
+        .unwrap_or(id)
+}
+
+fn computer_name(id: &str, short_id: &str, names: &Names) -> CardComputerName {
+    let (name, name_source) = names.computers.get(id).map_or_else(
+        || (format!("Unknown computer ‹{short_id}›"), "unknown".into()),
+        |name| (name.name.clone(), name.source.clone()),
+    );
+    CardComputerName { name, name_source }
 }
 
 /// Render distinct, fixed-length machine IDs from a validated list.
@@ -204,18 +344,8 @@ pub fn render_computers(ids: &[String], names: &Names) -> Vec<CardComputer> {
     let mut computers: Vec<_> = ids
         .iter()
         .map(|id| {
-            // IDs are distinct, fixed-length ASCII hex. The full ID is always unique.
-            let short_id = (8..id.len())
-                .map(|len| &id[..len])
-                .find(|prefix| {
-                    ids.iter()
-                        .all(|other| other == id || !other.starts_with(prefix))
-                })
-                .unwrap_or(id);
-            let (name, name_source) = names.computers.get(id).map_or_else(
-                || (format!("Unknown computer ‹{short_id}›"), "unknown".into()),
-                |name| (name.name.clone(), name.source.clone()),
-            );
+            let short_id = short_id(id, ids);
+            let CardComputerName { name, name_source } = computer_name(id, short_id, names);
             CardComputer {
                 machine_id: id.clone(),
                 short_id: short_id.into(),

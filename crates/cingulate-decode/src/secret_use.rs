@@ -8,7 +8,9 @@ use serde::{de::DeserializeOwned, Deserialize, Deserializer, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
-use crate::{lowercase_hex, secret_scope, Refusal};
+use crate::{lowercase_hex, Refusal};
+use cingulate_grant::secret_use as secret_scope;
+pub use cingulate_grant::secret_use::StatementRule;
 
 pub(super) const MAX_SAFE_INTEGER: u64 = (1 << 53) - 1;
 const DURATIONS: [&str; 4] = ["once", "hour", "session", "permanent"];
@@ -323,8 +325,10 @@ impl StatementUse {
                 secret_scope::extended_api_key(rules, location)
             }
             Self::ExtendedLogin { origins } => secret_scope::origins(origins),
-            Self::Login { .. } | Self::Local(_) => Ok(()),
+            Self::Login { origin } => secret_scope::origin(origin),
+            Self::Local(_) => Ok(()),
         }
+        .map_err(|error| error.message)
     }
 }
 
@@ -396,13 +400,6 @@ impl UseStatement {
             _ => false,
         }
     }
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct StatementRule {
-    pub host: String,
-    pub path_prefix: String,
 }
 
 #[derive(Debug, Deserialize)]

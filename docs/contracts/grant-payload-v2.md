@@ -99,3 +99,96 @@ cards from a surface without `grant-card`. Version 1 cards are unaffected.
 A requester may file a version 2 payload in `consent.request` once Cingulate
 advertises `grant-payload-v2/v1`. The decoder accepts either kind and refuses
 everything else with `invalid_field` at `kind`.
+
+## Automation holders, secret subjects, and HTTP methods (next)
+
+These additions are only valid in `grant-payload/v2`. A card using any of them
+requires `grant-card-secrets` in addition to `grant-card`. If such a card also
+contains action groups, it requires `grant-card-groups` as well. Earlier cards
+retain the version-based rules above. File these rows only where `catalog.list`
+advertises `grant-secrets/v1`.
+
+### Automation holder
+
+The closed holder is `{kind: "flow", machine_id, flow_id, install_id, version,
+code_hash}`. `machine_id` is exactly 32 lowercase hex digits. `flow_id` and
+`install_id` are 1–256 printable ASCII bytes. `version` is an integer from 1
+through 2^53 − 1. `code_hash` is exactly 64 lowercase hex digits. The holder
+part of its row key is:
+
+```text
+flow:<machine_id>:<escaped flow_id>:<escaped install_id>:<version>:<code_hash>
+```
+
+Escape each of the two IDs as in version 1 and additionally escape `:` as
+`%3A`. `version` is decimal without leading zeroes. A grant for one version,
+computer, install, or code hash does not cover another. To move permission to a
+new version, file the new holder with the old grant ID in `replaces`. Without
+`replaces`, approval leaves the old row in effect until it expires or is revoked.
+
+### Secret subject
+
+The closed subject is `{kind: "secret", id, destination}` and can be held by an
+agent, package, or flow. `id` is the secret name: 1–64 bytes, starting with an
+ASCII alphanumeric, with ASCII alphanumerics, `.`, `_` or `-` after it. The
+subject part of the row key is `secret:<escaped id>`; the destination is not
+part of the key. `destination` is required here and forbidden on other subjects.
+
+`destination` is closed and carries `kind` and `use`. It also requires
+`machine_id` (32 lowercase hex digits) for `local_program` and forbids it
+otherwise. The closed `use` shapes are:
+
+| Destination `kind` | `use` |
+| --- | --- |
+| `agent_api_key` | `{host, path_prefix, location}` or `{rules: [{host, path_prefix}, …], location}`. Rules are strictly ascending by `host` and then `path_prefix`. |
+| `site_login` | `{origin}` or `{origins: […]}`. Origins are strictly ascending and distinct after removing explicit default ports. |
+| `local_program` | `{program: "sudo", use: "sudo_password", targets: [{user}, …]}`; each `user` is a string. |
+
+Hosts, path prefixes, and origins follow the stored-scope grammar in
+`aft-secret-rules` 0.63.6. `location` follows the vault statement grammar
+Cingulate already enforces, including `authorization_basic:<user>`.
+
+A secret row has exactly one action from `secret-vocabulary-v1`: `id: "use"`,
+`effect: "send"`, `label: "Use this secret"`, `definition_digest:
+"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe"`. Other
+actions refuse at `rows[i].actions`. `resource` and `groups` are forbidden on a
+secret row. A guard may apply the grant only while the signed destination
+equals the secret's current destination. A change stops existing grants from
+applying (`destination_changed`) until new approval. Only standing approvals
+are filed as fleet grants; once or session approvals remain local to the vault.
+
+### HTTP methods
+
+`methods` is a signed row member with 1–5 distinct methods in strictly ascending
+order, each 1–16 uppercase ASCII letters. It is required for a `flow` holder
+with an `agent_api_key` secret destination or with a specific `credential:`
+subject. The vault checks that a specific credential is method-bound (a saved
+API key or token key) before filing; Cingulate does not infer a key kind from
+the credential ID. A flow row naming a `category:` subject is refused at
+`rows[i].subject.id`. `methods` is forbidden on every other row, including a
+flow's `site_login` or `local_program` secret row, and inside `destination.use`.
+Missing or forbidden `methods` refuse at `rows[i].methods`; a malformed or
+out-of-order entry refuses at `rows[i].methods[j]`.
+
+### Card projection and compatibility
+
+A flow `holder` adds `flow: {machine_id, computer, flow_id, install_id, version,
+code_hash_short}` to `{id, name, name_source}`. `id` and `name` are `flow_id`,
+and `name_source` is `"payload"`. `computer` has `name` and `name_source`, using
+Connected Devices or `Unknown computer ‹short id›`. `code_hash_short` is the
+first 12 hex digits. Display the automation, version and computer; distinguish
+matching computer names using the short ID derived from `machine_id`.
+
+A secret `subject` uses `name: "Secret ‹name›"` with `name_source: "payload"`.
+Its `destination` repeats the signed object and `destination_line` is a plain
+sentence, for example `Sent only to api.github.com/repos`,
+`Sent only to https://accounts.example.com`, or `Used by sudo on Study computer`.
+`methods`, when present, is also rendered on the row, not inside `subject`.
+
+An older decoder refuses the card at the first unrecognized member or kind. In
+0.2.0 a flow API-key sample refuses at `rows[i].methods`, a flow site-login
+sample at `rows[i].holder.kind`, and an agent-held secret sample at
+`rows[i].subject.destination`; the minimal new-kind probes refuse at
+`rows[i].holder.kind` and `rows[i].subject.kind`. See the
+[payload vectors](../../test-vectors/grant-secrets-v1/) and
+[served examples](../../test-vectors/grant-card-secrets-v1/).

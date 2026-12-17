@@ -84,11 +84,13 @@ fn row(
         holder,
         subject: Subject {
             kind,
+            destination: None,
             id: id.into(),
         },
         resource,
         actions,
         groups: vec![],
+        methods: None,
     }
 }
 
@@ -324,6 +326,7 @@ fn names_for(payload: &GrantPayload) -> Names {
                     .insert(name.clone(), named("Demo tools", "catalog"));
             }
             Holder::Computer => {}
+            Holder::Flow { .. } => unreachable!("flow holders use grant-payload/v2"),
         }
         names
             .subjects

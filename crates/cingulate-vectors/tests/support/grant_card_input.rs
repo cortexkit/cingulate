@@ -28,6 +28,7 @@ pub fn statement(issuer: &str, delivery: u64) -> (Grant, GrantPayload) {
                 },
                 subject: Subject {
                     kind: SubjectKind::Connection,
+                    destination: None,
                     id: "connection:notes".into(),
                 },
                 resource: None,
@@ -38,6 +39,7 @@ pub fn statement(issuer: &str, delivery: u64) -> (Grant, GrantPayload) {
                     effect: Effect::Read,
                 }],
                 groups: vec![],
+                methods: None,
             }],
             computers: computers.clone(),
             expires_at_ms: None,

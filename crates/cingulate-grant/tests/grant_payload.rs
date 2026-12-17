@@ -24,6 +24,7 @@ fn input() -> GrantInput {
             },
             subject: Subject {
                 kind: SubjectKind::Connection,
+                destination: None,
                 id: "mail|a".into(),
             },
             resource: Some(Resource {
@@ -38,6 +39,7 @@ fn input() -> GrantInput {
                 effect: Effect::Read,
             }],
             groups: vec![],
+            methods: None,
         }],
         computers: vec![COMPUTER_C.into(), COMPUTER_B.into(), COMPUTER_A.into()],
         expires_at_ms: Some(2000),

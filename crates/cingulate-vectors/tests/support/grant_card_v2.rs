@@ -50,7 +50,7 @@ fn assert_issuer(record: &Grant, payload: &GrantPayload) {
     );
 }
 
-fn statement_v22(input: GrantInput) -> (Grant, GrantPayload) {
+pub(super) fn statement_v22(input: GrantInput) -> (Grant, GrantPayload) {
     let issuer = input.issuer.clone();
     let (mut record, payload) = statement(input);
     record.issuer = issuer;
@@ -330,7 +330,7 @@ pub(super) fn sign(record: &Record, on_phone: bool) -> (String, String, Vec<u8>)
     sign_scalar(record, scalar)
 }
 
-fn sign_scalar(record: &Record, scalar: [u8; 32]) -> (String, String, Vec<u8>) {
+pub(super) fn sign_scalar(record: &Record, scalar: [u8; 32]) -> (String, String, Vec<u8>) {
     let key = SigningKey::from_slice(&scalar).unwrap();
     let public = key.verifying_key().to_encoded_point(false);
     let public = public.as_bytes();
@@ -763,7 +763,7 @@ async fn lifetime_cases() -> Vec<Value> {
     ]
 }
 
-fn assert_all_issuers(value: &Value) {
+pub(super) fn assert_all_issuers(value: &Value) {
     match value {
         Value::Array(values) => values.iter().for_each(assert_all_issuers),
         Value::Object(object) => {

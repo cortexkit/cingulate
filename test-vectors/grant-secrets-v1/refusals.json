@@ -1,0 +1,635 @@
+{
+  "cases": [
+    {
+      "case": "secret-with-resource",
+      "decoder": "0.3.0",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"16161616161616161616161616161616\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"agent_id\":\"agent-A\",\"kind\":\"agent\"},\"resource\":{\"key\":\"api.github.com\",\"kind\":\"host\",\"label\":\"GitHub\"},\"subject\":{\"destination\":{\"kind\":\"agent_api_key\",\"use\":{\"host\":\"api.github.com\",\"location\":\"authorization_bearer\",\"path_prefix\":\"/repos\"}},\"id\":\"github-token\",\"kind\":\"secret\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "16161616161616161616161616161616",
+        "issued_at_ms": 1799999999000,
+        "issuer": "claustrum",
+        "payload_digest": "08889a68647d23015c79e9cafffd9f77799d3c65613753b8be7e0c72f97af359"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource"
+      }
+    },
+    {
+      "case": "secret-with-non-use-action",
+      "decoder": "0.3.0",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"16161616161616161616161616161616\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"read\",\"label\":\"Use this secret\"}],\"holder\":{\"agent_id\":\"agent-A\",\"kind\":\"agent\"},\"subject\":{\"destination\":{\"kind\":\"agent_api_key\",\"use\":{\"host\":\"api.github.com\",\"location\":\"authorization_bearer\",\"path_prefix\":\"/repos\"}},\"id\":\"github-token\",\"kind\":\"secret\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "16161616161616161616161616161616",
+        "issued_at_ms": 1799999999000,
+        "issuer": "claustrum",
+        "payload_digest": "29c07bff285b0ce54efae19041b57765ccb7130a6fe255f8e9e7a5d84437dce3"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].actions"
+      }
+    },
+    {
+      "case": "secret-with-other-use-label",
+      "decoder": "0.3.0",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"16161616161616161616161616161616\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Read only\"}],\"holder\":{\"agent_id\":\"agent-A\",\"kind\":\"agent\"},\"subject\":{\"destination\":{\"kind\":\"agent_api_key\",\"use\":{\"host\":\"api.github.com\",\"location\":\"authorization_bearer\",\"path_prefix\":\"/repos\"}},\"id\":\"github-token\",\"kind\":\"secret\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "16161616161616161616161616161616",
+        "issued_at_ms": 1799999999000,
+        "issuer": "claustrum",
+        "payload_digest": "802ba9efb5999c00fad8d093067042c77a7d4d92881cffd6be1ed90cd8879ba1"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].actions"
+      }
+    },
+    {
+      "case": "secret-with-other-use-effect",
+      "decoder": "0.3.0",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"16161616161616161616161616161616\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"read\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"agent_id\":\"agent-A\",\"kind\":\"agent\"},\"subject\":{\"destination\":{\"kind\":\"agent_api_key\",\"use\":{\"host\":\"api.github.com\",\"location\":\"authorization_bearer\",\"path_prefix\":\"/repos\"}},\"id\":\"github-token\",\"kind\":\"secret\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "16161616161616161616161616161616",
+        "issued_at_ms": 1799999999000,
+        "issuer": "claustrum",
+        "payload_digest": "8f5dffde9de81ea3a825f4ceee9ce3a365a9b9df1066c5595924fcb3e1b329e8"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].actions"
+      }
+    },
+    {
+      "case": "secret-with-other-use-digest",
+      "decoder": "0.3.0",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"16161616161616161616161616161616\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"agent_id\":\"agent-A\",\"kind\":\"agent\"},\"subject\":{\"destination\":{\"kind\":\"agent_api_key\",\"use\":{\"host\":\"api.github.com\",\"location\":\"authorization_bearer\",\"path_prefix\":\"/repos\"}},\"id\":\"github-token\",\"kind\":\"secret\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "16161616161616161616161616161616",
+        "issued_at_ms": 1799999999000,
+        "issuer": "claustrum",
+        "payload_digest": "381591034349f16bd58a53ada058df5d9d6d3b1213b732ebeb3f457db7516413"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].actions"
+      }
+    },
+    {
+      "case": "secret-without-actions",
+      "decoder": "0.3.0",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"16161616161616161616161616161616\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"holder\":{\"agent_id\":\"agent-A\",\"kind\":\"agent\"},\"subject\":{\"destination\":{\"kind\":\"agent_api_key\",\"use\":{\"host\":\"api.github.com\",\"location\":\"authorization_bearer\",\"path_prefix\":\"/repos\"}},\"id\":\"github-token\",\"kind\":\"secret\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "16161616161616161616161616161616",
+        "issued_at_ms": 1799999999000,
+        "issuer": "claustrum",
+        "payload_digest": "ed11aea20d4aeb3cdbddda17756b5f3a8d13c7b965ec5cfc48ea6d1bc8ddf73c"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].actions"
+      }
+    },
+    {
+      "case": "secret-without-destination",
+      "decoder": "0.3.0",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"16161616161616161616161616161616\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"agent_id\":\"agent-A\",\"kind\":\"agent\"},\"subject\":{\"id\":\"github-token\",\"kind\":\"secret\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "16161616161616161616161616161616",
+        "issued_at_ms": 1799999999000,
+        "issuer": "claustrum",
+        "payload_digest": "854375cf7fc7ce11eeba9b6617e1411691b11a119b5222398a5ca68636b8c161"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].subject.destination"
+      }
+    },
+    {
+      "case": "unknown-destination-kind",
+      "decoder": "0.3.0",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"16161616161616161616161616161616\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"agent_id\":\"agent-A\",\"kind\":\"agent\"},\"subject\":{\"destination\":{\"kind\":\"smtp\",\"use\":{\"host\":\"api.github.com\",\"location\":\"authorization_bearer\",\"path_prefix\":\"/repos\"}},\"id\":\"github-token\",\"kind\":\"secret\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "16161616161616161616161616161616",
+        "issued_at_ms": 1799999999000,
+        "issuer": "claustrum",
+        "payload_digest": "40823610f3b146b71bdfa3e239cdecd8ee8be85ceed0b8f0797d803dfdb56a93"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].subject.destination.kind"
+      }
+    },
+    {
+      "case": "unknown-destination-member",
+      "decoder": "0.3.0",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"16161616161616161616161616161616\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"agent_id\":\"agent-A\",\"kind\":\"agent\"},\"subject\":{\"destination\":{\"kind\":\"agent_api_key\",\"target\":\"other\",\"use\":{\"host\":\"api.github.com\",\"location\":\"authorization_bearer\",\"path_prefix\":\"/repos\"}},\"id\":\"github-token\",\"kind\":\"secret\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "16161616161616161616161616161616",
+        "issued_at_ms": 1799999999000,
+        "issuer": "claustrum",
+        "payload_digest": "8ed25661d5dcec0f076d60cd22d2269578f5b077f20943678bfc9725c8052090"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].subject.destination.target"
+      }
+    },
+    {
+      "case": "destination-on-non-secret",
+      "decoder": "0.3.0",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"abababababababababababababababababababababababababababababababab\",\"effect\":\"send\",\"id\":\"use-token\",\"label\":\"Use App Store Connect key\"}],\"holder\":{\"code_hash\":\"abababababababababababababababababababababababababababababababab\",\"flow_id\":\"daily-fetch\",\"install_id\":\"install-A\",\"kind\":\"flow\",\"machine_id\":\"10000000000000000000000000000000\",\"version\":7},\"methods\":[\"GET\"],\"subject\":{\"destination\":{\"kind\":\"agent_api_key\",\"use\":{\"host\":\"api.github.com\",\"location\":\"authorization_bearer\",\"path_prefix\":\"/repos\"}},\"id\":\"credential:tokenkey:appstoreconnect\",\"kind\":\"credential\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e",
+        "issued_at_ms": 1799999999000,
+        "issuer": "claustrum",
+        "payload_digest": "74ad26cd52268a3f159ab7bfde9eb8d76447b1067a6f7fc472afde983fda5d1a"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].subject.destination"
+      }
+    },
+    {
+      "case": "missing-methods",
+      "decoder": "0.3.0",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"14141414141414141414141414141414\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"code_hash\":\"abababababababababababababababababababababababababababababababab\",\"flow_id\":\"daily-fetch\",\"install_id\":\"install-A\",\"kind\":\"flow\",\"machine_id\":\"10000000000000000000000000000000\",\"version\":7},\"subject\":{\"destination\":{\"kind\":\"agent_api_key\",\"use\":{\"host\":\"api.github.com\",\"location\":\"authorization_bearer\",\"path_prefix\":\"/repos\"}},\"id\":\"github-token\",\"kind\":\"secret\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "14141414141414141414141414141414",
+        "issued_at_ms": 1799999999000,
+        "issuer": "claustrum",
+        "payload_digest": "34105e50902e157bd3519293fb3051a55606bf780a34474dc56d17198f214505"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].methods"
+      }
+    },
+    {
+      "case": "missing-methods-on-credential",
+      "decoder": "0.3.0",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"abababababababababababababababababababababababababababababababab\",\"effect\":\"send\",\"id\":\"use-token\",\"label\":\"Use App Store Connect key\"}],\"holder\":{\"code_hash\":\"abababababababababababababababababababababababababababababababab\",\"flow_id\":\"daily-fetch\",\"install_id\":\"install-A\",\"kind\":\"flow\",\"machine_id\":\"10000000000000000000000000000000\",\"version\":7},\"subject\":{\"id\":\"credential:tokenkey:appstoreconnect\",\"kind\":\"credential\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e",
+        "issued_at_ms": 1799999999000,
+        "issuer": "claustrum",
+        "payload_digest": "42823204242da79db28e6f63b6984bc02fa180814db6a9e453adf7d90d5ee5a9"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].methods"
+      }
+    },
+    {
+      "case": "methods-on-site-login",
+      "decoder": "0.3.0",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"15151515151515151515151515151515\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"code_hash\":\"abababababababababababababababababababababababababababababababab\",\"flow_id\":\"daily-fetch\",\"install_id\":\"install-A\",\"kind\":\"flow\",\"machine_id\":\"10000000000000000000000000000000\",\"version\":7},\"methods\":[\"GET\"],\"subject\":{\"destination\":{\"kind\":\"site_login\",\"use\":{\"origin\":\"https://accounts.example.com\"}},\"id\":\"site-password\",\"kind\":\"secret\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "15151515151515151515151515151515",
+        "issued_at_ms": 1799999999000,
+        "issuer": "claustrum",
+        "payload_digest": "c03f09c85c5d7d40d20b6bef01d0cd2c476d03f456ff7fbc9347e5fbd6f2e9db"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].methods"
+      }
+    },
+    {
+      "case": "methods-on-non-flow",
+      "decoder": "0.3.0",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"16161616161616161616161616161616\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"agent_id\":\"agent-A\",\"kind\":\"agent\"},\"methods\":[\"GET\"],\"subject\":{\"destination\":{\"kind\":\"agent_api_key\",\"use\":{\"host\":\"api.github.com\",\"location\":\"authorization_bearer\",\"path_prefix\":\"/repos\"}},\"id\":\"github-token\",\"kind\":\"secret\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "16161616161616161616161616161616",
+        "issued_at_ms": 1799999999000,
+        "issuer": "claustrum",
+        "payload_digest": "5a7ec8b7a03444960d096391582ee7b9e50bb3c029b45bd56730c3916379d5ea"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].methods"
+      }
+    },
+    {
+      "case": "methods-inside-use",
+      "decoder": "0.3.0",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"14141414141414141414141414141414\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"code_hash\":\"abababababababababababababababababababababababababababababababab\",\"flow_id\":\"daily-fetch\",\"install_id\":\"install-A\",\"kind\":\"flow\",\"machine_id\":\"10000000000000000000000000000000\",\"version\":7},\"methods\":[\"GET\",\"POST\"],\"subject\":{\"destination\":{\"kind\":\"agent_api_key\",\"use\":{\"host\":\"api.github.com\",\"location\":\"authorization_bearer\",\"methods\":[\"GET\"],\"path_prefix\":\"/repos\"}},\"id\":\"github-token\",\"kind\":\"secret\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "14141414141414141414141414141414",
+        "issued_at_ms": 1799999999000,
+        "issuer": "claustrum",
+        "payload_digest": "19b615722b123af37fa00d367fed61bc7fbedb1fd0945ce2b8712ce442cfcd3c"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].subject.destination.use.methods"
+      }
+    },
+    {
+      "case": "unsorted-methods",
+      "decoder": "0.3.0",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"14141414141414141414141414141414\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"code_hash\":\"abababababababababababababababababababababababababababababababab\",\"flow_id\":\"daily-fetch\",\"install_id\":\"install-A\",\"kind\":\"flow\",\"machine_id\":\"10000000000000000000000000000000\",\"version\":7},\"methods\":[\"POST\",\"GET\"],\"subject\":{\"destination\":{\"kind\":\"agent_api_key\",\"use\":{\"host\":\"api.github.com\",\"location\":\"authorization_bearer\",\"path_prefix\":\"/repos\"}},\"id\":\"github-token\",\"kind\":\"secret\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "14141414141414141414141414141414",
+        "issued_at_ms": 1799999999000,
+        "issuer": "claustrum",
+        "payload_digest": "da21a0103de10d619ca3814bc01f6985272dba6cc5b0332831b90118098f5c50"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].methods[1]"
+      }
+    },
+    {
+      "case": "repeated-methods",
+      "decoder": "0.3.0",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"14141414141414141414141414141414\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"code_hash\":\"abababababababababababababababababababababababababababababababab\",\"flow_id\":\"daily-fetch\",\"install_id\":\"install-A\",\"kind\":\"flow\",\"machine_id\":\"10000000000000000000000000000000\",\"version\":7},\"methods\":[\"GET\",\"GET\"],\"subject\":{\"destination\":{\"kind\":\"agent_api_key\",\"use\":{\"host\":\"api.github.com\",\"location\":\"authorization_bearer\",\"path_prefix\":\"/repos\"}},\"id\":\"github-token\",\"kind\":\"secret\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "14141414141414141414141414141414",
+        "issued_at_ms": 1799999999000,
+        "issuer": "claustrum",
+        "payload_digest": "04c3c59c00629e511ed8ee78e8f6783ae8fbaa34fa36da79ebb61f579c3ee42f"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].methods[1]"
+      }
+    },
+    {
+      "case": "lowercase-method",
+      "decoder": "0.3.0",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"14141414141414141414141414141414\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"code_hash\":\"abababababababababababababababababababababababababababababababab\",\"flow_id\":\"daily-fetch\",\"install_id\":\"install-A\",\"kind\":\"flow\",\"machine_id\":\"10000000000000000000000000000000\",\"version\":7},\"methods\":[\"get\"],\"subject\":{\"destination\":{\"kind\":\"agent_api_key\",\"use\":{\"host\":\"api.github.com\",\"location\":\"authorization_bearer\",\"path_prefix\":\"/repos\"}},\"id\":\"github-token\",\"kind\":\"secret\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "14141414141414141414141414141414",
+        "issued_at_ms": 1799999999000,
+        "issuer": "claustrum",
+        "payload_digest": "990859ed74b132ac6a07a4f4bd221569ca99b7cb05921f4ec237c395bca11635"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].methods[0]"
+      }
+    },
+    {
+      "case": "six-methods",
+      "decoder": "0.3.0",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"14141414141414141414141414141414\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"code_hash\":\"abababababababababababababababababababababababababababababababab\",\"flow_id\":\"daily-fetch\",\"install_id\":\"install-A\",\"kind\":\"flow\",\"machine_id\":\"10000000000000000000000000000000\",\"version\":7},\"methods\":[\"DELETE\",\"GET\",\"HEAD\",\"OPTIONS\",\"POST\",\"PUT\"],\"subject\":{\"destination\":{\"kind\":\"agent_api_key\",\"use\":{\"host\":\"api.github.com\",\"location\":\"authorization_bearer\",\"path_prefix\":\"/repos\"}},\"id\":\"github-token\",\"kind\":\"secret\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "14141414141414141414141414141414",
+        "issued_at_ms": 1799999999000,
+        "issuer": "claustrum",
+        "payload_digest": "cfeae089c8f122c9ed201e14944e178d0a78bfc44b2d8834b60e15ff22433a27"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].methods"
+      }
+    },
+    {
+      "case": "flow-credential-category",
+      "decoder": "0.3.0",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"abababababababababababababababababababababababababababababababab\",\"effect\":\"send\",\"id\":\"use-token\",\"label\":\"Use App Store Connect key\"}],\"holder\":{\"code_hash\":\"abababababababababababababababababababababababababababababababab\",\"flow_id\":\"daily-fetch\",\"install_id\":\"install-A\",\"kind\":\"flow\",\"machine_id\":\"10000000000000000000000000000000\",\"version\":7},\"methods\":[\"GET\"],\"subject\":{\"id\":\"category:api-keys\",\"kind\":\"credential\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e",
+        "issued_at_ms": 1799999999000,
+        "issuer": "claustrum",
+        "payload_digest": "9964a6d9c77a2e94d077de8fab71e91c7abded37c8f22365394f4b910b60542a"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].subject.id"
+      }
+    },
+    {
+      "case": "local-program-without-machine",
+      "decoder": "0.3.0",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"17171717171717171717171717171717\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"agent_id\":\"agent-A\",\"kind\":\"agent\"},\"subject\":{\"destination\":{\"kind\":\"local_program\",\"use\":{\"program\":\"sudo\",\"targets\":[{\"user\":\"root\"}],\"use\":\"sudo_password\"}},\"id\":\"sudo-password\",\"kind\":\"secret\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "17171717171717171717171717171717",
+        "issued_at_ms": 1799999999000,
+        "issuer": "claustrum",
+        "payload_digest": "c576e31335f763ac024bd4b1ab08eb3fe02ca42f05f49a9155c681fc0d37abf6"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].subject.destination.machine_id"
+      }
+    },
+    {
+      "case": "bad-host",
+      "decoder": "0.3.0",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"16161616161616161616161616161616\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"agent_id\":\"agent-A\",\"kind\":\"agent\"},\"subject\":{\"destination\":{\"kind\":\"agent_api_key\",\"use\":{\"host\":\"API.GITHUB.COM\",\"location\":\"authorization_bearer\",\"path_prefix\":\"/repos\"}},\"id\":\"github-token\",\"kind\":\"secret\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "16161616161616161616161616161616",
+        "issued_at_ms": 1799999999000,
+        "issuer": "claustrum",
+        "payload_digest": "3225544f64c3378bb161da9c352630543bfd0c31cf7f141b2fbe4d996f4c4982"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].subject.destination.use.host"
+      }
+    },
+    {
+      "case": "bad-path-prefix",
+      "decoder": "0.3.0",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"16161616161616161616161616161616\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"agent_id\":\"agent-A\",\"kind\":\"agent\"},\"subject\":{\"destination\":{\"kind\":\"agent_api_key\",\"use\":{\"host\":\"api.github.com\",\"location\":\"authorization_bearer\",\"path_prefix\":\"/repos/\"}},\"id\":\"github-token\",\"kind\":\"secret\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "16161616161616161616161616161616",
+        "issued_at_ms": 1799999999000,
+        "issuer": "claustrum",
+        "payload_digest": "b2f555b0aeb8f570621e07166edda212b2c9e24d4fab9b1e33a1abcfe18cfa34"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].subject.destination.use.path_prefix"
+      }
+    },
+    {
+      "case": "bad-location",
+      "decoder": "0.3.0",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"16161616161616161616161616161616\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"agent_id\":\"agent-A\",\"kind\":\"agent\"},\"subject\":{\"destination\":{\"kind\":\"agent_api_key\",\"use\":{\"host\":\"api.github.com\",\"location\":\"json_pointer:/~2\",\"path_prefix\":\"/repos\"}},\"id\":\"github-token\",\"kind\":\"secret\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "16161616161616161616161616161616",
+        "issued_at_ms": 1799999999000,
+        "issuer": "claustrum",
+        "payload_digest": "5232ae7588250bec1eac15db3668afe2f616e1605ab8ad378eed43053cdaf822"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].subject.destination.use.location"
+      }
+    },
+    {
+      "case": "bad-origin",
+      "decoder": "0.3.0",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"15151515151515151515151515151515\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"code_hash\":\"abababababababababababababababababababababababababababababababab\",\"flow_id\":\"daily-fetch\",\"install_id\":\"install-A\",\"kind\":\"flow\",\"machine_id\":\"10000000000000000000000000000000\",\"version\":7},\"subject\":{\"destination\":{\"kind\":\"site_login\",\"use\":{\"origin\":\"https://accounts.example.com/path\"}},\"id\":\"site-password\",\"kind\":\"secret\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "15151515151515151515151515151515",
+        "issued_at_ms": 1799999999000,
+        "issuer": "claustrum",
+        "payload_digest": "3e571536847e4ef85108197891c44efd54ff83df206fe7f26dfd06b3306c2e8b"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].subject.destination.use.origin"
+      }
+    },
+    {
+      "case": "bad-flow-id",
+      "decoder": "0.3.0",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"15151515151515151515151515151515\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"code_hash\":\"abababababababababababababababababababababababababababababababab\",\"flow_id\":\"mañana\",\"install_id\":\"install-A\",\"kind\":\"flow\",\"machine_id\":\"10000000000000000000000000000000\",\"version\":7},\"subject\":{\"destination\":{\"kind\":\"site_login\",\"use\":{\"origin\":\"https://accounts.example.com\"}},\"id\":\"site-password\",\"kind\":\"secret\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "15151515151515151515151515151515",
+        "issued_at_ms": 1799999999000,
+        "issuer": "claustrum",
+        "payload_digest": "7bd53f1b2aefca5b2fc76c805dfdcbe0156ee05f86d99d57ebdc068bbfb9007d"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].holder.flow_id"
+      }
+    },
+    {
+      "case": "bad-flow-install-id",
+      "decoder": "0.3.0",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"15151515151515151515151515151515\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"code_hash\":\"abababababababababababababababababababababababababababababababab\",\"flow_id\":\"daily-fetch\",\"install_id\":\"\",\"kind\":\"flow\",\"machine_id\":\"10000000000000000000000000000000\",\"version\":7},\"subject\":{\"destination\":{\"kind\":\"site_login\",\"use\":{\"origin\":\"https://accounts.example.com\"}},\"id\":\"site-password\",\"kind\":\"secret\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "15151515151515151515151515151515",
+        "issued_at_ms": 1799999999000,
+        "issuer": "claustrum",
+        "payload_digest": "a16ad889ace11e181d8c9579f01ef855265d87fc81fe930ea26829b68c5f5d7c"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].holder.install_id"
+      }
+    },
+    {
+      "case": "bad-flow-version",
+      "decoder": "0.3.0",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"15151515151515151515151515151515\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"code_hash\":\"abababababababababababababababababababababababababababababababab\",\"flow_id\":\"daily-fetch\",\"install_id\":\"install-A\",\"kind\":\"flow\",\"machine_id\":\"10000000000000000000000000000000\",\"version\":9007199254740992},\"subject\":{\"destination\":{\"kind\":\"site_login\",\"use\":{\"origin\":\"https://accounts.example.com\"}},\"id\":\"site-password\",\"kind\":\"secret\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "15151515151515151515151515151515",
+        "issued_at_ms": 1799999999000,
+        "issuer": "claustrum",
+        "payload_digest": "9adb0b8856f4694714325ff4c7a8ee547f1510e618d569632b4a9991934d021d"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].holder.version"
+      }
+    },
+    {
+      "case": "bad-code-hash",
+      "decoder": "0.3.0",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"15151515151515151515151515151515\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"code_hash\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"flow_id\":\"daily-fetch\",\"install_id\":\"install-A\",\"kind\":\"flow\",\"machine_id\":\"10000000000000000000000000000000\",\"version\":7},\"subject\":{\"destination\":{\"kind\":\"site_login\",\"use\":{\"origin\":\"https://accounts.example.com\"}},\"id\":\"site-password\",\"kind\":\"secret\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "15151515151515151515151515151515",
+        "issued_at_ms": 1799999999000,
+        "issuer": "claustrum",
+        "payload_digest": "17ce3851db66c868ae8dc76c39f7e2c01b548e91a9c3b3f61d33716e3f668e02"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].holder.code_hash"
+      }
+    },
+    {
+      "case": "bad-secret-name",
+      "decoder": "0.3.0",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"16161616161616161616161616161616\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"agent_id\":\"agent-A\",\"kind\":\"agent\"},\"subject\":{\"destination\":{\"kind\":\"agent_api_key\",\"use\":{\"host\":\"api.github.com\",\"location\":\"authorization_bearer\",\"path_prefix\":\"/repos\"}},\"id\":\"_token\",\"kind\":\"secret\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "16161616161616161616161616161616",
+        "issued_at_ms": 1799999999000,
+        "issuer": "claustrum",
+        "payload_digest": "8abdeda6bc73a933068cc9e9fdb038d9d82df4b7c3156e9e71b660ad56df531d"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].subject.id"
+      }
+    },
+    {
+      "case": "old-flow-api-key",
+      "decoder": "0.2.0",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"14141414141414141414141414141414\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"code_hash\":\"abababababababababababababababababababababababababababababababab\",\"flow_id\":\"daily-fetch\",\"install_id\":\"install-A\",\"kind\":\"flow\",\"machine_id\":\"10000000000000000000000000000000\",\"version\":7},\"methods\":[\"GET\",\"POST\"],\"subject\":{\"destination\":{\"kind\":\"agent_api_key\",\"use\":{\"host\":\"api.github.com\",\"location\":\"authorization_bearer\",\"path_prefix\":\"/repos\"}},\"id\":\"github-token\",\"kind\":\"secret\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "14141414141414141414141414141414",
+        "issued_at_ms": 1799999999000,
+        "issuer": "claustrum",
+        "payload_digest": "90752f36b20b83c0ef41ce56df25bfee68863d039f25eb393c9592da2816576d"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].methods"
+      }
+    },
+    {
+      "case": "old-flow-site-login",
+      "decoder": "0.2.0",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"15151515151515151515151515151515\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"code_hash\":\"abababababababababababababababababababababababababababababababab\",\"flow_id\":\"daily-fetch\",\"install_id\":\"install-A\",\"kind\":\"flow\",\"machine_id\":\"10000000000000000000000000000000\",\"version\":7},\"subject\":{\"destination\":{\"kind\":\"site_login\",\"use\":{\"origin\":\"https://accounts.example.com\"}},\"id\":\"site-password\",\"kind\":\"secret\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "15151515151515151515151515151515",
+        "issued_at_ms": 1799999999000,
+        "issuer": "claustrum",
+        "payload_digest": "52f2801d1c69f709e44faa88645ade3212a76dc719cf6b59875889af5308d5ab"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].holder.kind"
+      }
+    },
+    {
+      "case": "old-agent-secret",
+      "decoder": "0.2.0",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"16161616161616161616161616161616\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"agent_id\":\"agent-A\",\"kind\":\"agent\"},\"subject\":{\"destination\":{\"kind\":\"agent_api_key\",\"use\":{\"host\":\"api.github.com\",\"location\":\"authorization_bearer\",\"path_prefix\":\"/repos\"}},\"id\":\"github-token\",\"kind\":\"secret\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "16161616161616161616161616161616",
+        "issued_at_ms": 1799999999000,
+        "issuer": "claustrum",
+        "payload_digest": "fed54cc34a52db17095f6bffb4ffba2017e9ee5eab2ff6e9565851e3981f7f11"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].subject.destination"
+      }
+    },
+    {
+      "case": "old-flow-kind-probe",
+      "decoder": "0.2.0",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"abababababababababababababababababababababababababababababababab\",\"effect\":\"send\",\"id\":\"use-token\",\"label\":\"Use App Store Connect key\"}],\"holder\":{\"code_hash\":\"abababababababababababababababababababababababababababababababab\",\"flow_id\":\"daily-fetch\",\"install_id\":\"install-A\",\"kind\":\"flow\",\"machine_id\":\"10000000000000000000000000000000\",\"version\":7},\"subject\":{\"id\":\"credential:tokenkey:appstoreconnect\",\"kind\":\"credential\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e",
+        "issued_at_ms": 1799999999000,
+        "issuer": "claustrum",
+        "payload_digest": "42823204242da79db28e6f63b6984bc02fa180814db6a9e453adf7d90d5ee5a9"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].holder.kind"
+      }
+    },
+    {
+      "case": "old-secret-kind-probe",
+      "decoder": "0.2.0",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"16161616161616161616161616161616\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"agent_id\":\"agent-A\",\"kind\":\"agent\"},\"subject\":{\"id\":\"github-token\",\"kind\":\"secret\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "16161616161616161616161616161616",
+        "issued_at_ms": 1799999999000,
+        "issuer": "claustrum",
+        "payload_digest": "854375cf7fc7ce11eeba9b6617e1411691b11a119b5222398a5ca68636b8c161"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].subject.kind"
+      }
+    }
+  ],
+  "kind": "grant-secrets-v1"
+}

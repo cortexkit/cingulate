@@ -812,8 +812,12 @@ An otherwise admitted operator without grant-card access gets
 
 The app record carries `grant: {record_b64url, payload_b64url, card}`. Use the
 structured `card` rendered as described in [grant-payload/v1](grant-payload-v1.md)
-or [grant-payload/v2 (0.47.0)](grant-payload-v2.md). Version 2 also requires the
-`grant-card-groups` client feature.
+or [grant-payload/v2 (0.47.0)](grant-payload-v2.md). Earlier version 2 cards
+require `grant-card-groups`. With `grant-secrets/v1` (next), a card with any
+automation holder or secret subject requires `grant-card-secrets`, plus
+`grant-card-groups` if it contains action groups. Declare these features in
+addition to `grant-card`. Readers without a required feature see the same
+list, watch, get and answer behavior as readers without `grant-card`.
 Display every row, listed computer and duration. Cingulate asks Connected Devices
 for computer names; missing names, unavailable reads, and timeouts never hide a
 computer. Subjects and agent or project holders use their IDs until their names
@@ -835,7 +839,8 @@ signing; Cingulate does not call `operator.confirm`. A malformed `grantSignature
 returns `elicitation_invalid_answer` and leaves the card pending. Cingulate checks
 only the shape; the enforcing guard verifies the container.
 See the [requester contract](consent-requester-v2.md#grant-cards-0450) and
-the [served examples](../../test-vectors/grant-card-v1/README.md).
+the [served examples](../../test-vectors/grant-card-v1/README.md), including the
+[automation and secret card samples](../../test-vectors/grant-card-secrets-v1/README.md).
 
 ## Flow-install secret approvals (0.13.0)
 

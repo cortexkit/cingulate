@@ -1100,6 +1100,12 @@ base64url. Cingulate decodes the canonical record and checks the canonical
 [payload](grant-payload-v1.md) against its grant ID, computers, digest and issue time.
 When `catalog.list` also advertises `grant-payload-v2/v1`, the requester can use
 [grant-payload/v2 (0.47.0)](grant-payload-v2.md) to file rows with action groups.
+Wait for `grant-secrets/v1` in `catalog.list` before filing a version 2 payload
+with an automation holder or secret subject (next). These cards need the
+`grant-card-secrets` reader feature in addition to `grant-card`, and
+`grant-card-groups` if any row contains groups. The record and payload `issuer`
+are both `claustrum` for vault cards. The signed destination and, where required,
+row-level `methods` describe the permitted use; the vault enforces them.
 The payload's `issuer` must equal the module ID in the daemon's route stamp,
 without the `reserved:` prefix. Wrong filers or issuers refuse
 `elicitation_requester_refused`. Bad records or payloads return

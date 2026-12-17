@@ -2,6 +2,8 @@
 mod claustrum_bot_grants_switch;
 #[path = "support/grant_card.rs"]
 mod grant_card;
+#[path = "support/grant_card_secrets.rs"]
+mod grant_card_secrets;
 #[path = "support/grant_card_v2.rs"]
 mod grant_card_v2;
 #[allow(dead_code)]
@@ -54,6 +56,79 @@ async fn grant_card_v2_3_served_vectors_match_live_handler() {
     for (name, bytes) in grant_card_v2::generate_v23().await {
         assert_eq!(fs::read(root.join(name)).unwrap(), bytes, "{name}");
     }
+}
+
+#[tokio::test]
+async fn grant_card_secrets_served_vectors_match_live_handler() {
+    let root = support::corpus(grant_card_secrets::CORPUS);
+    for (name, bytes) in grant_card_secrets::generate().await {
+        assert_eq!(fs::read(root.join(name)).unwrap(), bytes, "{name}");
+    }
+}
+
+#[tokio::test]
+async fn grouped_automation_grants_require_all_three_features() {
+    use grant_card::{filer, fixture, phone, FEATURE};
+    use grant_card_secrets::SECRETS_FEATURE;
+    use grant_card_v2::GROUPS_FEATURE;
+
+    let f = fixture().await;
+    let id = f
+        .request(&filer("claustrum"), grant_card_secrets::grouped_filing())
+        .await;
+    let all = [FEATURE, GROUPS_FEATURE, SECRETS_FEATURE];
+    let operator = phone();
+    for missing in all {
+        let features = all
+            .into_iter()
+            .filter(|feature| *feature != missing)
+            .collect::<Vec<_>>();
+        let list = f
+            .ok(
+                &operator,
+                "consent.list_pending",
+                json!({"clientFeatures":features}),
+            )
+            .await;
+        assert_eq!(list["records"], json!([]), "without {missing}");
+        let get = f
+            .call(
+                &operator,
+                "consent.get",
+                json!({"elicitationId":id,"clientFeatures":features}),
+            )
+            .await
+            .unwrap_err();
+        assert_eq!(get["code"], "elicitation_not_found", "without {missing}");
+        let answer = f
+            .call(
+                &operator,
+                "consent.answer",
+                json!({"elicitationId":id,"choiceId":"decline","clientFeatures":features}),
+            )
+            .await
+            .unwrap_err();
+        assert_eq!(
+            answer["code"], "elicitation_grant_card_required",
+            "without {missing}"
+        );
+    }
+    let list = f
+        .ok(
+            &operator,
+            "consent.list_pending",
+            json!({"clientFeatures":all}),
+        )
+        .await;
+    assert_eq!(list["records"][0]["elicitationId"], id);
+    let reply = f
+        .ok(
+            &operator,
+            "consent.answer",
+            json!({"elicitationId":id,"choiceId":"decline","clientFeatures":all}),
+        )
+        .await;
+    assert_eq!(reply["ok"], true);
 }
 
 #[tokio::test]
@@ -123,16 +198,28 @@ async fn grant_card_watch_hides_removal_after_pruning() {
 
 #[tokio::test]
 async fn grant_card_v2_watch_keeps_pruned_ids_hidden_from_old_grant_readers() {
+    assert_pruned_id_hidden(grant_card_v2::use_groups(), grant_card_v2::GROUPS_FEATURE).await;
+}
+
+#[tokio::test]
+async fn grant_card_secrets_watch_keeps_pruned_ids_hidden_from_old_grant_readers() {
+    assert_pruned_id_hidden(
+        grant_card_secrets::simple_filing(),
+        grant_card_secrets::SECRETS_FEATURE,
+    )
+    .await;
+}
+
+async fn assert_pruned_id_hidden(filing: serde_json::Value, feature: &str) {
     use cingulate_store::RETENTION_MS;
     use grant_card::{filer, fixture, phone, DELIVERY, FEATURE};
-    use grant_card_v2::GROUPS_FEATURE;
     use subc_client_rs::HandlerOutcome;
     use watch_pending::Watch;
 
     let f = fixture().await;
     f.pin_store_instance(watch_pending::INSTANCE);
     let issuer = filer("claustrum");
-    let id = f.request(&issuer, grant_card_v2::use_groups()).await;
+    let id = f.request(&issuer, filing).await;
     f.clock.set(DELIVERY as i64);
     let feed = f.ok(&issuer, "consent.answers", json!({"since":0})).await;
     assert_eq!(feed["records"][0]["elicitation_id"], id);
@@ -155,7 +242,7 @@ async fn grant_card_v2_watch_keeps_pruned_ids_hidden_from_old_grant_readers() {
     let mut visible = Watch::open(
         &f.handler,
         &phone(),
-        json!({"cursor":cursor,"clientFeatures":[FEATURE,GROUPS_FEATURE]}),
+        json!({"cursor":cursor,"clientFeatures":[FEATURE,feature]}),
     );
     let removed = visible.next_value().await;
     assert_eq!(removed["type"], "removed");

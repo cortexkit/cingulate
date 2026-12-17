@@ -21,6 +21,12 @@
   cards with `clientFeatures: ["vault-recovery-passkey"]`, and add the
   `vault-recovery-passkey-served-v1.1` real-handler samples; v1 is unchanged.
 
+- Advertise `grant-secrets/v1` for grant cards with automation holders, agent
+  secret destinations, and HTTP methods on a flow's method-bound rows. Only
+  operators declaring `grant-card-secrets` can see or answer these cards.
+  Store migration 29 adds the reader-visibility column.
+  Add `grant-secrets-v1` payload vectors and `grant-card-secrets-v1` served samples.
+
 ## 0.49.0 (ck-cingulate), 0.29.0 (cingulate-decode), 0.27.0 (cingulate-store), 0.19.21 (cingulate-vectors)
 
 - Remove the `at_console` request field and the `user_not_at_console` answer

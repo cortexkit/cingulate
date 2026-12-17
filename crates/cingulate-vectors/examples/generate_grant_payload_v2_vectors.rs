@@ -1,5 +1,9 @@
 #[path = "../tests/support/grant_payload_v2.rs"]
 mod inputs;
+#[path = "../tests/support/grant_secrets_input.rs"]
+mod secret_inputs;
+#[path = "grant_payload_secrets/generate.rs"]
+mod secrets;
 
 use std::{fs, path::PathBuf};
 
@@ -15,7 +19,11 @@ fn main() {
     let args: Vec<_> = std::env::args().skip(1).collect();
     assert!(args.is_empty() || args == ["--check"]);
     let check = !args.is_empty();
-    for (corpus, vault) in [(CORPUS, false), (CORPUS_VAULT, true)] {
+    for (corpus, valid, refusals) in [
+        (CORPUS, valid_for(false), refusals_for(false)),
+        (CORPUS_VAULT, valid_for(true), refusals_for(true)),
+        (secrets::CORPUS, secrets::valid(), secrets::refusals()),
+    ] {
         let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-vectors")
             .join(corpus);
@@ -23,11 +31,11 @@ fn main() {
             ("README.md", fs::read(root.join("README.md")).unwrap()),
             (
                 "refusals.json",
-                formatted(json!({"kind": corpus, "cases": refusals_for(vault)})),
+                formatted(json!({"kind": corpus, "cases": refusals})),
             ),
             (
                 "valid.json",
-                formatted(json!({"kind": corpus, "cases": valid_for(vault)})),
+                formatted(json!({"kind": corpus, "cases": valid})),
             ),
         ];
         let sums = files
@@ -38,7 +46,7 @@ fn main() {
             let path = root.join(name);
             if check {
                 assert_eq!(fs::read(path).unwrap(), bytes, "{corpus}/{name}");
-            } else if name != "README.md" {
+            } else if name != "README.md" && fs::read(&path).ok().as_deref() != Some(&bytes) {
                 fs::write(path, bytes).unwrap();
             }
         }

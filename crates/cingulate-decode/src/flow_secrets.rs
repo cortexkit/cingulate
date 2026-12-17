@@ -2,11 +2,12 @@
 
 use std::collections::HashSet;
 
+use cingulate_grant::secret_use as secret_scope;
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Map, Value};
 
 use crate::{
-    lowercase_hex, secret_scope,
+    lowercase_hex,
     secret_use::{
         parse_statement, present_string, statement_version_ok, StatementRule, StatementValidation,
     },
@@ -188,18 +189,15 @@ impl FlowUse {
                 rules, location, ..
             } => secret_scope::extended_api_key(rules, location),
             Self::ExtendedLogin { origins } => secret_scope::origins(origins),
-            Self::Login { .. } => Ok(()),
+            Self::Login { origin } => secret_scope::origin(origin),
         }
+        .map_err(|error| error.message)
     }
 
     fn methods(&self) -> Option<&[String]> {
         match self {
             Self::ApiKey { methods, .. } | Self::ExtendedApiKey { methods, .. } => Some(methods),
-            Self::Login { origin } => {
-                let _ = origin;
-                None
-            }
-            Self::ExtendedLogin { .. } => None,
+            Self::Login { .. } | Self::ExtendedLogin { .. } => None,
         }
     }
 }

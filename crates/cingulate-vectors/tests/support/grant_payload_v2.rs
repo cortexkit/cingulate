@@ -40,6 +40,7 @@ fn github_row_with_digests(
         },
         subject: Subject {
             kind: SubjectKind::Bot,
+            destination: None,
             id: format!("github_app:{}", 20_418 + bot),
         },
         resource: Some(Resource {
@@ -48,6 +49,7 @@ fn github_row_with_digests(
             label: path,
         }),
         actions: vec![],
+        methods: None,
         groups: [
             ("read", "Read", Effect::Read, read_digest),
             ("change", "Change", Effect::Change, change_digest),

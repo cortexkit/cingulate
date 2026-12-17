@@ -18,7 +18,6 @@ mod grant;
 mod manifest_binding;
 mod sandbox_escape;
 mod sealed_text;
-mod secret_scope;
 mod secret_use;
 pub mod transient_preview;
 mod vault_access;

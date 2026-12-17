@@ -24,9 +24,10 @@ use std::{collections::BTreeSet, fmt};
 
 pub use decode::valid_row_key;
 pub use render::{
-    render, render_computers, CardComputer, CardExpert, CardGroup, CardResource, CardRow,
-    ExpertAction, ExpertGroup, ExpertRow, GrantCard, Name, NamedId, Names,
+    render, render_computers, CardComputer, CardComputerName, CardExpert, CardFlow, CardGroup,
+    CardResource, CardRow, ExpertAction, ExpertGroup, ExpertRow, GrantCard, Name, NamedId, Names,
 };
+pub use secret_use::{SecretDestination, SecretKind};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 
@@ -82,7 +83,7 @@ macro_rules! wire_enum {
                 match self { $(Self::$variant => $wire),+ }
             }
 
-            fn parse(value: &str) -> Option<Self> {
+            pub(crate) fn parse(value: &str) -> Option<Self> {
                 match value { $($wire => Some(Self::$variant),)+ _ => None }
             }
         }
@@ -102,6 +103,7 @@ wire_enum!(SubjectKind {
     Package => "package",
     Ability => "ability",
     Credential => "credential",
+    Secret => "secret",
 });
 
 wire_enum!(ResourceKind {
@@ -117,19 +119,36 @@ wire_enum!(Effect { Read => "read", Change => "change", Send => "send" });
 
 wire_enum!(PayloadKind { V1 => "grant-payload/v1", V2 => "grant-payload/v2" });
 
+pub mod secret_use;
+
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Holder {
-    Agent { agent_id: String },
-    Project { project_root: String },
-    Package { name: String },
+    Agent {
+        agent_id: String,
+    },
+    Project {
+        project_root: String,
+    },
+    Package {
+        name: String,
+    },
     Computer,
+    Flow {
+        machine_id: String,
+        flow_id: String,
+        install_id: String,
+        version: i64,
+        code_hash: String,
+    },
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 pub struct Subject {
     pub kind: SubjectKind,
     pub id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub destination: Option<SecretDestination>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
@@ -166,6 +185,14 @@ pub struct RowInput {
     pub actions: Vec<Action>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub groups: Vec<Group>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub methods: Option<Vec<String>>,
+}
+
+impl RowInput {
+    fn requires_secrets_feature(&self) -> bool {
+        matches!(self.holder, Holder::Flow { .. }) || self.subject.kind == SubjectKind::Secret
+    }
 }
 
 /// Inputs to [`GrantPayload::encode`], before sorting and validation.
@@ -202,6 +229,9 @@ impl Row {
     }
     pub fn groups(&self) -> &[Group] {
         &self.input.groups
+    }
+    pub fn methods(&self) -> Option<&[String]> {
+        self.input.methods.as_deref()
     }
     pub fn row_key(&self) -> &str {
         &self.row_key
@@ -256,8 +286,16 @@ impl GrantPayload {
         for row in &mut input.rows {
             row.actions.sort_by(|a, b| a.id.cmp(&b.id));
             row.groups.sort_by(|a, b| a.id.cmp(&b.id));
+            if let Some(methods) = &mut row.methods {
+                methods.sort();
+            }
         }
         input.rows.sort_by_cached_key(derive_row_key);
+        for (index, row) in input.rows.iter().enumerate() {
+            if matches!(row.holder, Holder::Flow { version, .. } if !valid_flow_version(version)) {
+                return Err(Refusal::invalid(format!("rows[{index}].holder.version")));
+            }
+        }
         input.computers.sort();
         input.replaces.sort();
 
@@ -268,7 +306,11 @@ impl GrantPayload {
             input: &'a GrantInput,
         }
         let bytes = serde_jcs::to_vec(&Wire {
-            kind: if input.rows.iter().any(|row| !row.groups.is_empty()) {
+            kind: if input
+                .rows
+                .iter()
+                .any(|row| !row.groups.is_empty() || row.requires_secrets_feature())
+            {
                 PayloadKind::V2
             } else {
                 PayloadKind::V1
@@ -318,6 +360,21 @@ impl GrantPayload {
         &self.replaces
     }
 
+    /// Whether this payload uses an automation holder or agent secret subject.
+    pub fn requires_secrets_feature(&self) -> bool {
+        self.rows
+            .iter()
+            .any(|row| row.input.requires_secrets_feature())
+    }
+
+    /// Old version 2 cards always required the groups feature. Newer version 2
+    /// cards can use the automation/secret additions without groups.
+    pub fn requires_groups_feature(&self) -> bool {
+        self.kind == PayloadKind::V2
+            && (!self.requires_secrets_feature()
+                || self.rows.iter().any(|row| !row.groups().is_empty()))
+    }
+
     /// Project the grant using the carrying record's verified issuance timestamp.
     /// A group-only row has no explicit actions. Before enforcing a grant, the
     /// guard must validate and expand each group against its own vocabulary.
@@ -365,14 +422,19 @@ fn digest(bytes: &[u8]) -> String {
     hex::encode(Sha256::digest(bytes))
 }
 
+fn valid_flow_version(version: i64) -> bool {
+    (1..=MAX_SAFE_INTEGER).contains(&version)
+}
+
 fn derive_row_key(row: &RowInput) -> String {
-    fn escape(value: &str) -> String {
+    fn escape(value: &str, flow: bool) -> String {
         let mut escaped = String::with_capacity(value.len());
         for ch in value.chars() {
             match ch {
                 '%' => escaped.push_str("%25"),
                 '|' => escaped.push_str("%7C"),
                 '*' => escaped.push_str("%2A"),
+                ':' if flow => escaped.push_str("%3A"),
                 _ => escaped.push(ch),
             }
         }
@@ -380,18 +442,29 @@ fn derive_row_key(row: &RowInput) -> String {
     }
 
     let holder = match &row.holder {
-        Holder::Agent { agent_id } => format!("agent:{}", escape(agent_id)),
-        Holder::Project { project_root } => format!("project:{}", escape(project_root)),
-        Holder::Package { name } => format!("package:{}", escape(name)),
+        Holder::Agent { agent_id } => format!("agent:{}", escape(agent_id, false)),
+        Holder::Project { project_root } => format!("project:{}", escape(project_root, false)),
+        Holder::Package { name } => format!("package:{}", escape(name, false)),
         Holder::Computer => "computer".into(),
+        Holder::Flow {
+            machine_id,
+            flow_id,
+            install_id,
+            version,
+            code_hash,
+        } => format!(
+            "flow:{machine_id}:{}:{}:{version}:{code_hash}",
+            escape(flow_id, true),
+            escape(install_id, true)
+        ),
     };
     let resource = row.resource.as_ref().map_or_else(
         || "*".into(),
-        |r| format!("{}:{}", r.kind.as_str(), escape(&r.key)),
+        |r| format!("{}:{}", r.kind.as_str(), escape(&r.key, false)),
     );
     format!(
         "{holder}|{}:{}|{resource}",
         row.subject.kind.as_str(),
-        escape(&row.subject.id)
+        escape(&row.subject.id, false)
     )
 }

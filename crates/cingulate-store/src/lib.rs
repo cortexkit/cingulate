@@ -61,7 +61,7 @@ pub const MIGRATION_NAMESPACE: &str = "cingulate";
 /// How many change-log rows the store keeps for consent.watch_pending. A watch
 /// cursor older than the retained rows cannot be replayed and gets a reread.
 pub const CHANGE_LOG_ROWS: i64 = 4096;
-pub const MIGRATIONS: [Migration; 28] = [
+pub const MIGRATIONS: [Migration; 29] = [
     Migration {
         version: 1,
         statements: include_str!("../migrations/001_elicitation.sql"),
@@ -173,6 +173,10 @@ pub const MIGRATIONS: [Migration; 28] = [
     Migration {
         version: 28,
         statements: include_str!("../migrations/028_transient_preview.sql"),
+    },
+    Migration {
+        version: 29,
+        statements: include_str!("../migrations/029_grant_card_secrets.sql"),
     },
 ];
 
@@ -342,6 +346,7 @@ pub struct Change {
     pub grant_card: bool,
     /// Version 2 grant-card visibility, retained after payload pruning.
     pub grant_card_groups: bool,
+    pub grant_card_secrets: bool,
     /// Saved-key and connection reader requirement, retained after payload pruning.
     pub flow_entry_statements: bool,
     /// Temporary-preview reader requirement, retained after payload pruning.
@@ -483,7 +488,7 @@ impl ConsentStore {
                 |row| row.get(0),
             )?;
             let mut stmt = tx.prepare(
-                "SELECT MAX(version),elicitation_id,MAX(secret_use),MAX(manifest_binding),MAX(config_plan),MAX(broker_action),MAX(sandbox_escape),MAX(vault_access),MAX(vault_recovery_passkey),MAX(grant_card),MAX(grant_card_groups),MAX(flow_entry_statements),MAX(transient_preview) FROM cingulate_changes WHERE version>?1 \
+                "SELECT MAX(version),elicitation_id,MAX(secret_use),MAX(manifest_binding),MAX(config_plan),MAX(broker_action),MAX(sandbox_escape),MAX(vault_access),MAX(vault_recovery_passkey),MAX(grant_card),MAX(grant_card_groups),MAX(flow_entry_statements),MAX(transient_preview),MAX(grant_card_secrets) FROM cingulate_changes WHERE version>?1 \
                  GROUP BY elicitation_id ORDER BY 1 LIMIT ?2",
             )?;
             let changes = stmt
@@ -497,6 +502,7 @@ impl ConsentStore {
                         vault_recovery_passkey: row.get(8)?,
                         grant_card: row.get(9)?,
                         grant_card_groups: row.get(10)?,
+                        grant_card_secrets: row.get(13)?,
                         flow_entry_statements: row.get(11)?,
                         transient_preview: row.get(12)?,
                         config_plan: row.get(4)?,
@@ -552,13 +558,14 @@ impl ConsentStore {
         // Transient schemas are never part of storage or dedup identity, even
         // when a caller constructed the already-validated request directly.
         request.requested_schema = None;
-        let grant_card_groups = request
+        let grant = request
             .grant
             .as_ref()
-            .map(|body| body.requires_groups_feature())
+            .map(|body| body.payload())
             .transpose()
-            .map_err(Error::Refused)?
-            .unwrap_or(false);
+            .map_err(Error::Refused)?;
+        let grant_card_groups = grant.as_ref().is_some_and(|p| p.requires_groups_feature());
+        let grant_card_secrets = grant.as_ref().is_some_and(|p| p.requires_secrets_feature());
         self.transaction(|tx| {
             let flow_secrets = request.flow_install_secrets().map_err(Error::Refused)?;
             let mut dedup_key = request.dedup_key.clone();
@@ -756,8 +763,8 @@ impl ConsentStore {
             };
             tx.execute(
                 "INSERT INTO elicitation_records \
-                  (elicitation_id,owner,dedup_key,record_json,state,expires_at_ms,secret_use,manifest_binding,config_plan,broker_action,sandbox_escape,vault_access,vault_recovery_passkey,grant_card,grant_card_groups,flow_entry_statements,transient_preview) \
-                  VALUES (?1,?2,?3,?4,'pending',?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16)",
+                  (elicitation_id,owner,dedup_key,record_json,state,expires_at_ms,secret_use,manifest_binding,config_plan,broker_action,sandbox_escape,vault_access,vault_recovery_passkey,grant_card,grant_card_groups,flow_entry_statements,transient_preview,grant_card_secrets) \
+                  VALUES (?1,?2,?3,?4,'pending',?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17)",
                 params![
                     record.elicitation_id,
                     identity.owner,
@@ -775,6 +782,7 @@ impl ConsentStore {
                       grant_card_groups,
                       flow_secrets.is_some_and(|body| body.requires_entry_statements),
                       record.request.preview_digest.is_some(),
+                      grant_card_secrets,
                 ],
             )?;
             if let Some(body) = &record.request.secret_use {

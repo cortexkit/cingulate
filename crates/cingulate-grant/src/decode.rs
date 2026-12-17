@@ -1,9 +1,9 @@
-use serde_json::{Map, Value};
+use serde_json::{json, Map, Value};
 
 use super::{
-    derive_row_key, digest, Action, Decision, Effect, GrantPayload, Group, Holder, PayloadKind,
-    RecordFacts, Refusal, Resource, ResourceKind, Row, RowInput, Subject, SubjectKind, MAX_BYTES,
-    MAX_SAFE_INTEGER,
+    derive_row_key, digest, secret_use, valid_flow_version, Action, Decision, Effect, GrantPayload,
+    Group, Holder, PayloadKind, RecordFacts, Refusal, Resource, ResourceKind, Row, RowInput,
+    SecretDestination, SecretKind, Subject, SubjectKind, MAX_BYTES, MAX_SAFE_INTEGER,
 };
 
 impl GrantPayload {
@@ -232,10 +232,53 @@ fn row(node: Node<'_>, kind: PayloadKind) -> Result<Row, Refusal> {
     let object = node.object()?;
     match kind {
         PayloadKind::V1 => object.closed(&["holder", "subject", "resource", "actions"]),
-        PayloadKind::V2 => object.closed(&["holder", "subject", "resource", "actions", "groups"]),
+        PayloadKind::V2 => object.closed(&[
+            "holder", "subject", "resource", "actions", "groups", "methods",
+        ]),
     }?;
-    let holder = holder(object.member("holder")?)?;
-    let subject = subject(object.member("subject")?)?;
+    let holder = holder(object.member("holder")?, kind)?;
+    let subject = subject(object.member("subject")?, kind)?;
+    let flow = matches!(holder, Holder::Flow { .. });
+    if flow && subject.kind == SubjectKind::Credential && subject.id.starts_with("category:") {
+        return Err(Refusal::invalid(format!("{}.subject.id", object.path)));
+    }
+    let needs_methods = flow
+        && (subject.kind == SubjectKind::Credential
+            || subject
+                .destination
+                .as_ref()
+                .is_some_and(|d| d.kind == SecretKind::AgentApiKey));
+    let methods = if needs_methods {
+        let node = object.member("methods")?;
+        let methods = node.list(1, 5, |node| {
+            node.checked_string(secret_use::valid_method)
+                .map(str::to_owned)
+        })?;
+        ordered(&methods, String::as_str, |i| format!("{}[{i}]", node.path))?;
+        Some(methods)
+    } else {
+        forbid(&object, "methods")?;
+        None
+    };
+    if subject.kind == SubjectKind::Secret {
+        if !matches!(
+            holder,
+            Holder::Agent { .. } | Holder::Package { .. } | Holder::Flow { .. }
+        ) {
+            return Err(Refusal::invalid(format!("{}.holder.kind", object.path)));
+        }
+        forbid(&object, "resource")?;
+        forbid(&object, "groups")?;
+        let actions = object.member("actions")?;
+        if *actions.value
+            != json!([{
+                "id":"use", "effect":"send", "label":"Use this secret",
+                "definition_digest":"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe"
+            }])
+        {
+            return Err(actions.invalid());
+        }
+    }
     let resource = object.optional("resource").map(resource).transpose()?;
     let actions = match kind {
         PayloadKind::V1 => Some(object.member("actions")?),
@@ -253,9 +296,16 @@ fn row(node: Node<'_>, kind: PayloadKind) -> Result<Row, Refusal> {
         resource,
         actions,
         groups,
+        methods,
     };
     let row_key = derive_row_key(&input);
     Ok(Row { input, row_key })
+}
+
+fn forbid(object: &Object<'_>, key: &str) -> Result<(), Refusal> {
+    object
+        .optional(key)
+        .map_or(Ok(()), |node| Err(node.invalid()))
 }
 
 fn ordered_list<T>(
@@ -272,7 +322,7 @@ fn ordered_list<T>(
     Ok(entries)
 }
 
-fn holder(node: Node<'_>) -> Result<Holder, Refusal> {
+fn holder(node: Node<'_>, payload_kind: PayloadKind) -> Result<Holder, Refusal> {
     let object = node.object()?;
     let kind = object.member("kind")?;
     Ok(match kind.string()? {
@@ -298,19 +348,135 @@ fn holder(node: Node<'_>) -> Result<Holder, Refusal> {
             object.closed(&["kind"])?;
             Holder::Computer
         }
+        "flow" if payload_kind == PayloadKind::V2 => {
+            object.closed(&[
+                "kind",
+                "machine_id",
+                "flow_id",
+                "install_id",
+                "version",
+                "code_hash",
+            ])?;
+            let version = object.member("version")?;
+            Holder::Flow {
+                machine_id: object
+                    .member("machine_id")?
+                    .checked_string(|id| lower_hex(id, 32))?
+                    .into(),
+                flow_id: object.member("flow_id")?.checked_string(flow_id)?.into(),
+                install_id: object.member("install_id")?.checked_string(flow_id)?.into(),
+                version: version
+                    .value
+                    .as_i64()
+                    .filter(|&v| valid_flow_version(v))
+                    .ok_or_else(|| version.invalid())?,
+                code_hash: object
+                    .member("code_hash")?
+                    .checked_string(|hash| lower_hex(hash, 64))?
+                    .into(),
+            }
+        }
         _ => return Err(kind.invalid()),
     })
 }
 
-fn subject(node: Node<'_>) -> Result<Subject, Refusal> {
+fn subject(node: Node<'_>, payload_kind: PayloadKind) -> Result<Subject, Refusal> {
     let object = node.object()?;
-    object.closed(&["kind", "id"])?;
-    let kind = object.member("kind")?.parse(SubjectKind::parse)?;
+    let kind = object.member("kind")?.parse(|kind| {
+        SubjectKind::parse(kind)
+            .filter(|kind| *kind != SubjectKind::Secret || payload_kind == PayloadKind::V2)
+    })?;
+    let destination = if kind == SubjectKind::Secret {
+        object.closed(&["kind", "id", "destination"])?;
+        Some(destination(object.member("destination")?)?)
+    } else {
+        object.closed(&["kind", "id"])?;
+        None
+    };
     let id = object
         .member("id")?
         .checked_string(|id| subject_id(kind, id))?
         .into();
-    Ok(Subject { kind, id })
+    Ok(Subject {
+        kind,
+        id,
+        destination,
+    })
+}
+
+fn destination(node: Node<'_>) -> Result<SecretDestination, Refusal> {
+    let object = node.object()?;
+    let kind = object.member("kind")?.parse(SecretKind::parse)?;
+    let machine_id = if kind == SecretKind::LocalProgram {
+        object.closed(&["kind", "use", "machine_id"])?;
+        Some(
+            object
+                .member("machine_id")?
+                .checked_string(|id| lower_hex(id, 32))?
+                .into(),
+        )
+    } else {
+        object.closed(&["kind", "use"])?;
+        None
+    };
+    let use_node = object.member("use")?;
+    let value = use_node.value;
+    let fields = use_node.object()?;
+    let scope = match kind {
+        SecretKind::AgentApiKey if fields.optional("rules").is_some() => {
+            fields.closed(&["rules", "location"])?;
+            let rules = fields.member("rules")?.list(1, usize::MAX, |rule| {
+                let rule = rule.object()?;
+                rule.closed(&["host", "path_prefix"])?;
+                Ok(secret_use::StatementRule {
+                    host: rule.member("host")?.string()?.into(),
+                    path_prefix: rule.member("path_prefix")?.string()?.into(),
+                })
+            })?;
+            secret_use::extended_api_key(&rules, fields.member("location")?.string()?)
+        }
+        SecretKind::AgentApiKey => {
+            fields.closed(&["host", "path_prefix", "location"])?;
+            secret_use::flat_api_key(
+                fields.member("host")?.string()?,
+                fields.member("path_prefix")?.string()?,
+                fields.member("location")?.string()?,
+            )
+        }
+        SecretKind::SiteLogin if fields.optional("origins").is_some() => {
+            fields.closed(&["origins"])?;
+            let origins = fields
+                .member("origins")?
+                .list(1, usize::MAX, |node| node.string().map(str::to_owned))?;
+            secret_use::origins(&origins)
+        }
+        SecretKind::SiteLogin => {
+            fields.closed(&["origin"])?;
+            secret_use::origin(fields.member("origin")?.string()?)
+        }
+        SecretKind::LocalProgram => {
+            fields.closed(&["program", "use", "targets"])?;
+            fields
+                .member("program")?
+                .checked_string(|value| value == "sudo")?;
+            fields
+                .member("use")?
+                .checked_string(|value| value == "sudo_password")?;
+            fields.member("targets")?.list(1, usize::MAX, |target| {
+                let target = target.object()?;
+                target.closed(&["user"])?;
+                target.member("user")?.string()?;
+                Ok(())
+            })?;
+            Ok(())
+        }
+    };
+    scope.map_err(|error| Refusal::invalid(format!("{}.{}", fields.path, error.field)))?;
+    Ok(SecretDestination {
+        kind,
+        r#use: value.clone(),
+        machine_id,
+    })
 }
 
 fn resource(node: Node<'_>) -> Result<Resource, Refusal> {
@@ -339,6 +505,13 @@ fn subject_id(kind: SubjectKind, id: &str) -> bool {
                 id.strip_prefix(prefix)
                     .is_some_and(|suffix| !suffix.is_empty())
             }),
+            SubjectKind::Secret => {
+                id.len() <= 64
+                    && id.as_bytes().first().is_some_and(u8::is_ascii_alphanumeric)
+                    && id
+                        .bytes()
+                        .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'.' | b'_' | b'-'))
+            }
             _ => true,
         }
 }
@@ -353,8 +526,7 @@ fn project_root(path: &str) -> bool {
 
 /// Check the syntax of a derived row key without needing the grant payload.
 pub fn valid_row_key(key: &str) -> bool {
-    fn component(part: &str) -> Option<(&str, String)> {
-        let (kind, escaped) = part.split_once(':')?;
+    fn unescape(escaped: &str, flow: bool) -> Option<String> {
         let mut decoded = String::new();
         let mut chunks = escaped.split('%');
         let first = chunks.next()?;
@@ -371,11 +543,29 @@ pub fn valid_row_key(key: &str) -> bool {
                 "25" => '%',
                 "7C" => '|',
                 "2A" => '*',
+                "3A" if flow => ':',
                 _ => return None,
             });
             decoded.push_str(rest);
         }
-        Some((kind, decoded))
+        Some(decoded)
+    }
+    fn component(part: &str) -> Option<(&str, String)> {
+        let (kind, escaped) = part.split_once(':')?;
+        Some((kind, unescape(escaped, false)?))
+    }
+    fn valid_flow(key: &str) -> bool {
+        let parts: Vec<_> = key.split(':').collect();
+        let ["flow", machine, flow, install, version, hash] = parts.as_slice() else {
+            return false;
+        };
+        lower_hex(machine, 32)
+            && lower_hex(hash, 64)
+            && unescape(flow, true).is_some_and(|id| flow_id(&id))
+            && unescape(install, true).is_some_and(|id| flow_id(&id))
+            && !version.starts_with('0')
+            && version.bytes().all(|c| c.is_ascii_digit())
+            && version.parse().is_ok_and(valid_flow_version)
     }
 
     if key.len() > 5_000 {
@@ -388,6 +578,7 @@ pub fn valid_row_key(key: &str) -> bool {
         return false;
     };
     (holder == "computer"
+        || valid_flow(holder)
         || component(holder).is_some_and(|(kind, id)| match kind {
             "agent" | "package" => stable_id(&id),
             "project" => project_root(&id),
@@ -400,6 +591,10 @@ pub fn valid_row_key(key: &str) -> bool {
             || component(resource).is_some_and(|(kind, key)| {
                 ResourceKind::parse(kind).is_some_and(|kind| resource_key(kind, &key))
             }))
+}
+
+fn flow_id(id: &str) -> bool {
+    (1..=256).contains(&id.len()) && id.bytes().all(|c| (b' '..=b'~').contains(&c))
 }
 
 fn action(node: Node<'_>) -> Result<Action, Refusal> {

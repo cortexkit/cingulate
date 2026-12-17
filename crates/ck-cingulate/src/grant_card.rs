@@ -1,7 +1,7 @@
 use std::{collections::BTreeSet, time::Duration};
 
 use cingulate_decode::{GrantSignature, Refusal};
-use cingulate_grant::{render, Name, Names, PayloadKind};
+use cingulate_grant::{render, Holder, Name, Names};
 use cingulate_store::ElicitationRecord;
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -35,6 +35,7 @@ impl Handler {
         operator_surface: bool,
         id: Option<&str>,
         show_groups: bool,
+        show_secrets: bool,
     ) -> Result<Names, Refusal> {
         let now = self.inner.options.clock.now_ms();
         let records = match method {
@@ -50,8 +51,23 @@ impl Handler {
         for record in records {
             if let Some(grant) = record.request.grant {
                 let payload = grant.payload()?;
-                if payload.kind() == PayloadKind::V1 || show_groups {
+                if (!payload.requires_groups_feature() || show_groups)
+                    && (!payload.requires_secrets_feature() || show_secrets)
+                {
                     machine_ids.extend(payload.computers().iter().cloned());
+                    for row in payload.rows() {
+                        if let Holder::Flow { machine_id, .. } = row.holder() {
+                            machine_ids.insert(machine_id.clone());
+                        }
+                        if let Some(machine_id) = row
+                            .subject()
+                            .destination
+                            .as_ref()
+                            .and_then(|d| d.machine_id.as_ref())
+                        {
+                            machine_ids.insert(machine_id.clone());
+                        }
+                    }
                 }
             }
         }
@@ -185,6 +201,7 @@ mod tests {
                     },
                     subject: Subject {
                         kind: SubjectKind::Connection,
+                        destination: None,
                         id: "connection:notes".into(),
                     },
                     resource: None,
@@ -195,6 +212,7 @@ mod tests {
                         effect: Effect::Read,
                     }],
                     groups: vec![],
+                    methods: None,
                 }],
                 computers,
                 expires_at_ms: None,

@@ -1,0 +1,24 @@
+# Grant payload and rendering: automations and secrets
+
+- `README.md`: this index.
+- `valid.json`: accepted `grant-payload/v2` cases with the new row grammar.
+- `refusals.json`: rejected payloads, including cases run against the published
+  `cingulate-grant` 0.2.0 decoder.
+- `SHA256SUMS`: SHA-256 pins for the three files above.
+
+Each case has `case`, `payload_utf8` (exact RFC 8785 bytes as a JSON string), and
+`record` (`id`, `issuer`, `computers`, `payload_digest`, `issued_at_ms`). These are
+direct library vectors, not handler replies framed as `{"result":…}`. Each valid
+case has `renders`: entries with `mode`, `names`, and `card_jcs` (the exact rendered
+card as a canonical JSON string). `known` and `empty` exercise names and fallback
+names; `same_computer_name` exercises two distinct machines with the same name.
+Each negative case has `decoder` and `refusal` (`code`, `field`) instead of `renders`.
+
+The render keeps `holder.id`, `holder.name` and `holder.name_source`. A flow
+adds `holder.flow` with `machine_id`, `computer` (`name`, `name_source`), `flow_id`,
+`install_id`, `version`, and `code_hash_short`. A secret adds `subject.destination`
+and `subject.destination_line`. Where present, `methods` is on the row, not inside
+`subject.destination.use`. The upgrade retains `replaces` on the payload and card.
+
+Regenerate with `cargo run -p cingulate-vectors --example generate_grant_payload_v2_vectors --locked`.
+Pass `-- --check` to compare with the committed bytes without writing files.

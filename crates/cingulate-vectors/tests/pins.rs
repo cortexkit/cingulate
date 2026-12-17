@@ -123,6 +123,26 @@ fn grant_card_v2_3_manifest_is_pinned_and_covers_exact_bytes() {
 }
 
 #[test]
+fn grant_secrets_manifest_is_pinned_and_covers_exact_bytes() {
+    let name = "grant-secrets-v1";
+    pin(
+        name,
+        "d62809e735fbd74fc999fc4f0fc1f090faa9c4ebfcf5bcbffe1539d7fc1955ce",
+    );
+    coverage(name, 3);
+}
+
+#[test]
+fn grant_card_secrets_manifest_is_pinned_and_covers_exact_bytes() {
+    let name = "grant-card-secrets-v1";
+    pin(
+        name,
+        "068eeba72ba3203f39a40225846e9c35a2c50eee9c665214061fbe5872f06d1d",
+    );
+    coverage(name, 2);
+}
+
+#[test]
 fn bot_grants_served_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "bot-grants-served-v1";
     pin(

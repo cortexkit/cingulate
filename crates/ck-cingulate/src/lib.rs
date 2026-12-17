@@ -316,6 +316,7 @@ pub fn manifest() -> ModuleManifest {
                 "vault-recovery-passkey/v1".into(),
                 "grant-card/v1".into(),
                 "grant-payload-v2/v1".into(),
+                "grant-secrets/v1".into(),
                 "fleet-setting-publish/v1".into(),
                 "manifest-binding-approval/v1".into(),
                 "broker-action-approval/v1".into(),
@@ -508,9 +509,14 @@ impl Stamp {
 
     fn card_visible(&self, record: &ElicitationRecord, params: &Value) -> bool {
         if let Some(grant) = &record.request.grant {
-            return self.grant_card_visible(params, false)
-                && (self.grant_card_visible(params, true)
-                    || grant.requires_groups_feature().is_ok_and(|groups| !groups));
+            return self.grant_card_visible(params, false, false)
+                && grant.payload().is_ok_and(|payload| {
+                    self.grant_card_visible(
+                        params,
+                        payload.requires_groups_feature(),
+                        payload.requires_secrets_feature(),
+                    )
+                });
         }
         if record.request.vault_access.is_some() {
             return self.vault_access_visible(params);
@@ -552,10 +558,16 @@ impl Stamp {
             && feature_declared(params, "vault-recovery-passkey")
     }
 
-    fn grant_card_visible(&self, params: &Value, requires_groups: bool) -> bool {
+    fn grant_card_visible(
+        &self,
+        params: &Value,
+        requires_groups: bool,
+        requires_secrets: bool,
+    ) -> bool {
         self.is_vault_statement_approver()
             && feature_declared(params, "grant-card")
             && (!requires_groups || feature_declared(params, "grant-card-groups"))
+            && (!requires_secrets || feature_declared(params, "grant-card-secrets"))
     }
 
     fn is_paired_vault_approver(&self) -> bool {
@@ -2055,12 +2067,13 @@ impl Handler {
             None
         };
         let mut access_names = HashMap::new();
-        let grant_names = if stamp.grant_card_visible(&params, false) {
+        let grant_names = if stamp.grant_card_visible(&params, false, false) {
             self.grant_card_names(
                 method,
                 operator_surface,
                 id,
-                stamp.grant_card_visible(&params, true),
+                stamp.grant_card_visible(&params, true, false),
+                stamp.grant_card_visible(&params, false, true),
             )
             .await?
         } else {
@@ -2521,7 +2534,7 @@ impl Handler {
                     if stamp.vault_recovery_passkey_visible(&params) {
                         revision.push_str(":vault-recovery-passkey");
                     }
-                    if stamp.grant_card_visible(&params, false) {
+                    if stamp.grant_card_visible(&params, false, false) {
                         revision.push_str(&format!(
                             ":grant-card:{:x}",
                             Sha256::digest(
@@ -2529,8 +2542,11 @@ impl Handler {
                             )
                         ));
                     }
-                    if stamp.grant_card_visible(&params, true) {
+                    if stamp.grant_card_visible(&params, true, false) {
                         revision.push_str(":grant-card-groups");
+                    }
+                    if stamp.grant_card_visible(&params, false, true) {
+                        revision.push_str(":grant-card-secrets");
                     }
                     if feature_declared(&params, "config-plan")
                         && stamp.paired_answering_device().is_some()
