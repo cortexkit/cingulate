@@ -279,6 +279,31 @@ fn render_local_program_names_the_destination_only_computer() {
 }
 
 #[test]
+fn render_uses_one_short_id_set_for_the_whole_card() {
+    let listed = format!("abcd1234{}", "0".repeat(24));
+    let destination_only = format!("abcd1234{}", "f".repeat(24));
+    let mut body = secret_input();
+    body.computers = vec![listed.clone()];
+    body.rows[0]
+        .subject
+        .destination
+        .as_mut()
+        .unwrap()
+        .machine_id = Some(destination_only);
+    let payload = GrantPayload::encode(body, 1000).unwrap();
+    let card = render(&payload, &Names::default());
+
+    assert_eq!(card.computers[0].machine_id, listed);
+    assert_eq!(card.computers[0].short_id, "abcd12340");
+    assert_eq!(card.computers[0].name, "Unknown computer ‹abcd12340›");
+    let subject = serde_json::to_value(&card.rows[0].subject).unwrap();
+    assert_eq!(
+        subject["destination_computer"]["name"],
+        "Unknown computer ‹abcd1234f›"
+    );
+}
+
+#[test]
 fn render_omits_destination_computer_without_a_destination_machine() {
     let mut site_login = secret_input();
     site_login.rows[0].subject.destination = Some(SecretDestination {

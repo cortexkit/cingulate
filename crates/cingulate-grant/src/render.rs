@@ -267,7 +267,7 @@ pub fn render(payload: &GrantPayload, names: &Names) -> GrantCard {
         title,
         decision: payload.decision(),
         rows,
-        computers: render_computers(payload.computers(), names),
+        computers: computers_among(payload.computers(), &machine_ids, names),
         expires_at_ms: payload.expires_at_ms(),
         replaces: payload.replaces().to_vec(),
         expert: CardExpert {
@@ -353,10 +353,17 @@ fn computer_name(id: &str, short_id: &str, names: &Names) -> CardComputerName {
 
 /// Render distinct, fixed-length machine IDs from a validated list.
 pub fn render_computers(ids: &[String], names: &Names) -> Vec<CardComputer> {
+    computers_among(ids, ids, names)
+}
+
+/// Renders `ids`, deriving short IDs from `short_id_set` so that a machine
+/// shows the same short ID in the computer list as in holder and destination
+/// names on the same card.
+fn computers_among(ids: &[String], short_id_set: &[String], names: &Names) -> Vec<CardComputer> {
     let mut computers: Vec<_> = ids
         .iter()
         .map(|id| {
-            let short_id = short_id(id, ids);
+            let short_id = short_id(id, short_id_set);
             let CardComputerName { name, name_source } = computer_name(id, short_id, names);
             CardComputer {
                 machine_id: id.clone(),

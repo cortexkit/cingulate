@@ -189,9 +189,11 @@ and `name_source` is `"payload"`. `computer` has `name` and `name_source`, using
 Connected Devices or `Unknown computer ‹short id›`. `code_hash_short` is the
 first 12 hex digits. Display the automation, version and computer; distinguish
 matching computer names using the short ID derived from `machine_id`.
-For flow and destination computer names, the short-ID set is `payload.computers`
-plus every flow holder `machine_id` plus every destination `machine_id`. A
-prefix starts at 8 hex digits and grows until no other ID in that set shares it.
+Every short ID on the card, in `computers` and in flow and destination names,
+uses one set: `payload.computers` plus every flow holder `machine_id` plus
+every destination `machine_id`. A prefix starts at 8 hex digits and grows
+until no other ID in that set shares it, so a machine shows the same short ID
+everywhere on the card.
 
 A secret `subject` uses `name: "Secret ‹name›"` with `name_source: "payload"`.
 Its `destination` repeats the signed object and `destination_line` is a plain
