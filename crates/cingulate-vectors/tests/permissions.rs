@@ -30,6 +30,28 @@ async fn holder_snapshot(grants: Value, catalog: Vec<Provider>, params: Value) -
     .unwrap()
 }
 
+#[tokio::test]
+async fn permissions_list_all_binds_row_module_to_provider() {
+    let reply = holder_snapshot(
+        json!([
+            {"id":"mismatch","module":"other"},
+            {"id":"missing"},
+            {"id":"matching","module":"claustrum"}
+        ]),
+        vec![],
+        json!({}),
+    )
+    .await;
+    assert_eq!(
+        reply["modules"],
+        json!([{"module":"claustrum","status":"ok","grants":[
+            {"id":"mismatch","module":"claustrum"},
+            {"id":"missing","module":"claustrum"},
+            {"id":"matching","module":"claustrum"}
+        ]}])
+    );
+}
+
 #[tokio::test(start_paused = true)]
 async fn federated_rows_relay_labels_filtering_and_liveness_failure() {
     let cases: std::collections::BTreeMap<_, _> =
@@ -156,9 +178,9 @@ async fn permissions_non_module_holders_stay_untouched() {
         holder_row("enrolled-label", json!({"kind":"enrolled","name":"desk-tablet","label":"Kitchen tablet","module_id":"indexer"})),
         holder_row("agent", json!({"kind":"agent","agent_id":"agent-alf","module_id":"indexer"})),
         holder_row("future", json!({"kind":"future","module_id":"indexer"})),
-        {"id":"missing-holder","extra":true},
-        {"id":"null-holder","holder":null},
-        {"id":"scalar-holder","holder":"indexer"},
+        {"id":"missing-holder","extra":true,"module":"claustrum"},
+        {"id":"null-holder","holder":null,"module":"claustrum"},
+        {"id":"scalar-holder","holder":"indexer","module":"claustrum"},
         "future-row",
     ]);
     let reply = holder_snapshot(

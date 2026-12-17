@@ -181,6 +181,7 @@ struct Provider {
 async fn provider_list(
     runtime: &dyn PermissionsRuntime,
     warnings: &EmailScopeWarnings,
+    module_warnings: &permissions_fleet::ModuleWarnings,
     module: &str,
     provider: Provider,
     params: Value,
@@ -205,6 +206,7 @@ async fn provider_list(
             sanitize_rows(module, rows);
             for row in rows.iter_mut() {
                 warnings.sanitize(module, row);
+                module_warnings.bind(module, row);
             }
             Ok(std::mem::take(rows))
         }
@@ -314,6 +316,7 @@ struct PreparedRevoke {
 async fn preflight(
     runtime: &dyn PermissionsRuntime,
     warnings: &EmailScopeWarnings,
+    module_warnings: &permissions_fleet::ModuleWarnings,
     providers: &BTreeMap<String, Provider>,
     scoped: &ScopedRevoke<'_>,
     kept: &[FleetRevokeRow],
@@ -328,9 +331,16 @@ async fn preflight(
             return Err(refused("scope_unsupported"));
         }
         if let std::collections::btree_map::Entry::Vacant(slot) = inventories.entry(target.module) {
-            let rows = provider_list(runtime, warnings, target.module, provider, json!({}))
-                .await
-                .map_err(|_| json!({"outcome":"module_unreachable"}))?;
+            let rows = provider_list(
+                runtime,
+                warnings,
+                module_warnings,
+                target.module,
+                provider,
+                json!({}),
+            )
+            .await
+            .map_err(|_| json!({"outcome":"module_unreachable"}))?;
             slot.insert(rows);
         }
         let rows = &inventories[target.module];
@@ -406,7 +416,16 @@ impl Handler {
     ) -> Reply {
         let kept = self.scoped_kept_rows().await?;
         let warnings = &self.inner.email_scope_warnings;
-        if let Err(outcome) = preflight(runtime, warnings, providers, &scoped, &kept).await {
+        if let Err(outcome) = preflight(
+            runtime,
+            warnings,
+            &self.inner.module_warnings,
+            providers,
+            &scoped,
+            &kept,
+        )
+        .await
+        {
             return Ok(scoped.refuse(outcome));
         }
         let count = scoped.targets.len();
@@ -450,7 +469,16 @@ impl Handler {
         // The confirmation may have waited for a person while a provider
         // replaced one of the reviewed grants. Check every target again first.
         let kept = self.scoped_kept_rows().await?;
-        let prepared = match preflight(runtime, warnings, providers, &scoped, &kept).await {
+        let prepared = match preflight(
+            runtime,
+            warnings,
+            &self.inner.module_warnings,
+            providers,
+            &scoped,
+            &kept,
+        )
+        .await
+        {
             Ok(prepared) => prepared,
             Err(outcome) => return Ok(scoped.refuse(outcome)),
         };
@@ -638,6 +666,7 @@ impl Handler {
                 match provider_list(
                     runtime.as_ref(),
                     &inner.email_scope_warnings,
+                    &inner.module_warnings,
                     &name,
                     provider,
                     params,

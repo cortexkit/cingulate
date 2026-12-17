@@ -3,12 +3,85 @@ use super::*;
 use cingulate_grant::{render_computers, Names};
 use cingulate_store::{FleetRecordRef, FleetRevokeRow, FleetStatusTarget, RETENTION_MS};
 use serde::Deserialize;
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashSet};
+use std::sync::Mutex;
 
 use crate::permissions::{PermissionsRuntime, PROVIDER_TIMEOUT};
 
 pub(super) const CAPABILITY: &str = "grant-revoke-fleet/v1";
 const STATUS_BATCH: usize = 64;
+
+#[derive(Default)]
+pub(super) struct ModuleWarnings(Mutex<HashSet<String>>);
+
+impl ModuleWarnings {
+    pub(super) fn bind(&self, module: &str, row: &mut Value) {
+        let Some(fields) = row.as_object_mut() else {
+            return;
+        };
+        if fields
+            .get("module")
+            .and_then(Value::as_str)
+            .is_some_and(|sent| !sent.is_empty() && sent != module)
+            && self
+                .0
+                .lock()
+                .expect("module warnings lock")
+                .insert(module.to_owned())
+        {
+            tracing::warn!(
+                module,
+                cause = "module_mismatch",
+                "overwriting provider permission row module"
+            );
+        }
+        fields.insert("module".into(), Value::String(module.to_owned()));
+    }
+}
+
+#[cfg(test)]
+mod module_warning_tests {
+    use super::*;
+    use std::sync::{
+        atomic::{AtomicUsize, Ordering},
+        Arc,
+    };
+    use tracing_subscriber::{layer::Context, prelude::*, Layer};
+
+    struct CountWarnings(Arc<AtomicUsize>);
+
+    impl<S: tracing::Subscriber> Layer<S> for CountWarnings {
+        fn on_event(&self, event: &tracing::Event<'_>, _: Context<'_, S>) {
+            if *event.metadata().level() == tracing::Level::WARN {
+                self.0.fetch_add(1, Ordering::SeqCst);
+            }
+        }
+    }
+
+    #[test]
+    fn provider_row_module_is_bound_and_mismatch_warns_once() {
+        let count = Arc::new(AtomicUsize::new(0));
+        let subscriber = tracing_subscriber::registry().with(CountWarnings(count.clone()));
+        tracing::subscriber::with_default(subscriber, || {
+            let warnings = ModuleWarnings::default();
+            let mut rows = vec![
+                json!({"module":"other"}),
+                json!({"module":"wrong"}),
+                json!({}),
+                json!({"module":""}),
+                json!({"module":null}),
+                json!({"module":"provider"}),
+            ];
+            for row in &mut rows {
+                warnings.bind("provider", row);
+                assert_eq!(row["module"], "provider");
+            }
+            assert_eq!(count.load(Ordering::SeqCst), 1);
+            warnings.bind("second", &mut json!({"module":"other"}));
+            assert_eq!(count.load(Ordering::SeqCst), 2);
+        });
+    }
+}
 
 #[derive(Clone, Debug, Deserialize)]
 pub(super) struct Fleet {
@@ -348,6 +421,7 @@ impl Handler {
                     }
                 }
                 let mut row = snapshot.row;
+                self.inner.module_warnings.bind(&module_id, &mut row);
                 self.inner
                     .email_scope_warnings
                     .sanitize(&module_id, &mut row);

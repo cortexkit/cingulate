@@ -56,6 +56,10 @@ Returns `{grants: [row, ...]}`, live grants only, filtered to one agent when
 | `card_ref?` | The id of the Cingulate card whose answer minted it: an `elicitation_id` (`el_…`) for a consent card, or an access ask id (`acc_…`) for a folder or permission ask. Absent when no card minted it, for example a grant from a worker's launch plan. Surfaces treat it as opaque. |
 | `effect?` | `"deny"` for a [standing denial](#standing-denials). Absent for every grant. Providers emit it only after the readers-first step in that section. |
 
+**(next)** In the next Cingulate release, each `permissions.list_all` row's `module` equals its
+enclosing `modules[].module`. Approvals enforces this, and a revoke addresses
+that module using the row's id.
+
 Row rules:
 
 - **One row per subject per holder.** Upgrading "30 minutes" to "always" replaces
@@ -401,6 +405,11 @@ The Gmail holder (`plexus`) and Apple Mail holder (`cerebellum`) can add
 `email_scope` to a standing email rule. Each row represents one rule for one
 sending account on one computer. Mail drafts do not ask for approval. A send
 card offers Send once; standing email rules are listed on the Permissions page.
+
+A guard never changes a row's `email_scope` under the same `id`. Any change to
+method, computer, account, `from` or recipients creates a new rule with a new
+id and removes the old row. Thus `permissions.revoke {module, id}` removes
+exactly the scope the reader showed for that id.
 
 ```json
 {"email_scope":{"method":"gmail","computer":"0123456789abcdef0123456789abcdef",
