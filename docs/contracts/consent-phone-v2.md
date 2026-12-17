@@ -388,13 +388,13 @@ older than those gets `reread`.
 Never infer an answer or a grant from a watch item's absence, a `removed` item,
 a `reread`, or the stream ending: those only say what to read again.
 
-## Temporary previews (next)
+## Temporary previews (0.50.0)
 
 A generic consent card may carry a temporary preview: content, such as a full
 Mail draft, that the person reads before approving and that Approvals keeps
 only in memory until the card settles. Cingulate advertises
 `transient-preview/v1`. The filing side is in
-[the requester contract](consent-requester-v2.md#temporary-previews-next).
+[the requester contract](consent-requester-v2.md#temporary-previews-0500).
 
 **Readers opt in.** Only a reader that declares `clientFeatures:
 ["transient-preview"]` sees these cards. For any other reader,
@@ -766,7 +766,7 @@ and watch omit inaccessible cards, including their removal IDs. A get refuses
 `elicitation_not_found`. An otherwise admitted operator without access gets
 `elicitation_vault_recovery_passkey_required` on answer.
 
-**(next)** In the next release, the verified local Desktop may also list, watch,
+**(0.50.0)** The verified local Desktop may also list, watch,
 get and answer when it declares the feature. Its route is the unscoped,
 non-federated `direct` route stamped `operator_app: alfonso-desktop` by the
 daemon. Before recording Allow, it makes the recovery file through the vault's
@@ -813,7 +813,7 @@ An otherwise admitted operator without grant-card access gets
 The app record carries `grant: {record_b64url, payload_b64url, card}`. Use the
 structured `card` rendered as described in [grant-payload/v1](grant-payload-v1.md)
 or [grant-payload/v2 (0.47.0)](grant-payload-v2.md). Earlier version 2 cards
-require `grant-card-groups`. With `grant-secrets/v1` (next), a card with any
+require `grant-card-groups`. With `grant-secrets/v1` (0.50.0), a card with any
 automation holder or secret subject requires `grant-card-secrets`, plus
 `grant-card-groups` if it contains action groups. Declare these features in
 addition to `grant-card`. Readers without a required feature see the same

@@ -100,7 +100,7 @@ A requester may file a version 2 payload in `consent.request` once Cingulate
 advertises `grant-payload-v2/v1`. The decoder accepts either kind and refuses
 everything else with `invalid_field` at `kind`.
 
-## Automation holders, secret subjects, and HTTP methods (next)
+## Automation holders, secret subjects, and HTTP methods (0.50.0)
 
 These additions are only valid in `grant-payload/v2`. A card using any of them
 requires `grant-card-secrets` in addition to `grant-card`. If such a card also

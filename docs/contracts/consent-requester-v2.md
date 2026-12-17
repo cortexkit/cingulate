@@ -31,7 +31,7 @@ rules still apply. Generic `consent` options are the filer's and are not
 classified here; signed `grant` cards and vault statement approvals keep their
 separate device approval contracts.
 
-## Answer uptime (next)
+## Answer uptime (0.50.0)
 
 Before relying on `answered_uptime_ms`, requesters check for `answer-uptime/v1`
 in the serving `cingulate` module's `capabilities.provides` in `catalog.list`.
@@ -415,7 +415,7 @@ never infer this from `scope`. Both projections omit the field when absent.
 It changes no default, settlement, expiry or presence rule. See the
 [served samples](../../test-vectors/consent-card-applies-to-v1/README.md).
 
-## Temporary previews (next)
+## Temporary previews (0.50.0)
 
 A generic `kind: "consent"` filing may carry `transient_preview: {label,
 text}` instead of `preview`: content the person reads on the card before
@@ -481,7 +481,7 @@ value, it appears only on such cards, and operator reads, notices and
 again.
 
 The person's side (marker, `consent.preview_open` and the answer challenge)
-is in [the phone contract](consent-phone-v2.md#temporary-previews-next). See
+is in [the phone contract](consent-phone-v2.md#temporary-previews-0500). See
 the [served samples](../../test-vectors/transient-preview-v1/README.md).
 
 ## Admission and stamped identity
@@ -1135,7 +1135,7 @@ base64url. Cingulate decodes the canonical record and checks the canonical
 When `catalog.list` also advertises `grant-payload-v2/v1`, the requester can use
 [grant-payload/v2 (0.47.0)](grant-payload-v2.md) to file rows with action groups.
 Wait for `grant-secrets/v1` in `catalog.list` before filing a version 2 payload
-with an automation holder or secret subject (next). These cards need the
+with an automation holder or secret subject (0.50.0). These cards need the
 `grant-card-secrets` reader feature in addition to `grant-card`, and
 `grant-card-groups` if any row contains groups. The record and payload `issuer`
 are both `claustrum` for vault cards. The signed destination and, where required,

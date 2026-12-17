@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.50.0 (ck-cingulate), 0.30.0 (cingulate-decode), 0.28.0 (cingulate-store), 0.19.22 (cingulate-vectors), 0.3.0 (cingulate-grant)
 
 - Add `config-plan-v5` served samples for paired Desktop settings approvals,
   declines, removed-key reopening and the local Desktop's current visibility.
