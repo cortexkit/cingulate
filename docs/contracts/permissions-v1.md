@@ -395,6 +395,37 @@ kinds before any provider emits a `federated` row. Ignore unknown kind-specific
 semantics, not the row itself; the keep-row rule above still applies. Cingulate
 relays unknown holder kinds without changing or rejecting them.
 
+### Email rule rows (next)
+
+The Gmail holder (`plexus`) and Apple Mail holder (`cerebellum`) can add
+`email_scope` to a standing email rule. Each row represents one rule for one
+sending account on one computer. Mail drafts do not ask for approval. A send
+card offers Send once; standing email rules are listed on the Permissions page.
+
+```json
+{"email_scope":{"method":"gmail","computer":"0123456789abcdef0123456789abcdef",
+                "account":{"address":"Sender@example.test","credential_id":"cred-1","account_id":"acct-1"},
+                "from":["Sender@example.test","Alias@example.test"],
+                "recipients":{"kind":"exact","value":"Reader@example.test"}}}
+```
+
+- `method` is `gmail` or `apple_mail`. `computer` is the sending computer's
+  32-character lowercase hexadecimal machine id.
+- `account.address` is required. Gmail also requires `credential_id` and
+  `account_id`, and forbids `mail_account_id`; Apple Mail requires
+  `mail_account_id` and forbids `credential_id` and `account_id`. Each id is a
+  string of 1–256 bytes with no control characters.
+- An address is 3–254 bytes with exactly one `@`, nonempty parts on each side,
+  and no whitespace or control characters. Addresses are not normalized.
+  `from` contains 1–64 distinct addresses of that account and includes the
+  exact `account.address`.
+- `recipients.kind` is `exact`, `domain`, or `anyone`. `value` is required for
+  `exact` (one address) and `domain` (a lowercase ASCII domain), and forbidden
+  for `anyone`. A domain is 1–253 bytes, with dot-separated labels of 1–63
+  bytes of `[a-z0-9-]`; no label starts or ends with `-`.
+- The `email_scope`, `account` and `recipients` objects are closed. A member
+  that must be omitted cannot be sent as `null`.
+
 ## Cingulate aggregator
 
 ### `permissions.list_all {agent_id?, since_version?}`
@@ -427,6 +458,25 @@ Vectors: [`list-all-ok`](../../test-vectors/permissions-v1/list-all-ok.json),
 [`list-all-unreachable`](../../test-vectors/permissions-v1/list-all-unreachable.json),
 [`list-all-unsupported`](../../test-vectors/permissions-v1/list-all-unsupported.json),
 [`list-all-unchanged`](../../test-vectors/permissions-v1/list-all-unchanged.json).
+
+### Serving email rule scope (next)
+
+`permissions.list_all` accepts optional `clientFeatures`, an array of strings.
+Like consent reads, it refuses invalid declarations with
+`elicitation_invalid_request` and logs the reason `client_features_invalid`.
+`clientFeatures` is not forwarded to providers.
+
+Cingulate validates `email_scope` when it reads holder rows. Like malformed
+`fleet` metadata, malformed email scope is discarded in full, leaving the row
+and its revoke action intact. Cingulate logs once per provider module and
+validation cause, without logging address or account values. Valid scope is
+served unchanged only to a reader that declares `email-scope`; other readers
+get the same row without the member. `version` hashes the projected `modules`,
+so `since_version` uses the inventory visible to the requesting reader.
+
+`permissions.revoke` is unchanged. Revoking a rule uses its existing module
+and row id, without passing email scope or affecting a different account's row.
+See the [served email-scope vectors](../../test-vectors/permissions-email-scope-v1/README.md).
 
 ### `permissions.revoke {module, id}`
 

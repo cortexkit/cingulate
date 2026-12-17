@@ -53,6 +53,16 @@ fn coverage(name: &str, count: usize) {
 }
 
 #[test]
+fn permissions_email_scope_manifest_is_pinned_and_covers_exact_bytes() {
+    let name = "permissions-email-scope-v1";
+    pin(
+        name,
+        "65851e7a2f60454fb29e53aaf7f7fa1ca7b19b145c555042d200dd7c6432da4e",
+    );
+    coverage(name, 16);
+}
+
+#[test]
 fn grant_payload_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "grant-payload-v1";
     pin(

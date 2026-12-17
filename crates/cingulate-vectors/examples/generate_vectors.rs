@@ -1,4 +1,4 @@
-//! Writes the contract corpora `danger-option-group-v1` and `permissions-v1`.
+//! Writes the danger-option-group and Permissions contract corpora.
 //!
 //! Original cases are written from the contracts in `docs/contracts/` and their
 //! bytes remain pinned. Additive `served-*` permissions cases are captured from
@@ -31,12 +31,15 @@ use sha2::{Digest, Sha256};
 
 #[path = "../tests/support/permissions.rs"]
 mod served_permissions;
+#[path = "../tests/support/permissions_email_scope.rs"]
+mod served_permissions_email_scope;
 #[path = "../tests/support/permissions_fleet.rs"]
 mod served_permissions_fleet;
 
 const DANGER: &str = "danger-option-group-v1";
 const PERMISSIONS: &str = "permissions-v1";
 const FLEET: &str = "permissions-fleet-v1";
+const EMAIL_SCOPE: &str = "permissions-email-scope-v1";
 
 /// Fixed clock: the moment the grants below were minted.
 const NOW_MS: i64 = 1_000_000;
@@ -1237,6 +1240,10 @@ async fn main() -> ExitCode {
         (DANGER, danger_cases()),
         (PERMISSIONS, permissions),
         (FLEET, served_permissions_fleet::served_cases().await),
+        (
+            EMAIL_SCOPE,
+            served_permissions_email_scope::served_cases().await,
+        ),
     ] {
         let dir = root().join(corpus);
         let count = cases.len();

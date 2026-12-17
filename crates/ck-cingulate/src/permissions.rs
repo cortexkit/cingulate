@@ -1,6 +1,7 @@
 //! The permissions inventory belongs to its providers, not the consent store.
 //! Catalog and provider failures must never look like an empty grant inventory.
 use super::*;
+use crate::permissions_email_scope::{self as email_scope, Warnings as EmailScopeWarnings};
 use crate::permissions_fleet::{sanitize_rows, Fleet};
 use cingulate_store::FleetRevokeRow;
 use std::{collections::BTreeMap, sync::atomic::AtomicU64};
@@ -179,6 +180,7 @@ struct Provider {
 
 async fn provider_list(
     runtime: &dyn PermissionsRuntime,
+    warnings: &EmailScopeWarnings,
     module: &str,
     provider: Provider,
     params: Value,
@@ -201,6 +203,9 @@ async fn provider_list(
                 .and_then(Value::as_array_mut)
                 .ok_or("unreachable")?;
             sanitize_rows(module, rows);
+            for row in rows.iter_mut() {
+                warnings.sanitize(module, row);
+            }
             Ok(std::mem::take(rows))
         }
         Ok(Err(PermissionsCallError::Refused(code))) if code == "unknown_method" => {
@@ -308,6 +313,7 @@ struct PreparedRevoke {
 
 async fn preflight(
     runtime: &dyn PermissionsRuntime,
+    warnings: &EmailScopeWarnings,
     providers: &BTreeMap<String, Provider>,
     scoped: &ScopedRevoke<'_>,
     kept: &[FleetRevokeRow],
@@ -322,7 +328,7 @@ async fn preflight(
             return Err(refused("scope_unsupported"));
         }
         if let std::collections::btree_map::Entry::Vacant(slot) = inventories.entry(target.module) {
-            let rows = provider_list(runtime, target.module, provider, json!({}))
+            let rows = provider_list(runtime, warnings, target.module, provider, json!({}))
                 .await
                 .map_err(|_| json!({"outcome":"module_unreachable"}))?;
             slot.insert(rows);
@@ -399,7 +405,8 @@ impl Handler {
         ctx: Option<&RequestCtx>,
     ) -> Reply {
         let kept = self.scoped_kept_rows().await?;
-        if let Err(outcome) = preflight(runtime, providers, &scoped, &kept).await {
+        let warnings = &self.inner.email_scope_warnings;
+        if let Err(outcome) = preflight(runtime, warnings, providers, &scoped, &kept).await {
             return Ok(scoped.refuse(outcome));
         }
         let count = scoped.targets.len();
@@ -443,7 +450,7 @@ impl Handler {
         // The confirmation may have waited for a person while a provider
         // replaced one of the reviewed grants. Check every target again first.
         let kept = self.scoped_kept_rows().await?;
-        let prepared = match preflight(runtime, providers, &scoped, &kept).await {
+        let prepared = match preflight(runtime, warnings, providers, &scoped, &kept).await {
             Ok(prepared) => prepared,
             Err(outcome) => return Ok(scoped.refuse(outcome)),
         };
@@ -533,6 +540,8 @@ impl Handler {
         } else {
             None
         };
+        let show_email_scope = method == "permissions.list_all"
+            && checked_feature_declared(params, email_scope::FEATURE)?;
         let scoped = if method == REVOKE && params.get("targets").is_some() {
             Some(ScopedRevoke::parse(params)?)
         } else {
@@ -622,10 +631,19 @@ impl Handler {
         let mut calls = Vec::new();
         for (module, provider) in providers {
             let runtime = runtime.clone();
+            let inner = self.inner.clone();
             let params = list_params.clone();
             let name = module.clone();
             let call = tokio::spawn(async move {
-                match provider_list(runtime.as_ref(), &name, provider, params).await {
+                match provider_list(
+                    runtime.as_ref(),
+                    &inner.email_scope_warnings,
+                    &name,
+                    provider,
+                    params,
+                )
+                .await
+                {
                     Ok(grants) => json!({"module":name,"status":"ok","grants":grants}),
                     Err(status) => json!({"module":name,"status":status}),
                 }
@@ -716,6 +734,15 @@ impl Handler {
         let read_at = self
             .join_fleet_permissions(runtime.as_ref(), &mut modules, kept, agent_id)
             .await?;
+        if !show_email_scope {
+            for module in &mut modules {
+                if let Some(grants) = module.get_mut("grants").and_then(Value::as_array_mut) {
+                    for fields in grants.iter_mut().filter_map(Value::as_object_mut) {
+                        fields.remove(email_scope::MEMBER);
+                    }
+                }
+            }
+        }
         // Hash the joined modules, including computer names and status, but not
         // the read timestamp: another identical read is not an inventory change.
         let canonical = serde_jcs::to_vec(&modules).map_err(|_| unavailable())?;

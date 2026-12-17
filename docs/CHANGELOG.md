@@ -6,6 +6,10 @@
   for one send when the temporary preview covers the whole content. Supporting
   readers see the new markers; preview challenges and presence checks are unchanged.
 
+- Serve validated Gmail and Apple Mail standing rule scope on Permissions rows
+  for readers declaring `email-scope`. Older readers keep the same rows and
+  revoke behavior without the new metadata.
+
 - Match the vault's local-program target rules in `cingulate-grant` 0.3.0 and
   render the destination computer's name and source as `destination_computer`.
   Re-record the `grant-secrets-v1` and `grant-card-secrets-v1` samples; no store

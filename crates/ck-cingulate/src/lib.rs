@@ -51,6 +51,7 @@ pub use grant_revoke::GrantRevokePublisher;
 mod identity;
 pub use identity::EntorhinalResolver;
 mod permissions;
+mod permissions_email_scope;
 mod permissions_fleet;
 pub use permissions::{PermissionsCallError, PermissionsRuntime};
 #[cfg(test)]
@@ -778,6 +779,7 @@ impl Drop for Registration {
 struct Inner {
     access_runtime: StdMutex<Arc<dyn AccessRuntime>>,
     permissions_runtime: StdMutex<Arc<dyn PermissionsRuntime>>,
+    email_scope_warnings: permissions_email_scope::Warnings,
     grant_revokes: grant_revoke::State,
     fleet_status_read_at_ms: StdMutex<Option<i64>>,
     fleet_records: fleet_records::State,
@@ -982,6 +984,10 @@ fn invalid(message: impl Into<String>) -> Refusal {
 }
 
 fn option_group_declared(params: &Value) -> Result<bool, Refusal> {
+    checked_feature_declared(params, "option-group")
+}
+
+fn checked_feature_declared(params: &Value, feature: &str) -> Result<bool, Refusal> {
     let Some(features) = params.get("clientFeatures") else {
         return Ok(false);
     };
@@ -991,7 +997,7 @@ fn option_group_declared(params: &Value) -> Result<bool, Refusal> {
         .ok_or_else(|| {
             invalid("clientFeatures must be an array of strings").reason("client_features_invalid")
         })?;
-    Ok(features.iter().any(|feature| feature == "option-group"))
+    Ok(features.iter().any(|value| value == feature))
 }
 
 fn feature_declared(params: &Value, feature: &str) -> bool {
@@ -1104,6 +1110,7 @@ impl Handler {
                     permissions::UnavailablePermissionsRuntime,
                 )),
                 grant_revokes: grant_revoke::State::default(),
+                email_scope_warnings: permissions_email_scope::Warnings::default(),
                 fleet_status_read_at_ms: StdMutex::new(None),
                 fleet_records: fleet_records::State::default(),
                 notice_delivery: Mutex::new(()),

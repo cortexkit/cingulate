@@ -348,6 +348,9 @@ impl Handler {
                     }
                 }
                 let mut row = snapshot.row;
+                self.inner
+                    .email_scope_warnings
+                    .sanitize(&module_id, &mut row);
                 if let Some(fields) = row.as_object_mut() {
                     fields.remove("revoke_pending");
                 }
