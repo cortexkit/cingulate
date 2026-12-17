@@ -761,11 +761,23 @@ an unanswered expired card is not an allow. See the
 Cingulate advertises `vault-recovery-passkey/v1`. A paired production phone or
 paired desktop declaring `clientFeatures: ["vault-recovery-passkey"]` may read
 or answer `kind: "vault_recovery_passkey"`. The Allow action makes a passkey
-file on the paired device; the trusted local desktop and terminal use separate
-recovery methods. List and watch omit inaccessible cards, including their
-removal IDs. A get refuses `elicitation_not_found`. An otherwise admitted
-operator without access gets `elicitation_vault_recovery_passkey_required`
-on answer.
+file on the paired device; the terminal uses a separate recovery method. List
+and watch omit inaccessible cards, including their removal IDs. A get refuses
+`elicitation_not_found`. An otherwise admitted operator without access gets
+`elicitation_vault_recovery_passkey_required` on answer.
+
+**(next)** In the next release, the verified local Desktop may also list, watch,
+get and answer when it declares the feature. Its route is the unscoped,
+non-federated `direct` route stamped `operator_app: alfonso-desktop` by the
+daemon. Before recording Allow, it makes the recovery file through the vault's
+`recovery.passkey_seal_phone` call; only a successful vault seal is followed by
+the choice-only `consent.answer`. An Allow record alone makes no file. The
+ordinary `requirePresence` rule is unchanged, including the local Desktop's
+operator check when that flag is present.
+
+An Allow at or after the deadline refuses `elicitation_expired`, even if the
+vault already sealed the file. Approvals cannot tell that sealed-but-late answer
+from an unsent one; the vault's seal record is the evidence.
 
 The flat app record carries `vaultRecoveryPasskey: {statement_b64url}`. The
 phone gets `rp_id`, `prf_input_b64url` and `kem_public_b64url` from the exact

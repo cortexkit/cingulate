@@ -930,6 +930,7 @@ impl ConsentRequest {
     pub fn allows_trusted_desktop_vault_answer(&self) -> bool {
         self.manifest_binding.is_some()
             || self.secret_use.is_some()
+            || self.vault_recovery_passkey.is_some()
             || (self.kind == "flow_install"
                 && self
                     .flow_install

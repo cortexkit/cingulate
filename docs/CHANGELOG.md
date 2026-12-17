@@ -17,6 +17,10 @@
   28 adds the reader-visibility column. Served samples are in
   `test-vectors/transient-preview-v1/`.
 
+- Let the verified local Alfonso Desktop read and answer vault recovery passkey
+  cards with `clientFeatures: ["vault-recovery-passkey"]`, and add the
+  `vault-recovery-passkey-served-v1.1` real-handler samples; v1 is unchanged.
+
 ## 0.49.0 (ck-cingulate), 0.29.0 (cingulate-decode), 0.27.0 (cingulate-store), 0.19.21 (cingulate-vectors)
 
 - Remove the `at_console` request field and the `user_not_at_console` answer

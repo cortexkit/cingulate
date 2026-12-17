@@ -548,7 +548,8 @@ impl Stamp {
     }
 
     fn vault_recovery_passkey_visible(&self, params: &Value) -> bool {
-        self.is_paired_vault_approver() && feature_declared(params, "vault-recovery-passkey")
+        (self.is_alfonso_desktop() || self.is_paired_vault_approver())
+            && feature_declared(params, "vault-recovery-passkey")
     }
 
     fn grant_card_visible(&self, params: &Value, requires_groups: bool) -> bool {
@@ -2158,7 +2159,7 @@ impl Handler {
                             } else if record.request.kind == "vault_access" {
                                 "vault access requires the verified desktop or a production phone with clientFeatures vault-access-approval"
                             } else if record.request.kind == "vault_recovery_passkey" {
-                                "vault recovery passkey requires a production phone with clientFeatures vault-recovery-passkey"
+                                "vault recovery passkey requires an authorized device with clientFeatures vault-recovery-passkey"
                             } else if record.request.kind == "grant" {
                                 "grant requires an operator with clientFeatures grant-card"
                             } else {
