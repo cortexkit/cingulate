@@ -314,6 +314,16 @@ fn astrocyte_card_wait_requester_manifest_covers_exact_bytes() {
 }
 
 #[test]
+fn awaited_work_media_manifest_covers_exact_bytes() {
+    let name = "awaited-work-media-v1";
+    pin(
+        name,
+        "039ad48e7713580481bc262922fe835d1a22c093caed1a2103d81556969dd5fa",
+    );
+    coverage(name, 9);
+}
+
+#[test]
 fn answer_any_device_manifest_covers_exact_bytes() {
     let name = "answer-any-device-v1";
     pin(

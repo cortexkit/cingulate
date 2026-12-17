@@ -33,6 +33,14 @@
   computer that stores the answer. Operator replies
   and watches are unchanged. See the `answer-uptime-v1` served samples.
 
+- Add `awaited-work-media-v1` served samples: one pending Spending Tracker
+  media card from the vendored `budget-media-v1.6` allowance-exhausted filing,
+  as the paired phone lists, gets, and watches it. The elicitation id is
+  `el_sample_spending_01` and `scope.agent_id` is `agent-a`, so Agent
+  Coordination's `awaited-work-approvals-v1.1` waiting row can join the served
+  card. The body names no job module or key, and no other byte of the vendored
+  filing is changed.
+
 ## 0.49.0 (ck-cingulate), 0.29.0 (cingulate-decode), 0.27.0 (cingulate-store), 0.19.21 (cingulate-vectors)
 
 - Remove the `at_console` request field and the `user_not_at_console` answer

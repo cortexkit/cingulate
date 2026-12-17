@@ -1679,3 +1679,293 @@ async fn astrocyte_card_wait_search_cards_match_real_handler() {
         assert_eq!(fs::read(root.join(&name)).unwrap(), bytes, "{name}");
     }
 }
+
+const AWAITED_WORK_MEDIA_CORPUS: &str = "awaited-work-media-v1";
+const AWAITED_WORK_SOURCE_FILING: &str = "filing-allowance-exhausted.json";
+const SAMPLE_ELICITATION_ID: &str = "el_sample_spending_01";
+const SAMPLE_AGENT_ID: &str = "agent-a";
+
+/// Vendored allowance-exhausted filing with only `scope.agent_id` rewritten.
+/// Allowance ids that also say `example-agent` are not the card's agent id.
+fn awaited_work_media_filing() -> (Vec<u8>, Value) {
+    let source = support::corpus(MEDIA_CORPUS_V1_3).join(AWAITED_WORK_SOURCE_FILING);
+    let original = fs::read(&source).unwrap();
+    let text = String::from_utf8(original.clone()).unwrap();
+    let agent_field = "\"agent_id\": \"example-agent\"";
+    assert_eq!(
+        text.matches(agent_field).count(),
+        1,
+        "vendored body must name scope.agent_id once"
+    );
+    let normalized = text.replacen(agent_field, "\"agent_id\": \"agent-a\"", 1);
+    let restored = normalized.replacen("\"agent_id\": \"agent-a\"", agent_field, 1);
+    assert_eq!(
+        restored.as_bytes(),
+        original.as_slice(),
+        "agent_id is the only byte change in the vendored body"
+    );
+    assert_eq!(
+        normalized.matches("\"id\": \"example-agent\"").count(),
+        text.matches("\"id\": \"example-agent\"").count(),
+        "allowance ids are not the card agent id"
+    );
+    let bytes = normalized.into_bytes();
+    let value: Value = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!(value["method"], "consent.request");
+    let params = value["params"].clone();
+    assert_eq!(params["scope"]["spend_kind"], json!("media"));
+    assert!(params["scope"]["media"].is_object());
+    assert_eq!(params["scope"]["agent_id"], json!(SAMPLE_AGENT_ID));
+    assert_eq!(params["require_presence"], json!(true));
+    assert_no_job_identity(&value);
+    (bytes, params)
+}
+
+/// The vendored body does not name a job. A later filing that adds a `job`
+/// object, or any object with both `module` and `key`, fails this check.
+/// Those values would have to be rewritten to `media-a` and `voice-media-job`
+/// before filing; this function does not rewrite them.
+fn assert_no_job_identity(value: &Value) {
+    match value {
+        Value::Object(map) => {
+            let names_job =
+                map.contains_key("job") || (map.contains_key("module") && map.contains_key("key"));
+            assert!(
+                !names_job,
+                "vendored body names a job module and key; rewrite them before filing"
+            );
+            for child in map.values() {
+                assert_no_job_identity(child);
+            }
+        }
+        Value::Array(items) => {
+            for item in items {
+                assert_no_job_identity(item);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// Replace the handler-assigned elicitation id where it appears as a quoted
+/// JSON string. An unquoted hash or cursor is left unchanged.
+fn rewrite_assigned_id(bytes: &[u8], assigned: &str) -> Vec<u8> {
+    let text = std::str::from_utf8(bytes).unwrap();
+    let from = format!("\"{assigned}\"");
+    let to = format!("\"{SAMPLE_ELICITATION_ID}\"");
+    assert_eq!(
+        text.matches(from.as_str()).count(),
+        1,
+        "assigned elicitation id must appear once: {text}"
+    );
+    text.replace(&from, &to).into_bytes()
+}
+
+/// One pending Spending Tracker media card as the paired phone lists, gets,
+/// and watches it. The elicitation id and `scope.agent_id` are normalized so
+/// a waiting-approvals row can join this served card; no other filing byte
+/// changes.
+#[tokio::test]
+async fn awaited_work_media_phone_card_matches_real_handler() {
+    let root = support::corpus(AWAITED_WORK_MEDIA_CORPUS);
+    let (filing_request, params) = awaited_work_media_filing();
+    let mut files = BTreeMap::new();
+    files.insert(
+        "filing-allowance-exhausted.json".into(),
+        filing_request.clone(),
+    );
+    files.insert("filing-request.json".into(), filing_request.clone());
+
+    let scratch = tempfile::tempdir().unwrap();
+    let data_home = scratch.path().to_str().unwrap().to_owned();
+    let handler = ck_cingulate::Handler::new(ck_cingulate::Options {
+        data_home: data_home.clone(),
+        sweep_timer: false,
+        clock: std::sync::Arc::new(support::TestClock::new(support::NOW)),
+        ..Default::default()
+    });
+    let mut daemon = ModuleHarness::start(|_| handler.clone(), [OperatorAnswer::Confirmed]).await;
+    let phone_route = daemon.bind_route(phone_bind()).await;
+    let phone_stamp = Stamp::from_bind(&phone_bind());
+
+    let cingulate_store::StorageBackend::Sqlite { path } =
+        cingulate_store::storage_descriptor(None, &data_home).backend
+    else {
+        unreachable!("fallback storage is SQLite");
+    };
+    let updated = rusqlite::Connection::open(&path)
+        .unwrap()
+        .execute(
+            "UPDATE cingulate_change_log SET instance=?1 WHERE singleton=1",
+            [STORE_INSTANCE],
+        )
+        .unwrap();
+    assert_eq!(updated, 1, "awaited-work media pin failed");
+    let mut phone_watch = Watch::open(&handler, &phone_stamp, json!({}));
+    assert_eq!(
+        phone_watch.next_value().await,
+        json!({"type": "reread"}),
+        "phone watch must start with reread"
+    );
+
+    let filed_bytes = match tokio::time::timeout(
+        Duration::from_secs(5),
+        handler.handle_stamped(&astrocyte_stamp(), &filing_request),
+    )
+    .await
+    .expect("filing did not reply")
+    {
+        HandlerOutcome::Response(bytes) => bytes,
+        other => panic!("filing failed: {other:?}"),
+    };
+    let filed: Value = serde_json::from_slice(&filed_bytes).unwrap();
+    assert!(
+        filed.get("result").is_some(),
+        "filing reply must be a result frame"
+    );
+    let id = filed["result"]["elicitation_id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    assert_eq!(id, "el_1");
+    files.insert(
+        "filing-reply.json".into(),
+        rewrite_assigned_id(&filed_bytes, &id),
+    );
+
+    let phone_item = phone_watch.next_value().await;
+    assert_eq!(phone_item["type"], "changed");
+    assert!(
+        phone_item.get("result").is_none(),
+        "watch item is not a result frame"
+    );
+    assert_eq!(phone_item["card"]["elicitationId"], id);
+    assert_eq!(phone_item["card"]["scope"], params["scope"]);
+    files.insert(
+        "phone-watch.json".into(),
+        rewrite_assigned_id(&serde_json::to_vec(&phone_item).unwrap(), &id),
+    );
+
+    let phone_list = capture_daemon(
+        &mut files,
+        "phone",
+        "list",
+        &mut daemon,
+        phone_route,
+        "consent.list_pending",
+        json!({}),
+    )
+    .await;
+    assert_eq!(phone_list["records"].as_array().unwrap().len(), 1);
+    let card = phone_list["records"][0].clone();
+    assert_eq!(card["elicitationId"], id);
+    assert_eq!(card["requesterLabel"], "reserved:astrocyte");
+    assert_eq!(card["requesterName"], "Spending Tracker");
+    assert_eq!(card["target"], params["target"]);
+    assert_eq!(card["scope"], params["scope"]);
+    assert_eq!(card["scope"]["agent_id"], SAMPLE_AGENT_ID);
+    assert_eq!(card["scope"]["spend_kind"], "media");
+    assert_eq!(card["state"], "pending");
+    assert_eq!(card["requirePresence"], true);
+    assert_eq!(card["title"], params["title"]);
+    assert_eq!(card["prompt"], params["prompt"]);
+    assert_eq!(phone_item["card"], card);
+    let list_reply = files["phone-list-reply.json"].clone();
+    assert!(
+        list_reply.starts_with(b"{\"result\":"),
+        "list reply must be a result frame"
+    );
+    files.insert(
+        "phone-list-reply.json".into(),
+        rewrite_assigned_id(&list_reply, &id),
+    );
+    assert!(
+        !files["phone-list-request.json"]
+            .windows(id.len())
+            .any(|window| window == id.as_bytes()),
+        "list request has no elicitation id"
+    );
+
+    let phone_get = capture_daemon(
+        &mut files,
+        "phone",
+        "get",
+        &mut daemon,
+        phone_route,
+        "consent.get",
+        json!({"elicitationId": id}),
+    )
+    .await;
+    assert_eq!(phone_get, card);
+    let get_reply = files["phone-get-reply.json"].clone();
+    let get_request = files["phone-get-request.json"].clone();
+    assert!(
+        get_reply.starts_with(b"{\"result\":"),
+        "get reply must be a result frame"
+    );
+    files.insert(
+        "phone-get-request.json".into(),
+        rewrite_assigned_id(&get_request, &id),
+    );
+    files.insert(
+        "phone-get-reply.json".into(),
+        rewrite_assigned_id(&get_reply, &id),
+    );
+
+    phone_watch.unsubscribe();
+    assert!(matches!(
+        phone_watch.outcome().await,
+        HandlerOutcome::Streamed
+    ));
+    daemon.shutdown().await;
+
+    for (name, bytes) in &files {
+        let text = std::str::from_utf8(bytes).unwrap();
+        assert!(
+            !text.contains("\"el_1\""),
+            "{name} still has the handler-assigned id"
+        );
+        if text.contains("elicitation") {
+            assert!(
+                text.contains(SAMPLE_ELICITATION_ID),
+                "{name} missing the normalized elicitation id"
+            );
+        }
+    }
+    let stored_get: Value = serde_json::from_slice(&files["phone-get-reply.json"]).unwrap();
+    assert_eq!(stored_get["result"]["elicitationId"], SAMPLE_ELICITATION_ID);
+    assert_eq!(stored_get["result"]["scope"]["agent_id"], SAMPLE_AGENT_ID);
+    assert_eq!(
+        stored_get["result"]["scope"]["media"]["allowances"][0]["id"], "example-agent",
+        "allowance id must survive normalization"
+    );
+
+    files.insert(
+        "README.md".into(),
+        fs::read(root.join("README.md")).unwrap(),
+    );
+    let sums = files
+        .iter()
+        .map(|(name, bytes)| format!("{:x}  {name}\n", Sha256::digest(bytes)))
+        .collect::<String>();
+    files.insert("SHA256SUMS".into(), sums.into_bytes());
+    if std::env::var_os("CK_EMIT_AWAITED_WORK_MEDIA_VECTORS").is_some() {
+        fs::create_dir_all(&root).unwrap();
+        for (name, bytes) in &files {
+            if name != "README.md" {
+                fs::write(root.join(name), bytes).unwrap();
+            }
+        }
+    }
+    let mut actual: Vec<_> = fs::read_dir(&root)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect();
+    actual.sort_unstable();
+    let mut expected: Vec<_> = files.keys().cloned().collect();
+    expected.sort_unstable();
+    assert!(actual.iter().eq(expected.iter()), "corpus file coverage");
+    for (name, bytes) in files {
+        assert_eq!(fs::read(root.join(&name)).unwrap(), bytes, "{name}");
+    }
+}
