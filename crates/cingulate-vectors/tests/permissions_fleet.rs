@@ -75,6 +75,11 @@ async fn fleet_status_batches_and_drops_only_malformed_metadata() {
 }
 
 #[tokio::test]
+async fn retained_fleet_row_module_matches_enclosing_provider() {
+    fleet::assert_kept_row_module_matches_provider().await;
+}
+
+#[tokio::test]
 async fn replacement_after_preflight_does_not_revoke_after_confirmation() {
     fleet::assert_replacement_during_confirmation().await;
 }

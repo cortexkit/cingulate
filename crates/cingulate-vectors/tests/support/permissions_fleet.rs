@@ -755,6 +755,57 @@ pub async fn assert_batching_and_malformed_rows() {
 }
 
 #[allow(dead_code)]
+pub async fn assert_kept_row_module_matches_provider() {
+    let carrier = fixture();
+    let grant_status = &carrier["verified_applied"];
+    let row = provider_row(grant_status, &[LOCAL, PEER]);
+    let runtime = FleetRuntime::new(vec![row], Some(vec![grant_status.clone()]), true);
+    let fixture = DurableFixture::open_with_machine(runtime.clone(), false, Some(LOCAL)).await;
+    let request = scoped("this_computer", vec![target(&grant_status["id"])]);
+    let removed = permissions::confirmed_phone_revoke(&fixture.handler, request)
+        .await
+        .unwrap();
+    assert_eq!(removed["results"][0]["outcome"], "revoked");
+    assert!(runtime.rows.lock().unwrap().is_empty());
+    assert_eq!(kept_count(&fixture), 1);
+
+    for sent in [Some("different-provider"), None] {
+        let mut stored: Value = serde_json::from_str(
+            &fixture
+                .sql()
+                .query_row("SELECT row_json FROM fleet_revoke_rows", [], |row| {
+                    row.get::<_, String>(0)
+                })
+                .unwrap(),
+        )
+        .unwrap();
+        match sent {
+            Some(module) => stored["module"] = json!(module),
+            None => {
+                stored.as_object_mut().unwrap().remove("module");
+            }
+        }
+        assert_eq!(
+            fixture
+                .sql()
+                .execute(
+                    "UPDATE fleet_revoke_rows SET row_json=?1",
+                    [stored.to_string()]
+                )
+                .unwrap(),
+            1
+        );
+
+        let reply = list(&fixture.handler, json!({})).await;
+        assert_eq!(reply["modules"][0]["module"], "plexus");
+        assert_eq!(reply["modules"][0]["grants"].as_array().unwrap().len(), 1);
+        assert_eq!(grant(&reply)["id"], "provider-row");
+        assert_eq!(grant(&reply)["revoke"]["scope"], "this_computer");
+        assert_eq!(grant(&reply)["module"], "plexus", "stored module: {sent:?}");
+    }
+}
+
+#[allow(dead_code)]
 pub async fn assert_replacement_during_confirmation() {
     let fixture = fixture();
     let old = &fixture["verified_applied"];
