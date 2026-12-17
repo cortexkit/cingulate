@@ -32,7 +32,7 @@ async fn consent_requester_record_matches_unfiltered_answered_owner_reply() {
             vector["request"].clone(),
         )
         .await;
-    assert_eq!(reply, vector["reply"]);
+    assert_eq!(support::historical_reply(reply), vector["reply"]);
 }
 
 // The tagged `consent-records-v1` console vectors (`phone-pending-at-console.json`

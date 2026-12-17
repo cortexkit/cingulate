@@ -334,6 +334,16 @@ fn transient_preview_manifest_covers_exact_bytes() {
 }
 
 #[test]
+fn answer_uptime_manifest_covers_exact_bytes() {
+    let name = "answer-uptime-v1";
+    pin(
+        name,
+        "1e363e39b3825a1a3db9193a2121ee83df9c9775964de38712258f7a23e77103",
+    );
+    coverage(name, 61);
+}
+
+#[test]
 fn danger_option_group_manifest_hash_is_pinned() {
     pin(
         "danger-option-group-v1",

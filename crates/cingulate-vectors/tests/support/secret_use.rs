@@ -181,14 +181,16 @@ async fn filer_vectors() -> BTreeMap<String, Vec<u8>> {
         .await
         .expect("filer op exceeded 1 s");
         let reply = match outcome {
-            HandlerOutcome::Response(bytes) => serde_json::from_slice::<Value>(&bytes).unwrap(),
+            HandlerOutcome::Response(bytes) => {
+                crate::support::historical_reply(serde_json::from_slice(&bytes).unwrap())
+            }
             HandlerOutcome::Error { code, message } => {
                 json!({"error": {"code": code, "message": message}})
             }
             other => panic!("{method}: {other:?}"),
         };
-        // The file holds the exact params the filer sent and the exact reply
-        // envelope the handler returned, so decoders can replay both sides.
+        // The file holds the exact params and the historical reply envelope,
+        // so older decoders can replay both sides.
         serde_json::to_vec(&json!({"method": method, "params": params, "reply": reply})).unwrap()
     }
 

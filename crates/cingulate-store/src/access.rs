@@ -68,6 +68,8 @@ pub struct AccessRecord {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub withdrawn_by: Option<String>,
     pub settled_at_ms: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub answered_uptime_ms: Option<u64>,
     pub unclaimed: bool,
 }
 fn zero_drops(value: &u64) -> bool {
@@ -155,6 +157,16 @@ impl AccessRecord {
     }
     pub fn wire(&self, phone: bool, block: Option<i64>) -> Value {
         self.wire_with_asker_name(phone, block, None)
+    }
+
+    pub fn requester_read_wire(&self, block: Option<i64>) -> Value {
+        let mut value = self.wire(false, block);
+        if self.state == "settled" {
+            if let Some(uptime) = self.answered_uptime_ms {
+                value["answered_uptime_ms"] = json!(uptime);
+            }
+        }
+        value
     }
 
     pub fn phone_wire(&self, block: Option<i64>, asker_name: Option<&str>) -> Value {
@@ -526,7 +538,7 @@ impl ConsentStore {
             };
             if let Some(id) = matched { return Ok(AccessMutation { record: load(tx, &id)?.expect("matched access row"), changed: false, code: None }); }
             let seq: i64 = tx.query_row("UPDATE cingulate_id_seq SET value=value+1 WHERE singleton=1 AND value<9223372036854775807 RETURNING value", [], |r| r.get(0))?;
-            let mut record = AccessRecord { elicitation_id: format!("acc_{seq}"), state: if identity.scope_kind == "worker" && !request.informational() { "pending:head" } else { "pending:user" }.into(), request, identity, created_at_ms: now, surfaces: vec![], attempts: vec![], attempts_dropped: 0, escalation_note: None, outcome: None, note: None, answered_by: None, presence: None, withdrawn_by: None, settled_at_ms: None, unclaimed: false };
+            let mut record = AccessRecord { elicitation_id: format!("acc_{seq}"), state: if identity.scope_kind == "worker" && !request.informational() { "pending:head" } else { "pending:user" }.into(), request, identity, created_at_ms: now, surfaces: vec![], attempts: vec![], attempts_dropped: 0, escalation_note: None, outcome: None, note: None, answered_by: None, presence: None, withdrawn_by: None, settled_at_ms: None, answered_uptime_ms: None, unclaimed: false };
             record.surfaces.push(json!({"surface":if record.state == "pending:head" { "head" } else { "user" },"at_ms":now,"answers":record.answers()}));
             let (folder, program) = match &record.request { AccessRequest::MacosPermission { folder, program, .. } => (Some(folder), Some(program)), _ => (None, None) };
             tx.execute("INSERT INTO access_asks(elicitation_id,principal,owner,call_key,folder,program,state,record_json) VALUES (?1,?2,?3,?4,?5,?6,?7,?8)", params![record.elicitation_id,record.identity.principal,serde_json::to_string(&record.identity.asker)?,record.request.call_key(),folder,program,record.state,serde_json::to_string(&record)?])?;
@@ -636,6 +648,7 @@ impl ConsentStore {
                     record.answered_by = Some(answer.surface);
                     record.note = answer.note;
                     record.presence = requires_presence.then(|| "verified".to_owned());
+                    record.answered_uptime_ms = Some(self.answer_uptime_ms());
                     settle(tx, &mut record, &answer.answer, now)?;
                 }
             } else { save(tx, &record)?; }
@@ -800,6 +813,7 @@ mod phone_tests {
             presence: None,
             withdrawn_by: None,
             settled_at_ms: None,
+            answered_uptime_ms: None,
             unclaimed: false,
         }
     }

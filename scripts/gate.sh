@@ -17,6 +17,7 @@ cargo test --workspace --all-targets --locked
 step "vector corpora match their generators"
 for example in \
   generate_vectors \
+  generate_answer_uptime_vectors \
   generate_broker_action_vectors \
   generate_consent_card_picks_vectors \
   generate_consent_outcomes_refs_vectors \

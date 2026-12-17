@@ -91,6 +91,7 @@ async fn capture(
     files.insert(format!("{name}-request.json"), request.clone());
     match handler.handle_stamped(stamp, &request).await {
         HandlerOutcome::Response(bytes) => {
+            let bytes = crate::support::historical_reply_bytes(bytes);
             let value: Value = serde_json::from_slice(&bytes).unwrap();
             files.insert(format!("{name}-reply.json"), bytes);
             value["result"].clone()
@@ -613,9 +614,10 @@ pub async fn generate_with_resolver(resolver: Arc<dyn Resolver>) -> BTreeMap<Str
     )
     .await;
     assert_eq!(answer["ok"], true);
+    // Keep the historical audit's key order while omitting its new member.
     let audit: String = db
         .query_row(
-            "SELECT record_json FROM access_asks WHERE elicitation_id=?1",
+            "SELECT json_remove(record_json,'$.answered_uptime_ms') FROM access_asks WHERE elicitation_id=?1",
             [&id],
             |row| row.get(0),
         )

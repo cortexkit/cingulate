@@ -2,87 +2,21 @@ mod support;
 
 use std::{collections::BTreeMap, fs, time::Duration};
 
-use ck_cingulate::{Stamp, MODULE_ID};
+use ck_cingulate::Stamp;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use subc_client_rs::{
     test_support::{ModuleHarness, OperatorAnswer},
-    HandlerOutcome, RouteBindRequest, RouteHandle,
+    HandlerOutcome, RouteHandle,
 };
-use subc_protocol::{
-    peer::{OperatorApp, RouteBindPeer},
-    scope::{
-        FederatedAttributes, FederatedPeerClass, ParentState, ScopeAttributes, ScopeKind,
-        ScopeStamp,
-    },
-    BindIdentity, FrameType, Principal, RouteTarget,
-};
+use subc_protocol::FrameType;
+use support::answer_routes::{local_bind, paired_bind, phone_bind, DEVICE};
 
 const CORPUS: &str = "answer-any-device-v1";
-const DEVICE: &str = "11111111111111111111111111111111";
 const STORE_INSTANCE: &str = "0123456789abcdef0123456789abcdef";
 
 fn filer_stamp() -> Stamp {
     support::stamp("direct")
-}
-
-fn local_bind() -> RouteBindRequest {
-    RouteBindRequest::new(
-        RouteHandle::detached(17, 1),
-        RouteTarget::ManagementSurface {
-            module_id: MODULE_ID.into(),
-        },
-        BindIdentity::new("local-desktop", "sample-session"),
-    )
-    .with_principal(Principal::Direct)
-    .with_peer(RouteBindPeer::new().with_operator_app(Some(OperatorApp::new("alfonso-desktop", 5))))
-}
-
-fn paired_bind() -> RouteBindRequest {
-    let callosum = support::worker::principal("callosum");
-    let scope = ScopeStamp::new(callosum.clone(), "sample-pair", 1, ScopeKind::Federated)
-        .with_attributes(
-            ScopeAttributes::new().with_federated(Some(FederatedAttributes::new(
-                FederatedPeerClass::App,
-                DEVICE.into(),
-                "sample-pair".into(),
-                "Example device".into(),
-            ))),
-        )
-        .with_parent_state(Some(ParentState::Linked));
-    RouteBindRequest::new(
-        RouteHandle::detached(19, 3),
-        RouteTarget::ManagementSurface {
-            module_id: MODULE_ID.into(),
-        },
-        BindIdentity::new(format!("fed-app:{DEVICE}"), "sample-session"),
-    )
-    .with_principal(callosum)
-    .with_scope(scope)
-}
-
-fn phone_bind() -> RouteBindRequest {
-    let callosum = support::worker::principal("callosum");
-    let scope = ScopeStamp::new(callosum.clone(), "sample-pair", 1, ScopeKind::Federated)
-        .with_attributes(
-            ScopeAttributes::new().with_federated(Some(FederatedAttributes::new(
-                FederatedPeerClass::Phone,
-                DEVICE.into(),
-                "sample-pair".into(),
-                "Example device".into(),
-            ))),
-        )
-        .with_parent_state(Some(ParentState::Linked));
-    RouteBindRequest::new(
-        RouteHandle::detached(21, 3),
-        RouteTarget::ManagementSurface {
-            module_id: MODULE_ID.into(),
-        },
-        BindIdentity::new(format!("fed-phone:{DEVICE}"), "sample-session"),
-    )
-    .with_principal(callosum)
-    .with_scope(scope)
-    .with_peer(RouteBindPeer::new().with_peer_build(Some("production".into())))
 }
 
 fn request_envelope(method: &str, params: Value) -> Vec<u8> {
@@ -136,6 +70,7 @@ async fn capture_requester(
     .expect("answer-any-device vector op did not reply")
     {
         HandlerOutcome::Response(bytes) => {
+            let bytes = support::historical_reply_bytes(bytes);
             let value: Value = serde_json::from_slice(&bytes).unwrap();
             files.insert(format!("{name}-reply.json"), bytes);
             value["result"].clone()

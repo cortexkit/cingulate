@@ -159,7 +159,7 @@ impl PermissionsRuntime for NameRead {
 
 pub(super) async fn capture(f: &Fixture, stamp: &Stamp, method: &str, params: Value) -> Value {
     let reply = match f.call(stamp, method, params.clone()).await {
-        Ok(result) => json!({"result":result}),
+        Ok(result) => json!({"result":crate::support::historical_reply(result)}),
         Err(error) => json!({"error":error}),
     };
     json!({"method":method,"params":params,"reply":reply})

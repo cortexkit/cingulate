@@ -21,7 +21,7 @@ async fn step(fixture: &Fixture, file: &str, substitution: &Substitution<'_>) ->
     } else {
         let reply = fixture.ok(&stamp, &method, params).await;
         assert_eq!(
-            without_requester_label(reply.clone()),
+            without_requester_label(support::historical_reply(reply.clone())),
             substitution.apply(&vector["reply"]),
             "{file}"
         );

@@ -47,6 +47,7 @@ pub async fn generate() -> BTreeMap<String, Vec<u8>> {
         else {
             panic!("session-ended vector get refused");
         };
+        let reply = crate::support::historical_reply_bytes(reply);
         let result: Value = serde_json::from_slice(&reply).unwrap();
         assert_eq!(result["result"]["execution"], "approved_not_executed");
         let reason = if name == "phone-get" {

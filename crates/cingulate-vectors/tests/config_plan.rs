@@ -469,7 +469,10 @@ async fn config_plan_answer_encoding_size_and_choice_refusals() {
 
 #[tokio::test]
 async fn config_plan_passthrough_and_reopen_sequence() {
+    use std::sync::atomic::Ordering;
+
     let f = support::Fixture::open(None).await;
+    f.uptime_ms.store(288, Ordering::SeqCst);
     let id = f.request(&filer(), body()).await;
     f.ok(&phone(), "consent.answer", answer(&id, "approve"))
         .await;
@@ -485,6 +488,7 @@ async fn config_plan_passthrough_and_reopen_sequence() {
         assert_eq!(r["signature_b64url"], SIGNATURE);
         assert_eq!(r["answer_seq"], 1);
         assert_eq!(r["answered_choice_id"], "approve");
+        assert_eq!(r["answered_uptime_ms"], 288);
         assert_eq!(r["binding"], body()["binding"]);
     }
     let r = f
@@ -509,6 +513,11 @@ async fn config_plan_passthrough_and_reopen_sequence() {
         .await;
     assert_eq!(r["state"], "pending");
     assert!(r.get("statement").is_none());
+    assert!(f
+        .ok(&filer(), "consent.get", json!({"elicitation_id":id}))
+        .await
+        .get("answered_uptime_ms")
+        .is_none());
     let p = f.ok(&phone(), "consent.get", get(&id)).await;
     assert_eq!(
         p["unverified"],
@@ -546,10 +555,17 @@ async fn config_plan_passthrough_and_reopen_sequence() {
         )
         .await;
     assert_eq!(core["records"], json!([]));
+    f.uptime_ms.store(312, Ordering::SeqCst);
     let r = f
         .ok(&phone(), "consent.answer", answer_round(&id, "approve", 1))
         .await;
     assert_eq!(r["elicitation"]["answerSeq"], 2);
+    assert!(r["elicitation"].get("answeredUptimeMs").is_none());
+    assert_eq!(
+        f.ok(&filer(), "consent.get", json!({"elicitation_id":id}))
+            .await["answered_uptime_ms"],
+        312
+    );
     let count: i64 = f
         .sql()
         .query_row(

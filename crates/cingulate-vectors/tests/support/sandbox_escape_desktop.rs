@@ -49,7 +49,7 @@ async fn call(
         FrameType::Error => "error",
         other => panic!("expected a unary reply, got {other:?}"),
     };
-    let body = body(&frame);
+    let body = crate::support::historical_reply(body(&frame));
     let mut sample = request;
     sample["reply"] = json!({"frame_type":kind, "body":body});
     (frame.header.ty, sample)

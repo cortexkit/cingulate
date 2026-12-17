@@ -161,7 +161,7 @@ pub fn get(id: &str) -> Value {
 
 async fn capture(f: &support::Fixture, stamp: &Stamp, method: &str, params: Value) -> Value {
     let reply = match f.call(stamp, method, params.clone()).await {
-        Ok(v) => json!({"result":v}),
+        Ok(v) => json!({"result":support::historical_reply(v)}),
         Err(v) => json!({"error":v}),
     };
     json!({"method":method,"params":params,"reply":reply})

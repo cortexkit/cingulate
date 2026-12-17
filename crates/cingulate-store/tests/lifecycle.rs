@@ -6,6 +6,7 @@ use std::{
         atomic::{AtomicU64, Ordering},
         Arc, Barrier,
     },
+    time::Duration,
 };
 
 use cingulate_decode::ConsentRequest;
@@ -78,6 +79,91 @@ fn request() -> ConsentRequest {
         .unwrap(),
     )
     .unwrap()
+}
+
+#[test]
+fn answer_uptime_is_sampled_in_the_first_answer_transaction_only() {
+    let scratch = Scratch::new();
+    let (mut store, _) = scratch.open(100);
+    let StorageBackend::Sqlite { path } = &scratch.descriptor.backend else {
+        unreachable!()
+    };
+    let path = path.clone();
+    let calls = Arc::new(AtomicU64::new(0));
+    let sample_calls = calls.clone();
+    store.set_uptime_clock(Arc::new(move || {
+        // A second SQLite connection cannot acquire the write lock until the
+        // store commits. A sample taken before or after the transaction fails.
+        let other = Connection::open(&path).unwrap();
+        other.busy_timeout(Duration::ZERO).unwrap();
+        let lock = other.execute_batch("BEGIN IMMEDIATE").unwrap_err();
+        assert_eq!(
+            lock.sqlite_error_code(),
+            Some(rusqlite::ErrorCode::DatabaseBusy)
+        );
+        sample_calls.fetch_add(1, Ordering::SeqCst);
+        Duration::from_micros(271_999)
+    }));
+    let owner = identity("direct", "session");
+    let mut body = serde_json::to_value(request()).unwrap();
+    body["dedup_key"] = json!("repeat");
+    body["expires_in_ms"] = json!(10);
+    let req = ConsentRequest::decode(body).unwrap();
+    let filed = store.create(&owner, req.clone(), 100).unwrap().record;
+    let id = &filed.elicitation_id;
+
+    let AnswerOutcome::Answered(answered) = store.answer(id, "allow_once", 101).unwrap().value
+    else {
+        panic!("first answer must settle");
+    };
+    assert_eq!(answered.answered_at_ms, Some(101));
+    assert_eq!(answered.answered_uptime_ms, Some(271));
+    for (choice, conflict) in [("allow_once", false), ("deny", true)] {
+        let readback = match store.answer(id, choice, 102).unwrap().value {
+            AnswerOutcome::AlreadyAnswered(record) if !conflict => record,
+            AnswerOutcome::Conflict(record) if conflict => record,
+            other => panic!("expected stored answer: {other:?}"),
+        };
+        assert_eq!(readback.answered_uptime_ms, Some(271));
+    }
+
+    let replacement = store.create(&owner, req.clone(), 103).unwrap().record;
+    assert_ne!(replacement.elicitation_id, *id);
+    assert!(replacement.answered_uptime_ms.is_none());
+    store
+        .withdraw(&owner.owner, &replacement.elicitation_id, 104)
+        .unwrap();
+    let expired = store.create(&owner, req, 105).unwrap().record;
+    let AnswerOutcome::Conflict(expired) = store
+        .answer(&expired.elicitation_id, "allow_once", 115)
+        .unwrap()
+        .value
+    else {
+        panic!("answer at the wall deadline must not settle");
+    };
+    assert_eq!(expired.state, State::Expired);
+    assert!(expired.answered_uptime_ms.is_none());
+    assert!(store
+        .get_phone(&replacement.elicitation_id, 115)
+        .unwrap()
+        .unwrap()
+        .answered_uptime_ms
+        .is_none());
+    let feed = store.answers(&owner.owner, 0, 115).unwrap();
+    assert_eq!(feed.records[0]["answered_uptime_ms"], 271);
+    assert!(feed.records[1].get("answered_uptime_ms").is_none());
+    store.ack(&owner.owner, feed.cursor).unwrap();
+    assert_eq!(calls.load(Ordering::SeqCst), 1);
+
+    drop(store);
+    let (store, _) = scratch.open(116);
+    let old = store.get_phone(id, 116).unwrap().unwrap();
+    assert_eq!(old.answered_uptime_ms, Some(271));
+    assert!(old.phone(None).get("answeredUptimeMs").is_none());
+    assert_eq!(
+        store.outcomes(0, 116).unwrap().records[0]["answered_uptime_ms"],
+        271
+    );
 }
 
 #[test]
@@ -1724,6 +1810,7 @@ fn access_migration_applies_to_version_three_without_changing_existing_cards() {
         requester: "direct".into(),
         state: State::Pending,
         answered_at_ms: None,
+        answered_uptime_ms: None,
         answered_device: None,
         answered_surface: None,
         selections: None,

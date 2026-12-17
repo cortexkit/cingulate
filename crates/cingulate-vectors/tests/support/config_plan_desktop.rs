@@ -74,6 +74,9 @@ async fn capture(
     files.insert(format!("{name}-request.json"), request.clone());
     match f.handler.handle_stamped(stamp, &request).await {
         HandlerOutcome::Response(bytes) => {
+            // Recorded before answer-uptime/v1: requester reads of answered
+            // cards are compared without `answered_uptime_ms`.
+            let bytes = support::historical_reply_bytes(bytes);
             let value: Value = serde_json::from_slice(&bytes).unwrap();
             files.insert(format!("{name}-reply.json"), bytes);
             value["result"].clone()

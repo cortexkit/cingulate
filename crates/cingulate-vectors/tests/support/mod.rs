@@ -1,12 +1,13 @@
 #![allow(dead_code)]
 
+pub mod answer_routes;
 pub mod worker;
 
 use std::{
     fs,
     path::PathBuf,
     sync::{
-        atomic::{AtomicI64, Ordering},
+        atomic::{AtomicI64, AtomicU64, Ordering},
         Arc, Mutex,
     },
     time::Duration,
@@ -164,6 +165,38 @@ pub fn without_requester_label(mut value: Value) -> Value {
     value
 }
 
+// These tagged samples predate answer-uptime/v1. Compare their original
+// requester projection without changing the pinned bytes or the current wire.
+pub fn historical_reply(mut value: Value) -> Value {
+    fn remove_uptime(value: &mut Value) {
+        if let Some(fields) = value.as_object_mut() {
+            fields.remove("answered_uptime_ms");
+            for key in ["result", "elicitation"] {
+                if let Some(nested) = fields.get_mut(key) {
+                    remove_uptime(nested);
+                }
+            }
+            if let Some(records) = fields.get_mut("records").and_then(Value::as_array_mut) {
+                for record in records {
+                    remove_uptime(record);
+                }
+            }
+        }
+    }
+    remove_uptime(&mut value);
+    value
+}
+
+pub fn historical_reply_bytes(bytes: Vec<u8>) -> Vec<u8> {
+    let value: Value = serde_json::from_slice(&bytes).unwrap();
+    let historical = historical_reply(value.clone());
+    if historical == value {
+        bytes
+    } else {
+        serde_json::to_vec(&historical).unwrap()
+    }
+}
+
 pub struct TestClock(AtomicI64);
 impl TestClock {
     pub fn new(ms: i64) -> Self {
@@ -209,6 +242,7 @@ impl Notifier for Recorder {
 pub struct Fixture {
     pub handler: Handler,
     pub clock: Arc<TestClock>,
+    pub uptime_ms: Arc<AtomicU64>,
     recorder: Arc<Recorder>,
     resolver: Arc<dyn Resolver>,
     change_log_rows: i64,
@@ -256,9 +290,11 @@ impl Fixture {
         let path = dir.path().join("cards.sqlite");
         seed(&path);
         let clock = Arc::new(TestClock::new(NOW));
+        let uptime_ms = Arc::new(AtomicU64::new(0));
         let recorder = Arc::new(Recorder::default());
         let handler = Self::handler(
             &clock,
+            &uptime_ms,
             &recorder,
             resolver.clone(),
             dir.path(),
@@ -268,6 +304,7 @@ impl Fixture {
         Self {
             handler,
             clock,
+            uptime_ms,
             recorder,
             resolver,
             change_log_rows,
@@ -278,6 +315,7 @@ impl Fixture {
 
     fn handler(
         clock: &Arc<TestClock>,
+        uptime_ms: &Arc<AtomicU64>,
         recorder: &Arc<Recorder>,
         resolver: Arc<dyn Resolver>,
         dir: &std::path::Path,
@@ -285,6 +323,10 @@ impl Fixture {
     ) -> Handler {
         Handler::new(Options {
             clock: clock.clone(),
+            uptime_clock: Some(Arc::new({
+                let uptime_ms = uptime_ms.clone();
+                move || Duration::from_millis(uptime_ms.load(Ordering::SeqCst))
+            })),
             resolver,
             notifier: recorder.clone(),
             await_hook: None,
@@ -315,6 +357,7 @@ impl Fixture {
     pub async fn restart(&mut self, machine: Option<&str>) {
         let handler = Self::handler(
             &self.clock,
+            &self.uptime_ms,
             &self.recorder,
             self.resolver.clone(),
             self._dir.path(),

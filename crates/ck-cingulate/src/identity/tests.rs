@@ -247,6 +247,7 @@ fn permission_record() -> AccessRecord {
         presence: None,
         withdrawn_by: None,
         settled_at_ms: None,
+        answered_uptime_ms: None,
         unclaimed: false,
     }
 }

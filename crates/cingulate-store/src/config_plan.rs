@@ -37,7 +37,7 @@ impl ConsentStore {
                     settlements: vec![],
                 });
             };
-            Self::record_config_plan_answer(tx, id, record, answer, presence_verified, now_ms)
+            self.record_config_plan_answer(tx, id, record, answer, presence_verified, now_ms)
         })
     }
 
@@ -66,11 +66,12 @@ impl ConsentStore {
                 signature: None,
                 expected_round: record.notice_round,
             };
-            Self::record_config_plan_answer(tx, id, record, answer, false, now_ms)
+            self.record_config_plan_answer(tx, id, record, answer, false, now_ms)
         })
     }
 
     fn record_config_plan_answer(
+        &self,
         tx: &Transaction<'_>,
         id: &str,
         mut record: ElicitationRecord,
@@ -187,13 +188,7 @@ impl ConsentStore {
         record.unverified = None;
         record.answered_device = device.map(str::to_owned);
         record.presence = requires_presence.then(|| "verified".to_owned());
-        terminal(
-            tx,
-            &mut record,
-            State::Answered,
-            Some(choice.into()),
-            now_ms,
-        )?;
+        self.commit_answer(tx, &mut record, choice, now_ms)?;
         Ok(Mutation {
             value: AnswerOutcome::Answered(record.clone()),
             settlements: vec![record],
@@ -234,6 +229,7 @@ impl ConsentStore {
             record.state = State::Pending;
             record.answered_choice_id = None;
             record.answered_at_ms = None;
+            record.answered_uptime_ms = None;
             record.answered_device = None;
             record.presence = None;
             record.statement = None;
@@ -492,6 +488,14 @@ mod tests {
     ) {
         let mut f = Scratch::new();
         f.open();
+        let uptime = Arc::new(AtomicU64::new(280));
+        let source = uptime.clone();
+        f.store
+            .as_mut()
+            .unwrap()
+            .set_uptime_clock(Arc::new(move || {
+                std::time::Duration::from_millis(source.load(Ordering::SeqCst))
+            }));
         let id = f.file();
         f.db()
             .answer_config_plan(
@@ -506,10 +510,22 @@ mod tests {
                 101,
             )
             .unwrap();
-        f.db()
+        assert_eq!(
+            f.db()
+                .get_phone(&id, 101)
+                .unwrap()
+                .unwrap()
+                .answered_uptime_ms,
+            Some(280)
+        );
+        let reopened = f
+            .db()
             .report_unverified("callosum-owner", &id, 1, "signature", 102)
             .unwrap();
+        assert_eq!(reopened.state, State::Pending);
+        assert_eq!(reopened.answered_uptime_ms, None);
 
+        uptime.store(640, Ordering::SeqCst);
         let declined = answer(f.db(), &id, "decline").unwrap();
         let AnswerOutcome::Answered(record) = declined.value else {
             panic!(
@@ -519,6 +535,7 @@ mod tests {
         };
         assert_eq!(record.state, State::Answered);
         assert_eq!(record.answered_choice_id.as_deref(), Some("decline"));
+        assert_eq!(record.answered_uptime_ms, Some(640));
         assert_eq!(record.notice_round, 1);
         assert_eq!(record.answer_seq, Some(2));
         assert!(record.statement.is_none());

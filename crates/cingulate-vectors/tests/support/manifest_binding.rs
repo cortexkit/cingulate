@@ -48,7 +48,7 @@ pub async fn fixture() -> support::Fixture {
 
 async fn capture(f: &support::Fixture, stamp: &Stamp, method: &str, params: Value) -> Value {
     let reply = match f.call(stamp, method, params.clone()).await {
-        Ok(reply) => json!({"result":reply}),
+        Ok(reply) => json!({"result":support::historical_reply(reply)}),
         Err(error) => json!({"error":error}),
     };
     json!({"method":method,"params":params,"reply":reply})

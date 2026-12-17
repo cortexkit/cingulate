@@ -31,6 +31,40 @@ rules still apply. Generic `consent` options are the filer's and are not
 classified here; signed `grant` cards and vault statement approvals keep their
 separate device approval contracts.
 
+## Answer uptime (next)
+
+Before relying on `answered_uptime_ms`, requesters check for `answer-uptime/v1`
+in the serving `cingulate` module's `capabilities.provides` in `catalog.list`.
+The field is an unsigned integer: whole milliseconds (truncated) from
+`subc_uptime::suspend_inclusive_now()` on the computer whose Approvals holds
+the card, not the answering device. Approvals reads it inside the store
+transaction that first commits an answer, for every card kind that can be
+answered, whether the answer comes from paired phone, paired Desktop, local
+Desktop, or a head/core relay.
+
+Requester `consent.get`, `consent.await` and `consent.answers`, the core
+`consent.outcomes` feed, and `consent.withdraw` when it returns a card that was
+already answered (unchanged, as `consent.get` shows it) use the same
+`answered_uptime_ms` spelling. No operator,
+phone or desktop reply or watch includes it. The member is omitted for cards
+answered before this version, expired and withdrawn cards, and refusals. An
+explicitly chosen decline is an answer, not a refusal.
+
+An identical repeat answer, a conflicting answer, a dedup refresh of a settled
+card, acknowledgment, await, delayed reads and replays never change the stored
+value. If `consent.report_unverified` reopens a `config_plan` card, its next
+answer records a new value.
+
+Expiry still uses this computer's wall clock. The store's standard answer
+transaction expires a pending finite card whose `expires_at_ms <= now` before
+considering the answer. Card kinds with an explicit deadline refusal can reject
+the answer earlier. No answer can settle a card at or past its deadline by that
+clock. Wall-clock jumps move that check; sleep counts toward it.
+`answered_uptime_ms` is the elapsed-time reading for requesters that must not
+depend on that clock.
+
+See the [served samples](../../test-vectors/answer-uptime-v1/README.md).
+
 ## Federated consent carriers
 
 Since ck-cingulate 0.16.0, Cingulate declares `scope-federated/v1`. An admitted

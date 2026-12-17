@@ -1,5 +1,7 @@
 #[path = "../tests/support/access.rs"]
 mod access;
+#[path = "../tests/support/mod.rs"]
+mod support;
 use sha2::{Digest, Sha256};
 use std::{collections::BTreeSet, fs};
 #[tokio::main]

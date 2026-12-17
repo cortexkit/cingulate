@@ -691,7 +691,9 @@ impl Handler {
                                     })
                                     .await?;
                                 self.access_changed(&mutation).await;
-                                Ok(mutation.record.wire(false, None))
+                                // An ask that was already answered comes back
+                                // unchanged, as consent.get shows it.
+                                Ok(mutation.record.requester_read_wire(None))
                             }
                             "consent.await" if record.request.informational() => Err(Refusal::new(
                                 "access_informational",
@@ -701,9 +703,10 @@ impl Handler {
                                 self.await_access(id, integer(params, "timeout_ms")?.min(120_000))
                                     .await
                             }
-                            _ => Ok(self
+                            _ if operator_surface => Ok(self
                                 .access_wire(&record, operator_surface, self.block_until(id))
                                 .await),
+                            _ => Ok(record.requester_read_wire(self.block_until(id))),
                         }
                     }
                     _ => Err(Refusal::new(
@@ -890,7 +893,7 @@ impl Handler {
                 .ok_or_else(|| Refusal::new("elicitation_not_found", "ask not found"))?;
             if !record.pending() || self.inner.options.clock.now_ms() >= deadline {
                 drop(registration);
-                return Ok(record.wire(false, None));
+                return Ok(record.requester_read_wire(None));
             }
             tokio::select! { _ = receiver.changed() => {}, _ = self.inner.options.clock.sleep_until(deadline) => {} }
         }

@@ -113,7 +113,7 @@ pub fn answer_refusals() -> Vec<(&'static str, Value, Stamp)> {
 
 pub async fn capture(f: &Fixture, stamp: &Stamp, method: &str, params: Value) -> Value {
     let reply = match f.call(stamp, method, params.clone()).await {
-        Ok(reply) => json!({"result":reply}),
+        Ok(reply) => json!({"result":crate::support::historical_reply(reply)}),
         Err(error) => json!({"error":error}),
     };
     json!({"method":method,"params":params,"reply":reply})

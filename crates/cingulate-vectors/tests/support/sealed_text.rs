@@ -59,7 +59,7 @@ async fn save(
     let wire = serde_json::to_vec(&json!({"method":method,"params":params})).unwrap();
     let outcome = fixture.handler.handle_stamped(who, &wire).await;
     let reply = match outcome {
-        HandlerOutcome::Response(bytes) => bytes,
+        HandlerOutcome::Response(bytes) => crate::support::historical_reply_bytes(bytes),
         HandlerOutcome::Error { code, message } => {
             serde_json::to_vec(&json!({"code":code,"message":message})).unwrap()
         }
@@ -69,7 +69,7 @@ async fn save(
     files.insert(format!("{name}-reply.json"), reply);
 }
 
-/// Every wire reply is the untouched real handler output on a fresh scratch store.
+/// Capture handler replies on a fresh scratch store in the tagged wire shape.
 pub async fn generate(public_key: &str, input: Value) -> BTreeMap<String, Vec<u8>> {
     let mut files = BTreeMap::new();
     let fixture = Fixture::open(None).await;

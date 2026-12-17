@@ -27,6 +27,12 @@
   Store migration 29 adds the reader-visibility column.
   Add `grant-secrets-v1` payload vectors and `grant-card-secrets-v1` served samples.
 
+- Advertise `answer-uptime/v1` and return `answered_uptime_ms` on requester
+  reads (`consent.get`, `consent.await`, `consent.answers`, `consent.outcomes`,
+  and `consent.withdraw` of an already-answered card), measured on the
+  computer that stores the answer. Operator replies
+  and watches are unchanged. See the `answer-uptime-v1` served samples.
+
 ## 0.49.0 (ck-cingulate), 0.29.0 (cingulate-decode), 0.27.0 (cingulate-store), 0.19.21 (cingulate-vectors)
 
 - Remove the `at_console` request field and the `user_not_at_console` answer

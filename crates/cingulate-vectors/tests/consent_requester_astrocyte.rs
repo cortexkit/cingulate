@@ -359,7 +359,7 @@ async fn record_case(files: &mut BTreeMap<String, Vec<u8>>, corpus: &str, name: 
 
     let requester_get_request = request_envelope("consent.get", json!({"elicitation_id": id}));
     let requester_get_bytes = match handler.handle_stamped(&filer, &requester_get_request).await {
-        HandlerOutcome::Response(bytes) => bytes,
+        HandlerOutcome::Response(bytes) => support::historical_reply_bytes(bytes),
         other => panic!("{prefix} requester get failed: {other:?}"),
     };
     let requester_get: Value =
@@ -391,7 +391,7 @@ async fn record_case(files: &mut BTreeMap<String, Vec<u8>>, corpus: &str, name: 
 
     let answers_request = request_envelope("consent.answers", json!({"since": 0}));
     let answers_bytes = match handler.handle_stamped(&filer, &answers_request).await {
-        HandlerOutcome::Response(bytes) => bytes,
+        HandlerOutcome::Response(bytes) => support::historical_reply_bytes(bytes),
         other => panic!("{prefix} answers failed: {other:?}"),
     };
     let answers: Value = serde_json::from_slice::<Value>(&answers_bytes).unwrap()["result"].clone();
@@ -1126,6 +1126,7 @@ async fn capture_requester(
     .expect("withdraw vector op did not reply")
     {
         HandlerOutcome::Response(bytes) => {
+            let bytes = support::historical_reply_bytes(bytes);
             let value: Value = serde_json::from_slice(&bytes).unwrap();
             files.insert(format!("{name}-reply.json"), bytes);
             value["result"].clone()

@@ -87,7 +87,7 @@ async fn call(
         FrameType::Error => "error",
         other => panic!("expected a unary reply, got {other:?}"),
     };
-    let body: Value = serde_json::from_slice(&reply.body).unwrap();
+    let body = crate::support::historical_reply(serde_json::from_slice(&reply.body).unwrap());
     sample["reply"] = json!({"frame_type": kind, "body": body});
     sample
 }

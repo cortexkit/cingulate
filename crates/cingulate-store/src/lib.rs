@@ -321,7 +321,10 @@ pub fn omit_package_bodies(value: &mut Value) {
 pub struct ConsentStore {
     db: SqliteStore,
     change_log_rows: i64,
+    uptime_clock: UptimeClock,
 }
+
+pub type UptimeClock = Arc<dyn Fn() -> std::time::Duration + Send + Sync>;
 
 /// One card that changed after a watch position: its id and the version of its
 /// latest change. Earlier changes to the same card are folded into this one,
@@ -445,6 +448,7 @@ impl ConsentStore {
         let store = Self {
             db,
             change_log_rows: CHANGE_LOG_ROWS,
+            uptime_clock: Arc::new(subc_uptime::suspend_inclusive_now),
         };
         let settlements = store.sweep(now_ms)?;
         store.backfill_person_notices()?;
@@ -455,6 +459,26 @@ impl ConsentStore {
     /// value to make a watch cursor stale without writing thousands of rows.
     pub fn set_change_log_rows(&mut self, rows: i64) {
         self.change_log_rows = rows.max(0);
+    }
+
+    pub fn set_uptime_clock(&mut self, clock: UptimeClock) {
+        self.uptime_clock = clock;
+    }
+
+    fn answer_uptime_ms(&self) -> u64 {
+        (self.uptime_clock)().as_millis().min(u64::MAX as u128) as u64
+    }
+
+    /// Sample only after validating a first answer, while the write is still atomic.
+    fn commit_answer(
+        &self,
+        tx: &Transaction<'_>,
+        record: &mut ElicitationRecord,
+        choice: &str,
+        now_ms: i64,
+    ) -> Result<()> {
+        record.answered_uptime_ms = Some(self.answer_uptime_ms());
+        terminal(tx, record, State::Answered, Some(choice.to_owned()), now_ms)
     }
 
     /// Rows this connection has written since it opened, counting trigger
@@ -736,6 +760,7 @@ impl ConsentStore {
                 requester: identity.requester.clone(),
                 state: State::Pending,
                 answered_at_ms: None,
+                answered_uptime_ms: None,
                 answered_device: None,
                 answered_surface: None,
                 selections: None,
@@ -1275,11 +1300,10 @@ impl ConsentStore {
                 record.broker_action_answer = broker_action_answer;
                 record.include_worktrees = include_worktrees;
                 record.input_supplied = !sealed_inputs.is_empty();
-                terminal(
+                self.commit_answer(
                     tx,
                     &mut record,
-                    State::Answered,
-                    Some(choice.to_owned()),
+                    choice,
                     now_ms,
                 )?;
                 if let Some((grant_id, bytes)) = grant_container {
@@ -1562,7 +1586,7 @@ impl ConsentStore {
                         } else {
                             record.grant_container_b64url = load_grant_container(&tx, &record)?
                                 .map(|bytes| URL_SAFE_NO_PAD.encode(bytes));
-                            record.requester_wire(None)
+                            record.requester_read_wire(None)
                         }
                     }
                     None => json!({"elicitation_id":id,"state":"expired","settled_at":at}),

@@ -71,6 +71,8 @@ pub struct ElicitationRecord {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub answered_at_ms: Option<i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub answered_uptime_ms: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub answered_device: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub answered_surface: Option<String>,
@@ -132,7 +134,7 @@ impl ElicitationRecord {
     }
 
     pub fn requester_inputs_wire(&self, block_until: Option<i64>) -> Value {
-        let mut value = self.requester_wire(block_until);
+        let mut value = self.requester_read_wire(block_until);
         if self.input_supplied {
             value
                 .as_object_mut()
@@ -158,6 +160,7 @@ impl ElicitationRecord {
         let object = value.as_object_mut().expect("record object");
         object.remove("request");
         object.remove("requester");
+        object.remove("answeredUptimeMs");
         object.remove("detached");
         object.remove("asker");
         object.remove("head");
@@ -245,6 +248,7 @@ impl ElicitationRecord {
     /// `requester_ref` unchanged and expose `single_use` and `late` only when true.
     pub fn outcome_wire(&self) -> Value {
         let mut value = self.requester_base_wire(None, false);
+        self.add_answer_uptime(&mut value);
         if let Some(reference) = &self.request.requester_ref {
             value["requester_ref"] = json!(reference);
         }
@@ -255,6 +259,23 @@ impl ElicitationRecord {
             value["late"] = json!(true);
         }
         value
+    }
+
+    /// The requester projection with `answered_uptime_ms` added when the card
+    /// is answered: what `consent.get`, `consent.await`, `consent.answers` and
+    /// `consent.withdraw` return to the requester.
+    pub fn requester_read_wire(&self, block_until: Option<i64>) -> Value {
+        let mut value = self.requester_wire(block_until);
+        self.add_answer_uptime(&mut value);
+        value
+    }
+
+    fn add_answer_uptime(&self, value: &mut Value) {
+        if self.state == State::Answered {
+            if let Some(uptime) = self.answered_uptime_ms {
+                value["answered_uptime_ms"] = json!(uptime);
+            }
+        }
     }
 
     fn requester_base_wire(&self, block_until: Option<i64>, include_requester_ref: bool) -> Value {

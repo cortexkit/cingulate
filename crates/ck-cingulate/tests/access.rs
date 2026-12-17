@@ -1099,7 +1099,14 @@ async fn informational_phone_card_stays_readable_after_withdrawal() {
 #[tokio::test]
 async fn escalated_head_deny_settles_wakes_worker_and_removes_phone_card() {
     for policy in ["allow", "not_held"] {
-        let f = Fixture::new(true).await;
+        let f = Fixture::with_options(
+            true,
+            Options {
+                uptime_clock: Some(Arc::new(|| Duration::from_millis(142))),
+                ..Options::default()
+            },
+        )
+        .await;
         let asker = stamp("aft", ScopeKind::Worker);
         let id = f.ask(&asker, request(Some(policy))).await;
         assert_eq!(f.relay(&id, "escalate").await["ok"], true);
@@ -1148,11 +1155,14 @@ async fn escalated_head_deny_settles_wakes_worker_and_removes_phone_card() {
         else {
             panic!("await response required")
         };
+        assert!(record.get("answered_uptime_ms").is_none());
+        let mut requester_record = record.clone();
+        requester_record["answered_uptime_ms"] = json!(142);
         assert_eq!(
             serde_json::from_slice::<Value>(&bytes).unwrap()["result"],
-            *record
+            requester_record
         );
-        assert_eq!(f.get(&id).await, *record);
+        assert_eq!(f.get(&id).await, requester_record);
         assert_eq!(
             f.ok(&phone(), "consent.list_pending", json!({})).await["records"],
             json!([])
@@ -1644,6 +1654,7 @@ async fn withdraw_of_answered_ask_returns_record_unchanged() {
     f.relay(&id, "deny").await;
     let before = f.audit(&id);
     let reply = f.get(&id).await;
+    assert!(reply["answered_uptime_ms"].is_u64(), "{reply}");
     for caller in [core(), stamp("aft", ScopeKind::Head)] {
         assert_eq!(
             f.ok(&caller, "consent.withdraw", json!({"elicitation_id":id}))

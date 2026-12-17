@@ -307,6 +307,7 @@ pub fn manifest() -> ModuleManifest {
                 "card-presence/v1".into(),
                 "card-no-answer/v1".into(),
                 "card-applies-to/v1".into(),
+                "answer-uptime/v1".into(),
                 "card-requester-colliculus/v1".into(),
                 "card-requester-astrocyte/v1".into(),
                 "consent-outcomes-late/v1".into(),
@@ -717,6 +718,8 @@ pub trait AwaitHook: Send + Sync {
 
 pub struct Options {
     pub clock: Arc<dyn Clock>,
+    /// Override this computer's suspend-inclusive uptime source.
+    pub uptime_clock: Option<cingulate_store::UptimeClock>,
     pub resolver: Arc<dyn Resolver>,
     pub notifier: Arc<dyn Notifier>,
     pub await_hook: Option<Arc<dyn AwaitHook>>,
@@ -732,6 +735,7 @@ impl Default for Options {
         });
         Self {
             clock: Arc::new(SystemClock),
+            uptime_clock: None,
             resolver: Arc::new(UnavailableResolver),
             notifier: Arc::new(NoopNotifier),
             await_hook: None,
@@ -1187,6 +1191,9 @@ impl Handler {
     async fn try_open(&self, descriptor: &StorageDescriptor) -> Result<(), cingulate_store::Error> {
         let (mut store, mut settlements) =
             ConsentStore::open(descriptor, self.inner.options.clock.now_ms())?;
+        if let Some(clock) = &self.inner.options.uptime_clock {
+            store.set_uptime_clock(clock.clone());
+        }
         store.set_change_log_rows(self.inner.options.change_log_rows);
         // Preview text lives only in memory, so a card filed before this
         // process started can never show it again: withdraw such cards.
@@ -2434,7 +2441,11 @@ impl Handler {
                         .withdraw(&stamp.owner(), id.expect("withdraw id"), now)
                         .map_err(store_error)?;
                     events.extend(mutation.settlements);
-                    self.project(&mutation.value, false)
+                    // A card that was already answered comes back unchanged,
+                    // as consent.get shows it, stored answer uptime included.
+                    mutation
+                        .value
+                        .requester_read_wire(self.block_until(&mutation.value.elicitation_id))
                 }
                 "consent.detach" => {
                     let mutation = store

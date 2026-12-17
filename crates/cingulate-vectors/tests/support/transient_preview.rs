@@ -119,8 +119,10 @@ fn features() -> Value {
 }
 
 async fn capture(f: &Fixture, route: &str, stamp: &Stamp, method: &str, params: Value) -> Value {
+    // These samples were recorded before answer-uptime/v1, so requester reads
+    // of answered cards are compared without `answered_uptime_ms`.
     let reply = match f.call(stamp, method, params.clone()).await {
-        Ok(result) => json!({"result": result}),
+        Ok(result) => json!({"result": crate::support::historical_reply(result)}),
         Err(error) => json!({"error": error}),
     };
     json!({"route": route, "method": method, "params": params, "reply": reply})

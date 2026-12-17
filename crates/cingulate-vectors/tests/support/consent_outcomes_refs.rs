@@ -57,7 +57,7 @@ async fn capture(
     .await
     .expect("consent outcomes vector operation exceeded 1 s");
     match response {
-        HandlerOutcome::Response(bytes) => (request, bytes),
+        HandlerOutcome::Response(bytes) => (request, crate::support::historical_reply_bytes(bytes)),
         other => panic!("{method}: {other:?}"),
     }
 }

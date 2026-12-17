@@ -1,6 +1,6 @@
 # cingulate-store
 
-Synchronous consent persistence with no dependency on an orchestrator or subc.
+Synchronous consent persistence with no dependency on an orchestrator or daemon.
 `cortexkit-store` owns the connection, WAL configuration and single-writer lease.
 The schema is namespaced `cingulate`. Migration 1 creates the card table
 (`elicitation_records`) and the settled-card answer log (`elicitation_answers`),
@@ -16,6 +16,8 @@ and migration 2 seeds the persistent `el_` id counter. Later migrations in
   `(store, settlements)`. Await retractions for those settlements before serving
   ops. Retry only `Error::is_lease_held()`; other errors are not contention.
   A store ahead of this binary's schema chain is refused.
+- The answer transaction samples this computer's suspend-inclusive uptime. For
+  deterministic tests, install a clock with `set_uptime_clock` before answering.
 - Authorize the route stamp and validate params before any sweep or mutation.
   Use the JSON array `[principal, bind_session]` as `RequestIdentity.owner`.
   Populate requester and subject only from that stamp and the resolver. Supply
