@@ -119,12 +119,16 @@ impl Handler {
             .iter()
             .map(|grant| grant.machine_id.clone())
             .collect();
-        let local = self.lookup_grant_computers(machine_ids).await.1.ok_or_else(|| {
-            Refusal::new(
-                "consent_unavailable",
-                "Connected Devices did not report this computer's machine id; retry the filing",
-            )
-        })?;
+        let local = self
+            .lookup_grant_computers(machine_ids)
+            .await
+            .1
+            .ok_or_else(|| {
+                Refusal::new(
+                    "consent_unavailable",
+                    "Connected Devices did not report this computer's machine id; retry the filing",
+                )
+            })?;
         match body.grants.iter().find(|grant| grant.machine_id != local) {
             Some(grant) => Err(crate::invalid(format!(
                 "flow_install.secrets[{}].grant.payload_b64url.rows[0].holder.machine_id: must be this computer's Connected Devices machine id",
@@ -242,7 +246,11 @@ pub(super) fn check_flow_answer(
         let grant_id = fields
             .get("grant_id")
             .and_then(Value::as_str)
-            .ok_or_else(|| invalid(format!("grantSignatures[{index}].grant_id must be a string")))?;
+            .ok_or_else(|| {
+                invalid(format!(
+                    "grantSignatures[{index}].grant_id must be a string"
+                ))
+            })?;
         if !grants.iter().any(|grant| grant.grant_id == grant_id) {
             return Err(invalid(format!(
                 "grantSignatures[{index}].grant_id names no grant entry on this card"

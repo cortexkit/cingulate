@@ -9,6 +9,22 @@
   so the phone read its card as plain media and the waiting row could not
   join. v1 is unchanged.
 
+- Let automation install cards carry the vault's prepared grant rows
+  (capability `flow-install-grants/v1`). A `flow_install.secrets[]` entry may
+  carry `grant: {record_b64url, payload_b64url}` instead of `statement_b64url`.
+  Approvals checks it as a grant card, plus issuer `claustrum`, decision `use`,
+  one row held by the card's `flow_identity` on this computer's Connected
+  Devices machine id, and distinct grant ids; it refuses `consent_unavailable`
+  when Connected Devices can't name this computer. Card deadlines are clamped
+  to the grants' delivery. Only readers declaring `flow-install-grants` see or
+  answer these cards; served entries add the rendered `rows`. An approval
+  carries one `grantSignatures` entry per grant, and its transaction queues one
+  signed container per grant for the fleet records publisher. Requester reads of
+  approved cards add `grant_containers`. Store migration 30 adds the
+  reader-visibility column and lets one card own several outbox rows. Served
+  samples are in `test-vectors/flow-install-grants-v1/`, built from synthetic
+  vault records.
+
 ## 0.50.0 (ck-cingulate), 0.30.0 (cingulate-decode), 0.28.0 (cingulate-store), 0.19.22 (cingulate-vectors), 0.3.0 (cingulate-grant)
 
 - Add `config-plan-v5` served samples for paired Desktop settings approvals,

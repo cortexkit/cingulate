@@ -718,10 +718,16 @@ mod tests {
         .unwrap()
         .unwrap();
         assert_eq!(decoded.grant_delivery(1_000, None).unwrap(), Some(8_000));
-        assert_eq!(decoded.grant_delivery(1_000, Some(7_000)).unwrap(), Some(8_000));
+        assert_eq!(
+            decoded.grant_delivery(1_000, Some(7_000)).unwrap(),
+            Some(8_000)
+        );
         let late = decoded.grant_delivery(1_000, Some(7_001)).unwrap_err();
         assert_eq!(late.code, "elicitation_invalid_request");
-        assert!(late.message.contains("flow_install.secrets[1].grant"), "{late}");
+        assert!(
+            late.message.contains("flow_install.secrets[1].grant"),
+            "{late}"
+        );
         let passed = decoded.grant_delivery(8_000, None).unwrap_err();
         assert_eq!(
             passed.message,

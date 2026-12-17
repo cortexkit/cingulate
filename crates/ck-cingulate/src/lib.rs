@@ -2806,8 +2806,7 @@ impl Handler {
                             .get("envelope_b64url")
                             .map(|v| {
                                 v.as_str().ok_or_else(|| {
-                                    invalid("envelope_b64url must be a string")
-                                        .reason("param_type")
+                                    invalid("envelope_b64url must be a string").reason("param_type")
                                 })
                             })
                             .transpose()?;

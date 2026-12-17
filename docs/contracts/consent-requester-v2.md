@@ -1272,6 +1272,78 @@ entry's name with “Saved key” or “Connection” (and the provider for a co
 as specified in [Consent card text](consent-card-text-v1.md#flow-install-secret-entry-text).
 See the [served samples](../../test-vectors/flow-install-entry-statements-v1/README.md).
 
+### Automation install grant entries (next)
+
+When `catalog.list` advertises `flow-install-grants/v1`, a `flow_install.secrets[]`
+entry can carry the vault's prepared grant instead of a statement. Don't send
+these entries to an Approvals that doesn't advertise the capability.
+
+```json
+{"request_id":"01HF7YAT000000000000000011",
+ "grant":{"record_b64url":"<unsigned fleet-grant/v1 record>","payload_b64url":"<grant-payload/v2>"}}
+```
+
+Each entry carries its `request_id` (a ULID, the vault's pending row) and either
+`statement_b64url` or `grant`, never both. `grant` is closed and holds the
+vault's bytes unchanged. A card may mix statement and grant entries; it still
+has 1–16 entries with distinct request ids, and its statement entries keep the
+rules above.
+
+Approvals checks each grant exactly as it checks a
+[grant card](#grant-cards-0450): the canonical record and payload, the payload
+against the record's id, computers, digest and issue time, and the delivery
+deadline. In addition:
+
+- `issuer` is `claustrum` on both the record and the payload;
+- the payload's `decision` is `use` and it holds exactly one row, which follows
+  the [grant-payload/v2](grant-payload-v2.md) rules for its subject,
+  `destination` and `methods`;
+- the row's holder is a `flow` holder whose `flow_id`, `install_id`, `version`
+  and `code_hash` equal the card's `flow_identity`;
+- the holder's `machine_id` is this computer's Connected Devices machine id: the
+  `self` entry of `callosum.computers_read`, the same read that names computers
+  on grant cards;
+- grant ids are distinct on the card.
+
+A failed check refuses `elicitation_invalid_request`, naming the entry and the
+field, for example
+`flow_install.secrets[1].grant.payload_b64url.rows[0].holder.machine_id: must be
+this computer's Connected Devices machine id`. A request id that repeats another
+entry's refuses `elicitation_duplicate_request_id`. If Connected Devices can't
+answer (not reachable, refused, or no reply within 500 ms), the filing refuses
+`consent_unavailable`, the existing transient code: nothing is stored, and the
+requester retries the same filing.
+
+The card's deadline follows the grant card rules. A filed `expires_in_ms` that
+would end after any grant's `deliver_until_ms` refuses, and so does a
+`deliver_until_ms` that has passed. Otherwise the deadline is the earliest of
+the filed expiry, every statement's `request_expires_at_ms` and every grant's
+`deliver_until_ms`: an omitted or statement-derived deadline is clamped to the
+grants' delivery, not refused.
+
+Only a reader that declares `flow-install-grants` (and
+`flow-install-entry-statements` when the card also has statement entries), in
+addition to the existing secret-approval requirements, can read or answer the
+card. The [app contract](consent-phone-v2.md#automation-install-grant-entries-next)
+describes the served rows and the answer. An approval carries one device
+signature per grant; in the answer's transaction Approvals writes one
+`unpublished` row per signed container to the fleet records outbox, and the
+[publisher](#fleet-records-publishing-0450) sends each to `grant.<record_id>` as
+it does for grant cards.
+
+Requester reads (`consent.get`, `consent.await` and `consent.answers`) of an
+approved card add, in entry order:
+
+```json
+"grant_containers":[{"request_id":"01HF7YAT000000000000000011","grant_id":"0b0b…","container_b64url":"<signed container>"}]
+```
+
+Each `container_b64url` is the unpadded base64url `cortexkit-fleet-records`
+container with the stored record and payload and the answering device's
+signer and signature. Declined, expired and withdrawn cards have no
+`grant_containers`. Statement entries are answered as before. See the
+[served samples](../../test-vectors/flow-install-grants-v1/README.md).
+
 ## Forwarded secret statements v2 (0.13.1)
 
 When an agent or flow on another paired computer asks for a secret, the home

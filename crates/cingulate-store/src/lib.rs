@@ -1799,7 +1799,13 @@ fn load_flow_grant_containers(
             .as_deref()
             .is_some_and(|choice| chooses_grant(&record.request, choice));
     let Some(body) = approved
-        .then(|| record.request.retained_flow_install_secrets().ok().flatten())
+        .then(|| {
+            record
+                .request
+                .retained_flow_install_secrets()
+                .ok()
+                .flatten()
+        })
         .flatten()
     else {
         return Ok(Vec::new());
@@ -1817,7 +1823,10 @@ fn load_flow_grant_containers(
         .collect()
 }
 
-fn flow_grant_container_wire(conn: &Connection, record: &ElicitationRecord) -> Result<Option<Vec<FlowGrantContainer>>> {
+fn flow_grant_container_wire(
+    conn: &Connection,
+    record: &ElicitationRecord,
+) -> Result<Option<Vec<FlowGrantContainer>>> {
     let containers = load_flow_grant_containers(conn, record)?;
     Ok((!containers.is_empty()).then(|| {
         containers

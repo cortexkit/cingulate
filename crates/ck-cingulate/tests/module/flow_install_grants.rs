@@ -339,10 +339,17 @@ async fn filing_checks_every_grant_entry_and_names_the_entry_and_field() {
     let mut late = filing(vec![entry(11, Spec::default())]);
     late["expires_in_ms"] = json!(DELIVERY);
     let refused = f
-        .unchanged_error(&basal(), "consent.request", late, "elicitation_invalid_request")
+        .unchanged_error(
+            &basal(),
+            "consent.request",
+            late,
+            "elicitation_invalid_request",
+        )
         .await;
     assert!(
-        refused.contains("expires_in_ms: card expiry exceeds flow_install.secrets[0].grant deliver_until_ms"),
+        refused.contains(
+            "expires_in_ms: card expiry exceeds flow_install.secrets[0].grant deliver_until_ms"
+        ),
         "{refused}"
     );
     assert!(outbox(&f).is_empty());
@@ -355,7 +362,12 @@ async fn filing_waits_for_connected_devices_to_name_this_computer() {
     f.handler
         .set_permissions_runtime(Arc::new(ComputersRead(None)));
     let refused = f
-        .unchanged_error(&basal(), "consent.request", two_grants(), "consent_unavailable")
+        .unchanged_error(
+            &basal(),
+            "consent.request",
+            two_grants(),
+            "consent_unavailable",
+        )
         .await;
     assert!(refused.contains("Connected Devices"), "{refused}");
     f.handler
@@ -393,7 +405,10 @@ async fn card_deadline_is_clamped_to_the_earliest_grant_delivery() {
     let mut filed = two_grants();
     filed["expires_in_ms"] = json!(5_000);
     let id = f.request(&basal(), filed).await;
-    assert_eq!(requester_card(&f, &basal(), &id).await["expires_at_ms"], 6_000);
+    assert_eq!(
+        requester_card(&f, &basal(), &id).await["expires_at_ms"],
+        6_000
+    );
 }
 
 #[tokio::test]
@@ -403,7 +418,16 @@ async fn readers_without_the_grant_feature_do_not_see_the_card() {
     let mixed = f
         .request(
             &basal(),
-            filing(vec![entry(13, Spec { id: 0x33, ..Spec::default() }), statement_entry()]),
+            filing(vec![
+                entry(
+                    13,
+                    Spec {
+                        id: 0x33,
+                        ..Spec::default()
+                    },
+                ),
+                statement_entry(),
+            ]),
         )
         .await;
     for (features, visible) in [
@@ -464,8 +488,14 @@ async fn served_entries_carry_the_record_payload_and_rendered_rows() {
         let served = &card["flowInstall"]["secrets"][index];
         let filed = &body["flow_install"]["secrets"][index];
         assert_eq!(served["request_id"], filed["request_id"]);
-        assert_eq!(served["grant"]["record_b64url"], filed["grant"]["record_b64url"]);
-        assert_eq!(served["grant"]["payload_b64url"], filed["grant"]["payload_b64url"]);
+        assert_eq!(
+            served["grant"]["record_b64url"],
+            filed["grant"]["record_b64url"]
+        );
+        assert_eq!(
+            served["grant"]["payload_b64url"],
+            filed["grant"]["payload_b64url"]
+        );
         let rows = served["grant"]["rows"].as_array().unwrap();
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0]["methods"], json!(["GET"]));
@@ -492,10 +522,18 @@ async fn approval_needs_exactly_one_well_formed_signature_per_grant() {
     let (a, b) = (grant_id(0x31), grant_id(0x32));
     let cases = [
         ("absent", None, "approve requires grantSignatures"),
-        ("missing", Some(json!([signature(&a, 1)])), "exactly one signature for every grant entry"),
+        (
+            "missing",
+            Some(json!([signature(&a, 1)])),
+            "exactly one signature for every grant entry",
+        ),
         (
             "extra",
-            Some(json!([signature(&a, 1), signature(&b, 3), signature(&grant_id(0x33), 5)])),
+            Some(json!([
+                signature(&a, 1),
+                signature(&b, 3),
+                signature(&grant_id(0x33), 5)
+            ])),
             "names no grant entry",
         ),
         (
@@ -510,12 +548,16 @@ async fn approval_needs_exactly_one_well_formed_signature_per_grant() {
         ),
         (
             "malformed signature",
-            Some(json!([signature(&a, 1), {"grant_id":b,"signer":SIGNER,"signature_b64url":"AAAA"}])),
+            Some(
+                json!([signature(&a, 1), {"grant_id":b,"signer":SIGNER,"signature_b64url":"AAAA"}]),
+            ),
             "grantSignatures[1].signature_b64url must decode",
         ),
         (
             "unknown member",
-            Some(json!([signature(&a, 1), {"grant_id":b,"signer":SIGNER,"signature_b64url":der(3),"note":1}])),
+            Some(
+                json!([signature(&a, 1), {"grant_id":b,"signer":SIGNER,"signature_b64url":der(3),"note":1}]),
+            ),
             "grantSignatures[1] contains an unknown member",
         ),
     ];
@@ -535,7 +577,12 @@ async fn approval_needs_exactly_one_well_formed_signature_per_grant() {
     f.unchanged_error(
         &paired_phone(),
         "consent.answer",
-        answer_params(&id, "decline", &FEATURES, Some(json!([signature(&a, 1), signature(&b, 3)]))),
+        answer_params(
+            &id,
+            "decline",
+            &FEATURES,
+            Some(json!([signature(&a, 1), signature(&b, 3)])),
+        ),
         "elicitation_invalid_answer",
     )
     .await;
@@ -561,7 +608,10 @@ async fn approve(f: &Fixture, route: &Stamp, id: &str, features: &[&str], extra:
         id,
         "install",
         features,
-        Some(json!([signature(&grant_id(0x32), 3), signature(&grant_id(0x31), 1)])),
+        Some(json!([
+            signature(&grant_id(0x32), 3),
+            signature(&grant_id(0x31), 1)
+        ])),
     );
     for (key, value) in extra.as_object().unwrap() {
         params[key] = value.clone();
@@ -607,7 +657,10 @@ async fn approval_queues_one_container_per_grant_for_requester_reads() {
         .await;
         assert_eq!(awaited["grant_containers"], read["grant_containers"]);
         let answers = ok(&f.handler, &basal(), "consent.answers", json!({"since":0})).await;
-        assert_eq!(answers["records"][0]["grant_containers"], read["grant_containers"]);
+        assert_eq!(
+            answers["records"][0]["grant_containers"],
+            read["grant_containers"]
+        );
         let repeat = approve(&f, &route, &id, &FEATURES, json!({})).await;
         assert_eq!(repeat["alreadyAnswered"], true, "{repeat}");
         let other = ok(
@@ -618,7 +671,10 @@ async fn approval_queues_one_container_per_grant_for_requester_reads() {
                 &id,
                 "install",
                 &FEATURES,
-                Some(json!([signature(&grant_id(0x31), 5), signature(&grant_id(0x32), 3)])),
+                Some(json!([
+                    signature(&grant_id(0x31), 5),
+                    signature(&grant_id(0x32), 3)
+                ])),
             ),
         )
         .await;
@@ -639,7 +695,10 @@ async fn decline_carries_no_signature_and_reads_no_containers() {
     )
     .await;
     assert_eq!(reply["ok"], true);
-    assert!(requester_card(&f, &basal(), &id).await.get("grant_containers").is_none());
+    assert!(requester_card(&f, &basal(), &id)
+        .await
+        .get("grant_containers")
+        .is_none());
     assert!(outbox(&f).is_empty());
 }
 

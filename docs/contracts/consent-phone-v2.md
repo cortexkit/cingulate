@@ -909,6 +909,47 @@ a connection. Use the existing API-key layout for host, path and methods. See
 [Consent card text](consent-card-text-v1.md#flow-install-secret-entry-text) and
 the [served samples](../../test-vectors/flow-install-entry-statements-v1/README.md).
 
+### Automation install grant entries (next)
+
+`catalog.list` advertises `flow-install-grants/v1` for install cards whose
+`flowInstall.secrets` entries can carry the vault's prepared grant in place of a
+statement: `{request_id, grant: {record_b64url, payload_b64url, rows}}`. The
+record and payload are the vault's unsigned `fleet-grant/v1` record and its
+one-row [grant-payload/v2](grant-payload-v2.md) payload, unchanged. `rows` is
+the row rendered by the published `cingulate-grant` renderer, with computer
+names from Connected Devices as on [grant cards](#grant-cards-0450): the secret
+or saved key, its `destination_line`, and `methods` where the row has them. The
+automation, its version and its computer come from the holder and are the same
+on every row. The served rows are a convenience: render the rows yourself from
+the payload with `cingulate-grant`, and you may refuse a card whose served rows
+differ. What the person approves is what the signature covers. The
+[requester contract](consent-requester-v2.md#automation-install-grant-entries-next)
+lists the filing checks.
+
+Declare `flow-install-grants` with `secret-use-approval` on list, get, watch
+and answer, and also `flow-install-entry-statements` when the card has
+statement entries too. A reader without them doesn't see the card: list and
+watch omit it, including its removal id after pruning; get returns
+`elicitation_not_found`; and answer, even a decline, refuses
+`elicitation_flow_install_grants_required`. The paired phone, the paired desktop
+and the trusted local desktop can answer. Ship the reader before Approvals
+advertises the capability, since Automations files grant entries only after it
+does. Until a desktop has a registered approval key, show these cards with
+Decline only.
+
+To approve, choose the card's grant option and send `grantSignatures:
+[{grant_id, signer, signature_b64url}]` with exactly one signature for every
+grant entry, in any order. Make each like a grant card's `grantSignature`: sign
+`signing_input(record, signer)` for the device signer, as P-256 low-S DER or
+RSA-2048, after the person's local check. Statement entries keep their existing
+answer: on a paired route the envelope covers exactly the statement entries; the
+local desktop sends only its choice and the signatures. A missing, extra,
+repeated or malformed signature refuses `elicitation_invalid_answer`, and the
+card stays pending. A decline carries no signature. Approvals checks only the
+signatures' shape and queues one signed container per grant for the fleet
+records publisher; the guard that applies a container verifies it. See the
+[served samples](../../test-vectors/flow-install-grants-v1/README.md).
+
 ## Forwarded secret statements v2 (0.13.1)
 
 `secret_use` and secret-bearing `flow_install` cards may carry v2 statements:

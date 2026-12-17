@@ -307,7 +307,9 @@ fn assert_container(encoded: &Value, grant: &Prepared, signature: &Value) {
     };
     assert_eq!(
         wire["record"].get().as_bytes(),
-        Record::Grant(grant.record.clone()).canonical_bytes().unwrap()
+        Record::Grant(grant.record.clone())
+            .canonical_bytes()
+            .unwrap()
     );
     assert_eq!(text("payload"), grant.payload.canonical_bytes());
     assert_eq!(
@@ -345,11 +347,20 @@ async fn served(grants: &[Prepared], operator: &Stamp, scalar: u8) -> Value {
     for (index, grant) in grants.iter().enumerate() {
         let entry = &served["flowInstall"]["secrets"][index];
         assert_eq!(entry["request_id"], grant.request_id);
-        assert_eq!(entry["grant"]["record_b64url"], grant.entry()["grant"]["record_b64url"]);
-        assert_eq!(entry["grant"]["payload_b64url"], grant.entry()["grant"]["payload_b64url"]);
+        assert_eq!(
+            entry["grant"]["record_b64url"],
+            grant.entry()["grant"]["record_b64url"]
+        );
+        assert_eq!(
+            entry["grant"]["payload_b64url"],
+            grant.entry()["grant"]["payload_b64url"]
+        );
         let rows = entry["grant"]["rows"].as_array().unwrap();
         assert_eq!(rows.len(), 1);
-        assert_eq!(rows[0]["holder"]["flow"]["computer"]["name"], "Study computer");
+        assert_eq!(
+            rows[0]["holder"]["flow"]["computer"]["name"],
+            "Study computer"
+        );
     }
     let changed = watch.next_value().await;
     assert_eq!(changed["type"], "changed");
@@ -369,7 +380,12 @@ async fn served(grants: &[Prepared], operator: &Stamp, scalar: u8) -> Value {
         answer(
             &id,
             "install",
-            Some(signed.iter().map(|(signature, _)| signature.clone()).collect()),
+            Some(
+                signed
+                    .iter()
+                    .map(|(signature, _)| signature.clone())
+                    .collect(),
+            ),
         ),
     )
     .await;
@@ -381,8 +397,7 @@ async fn served(grants: &[Prepared], operator: &Stamp, scalar: u8) -> Value {
     let rows = outbox(&f);
     assert_eq!(rows.len(), grants.len());
     assert!(rows.iter().all(|(_, _, state)| state == "unpublished"));
-    let requester_get =
-        capture(&f, &basal(), "consent.get", json!({"elicitation_id":id})).await;
+    let requester_get = capture(&f, &basal(), "consent.get", json!({"elicitation_id":id})).await;
     let containers = requester_get["reply"]["result"]["grant_containers"]
         .as_array()
         .unwrap();
@@ -399,10 +414,11 @@ async fn served(grants: &[Prepared], operator: &Stamp, scalar: u8) -> Value {
     let id = f.request(&basal(), body).await;
     let decline = capture(&f, operator, "consent.answer", answer(&id, "decline", None)).await;
     assert_eq!(decline["reply"]["result"]["ok"], true, "{decline}");
-    let declined =
-        capture(&f, &basal(), "consent.get", json!({"elicitation_id":id})).await;
+    let declined = capture(&f, &basal(), "consent.get", json!({"elicitation_id":id})).await;
     assert_eq!(declined["reply"]["result"]["answered_choice_id"], "decline");
-    assert!(declined["reply"]["result"].get("grant_containers").is_none());
+    assert!(declined["reply"]["result"]
+        .get("grant_containers")
+        .is_none());
     assert!(outbox(&f).is_empty());
     json!({
         "signer_public_keys_sec1_b64url": signed.iter().map(|(_, key)| key.clone()).collect::<Vec<_>>(),
@@ -440,7 +456,10 @@ async fn requester_reads(grants: &[Prepared]) -> Value {
     .await;
     let answers = capture(&f, &basal(), "consent.answers", json!({"since":0})).await;
     let card = &get["reply"]["result"];
-    assert_eq!(card["grant_containers"].as_array().unwrap().len(), grants.len());
+    assert_eq!(
+        card["grant_containers"].as_array().unwrap().len(),
+        grants.len()
+    );
     assert_eq!(awaited["reply"]["result"], *card);
     assert_eq!(answers["reply"]["result"]["records"], json!([card]));
     json!({"consent.get":get,"consent.await":awaited,"consent.answers":answers})
@@ -480,7 +499,10 @@ async fn approve_refusals(grants: &[Prepared]) -> Value {
             answer(&id, "install", Some(json!(list))),
         )
         .await;
-        assert_eq!(reply["reply"]["error"]["code"], "elicitation_invalid_answer");
+        assert_eq!(
+            reply["reply"]["error"]["code"],
+            "elicitation_invalid_answer"
+        );
         assert!(
             reply["reply"]["error"]["message"]
                 .as_str()
@@ -629,9 +651,9 @@ async fn old_reader(grants: &[Prepared]) -> Value {
             .await;
         assert_eq!(reply["ok"], true);
     }
-    f.clock
-        .set((NOW as i64) + cingulate_store::RETENTION_MS);
-    f.ok(&phone, "consent.list_pending", features(&FEATURES)).await;
+    f.clock.set((NOW as i64) + cingulate_store::RETENTION_MS);
+    f.ok(&phone, "consent.list_pending", features(&FEATURES))
+        .await;
     let replay_params =
         json!({"clientFeatures":OLD_FEATURES,"cursor":{"instance":INSTANCE,"version":0}});
     let mut replay = Watch::open(&f.handler, &phone, replay_params.clone());
@@ -665,8 +687,14 @@ pub async fn generate() -> BTreeMap<String, Vec<u8>> {
         );
     }
     let [_, (_, two_keys), _] = cases();
-    values.insert("requester-reads.json".into(), requester_reads(&two_keys).await);
-    values.insert("approve-refusals.json".into(), approve_refusals(&two_keys).await);
+    values.insert(
+        "requester-reads.json".into(),
+        requester_reads(&two_keys).await,
+    );
+    values.insert(
+        "approve-refusals.json".into(),
+        approve_refusals(&two_keys).await,
+    );
     values.insert("old-reader.json".into(), old_reader(&two_keys).await);
     values.insert("filing-refusals.json".into(), filing_refusals().await);
     let mut files: BTreeMap<String, Vec<u8>> = values
