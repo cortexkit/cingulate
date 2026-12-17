@@ -204,9 +204,18 @@ fn check_card(case: &str, rendered: &Value) {
             assert!(row.get("methods").is_none());
             assert_eq!(row["subject"]["destination"]["kind"], "site_login");
         }
-        "agent-secret" => {
+        "agent-secret" | "agent-secret-head-only" | "agent-secret-with-workers" => {
             assert!(row["holder"].get("flow").is_none());
+            assert_eq!(
+                row["holder"]["workers"],
+                case == "agent-secret-with-workers"
+            );
             assert_eq!(row["subject"]["name"], "Secret github-token");
+            if case == "agent-secret-head-only" {
+                assert_eq!(rendered["expires_at_ms"], inputs::HEAD_ONLY_EXPIRY);
+            } else {
+                assert!(rendered["expires_at_ms"].is_null());
+            }
         }
         "local-program" | "local-program-destination-only" => {
             let (name, source) = if case == "local-program" {

@@ -126,6 +126,9 @@ pub mod secret_use;
 pub enum Holder {
     Agent {
         agent_id: String,
+        /// Required for secrets: false covers only the head; true includes its workers.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        workers: Option<bool>,
     },
     Project {
         project_root: String,
@@ -266,6 +269,8 @@ pub struct GrantFacts {
 pub struct RowFacts {
     pub row_key: String,
     pub subject: String,
+    /// Worker coverage for an agent-held secret; absent on all other rows.
+    pub workers: Option<bool>,
     pub actions: BTreeSet<String>,
     /// Unexpanded `(id, digest)` references, distinct from explicit actions.
     pub groups: BTreeSet<(String, String)>,
@@ -275,14 +280,6 @@ impl GrantPayload {
     /// Mint a canonical payload. Arrays are sorted without dropping duplicates;
     /// the decoder then applies the same checks as for an incoming payload.
     pub fn encode(mut input: GrantInput, issued_at_ms: i64) -> Result<Self, Refusal> {
-        // JCS serializes numbers as binary64. Refuse an out-of-range timestamp
-        // before serialization can round it to a different integer.
-        if input
-            .expires_at_ms
-            .is_some_and(|ms| !(0..=MAX_SAFE_INTEGER).contains(&ms))
-        {
-            return Err(Refusal::invalid("expires_at_ms"));
-        }
         for row in &mut input.rows {
             row.actions.sort_by(|a, b| a.id.cmp(&b.id));
             row.groups.sort_by(|a, b| a.id.cmp(&b.id));
@@ -291,6 +288,18 @@ impl GrantPayload {
             }
         }
         input.rows.sort_by_cached_key(derive_row_key);
+        check_worker_expiry(
+            input.rows.iter().map(|row| &row.holder),
+            input.expires_at_ms.is_some(),
+        )?;
+        // JCS serializes numbers as binary64. Refuse an out-of-range timestamp
+        // before serialization can round it to a different integer.
+        if input
+            .expires_at_ms
+            .is_some_and(|ms| !(0..=MAX_SAFE_INTEGER).contains(&ms))
+        {
+            return Err(Refusal::invalid("expires_at_ms"));
+        }
         for (index, row) in input.rows.iter().enumerate() {
             if matches!(row.holder, Holder::Flow { version, .. } if !valid_flow_version(version)) {
                 return Err(Refusal::invalid(format!("rows[{index}].holder.version")));
@@ -390,6 +399,10 @@ impl GrantPayload {
                 .map(|row| RowFacts {
                     row_key: row.row_key.clone(),
                     subject: format!("{}:{}", row.subject().kind.as_str(), row.subject().id),
+                    workers: match row.holder() {
+                        Holder::Agent { workers, .. } => *workers,
+                        _ => None,
+                    },
                     actions: row
                         .actions()
                         .iter()
@@ -426,6 +439,26 @@ fn valid_flow_version(version: i64) -> bool {
     (1..=MAX_SAFE_INTEGER).contains(&version)
 }
 
+fn check_worker_expiry<'a>(
+    mut holders: impl Iterator<Item = &'a Holder>,
+    has_expiry: bool,
+) -> Result<(), Refusal> {
+    if has_expiry {
+        if let Some(index) = holders.position(|holder| {
+            matches!(
+                holder,
+                Holder::Agent {
+                    workers: Some(true),
+                    ..
+                }
+            )
+        }) {
+            return Err(Refusal::invalid(format!("rows[{index}].holder.workers")));
+        }
+    }
+    Ok(())
+}
+
 fn derive_row_key(row: &RowInput) -> String {
     fn escape(value: &str, flow: bool) -> String {
         let mut escaped = String::with_capacity(value.len());
@@ -442,7 +475,14 @@ fn derive_row_key(row: &RowInput) -> String {
     }
 
     let holder = match &row.holder {
-        Holder::Agent { agent_id } => format!("agent:{}", escape(agent_id, false)),
+        Holder::Agent { agent_id, workers } => {
+            let kind = if row.subject.kind == SubjectKind::Secret && *workers == Some(true) {
+                "agent+workers"
+            } else {
+                "agent"
+            };
+            format!("{kind}:{}", escape(agent_id, false))
+        }
         Holder::Project { project_root } => format!("project:{}", escape(project_root, false)),
         Holder::Package { name } => format!("package:{}", escape(name, false)),
         Holder::Computer => "computer".into(),

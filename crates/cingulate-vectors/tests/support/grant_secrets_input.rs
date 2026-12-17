@@ -7,6 +7,7 @@ use serde_json::{json, Value};
 const LOCAL: &str = "10000000000000000000000000000000";
 const OTHER: &str = "20000000000000000000000000000000";
 const PREVIOUS: &str = "13131313131313131313131313131313";
+pub(super) const HEAD_ONLY_EXPIRY: i64 = 1_800_000_120_000;
 
 fn flow(machine_id: &str, version: i64, hash: &str) -> Holder {
     Holder::Flow {
@@ -18,9 +19,10 @@ fn flow(machine_id: &str, version: i64, hash: &str) -> Holder {
     }
 }
 
-fn agent() -> Holder {
+fn agent(workers: bool) -> Holder {
     Holder::Agent {
         agent_id: "agent-A".into(),
+        workers: Some(workers),
     }
 }
 
@@ -114,7 +116,7 @@ pub(super) fn flow_site() -> GrantInput {
 }
 
 pub(super) fn agent_secret() -> GrantInput {
-    input(22, vec![api(agent())])
+    input(22, vec![api(agent(false))])
 }
 
 pub(super) fn local_program() -> GrantInput {
@@ -123,7 +125,7 @@ pub(super) fn local_program() -> GrantInput {
 
 fn local_program_on(id: u8, machine_id: &str) -> GrantInput {
     let mut row = secret(
-        agent(),
+        agent(false),
         "sudo-password",
         SecretKind::LocalProgram,
         json!({"program":"sudo","use":"sudo_password","targets":[{"user":"root"}]}),
@@ -139,11 +141,22 @@ pub(super) fn upgrade() -> GrantInput {
     }
 }
 
-pub(super) fn served() -> [(&'static str, GrantInput); 6] {
+pub(super) fn served() -> [(&'static str, GrantInput); 8] {
     [
         ("flow-api-key", flow_api()),
         ("flow-site-login", flow_site()),
         ("agent-secret", agent_secret()),
+        (
+            "agent-secret-head-only",
+            GrantInput {
+                expires_at_ms: Some(HEAD_ONLY_EXPIRY),
+                ..input(34, vec![api(agent(false))])
+            },
+        ),
+        (
+            "agent-secret-with-workers",
+            input(35, vec![api(agent(true))]),
+        ),
         ("local-program", local_program()),
         (
             "local-program-destination-only",
@@ -169,7 +182,7 @@ pub(super) fn valid() -> Vec<(&'static str, GrantInput)> {
     let multiple_hosts = input(
         27,
         vec![secret(
-            agent(),
+            agent(true),
             "multi-host-key",
             SecretKind::AgentApiKey,
             json!({"rules":[{"host":"*.example.com","path_prefix":"/v1"},{"host":"api.example.net","path_prefix":""}],"location":"header:X-Api-Key"}),
@@ -178,7 +191,7 @@ pub(super) fn valid() -> Vec<(&'static str, GrantInput)> {
     let multiple_origins = input(
         28,
         vec![secret(
-            agent(),
+            agent(false),
             "multi-site-password",
             SecretKind::SiteLogin,
             json!({"origins":["https://accounts.example.com","https://login.example.net:443"]}),

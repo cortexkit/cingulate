@@ -89,6 +89,7 @@ fn row(spec: &Spec, secret: &str) -> RowInput {
     let holder = if spec.agent_holder {
         Holder::Agent {
             agent_id: "agent-A".into(),
+            workers: Some(false),
         }
     } else {
         Holder::Flow {

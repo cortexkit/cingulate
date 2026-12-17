@@ -96,7 +96,7 @@
     },
     {
       "case": "agent-secret",
-      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"16161616161616161616161616161616\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"agent_id\":\"agent-A\",\"kind\":\"agent\"},\"subject\":{\"destination\":{\"kind\":\"agent_api_key\",\"use\":{\"host\":\"api.github.com\",\"location\":\"authorization_bearer\",\"path_prefix\":\"/repos\"}},\"id\":\"github-token\",\"kind\":\"secret\"}}]}",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"16161616161616161616161616161616\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"agent_id\":\"agent-A\",\"kind\":\"agent\",\"workers\":false},\"subject\":{\"destination\":{\"kind\":\"agent_api_key\",\"use\":{\"host\":\"api.github.com\",\"location\":\"authorization_bearer\",\"path_prefix\":\"/repos\"}},\"id\":\"github-token\",\"kind\":\"secret\"}}]}",
       "record": {
         "computers": [
           "10000000000000000000000000000000"
@@ -104,11 +104,11 @@
         "id": "16161616161616161616161616161616",
         "issued_at_ms": 1799999999000,
         "issuer": "claustrum",
-        "payload_digest": "fed54cc34a52db17095f6bffb4ffba2017e9ee5eab2ff6e9565851e3981f7f11"
+        "payload_digest": "b74d4d4dfb3754d1a998f38efddd7c03b460cc741d71630e69ef4ade983bfd4d"
       },
       "renders": [
         {
-          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Dev box\",\"name_source\":\"paired\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"16161616161616161616161616161616\",\"issuer\":\"claustrum\",\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"id\":\"use\"}],\"row_key\":\"agent:agent-A|secret:github-token|*\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[],\"holder\":{\"id\":\"agent-A\",\"name\":\"Builder\",\"name_source\":\"module\"},\"reads\":[],\"resource\":null,\"row_key\":\"agent:agent-A|secret:github-token|*\",\"sends\":[\"Use this secret\"],\"subject\":{\"destination\":{\"kind\":\"agent_api_key\",\"use\":{\"host\":\"api.github.com\",\"location\":\"authorization_bearer\",\"path_prefix\":\"/repos\"}},\"destination_line\":\"Sent only to api.github.com/repos\",\"id\":\"github-token\",\"name\":\"Secret github-token\",\"name_source\":\"payload\"}}],\"title\":\"Allow this access?\"}",
+          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Dev box\",\"name_source\":\"paired\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"16161616161616161616161616161616\",\"issuer\":\"claustrum\",\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"id\":\"use\"}],\"row_key\":\"agent:agent-A|secret:github-token|*\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[],\"holder\":{\"id\":\"agent-A\",\"name\":\"Builder\",\"name_source\":\"module\",\"workers\":false},\"reads\":[],\"resource\":null,\"row_key\":\"agent:agent-A|secret:github-token|*\",\"sends\":[\"Use this secret\"],\"subject\":{\"destination\":{\"kind\":\"agent_api_key\",\"use\":{\"host\":\"api.github.com\",\"location\":\"authorization_bearer\",\"path_prefix\":\"/repos\"}},\"destination_line\":\"Sent only to api.github.com/repos\",\"id\":\"github-token\",\"name\":\"Secret github-token\",\"name_source\":\"payload\"}}],\"title\":\"Allow this access?\"}",
           "mode": "known",
           "names": {
             "agents": {
@@ -129,7 +129,101 @@
           }
         },
         {
-          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Unknown computer ‹10000000›\",\"name_source\":\"unknown\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"16161616161616161616161616161616\",\"issuer\":\"claustrum\",\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"id\":\"use\"}],\"row_key\":\"agent:agent-A|secret:github-token|*\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[],\"holder\":{\"id\":\"agent-A\",\"name\":\"agent-A\",\"name_source\":\"unknown\"},\"reads\":[],\"resource\":null,\"row_key\":\"agent:agent-A|secret:github-token|*\",\"sends\":[\"Use this secret\"],\"subject\":{\"destination\":{\"kind\":\"agent_api_key\",\"use\":{\"host\":\"api.github.com\",\"location\":\"authorization_bearer\",\"path_prefix\":\"/repos\"}},\"destination_line\":\"Sent only to api.github.com/repos\",\"id\":\"github-token\",\"name\":\"Secret github-token\",\"name_source\":\"payload\"}}],\"title\":\"Allow this access?\"}",
+          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Unknown computer ‹10000000›\",\"name_source\":\"unknown\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"16161616161616161616161616161616\",\"issuer\":\"claustrum\",\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"id\":\"use\"}],\"row_key\":\"agent:agent-A|secret:github-token|*\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[],\"holder\":{\"id\":\"agent-A\",\"name\":\"agent-A\",\"name_source\":\"unknown\",\"workers\":false},\"reads\":[],\"resource\":null,\"row_key\":\"agent:agent-A|secret:github-token|*\",\"sends\":[\"Use this secret\"],\"subject\":{\"destination\":{\"kind\":\"agent_api_key\",\"use\":{\"host\":\"api.github.com\",\"location\":\"authorization_bearer\",\"path_prefix\":\"/repos\"}},\"destination_line\":\"Sent only to api.github.com/repos\",\"id\":\"github-token\",\"name\":\"Secret github-token\",\"name_source\":\"payload\"}}],\"title\":\"Allow this access?\"}",
+          "mode": "empty",
+          "names": {
+            "agents": {},
+            "computers": {},
+            "packages": {},
+            "projects": {},
+            "subjects": {}
+          }
+        }
+      ]
+    },
+    {
+      "case": "agent-secret-head-only",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":1800000120000,\"grant_id\":\"22222222222222222222222222222222\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"agent_id\":\"agent-A\",\"kind\":\"agent\",\"workers\":false},\"subject\":{\"destination\":{\"kind\":\"agent_api_key\",\"use\":{\"host\":\"api.github.com\",\"location\":\"authorization_bearer\",\"path_prefix\":\"/repos\"}},\"id\":\"github-token\",\"kind\":\"secret\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "22222222222222222222222222222222",
+        "issued_at_ms": 1799999999000,
+        "issuer": "claustrum",
+        "payload_digest": "032c34f9fb6dc90c9da574383178e8ec40afe0d061da6210c41a5245bba3729b"
+      },
+      "renders": [
+        {
+          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Dev box\",\"name_source\":\"paired\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"22222222222222222222222222222222\",\"issuer\":\"claustrum\",\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"id\":\"use\"}],\"row_key\":\"agent:agent-A|secret:github-token|*\"}]},\"expires_at_ms\":1800000120000,\"replaces\":[],\"rows\":[{\"changes\":[],\"holder\":{\"id\":\"agent-A\",\"name\":\"Builder\",\"name_source\":\"module\",\"workers\":false},\"reads\":[],\"resource\":null,\"row_key\":\"agent:agent-A|secret:github-token|*\",\"sends\":[\"Use this secret\"],\"subject\":{\"destination\":{\"kind\":\"agent_api_key\",\"use\":{\"host\":\"api.github.com\",\"location\":\"authorization_bearer\",\"path_prefix\":\"/repos\"}},\"destination_line\":\"Sent only to api.github.com/repos\",\"id\":\"github-token\",\"name\":\"Secret github-token\",\"name_source\":\"payload\"}}],\"title\":\"Allow this access?\"}",
+          "mode": "known",
+          "names": {
+            "agents": {
+              "agent-A": {
+                "name": "Builder",
+                "source": "module"
+              }
+            },
+            "computers": {
+              "10000000000000000000000000000000": {
+                "name": "Dev box",
+                "source": "paired"
+              }
+            },
+            "packages": {},
+            "projects": {},
+            "subjects": {}
+          }
+        },
+        {
+          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Unknown computer ‹10000000›\",\"name_source\":\"unknown\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"22222222222222222222222222222222\",\"issuer\":\"claustrum\",\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"id\":\"use\"}],\"row_key\":\"agent:agent-A|secret:github-token|*\"}]},\"expires_at_ms\":1800000120000,\"replaces\":[],\"rows\":[{\"changes\":[],\"holder\":{\"id\":\"agent-A\",\"name\":\"agent-A\",\"name_source\":\"unknown\",\"workers\":false},\"reads\":[],\"resource\":null,\"row_key\":\"agent:agent-A|secret:github-token|*\",\"sends\":[\"Use this secret\"],\"subject\":{\"destination\":{\"kind\":\"agent_api_key\",\"use\":{\"host\":\"api.github.com\",\"location\":\"authorization_bearer\",\"path_prefix\":\"/repos\"}},\"destination_line\":\"Sent only to api.github.com/repos\",\"id\":\"github-token\",\"name\":\"Secret github-token\",\"name_source\":\"payload\"}}],\"title\":\"Allow this access?\"}",
+          "mode": "empty",
+          "names": {
+            "agents": {},
+            "computers": {},
+            "packages": {},
+            "projects": {},
+            "subjects": {}
+          }
+        }
+      ]
+    },
+    {
+      "case": "agent-secret-with-workers",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"23232323232323232323232323232323\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"agent_id\":\"agent-A\",\"kind\":\"agent\",\"workers\":true},\"subject\":{\"destination\":{\"kind\":\"agent_api_key\",\"use\":{\"host\":\"api.github.com\",\"location\":\"authorization_bearer\",\"path_prefix\":\"/repos\"}},\"id\":\"github-token\",\"kind\":\"secret\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "23232323232323232323232323232323",
+        "issued_at_ms": 1799999999000,
+        "issuer": "claustrum",
+        "payload_digest": "5b966ad09afeb9cd60d205f2ae8981a2c3a9ce2395946e423b64633d49748416"
+      },
+      "renders": [
+        {
+          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Dev box\",\"name_source\":\"paired\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"23232323232323232323232323232323\",\"issuer\":\"claustrum\",\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"id\":\"use\"}],\"row_key\":\"agent+workers:agent-A|secret:github-token|*\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[],\"holder\":{\"id\":\"agent-A\",\"name\":\"Builder\",\"name_source\":\"module\",\"workers\":true},\"reads\":[],\"resource\":null,\"row_key\":\"agent+workers:agent-A|secret:github-token|*\",\"sends\":[\"Use this secret\"],\"subject\":{\"destination\":{\"kind\":\"agent_api_key\",\"use\":{\"host\":\"api.github.com\",\"location\":\"authorization_bearer\",\"path_prefix\":\"/repos\"}},\"destination_line\":\"Sent only to api.github.com/repos\",\"id\":\"github-token\",\"name\":\"Secret github-token\",\"name_source\":\"payload\"}}],\"title\":\"Allow this access?\"}",
+          "mode": "known",
+          "names": {
+            "agents": {
+              "agent-A": {
+                "name": "Builder",
+                "source": "module"
+              }
+            },
+            "computers": {
+              "10000000000000000000000000000000": {
+                "name": "Dev box",
+                "source": "paired"
+              }
+            },
+            "packages": {},
+            "projects": {},
+            "subjects": {}
+          }
+        },
+        {
+          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Unknown computer ‹10000000›\",\"name_source\":\"unknown\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"23232323232323232323232323232323\",\"issuer\":\"claustrum\",\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"id\":\"use\"}],\"row_key\":\"agent+workers:agent-A|secret:github-token|*\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[],\"holder\":{\"id\":\"agent-A\",\"name\":\"agent-A\",\"name_source\":\"unknown\",\"workers\":true},\"reads\":[],\"resource\":null,\"row_key\":\"agent+workers:agent-A|secret:github-token|*\",\"sends\":[\"Use this secret\"],\"subject\":{\"destination\":{\"kind\":\"agent_api_key\",\"use\":{\"host\":\"api.github.com\",\"location\":\"authorization_bearer\",\"path_prefix\":\"/repos\"}},\"destination_line\":\"Sent only to api.github.com/repos\",\"id\":\"github-token\",\"name\":\"Secret github-token\",\"name_source\":\"payload\"}}],\"title\":\"Allow this access?\"}",
           "mode": "empty",
           "names": {
             "agents": {},
@@ -143,7 +237,7 @@
     },
     {
       "case": "local-program",
-      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"17171717171717171717171717171717\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"agent_id\":\"agent-A\",\"kind\":\"agent\"},\"subject\":{\"destination\":{\"kind\":\"local_program\",\"machine_id\":\"10000000000000000000000000000000\",\"use\":{\"program\":\"sudo\",\"targets\":[{\"user\":\"root\"}],\"use\":\"sudo_password\"}},\"id\":\"sudo-password\",\"kind\":\"secret\"}}]}",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"17171717171717171717171717171717\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"agent_id\":\"agent-A\",\"kind\":\"agent\",\"workers\":false},\"subject\":{\"destination\":{\"kind\":\"local_program\",\"machine_id\":\"10000000000000000000000000000000\",\"use\":{\"program\":\"sudo\",\"targets\":[{\"user\":\"root\"}],\"use\":\"sudo_password\"}},\"id\":\"sudo-password\",\"kind\":\"secret\"}}]}",
       "record": {
         "computers": [
           "10000000000000000000000000000000"
@@ -151,11 +245,11 @@
         "id": "17171717171717171717171717171717",
         "issued_at_ms": 1799999999000,
         "issuer": "claustrum",
-        "payload_digest": "ead93f17e06cec43f0533c46a03749f0e1df3f7eeb07d8ef5f56ccc02afd440d"
+        "payload_digest": "4b74948a62f2ffe75b9e48b4bb6c2c14b3cd53e052bd713c34bbb88767f05548"
       },
       "renders": [
         {
-          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Dev box\",\"name_source\":\"paired\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"17171717171717171717171717171717\",\"issuer\":\"claustrum\",\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"id\":\"use\"}],\"row_key\":\"agent:agent-A|secret:sudo-password|*\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[],\"holder\":{\"id\":\"agent-A\",\"name\":\"Builder\",\"name_source\":\"module\"},\"reads\":[],\"resource\":null,\"row_key\":\"agent:agent-A|secret:sudo-password|*\",\"sends\":[\"Use this secret\"],\"subject\":{\"destination\":{\"kind\":\"local_program\",\"machine_id\":\"10000000000000000000000000000000\",\"use\":{\"program\":\"sudo\",\"targets\":[{\"user\":\"root\"}],\"use\":\"sudo_password\"}},\"destination_computer\":{\"name\":\"Dev box\",\"name_source\":\"paired\"},\"destination_line\":\"Used by sudo on Dev box\",\"id\":\"sudo-password\",\"name\":\"Secret sudo-password\",\"name_source\":\"payload\"}}],\"title\":\"Allow this access?\"}",
+          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Dev box\",\"name_source\":\"paired\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"17171717171717171717171717171717\",\"issuer\":\"claustrum\",\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"id\":\"use\"}],\"row_key\":\"agent:agent-A|secret:sudo-password|*\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[],\"holder\":{\"id\":\"agent-A\",\"name\":\"Builder\",\"name_source\":\"module\",\"workers\":false},\"reads\":[],\"resource\":null,\"row_key\":\"agent:agent-A|secret:sudo-password|*\",\"sends\":[\"Use this secret\"],\"subject\":{\"destination\":{\"kind\":\"local_program\",\"machine_id\":\"10000000000000000000000000000000\",\"use\":{\"program\":\"sudo\",\"targets\":[{\"user\":\"root\"}],\"use\":\"sudo_password\"}},\"destination_computer\":{\"name\":\"Dev box\",\"name_source\":\"paired\"},\"destination_line\":\"Used by sudo on Dev box\",\"id\":\"sudo-password\",\"name\":\"Secret sudo-password\",\"name_source\":\"payload\"}}],\"title\":\"Allow this access?\"}",
           "mode": "known",
           "names": {
             "agents": {
@@ -176,7 +270,7 @@
           }
         },
         {
-          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Unknown computer ‹10000000›\",\"name_source\":\"unknown\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"17171717171717171717171717171717\",\"issuer\":\"claustrum\",\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"id\":\"use\"}],\"row_key\":\"agent:agent-A|secret:sudo-password|*\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[],\"holder\":{\"id\":\"agent-A\",\"name\":\"agent-A\",\"name_source\":\"unknown\"},\"reads\":[],\"resource\":null,\"row_key\":\"agent:agent-A|secret:sudo-password|*\",\"sends\":[\"Use this secret\"],\"subject\":{\"destination\":{\"kind\":\"local_program\",\"machine_id\":\"10000000000000000000000000000000\",\"use\":{\"program\":\"sudo\",\"targets\":[{\"user\":\"root\"}],\"use\":\"sudo_password\"}},\"destination_computer\":{\"name\":\"Unknown computer ‹10000000›\",\"name_source\":\"unknown\"},\"destination_line\":\"Used by sudo on Unknown computer ‹10000000›\",\"id\":\"sudo-password\",\"name\":\"Secret sudo-password\",\"name_source\":\"payload\"}}],\"title\":\"Allow this access?\"}",
+          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Unknown computer ‹10000000›\",\"name_source\":\"unknown\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"17171717171717171717171717171717\",\"issuer\":\"claustrum\",\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"id\":\"use\"}],\"row_key\":\"agent:agent-A|secret:sudo-password|*\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[],\"holder\":{\"id\":\"agent-A\",\"name\":\"agent-A\",\"name_source\":\"unknown\",\"workers\":false},\"reads\":[],\"resource\":null,\"row_key\":\"agent:agent-A|secret:sudo-password|*\",\"sends\":[\"Use this secret\"],\"subject\":{\"destination\":{\"kind\":\"local_program\",\"machine_id\":\"10000000000000000000000000000000\",\"use\":{\"program\":\"sudo\",\"targets\":[{\"user\":\"root\"}],\"use\":\"sudo_password\"}},\"destination_computer\":{\"name\":\"Unknown computer ‹10000000›\",\"name_source\":\"unknown\"},\"destination_line\":\"Used by sudo on Unknown computer ‹10000000›\",\"id\":\"sudo-password\",\"name\":\"Secret sudo-password\",\"name_source\":\"payload\"}}],\"title\":\"Allow this access?\"}",
           "mode": "empty",
           "names": {
             "agents": {},
@@ -190,7 +284,7 @@
     },
     {
       "case": "local-program-destination-only",
-      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"21212121212121212121212121212121\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"agent_id\":\"agent-A\",\"kind\":\"agent\"},\"subject\":{\"destination\":{\"kind\":\"local_program\",\"machine_id\":\"20000000000000000000000000000000\",\"use\":{\"program\":\"sudo\",\"targets\":[{\"user\":\"root\"}],\"use\":\"sudo_password\"}},\"id\":\"sudo-password\",\"kind\":\"secret\"}}]}",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"21212121212121212121212121212121\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"agent_id\":\"agent-A\",\"kind\":\"agent\",\"workers\":false},\"subject\":{\"destination\":{\"kind\":\"local_program\",\"machine_id\":\"20000000000000000000000000000000\",\"use\":{\"program\":\"sudo\",\"targets\":[{\"user\":\"root\"}],\"use\":\"sudo_password\"}},\"id\":\"sudo-password\",\"kind\":\"secret\"}}]}",
       "record": {
         "computers": [
           "10000000000000000000000000000000"
@@ -198,11 +292,11 @@
         "id": "21212121212121212121212121212121",
         "issued_at_ms": 1799999999000,
         "issuer": "claustrum",
-        "payload_digest": "e284f8e472a39fe68ab401ef2da053a8755694715f7ceadb81a1929bb807d427"
+        "payload_digest": "f8d95a6ab9cc9d0eb4df32024c3202e9f809842b6c0d3b7c6097e747a14c6b2c"
       },
       "renders": [
         {
-          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Dev box\",\"name_source\":\"paired\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"21212121212121212121212121212121\",\"issuer\":\"claustrum\",\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"id\":\"use\"}],\"row_key\":\"agent:agent-A|secret:sudo-password|*\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[],\"holder\":{\"id\":\"agent-A\",\"name\":\"Builder\",\"name_source\":\"module\"},\"reads\":[],\"resource\":null,\"row_key\":\"agent:agent-A|secret:sudo-password|*\",\"sends\":[\"Use this secret\"],\"subject\":{\"destination\":{\"kind\":\"local_program\",\"machine_id\":\"20000000000000000000000000000000\",\"use\":{\"program\":\"sudo\",\"targets\":[{\"user\":\"root\"}],\"use\":\"sudo_password\"}},\"destination_computer\":{\"name\":\"Build box\",\"name_source\":\"paired\"},\"destination_line\":\"Used by sudo on Build box\",\"id\":\"sudo-password\",\"name\":\"Secret sudo-password\",\"name_source\":\"payload\"}}],\"title\":\"Allow this access?\"}",
+          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Dev box\",\"name_source\":\"paired\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"21212121212121212121212121212121\",\"issuer\":\"claustrum\",\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"id\":\"use\"}],\"row_key\":\"agent:agent-A|secret:sudo-password|*\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[],\"holder\":{\"id\":\"agent-A\",\"name\":\"Builder\",\"name_source\":\"module\",\"workers\":false},\"reads\":[],\"resource\":null,\"row_key\":\"agent:agent-A|secret:sudo-password|*\",\"sends\":[\"Use this secret\"],\"subject\":{\"destination\":{\"kind\":\"local_program\",\"machine_id\":\"20000000000000000000000000000000\",\"use\":{\"program\":\"sudo\",\"targets\":[{\"user\":\"root\"}],\"use\":\"sudo_password\"}},\"destination_computer\":{\"name\":\"Build box\",\"name_source\":\"paired\"},\"destination_line\":\"Used by sudo on Build box\",\"id\":\"sudo-password\",\"name\":\"Secret sudo-password\",\"name_source\":\"payload\"}}],\"title\":\"Allow this access?\"}",
           "mode": "known",
           "names": {
             "agents": {
@@ -227,7 +321,7 @@
           }
         },
         {
-          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Unknown computer ‹10000000›\",\"name_source\":\"unknown\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"21212121212121212121212121212121\",\"issuer\":\"claustrum\",\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"id\":\"use\"}],\"row_key\":\"agent:agent-A|secret:sudo-password|*\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[],\"holder\":{\"id\":\"agent-A\",\"name\":\"agent-A\",\"name_source\":\"unknown\"},\"reads\":[],\"resource\":null,\"row_key\":\"agent:agent-A|secret:sudo-password|*\",\"sends\":[\"Use this secret\"],\"subject\":{\"destination\":{\"kind\":\"local_program\",\"machine_id\":\"20000000000000000000000000000000\",\"use\":{\"program\":\"sudo\",\"targets\":[{\"user\":\"root\"}],\"use\":\"sudo_password\"}},\"destination_computer\":{\"name\":\"Unknown computer ‹20000000›\",\"name_source\":\"unknown\"},\"destination_line\":\"Used by sudo on Unknown computer ‹20000000›\",\"id\":\"sudo-password\",\"name\":\"Secret sudo-password\",\"name_source\":\"payload\"}}],\"title\":\"Allow this access?\"}",
+          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Unknown computer ‹10000000›\",\"name_source\":\"unknown\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"21212121212121212121212121212121\",\"issuer\":\"claustrum\",\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"id\":\"use\"}],\"row_key\":\"agent:agent-A|secret:sudo-password|*\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[],\"holder\":{\"id\":\"agent-A\",\"name\":\"agent-A\",\"name_source\":\"unknown\",\"workers\":false},\"reads\":[],\"resource\":null,\"row_key\":\"agent:agent-A|secret:sudo-password|*\",\"sends\":[\"Use this secret\"],\"subject\":{\"destination\":{\"kind\":\"local_program\",\"machine_id\":\"20000000000000000000000000000000\",\"use\":{\"program\":\"sudo\",\"targets\":[{\"user\":\"root\"}],\"use\":\"sudo_password\"}},\"destination_computer\":{\"name\":\"Unknown computer ‹20000000›\",\"name_source\":\"unknown\"},\"destination_line\":\"Used by sudo on Unknown computer ‹20000000›\",\"id\":\"sudo-password\",\"name\":\"Secret sudo-password\",\"name_source\":\"payload\"}}],\"title\":\"Allow this access?\"}",
           "mode": "empty",
           "names": {
             "agents": {},
@@ -412,7 +506,7 @@
     },
     {
       "case": "multiple-host-rules",
-      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"agent_id\":\"agent-A\",\"kind\":\"agent\"},\"subject\":{\"destination\":{\"kind\":\"agent_api_key\",\"use\":{\"location\":\"header:X-Api-Key\",\"rules\":[{\"host\":\"*.example.com\",\"path_prefix\":\"/v1\"},{\"host\":\"api.example.net\",\"path_prefix\":\"\"}]}},\"id\":\"multi-host-key\",\"kind\":\"secret\"}}]}",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"agent_id\":\"agent-A\",\"kind\":\"agent\",\"workers\":true},\"subject\":{\"destination\":{\"kind\":\"agent_api_key\",\"use\":{\"location\":\"header:X-Api-Key\",\"rules\":[{\"host\":\"*.example.com\",\"path_prefix\":\"/v1\"},{\"host\":\"api.example.net\",\"path_prefix\":\"\"}]}},\"id\":\"multi-host-key\",\"kind\":\"secret\"}}]}",
       "record": {
         "computers": [
           "10000000000000000000000000000000"
@@ -420,11 +514,11 @@
         "id": "1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b",
         "issued_at_ms": 1799999999000,
         "issuer": "claustrum",
-        "payload_digest": "e6710d26725c7dc60eaa95d7eb1a2a59386ff4f0aff626bcd4c08b816b2543dd"
+        "payload_digest": "1e4c20ee1fefdc2d239ad0ed491f93bcf1d429c352a5a6c5bd62fc3ca08687a8"
       },
       "renders": [
         {
-          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Dev box\",\"name_source\":\"paired\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b\",\"issuer\":\"claustrum\",\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"id\":\"use\"}],\"row_key\":\"agent:agent-A|secret:multi-host-key|*\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[],\"holder\":{\"id\":\"agent-A\",\"name\":\"Builder\",\"name_source\":\"module\"},\"reads\":[],\"resource\":null,\"row_key\":\"agent:agent-A|secret:multi-host-key|*\",\"sends\":[\"Use this secret\"],\"subject\":{\"destination\":{\"kind\":\"agent_api_key\",\"use\":{\"location\":\"header:X-Api-Key\",\"rules\":[{\"host\":\"*.example.com\",\"path_prefix\":\"/v1\"},{\"host\":\"api.example.net\",\"path_prefix\":\"\"}]}},\"destination_line\":\"Sent only to *.example.com/v1, api.example.net\",\"id\":\"multi-host-key\",\"name\":\"Secret multi-host-key\",\"name_source\":\"payload\"}}],\"title\":\"Allow this access?\"}",
+          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Dev box\",\"name_source\":\"paired\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b\",\"issuer\":\"claustrum\",\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"id\":\"use\"}],\"row_key\":\"agent+workers:agent-A|secret:multi-host-key|*\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[],\"holder\":{\"id\":\"agent-A\",\"name\":\"Builder\",\"name_source\":\"module\",\"workers\":true},\"reads\":[],\"resource\":null,\"row_key\":\"agent+workers:agent-A|secret:multi-host-key|*\",\"sends\":[\"Use this secret\"],\"subject\":{\"destination\":{\"kind\":\"agent_api_key\",\"use\":{\"location\":\"header:X-Api-Key\",\"rules\":[{\"host\":\"*.example.com\",\"path_prefix\":\"/v1\"},{\"host\":\"api.example.net\",\"path_prefix\":\"\"}]}},\"destination_line\":\"Sent only to *.example.com/v1, api.example.net\",\"id\":\"multi-host-key\",\"name\":\"Secret multi-host-key\",\"name_source\":\"payload\"}}],\"title\":\"Allow this access?\"}",
           "mode": "known",
           "names": {
             "agents": {
@@ -445,7 +539,7 @@
           }
         },
         {
-          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Unknown computer ‹10000000›\",\"name_source\":\"unknown\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b\",\"issuer\":\"claustrum\",\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"id\":\"use\"}],\"row_key\":\"agent:agent-A|secret:multi-host-key|*\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[],\"holder\":{\"id\":\"agent-A\",\"name\":\"agent-A\",\"name_source\":\"unknown\"},\"reads\":[],\"resource\":null,\"row_key\":\"agent:agent-A|secret:multi-host-key|*\",\"sends\":[\"Use this secret\"],\"subject\":{\"destination\":{\"kind\":\"agent_api_key\",\"use\":{\"location\":\"header:X-Api-Key\",\"rules\":[{\"host\":\"*.example.com\",\"path_prefix\":\"/v1\"},{\"host\":\"api.example.net\",\"path_prefix\":\"\"}]}},\"destination_line\":\"Sent only to *.example.com/v1, api.example.net\",\"id\":\"multi-host-key\",\"name\":\"Secret multi-host-key\",\"name_source\":\"payload\"}}],\"title\":\"Allow this access?\"}",
+          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Unknown computer ‹10000000›\",\"name_source\":\"unknown\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b\",\"issuer\":\"claustrum\",\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"id\":\"use\"}],\"row_key\":\"agent+workers:agent-A|secret:multi-host-key|*\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[],\"holder\":{\"id\":\"agent-A\",\"name\":\"agent-A\",\"name_source\":\"unknown\",\"workers\":true},\"reads\":[],\"resource\":null,\"row_key\":\"agent+workers:agent-A|secret:multi-host-key|*\",\"sends\":[\"Use this secret\"],\"subject\":{\"destination\":{\"kind\":\"agent_api_key\",\"use\":{\"location\":\"header:X-Api-Key\",\"rules\":[{\"host\":\"*.example.com\",\"path_prefix\":\"/v1\"},{\"host\":\"api.example.net\",\"path_prefix\":\"\"}]}},\"destination_line\":\"Sent only to *.example.com/v1, api.example.net\",\"id\":\"multi-host-key\",\"name\":\"Secret multi-host-key\",\"name_source\":\"payload\"}}],\"title\":\"Allow this access?\"}",
           "mode": "empty",
           "names": {
             "agents": {},
@@ -459,7 +553,7 @@
     },
     {
       "case": "multiple-origins",
-      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"agent_id\":\"agent-A\",\"kind\":\"agent\"},\"subject\":{\"destination\":{\"kind\":\"site_login\",\"use\":{\"origins\":[\"https://accounts.example.com\",\"https://login.example.net:443\"]}},\"id\":\"multi-site-password\",\"kind\":\"secret\"}}]}",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"agent_id\":\"agent-A\",\"kind\":\"agent\",\"workers\":false},\"subject\":{\"destination\":{\"kind\":\"site_login\",\"use\":{\"origins\":[\"https://accounts.example.com\",\"https://login.example.net:443\"]}},\"id\":\"multi-site-password\",\"kind\":\"secret\"}}]}",
       "record": {
         "computers": [
           "10000000000000000000000000000000"
@@ -467,11 +561,11 @@
         "id": "1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c",
         "issued_at_ms": 1799999999000,
         "issuer": "claustrum",
-        "payload_digest": "17ef44ccf3ab32aad79004137603d996054a7ed7adc4c366bf7248bf6a7ff4c5"
+        "payload_digest": "a9591aaa2a26f10604f1aef55f6f320c8dd4f002aa065d281e34943ef41aabfa"
       },
       "renders": [
         {
-          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Dev box\",\"name_source\":\"paired\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c\",\"issuer\":\"claustrum\",\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"id\":\"use\"}],\"row_key\":\"agent:agent-A|secret:multi-site-password|*\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[],\"holder\":{\"id\":\"agent-A\",\"name\":\"Builder\",\"name_source\":\"module\"},\"reads\":[],\"resource\":null,\"row_key\":\"agent:agent-A|secret:multi-site-password|*\",\"sends\":[\"Use this secret\"],\"subject\":{\"destination\":{\"kind\":\"site_login\",\"use\":{\"origins\":[\"https://accounts.example.com\",\"https://login.example.net:443\"]}},\"destination_line\":\"Sent only to https://accounts.example.com, https://login.example.net:443\",\"id\":\"multi-site-password\",\"name\":\"Secret multi-site-password\",\"name_source\":\"payload\"}}],\"title\":\"Allow this access?\"}",
+          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Dev box\",\"name_source\":\"paired\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c\",\"issuer\":\"claustrum\",\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"id\":\"use\"}],\"row_key\":\"agent:agent-A|secret:multi-site-password|*\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[],\"holder\":{\"id\":\"agent-A\",\"name\":\"Builder\",\"name_source\":\"module\",\"workers\":false},\"reads\":[],\"resource\":null,\"row_key\":\"agent:agent-A|secret:multi-site-password|*\",\"sends\":[\"Use this secret\"],\"subject\":{\"destination\":{\"kind\":\"site_login\",\"use\":{\"origins\":[\"https://accounts.example.com\",\"https://login.example.net:443\"]}},\"destination_line\":\"Sent only to https://accounts.example.com, https://login.example.net:443\",\"id\":\"multi-site-password\",\"name\":\"Secret multi-site-password\",\"name_source\":\"payload\"}}],\"title\":\"Allow this access?\"}",
           "mode": "known",
           "names": {
             "agents": {
@@ -492,7 +586,7 @@
           }
         },
         {
-          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Unknown computer ‹10000000›\",\"name_source\":\"unknown\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c\",\"issuer\":\"claustrum\",\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"id\":\"use\"}],\"row_key\":\"agent:agent-A|secret:multi-site-password|*\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[],\"holder\":{\"id\":\"agent-A\",\"name\":\"agent-A\",\"name_source\":\"unknown\"},\"reads\":[],\"resource\":null,\"row_key\":\"agent:agent-A|secret:multi-site-password|*\",\"sends\":[\"Use this secret\"],\"subject\":{\"destination\":{\"kind\":\"site_login\",\"use\":{\"origins\":[\"https://accounts.example.com\",\"https://login.example.net:443\"]}},\"destination_line\":\"Sent only to https://accounts.example.com, https://login.example.net:443\",\"id\":\"multi-site-password\",\"name\":\"Secret multi-site-password\",\"name_source\":\"payload\"}}],\"title\":\"Allow this access?\"}",
+          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Unknown computer ‹10000000›\",\"name_source\":\"unknown\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c\",\"issuer\":\"claustrum\",\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"id\":\"use\"}],\"row_key\":\"agent:agent-A|secret:multi-site-password|*\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[],\"holder\":{\"id\":\"agent-A\",\"name\":\"agent-A\",\"name_source\":\"unknown\",\"workers\":false},\"reads\":[],\"resource\":null,\"row_key\":\"agent:agent-A|secret:multi-site-password|*\",\"sends\":[\"Use this secret\"],\"subject\":{\"destination\":{\"kind\":\"site_login\",\"use\":{\"origins\":[\"https://accounts.example.com\",\"https://login.example.net:443\"]}},\"destination_line\":\"Sent only to https://accounts.example.com, https://login.example.net:443\",\"id\":\"multi-site-password\",\"name\":\"Secret multi-site-password\",\"name_source\":\"payload\"}}],\"title\":\"Allow this access?\"}",
           "mode": "empty",
           "names": {
             "agents": {},

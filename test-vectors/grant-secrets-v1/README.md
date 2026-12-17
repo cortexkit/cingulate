@@ -31,5 +31,15 @@ is on the row, not inside `subject.destination.use`. The upgrade retains
   usernames and an extra target member to pin the vault's target rules.
 - `SHA256SUMS` records the new vector and README digests.
 
+## Changes since the `grant-secrets-v1.1` tag
+
+- Agent-held secrets sign and render `holder.workers`. The samples show both
+  head-only and head-and-workers coverage, with distinct row keys. The explicit
+  head-only case can expire; the head-and-workers case has no expiry.
+- Refusals cover a missing or non-boolean `workers`, its use outside agent-held
+  secret rows, overlapping coverage, and worker coverage on a grant that
+  expires. The 0.2.0 decoder refuses the new `holder.workers` member.
+- `SHA256SUMS` records the new vector and README digests.
+
 Regenerate with `cargo run -p cingulate-vectors --example generate_grant_payload_v2_vectors --locked`.
 Pass `-- --check` to compare with the committed bytes without writing files.

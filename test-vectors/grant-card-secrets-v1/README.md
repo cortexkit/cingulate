@@ -2,8 +2,9 @@
 
 - `README.md`: this index.
 - `cases.json`: handler-derived exchanges for `flow-api-key`, `flow-site-login`,
-  `agent-secret`, `local-program`, `local-program-destination-only` and
-  `version-upgrade`, each on `paired-phone`, `paired-desktop` and `local-desktop`.
+  `agent-secret`, `agent-secret-head-only`, `agent-secret-with-workers`,
+  `local-program`, `local-program-destination-only` and `version-upgrade`, each on
+  `paired-phone`, `paired-desktop` and `local-desktop`.
 - `SHA256SUMS`: SHA-256 pins for the two files above.
 
 Each case names `case`, `approver`, `requester` and
@@ -36,6 +37,13 @@ with no signed container. On each vault filing, the `issuer` in decoded
   not in `computers` and has no flow holder. The existing `local-program` case
   shows the unknown-computer fallback.
 - `SHA256SUMS` records the new vector and README digests.
+
+## Changes since the `grant-card-secrets-v1.1` tag
+
+- Agent-held secret cards render `holder.workers`, also present in the signed
+  payload. The `agent-secret-head-only` card shows `false` and has an expiry;
+  `agent-secret-with-workers` shows `true` and has no expiry.
+- `SHA256SUMS` records the new card and README digests.
 
 Regenerate with `cargo run -p cingulate-vectors --example generate_grant_card_secrets_vectors --locked`.
 Pass `-- --check` to compare with the committed bytes without writing files.

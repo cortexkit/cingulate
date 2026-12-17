@@ -37,6 +37,7 @@ fn github_row_with_digests(
     RowInput {
         holder: Holder::Agent {
             agent_id: "agent-example".into(),
+            workers: None,
         },
         subject: Subject {
             kind: SubjectKind::Bot,

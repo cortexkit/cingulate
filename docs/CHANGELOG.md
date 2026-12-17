@@ -12,8 +12,9 @@
 
 - Match the vault's local-program target rules in `cingulate-grant` 0.3.0 and
   render the destination computer's name and source as `destination_computer`.
-  Re-record the `grant-secrets-v1` and `grant-card-secrets-v1` samples; no store
-  migration is needed.
+  Agent-held secret rows carry a signed `workers` coverage (head only, or head
+  and workers, which must be lasting). Re-record the `grant-secrets-v1` and
+  `grant-card-secrets-v1` samples; no store migration is needed.
 
 - Add `awaited-work-media-v1.1` served samples, replacing v1 for the
   waiting-approvals link: the same pending Spending Tracker media card, with

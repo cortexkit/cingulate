@@ -1,9 +1,9 @@
 use std::collections::BTreeSet;
 
 use cingulate_grant::{
-    render, Action, Decision, Effect, GrantFacts, GrantInput, GrantPayload, Group, Holder, Name,
-    Names, PayloadKind, RecordFacts, Resource, ResourceKind, RowFacts, RowInput, SecretDestination,
-    SecretKind, Subject, SubjectKind,
+    render, valid_row_key, Action, Decision, Effect, GrantFacts, GrantInput, GrantPayload, Group,
+    Holder, Name, Names, PayloadKind, RecordFacts, Resource, ResourceKind, RowFacts, RowInput,
+    SecretDestination, SecretKind, Subject, SubjectKind,
 };
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -21,6 +21,7 @@ fn input() -> GrantInput {
         rows: vec![RowInput {
             holder: Holder::Agent {
                 agent_id: "agent|a%".into(),
+                workers: None,
             },
             subject: Subject {
                 kind: SubjectKind::Connection,
@@ -62,6 +63,10 @@ fn decode(bytes: &[u8]) -> Result<GrantPayload, cingulate_grant::Refusal> {
 fn secret_input() -> GrantInput {
     let mut body = input();
     let row = &mut body.rows[0];
+    row.holder = Holder::Agent {
+        agent_id: "agent+workers:|*%".into(),
+        workers: Some(false),
+    };
     row.subject = Subject {
         kind: SubjectKind::Secret,
         id: "sudo-password".into(),
@@ -80,6 +85,165 @@ fn secret_input() -> GrantInput {
             .into(),
     }];
     body
+}
+
+#[test]
+fn secret_agent_coverage_round_trips_into_keys_facts_and_rendering() {
+    let keys = [false, true].map(|workers| {
+        let mut body = secret_input();
+        body.expires_at_ms = None;
+        let holder = Holder::Agent {
+            agent_id: "agent+workers:|*%".into(),
+            workers: Some(workers),
+        };
+        body.rows[0].holder = holder.clone();
+        let payload = GrantPayload::encode(body, 1000).unwrap();
+        let wire: Value = serde_json::from_slice(payload.canonical_bytes()).unwrap();
+        assert_eq!(
+            wire["rows"][0]["holder"],
+            json!({"kind":"agent","agent_id":"agent+workers:|*%","workers":workers})
+        );
+        let payload = decode(payload.canonical_bytes()).unwrap();
+        assert_eq!(*payload.rows()[0].holder(), holder);
+        assert_eq!(payload.to_grant_facts(1000).rows[0].workers, Some(workers));
+        let key = payload.rows()[0].row_key();
+        assert!(valid_row_key(key), "{key}");
+        let card = serde_json::to_value(render(&payload, &Names::default())).unwrap();
+        assert_eq!(
+            card["rows"][0]["holder"],
+            json!({"id":"agent+workers:|*%","name":"agent+workers:|*%","name_source":"unknown","workers":workers})
+        );
+        assert!(card["rows"][0]["subject"].get("workers").is_none());
+        assert_eq!(card["rows"][0]["row_key"], key);
+        key.to_owned()
+    });
+    assert_eq!(
+        keys,
+        [
+            "agent:agent+workers:%7C%2A%25|secret:sudo-password|*",
+            "agent+workers:agent+workers:%7C%2A%25|secret:sudo-password|*",
+        ]
+    );
+    assert_ne!(keys[0], keys[1]);
+    assert!(!valid_row_key("agent+workers:agent|bot:github_app:20418|*"));
+}
+
+#[test]
+fn encode_and_decode_require_workers_only_on_secret_agent_rows() {
+    let mut missing = secret_input();
+    let mut extra = input();
+    if let Holder::Agent { workers, .. } = &mut missing.rows[0].holder {
+        *workers = None;
+    }
+    if let Holder::Agent { workers, .. } = &mut extra.rows[0].holder {
+        *workers = Some(false);
+    }
+    for body in [missing, extra] {
+        let refusal = GrantPayload::encode(body, 1000).unwrap_err();
+        assert_eq!(
+            (refusal.code, refusal.field.as_str()),
+            ("invalid_field", "rows[0].holder.workers")
+        );
+    }
+
+    let wire = |body| -> Value {
+        let payload = GrantPayload::encode(body, 1000).unwrap();
+        serde_json::from_slice(payload.canonical_bytes()).unwrap()
+    };
+    let secret = wire(secret_input());
+    let mut missing = secret.clone();
+    missing["rows"][0]["holder"]
+        .as_object_mut()
+        .unwrap()
+        .remove("workers");
+    let mut non_boolean = secret;
+    non_boolean["rows"][0]["holder"]["workers"] = json!("false");
+    let mut non_secret_v1 = wire(input());
+    non_secret_v1["rows"][0]["holder"]["workers"] = json!(false);
+    let mut non_secret_v2 = non_secret_v1.clone();
+    non_secret_v2["kind"] = json!("grant-payload/v2");
+    let wrong_holders = [
+        Holder::Package {
+            name: "tool".into(),
+        },
+        Holder::Flow {
+            machine_id: COMPUTER_A.into(),
+            flow_id: "flow-A".into(),
+            install_id: "install-A".into(),
+            version: 1,
+            code_hash: "ab".repeat(32),
+        },
+    ];
+    let cases = [missing, non_boolean, non_secret_v1, non_secret_v2]
+        .into_iter()
+        .chain(wrong_holders.map(|holder| {
+            let mut body = secret_input();
+            body.rows[0].holder = holder;
+            let mut payload = wire(body);
+            payload["rows"][0]["holder"]["workers"] = json!(true);
+            payload
+        }));
+    for body in cases {
+        let refusal = decode(&serde_jcs::to_vec(&body).unwrap()).unwrap_err();
+        assert_eq!(
+            (refusal.code, refusal.field.as_str()),
+            ("invalid_field", "rows[0].holder.workers"),
+            "{}",
+            body["rows"][0]["holder"]
+        );
+    }
+}
+
+#[test]
+fn secret_rows_refuse_overlapping_agent_coverage_at_the_later_row() {
+    let mut body = secret_input();
+    body.expires_at_ms = None;
+    let payload = GrantPayload::encode(body.clone(), 1000).unwrap();
+    let mut wire: Value = serde_json::from_slice(payload.canonical_bytes()).unwrap();
+    let mut broader = wire["rows"][0].clone();
+    broader["holder"]["workers"] = json!(true);
+    wire["rows"].as_array_mut().unwrap().insert(0, broader);
+    let refusal = decode(&serde_jcs::to_vec(&wire).unwrap()).unwrap_err();
+    assert_eq!(
+        (refusal.code, refusal.field.as_str()),
+        ("invalid_field", "rows[1].holder.workers")
+    );
+
+    let mut broader = body.rows[0].clone();
+    if let Holder::Agent { workers, .. } = &mut broader.holder {
+        *workers = Some(true);
+    }
+    body.rows.push(broader);
+    assert_eq!(GrantPayload::encode(body, 1000).unwrap_err(), refusal);
+}
+
+#[test]
+fn worker_coverage_requires_a_grant_without_expiry() {
+    let mut body = secret_input();
+    let expires_at_ms = body.expires_at_ms.unwrap();
+    let head_only = GrantPayload::encode(body.clone(), 1000).unwrap();
+    assert_eq!(
+        decode(head_only.canonical_bytes()).unwrap().expires_at_ms(),
+        Some(expires_at_ms)
+    );
+
+    if let Holder::Agent { workers, .. } = &mut body.rows[0].holder {
+        *workers = Some(true);
+    }
+    let refusal = GrantPayload::encode(body.clone(), 1000).unwrap_err();
+    assert_eq!(
+        (refusal.code, refusal.field.as_str()),
+        ("invalid_field", "rows[0].holder.workers")
+    );
+
+    body.expires_at_ms = None;
+    let lasting = GrantPayload::encode(body, 1000).unwrap();
+    let mut wire: Value = serde_json::from_slice(lasting.canonical_bytes()).unwrap();
+    wire["expires_at_ms"] = json!(expires_at_ms);
+    assert_eq!(
+        decode(&serde_jcs::to_vec(&wire).unwrap()).unwrap_err(),
+        refusal
+    );
 }
 
 #[test]
@@ -162,6 +326,7 @@ fn encode_and_decode_project_exact_grant_facts() {
             rows: vec![RowFacts {
                 row_key: "agent:agent%7Ca%25|connection:mail%7Ca|mail_domain:%2A".into(),
                 subject: "connection:mail|a".into(),
+                workers: None,
                 actions: BTreeSet::from(["mail.read".into()]),
                 groups: BTreeSet::new(),
             }],
@@ -219,6 +384,8 @@ fn render_uses_distinct_prefixes_and_compares_final_names() {
     assert_eq!(card.rows[0].reads, ["Read mail"]);
     assert_eq!(card.rows[0].holder.name, "agent|a%");
     assert_eq!(card.rows[0].holder.name_source, "unknown");
+    let holder = serde_json::to_value(&card.rows[0].holder).unwrap();
+    assert!(holder.get("workers").is_none());
     assert_eq!(card.rows[0].resource.as_ref().unwrap().key, "*");
     assert_eq!(card.expert.rows[0].actions[0].id, "mail.read");
     assert_eq!(

@@ -98,6 +98,7 @@ fn bot(agent_id: &str) -> RowInput {
     row(
         Holder::Agent {
             agent_id: agent_id.into(),
+            workers: None,
         },
         SubjectKind::Bot,
         "github_app:20418",
@@ -309,7 +310,8 @@ fn names_for(payload: &GrantPayload) -> Names {
         .insert(B.into(), named("Studio computer", "fleet"));
     for (index, row) in payload.rows().iter().enumerate() {
         match row.holder() {
-            Holder::Agent { agent_id } => {
+            Holder::Agent { agent_id, workers } => {
+                assert!(workers.is_none(), "worker coverage uses grant-payload/v2");
                 names.agents.insert(
                     agent_id.clone(),
                     named(format!("Agent {}", index + 1), "directory"),

@@ -348,6 +348,7 @@ mod tests {
                 rows: vec![RowInput {
                     holder: Holder::Agent {
                         agent_id: "example".into(),
+                        workers: None,
                     },
                     subject: Subject {
                         kind: SubjectKind::Connection,

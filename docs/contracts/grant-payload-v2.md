@@ -137,6 +137,20 @@ part of the key. `destination` is required here and forbidden on other subjects.
 A `project` or `computer` holder with a secret subject is refused at
 `rows[i].holder.kind`.
 
+An agent holder on a secret row is `{kind: "agent", agent_id, workers}`.
+`workers` is a required boolean: `false` covers only the named head; `true`
+covers the head and workers whose verified parent is that head. `true` is
+allowed only when `expires_at_ms` is `null`. On every other row, `workers`
+is forbidden. A missing, non-boolean or forbidden `workers` is refused at
+`rows[i].holder.workers`.
+
+The holder part of the row key is `agent:<escaped id>` for `workers: false`
+and all non-secret agent rows, and `agent+workers:<escaped id>` for
+`workers: true`. Both forms use the version 1 agent ID escaping. A payload
+MUST NOT include both coverages for the same agent ID and secret name:
+worker coverage already includes the head. The pair is refused at the
+later row's `rows[j].holder.workers`.
+
 `destination` is closed and carries `kind` and `use`. It also requires
 `machine_id` (32 lowercase hex digits) for `local_program` and forbids it
 otherwise. The closed `use` shapes are:
@@ -204,12 +218,16 @@ When `destination` has a `machine_id`, the subject also has
 as `flow.computer` and uses the same name as `destination_line`, even if the
 machine is neither listed in `payload.computers` nor a flow holder. The member
 is absent when the destination has no `machine_id`.
+An agent-held secret renders the signed `workers` boolean on `holder` beside
+`id`, `name` and `name_source`. Other rows omit it. Readers use the boolean to
+distinguish the head alone from the head and its workers. The effective-grant
+fact projection exposes the same coverage for guards.
 `methods`, when present, is also rendered on the row, not inside `subject`.
 
 An older decoder refuses the card at the first unrecognized member or kind. In
 0.2.0 a flow API-key sample refuses at `rows[i].methods`, a flow site-login
 sample at `rows[i].holder.kind`, and an agent-held secret sample at
-`rows[i].subject.destination`; the minimal new-kind probes refuse at
+`rows[i].holder.workers`; the minimal new-kind probes refuse at
 `rows[i].holder.kind` and `rows[i].subject.kind`. See the
 [payload vectors](../../test-vectors/grant-secrets-v1/) and
 [served examples](../../test-vectors/grant-card-secrets-v1/).

@@ -45,6 +45,7 @@ fn check_render(case: &str, rows: &[CardRow]) {
             assert_eq!(row.holder.name, flow.flow_id);
             assert_eq!(row.holder.name_source, "payload");
             assert_eq!(flow.code_hash_short.len(), 12);
+            assert!(row.holder.workers.is_none());
         }
     }
     match case {
@@ -64,7 +65,11 @@ fn check_render(case: &str, rows: &[CardRow]) {
             assert_ne!(rows[0].row_key, rows[1].row_key);
             assert_ne!(rows[0].holder.flow.as_ref().unwrap().code_hash_short, rows[1].holder.flow.as_ref().unwrap().code_hash_short);
         }
-        "flow-api-key" | "agent-secret" => assert_eq!(rows[0].subject.destination_line.as_deref(), Some("Sent only to api.github.com/repos")),
+        "flow-api-key" => assert_eq!(rows[0].subject.destination_line.as_deref(), Some("Sent only to api.github.com/repos")),
+        "agent-secret" | "agent-secret-head-only" | "agent-secret-with-workers" => {
+            assert_eq!(rows[0].holder.workers, Some(case == "agent-secret-with-workers"));
+            assert_eq!(rows[0].subject.destination_line.as_deref(), Some("Sent only to api.github.com/repos"));
+        }
         "flow-site-login" => assert_eq!(rows[0].subject.destination_line.as_deref(), Some("Sent only to https://accounts.example.com")),
         "multiple-host-rules" => assert_eq!(rows[0].subject.destination_line.as_deref(), Some("Sent only to *.example.com/v1, api.example.net")),
         "multiple-origins" => assert_eq!(rows[0].subject.destination_line.as_deref(), Some("Sent only to https://accounts.example.com, https://login.example.net:443")),
@@ -158,6 +163,9 @@ pub(super) fn refusals() -> Vec<Value> {
     let flow_api = super::wire(secret_inputs::flow_api());
     let flow_site = super::wire(secret_inputs::flow_site());
     let agent = super::wire(secret_inputs::agent_secret());
+    let mut with_workers = agent.clone();
+    with_workers["rows"][0]["holder"]["workers"] = json!(true);
+    let bot = super::wire(super::inputs::use_groups());
     let local = super::wire(secret_inputs::local_program());
     let token = super::wire(secret_inputs::input(30, vec![secret_inputs::token_row()]));
     let mut cases = Vec::new();
@@ -172,6 +180,48 @@ pub(super) fn refusals() -> Vec<Value> {
         }
         cases.push(refusal(case, body, field, false));
     };
+    change(
+        "missing-agent-secret-workers",
+        &agent,
+        "/rows/0/holder/workers",
+        None,
+        "rows[0].holder.workers",
+    );
+    change(
+        "non-boolean-agent-secret-workers",
+        &agent,
+        "/rows/0/holder/workers",
+        Some(json!("false")),
+        "rows[0].holder.workers",
+    );
+    change(
+        "workers-on-non-secret-agent-row",
+        &bot,
+        "/rows/0/holder/workers",
+        Some(json!(true)),
+        "rows[0].holder.workers",
+    );
+    change(
+        "workers-on-package-holder",
+        &agent,
+        "/rows/0/holder",
+        Some(json!({"kind":"package","name":"my-package","workers":false})),
+        "rows[0].holder.workers",
+    );
+    change(
+        "workers-on-flow-holder",
+        &flow_api,
+        "/rows/0/holder/workers",
+        Some(json!(true)),
+        "rows[0].holder.workers",
+    );
+    change(
+        "agent-secret-with-workers-and-expiry",
+        &with_workers,
+        "/expires_at_ms",
+        Some(json!(secret_inputs::HEAD_ONLY_EXPIRY)),
+        "rows[0].holder.workers",
+    );
     change(
         "secret-with-resource",
         &agent,
@@ -416,6 +466,17 @@ pub(super) fn refusals() -> Vec<Value> {
         "rows[0].subject.id",
     );
 
+    let mut overlap = with_workers;
+    overlap["rows"]
+        .as_array_mut()
+        .unwrap()
+        .push(agent["rows"][0].clone());
+    cases.push(refusal(
+        "overlapping-agent-secret-coverage",
+        overlap,
+        "rows[1].holder.workers",
+        false,
+    ));
     cases.push(refusal(
         "old-flow-api-key",
         flow_api,
@@ -431,7 +492,7 @@ pub(super) fn refusals() -> Vec<Value> {
     cases.push(refusal(
         "old-agent-secret",
         agent.clone(),
-        "rows[0].subject.destination",
+        "rows[0].holder.workers",
         true,
     ));
     let mut flow_probe = token;
@@ -446,6 +507,7 @@ pub(super) fn refusals() -> Vec<Value> {
         true,
     ));
     let mut secret_probe = agent;
+    secret_probe["rows"][0]["holder"] = json!({"kind":"package","name":"my-package"});
     secret_probe["rows"][0]["subject"]
         .as_object_mut()
         .unwrap()

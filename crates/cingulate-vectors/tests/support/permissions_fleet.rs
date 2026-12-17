@@ -653,7 +653,11 @@ pub async fn approved_grant_list_case() -> Value {
     let record_bytes = Record::Grant(record).canonical_bytes().unwrap();
     let record_digest = format!("{:x}", Sha256::digest(record_bytes));
     let row = &payload.rows()[0];
-    let Holder::Agent { agent_id } = row.holder() else {
+    let Holder::Agent {
+        agent_id,
+        workers: None,
+    } = row.holder()
+    else {
         panic!("the approved grant fixture must have an agent holder");
     };
     let approved_at = grant_card_input::NOW;

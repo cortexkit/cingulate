@@ -69,6 +69,8 @@ pub struct NamedId {
     pub name: String,
     pub name_source: String,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub workers: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub flow: Option<CardFlow>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub destination: Option<SecretDestination>,
@@ -166,13 +168,17 @@ pub fn render(payload: &GrantPayload, names: &Names) -> GrantCard {
     let mut expert_rows = Vec::with_capacity(payload.rows().len());
     for row in payload.rows() {
         let holder = match row.holder() {
-            Holder::Agent { agent_id } => named(agent_id, &names.agents),
+            Holder::Agent { agent_id, workers } => NamedId {
+                workers: *workers,
+                ..named(agent_id, &names.agents)
+            },
             Holder::Project { project_root } => named(project_root, &names.projects),
             Holder::Package { name } => named(name, &names.packages),
             Holder::Computer => NamedId {
                 id: "computer".into(),
                 name: "This computer".into(),
                 name_source: "fixed".into(),
+                workers: None,
                 flow: None,
                 destination: None,
                 destination_line: None,
@@ -188,6 +194,7 @@ pub fn render(payload: &GrantPayload, names: &Names) -> GrantCard {
                 id: flow_id.clone(),
                 name: flow_id.clone(),
                 name_source: "payload".into(),
+                workers: None,
                 flow: Some(CardFlow {
                     machine_id: machine_id.clone(),
                     computer: computer_name(machine_id, short_id(machine_id, &machine_ids), names),
@@ -211,6 +218,7 @@ pub fn render(payload: &GrantPayload, names: &Names) -> GrantCard {
                 id: subject.id.clone(),
                 name: format!("Secret {}", subject.id),
                 name_source: "payload".into(),
+                workers: None,
                 flow: None,
                 destination: Some(destination.clone()),
                 destination_line: Some(destination_line(
@@ -287,6 +295,7 @@ fn named(id: &str, names: &BTreeMap<String, Name>) -> NamedId {
         id: id.into(),
         name,
         name_source,
+        workers: None,
         flow: None,
         destination: None,
         destination_line: None,

@@ -1,9 +1,12 @@
+use std::collections::BTreeMap;
+
 use serde_json::{json, Map, Value};
 
 use super::{
-    derive_row_key, digest, secret_use, valid_flow_version, Action, Decision, Effect, GrantPayload,
-    Group, Holder, PayloadKind, RecordFacts, Refusal, Resource, ResourceKind, Row, RowInput,
-    SecretDestination, SecretKind, Subject, SubjectKind, MAX_BYTES, MAX_SAFE_INTEGER,
+    check_worker_expiry, derive_row_key, digest, secret_use, valid_flow_version, Action, Decision,
+    Effect, GrantPayload, Group, Holder, PayloadKind, RecordFacts, Refusal, Resource, ResourceKind,
+    Row, RowInput, SecretDestination, SecretKind, Subject, SubjectKind, MAX_BYTES,
+    MAX_SAFE_INTEGER,
 };
 
 const MAX_LOCAL_PROGRAM_TARGETS: usize = 16;
@@ -69,9 +72,9 @@ impl GrantPayload {
         let issuer = root.member("issuer")?.checked_string(module_id)?.into();
         let decision = root.member("decision")?.parse(Decision::parse)?;
         let rows = root.member("rows")?.list(1, 64, |node| row(node, kind))?;
-        let expires_at_ms = root
-            .member("expires_at_ms")?
-            .expiration(record.issued_at_ms)?;
+        let expires_at_ms = root.member("expires_at_ms")?;
+        check_worker_expiry(rows.iter().map(Row::holder), !expires_at_ms.value.is_null())?;
+        let expires_at_ms = expires_at_ms.expiration(record.issued_at_ms)?;
         let computers = computers.list(1, 64, |node| {
             node.checked_string(|id| lower_hex(id, 32))
                 .map(str::to_owned)
@@ -80,6 +83,22 @@ impl GrantPayload {
             node.checked_string(|id| lower_hex(id, 32))
                 .map(str::to_owned)
         })?;
+        let mut agent_secret_coverage = BTreeMap::new();
+        for (index, row) in rows.iter().enumerate() {
+            if let Holder::Agent {
+                agent_id,
+                workers: Some(workers),
+            } = row.holder()
+            {
+                let key = (agent_id, &row.subject().id);
+                if agent_secret_coverage
+                    .insert(key, workers)
+                    .is_some_and(|earlier| earlier != workers)
+                {
+                    return Err(Refusal::invalid(format!("rows[{index}].holder.workers")));
+                }
+            }
+        }
         ordered(&rows, Row::row_key, |index| format!("rows[{index}]"))?;
         ordered(&computers, String::as_str, |index| {
             format!("computers[{index}]")
@@ -239,7 +258,13 @@ fn row(node: Node<'_>, kind: PayloadKind) -> Result<Row, Refusal> {
             "holder", "subject", "resource", "actions", "groups", "methods",
         ]),
     }?;
-    let holder = holder(object.member("holder")?, kind)?;
+    let secret = kind == PayloadKind::V2
+        && object
+            .optional("subject")
+            .and_then(|node| node.value.get("kind"))
+            .and_then(Value::as_str)
+            == Some("secret");
+    let holder = holder(object.member("holder")?, kind, secret)?;
     let subject = subject(object.member("subject")?, kind)?;
     let flow = matches!(holder, Holder::Flow { .. });
     if flow && subject.kind == SubjectKind::Credential && subject.id.starts_with("category:") {
@@ -325,14 +350,24 @@ fn ordered_list<T>(
     Ok(entries)
 }
 
-fn holder(node: Node<'_>, payload_kind: PayloadKind) -> Result<Holder, Refusal> {
+fn holder(node: Node<'_>, payload_kind: PayloadKind, secret: bool) -> Result<Holder, Refusal> {
     let object = node.object()?;
     let kind = object.member("kind")?;
     Ok(match kind.string()? {
         "agent" => {
-            object.closed(&["kind", "agent_id"])?;
+            object.closed(if secret {
+                &["kind", "agent_id", "workers"]
+            } else {
+                &["kind", "agent_id"]
+            })?;
             let agent_id = object.member("agent_id")?.checked_string(stable_id)?.into();
-            Holder::Agent { agent_id }
+            let workers = if secret {
+                let node = object.member("workers")?;
+                Some(node.value.as_bool().ok_or_else(|| node.invalid())?)
+            } else {
+                None
+            };
+            Holder::Agent { agent_id, workers }
         }
         "project" => {
             object.closed(&["kind", "project_root"])?;
@@ -600,6 +635,7 @@ pub fn valid_row_key(key: &str) -> bool {
         || valid_flow(holder)
         || component(holder).is_some_and(|(kind, id)| match kind {
             "agent" | "package" => stable_id(&id),
+            "agent+workers" => subject.starts_with("secret:") && resource == "*" && stable_id(&id),
             "project" => project_root(&id),
             _ => false,
         }))

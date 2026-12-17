@@ -284,6 +284,7 @@ mod tests {
                 id: "sample".into(),
                 name: "sample".into(),
                 name_source: "unknown".into(),
+                workers: None,
                 flow: None,
                 destination: None,
                 destination_line: None,

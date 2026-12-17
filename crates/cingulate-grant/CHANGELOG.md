@@ -3,8 +3,11 @@
 ## Unreleased
 
 - **0.3.0:** Bind an automation's computer, install, version, and code in its
-  holder and row key. Render agent secrets with signed destinations and carry
-  HTTP methods on automation rows for method-bound keys. Sudo targets follow
+  holder and row key. Agent-held secrets require signed `workers` coverage in
+  the holder, exposed in cards and grant facts. Head-and-workers grants do not
+  expire, use distinct row keys, and cannot overlap head-only rows in the same
+  payload. Render secret destinations and carry HTTP methods on automation rows
+  for method-bound keys. Sudo targets follow
   the vault's limits, a local program's computer is named in
   `destination_computer`, and every short ID on a card comes from one set, so a
   machine shows the same short ID in the computer list and in row names. These

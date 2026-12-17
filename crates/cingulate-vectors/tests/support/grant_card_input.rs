@@ -25,6 +25,7 @@ pub fn statement(issuer: &str, delivery: u64) -> (Grant, GrantPayload) {
             rows: vec![RowInput {
                 holder: Holder::Agent {
                     agent_id: "agent-example".into(),
+                    workers: None,
                 },
                 subject: Subject {
                     kind: SubjectKind::Connection,
