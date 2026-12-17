@@ -324,6 +324,16 @@ fn awaited_work_media_manifest_covers_exact_bytes() {
 }
 
 #[test]
+fn awaited_work_media_v1_1_manifest_covers_exact_bytes() {
+    let name = "awaited-work-media-v1.1";
+    pin(
+        name,
+        "ec05b73a89d215b9dc8569437463b7778ee24aabd2776d0eb3ecc9890bb73539",
+    );
+    coverage(name, 9);
+}
+
+#[test]
 fn answer_any_device_manifest_covers_exact_bytes() {
     let name = "answer-any-device-v1";
     pin(

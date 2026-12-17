@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Add `awaited-work-media-v1.1` served samples, replacing v1 for the
+  waiting-approvals link: the same pending Spending Tracker media card, with
+  `media.rule.id` and the Alfonso-scoped `media.allowances[0].id` rewritten to
+  `agent-a` alongside `scope.agent_id`. v1 left those ids at `example-agent`,
+  so the phone read its card as plain media and the waiting row could not
+  join. v1 is unchanged.
+
 ## 0.50.0 (ck-cingulate), 0.30.0 (cingulate-decode), 0.28.0 (cingulate-store), 0.19.22 (cingulate-vectors), 0.3.0 (cingulate-grant)
 
 - Add `config-plan-v5` served samples for paired Desktop settings approvals,

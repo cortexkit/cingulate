@@ -1681,9 +1681,24 @@ async fn astrocyte_card_wait_search_cards_match_real_handler() {
 }
 
 const AWAITED_WORK_MEDIA_CORPUS: &str = "awaited-work-media-v1";
+const AWAITED_WORK_MEDIA_CORPUS_V1_1: &str = "awaited-work-media-v1.1";
 const AWAITED_WORK_SOURCE_FILING: &str = "filing-allowance-exhausted.json";
 const SAMPLE_ELICITATION_ID: &str = "el_sample_spending_01";
 const SAMPLE_AGENT_ID: &str = "agent-a";
+/// The Alfonso id the vendored body uses everywhere it names its Alfonso.
+const SOURCE_AGENT_ID: &str = "example-agent";
+/// Media rules and allowances with this `scope` belong to one Alfonso, and
+/// their `id` is that Alfonso's id.
+const FONSO_SCOPE: &str = "alfonso";
+/// Every place in the v1.1 filing that names the card's Alfonso, as JSON
+/// pointers into the `consent.request` envelope. The phone reads a media card
+/// as plain unless each Alfonso-scoped rule or allowance id equals
+/// `scope.agent_id`, so all of them are rewritten together.
+const FONSO_ID_PATHS_V1_1: [&str; 3] = [
+    "/params/scope/agent_id",
+    "/params/scope/media/allowances/0/id",
+    "/params/scope/media/rule/id",
+];
 
 /// Vendored allowance-exhausted filing with only `scope.agent_id` rewritten.
 /// Allowance ids that also say `example-agent` are not the card's agent id.
@@ -1719,6 +1734,170 @@ fn awaited_work_media_filing() -> (Vec<u8>, Value) {
     assert_eq!(params["require_presence"], json!(true));
     assert_no_job_identity(&value);
     (bytes, params)
+}
+
+/// JSON pointers to the `id` of every Alfonso-scoped media rule and
+/// allowance in a `consent.request` envelope. Ids of other scopes (project,
+/// overall, …) are not listed.
+fn fonso_scoped_id_paths(envelope: &Value) -> Vec<String> {
+    let media = &envelope["params"]["scope"]["media"];
+    let mut paths = Vec::new();
+    if let Some(allowances) = media["allowances"].as_array() {
+        for (index, allowance) in allowances.iter().enumerate() {
+            if allowance["scope"] == FONSO_SCOPE {
+                paths.push(format!("/params/scope/media/allowances/{index}/id"));
+            }
+        }
+    }
+    if media["rule"]["scope"] == FONSO_SCOPE {
+        paths.push("/params/scope/media/rule/id".to_owned());
+    }
+    paths.sort_unstable();
+    paths
+}
+
+/// Rewrite every listed Alfonso id from `example-agent` to `agent-a` and
+/// check that nothing else in the vendored bytes moved.
+fn normalize_fonso_ids(original: &[u8]) -> Vec<u8> {
+    let source: Value = serde_json::from_slice(original).unwrap();
+    let mut listed: Vec<String> = FONSO_ID_PATHS_V1_1[1..]
+        .iter()
+        .map(|path| (*path).to_owned())
+        .collect();
+    listed.sort_unstable();
+    assert_eq!(
+        fonso_scoped_id_paths(&source),
+        listed,
+        "the listed paths are exactly the vendored body's Alfonso-scoped ids"
+    );
+    for path in FONSO_ID_PATHS_V1_1 {
+        assert_eq!(
+            source.pointer(path),
+            Some(&json!(SOURCE_AGENT_ID)),
+            "{path}"
+        );
+    }
+
+    let text = std::str::from_utf8(original).unwrap();
+    let from = format!("\"{SOURCE_AGENT_ID}\"");
+    let to = format!("\"{SAMPLE_AGENT_ID}\"");
+    assert_eq!(
+        text.matches(from.as_str()).count(),
+        FONSO_ID_PATHS_V1_1.len(),
+        "vendored body names its Alfonso only at the listed paths"
+    );
+    assert!(
+        !text.contains(to.as_str()),
+        "vendored body already says agent-a"
+    );
+    let normalized = text.replace(&from, &to);
+
+    let mut expected = source;
+    for path in FONSO_ID_PATHS_V1_1 {
+        *expected.pointer_mut(path).unwrap() = json!(SAMPLE_AGENT_ID);
+    }
+    let parsed: Value = serde_json::from_str(&normalized).unwrap();
+    assert_eq!(parsed, expected, "only the listed paths changed");
+    assert_eq!(
+        normalized.replace(&to, &from).as_bytes(),
+        original,
+        "restoring the listed values recovers the vendored bytes"
+    );
+    normalized.into_bytes()
+}
+
+/// Every Alfonso-scoped media id must name the card's own Alfonso, or the
+/// phone reads the card as plain media.
+fn assert_fonso_ids_match(scope: &Value) {
+    let envelope = json!({"params": {"scope": scope}});
+    let paths = fonso_scoped_id_paths(&envelope);
+    assert!(!paths.is_empty(), "media body has an Alfonso-scoped id");
+    assert_eq!(scope["agent_id"], SAMPLE_AGENT_ID);
+    for path in paths {
+        assert_eq!(
+            envelope.pointer(&path),
+            Some(&json!(SAMPLE_AGENT_ID)),
+            "{path} must equal scope.agent_id"
+        );
+    }
+}
+
+/// Vendored allowance-exhausted filing with `scope.agent_id` and every
+/// Alfonso-scoped media id rewritten to `agent-a`.
+fn awaited_work_media_filing_v1_1() -> (Vec<u8>, Value) {
+    let source = support::corpus(MEDIA_CORPUS_V1_3).join(AWAITED_WORK_SOURCE_FILING);
+    let bytes = normalize_fonso_ids(&fs::read(&source).unwrap());
+    let value: Value = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!(value["method"], "consent.request");
+    let params = value["params"].clone();
+    assert_eq!(params["scope"]["spend_kind"], json!("media"));
+    assert!(params["scope"]["media"].is_object());
+    assert_fonso_ids_match(&params["scope"]);
+    assert_eq!(params["require_presence"], json!(true));
+    assert_no_job_identity(&value);
+    (bytes, params)
+}
+
+/// The published v1.1 filing names no `example-agent` in any Alfonso-scoped
+/// id, and equals the vendored source byte for byte apart from the paths the
+/// README lists.
+#[test]
+fn awaited_work_media_v1_1_filing_normalizes_every_fonso_id() {
+    let source =
+        fs::read(support::corpus(MEDIA_CORPUS_V1_3).join(AWAITED_WORK_SOURCE_FILING)).unwrap();
+    let published =
+        fs::read(support::corpus(AWAITED_WORK_MEDIA_CORPUS_V1_1).join(AWAITED_WORK_SOURCE_FILING))
+            .unwrap();
+    let value: Value = serde_json::from_slice(&published).unwrap();
+    let fonso_paths = fonso_scoped_id_paths(&value);
+    assert_eq!(
+        fonso_paths.len(),
+        2,
+        "rule and one allowance are Alfonso-scoped"
+    );
+    for path in &fonso_paths {
+        assert_eq!(
+            value.pointer(path),
+            Some(&json!(SAMPLE_AGENT_ID)),
+            "{path} still names example-agent"
+        );
+    }
+    assert_fonso_ids_match(&value["params"]["scope"]);
+    assert!(
+        !std::str::from_utf8(&published)
+            .unwrap()
+            .contains(SOURCE_AGENT_ID),
+        "no example-agent remains"
+    );
+    assert_eq!(
+        value["params"]["scope"]["media"]["allowances"][1]["id"], "example-project",
+        "ids of other scopes are unchanged"
+    );
+
+    // Put the vendored value back at each listed path: the bytes must then be
+    // the vendored source exactly, so nothing else was rewritten.
+    let text = std::str::from_utf8(&published).unwrap();
+    let from = format!("\"{SAMPLE_AGENT_ID}\"");
+    assert_eq!(
+        text.matches(from.as_str()).count(),
+        FONSO_ID_PATHS_V1_1.len()
+    );
+    let restored = text.replace(&from, &format!("\"{SOURCE_AGENT_ID}\""));
+    assert_eq!(restored.as_bytes(), source.as_slice());
+    let mut restored_value = value.clone();
+    for path in FONSO_ID_PATHS_V1_1 {
+        *restored_value.pointer_mut(path).unwrap() = json!(SOURCE_AGENT_ID);
+    }
+    assert_eq!(
+        restored_value,
+        serde_json::from_slice::<Value>(&source).unwrap()
+    );
+    assert_eq!(
+        fs::read(support::corpus(AWAITED_WORK_MEDIA_CORPUS_V1_1).join("filing-request.json"))
+            .unwrap(),
+        published,
+        "filing-request.json is the filing as sent"
+    );
 }
 
 /// The vendored body does not name a job. A later filing that adds a `job`
@@ -1767,8 +1946,45 @@ fn rewrite_assigned_id(bytes: &[u8], assigned: &str) -> Vec<u8> {
 /// changes.
 #[tokio::test]
 async fn awaited_work_media_phone_card_matches_real_handler() {
-    let root = support::corpus(AWAITED_WORK_MEDIA_CORPUS);
-    let (filing_request, params) = awaited_work_media_filing();
+    record_awaited_work_media(
+        AWAITED_WORK_MEDIA_CORPUS,
+        awaited_work_media_filing(),
+        "CK_EMIT_AWAITED_WORK_MEDIA_VECTORS",
+        |scope| {
+            assert_eq!(
+                scope["media"]["allowances"][0]["id"], SOURCE_AGENT_ID,
+                "allowance id must survive normalization"
+            );
+        },
+    )
+    .await;
+}
+
+/// The same pending card as v1, filed with every Alfonso-scoped media id
+/// rewritten to `agent-a` alongside `scope.agent_id`, so the phone reads it
+/// as the media card of its own Alfonso.
+#[tokio::test]
+async fn awaited_work_media_v1_1_phone_card_matches_real_handler() {
+    record_awaited_work_media(
+        AWAITED_WORK_MEDIA_CORPUS_V1_1,
+        awaited_work_media_filing_v1_1(),
+        "CK_EMIT_AWAITED_WORK_MEDIA_V1_1_VECTORS",
+        assert_fonso_ids_match,
+    )
+    .await;
+}
+
+/// File one media card, record what the paired phone lists, gets and
+/// watches, and compare against `corpus`. `check_served_scope` runs on the
+/// stored get reply's `scope`.
+async fn record_awaited_work_media(
+    corpus: &str,
+    filing: (Vec<u8>, Value),
+    emit_var: &str,
+    check_served_scope: fn(&Value),
+) {
+    let root = support::corpus(corpus);
+    let (filing_request, params) = filing;
     let mut files = BTreeMap::new();
     files.insert(
         "filing-allowance-exhausted.json".into(),
@@ -1935,10 +2151,7 @@ async fn awaited_work_media_phone_card_matches_real_handler() {
     let stored_get: Value = serde_json::from_slice(&files["phone-get-reply.json"]).unwrap();
     assert_eq!(stored_get["result"]["elicitationId"], SAMPLE_ELICITATION_ID);
     assert_eq!(stored_get["result"]["scope"]["agent_id"], SAMPLE_AGENT_ID);
-    assert_eq!(
-        stored_get["result"]["scope"]["media"]["allowances"][0]["id"], "example-agent",
-        "allowance id must survive normalization"
-    );
+    check_served_scope(&stored_get["result"]["scope"]);
 
     files.insert(
         "README.md".into(),
@@ -1949,7 +2162,7 @@ async fn awaited_work_media_phone_card_matches_real_handler() {
         .map(|(name, bytes)| format!("{:x}  {name}\n", Sha256::digest(bytes)))
         .collect::<String>();
     files.insert("SHA256SUMS".into(), sums.into_bytes());
-    if std::env::var_os("CK_EMIT_AWAITED_WORK_MEDIA_VECTORS").is_some() {
+    if std::env::var_os(emit_var).is_some() {
         fs::create_dir_all(&root).unwrap();
         for (name, bytes) in &files {
             if name != "README.md" {
