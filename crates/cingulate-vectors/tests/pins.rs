@@ -127,7 +127,7 @@ fn grant_secrets_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "grant-secrets-v1";
     pin(
         name,
-        "d62809e735fbd74fc999fc4f0fc1f090faa9c4ebfcf5bcbffe1539d7fc1955ce",
+        "41536b0dad953fc4f9e3a98bc0115d32d6a0531809f33c3280e648787c94bee4",
     );
     coverage(name, 3);
 }
@@ -137,7 +137,7 @@ fn grant_card_secrets_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "grant-card-secrets-v1";
     pin(
         name,
-        "068eeba72ba3203f39a40225846e9c35a2c50eee9c665214061fbe5872f06d1d",
+        "9b93d96b902fc51d8d7132c8bf1678f7890767bb39ac416d1dddf5dd46ac0050",
     );
     coverage(name, 2);
 }

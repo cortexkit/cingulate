@@ -155,7 +155,7 @@
       },
       "renders": [
         {
-          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Dev box\",\"name_source\":\"paired\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"17171717171717171717171717171717\",\"issuer\":\"claustrum\",\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"id\":\"use\"}],\"row_key\":\"agent:agent-A|secret:sudo-password|*\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[],\"holder\":{\"id\":\"agent-A\",\"name\":\"Builder\",\"name_source\":\"module\"},\"reads\":[],\"resource\":null,\"row_key\":\"agent:agent-A|secret:sudo-password|*\",\"sends\":[\"Use this secret\"],\"subject\":{\"destination\":{\"kind\":\"local_program\",\"machine_id\":\"10000000000000000000000000000000\",\"use\":{\"program\":\"sudo\",\"targets\":[{\"user\":\"root\"}],\"use\":\"sudo_password\"}},\"destination_line\":\"Used by sudo on Dev box\",\"id\":\"sudo-password\",\"name\":\"Secret sudo-password\",\"name_source\":\"payload\"}}],\"title\":\"Allow this access?\"}",
+          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Dev box\",\"name_source\":\"paired\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"17171717171717171717171717171717\",\"issuer\":\"claustrum\",\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"id\":\"use\"}],\"row_key\":\"agent:agent-A|secret:sudo-password|*\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[],\"holder\":{\"id\":\"agent-A\",\"name\":\"Builder\",\"name_source\":\"module\"},\"reads\":[],\"resource\":null,\"row_key\":\"agent:agent-A|secret:sudo-password|*\",\"sends\":[\"Use this secret\"],\"subject\":{\"destination\":{\"kind\":\"local_program\",\"machine_id\":\"10000000000000000000000000000000\",\"use\":{\"program\":\"sudo\",\"targets\":[{\"user\":\"root\"}],\"use\":\"sudo_password\"}},\"destination_computer\":{\"name\":\"Dev box\",\"name_source\":\"paired\"},\"destination_line\":\"Used by sudo on Dev box\",\"id\":\"sudo-password\",\"name\":\"Secret sudo-password\",\"name_source\":\"payload\"}}],\"title\":\"Allow this access?\"}",
           "mode": "known",
           "names": {
             "agents": {
@@ -176,7 +176,58 @@
           }
         },
         {
-          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Unknown computer ‹10000000›\",\"name_source\":\"unknown\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"17171717171717171717171717171717\",\"issuer\":\"claustrum\",\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"id\":\"use\"}],\"row_key\":\"agent:agent-A|secret:sudo-password|*\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[],\"holder\":{\"id\":\"agent-A\",\"name\":\"agent-A\",\"name_source\":\"unknown\"},\"reads\":[],\"resource\":null,\"row_key\":\"agent:agent-A|secret:sudo-password|*\",\"sends\":[\"Use this secret\"],\"subject\":{\"destination\":{\"kind\":\"local_program\",\"machine_id\":\"10000000000000000000000000000000\",\"use\":{\"program\":\"sudo\",\"targets\":[{\"user\":\"root\"}],\"use\":\"sudo_password\"}},\"destination_line\":\"Used by sudo on Unknown computer ‹10000000›\",\"id\":\"sudo-password\",\"name\":\"Secret sudo-password\",\"name_source\":\"payload\"}}],\"title\":\"Allow this access?\"}",
+          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Unknown computer ‹10000000›\",\"name_source\":\"unknown\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"17171717171717171717171717171717\",\"issuer\":\"claustrum\",\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"id\":\"use\"}],\"row_key\":\"agent:agent-A|secret:sudo-password|*\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[],\"holder\":{\"id\":\"agent-A\",\"name\":\"agent-A\",\"name_source\":\"unknown\"},\"reads\":[],\"resource\":null,\"row_key\":\"agent:agent-A|secret:sudo-password|*\",\"sends\":[\"Use this secret\"],\"subject\":{\"destination\":{\"kind\":\"local_program\",\"machine_id\":\"10000000000000000000000000000000\",\"use\":{\"program\":\"sudo\",\"targets\":[{\"user\":\"root\"}],\"use\":\"sudo_password\"}},\"destination_computer\":{\"name\":\"Unknown computer ‹10000000›\",\"name_source\":\"unknown\"},\"destination_line\":\"Used by sudo on Unknown computer ‹10000000›\",\"id\":\"sudo-password\",\"name\":\"Secret sudo-password\",\"name_source\":\"payload\"}}],\"title\":\"Allow this access?\"}",
+          "mode": "empty",
+          "names": {
+            "agents": {},
+            "computers": {},
+            "packages": {},
+            "projects": {},
+            "subjects": {}
+          }
+        }
+      ]
+    },
+    {
+      "case": "local-program-destination-only",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"21212121212121212121212121212121\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"agent_id\":\"agent-A\",\"kind\":\"agent\"},\"subject\":{\"destination\":{\"kind\":\"local_program\",\"machine_id\":\"20000000000000000000000000000000\",\"use\":{\"program\":\"sudo\",\"targets\":[{\"user\":\"root\"}],\"use\":\"sudo_password\"}},\"id\":\"sudo-password\",\"kind\":\"secret\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "21212121212121212121212121212121",
+        "issued_at_ms": 1799999999000,
+        "issuer": "claustrum",
+        "payload_digest": "e284f8e472a39fe68ab401ef2da053a8755694715f7ceadb81a1929bb807d427"
+      },
+      "renders": [
+        {
+          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Dev box\",\"name_source\":\"paired\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"21212121212121212121212121212121\",\"issuer\":\"claustrum\",\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"id\":\"use\"}],\"row_key\":\"agent:agent-A|secret:sudo-password|*\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[],\"holder\":{\"id\":\"agent-A\",\"name\":\"Builder\",\"name_source\":\"module\"},\"reads\":[],\"resource\":null,\"row_key\":\"agent:agent-A|secret:sudo-password|*\",\"sends\":[\"Use this secret\"],\"subject\":{\"destination\":{\"kind\":\"local_program\",\"machine_id\":\"20000000000000000000000000000000\",\"use\":{\"program\":\"sudo\",\"targets\":[{\"user\":\"root\"}],\"use\":\"sudo_password\"}},\"destination_computer\":{\"name\":\"Build box\",\"name_source\":\"paired\"},\"destination_line\":\"Used by sudo on Build box\",\"id\":\"sudo-password\",\"name\":\"Secret sudo-password\",\"name_source\":\"payload\"}}],\"title\":\"Allow this access?\"}",
+          "mode": "known",
+          "names": {
+            "agents": {
+              "agent-A": {
+                "name": "Builder",
+                "source": "module"
+              }
+            },
+            "computers": {
+              "10000000000000000000000000000000": {
+                "name": "Dev box",
+                "source": "paired"
+              },
+              "20000000000000000000000000000000": {
+                "name": "Build box",
+                "source": "paired"
+              }
+            },
+            "packages": {},
+            "projects": {},
+            "subjects": {}
+          }
+        },
+        {
+          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Unknown computer ‹10000000›\",\"name_source\":\"unknown\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"21212121212121212121212121212121\",\"issuer\":\"claustrum\",\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"id\":\"use\"}],\"row_key\":\"agent:agent-A|secret:sudo-password|*\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[],\"holder\":{\"id\":\"agent-A\",\"name\":\"agent-A\",\"name_source\":\"unknown\"},\"reads\":[],\"resource\":null,\"row_key\":\"agent:agent-A|secret:sudo-password|*\",\"sends\":[\"Use this secret\"],\"subject\":{\"destination\":{\"kind\":\"local_program\",\"machine_id\":\"20000000000000000000000000000000\",\"use\":{\"program\":\"sudo\",\"targets\":[{\"user\":\"root\"}],\"use\":\"sudo_password\"}},\"destination_computer\":{\"name\":\"Unknown computer ‹20000000›\",\"name_source\":\"unknown\"},\"destination_line\":\"Used by sudo on Unknown computer ‹20000000›\",\"id\":\"sudo-password\",\"name\":\"Secret sudo-password\",\"name_source\":\"payload\"}}],\"title\":\"Allow this access?\"}",
           "mode": "empty",
           "names": {
             "agents": {},

@@ -287,6 +287,7 @@ mod tests {
                 flow: None,
                 destination: None,
                 destination_line: None,
+                destination_computer: None,
             };
             let labels = |labels: &[&str]| labels.iter().map(|label| (*label).into()).collect();
             CardRow {

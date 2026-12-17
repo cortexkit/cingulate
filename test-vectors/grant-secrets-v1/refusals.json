@@ -379,6 +379,168 @@
       }
     },
     {
+      "case": "local-program-empty-targets",
+      "decoder": "0.3.0",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"17171717171717171717171717171717\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"agent_id\":\"agent-A\",\"kind\":\"agent\"},\"subject\":{\"destination\":{\"kind\":\"local_program\",\"machine_id\":\"10000000000000000000000000000000\",\"use\":{\"program\":\"sudo\",\"targets\":[],\"use\":\"sudo_password\"}},\"id\":\"sudo-password\",\"kind\":\"secret\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "17171717171717171717171717171717",
+        "issued_at_ms": 1799999999000,
+        "issuer": "claustrum",
+        "payload_digest": "1e58783149c5d0515c16e076317e9ad114204d1055c08b365115c69100c78b1b"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].subject.destination.use.targets"
+      }
+    },
+    {
+      "case": "local-program-17-targets",
+      "decoder": "0.3.0",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"17171717171717171717171717171717\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"agent_id\":\"agent-A\",\"kind\":\"agent\"},\"subject\":{\"destination\":{\"kind\":\"local_program\",\"machine_id\":\"10000000000000000000000000000000\",\"use\":{\"program\":\"sudo\",\"targets\":[{\"user\":\"user00\"},{\"user\":\"user01\"},{\"user\":\"user02\"},{\"user\":\"user03\"},{\"user\":\"user04\"},{\"user\":\"user05\"},{\"user\":\"user06\"},{\"user\":\"user07\"},{\"user\":\"user08\"},{\"user\":\"user09\"},{\"user\":\"user10\"},{\"user\":\"user11\"},{\"user\":\"user12\"},{\"user\":\"user13\"},{\"user\":\"user14\"},{\"user\":\"user15\"},{\"user\":\"user16\"}],\"use\":\"sudo_password\"}},\"id\":\"sudo-password\",\"kind\":\"secret\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "17171717171717171717171717171717",
+        "issued_at_ms": 1799999999000,
+        "issuer": "claustrum",
+        "payload_digest": "8ca671d910923bf06d2102d68bed06368921dd727cf144ffe390dcd7b97e142b"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].subject.destination.use.targets"
+      }
+    },
+    {
+      "case": "local-program-duplicate-target",
+      "decoder": "0.3.0",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"17171717171717171717171717171717\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"agent_id\":\"agent-A\",\"kind\":\"agent\"},\"subject\":{\"destination\":{\"kind\":\"local_program\",\"machine_id\":\"10000000000000000000000000000000\",\"use\":{\"program\":\"sudo\",\"targets\":[{\"user\":\"root\"},{\"user\":\"root\"}],\"use\":\"sudo_password\"}},\"id\":\"sudo-password\",\"kind\":\"secret\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "17171717171717171717171717171717",
+        "issued_at_ms": 1799999999000,
+        "issuer": "claustrum",
+        "payload_digest": "5494149a048afa5f61394cae63368ae8421caae3ef59377582e0da9239692415"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].subject.destination.use.targets[1]"
+      }
+    },
+    {
+      "case": "local-program-unsorted-targets",
+      "decoder": "0.3.0",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"17171717171717171717171717171717\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"agent_id\":\"agent-A\",\"kind\":\"agent\"},\"subject\":{\"destination\":{\"kind\":\"local_program\",\"machine_id\":\"10000000000000000000000000000000\",\"use\":{\"program\":\"sudo\",\"targets\":[{\"user\":\"root\"},{\"user\":\"Admin\"}],\"use\":\"sudo_password\"}},\"id\":\"sudo-password\",\"kind\":\"secret\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "17171717171717171717171717171717",
+        "issued_at_ms": 1799999999000,
+        "issuer": "claustrum",
+        "payload_digest": "c903356164e0ec4ed61ea528c265464cf4440822ac80ec185930de640e1e73a0"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].subject.destination.use.targets[1]"
+      }
+    },
+    {
+      "case": "local-program-empty-user",
+      "decoder": "0.3.0",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"17171717171717171717171717171717\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"agent_id\":\"agent-A\",\"kind\":\"agent\"},\"subject\":{\"destination\":{\"kind\":\"local_program\",\"machine_id\":\"10000000000000000000000000000000\",\"use\":{\"program\":\"sudo\",\"targets\":[{\"user\":\"\"}],\"use\":\"sudo_password\"}},\"id\":\"sudo-password\",\"kind\":\"secret\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "17171717171717171717171717171717",
+        "issued_at_ms": 1799999999000,
+        "issuer": "claustrum",
+        "payload_digest": "be7ac0e3526335abebfce2ea662024f284426047a4e159a493a97a9982892030"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].subject.destination.use.targets[0].user"
+      }
+    },
+    {
+      "case": "local-program-65-byte-user",
+      "decoder": "0.3.0",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"17171717171717171717171717171717\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"agent_id\":\"agent-A\",\"kind\":\"agent\"},\"subject\":{\"destination\":{\"kind\":\"local_program\",\"machine_id\":\"10000000000000000000000000000000\",\"use\":{\"program\":\"sudo\",\"targets\":[{\"user\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}],\"use\":\"sudo_password\"}},\"id\":\"sudo-password\",\"kind\":\"secret\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "17171717171717171717171717171717",
+        "issued_at_ms": 1799999999000,
+        "issuer": "claustrum",
+        "payload_digest": "33f8be69a0dc10f67b6cab1cfe7c40b7f501c42d1c00ad45c1ee9fe0a23e7708"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].subject.destination.use.targets[0].user"
+      }
+    },
+    {
+      "case": "local-program-leading-hyphen-user",
+      "decoder": "0.3.0",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"17171717171717171717171717171717\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"agent_id\":\"agent-A\",\"kind\":\"agent\"},\"subject\":{\"destination\":{\"kind\":\"local_program\",\"machine_id\":\"10000000000000000000000000000000\",\"use\":{\"program\":\"sudo\",\"targets\":[{\"user\":\"-root\"}],\"use\":\"sudo_password\"}},\"id\":\"sudo-password\",\"kind\":\"secret\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "17171717171717171717171717171717",
+        "issued_at_ms": 1799999999000,
+        "issuer": "claustrum",
+        "payload_digest": "216c7da37c79333752cf9ea373e12299389254be85fd2523ea5b5f7c18c6c92d"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].subject.destination.use.targets[0].user"
+      }
+    },
+    {
+      "case": "local-program-non-ascii-user",
+      "decoder": "0.3.0",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"17171717171717171717171717171717\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"agent_id\":\"agent-A\",\"kind\":\"agent\"},\"subject\":{\"destination\":{\"kind\":\"local_program\",\"machine_id\":\"10000000000000000000000000000000\",\"use\":{\"program\":\"sudo\",\"targets\":[{\"user\":\"røot\"}],\"use\":\"sudo_password\"}},\"id\":\"sudo-password\",\"kind\":\"secret\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "17171717171717171717171717171717",
+        "issued_at_ms": 1799999999000,
+        "issuer": "claustrum",
+        "payload_digest": "a2eff09bad64c7906647e100e36136deeffc9b2629120fd1f1580a17ea1c1bdc"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].subject.destination.use.targets[0].user"
+      }
+    },
+    {
+      "case": "local-program-extra-target-member",
+      "decoder": "0.3.0",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"17171717171717171717171717171717\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"agent_id\":\"agent-A\",\"kind\":\"agent\"},\"subject\":{\"destination\":{\"kind\":\"local_program\",\"machine_id\":\"10000000000000000000000000000000\",\"use\":{\"program\":\"sudo\",\"targets\":[{\"extra\":true,\"user\":\"root\"}],\"use\":\"sudo_password\"}},\"id\":\"sudo-password\",\"kind\":\"secret\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "17171717171717171717171717171717",
+        "issued_at_ms": 1799999999000,
+        "issuer": "claustrum",
+        "payload_digest": "529f3a45b5bca2f6764d5725fb0acb15003acfa0c60523918440eae1a3029203"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].subject.destination.use.targets[0].extra"
+      }
+    },
+    {
       "case": "bad-host",
       "decoder": "0.3.0",
       "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"16161616161616161616161616161616\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"agent_id\":\"agent-A\",\"kind\":\"agent\"},\"subject\":{\"destination\":{\"kind\":\"agent_api_key\",\"use\":{\"host\":\"API.GITHUB.COM\",\"location\":\"authorization_bearer\",\"path_prefix\":\"/repos\"}},\"id\":\"github-token\",\"kind\":\"secret\"}}]}",

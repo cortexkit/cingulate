@@ -2,8 +2,8 @@ use std::collections::BTreeSet;
 
 use cingulate_grant::{
     render, Action, Decision, Effect, GrantFacts, GrantInput, GrantPayload, Group, Holder, Name,
-    Names, PayloadKind, RecordFacts, Resource, ResourceKind, RowFacts, RowInput, Subject,
-    SubjectKind,
+    Names, PayloadKind, RecordFacts, Resource, ResourceKind, RowFacts, RowInput, SecretDestination,
+    SecretKind, Subject, SubjectKind,
 };
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -57,6 +57,80 @@ fn decode(bytes: &[u8]) -> Result<GrantPayload, cingulate_grant::Refusal> {
             issued_at_ms: 1000,
         },
     )
+}
+
+fn secret_input() -> GrantInput {
+    let mut body = input();
+    let row = &mut body.rows[0];
+    row.subject = Subject {
+        kind: SubjectKind::Secret,
+        id: "sudo-password".into(),
+        destination: Some(SecretDestination {
+            kind: SecretKind::LocalProgram,
+            r#use: json!({"program":"sudo","use":"sudo_password","targets":[{"user":"root"}]}),
+            machine_id: Some(COMPUTER_B.into()),
+        }),
+    };
+    row.resource = None;
+    row.actions = vec![Action {
+        id: "use".into(),
+        effect: Effect::Send,
+        label: "Use this secret".into(),
+        definition_digest: "68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe"
+            .into(),
+    }];
+    body
+}
+
+#[test]
+fn decode_rejects_invalid_local_program_targets_at_their_paths() {
+    let payload = GrantPayload::encode(secret_input(), 1000).unwrap();
+    let wire: Value = serde_json::from_slice(payload.canonical_bytes()).unwrap();
+    let excessive = (0..17).map(|i| json!({"user":format!("user{i:02}")}));
+    let cases = [
+        ("empty list", json!([]), ""),
+        ("17 targets", Value::Array(excessive.collect()), ""),
+        ("duplicate", json!([{"user":"a"},{"user":"a"}]), "[1]"),
+        (
+            "out of byte order",
+            json!([{"user":"A"},{"user":"a"},{"user":"B"}]),
+            "[2]",
+        ),
+        ("empty user", json!([{"user":""}]), "[0].user"),
+        ("65 bytes", json!([{"user":"a".repeat(65)}]), "[0].user"),
+        ("leading hyphen", json!([{"user":"-root"}]), "[0].user"),
+        ("non-ASCII", json!([{"user":"røot"}]), "[0].user"),
+        (
+            "extra member",
+            json!([{"user":"root","extra":true}]),
+            "[0].extra",
+        ),
+    ];
+    for (case, targets, suffix) in cases {
+        let mut wire = wire.clone();
+        wire["rows"][0]["subject"]["destination"]["use"]["targets"] = targets;
+        let refusal =
+            decode(&serde_jcs::to_vec(&wire).unwrap()).expect_err(&format!("accepted {case}"));
+        assert_eq!(refusal.code, "invalid_field", "{case}");
+        assert_eq!(
+            refusal.field,
+            format!("rows[0].subject.destination.use.targets{suffix}"),
+            "{case}"
+        );
+    }
+}
+
+#[test]
+fn decode_accepts_local_program_target_boundaries_and_byte_order() {
+    let payload = GrantPayload::encode(secret_input(), 1000).unwrap();
+    let mut wire: Value = serde_json::from_slice(payload.canonical_bytes()).unwrap();
+    let targets = [".".to_owned(), "Root".into(), "_".into(), "r-".repeat(32)]
+        .into_iter()
+        .chain((0..12).map(|i| format!("root{i:02}")))
+        .map(|user| json!({"user":user}))
+        .collect();
+    wire["rows"][0]["subject"]["destination"]["use"]["targets"] = Value::Array(targets);
+    decode(&serde_jcs::to_vec(&wire).unwrap()).unwrap();
 }
 
 #[test]
@@ -164,6 +238,60 @@ fn render_uses_distinct_prefixes_and_compares_final_names() {
         card.computers.iter().map(|c| c.clash).collect::<Vec<_>>(),
         [true, false, true]
     );
+}
+
+#[test]
+fn render_local_program_names_the_destination_only_computer() {
+    let mut body = secret_input();
+    body.computers = vec![COMPUTER_A.into()];
+    let payload = GrantPayload::encode(body, 1000).unwrap();
+    let mut names = Names::default();
+    names.computers.insert(
+        COMPUTER_B.into(),
+        Name {
+            name: "Study computer".into(),
+            source: "paired".into(),
+        },
+    );
+
+    for (names, expected_name, expected_source) in [
+        (names, "Study computer".into(), "paired"),
+        (
+            Names::default(),
+            format!("Unknown computer ‹{COMPUTER_B}›"),
+            "unknown",
+        ),
+    ] {
+        let card = render(&payload, &names);
+        assert_eq!(card.computers.len(), 1);
+        assert_eq!(card.computers[0].machine_id, COMPUTER_A);
+        assert!(card.rows[0].holder.flow.is_none());
+        let subject = serde_json::to_value(&card.rows[0].subject).unwrap();
+        assert_eq!(
+            subject["destination_computer"],
+            json!({"name":expected_name,"name_source":expected_source})
+        );
+        assert_eq!(
+            subject["destination_line"],
+            format!("Used by sudo on {expected_name}")
+        );
+    }
+}
+
+#[test]
+fn render_omits_destination_computer_without_a_destination_machine() {
+    let mut site_login = secret_input();
+    site_login.rows[0].subject.destination = Some(SecretDestination {
+        kind: SecretKind::SiteLogin,
+        r#use: json!({"origin":"https://accounts.example.com"}),
+        machine_id: None,
+    });
+    for body in [input(), site_login] {
+        let payload = GrantPayload::encode(body, 1000).unwrap();
+        let card = render(&payload, &Names::default());
+        let subject = serde_json::to_value(&card.rows[0].subject).unwrap();
+        assert!(subject.get("destination_computer").is_none());
+    }
 }
 
 #[test]

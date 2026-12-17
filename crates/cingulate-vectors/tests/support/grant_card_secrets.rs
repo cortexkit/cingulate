@@ -2,7 +2,7 @@
 #[path = "grant_secrets_input.rs"]
 mod inputs;
 
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, sync::Arc};
 
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
 use cingulate_grant::GrantInput;
@@ -53,6 +53,10 @@ async fn scenario(
     input: GrantInput,
 ) -> Value {
     let f = grant_card::fixture().await;
+    if name == "local-program-destination-only" {
+        f.handler
+            .set_permissions_runtime(Arc::new(grant_card::NameRead::Named));
+    }
     f.pin_store_instance(watch_pending::INSTANCE);
     let requester = grant_card::filer("claustrum");
     let (record, payload) = statement_v22(input);
@@ -204,10 +208,28 @@ fn check_card(case: &str, rendered: &Value) {
             assert!(row["holder"].get("flow").is_none());
             assert_eq!(row["subject"]["name"], "Secret github-token");
         }
-        "local-program" => assert_eq!(
-            row["subject"]["destination_line"],
-            "Used by sudo on Unknown computer ‹10000000›"
-        ),
+        "local-program" | "local-program-destination-only" => {
+            let (name, source) = if case == "local-program" {
+                ("Unknown computer ‹10000000›", "unknown")
+            } else {
+                let destination = &row["subject"]["destination"]["machine_id"];
+                assert!(rendered["computers"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .all(|computer| computer["machine_id"] != *destination));
+                assert!(row["holder"].get("flow").is_none());
+                ("Travel computer", "paired")
+            };
+            assert_eq!(
+                row["subject"]["destination_computer"],
+                json!({"name":name,"name_source":source})
+            );
+            assert_eq!(
+                row["subject"]["destination_line"],
+                format!("Used by sudo on {name}")
+            );
+        }
         "version-upgrade" => {
             assert_eq!(row["holder"]["flow"]["version"], 8);
             assert_eq!(rendered["replaces"], json!(["13".repeat(16)]));

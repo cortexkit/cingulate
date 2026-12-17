@@ -77,7 +77,13 @@ pub(super) fn valid() -> Vec<Value> {
         let payload = encode(input);
         let bytes = payload.canonical_bytes();
         let value = serde_json::from_slice(bytes).unwrap();
-        let mut modes = vec![("known", names(payload.computers(), false)), ("empty", Names::default())];
+        let mut name_ids = payload.computers().to_vec();
+        if case == "local-program-destination-only" {
+            let id = payload.rows()[0].subject().destination.as_ref().unwrap().machine_id.as_ref().unwrap();
+            assert!(!name_ids.contains(id));
+            name_ids.push(id.clone());
+        }
+        let mut modes = vec![("known", names(&name_ids, false)), ("empty", Names::default())];
         if case == "same-flow-two-computers" {
             modes.push(("same_computer_name", names(payload.computers(), true)));
         }
@@ -88,11 +94,17 @@ pub(super) fn valid() -> Vec<Value> {
                 assert!(card.computers.iter().all(|computer| computer.clash));
                 assert_ne!(card.computers[0].short_id, card.computers[1].short_id);
             }
-            if case == "local-program" {
-                assert_eq!(card.rows[0].subject.destination_line.as_deref(), Some(match mode {
-                    "known" => "Used by sudo on Dev box",
-                    _ => "Used by sudo on Unknown computer ‹10000000›",
-                }));
+            if matches!(case, "local-program" | "local-program-destination-only") {
+                let (name, source) = match (case, mode) {
+                    ("local-program", "known") => ("Dev box", "paired"),
+                    ("local-program-destination-only", "known") => ("Build box", "paired"),
+                    ("local-program-destination-only", _) => ("Unknown computer ‹20000000›", "unknown"),
+                    _ => ("Unknown computer ‹10000000›", "unknown"),
+                };
+                let subject = &card.rows[0].subject;
+                let computer = subject.destination_computer.as_ref().unwrap();
+                assert_eq!((computer.name.as_str(), computer.name_source.as_str()), (name, source));
+                assert_eq!(subject.destination_line, Some(format!("Used by sudo on {name}")));
             }
             json!({"mode":mode,"names":names,"card_jcs":serde_jcs::to_string(&card).unwrap()})
         }).collect();
@@ -149,7 +161,7 @@ pub(super) fn refusals() -> Vec<Value> {
     let local = super::wire(secret_inputs::local_program());
     let token = super::wire(secret_inputs::input(30, vec![secret_inputs::token_row()]));
     let mut cases = Vec::new();
-    let mut change = |case, base: &Value, pointer: &str, value, field| {
+    let mut change = |case: &str, base: &Value, pointer: &str, value, field: &str| {
         let mut body = base.clone();
         let (parent, key) = pointer.rsplit_once('/').unwrap();
         let object = body.pointer_mut(parent).unwrap().as_object_mut().unwrap();
@@ -307,6 +319,39 @@ pub(super) fn refusals() -> Vec<Value> {
         None,
         "rows[0].subject.destination.machine_id",
     );
+    let excessive = (0..17).map(|i| json!({"user":format!("user{i:02}")}));
+    let targets = [
+        ("empty-targets", json!([]), ""),
+        ("17-targets", Value::Array(excessive.collect()), ""),
+        (
+            "duplicate-target",
+            json!([{"user":"root"},{"user":"root"}]),
+            "[1]",
+        ),
+        (
+            "unsorted-targets",
+            json!([{"user":"root"},{"user":"Admin"}]),
+            "[1]",
+        ),
+        ("empty-user", json!([{"user":""}]), "[0].user"),
+        ("65-byte-user", json!([{"user":"a".repeat(65)}]), "[0].user"),
+        ("leading-hyphen-user", json!([{"user":"-root"}]), "[0].user"),
+        ("non-ascii-user", json!([{"user":"røot"}]), "[0].user"),
+        (
+            "extra-target-member",
+            json!([{"user":"root","extra":true}]),
+            "[0].extra",
+        ),
+    ];
+    for (case, targets, suffix) in targets {
+        change(
+            &format!("local-program-{case}"),
+            &local,
+            "/rows/0/subject/destination/use/targets",
+            Some(targets),
+            &format!("rows[0].subject.destination.use.targets{suffix}"),
+        );
+    }
     change(
         "bad-host",
         &agent,

@@ -17,8 +17,19 @@ Each negative case has `decoder` and `refusal` (`code`, `field`) instead of `ren
 The render keeps `holder.id`, `holder.name` and `holder.name_source`. A flow
 adds `holder.flow` with `machine_id`, `computer` (`name`, `name_source`), `flow_id`,
 `install_id`, `version`, and `code_hash_short`. A secret adds `subject.destination`
-and `subject.destination_line`. Where present, `methods` is on the row, not inside
-`subject.destination.use`. The upgrade retains `replaces` on the payload and card.
+and `subject.destination_line`; a local-program destination also adds
+`subject.destination_computer` (`name`, `name_source`). Where present, `methods`
+is on the row, not inside `subject.destination.use`. The upgrade retains
+`replaces` on the payload and card.
+
+## Changes since the `grant-secrets-v1` tag
+
+- `valid.json` records `destination_computer` in the local-program renderings
+  and adds a case where the destination machine appears only in the destination,
+  not in `computers` or on a flow holder.
+- `refusals.json` adds invalid local-program target counts, ordering, duplicates,
+  usernames and an extra target member to pin the vault's target rules.
+- `SHA256SUMS` records the new vector and README digests.
 
 Regenerate with `cargo run -p cingulate-vectors --example generate_grant_payload_v2_vectors --locked`.
 Pass `-- --check` to compare with the committed bytes without writing files.

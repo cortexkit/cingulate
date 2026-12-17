@@ -74,6 +74,8 @@ pub struct NamedId {
     pub destination: Option<SecretDestination>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub destination_line: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub destination_computer: Option<CardComputerName>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
@@ -174,6 +176,7 @@ pub fn render(payload: &GrantPayload, names: &Names) -> GrantCard {
                 flow: None,
                 destination: None,
                 destination_line: None,
+                destination_computer: None,
             },
             Holder::Flow {
                 machine_id,
@@ -195,17 +198,26 @@ pub fn render(payload: &GrantPayload, names: &Names) -> GrantCard {
                 }),
                 destination: None,
                 destination_line: None,
+                destination_computer: None,
             },
         };
         let subject = row.subject();
         let subject = if let Some(destination) = &subject.destination {
+            let destination_computer = destination
+                .machine_id
+                .as_deref()
+                .map(|id| computer_name(id, short_id(id, &machine_ids), names));
             NamedId {
                 id: subject.id.clone(),
                 name: format!("Secret {}", subject.id),
                 name_source: "payload".into(),
                 flow: None,
                 destination: Some(destination.clone()),
-                destination_line: Some(destination_line(destination, &machine_ids, names)),
+                destination_line: Some(destination_line(
+                    destination,
+                    destination_computer.as_ref(),
+                )),
+                destination_computer,
             }
         } else {
             named(&subject.id, &names.subjects)
@@ -278,10 +290,14 @@ fn named(id: &str, names: &BTreeMap<String, Name>) -> NamedId {
         flow: None,
         destination: None,
         destination_line: None,
+        destination_computer: None,
     }
 }
 
-fn destination_line(destination: &SecretDestination, ids: &[String], names: &Names) -> String {
+fn destination_line(
+    destination: &SecretDestination,
+    computer: Option<&CardComputerName>,
+) -> String {
     let value = &destination.r#use;
     // The decoder ensures all of these fields have their required shape.
     match destination.kind {
@@ -312,11 +328,7 @@ fn destination_line(destination: &SecretDestination, ids: &[String], names: &Nam
             );
             format!("Sent only to {targets}")
         }
-        SecretKind::LocalProgram => {
-            let id = destination.machine_id.as_deref().unwrap();
-            let computer = computer_name(id, short_id(id, ids), names);
-            format!("Used by sudo on {}", computer.name)
-        }
+        SecretKind::LocalProgram => format!("Used by sudo on {}", computer.unwrap().name),
     }
 }
 

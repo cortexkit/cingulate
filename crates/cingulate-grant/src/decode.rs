@@ -6,6 +6,9 @@ use super::{
     SecretDestination, SecretKind, Subject, SubjectKind, MAX_BYTES, MAX_SAFE_INTEGER,
 };
 
+const MAX_LOCAL_PROGRAM_TARGETS: usize = 16;
+const MAX_LOCAL_USER_BYTES: usize = 64;
+
 impl GrantPayload {
     /// Decode bytes only if they are canonical and match the carrying record.
     pub fn decode(bytes: &[u8], record: RecordFacts<'_>) -> Result<Self, Refusal> {
@@ -462,12 +465,28 @@ fn destination(node: Node<'_>) -> Result<SecretDestination, Refusal> {
             fields
                 .member("use")?
                 .checked_string(|value| value == "sudo_password")?;
-            fields.member("targets")?.list(1, usize::MAX, |target| {
-                let target = target.object()?;
+            let targets = fields.member("targets")?;
+            let entries = targets.array()?;
+            // The vault emits 1–16 sudo targets in strictly ascending username byte order.
+            if !(1..=MAX_LOCAL_PROGRAM_TARGETS).contains(&entries.len()) {
+                return Err(targets.invalid());
+            }
+            let mut previous = None;
+            for (index, entry) in entries.iter().enumerate() {
+                let target = targets.element(entry, index).object()?;
                 target.closed(&["user"])?;
-                target.member("user")?.string()?;
-                Ok(())
-            })?;
+                let user = target.member("user")?.checked_string(|user| {
+                    (1..=MAX_LOCAL_USER_BYTES).contains(&user.len())
+                        && !user.starts_with('-')
+                        && user
+                            .bytes()
+                            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'))
+                })?;
+                if previous.is_some_and(|prev| prev >= user.as_bytes()) {
+                    return Err(Refusal::invalid(target.path));
+                }
+                previous = Some(user.as_bytes());
+            }
             Ok(())
         }
     };

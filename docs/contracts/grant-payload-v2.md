@@ -120,8 +120,9 @@ part of its row key is:
 flow:<machine_id>:<escaped flow_id>:<escaped install_id>:<version>:<code_hash>
 ```
 
-Escape each of the two IDs as in version 1 and additionally escape `:` as
-`%3A`. `version` is decimal without leading zeroes. A grant for one version,
+In each ID, escape only `%`, `|` and `*` as in version 1, plus `:` as `%3A`
+in these flow parts. An ASCII space in either ID stays literal in the row key.
+`version` is decimal without leading zeroes. A grant for one version,
 computer, install, or code hash does not cover another. To move permission to a
 new version, file the new holder with the old grant ID in `replaces`. Without
 `replaces`, approval leaves the old row in effect until it expires or is revoked.
@@ -133,6 +134,8 @@ agent, package, or flow. `id` is the secret name: 1–64 bytes, starting with an
 ASCII alphanumeric, with ASCII alphanumerics, `.`, `_` or `-` after it. The
 subject part of the row key is `secret:<escaped id>`; the destination is not
 part of the key. `destination` is required here and forbidden on other subjects.
+A `project` or `computer` holder with a secret subject is refused at
+`rows[i].holder.kind`.
 
 `destination` is closed and carries `kind` and `use`. It also requires
 `machine_id` (32 lowercase hex digits) for `local_program` and forbids it
@@ -142,11 +145,19 @@ otherwise. The closed `use` shapes are:
 | --- | --- |
 | `agent_api_key` | `{host, path_prefix, location}` or `{rules: [{host, path_prefix}, …], location}`. Rules are strictly ascending by `host` and then `path_prefix`. |
 | `site_login` | `{origin}` or `{origins: […]}`. Origins are strictly ascending and distinct after removing explicit default ports. |
-| `local_program` | `{program: "sudo", use: "sudo_password", targets: [{user}, …]}`; each `user` is a string. |
+| `local_program` | `{program: "sudo", use: "sudo_password", targets: [{user}, …]}`. |
 
 Hosts, path prefixes, and origins follow the stored-scope grammar in
 `aft-secret-rules` 0.63.6. `location` follows the vault statement grammar
 Cingulate already enforces, including `authorization_basic:<user>`.
+
+Local-program `targets` follow the vault's rules: 1–16 closed `{user}` objects
+in strictly ascending order by the bytes of `user`, so no duplicates. Each
+user is 1–64 bytes, case-sensitive, and uses only ASCII alphanumerics, `.`, `_`
+or `-`; its first byte cannot be `-`. An invalid count is refused at
+`rows[i].subject.destination.use.targets`, a duplicate or out-of-order entry
+at `rows[i].subject.destination.use.targets[j]`, and an invalid user at
+`rows[i].subject.destination.use.targets[j].user`.
 
 A secret row has exactly one action from `secret-vocabulary-v1`: `id: "use"`,
 `effect: "send"`, `label: "Use this secret"`, `definition_digest:
@@ -178,11 +189,19 @@ and `name_source` is `"payload"`. `computer` has `name` and `name_source`, using
 Connected Devices or `Unknown computer ‹short id›`. `code_hash_short` is the
 first 12 hex digits. Display the automation, version and computer; distinguish
 matching computer names using the short ID derived from `machine_id`.
+For flow and destination computer names, the short-ID set is `payload.computers`
+plus every flow holder `machine_id` plus every destination `machine_id`. A
+prefix starts at 8 hex digits and grows until no other ID in that set shares it.
 
 A secret `subject` uses `name: "Secret ‹name›"` with `name_source: "payload"`.
 Its `destination` repeats the signed object and `destination_line` is a plain
 sentence, for example `Sent only to api.github.com/repos`,
 `Sent only to https://accounts.example.com`, or `Used by sudo on Study computer`.
+When `destination` has a `machine_id`, the subject also has
+`destination_computer: {name, name_source}`. It follows the same naming rules
+as `flow.computer` and uses the same name as `destination_line`, even if the
+machine is neither listed in `payload.computers` nor a flow holder. The member
+is absent when the destination has no `machine_id`.
 `methods`, when present, is also rendered on the row, not inside `subject`.
 
 An older decoder refuses the card at the first unrecognized member or kind. In

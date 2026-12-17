@@ -9152,6 +9152,10 @@
                             "use": "sudo_password"
                           }
                         },
+                        "destination_computer": {
+                          "name": "Unknown computer ‹10000000›",
+                          "name_source": "unknown"
+                        },
                         "destination_line": "Used by sudo on Unknown computer ‹10000000›",
                         "id": "sudo-password",
                         "name": "Secret sudo-password",
@@ -9285,6 +9289,10 @@
                               ],
                               "use": "sudo_password"
                             }
+                          },
+                          "destination_computer": {
+                            "name": "Unknown computer ‹10000000›",
+                            "name_source": "unknown"
                           },
                           "destination_line": "Used by sudo on Unknown computer ‹10000000›",
                           "id": "sudo-password",
@@ -9498,6 +9506,10 @@
                           "use": "sudo_password"
                         }
                       },
+                      "destination_computer": {
+                        "name": "Unknown computer ‹10000000›",
+                        "name_source": "unknown"
+                      },
                       "destination_line": "Used by sudo on Unknown computer ‹10000000›",
                       "id": "sudo-password",
                       "name": "Secret sudo-password",
@@ -9621,6 +9633,10 @@
                               ],
                               "use": "sudo_password"
                             }
+                          },
+                          "destination_computer": {
+                            "name": "Unknown computer ‹10000000›",
+                            "name_source": "unknown"
                           },
                           "destination_line": "Used by sudo on Unknown computer ‹10000000›",
                           "id": "sudo-password",
@@ -9997,6 +10013,10 @@
                             "use": "sudo_password"
                           }
                         },
+                        "destination_computer": {
+                          "name": "Unknown computer ‹10000000›",
+                          "name_source": "unknown"
+                        },
                         "destination_line": "Used by sudo on Unknown computer ‹10000000›",
                         "id": "sudo-password",
                         "name": "Secret sudo-password",
@@ -10144,6 +10164,10 @@
                             "use": "sudo_password"
                           }
                         },
+                        "destination_computer": {
+                          "name": "Unknown computer ‹10000000›",
+                          "name_source": "unknown"
+                        },
                         "destination_line": "Used by sudo on Unknown computer ‹10000000›",
                         "id": "sudo-password",
                         "name": "Secret sudo-password",
@@ -10277,6 +10301,10 @@
                               ],
                               "use": "sudo_password"
                             }
+                          },
+                          "destination_computer": {
+                            "name": "Unknown computer ‹10000000›",
+                            "name_source": "unknown"
                           },
                           "destination_line": "Used by sudo on Unknown computer ‹10000000›",
                           "id": "sudo-password",
@@ -10490,6 +10518,10 @@
                           "use": "sudo_password"
                         }
                       },
+                      "destination_computer": {
+                        "name": "Unknown computer ‹10000000›",
+                        "name_source": "unknown"
+                      },
                       "destination_line": "Used by sudo on Unknown computer ‹10000000›",
                       "id": "sudo-password",
                       "name": "Secret sudo-password",
@@ -10613,6 +10645,10 @@
                               ],
                               "use": "sudo_password"
                             }
+                          },
+                          "destination_computer": {
+                            "name": "Unknown computer ‹10000000›",
+                            "name_source": "unknown"
                           },
                           "destination_line": "Used by sudo on Unknown computer ‹10000000›",
                           "id": "sudo-password",
@@ -10989,6 +11025,10 @@
                             "use": "sudo_password"
                           }
                         },
+                        "destination_computer": {
+                          "name": "Unknown computer ‹10000000›",
+                          "name_source": "unknown"
+                        },
                         "destination_line": "Used by sudo on Unknown computer ‹10000000›",
                         "id": "sudo-password",
                         "name": "Secret sudo-password",
@@ -11136,6 +11176,10 @@
                             "use": "sudo_password"
                           }
                         },
+                        "destination_computer": {
+                          "name": "Unknown computer ‹10000000›",
+                          "name_source": "unknown"
+                        },
                         "destination_line": "Used by sudo on Unknown computer ‹10000000›",
                         "id": "sudo-password",
                         "name": "Secret sudo-password",
@@ -11269,6 +11313,10 @@
                               ],
                               "use": "sudo_password"
                             }
+                          },
+                          "destination_computer": {
+                            "name": "Unknown computer ‹10000000›",
+                            "name_source": "unknown"
                           },
                           "destination_line": "Used by sudo on Unknown computer ‹10000000›",
                           "id": "sudo-password",
@@ -11482,6 +11530,10 @@
                           "use": "sudo_password"
                         }
                       },
+                      "destination_computer": {
+                        "name": "Unknown computer ‹10000000›",
+                        "name_source": "unknown"
+                      },
                       "destination_line": "Used by sudo on Unknown computer ‹10000000›",
                       "id": "sudo-password",
                       "name": "Secret sudo-password",
@@ -11605,6 +11657,10 @@
                               ],
                               "use": "sudo_password"
                             }
+                          },
+                          "destination_computer": {
+                            "name": "Unknown computer ‹10000000›",
+                            "name_source": "unknown"
                           },
                           "destination_line": "Used by sudo on Unknown computer ‹10000000›",
                           "id": "sudo-password",
@@ -11981,6 +12037,10 @@
                             "use": "sudo_password"
                           }
                         },
+                        "destination_computer": {
+                          "name": "Unknown computer ‹10000000›",
+                          "name_source": "unknown"
+                        },
                         "destination_line": "Used by sudo on Unknown computer ‹10000000›",
                         "id": "sudo-password",
                         "name": "Secret sudo-password",
@@ -11992,6 +12052,3042 @@
                 },
                 "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVjaXNpb24iOiJ1c2UiLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjE3MTcxNzE3MTcxNzE3MTcxNzE3MTcxNzE3MTcxNzE3IiwiaXNzdWVyIjoiY2xhdXN0cnVtIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjIiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiNjg4MzAyNjlmM2RiZWFlMGZiOTVjODlhMzUyMmI3MDNhOWRkZTRjZmQ2NzNjOTlkYjY2Nzk1NGYzZTRmOGJiZSIsImVmZmVjdCI6InNlbmQiLCJpZCI6InVzZSIsImxhYmVsIjoiVXNlIHRoaXMgc2VjcmV0In1dLCJob2xkZXIiOnsiYWdlbnRfaWQiOiJhZ2VudC1BIiwia2luZCI6ImFnZW50In0sInN1YmplY3QiOnsiZGVzdGluYXRpb24iOnsia2luZCI6ImxvY2FsX3Byb2dyYW0iLCJtYWNoaW5lX2lkIjoiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJ1c2UiOnsicHJvZ3JhbSI6InN1ZG8iLCJ0YXJnZXRzIjpbeyJ1c2VyIjoicm9vdCJ9XSwidXNlIjoic3Vkb19wYXNzd29yZCJ9fSwiaWQiOiJzdWRvLXBhc3N3b3JkIiwia2luZCI6InNlY3JldCJ9fV19",
                 "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTgwMDAwMDYwMDAwMCwiZmxlZXRfaWQiOiIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMiIsImlkIjoiMTcxNzE3MTcxNzE3MTcxNzE3MTcxNzE3MTcxNzE3MTciLCJpc3N1ZWRfYXRfbXMiOjE3OTk5OTk5OTkwMDAsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJmbGVldC1ncmFudC92MSIsInBheWxvYWRfZGlnZXN0IjoiZWFkOTNmMTdlMDZjZWM0M2YwNTMzYzQ2YTAzNzQ5ZjBlMWRmM2Y3ZWViMDdkOGVmNWY1NmNjYzAyYWZkNDQwZCJ9"
+              },
+              "kind": "grant",
+              "lateExecution": "notify_only",
+              "materialDamage": false,
+              "onExpiry": "deny",
+              "options": [
+                {
+                  "effect": "grant",
+                  "id": "approve",
+                  "label": "Approve"
+                },
+                {
+                  "effect": "decline",
+                  "id": "decline",
+                  "label": "Decline"
+                }
+              ],
+              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "requesterLabel": "reserved:claustrum",
+              "requesterName": "Credential Vault",
+              "scope": {},
+              "state": "pending",
+              "subject": {
+                "label": "Credential Vault"
+              },
+              "target": {
+                "kind": "grant",
+                "label": "Grant"
+              },
+              "title": "Allow this access?",
+              "urgency": "normal"
+            },
+            "cursor": {
+              "instance": "0123456789abcdef0123456789abcdef",
+              "version": 1
+            },
+            "type": "changed"
+          }
+        ],
+        "params": {
+          "clientFeatures": [
+            "grant-card",
+            "grant-card-secrets"
+          ]
+        }
+      }
+    },
+    {
+      "approve": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "approve",
+          "clientFeatures": [
+            "grant-card",
+            "grant-card-secrets"
+          ],
+          "elicitationId": "el_1",
+          "grantSignature": {
+            "signature_b64url": "MEQCIHuIpsgpb7hwnSF5xC15NPiM1F1DyvT-3IOoI8847MKZAiAYecY3QM7foxp1-L7Yw_f38hijQci0PXHgW_UZ7yDvKA",
+            "signer": "c8f193e678e762f9c4b28fc9e11a6e43d5cd792d2e1e376e56b80a76f22744ac"
+          }
+        },
+        "reply": {
+          "result": {
+            "alreadyAnswered": false,
+            "elicitation": {
+              "answeredAtMs": 1800000000000,
+              "answeredChoiceId": "approve",
+              "answeredDevice": "20000000000000000000000000000000",
+              "createdAtMs": 1800000000000,
+              "default": "decline",
+              "elicitationId": "el_1",
+              "expiresAtMs": 1800000600000,
+              "facts": [
+                {
+                  "label": "Can send",
+                  "value": "Use this secret"
+                }
+              ],
+              "grant": {
+                "card": {
+                  "computers": [
+                    {
+                      "clash": false,
+                      "machine_id": "10000000000000000000000000000000",
+                      "name": "Study computer",
+                      "name_source": "paired",
+                      "short_id": "10000000"
+                    }
+                  ],
+                  "decision": "use",
+                  "expert": {
+                    "grant_id": "21212121212121212121212121212121",
+                    "issuer": "claustrum",
+                    "rows": [
+                      {
+                        "actions": [
+                          {
+                            "definition_digest": "68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe",
+                            "id": "use"
+                          }
+                        ],
+                        "row_key": "agent:agent-A|secret:sudo-password|*"
+                      }
+                    ]
+                  },
+                  "expires_at_ms": null,
+                  "replaces": [],
+                  "rows": [
+                    {
+                      "changes": [],
+                      "holder": {
+                        "id": "agent-A",
+                        "name": "agent-A",
+                        "name_source": "unknown"
+                      },
+                      "reads": [],
+                      "resource": null,
+                      "row_key": "agent:agent-A|secret:sudo-password|*",
+                      "sends": [
+                        "Use this secret"
+                      ],
+                      "subject": {
+                        "destination": {
+                          "kind": "local_program",
+                          "machine_id": "20000000000000000000000000000000",
+                          "use": {
+                            "program": "sudo",
+                            "targets": [
+                              {
+                                "user": "root"
+                              }
+                            ],
+                            "use": "sudo_password"
+                          }
+                        },
+                        "destination_computer": {
+                          "name": "Travel computer",
+                          "name_source": "paired"
+                        },
+                        "destination_line": "Used by sudo on Travel computer",
+                        "id": "sudo-password",
+                        "name": "Secret sudo-password",
+                        "name_source": "payload"
+                      }
+                    }
+                  ],
+                  "title": "Allow this access?"
+                },
+                "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVjaXNpb24iOiJ1c2UiLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxIiwiaXNzdWVyIjoiY2xhdXN0cnVtIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjIiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiNjg4MzAyNjlmM2RiZWFlMGZiOTVjODlhMzUyMmI3MDNhOWRkZTRjZmQ2NzNjOTlkYjY2Nzk1NGYzZTRmOGJiZSIsImVmZmVjdCI6InNlbmQiLCJpZCI6InVzZSIsImxhYmVsIjoiVXNlIHRoaXMgc2VjcmV0In1dLCJob2xkZXIiOnsiYWdlbnRfaWQiOiJhZ2VudC1BIiwia2luZCI6ImFnZW50In0sInN1YmplY3QiOnsiZGVzdGluYXRpb24iOnsia2luZCI6ImxvY2FsX3Byb2dyYW0iLCJtYWNoaW5lX2lkIjoiMjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJ1c2UiOnsicHJvZ3JhbSI6InN1ZG8iLCJ0YXJnZXRzIjpbeyJ1c2VyIjoicm9vdCJ9XSwidXNlIjoic3Vkb19wYXNzd29yZCJ9fSwiaWQiOiJzdWRvLXBhc3N3b3JkIiwia2luZCI6InNlY3JldCJ9fV19",
+                "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTgwMDAwMDYwMDAwMCwiZmxlZXRfaWQiOiIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMiIsImlkIjoiMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEiLCJpc3N1ZWRfYXRfbXMiOjE3OTk5OTk5OTkwMDAsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJmbGVldC1ncmFudC92MSIsInBheWxvYWRfZGlnZXN0IjoiZTI4NGY4ZTQ3MmEzOWZlNjhhYjQwMWVmMmRhMDUzYTg3NTU2OTQ3MTVmN2NlYWRiODFhMTkyOWJiODA3ZDQyNyJ9"
+              },
+              "kind": "grant",
+              "lateExecution": "notify_only",
+              "materialDamage": false,
+              "onExpiry": "deny",
+              "options": [
+                {
+                  "effect": "grant",
+                  "id": "approve",
+                  "label": "Approve"
+                },
+                {
+                  "effect": "decline",
+                  "id": "decline",
+                  "label": "Decline"
+                }
+              ],
+              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "requesterLabel": "reserved:claustrum",
+              "requesterName": "Credential Vault",
+              "scope": {},
+              "state": "answered",
+              "subject": {
+                "label": "Credential Vault"
+              },
+              "target": {
+                "kind": "grant",
+                "label": "Grant"
+              },
+              "title": "Allow this access?",
+              "urgency": "normal"
+            },
+            "ok": true
+          }
+        }
+      },
+      "approver": "paired-phone",
+      "case": "local-program-destination-only",
+      "decline": {
+        "answer": {
+          "method": "consent.answer",
+          "params": {
+            "choiceId": "decline",
+            "clientFeatures": [
+              "grant-card",
+              "grant-card-secrets"
+            ],
+            "elicitationId": "el_1"
+          },
+          "reply": {
+            "result": {
+              "alreadyAnswered": false,
+              "elicitation": {
+                "answeredAtMs": 1800000000000,
+                "answeredChoiceId": "decline",
+                "answeredDevice": "20000000000000000000000000000000",
+                "createdAtMs": 1800000000000,
+                "default": "decline",
+                "elicitationId": "el_1",
+                "expiresAtMs": 1800000600000,
+                "facts": [
+                  {
+                    "label": "Can send",
+                    "value": "Use this secret"
+                  }
+                ],
+                "grant": {
+                  "card": {
+                    "computers": [
+                      {
+                        "clash": false,
+                        "machine_id": "10000000000000000000000000000000",
+                        "name": "Unknown computer ‹10000000›",
+                        "name_source": "unknown",
+                        "short_id": "10000000"
+                      }
+                    ],
+                    "decision": "use",
+                    "expert": {
+                      "grant_id": "21212121212121212121212121212121",
+                      "issuer": "claustrum",
+                      "rows": [
+                        {
+                          "actions": [
+                            {
+                              "definition_digest": "68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe",
+                              "id": "use"
+                            }
+                          ],
+                          "row_key": "agent:agent-A|secret:sudo-password|*"
+                        }
+                      ]
+                    },
+                    "expires_at_ms": null,
+                    "replaces": [],
+                    "rows": [
+                      {
+                        "changes": [],
+                        "holder": {
+                          "id": "agent-A",
+                          "name": "agent-A",
+                          "name_source": "unknown"
+                        },
+                        "reads": [],
+                        "resource": null,
+                        "row_key": "agent:agent-A|secret:sudo-password|*",
+                        "sends": [
+                          "Use this secret"
+                        ],
+                        "subject": {
+                          "destination": {
+                            "kind": "local_program",
+                            "machine_id": "20000000000000000000000000000000",
+                            "use": {
+                              "program": "sudo",
+                              "targets": [
+                                {
+                                  "user": "root"
+                                }
+                              ],
+                              "use": "sudo_password"
+                            }
+                          },
+                          "destination_computer": {
+                            "name": "Unknown computer ‹20000000›",
+                            "name_source": "unknown"
+                          },
+                          "destination_line": "Used by sudo on Unknown computer ‹20000000›",
+                          "id": "sudo-password",
+                          "name": "Secret sudo-password",
+                          "name_source": "payload"
+                        }
+                      }
+                    ],
+                    "title": "Allow this access?"
+                  },
+                  "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVjaXNpb24iOiJ1c2UiLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxIiwiaXNzdWVyIjoiY2xhdXN0cnVtIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjIiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiNjg4MzAyNjlmM2RiZWFlMGZiOTVjODlhMzUyMmI3MDNhOWRkZTRjZmQ2NzNjOTlkYjY2Nzk1NGYzZTRmOGJiZSIsImVmZmVjdCI6InNlbmQiLCJpZCI6InVzZSIsImxhYmVsIjoiVXNlIHRoaXMgc2VjcmV0In1dLCJob2xkZXIiOnsiYWdlbnRfaWQiOiJhZ2VudC1BIiwia2luZCI6ImFnZW50In0sInN1YmplY3QiOnsiZGVzdGluYXRpb24iOnsia2luZCI6ImxvY2FsX3Byb2dyYW0iLCJtYWNoaW5lX2lkIjoiMjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJ1c2UiOnsicHJvZ3JhbSI6InN1ZG8iLCJ0YXJnZXRzIjpbeyJ1c2VyIjoicm9vdCJ9XSwidXNlIjoic3Vkb19wYXNzd29yZCJ9fSwiaWQiOiJzdWRvLXBhc3N3b3JkIiwia2luZCI6InNlY3JldCJ9fV19",
+                  "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTgwMDAwMDYwMDAwMCwiZmxlZXRfaWQiOiIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMiIsImlkIjoiMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEiLCJpc3N1ZWRfYXRfbXMiOjE3OTk5OTk5OTkwMDAsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJmbGVldC1ncmFudC92MSIsInBheWxvYWRfZGlnZXN0IjoiZTI4NGY4ZTQ3MmEzOWZlNjhhYjQwMWVmMmRhMDUzYTg3NTU2OTQ3MTVmN2NlYWRiODFhMTkyOWJiODA3ZDQyNyJ9"
+                },
+                "kind": "grant",
+                "lateExecution": "notify_only",
+                "materialDamage": false,
+                "onExpiry": "deny",
+                "options": [
+                  {
+                    "effect": "grant",
+                    "id": "approve",
+                    "label": "Approve"
+                  },
+                  {
+                    "effect": "decline",
+                    "id": "decline",
+                    "label": "Decline"
+                  }
+                ],
+                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "requesterLabel": "reserved:claustrum",
+                "requesterName": "Credential Vault",
+                "scope": {},
+                "state": "answered",
+                "subject": {
+                  "label": "Credential Vault"
+                },
+                "target": {
+                  "kind": "grant",
+                  "label": "Grant"
+                },
+                "title": "Allow this access?",
+                "urgency": "normal"
+              },
+              "ok": true
+            }
+          }
+        },
+        "file": {
+          "method": "consent.request",
+          "params": {
+            "grant": {
+              "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVjaXNpb24iOiJ1c2UiLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxIiwiaXNzdWVyIjoiY2xhdXN0cnVtIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjIiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiNjg4MzAyNjlmM2RiZWFlMGZiOTVjODlhMzUyMmI3MDNhOWRkZTRjZmQ2NzNjOTlkYjY2Nzk1NGYzZTRmOGJiZSIsImVmZmVjdCI6InNlbmQiLCJpZCI6InVzZSIsImxhYmVsIjoiVXNlIHRoaXMgc2VjcmV0In1dLCJob2xkZXIiOnsiYWdlbnRfaWQiOiJhZ2VudC1BIiwia2luZCI6ImFnZW50In0sInN1YmplY3QiOnsiZGVzdGluYXRpb24iOnsia2luZCI6ImxvY2FsX3Byb2dyYW0iLCJtYWNoaW5lX2lkIjoiMjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJ1c2UiOnsicHJvZ3JhbSI6InN1ZG8iLCJ0YXJnZXRzIjpbeyJ1c2VyIjoicm9vdCJ9XSwidXNlIjoic3Vkb19wYXNzd29yZCJ9fSwiaWQiOiJzdWRvLXBhc3N3b3JkIiwia2luZCI6InNlY3JldCJ9fV19",
+              "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTgwMDAwMDYwMDAwMCwiZmxlZXRfaWQiOiIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMiIsImlkIjoiMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEiLCJpc3N1ZWRfYXRfbXMiOjE3OTk5OTk5OTkwMDAsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJmbGVldC1ncmFudC92MSIsInBheWxvYWRfZGlnZXN0IjoiZTI4NGY4ZTQ3MmEzOWZlNjhhYjQwMWVmMmRhMDUzYTg3NTU2OTQ3MTVmN2NlYWRiODFhMTkyOWJiODA3ZDQyNyJ9"
+            },
+            "kind": "grant"
+          },
+          "reply": {
+            "result": {
+              "elicitation_id": "el_1"
+            }
+          }
+        },
+        "requester_get": {
+          "method": "consent.get",
+          "params": {
+            "elicitation_id": "el_1"
+          },
+          "reply": {
+            "result": {
+              "answered_at_ms": 1800000000000,
+              "answered_choice_id": "decline",
+              "answered_device": "20000000000000000000000000000000",
+              "created_at_ms": 1800000000000,
+              "default": "decline",
+              "elicitation_id": "el_1",
+              "expires_at_ms": 1800000600000,
+              "facts": [
+                {
+                  "label": "Can send",
+                  "value": "Use this secret"
+                }
+              ],
+              "grant": {
+                "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVjaXNpb24iOiJ1c2UiLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxIiwiaXNzdWVyIjoiY2xhdXN0cnVtIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjIiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiNjg4MzAyNjlmM2RiZWFlMGZiOTVjODlhMzUyMmI3MDNhOWRkZTRjZmQ2NzNjOTlkYjY2Nzk1NGYzZTRmOGJiZSIsImVmZmVjdCI6InNlbmQiLCJpZCI6InVzZSIsImxhYmVsIjoiVXNlIHRoaXMgc2VjcmV0In1dLCJob2xkZXIiOnsiYWdlbnRfaWQiOiJhZ2VudC1BIiwia2luZCI6ImFnZW50In0sInN1YmplY3QiOnsiZGVzdGluYXRpb24iOnsia2luZCI6ImxvY2FsX3Byb2dyYW0iLCJtYWNoaW5lX2lkIjoiMjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJ1c2UiOnsicHJvZ3JhbSI6InN1ZG8iLCJ0YXJnZXRzIjpbeyJ1c2VyIjoicm9vdCJ9XSwidXNlIjoic3Vkb19wYXNzd29yZCJ9fSwiaWQiOiJzdWRvLXBhc3N3b3JkIiwia2luZCI6InNlY3JldCJ9fV19",
+                "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTgwMDAwMDYwMDAwMCwiZmxlZXRfaWQiOiIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMiIsImlkIjoiMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEiLCJpc3N1ZWRfYXRfbXMiOjE3OTk5OTk5OTkwMDAsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJmbGVldC1ncmFudC92MSIsInBheWxvYWRfZGlnZXN0IjoiZTI4NGY4ZTQ3MmEzOWZlNjhhYjQwMWVmMmRhMDUzYTg3NTU2OTQ3MTVmN2NlYWRiODFhMTkyOWJiODA3ZDQyNyJ9"
+              },
+              "kind": "grant",
+              "late_execution": "notify_only",
+              "material_damage": false,
+              "on_expiry": "deny",
+              "options": [
+                {
+                  "effect": "grant",
+                  "id": "approve",
+                  "label": "Approve"
+                },
+                {
+                  "effect": "decline",
+                  "id": "decline",
+                  "label": "Decline"
+                }
+              ],
+              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "requester_label": "reserved:claustrum",
+              "scope": {},
+              "state": "answered",
+              "subject": {
+                "label": "Credential Vault"
+              },
+              "target": {
+                "kind": "grant",
+                "label": "Grant"
+              },
+              "title": "Allow this access?",
+              "urgency": "normal"
+            }
+          }
+        }
+      },
+      "file": {
+        "method": "consent.request",
+        "params": {
+          "grant": {
+            "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVjaXNpb24iOiJ1c2UiLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxIiwiaXNzdWVyIjoiY2xhdXN0cnVtIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjIiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiNjg4MzAyNjlmM2RiZWFlMGZiOTVjODlhMzUyMmI3MDNhOWRkZTRjZmQ2NzNjOTlkYjY2Nzk1NGYzZTRmOGJiZSIsImVmZmVjdCI6InNlbmQiLCJpZCI6InVzZSIsImxhYmVsIjoiVXNlIHRoaXMgc2VjcmV0In1dLCJob2xkZXIiOnsiYWdlbnRfaWQiOiJhZ2VudC1BIiwia2luZCI6ImFnZW50In0sInN1YmplY3QiOnsiZGVzdGluYXRpb24iOnsia2luZCI6ImxvY2FsX3Byb2dyYW0iLCJtYWNoaW5lX2lkIjoiMjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJ1c2UiOnsicHJvZ3JhbSI6InN1ZG8iLCJ0YXJnZXRzIjpbeyJ1c2VyIjoicm9vdCJ9XSwidXNlIjoic3Vkb19wYXNzd29yZCJ9fSwiaWQiOiJzdWRvLXBhc3N3b3JkIiwia2luZCI6InNlY3JldCJ9fV19",
+            "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTgwMDAwMDYwMDAwMCwiZmxlZXRfaWQiOiIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMiIsImlkIjoiMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEiLCJpc3N1ZWRfYXRfbXMiOjE3OTk5OTk5OTkwMDAsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJmbGVldC1ncmFudC92MSIsInBheWxvYWRfZGlnZXN0IjoiZTI4NGY4ZTQ3MmEzOWZlNjhhYjQwMWVmMmRhMDUzYTg3NTU2OTQ3MTVmN2NlYWRiODFhMTkyOWJiODA3ZDQyNyJ9"
+          },
+          "kind": "grant"
+        },
+        "reply": {
+          "result": {
+            "elicitation_id": "el_1"
+          }
+        }
+      },
+      "get": {
+        "method": "consent.get",
+        "params": {
+          "clientFeatures": [
+            "grant-card",
+            "grant-card-secrets"
+          ],
+          "elicitationId": "el_1"
+        },
+        "reply": {
+          "result": {
+            "createdAtMs": 1800000000000,
+            "default": "decline",
+            "elicitationId": "el_1",
+            "expiresAtMs": 1800000600000,
+            "facts": [
+              {
+                "label": "Can send",
+                "value": "Use this secret"
+              }
+            ],
+            "grant": {
+              "card": {
+                "computers": [
+                  {
+                    "clash": false,
+                    "machine_id": "10000000000000000000000000000000",
+                    "name": "Study computer",
+                    "name_source": "paired",
+                    "short_id": "10000000"
+                  }
+                ],
+                "decision": "use",
+                "expert": {
+                  "grant_id": "21212121212121212121212121212121",
+                  "issuer": "claustrum",
+                  "rows": [
+                    {
+                      "actions": [
+                        {
+                          "definition_digest": "68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe",
+                          "id": "use"
+                        }
+                      ],
+                      "row_key": "agent:agent-A|secret:sudo-password|*"
+                    }
+                  ]
+                },
+                "expires_at_ms": null,
+                "replaces": [],
+                "rows": [
+                  {
+                    "changes": [],
+                    "holder": {
+                      "id": "agent-A",
+                      "name": "agent-A",
+                      "name_source": "unknown"
+                    },
+                    "reads": [],
+                    "resource": null,
+                    "row_key": "agent:agent-A|secret:sudo-password|*",
+                    "sends": [
+                      "Use this secret"
+                    ],
+                    "subject": {
+                      "destination": {
+                        "kind": "local_program",
+                        "machine_id": "20000000000000000000000000000000",
+                        "use": {
+                          "program": "sudo",
+                          "targets": [
+                            {
+                              "user": "root"
+                            }
+                          ],
+                          "use": "sudo_password"
+                        }
+                      },
+                      "destination_computer": {
+                        "name": "Travel computer",
+                        "name_source": "paired"
+                      },
+                      "destination_line": "Used by sudo on Travel computer",
+                      "id": "sudo-password",
+                      "name": "Secret sudo-password",
+                      "name_source": "payload"
+                    }
+                  }
+                ],
+                "title": "Allow this access?"
+              },
+              "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVjaXNpb24iOiJ1c2UiLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxIiwiaXNzdWVyIjoiY2xhdXN0cnVtIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjIiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiNjg4MzAyNjlmM2RiZWFlMGZiOTVjODlhMzUyMmI3MDNhOWRkZTRjZmQ2NzNjOTlkYjY2Nzk1NGYzZTRmOGJiZSIsImVmZmVjdCI6InNlbmQiLCJpZCI6InVzZSIsImxhYmVsIjoiVXNlIHRoaXMgc2VjcmV0In1dLCJob2xkZXIiOnsiYWdlbnRfaWQiOiJhZ2VudC1BIiwia2luZCI6ImFnZW50In0sInN1YmplY3QiOnsiZGVzdGluYXRpb24iOnsia2luZCI6ImxvY2FsX3Byb2dyYW0iLCJtYWNoaW5lX2lkIjoiMjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJ1c2UiOnsicHJvZ3JhbSI6InN1ZG8iLCJ0YXJnZXRzIjpbeyJ1c2VyIjoicm9vdCJ9XSwidXNlIjoic3Vkb19wYXNzd29yZCJ9fSwiaWQiOiJzdWRvLXBhc3N3b3JkIiwia2luZCI6InNlY3JldCJ9fV19",
+              "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTgwMDAwMDYwMDAwMCwiZmxlZXRfaWQiOiIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMiIsImlkIjoiMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEiLCJpc3N1ZWRfYXRfbXMiOjE3OTk5OTk5OTkwMDAsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJmbGVldC1ncmFudC92MSIsInBheWxvYWRfZGlnZXN0IjoiZTI4NGY4ZTQ3MmEzOWZlNjhhYjQwMWVmMmRhMDUzYTg3NTU2OTQ3MTVmN2NlYWRiODFhMTkyOWJiODA3ZDQyNyJ9"
+            },
+            "kind": "grant",
+            "lateExecution": "notify_only",
+            "materialDamage": false,
+            "onExpiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "approve",
+                "label": "Approve"
+              },
+              {
+                "effect": "decline",
+                "id": "decline",
+                "label": "Decline"
+              }
+            ],
+            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "requesterLabel": "reserved:claustrum",
+            "requesterName": "Credential Vault",
+            "scope": {},
+            "state": "pending",
+            "subject": {
+              "label": "Credential Vault"
+            },
+            "target": {
+              "kind": "grant",
+              "label": "Grant"
+            },
+            "title": "Allow this access?",
+            "urgency": "normal"
+          }
+        }
+      },
+      "list": {
+        "method": "consent.list_pending",
+        "params": {
+          "clientFeatures": [
+            "grant-card",
+            "grant-card-secrets"
+          ]
+        },
+        "reply": {
+          "result": {
+            "records": [
+              {
+                "createdAtMs": 1800000000000,
+                "default": "decline",
+                "elicitationId": "el_1",
+                "expiresAtMs": 1800000600000,
+                "facts": [
+                  {
+                    "label": "Can send",
+                    "value": "Use this secret"
+                  }
+                ],
+                "grant": {
+                  "card": {
+                    "computers": [
+                      {
+                        "clash": false,
+                        "machine_id": "10000000000000000000000000000000",
+                        "name": "Study computer",
+                        "name_source": "paired",
+                        "short_id": "10000000"
+                      }
+                    ],
+                    "decision": "use",
+                    "expert": {
+                      "grant_id": "21212121212121212121212121212121",
+                      "issuer": "claustrum",
+                      "rows": [
+                        {
+                          "actions": [
+                            {
+                              "definition_digest": "68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe",
+                              "id": "use"
+                            }
+                          ],
+                          "row_key": "agent:agent-A|secret:sudo-password|*"
+                        }
+                      ]
+                    },
+                    "expires_at_ms": null,
+                    "replaces": [],
+                    "rows": [
+                      {
+                        "changes": [],
+                        "holder": {
+                          "id": "agent-A",
+                          "name": "agent-A",
+                          "name_source": "unknown"
+                        },
+                        "reads": [],
+                        "resource": null,
+                        "row_key": "agent:agent-A|secret:sudo-password|*",
+                        "sends": [
+                          "Use this secret"
+                        ],
+                        "subject": {
+                          "destination": {
+                            "kind": "local_program",
+                            "machine_id": "20000000000000000000000000000000",
+                            "use": {
+                              "program": "sudo",
+                              "targets": [
+                                {
+                                  "user": "root"
+                                }
+                              ],
+                              "use": "sudo_password"
+                            }
+                          },
+                          "destination_computer": {
+                            "name": "Travel computer",
+                            "name_source": "paired"
+                          },
+                          "destination_line": "Used by sudo on Travel computer",
+                          "id": "sudo-password",
+                          "name": "Secret sudo-password",
+                          "name_source": "payload"
+                        }
+                      }
+                    ],
+                    "title": "Allow this access?"
+                  },
+                  "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVjaXNpb24iOiJ1c2UiLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxIiwiaXNzdWVyIjoiY2xhdXN0cnVtIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjIiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiNjg4MzAyNjlmM2RiZWFlMGZiOTVjODlhMzUyMmI3MDNhOWRkZTRjZmQ2NzNjOTlkYjY2Nzk1NGYzZTRmOGJiZSIsImVmZmVjdCI6InNlbmQiLCJpZCI6InVzZSIsImxhYmVsIjoiVXNlIHRoaXMgc2VjcmV0In1dLCJob2xkZXIiOnsiYWdlbnRfaWQiOiJhZ2VudC1BIiwia2luZCI6ImFnZW50In0sInN1YmplY3QiOnsiZGVzdGluYXRpb24iOnsia2luZCI6ImxvY2FsX3Byb2dyYW0iLCJtYWNoaW5lX2lkIjoiMjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJ1c2UiOnsicHJvZ3JhbSI6InN1ZG8iLCJ0YXJnZXRzIjpbeyJ1c2VyIjoicm9vdCJ9XSwidXNlIjoic3Vkb19wYXNzd29yZCJ9fSwiaWQiOiJzdWRvLXBhc3N3b3JkIiwia2luZCI6InNlY3JldCJ9fV19",
+                  "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTgwMDAwMDYwMDAwMCwiZmxlZXRfaWQiOiIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMiIsImlkIjoiMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEiLCJpc3N1ZWRfYXRfbXMiOjE3OTk5OTk5OTkwMDAsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJmbGVldC1ncmFudC92MSIsInBheWxvYWRfZGlnZXN0IjoiZTI4NGY4ZTQ3MmEzOWZlNjhhYjQwMWVmMmRhMDUzYTg3NTU2OTQ3MTVmN2NlYWRiODFhMTkyOWJiODA3ZDQyNyJ9"
+                },
+                "kind": "grant",
+                "lateExecution": "notify_only",
+                "materialDamage": false,
+                "onExpiry": "deny",
+                "options": [
+                  {
+                    "effect": "grant",
+                    "id": "approve",
+                    "label": "Approve"
+                  },
+                  {
+                    "effect": "decline",
+                    "id": "decline",
+                    "label": "Decline"
+                  }
+                ],
+                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "requesterLabel": "reserved:claustrum",
+                "requesterName": "Credential Vault",
+                "scope": {},
+                "state": "pending",
+                "subject": {
+                  "label": "Credential Vault"
+                },
+                "target": {
+                  "kind": "grant",
+                  "label": "Grant"
+                },
+                "title": "Allow this access?",
+                "urgency": "normal"
+              }
+            ],
+            "revision": "pending-v1:1:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a:grant-card:b13d738e4e87054268b505ac601a94756fbcab8bf885af91135e9757c78e6f5a:grant-card-secrets"
+          }
+        }
+      },
+      "old_reader": {
+        "answer": {
+          "method": "consent.answer",
+          "params": {
+            "choiceId": "approve",
+            "clientFeatures": [
+              "grant-card",
+              "grant-card-groups"
+            ],
+            "elicitationId": "el_1",
+            "grantSignature": {
+              "signature_b64url": "MEQCIHuIpsgpb7hwnSF5xC15NPiM1F1DyvT-3IOoI8847MKZAiAYecY3QM7foxp1-L7Yw_f38hijQci0PXHgW_UZ7yDvKA",
+              "signer": "c8f193e678e762f9c4b28fc9e11a6e43d5cd792d2e1e376e56b80a76f22744ac"
+            }
+          },
+          "reply": {
+            "error": {
+              "code": "elicitation_grant_card_required",
+              "message": "grant requires an operator with clientFeatures grant-card"
+            }
+          }
+        },
+        "get": {
+          "method": "consent.get",
+          "params": {
+            "clientFeatures": [
+              "grant-card",
+              "grant-card-groups"
+            ],
+            "elicitationId": "el_1"
+          },
+          "reply": {
+            "error": {
+              "code": "elicitation_not_found",
+              "message": "elicitation not found"
+            }
+          }
+        },
+        "list": {
+          "method": "consent.list_pending",
+          "params": {
+            "clientFeatures": [
+              "grant-card",
+              "grant-card-groups"
+            ],
+            "if_revision": "pending-v1:1:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a:grant-card:b13d738e4e87054268b505ac601a94756fbcab8bf885af91135e9757c78e6f5a:grant-card-secrets"
+          },
+          "reply": {
+            "result": {
+              "records": [],
+              "revision": "pending-v1:1:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a:grant-card:a56031b1ec51fa34a6fa3321d10d6c7d61e90fcc253b38a679364f4b06ba053f:grant-card-groups"
+            }
+          }
+        },
+        "watch": {
+          "items": [
+            {
+              "type": "reread"
+            },
+            {
+              "card": {
+                "createdAtMs": 1800000000000,
+                "default": "decline",
+                "elicitationId": "el_2",
+                "expiresAtMs": 1800000600000,
+                "facts": [
+                  {
+                    "label": "Can read",
+                    "value": "List notes"
+                  }
+                ],
+                "grant": {
+                  "card": {
+                    "computers": [
+                      {
+                        "clash": false,
+                        "machine_id": "10000000000000000000000000000000",
+                        "name": "Study computer",
+                        "name_source": "paired",
+                        "short_id": "10000000"
+                      },
+                      {
+                        "clash": false,
+                        "machine_id": "20000000000000000000000000000000",
+                        "name": "Travel computer",
+                        "name_source": "paired",
+                        "short_id": "20000000"
+                      }
+                    ],
+                    "decision": "use",
+                    "expert": {
+                      "grant_id": "abcdef01000000000000000000000000",
+                      "issuer": "plexus",
+                      "rows": [
+                        {
+                          "actions": [
+                            {
+                              "definition_digest": "3434343434343434343434343434343434343434343434343434343434343434",
+                              "id": "notes.list"
+                            }
+                          ],
+                          "row_key": "agent:agent-example|connection:connection:notes|*"
+                        }
+                      ]
+                    },
+                    "expires_at_ms": null,
+                    "replaces": [],
+                    "rows": [
+                      {
+                        "changes": [],
+                        "holder": {
+                          "id": "agent-example",
+                          "name": "agent-example",
+                          "name_source": "unknown"
+                        },
+                        "reads": [
+                          "List notes"
+                        ],
+                        "resource": null,
+                        "row_key": "agent:agent-example|connection:connection:notes|*",
+                        "sends": [],
+                        "subject": {
+                          "id": "connection:notes",
+                          "name": "connection:notes",
+                          "name_source": "unknown"
+                        }
+                      }
+                    ],
+                    "title": "Allow this access?"
+                  },
+                  "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiYWJjZGVmMDEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0IjoicmVhZCIsImlkIjoibm90ZXMubGlzdCIsImxhYmVsIjoiTGlzdCBub3RlcyJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnQtZXhhbXBsZSIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiY29ubmVjdGlvbjpub3RlcyIsImtpbmQiOiJjb25uZWN0aW9uIn19XX0",
+                  "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWdyYW50L3YxIiwicGF5bG9hZF9kaWdlc3QiOiIwNTM3MDlkMmNhMmU1ZWEzYzY5NGY4ZGZiN2ZmNzYwMDE1M2JhMTA4ZGQ5OTY1ZWIyMDdhODIzYTJhNzliMTYzIn0"
+                },
+                "kind": "grant",
+                "lateExecution": "notify_only",
+                "materialDamage": false,
+                "onExpiry": "deny",
+                "options": [
+                  {
+                    "effect": "grant",
+                    "id": "approve",
+                    "label": "Approve"
+                  },
+                  {
+                    "effect": "decline",
+                    "id": "decline",
+                    "label": "Decline"
+                  }
+                ],
+                "prompt": "Review 1 access row(s) on 2 computer(s).",
+                "requesterLabel": "reserved:plexus",
+                "requesterName": "Service Connections",
+                "scope": {},
+                "state": "pending",
+                "subject": {
+                  "label": "Service Connections"
+                },
+                "target": {
+                  "kind": "grant",
+                  "label": "Grant"
+                },
+                "title": "Allow this access?",
+                "urgency": "normal"
+              },
+              "cursor": {
+                "instance": "0123456789abcdef0123456789abcdef",
+                "version": 3
+              },
+              "type": "changed"
+            }
+          ],
+          "later_v1_filing": {
+            "method": "consent.request",
+            "params": {
+              "grant": {
+                "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiYWJjZGVmMDEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0IjoicmVhZCIsImlkIjoibm90ZXMubGlzdCIsImxhYmVsIjoiTGlzdCBub3RlcyJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnQtZXhhbXBsZSIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiY29ubmVjdGlvbjpub3RlcyIsImtpbmQiOiJjb25uZWN0aW9uIn19XX0",
+                "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWdyYW50L3YxIiwicGF5bG9hZF9kaWdlc3QiOiIwNTM3MDlkMmNhMmU1ZWEzYzY5NGY4ZGZiN2ZmNzYwMDE1M2JhMTA4ZGQ5OTY1ZWIyMDdhODIzYTJhNzliMTYzIn0"
+              },
+              "kind": "grant"
+            },
+            "reply": {
+              "result": {
+                "elicitation_id": "el_2"
+              }
+            }
+          },
+          "params": {
+            "clientFeatures": [
+              "grant-card",
+              "grant-card-groups"
+            ]
+          }
+        }
+      },
+      "requester": "reserved:claustrum",
+      "requester_get": {
+        "method": "consent.get",
+        "params": {
+          "elicitation_id": "el_1"
+        },
+        "reply": {
+          "result": {
+            "answered_at_ms": 1800000000000,
+            "answered_choice_id": "approve",
+            "answered_device": "20000000000000000000000000000000",
+            "created_at_ms": 1800000000000,
+            "default": "decline",
+            "elicitation_id": "el_1",
+            "expires_at_ms": 1800000600000,
+            "facts": [
+              {
+                "label": "Can send",
+                "value": "Use this secret"
+              }
+            ],
+            "grant": {
+              "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVjaXNpb24iOiJ1c2UiLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxIiwiaXNzdWVyIjoiY2xhdXN0cnVtIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjIiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiNjg4MzAyNjlmM2RiZWFlMGZiOTVjODlhMzUyMmI3MDNhOWRkZTRjZmQ2NzNjOTlkYjY2Nzk1NGYzZTRmOGJiZSIsImVmZmVjdCI6InNlbmQiLCJpZCI6InVzZSIsImxhYmVsIjoiVXNlIHRoaXMgc2VjcmV0In1dLCJob2xkZXIiOnsiYWdlbnRfaWQiOiJhZ2VudC1BIiwia2luZCI6ImFnZW50In0sInN1YmplY3QiOnsiZGVzdGluYXRpb24iOnsia2luZCI6ImxvY2FsX3Byb2dyYW0iLCJtYWNoaW5lX2lkIjoiMjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJ1c2UiOnsicHJvZ3JhbSI6InN1ZG8iLCJ0YXJnZXRzIjpbeyJ1c2VyIjoicm9vdCJ9XSwidXNlIjoic3Vkb19wYXNzd29yZCJ9fSwiaWQiOiJzdWRvLXBhc3N3b3JkIiwia2luZCI6InNlY3JldCJ9fV19",
+              "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTgwMDAwMDYwMDAwMCwiZmxlZXRfaWQiOiIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMiIsImlkIjoiMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEiLCJpc3N1ZWRfYXRfbXMiOjE3OTk5OTk5OTkwMDAsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJmbGVldC1ncmFudC92MSIsInBheWxvYWRfZGlnZXN0IjoiZTI4NGY4ZTQ3MmEzOWZlNjhhYjQwMWVmMmRhMDUzYTg3NTU2OTQ3MTVmN2NlYWRiODFhMTkyOWJiODA3ZDQyNyJ9"
+            },
+            "grant_container_b64url": "eyJyZWNvcmQiOnsiY29tcHV0ZXJzIjpbIjEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIl0sImRlbGl2ZXJfdW50aWxfbXMiOjE4MDAwMDA2MDAwMDAsImZsZWV0X2lkIjoiMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIiLCJpZCI6IjIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxIiwiaXNzdWVkX2F0X21zIjoxNzk5OTk5OTk5MDAwLCJpc3N1ZXIiOiJjbGF1c3RydW0iLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6ImUyODRmOGU0NzJhMzlmZTY4YWI0MDFlZjJkYTA1M2E4NzU1Njk0NzE1ZjdjZWFkYjgxYTE5MjliYjgwN2Q0MjcifSwic2lnbmVyIjp7ImtleSI6ImRldmljZSIsImZpbmdlcnByaW50IjoiYzhmMTkzZTY3OGU3NjJmOWM0YjI4ZmM5ZTExYTZlNDNkNWNkNzkyZDJlMWUzNzZlNTZiODBhNzZmMjI3NDRhYyJ9LCJzaWduYXR1cmUiOiJNRVFDSUh1SXBzZ3BiN2h3blNGNXhDMTVOUGlNMUYxRHl2VC0zSU9vSTg4NDdNS1pBaUFZZWNZM1FNN2ZveHAxLUw3WXdfZjM4aGlqUWNpMFBYSGdXX1VaN3lEdktBIiwicGF5bG9hZCI6ImV5SmpiMjF3ZFhSbGNuTWlPbHNpTVRBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQWlYU3dpWkdWamFYTnBiMjRpT2lKMWMyVWlMQ0psZUhCcGNtVnpYMkYwWDIxeklqcHVkV3hzTENKbmNtRnVkRjlwWkNJNklqSXhNakV5TVRJeE1qRXlNVEl4TWpFeU1USXhNakV5TVRJeE1qRXlNVEl4SWl3aWFYTnpkV1Z5SWpvaVkyeGhkWE4wY25WdElpd2lhMmx1WkNJNkltZHlZVzUwTFhCaGVXeHZZV1F2ZGpJaUxDSnlaWEJzWVdObGN5STZXMTBzSW5KdmQzTWlPbHQ3SW1GamRHbHZibk1pT2x0N0ltUmxabWx1YVhScGIyNWZaR2xuWlhOMElqb2lOamc0TXpBeU5qbG1NMlJpWldGbE1HWmlPVFZqT0RsaE16VXlNbUkzTUROaE9XUmtaVFJqWm1RMk56TmpPVGxrWWpZMk56azFOR1l6WlRSbU9HSmlaU0lzSW1WbVptVmpkQ0k2SW5ObGJtUWlMQ0pwWkNJNkluVnpaU0lzSW14aFltVnNJam9pVlhObElIUm9hWE1nYzJWamNtVjBJbjFkTENKb2IyeGtaWElpT25zaVlXZGxiblJmYVdRaU9pSmhaMlZ1ZEMxQklpd2lhMmx1WkNJNkltRm5aVzUwSW4wc0luTjFZbXBsWTNRaU9uc2laR1Z6ZEdsdVlYUnBiMjRpT25zaWEybHVaQ0k2SW14dlkyRnNYM0J5YjJkeVlXMGlMQ0p0WVdOb2FXNWxYMmxrSWpvaU1qQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREFpTENKMWMyVWlPbnNpY0hKdlozSmhiU0k2SW5OMVpHOGlMQ0owWVhKblpYUnpJanBiZXlKMWMyVnlJam9pY205dmRDSjlYU3dpZFhObElqb2ljM1ZrYjE5d1lYTnpkMjl5WkNKOWZTd2lhV1FpT2lKemRXUnZMWEJoYzNOM2IzSmtJaXdpYTJsdVpDSTZJbk5sWTNKbGRDSjlmVjE5In0",
+            "kind": "grant",
+            "late_execution": "notify_only",
+            "material_damage": false,
+            "on_expiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "approve",
+                "label": "Approve"
+              },
+              {
+                "effect": "decline",
+                "id": "decline",
+                "label": "Decline"
+              }
+            ],
+            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "requester_label": "reserved:claustrum",
+            "scope": {},
+            "state": "answered",
+            "subject": {
+              "label": "Credential Vault"
+            },
+            "target": {
+              "kind": "grant",
+              "label": "Grant"
+            },
+            "title": "Allow this access?",
+            "urgency": "normal"
+          }
+        }
+      },
+      "signer_public_key_sec1_b64url": "BB4YUy_UdUwC8wQdnHXOszuD_9gax85P6ILMscmLxYlupGwxHE4v9A3ZajZT5uRURdMt_khuztdcepDGoYiBwKM",
+      "watch": {
+        "items": [
+          {
+            "type": "reread"
+          },
+          {
+            "card": {
+              "createdAtMs": 1800000000000,
+              "default": "decline",
+              "elicitationId": "el_1",
+              "expiresAtMs": 1800000600000,
+              "facts": [
+                {
+                  "label": "Can send",
+                  "value": "Use this secret"
+                }
+              ],
+              "grant": {
+                "card": {
+                  "computers": [
+                    {
+                      "clash": false,
+                      "machine_id": "10000000000000000000000000000000",
+                      "name": "Study computer",
+                      "name_source": "paired",
+                      "short_id": "10000000"
+                    }
+                  ],
+                  "decision": "use",
+                  "expert": {
+                    "grant_id": "21212121212121212121212121212121",
+                    "issuer": "claustrum",
+                    "rows": [
+                      {
+                        "actions": [
+                          {
+                            "definition_digest": "68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe",
+                            "id": "use"
+                          }
+                        ],
+                        "row_key": "agent:agent-A|secret:sudo-password|*"
+                      }
+                    ]
+                  },
+                  "expires_at_ms": null,
+                  "replaces": [],
+                  "rows": [
+                    {
+                      "changes": [],
+                      "holder": {
+                        "id": "agent-A",
+                        "name": "agent-A",
+                        "name_source": "unknown"
+                      },
+                      "reads": [],
+                      "resource": null,
+                      "row_key": "agent:agent-A|secret:sudo-password|*",
+                      "sends": [
+                        "Use this secret"
+                      ],
+                      "subject": {
+                        "destination": {
+                          "kind": "local_program",
+                          "machine_id": "20000000000000000000000000000000",
+                          "use": {
+                            "program": "sudo",
+                            "targets": [
+                              {
+                                "user": "root"
+                              }
+                            ],
+                            "use": "sudo_password"
+                          }
+                        },
+                        "destination_computer": {
+                          "name": "Travel computer",
+                          "name_source": "paired"
+                        },
+                        "destination_line": "Used by sudo on Travel computer",
+                        "id": "sudo-password",
+                        "name": "Secret sudo-password",
+                        "name_source": "payload"
+                      }
+                    }
+                  ],
+                  "title": "Allow this access?"
+                },
+                "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVjaXNpb24iOiJ1c2UiLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxIiwiaXNzdWVyIjoiY2xhdXN0cnVtIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjIiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiNjg4MzAyNjlmM2RiZWFlMGZiOTVjODlhMzUyMmI3MDNhOWRkZTRjZmQ2NzNjOTlkYjY2Nzk1NGYzZTRmOGJiZSIsImVmZmVjdCI6InNlbmQiLCJpZCI6InVzZSIsImxhYmVsIjoiVXNlIHRoaXMgc2VjcmV0In1dLCJob2xkZXIiOnsiYWdlbnRfaWQiOiJhZ2VudC1BIiwia2luZCI6ImFnZW50In0sInN1YmplY3QiOnsiZGVzdGluYXRpb24iOnsia2luZCI6ImxvY2FsX3Byb2dyYW0iLCJtYWNoaW5lX2lkIjoiMjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJ1c2UiOnsicHJvZ3JhbSI6InN1ZG8iLCJ0YXJnZXRzIjpbeyJ1c2VyIjoicm9vdCJ9XSwidXNlIjoic3Vkb19wYXNzd29yZCJ9fSwiaWQiOiJzdWRvLXBhc3N3b3JkIiwia2luZCI6InNlY3JldCJ9fV19",
+                "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTgwMDAwMDYwMDAwMCwiZmxlZXRfaWQiOiIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMiIsImlkIjoiMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEiLCJpc3N1ZWRfYXRfbXMiOjE3OTk5OTk5OTkwMDAsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJmbGVldC1ncmFudC92MSIsInBheWxvYWRfZGlnZXN0IjoiZTI4NGY4ZTQ3MmEzOWZlNjhhYjQwMWVmMmRhMDUzYTg3NTU2OTQ3MTVmN2NlYWRiODFhMTkyOWJiODA3ZDQyNyJ9"
+              },
+              "kind": "grant",
+              "lateExecution": "notify_only",
+              "materialDamage": false,
+              "onExpiry": "deny",
+              "options": [
+                {
+                  "effect": "grant",
+                  "id": "approve",
+                  "label": "Approve"
+                },
+                {
+                  "effect": "decline",
+                  "id": "decline",
+                  "label": "Decline"
+                }
+              ],
+              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "requesterLabel": "reserved:claustrum",
+              "requesterName": "Credential Vault",
+              "scope": {},
+              "state": "pending",
+              "subject": {
+                "label": "Credential Vault"
+              },
+              "target": {
+                "kind": "grant",
+                "label": "Grant"
+              },
+              "title": "Allow this access?",
+              "urgency": "normal"
+            },
+            "cursor": {
+              "instance": "0123456789abcdef0123456789abcdef",
+              "version": 1
+            },
+            "type": "changed"
+          }
+        ],
+        "params": {
+          "clientFeatures": [
+            "grant-card",
+            "grant-card-secrets"
+          ]
+        }
+      }
+    },
+    {
+      "approve": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "approve",
+          "clientFeatures": [
+            "grant-card",
+            "grant-card-secrets"
+          ],
+          "elicitationId": "el_1",
+          "grantSignature": {
+            "signature_b64url": "MEUCIQD3vB3EVhK02XROVWUfdZlDnulLj959ePXpbPAU4HtKSQIgFdRnHxwo5IVhVTczb7VWt2kTJsnW6bejOzt_qikghm8",
+            "signer": "d8c6b0c7044fabbbfe6c30529fdea262f35a66bb454cd3235353f1dd3b5a4931"
+          }
+        },
+        "reply": {
+          "result": {
+            "alreadyAnswered": false,
+            "elicitation": {
+              "answeredAtMs": 1800000000000,
+              "answeredChoiceId": "approve",
+              "answeredDevice": "20000000000000000000000000000000",
+              "createdAtMs": 1800000000000,
+              "default": "decline",
+              "elicitationId": "el_1",
+              "expiresAtMs": 1800000600000,
+              "facts": [
+                {
+                  "label": "Can send",
+                  "value": "Use this secret"
+                }
+              ],
+              "grant": {
+                "card": {
+                  "computers": [
+                    {
+                      "clash": false,
+                      "machine_id": "10000000000000000000000000000000",
+                      "name": "Study computer",
+                      "name_source": "paired",
+                      "short_id": "10000000"
+                    }
+                  ],
+                  "decision": "use",
+                  "expert": {
+                    "grant_id": "21212121212121212121212121212121",
+                    "issuer": "claustrum",
+                    "rows": [
+                      {
+                        "actions": [
+                          {
+                            "definition_digest": "68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe",
+                            "id": "use"
+                          }
+                        ],
+                        "row_key": "agent:agent-A|secret:sudo-password|*"
+                      }
+                    ]
+                  },
+                  "expires_at_ms": null,
+                  "replaces": [],
+                  "rows": [
+                    {
+                      "changes": [],
+                      "holder": {
+                        "id": "agent-A",
+                        "name": "agent-A",
+                        "name_source": "unknown"
+                      },
+                      "reads": [],
+                      "resource": null,
+                      "row_key": "agent:agent-A|secret:sudo-password|*",
+                      "sends": [
+                        "Use this secret"
+                      ],
+                      "subject": {
+                        "destination": {
+                          "kind": "local_program",
+                          "machine_id": "20000000000000000000000000000000",
+                          "use": {
+                            "program": "sudo",
+                            "targets": [
+                              {
+                                "user": "root"
+                              }
+                            ],
+                            "use": "sudo_password"
+                          }
+                        },
+                        "destination_computer": {
+                          "name": "Travel computer",
+                          "name_source": "paired"
+                        },
+                        "destination_line": "Used by sudo on Travel computer",
+                        "id": "sudo-password",
+                        "name": "Secret sudo-password",
+                        "name_source": "payload"
+                      }
+                    }
+                  ],
+                  "title": "Allow this access?"
+                },
+                "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVjaXNpb24iOiJ1c2UiLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxIiwiaXNzdWVyIjoiY2xhdXN0cnVtIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjIiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiNjg4MzAyNjlmM2RiZWFlMGZiOTVjODlhMzUyMmI3MDNhOWRkZTRjZmQ2NzNjOTlkYjY2Nzk1NGYzZTRmOGJiZSIsImVmZmVjdCI6InNlbmQiLCJpZCI6InVzZSIsImxhYmVsIjoiVXNlIHRoaXMgc2VjcmV0In1dLCJob2xkZXIiOnsiYWdlbnRfaWQiOiJhZ2VudC1BIiwia2luZCI6ImFnZW50In0sInN1YmplY3QiOnsiZGVzdGluYXRpb24iOnsia2luZCI6ImxvY2FsX3Byb2dyYW0iLCJtYWNoaW5lX2lkIjoiMjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJ1c2UiOnsicHJvZ3JhbSI6InN1ZG8iLCJ0YXJnZXRzIjpbeyJ1c2VyIjoicm9vdCJ9XSwidXNlIjoic3Vkb19wYXNzd29yZCJ9fSwiaWQiOiJzdWRvLXBhc3N3b3JkIiwia2luZCI6InNlY3JldCJ9fV19",
+                "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTgwMDAwMDYwMDAwMCwiZmxlZXRfaWQiOiIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMiIsImlkIjoiMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEiLCJpc3N1ZWRfYXRfbXMiOjE3OTk5OTk5OTkwMDAsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJmbGVldC1ncmFudC92MSIsInBheWxvYWRfZGlnZXN0IjoiZTI4NGY4ZTQ3MmEzOWZlNjhhYjQwMWVmMmRhMDUzYTg3NTU2OTQ3MTVmN2NlYWRiODFhMTkyOWJiODA3ZDQyNyJ9"
+              },
+              "kind": "grant",
+              "lateExecution": "notify_only",
+              "materialDamage": false,
+              "onExpiry": "deny",
+              "options": [
+                {
+                  "effect": "grant",
+                  "id": "approve",
+                  "label": "Approve"
+                },
+                {
+                  "effect": "decline",
+                  "id": "decline",
+                  "label": "Decline"
+                }
+              ],
+              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "requesterLabel": "reserved:claustrum",
+              "requesterName": "Credential Vault",
+              "scope": {},
+              "state": "answered",
+              "subject": {
+                "label": "Credential Vault"
+              },
+              "target": {
+                "kind": "grant",
+                "label": "Grant"
+              },
+              "title": "Allow this access?",
+              "urgency": "normal"
+            },
+            "ok": true
+          }
+        }
+      },
+      "approver": "paired-desktop",
+      "case": "local-program-destination-only",
+      "decline": {
+        "answer": {
+          "method": "consent.answer",
+          "params": {
+            "choiceId": "decline",
+            "clientFeatures": [
+              "grant-card",
+              "grant-card-secrets"
+            ],
+            "elicitationId": "el_1"
+          },
+          "reply": {
+            "result": {
+              "alreadyAnswered": false,
+              "elicitation": {
+                "answeredAtMs": 1800000000000,
+                "answeredChoiceId": "decline",
+                "answeredDevice": "20000000000000000000000000000000",
+                "createdAtMs": 1800000000000,
+                "default": "decline",
+                "elicitationId": "el_1",
+                "expiresAtMs": 1800000600000,
+                "facts": [
+                  {
+                    "label": "Can send",
+                    "value": "Use this secret"
+                  }
+                ],
+                "grant": {
+                  "card": {
+                    "computers": [
+                      {
+                        "clash": false,
+                        "machine_id": "10000000000000000000000000000000",
+                        "name": "Unknown computer ‹10000000›",
+                        "name_source": "unknown",
+                        "short_id": "10000000"
+                      }
+                    ],
+                    "decision": "use",
+                    "expert": {
+                      "grant_id": "21212121212121212121212121212121",
+                      "issuer": "claustrum",
+                      "rows": [
+                        {
+                          "actions": [
+                            {
+                              "definition_digest": "68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe",
+                              "id": "use"
+                            }
+                          ],
+                          "row_key": "agent:agent-A|secret:sudo-password|*"
+                        }
+                      ]
+                    },
+                    "expires_at_ms": null,
+                    "replaces": [],
+                    "rows": [
+                      {
+                        "changes": [],
+                        "holder": {
+                          "id": "agent-A",
+                          "name": "agent-A",
+                          "name_source": "unknown"
+                        },
+                        "reads": [],
+                        "resource": null,
+                        "row_key": "agent:agent-A|secret:sudo-password|*",
+                        "sends": [
+                          "Use this secret"
+                        ],
+                        "subject": {
+                          "destination": {
+                            "kind": "local_program",
+                            "machine_id": "20000000000000000000000000000000",
+                            "use": {
+                              "program": "sudo",
+                              "targets": [
+                                {
+                                  "user": "root"
+                                }
+                              ],
+                              "use": "sudo_password"
+                            }
+                          },
+                          "destination_computer": {
+                            "name": "Unknown computer ‹20000000›",
+                            "name_source": "unknown"
+                          },
+                          "destination_line": "Used by sudo on Unknown computer ‹20000000›",
+                          "id": "sudo-password",
+                          "name": "Secret sudo-password",
+                          "name_source": "payload"
+                        }
+                      }
+                    ],
+                    "title": "Allow this access?"
+                  },
+                  "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVjaXNpb24iOiJ1c2UiLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxIiwiaXNzdWVyIjoiY2xhdXN0cnVtIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjIiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiNjg4MzAyNjlmM2RiZWFlMGZiOTVjODlhMzUyMmI3MDNhOWRkZTRjZmQ2NzNjOTlkYjY2Nzk1NGYzZTRmOGJiZSIsImVmZmVjdCI6InNlbmQiLCJpZCI6InVzZSIsImxhYmVsIjoiVXNlIHRoaXMgc2VjcmV0In1dLCJob2xkZXIiOnsiYWdlbnRfaWQiOiJhZ2VudC1BIiwia2luZCI6ImFnZW50In0sInN1YmplY3QiOnsiZGVzdGluYXRpb24iOnsia2luZCI6ImxvY2FsX3Byb2dyYW0iLCJtYWNoaW5lX2lkIjoiMjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJ1c2UiOnsicHJvZ3JhbSI6InN1ZG8iLCJ0YXJnZXRzIjpbeyJ1c2VyIjoicm9vdCJ9XSwidXNlIjoic3Vkb19wYXNzd29yZCJ9fSwiaWQiOiJzdWRvLXBhc3N3b3JkIiwia2luZCI6InNlY3JldCJ9fV19",
+                  "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTgwMDAwMDYwMDAwMCwiZmxlZXRfaWQiOiIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMiIsImlkIjoiMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEiLCJpc3N1ZWRfYXRfbXMiOjE3OTk5OTk5OTkwMDAsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJmbGVldC1ncmFudC92MSIsInBheWxvYWRfZGlnZXN0IjoiZTI4NGY4ZTQ3MmEzOWZlNjhhYjQwMWVmMmRhMDUzYTg3NTU2OTQ3MTVmN2NlYWRiODFhMTkyOWJiODA3ZDQyNyJ9"
+                },
+                "kind": "grant",
+                "lateExecution": "notify_only",
+                "materialDamage": false,
+                "onExpiry": "deny",
+                "options": [
+                  {
+                    "effect": "grant",
+                    "id": "approve",
+                    "label": "Approve"
+                  },
+                  {
+                    "effect": "decline",
+                    "id": "decline",
+                    "label": "Decline"
+                  }
+                ],
+                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "requesterLabel": "reserved:claustrum",
+                "requesterName": "Credential Vault",
+                "scope": {},
+                "state": "answered",
+                "subject": {
+                  "label": "Credential Vault"
+                },
+                "target": {
+                  "kind": "grant",
+                  "label": "Grant"
+                },
+                "title": "Allow this access?",
+                "urgency": "normal"
+              },
+              "ok": true
+            }
+          }
+        },
+        "file": {
+          "method": "consent.request",
+          "params": {
+            "grant": {
+              "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVjaXNpb24iOiJ1c2UiLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxIiwiaXNzdWVyIjoiY2xhdXN0cnVtIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjIiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiNjg4MzAyNjlmM2RiZWFlMGZiOTVjODlhMzUyMmI3MDNhOWRkZTRjZmQ2NzNjOTlkYjY2Nzk1NGYzZTRmOGJiZSIsImVmZmVjdCI6InNlbmQiLCJpZCI6InVzZSIsImxhYmVsIjoiVXNlIHRoaXMgc2VjcmV0In1dLCJob2xkZXIiOnsiYWdlbnRfaWQiOiJhZ2VudC1BIiwia2luZCI6ImFnZW50In0sInN1YmplY3QiOnsiZGVzdGluYXRpb24iOnsia2luZCI6ImxvY2FsX3Byb2dyYW0iLCJtYWNoaW5lX2lkIjoiMjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJ1c2UiOnsicHJvZ3JhbSI6InN1ZG8iLCJ0YXJnZXRzIjpbeyJ1c2VyIjoicm9vdCJ9XSwidXNlIjoic3Vkb19wYXNzd29yZCJ9fSwiaWQiOiJzdWRvLXBhc3N3b3JkIiwia2luZCI6InNlY3JldCJ9fV19",
+              "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTgwMDAwMDYwMDAwMCwiZmxlZXRfaWQiOiIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMiIsImlkIjoiMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEiLCJpc3N1ZWRfYXRfbXMiOjE3OTk5OTk5OTkwMDAsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJmbGVldC1ncmFudC92MSIsInBheWxvYWRfZGlnZXN0IjoiZTI4NGY4ZTQ3MmEzOWZlNjhhYjQwMWVmMmRhMDUzYTg3NTU2OTQ3MTVmN2NlYWRiODFhMTkyOWJiODA3ZDQyNyJ9"
+            },
+            "kind": "grant"
+          },
+          "reply": {
+            "result": {
+              "elicitation_id": "el_1"
+            }
+          }
+        },
+        "requester_get": {
+          "method": "consent.get",
+          "params": {
+            "elicitation_id": "el_1"
+          },
+          "reply": {
+            "result": {
+              "answered_at_ms": 1800000000000,
+              "answered_choice_id": "decline",
+              "answered_device": "20000000000000000000000000000000",
+              "created_at_ms": 1800000000000,
+              "default": "decline",
+              "elicitation_id": "el_1",
+              "expires_at_ms": 1800000600000,
+              "facts": [
+                {
+                  "label": "Can send",
+                  "value": "Use this secret"
+                }
+              ],
+              "grant": {
+                "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVjaXNpb24iOiJ1c2UiLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxIiwiaXNzdWVyIjoiY2xhdXN0cnVtIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjIiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiNjg4MzAyNjlmM2RiZWFlMGZiOTVjODlhMzUyMmI3MDNhOWRkZTRjZmQ2NzNjOTlkYjY2Nzk1NGYzZTRmOGJiZSIsImVmZmVjdCI6InNlbmQiLCJpZCI6InVzZSIsImxhYmVsIjoiVXNlIHRoaXMgc2VjcmV0In1dLCJob2xkZXIiOnsiYWdlbnRfaWQiOiJhZ2VudC1BIiwia2luZCI6ImFnZW50In0sInN1YmplY3QiOnsiZGVzdGluYXRpb24iOnsia2luZCI6ImxvY2FsX3Byb2dyYW0iLCJtYWNoaW5lX2lkIjoiMjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJ1c2UiOnsicHJvZ3JhbSI6InN1ZG8iLCJ0YXJnZXRzIjpbeyJ1c2VyIjoicm9vdCJ9XSwidXNlIjoic3Vkb19wYXNzd29yZCJ9fSwiaWQiOiJzdWRvLXBhc3N3b3JkIiwia2luZCI6InNlY3JldCJ9fV19",
+                "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTgwMDAwMDYwMDAwMCwiZmxlZXRfaWQiOiIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMiIsImlkIjoiMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEiLCJpc3N1ZWRfYXRfbXMiOjE3OTk5OTk5OTkwMDAsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJmbGVldC1ncmFudC92MSIsInBheWxvYWRfZGlnZXN0IjoiZTI4NGY4ZTQ3MmEzOWZlNjhhYjQwMWVmMmRhMDUzYTg3NTU2OTQ3MTVmN2NlYWRiODFhMTkyOWJiODA3ZDQyNyJ9"
+              },
+              "kind": "grant",
+              "late_execution": "notify_only",
+              "material_damage": false,
+              "on_expiry": "deny",
+              "options": [
+                {
+                  "effect": "grant",
+                  "id": "approve",
+                  "label": "Approve"
+                },
+                {
+                  "effect": "decline",
+                  "id": "decline",
+                  "label": "Decline"
+                }
+              ],
+              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "requester_label": "reserved:claustrum",
+              "scope": {},
+              "state": "answered",
+              "subject": {
+                "label": "Credential Vault"
+              },
+              "target": {
+                "kind": "grant",
+                "label": "Grant"
+              },
+              "title": "Allow this access?",
+              "urgency": "normal"
+            }
+          }
+        }
+      },
+      "file": {
+        "method": "consent.request",
+        "params": {
+          "grant": {
+            "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVjaXNpb24iOiJ1c2UiLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxIiwiaXNzdWVyIjoiY2xhdXN0cnVtIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjIiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiNjg4MzAyNjlmM2RiZWFlMGZiOTVjODlhMzUyMmI3MDNhOWRkZTRjZmQ2NzNjOTlkYjY2Nzk1NGYzZTRmOGJiZSIsImVmZmVjdCI6InNlbmQiLCJpZCI6InVzZSIsImxhYmVsIjoiVXNlIHRoaXMgc2VjcmV0In1dLCJob2xkZXIiOnsiYWdlbnRfaWQiOiJhZ2VudC1BIiwia2luZCI6ImFnZW50In0sInN1YmplY3QiOnsiZGVzdGluYXRpb24iOnsia2luZCI6ImxvY2FsX3Byb2dyYW0iLCJtYWNoaW5lX2lkIjoiMjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJ1c2UiOnsicHJvZ3JhbSI6InN1ZG8iLCJ0YXJnZXRzIjpbeyJ1c2VyIjoicm9vdCJ9XSwidXNlIjoic3Vkb19wYXNzd29yZCJ9fSwiaWQiOiJzdWRvLXBhc3N3b3JkIiwia2luZCI6InNlY3JldCJ9fV19",
+            "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTgwMDAwMDYwMDAwMCwiZmxlZXRfaWQiOiIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMiIsImlkIjoiMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEiLCJpc3N1ZWRfYXRfbXMiOjE3OTk5OTk5OTkwMDAsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJmbGVldC1ncmFudC92MSIsInBheWxvYWRfZGlnZXN0IjoiZTI4NGY4ZTQ3MmEzOWZlNjhhYjQwMWVmMmRhMDUzYTg3NTU2OTQ3MTVmN2NlYWRiODFhMTkyOWJiODA3ZDQyNyJ9"
+          },
+          "kind": "grant"
+        },
+        "reply": {
+          "result": {
+            "elicitation_id": "el_1"
+          }
+        }
+      },
+      "get": {
+        "method": "consent.get",
+        "params": {
+          "clientFeatures": [
+            "grant-card",
+            "grant-card-secrets"
+          ],
+          "elicitationId": "el_1"
+        },
+        "reply": {
+          "result": {
+            "createdAtMs": 1800000000000,
+            "default": "decline",
+            "elicitationId": "el_1",
+            "expiresAtMs": 1800000600000,
+            "facts": [
+              {
+                "label": "Can send",
+                "value": "Use this secret"
+              }
+            ],
+            "grant": {
+              "card": {
+                "computers": [
+                  {
+                    "clash": false,
+                    "machine_id": "10000000000000000000000000000000",
+                    "name": "Study computer",
+                    "name_source": "paired",
+                    "short_id": "10000000"
+                  }
+                ],
+                "decision": "use",
+                "expert": {
+                  "grant_id": "21212121212121212121212121212121",
+                  "issuer": "claustrum",
+                  "rows": [
+                    {
+                      "actions": [
+                        {
+                          "definition_digest": "68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe",
+                          "id": "use"
+                        }
+                      ],
+                      "row_key": "agent:agent-A|secret:sudo-password|*"
+                    }
+                  ]
+                },
+                "expires_at_ms": null,
+                "replaces": [],
+                "rows": [
+                  {
+                    "changes": [],
+                    "holder": {
+                      "id": "agent-A",
+                      "name": "agent-A",
+                      "name_source": "unknown"
+                    },
+                    "reads": [],
+                    "resource": null,
+                    "row_key": "agent:agent-A|secret:sudo-password|*",
+                    "sends": [
+                      "Use this secret"
+                    ],
+                    "subject": {
+                      "destination": {
+                        "kind": "local_program",
+                        "machine_id": "20000000000000000000000000000000",
+                        "use": {
+                          "program": "sudo",
+                          "targets": [
+                            {
+                              "user": "root"
+                            }
+                          ],
+                          "use": "sudo_password"
+                        }
+                      },
+                      "destination_computer": {
+                        "name": "Travel computer",
+                        "name_source": "paired"
+                      },
+                      "destination_line": "Used by sudo on Travel computer",
+                      "id": "sudo-password",
+                      "name": "Secret sudo-password",
+                      "name_source": "payload"
+                    }
+                  }
+                ],
+                "title": "Allow this access?"
+              },
+              "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVjaXNpb24iOiJ1c2UiLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxIiwiaXNzdWVyIjoiY2xhdXN0cnVtIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjIiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiNjg4MzAyNjlmM2RiZWFlMGZiOTVjODlhMzUyMmI3MDNhOWRkZTRjZmQ2NzNjOTlkYjY2Nzk1NGYzZTRmOGJiZSIsImVmZmVjdCI6InNlbmQiLCJpZCI6InVzZSIsImxhYmVsIjoiVXNlIHRoaXMgc2VjcmV0In1dLCJob2xkZXIiOnsiYWdlbnRfaWQiOiJhZ2VudC1BIiwia2luZCI6ImFnZW50In0sInN1YmplY3QiOnsiZGVzdGluYXRpb24iOnsia2luZCI6ImxvY2FsX3Byb2dyYW0iLCJtYWNoaW5lX2lkIjoiMjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJ1c2UiOnsicHJvZ3JhbSI6InN1ZG8iLCJ0YXJnZXRzIjpbeyJ1c2VyIjoicm9vdCJ9XSwidXNlIjoic3Vkb19wYXNzd29yZCJ9fSwiaWQiOiJzdWRvLXBhc3N3b3JkIiwia2luZCI6InNlY3JldCJ9fV19",
+              "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTgwMDAwMDYwMDAwMCwiZmxlZXRfaWQiOiIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMiIsImlkIjoiMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEiLCJpc3N1ZWRfYXRfbXMiOjE3OTk5OTk5OTkwMDAsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJmbGVldC1ncmFudC92MSIsInBheWxvYWRfZGlnZXN0IjoiZTI4NGY4ZTQ3MmEzOWZlNjhhYjQwMWVmMmRhMDUzYTg3NTU2OTQ3MTVmN2NlYWRiODFhMTkyOWJiODA3ZDQyNyJ9"
+            },
+            "kind": "grant",
+            "lateExecution": "notify_only",
+            "materialDamage": false,
+            "onExpiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "approve",
+                "label": "Approve"
+              },
+              {
+                "effect": "decline",
+                "id": "decline",
+                "label": "Decline"
+              }
+            ],
+            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "requesterLabel": "reserved:claustrum",
+            "requesterName": "Credential Vault",
+            "scope": {},
+            "state": "pending",
+            "subject": {
+              "label": "Credential Vault"
+            },
+            "target": {
+              "kind": "grant",
+              "label": "Grant"
+            },
+            "title": "Allow this access?",
+            "urgency": "normal"
+          }
+        }
+      },
+      "list": {
+        "method": "consent.list_pending",
+        "params": {
+          "clientFeatures": [
+            "grant-card",
+            "grant-card-secrets"
+          ]
+        },
+        "reply": {
+          "result": {
+            "records": [
+              {
+                "createdAtMs": 1800000000000,
+                "default": "decline",
+                "elicitationId": "el_1",
+                "expiresAtMs": 1800000600000,
+                "facts": [
+                  {
+                    "label": "Can send",
+                    "value": "Use this secret"
+                  }
+                ],
+                "grant": {
+                  "card": {
+                    "computers": [
+                      {
+                        "clash": false,
+                        "machine_id": "10000000000000000000000000000000",
+                        "name": "Study computer",
+                        "name_source": "paired",
+                        "short_id": "10000000"
+                      }
+                    ],
+                    "decision": "use",
+                    "expert": {
+                      "grant_id": "21212121212121212121212121212121",
+                      "issuer": "claustrum",
+                      "rows": [
+                        {
+                          "actions": [
+                            {
+                              "definition_digest": "68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe",
+                              "id": "use"
+                            }
+                          ],
+                          "row_key": "agent:agent-A|secret:sudo-password|*"
+                        }
+                      ]
+                    },
+                    "expires_at_ms": null,
+                    "replaces": [],
+                    "rows": [
+                      {
+                        "changes": [],
+                        "holder": {
+                          "id": "agent-A",
+                          "name": "agent-A",
+                          "name_source": "unknown"
+                        },
+                        "reads": [],
+                        "resource": null,
+                        "row_key": "agent:agent-A|secret:sudo-password|*",
+                        "sends": [
+                          "Use this secret"
+                        ],
+                        "subject": {
+                          "destination": {
+                            "kind": "local_program",
+                            "machine_id": "20000000000000000000000000000000",
+                            "use": {
+                              "program": "sudo",
+                              "targets": [
+                                {
+                                  "user": "root"
+                                }
+                              ],
+                              "use": "sudo_password"
+                            }
+                          },
+                          "destination_computer": {
+                            "name": "Travel computer",
+                            "name_source": "paired"
+                          },
+                          "destination_line": "Used by sudo on Travel computer",
+                          "id": "sudo-password",
+                          "name": "Secret sudo-password",
+                          "name_source": "payload"
+                        }
+                      }
+                    ],
+                    "title": "Allow this access?"
+                  },
+                  "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVjaXNpb24iOiJ1c2UiLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxIiwiaXNzdWVyIjoiY2xhdXN0cnVtIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjIiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiNjg4MzAyNjlmM2RiZWFlMGZiOTVjODlhMzUyMmI3MDNhOWRkZTRjZmQ2NzNjOTlkYjY2Nzk1NGYzZTRmOGJiZSIsImVmZmVjdCI6InNlbmQiLCJpZCI6InVzZSIsImxhYmVsIjoiVXNlIHRoaXMgc2VjcmV0In1dLCJob2xkZXIiOnsiYWdlbnRfaWQiOiJhZ2VudC1BIiwia2luZCI6ImFnZW50In0sInN1YmplY3QiOnsiZGVzdGluYXRpb24iOnsia2luZCI6ImxvY2FsX3Byb2dyYW0iLCJtYWNoaW5lX2lkIjoiMjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJ1c2UiOnsicHJvZ3JhbSI6InN1ZG8iLCJ0YXJnZXRzIjpbeyJ1c2VyIjoicm9vdCJ9XSwidXNlIjoic3Vkb19wYXNzd29yZCJ9fSwiaWQiOiJzdWRvLXBhc3N3b3JkIiwia2luZCI6InNlY3JldCJ9fV19",
+                  "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTgwMDAwMDYwMDAwMCwiZmxlZXRfaWQiOiIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMiIsImlkIjoiMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEiLCJpc3N1ZWRfYXRfbXMiOjE3OTk5OTk5OTkwMDAsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJmbGVldC1ncmFudC92MSIsInBheWxvYWRfZGlnZXN0IjoiZTI4NGY4ZTQ3MmEzOWZlNjhhYjQwMWVmMmRhMDUzYTg3NTU2OTQ3MTVmN2NlYWRiODFhMTkyOWJiODA3ZDQyNyJ9"
+                },
+                "kind": "grant",
+                "lateExecution": "notify_only",
+                "materialDamage": false,
+                "onExpiry": "deny",
+                "options": [
+                  {
+                    "effect": "grant",
+                    "id": "approve",
+                    "label": "Approve"
+                  },
+                  {
+                    "effect": "decline",
+                    "id": "decline",
+                    "label": "Decline"
+                  }
+                ],
+                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "requesterLabel": "reserved:claustrum",
+                "requesterName": "Credential Vault",
+                "scope": {},
+                "state": "pending",
+                "subject": {
+                  "label": "Credential Vault"
+                },
+                "target": {
+                  "kind": "grant",
+                  "label": "Grant"
+                },
+                "title": "Allow this access?",
+                "urgency": "normal"
+              }
+            ],
+            "revision": "pending-v1:1:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a:grant-card:b13d738e4e87054268b505ac601a94756fbcab8bf885af91135e9757c78e6f5a:grant-card-secrets"
+          }
+        }
+      },
+      "old_reader": {
+        "answer": {
+          "method": "consent.answer",
+          "params": {
+            "choiceId": "approve",
+            "clientFeatures": [
+              "grant-card",
+              "grant-card-groups"
+            ],
+            "elicitationId": "el_1",
+            "grantSignature": {
+              "signature_b64url": "MEUCIQD3vB3EVhK02XROVWUfdZlDnulLj959ePXpbPAU4HtKSQIgFdRnHxwo5IVhVTczb7VWt2kTJsnW6bejOzt_qikghm8",
+              "signer": "d8c6b0c7044fabbbfe6c30529fdea262f35a66bb454cd3235353f1dd3b5a4931"
+            }
+          },
+          "reply": {
+            "error": {
+              "code": "elicitation_grant_card_required",
+              "message": "paired desktop must declare the card's approval feature in clientFeatures"
+            }
+          }
+        },
+        "get": {
+          "method": "consent.get",
+          "params": {
+            "clientFeatures": [
+              "grant-card",
+              "grant-card-groups"
+            ],
+            "elicitationId": "el_1"
+          },
+          "reply": {
+            "error": {
+              "code": "elicitation_not_found",
+              "message": "elicitation not found"
+            }
+          }
+        },
+        "list": {
+          "method": "consent.list_pending",
+          "params": {
+            "clientFeatures": [
+              "grant-card",
+              "grant-card-groups"
+            ],
+            "if_revision": "pending-v1:1:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a:grant-card:b13d738e4e87054268b505ac601a94756fbcab8bf885af91135e9757c78e6f5a:grant-card-secrets"
+          },
+          "reply": {
+            "result": {
+              "records": [],
+              "revision": "pending-v1:1:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a:grant-card:a56031b1ec51fa34a6fa3321d10d6c7d61e90fcc253b38a679364f4b06ba053f:grant-card-groups"
+            }
+          }
+        },
+        "watch": {
+          "items": [
+            {
+              "type": "reread"
+            },
+            {
+              "card": {
+                "createdAtMs": 1800000000000,
+                "default": "decline",
+                "elicitationId": "el_2",
+                "expiresAtMs": 1800000600000,
+                "facts": [
+                  {
+                    "label": "Can read",
+                    "value": "List notes"
+                  }
+                ],
+                "grant": {
+                  "card": {
+                    "computers": [
+                      {
+                        "clash": false,
+                        "machine_id": "10000000000000000000000000000000",
+                        "name": "Study computer",
+                        "name_source": "paired",
+                        "short_id": "10000000"
+                      },
+                      {
+                        "clash": false,
+                        "machine_id": "20000000000000000000000000000000",
+                        "name": "Travel computer",
+                        "name_source": "paired",
+                        "short_id": "20000000"
+                      }
+                    ],
+                    "decision": "use",
+                    "expert": {
+                      "grant_id": "abcdef01000000000000000000000000",
+                      "issuer": "plexus",
+                      "rows": [
+                        {
+                          "actions": [
+                            {
+                              "definition_digest": "3434343434343434343434343434343434343434343434343434343434343434",
+                              "id": "notes.list"
+                            }
+                          ],
+                          "row_key": "agent:agent-example|connection:connection:notes|*"
+                        }
+                      ]
+                    },
+                    "expires_at_ms": null,
+                    "replaces": [],
+                    "rows": [
+                      {
+                        "changes": [],
+                        "holder": {
+                          "id": "agent-example",
+                          "name": "agent-example",
+                          "name_source": "unknown"
+                        },
+                        "reads": [
+                          "List notes"
+                        ],
+                        "resource": null,
+                        "row_key": "agent:agent-example|connection:connection:notes|*",
+                        "sends": [],
+                        "subject": {
+                          "id": "connection:notes",
+                          "name": "connection:notes",
+                          "name_source": "unknown"
+                        }
+                      }
+                    ],
+                    "title": "Allow this access?"
+                  },
+                  "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiYWJjZGVmMDEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0IjoicmVhZCIsImlkIjoibm90ZXMubGlzdCIsImxhYmVsIjoiTGlzdCBub3RlcyJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnQtZXhhbXBsZSIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiY29ubmVjdGlvbjpub3RlcyIsImtpbmQiOiJjb25uZWN0aW9uIn19XX0",
+                  "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWdyYW50L3YxIiwicGF5bG9hZF9kaWdlc3QiOiIwNTM3MDlkMmNhMmU1ZWEzYzY5NGY4ZGZiN2ZmNzYwMDE1M2JhMTA4ZGQ5OTY1ZWIyMDdhODIzYTJhNzliMTYzIn0"
+                },
+                "kind": "grant",
+                "lateExecution": "notify_only",
+                "materialDamage": false,
+                "onExpiry": "deny",
+                "options": [
+                  {
+                    "effect": "grant",
+                    "id": "approve",
+                    "label": "Approve"
+                  },
+                  {
+                    "effect": "decline",
+                    "id": "decline",
+                    "label": "Decline"
+                  }
+                ],
+                "prompt": "Review 1 access row(s) on 2 computer(s).",
+                "requesterLabel": "reserved:plexus",
+                "requesterName": "Service Connections",
+                "scope": {},
+                "state": "pending",
+                "subject": {
+                  "label": "Service Connections"
+                },
+                "target": {
+                  "kind": "grant",
+                  "label": "Grant"
+                },
+                "title": "Allow this access?",
+                "urgency": "normal"
+              },
+              "cursor": {
+                "instance": "0123456789abcdef0123456789abcdef",
+                "version": 3
+              },
+              "type": "changed"
+            }
+          ],
+          "later_v1_filing": {
+            "method": "consent.request",
+            "params": {
+              "grant": {
+                "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiYWJjZGVmMDEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0IjoicmVhZCIsImlkIjoibm90ZXMubGlzdCIsImxhYmVsIjoiTGlzdCBub3RlcyJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnQtZXhhbXBsZSIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiY29ubmVjdGlvbjpub3RlcyIsImtpbmQiOiJjb25uZWN0aW9uIn19XX0",
+                "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWdyYW50L3YxIiwicGF5bG9hZF9kaWdlc3QiOiIwNTM3MDlkMmNhMmU1ZWEzYzY5NGY4ZGZiN2ZmNzYwMDE1M2JhMTA4ZGQ5OTY1ZWIyMDdhODIzYTJhNzliMTYzIn0"
+              },
+              "kind": "grant"
+            },
+            "reply": {
+              "result": {
+                "elicitation_id": "el_2"
+              }
+            }
+          },
+          "params": {
+            "clientFeatures": [
+              "grant-card",
+              "grant-card-groups"
+            ]
+          }
+        }
+      },
+      "requester": "reserved:claustrum",
+      "requester_get": {
+        "method": "consent.get",
+        "params": {
+          "elicitation_id": "el_1"
+        },
+        "reply": {
+          "result": {
+            "answered_at_ms": 1800000000000,
+            "answered_choice_id": "approve",
+            "answered_device": "20000000000000000000000000000000",
+            "created_at_ms": 1800000000000,
+            "default": "decline",
+            "elicitation_id": "el_1",
+            "expires_at_ms": 1800000600000,
+            "facts": [
+              {
+                "label": "Can send",
+                "value": "Use this secret"
+              }
+            ],
+            "grant": {
+              "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVjaXNpb24iOiJ1c2UiLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxIiwiaXNzdWVyIjoiY2xhdXN0cnVtIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjIiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiNjg4MzAyNjlmM2RiZWFlMGZiOTVjODlhMzUyMmI3MDNhOWRkZTRjZmQ2NzNjOTlkYjY2Nzk1NGYzZTRmOGJiZSIsImVmZmVjdCI6InNlbmQiLCJpZCI6InVzZSIsImxhYmVsIjoiVXNlIHRoaXMgc2VjcmV0In1dLCJob2xkZXIiOnsiYWdlbnRfaWQiOiJhZ2VudC1BIiwia2luZCI6ImFnZW50In0sInN1YmplY3QiOnsiZGVzdGluYXRpb24iOnsia2luZCI6ImxvY2FsX3Byb2dyYW0iLCJtYWNoaW5lX2lkIjoiMjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJ1c2UiOnsicHJvZ3JhbSI6InN1ZG8iLCJ0YXJnZXRzIjpbeyJ1c2VyIjoicm9vdCJ9XSwidXNlIjoic3Vkb19wYXNzd29yZCJ9fSwiaWQiOiJzdWRvLXBhc3N3b3JkIiwia2luZCI6InNlY3JldCJ9fV19",
+              "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTgwMDAwMDYwMDAwMCwiZmxlZXRfaWQiOiIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMiIsImlkIjoiMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEiLCJpc3N1ZWRfYXRfbXMiOjE3OTk5OTk5OTkwMDAsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJmbGVldC1ncmFudC92MSIsInBheWxvYWRfZGlnZXN0IjoiZTI4NGY4ZTQ3MmEzOWZlNjhhYjQwMWVmMmRhMDUzYTg3NTU2OTQ3MTVmN2NlYWRiODFhMTkyOWJiODA3ZDQyNyJ9"
+            },
+            "grant_container_b64url": "eyJyZWNvcmQiOnsiY29tcHV0ZXJzIjpbIjEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIl0sImRlbGl2ZXJfdW50aWxfbXMiOjE4MDAwMDA2MDAwMDAsImZsZWV0X2lkIjoiMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIiLCJpZCI6IjIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxIiwiaXNzdWVkX2F0X21zIjoxNzk5OTk5OTk5MDAwLCJpc3N1ZXIiOiJjbGF1c3RydW0iLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6ImUyODRmOGU0NzJhMzlmZTY4YWI0MDFlZjJkYTA1M2E4NzU1Njk0NzE1ZjdjZWFkYjgxYTE5MjliYjgwN2Q0MjcifSwic2lnbmVyIjp7ImtleSI6ImRldmljZSIsImZpbmdlcnByaW50IjoiZDhjNmIwYzcwNDRmYWJiYmZlNmMzMDUyOWZkZWEyNjJmMzVhNjZiYjQ1NGNkMzIzNTM1M2YxZGQzYjVhNDkzMSJ9LCJzaWduYXR1cmUiOiJNRVVDSVFEM3ZCM0VWaEswMlhST1ZXVWZkWmxEbnVsTGo5NTllUFhwYlBBVTRIdEtTUUlnRmRSbkh4d281SVZoVlRjemI3Vld0MmtUSnNuVzZiZWpPenRfcWlrZ2htOCIsInBheWxvYWQiOiJleUpqYjIxd2RYUmxjbk1pT2xzaU1UQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREFpWFN3aVpHVmphWE5wYjI0aU9pSjFjMlVpTENKbGVIQnBjbVZ6WDJGMFgyMXpJanB1ZFd4c0xDSm5jbUZ1ZEY5cFpDSTZJakl4TWpFeU1USXhNakV5TVRJeE1qRXlNVEl4TWpFeU1USXhNakV5TVRJeElpd2lhWE56ZFdWeUlqb2lZMnhoZFhOMGNuVnRJaXdpYTJsdVpDSTZJbWR5WVc1MExYQmhlV3h2WVdRdmRqSWlMQ0p5WlhCc1lXTmxjeUk2VzEwc0luSnZkM01pT2x0N0ltRmpkR2x2Ym5NaU9sdDdJbVJsWm1sdWFYUnBiMjVmWkdsblpYTjBJam9pTmpnNE16QXlOamxtTTJSaVpXRmxNR1ppT1RWak9EbGhNelV5TW1JM01ETmhPV1JrWlRSalptUTJOek5qT1Rsa1lqWTJOemsxTkdZelpUUm1PR0ppWlNJc0ltVm1abVZqZENJNkluTmxibVFpTENKcFpDSTZJblZ6WlNJc0lteGhZbVZzSWpvaVZYTmxJSFJvYVhNZ2MyVmpjbVYwSW4xZExDSm9iMnhrWlhJaU9uc2lZV2RsYm5SZmFXUWlPaUpoWjJWdWRDMUJJaXdpYTJsdVpDSTZJbUZuWlc1MEluMHNJbk4xWW1wbFkzUWlPbnNpWkdWemRHbHVZWFJwYjI0aU9uc2lhMmx1WkNJNklteHZZMkZzWDNCeWIyZHlZVzBpTENKdFlXTm9hVzVsWDJsa0lqb2lNakF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBaUxDSjFjMlVpT25zaWNISnZaM0poYlNJNkluTjFaRzhpTENKMFlYSm5aWFJ6SWpwYmV5SjFjMlZ5SWpvaWNtOXZkQ0o5WFN3aWRYTmxJam9pYzNWa2IxOXdZWE56ZDI5eVpDSjlmU3dpYVdRaU9pSnpkV1J2TFhCaGMzTjNiM0prSWl3aWEybHVaQ0k2SW5ObFkzSmxkQ0o5ZlYxOSJ9",
+            "kind": "grant",
+            "late_execution": "notify_only",
+            "material_damage": false,
+            "on_expiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "approve",
+                "label": "Approve"
+              },
+              {
+                "effect": "decline",
+                "id": "decline",
+                "label": "Decline"
+              }
+            ],
+            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "requester_label": "reserved:claustrum",
+            "scope": {},
+            "state": "answered",
+            "subject": {
+              "label": "Credential Vault"
+            },
+            "target": {
+              "kind": "grant",
+              "label": "Grant"
+            },
+            "title": "Allow this access?",
+            "urgency": "normal"
+          }
+        }
+      },
+      "signer_public_key_sec1_b64url": "BHE1-k_ZOgnc6Yu_aBtL_PUOfA1jVOYq-wv_KjQpYXhl7UwfAt25Aj7lalV-UV1qncZsEfIglg3llDNN9Yh3ZyQ",
+      "watch": {
+        "items": [
+          {
+            "type": "reread"
+          },
+          {
+            "card": {
+              "createdAtMs": 1800000000000,
+              "default": "decline",
+              "elicitationId": "el_1",
+              "expiresAtMs": 1800000600000,
+              "facts": [
+                {
+                  "label": "Can send",
+                  "value": "Use this secret"
+                }
+              ],
+              "grant": {
+                "card": {
+                  "computers": [
+                    {
+                      "clash": false,
+                      "machine_id": "10000000000000000000000000000000",
+                      "name": "Study computer",
+                      "name_source": "paired",
+                      "short_id": "10000000"
+                    }
+                  ],
+                  "decision": "use",
+                  "expert": {
+                    "grant_id": "21212121212121212121212121212121",
+                    "issuer": "claustrum",
+                    "rows": [
+                      {
+                        "actions": [
+                          {
+                            "definition_digest": "68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe",
+                            "id": "use"
+                          }
+                        ],
+                        "row_key": "agent:agent-A|secret:sudo-password|*"
+                      }
+                    ]
+                  },
+                  "expires_at_ms": null,
+                  "replaces": [],
+                  "rows": [
+                    {
+                      "changes": [],
+                      "holder": {
+                        "id": "agent-A",
+                        "name": "agent-A",
+                        "name_source": "unknown"
+                      },
+                      "reads": [],
+                      "resource": null,
+                      "row_key": "agent:agent-A|secret:sudo-password|*",
+                      "sends": [
+                        "Use this secret"
+                      ],
+                      "subject": {
+                        "destination": {
+                          "kind": "local_program",
+                          "machine_id": "20000000000000000000000000000000",
+                          "use": {
+                            "program": "sudo",
+                            "targets": [
+                              {
+                                "user": "root"
+                              }
+                            ],
+                            "use": "sudo_password"
+                          }
+                        },
+                        "destination_computer": {
+                          "name": "Travel computer",
+                          "name_source": "paired"
+                        },
+                        "destination_line": "Used by sudo on Travel computer",
+                        "id": "sudo-password",
+                        "name": "Secret sudo-password",
+                        "name_source": "payload"
+                      }
+                    }
+                  ],
+                  "title": "Allow this access?"
+                },
+                "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVjaXNpb24iOiJ1c2UiLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxIiwiaXNzdWVyIjoiY2xhdXN0cnVtIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjIiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiNjg4MzAyNjlmM2RiZWFlMGZiOTVjODlhMzUyMmI3MDNhOWRkZTRjZmQ2NzNjOTlkYjY2Nzk1NGYzZTRmOGJiZSIsImVmZmVjdCI6InNlbmQiLCJpZCI6InVzZSIsImxhYmVsIjoiVXNlIHRoaXMgc2VjcmV0In1dLCJob2xkZXIiOnsiYWdlbnRfaWQiOiJhZ2VudC1BIiwia2luZCI6ImFnZW50In0sInN1YmplY3QiOnsiZGVzdGluYXRpb24iOnsia2luZCI6ImxvY2FsX3Byb2dyYW0iLCJtYWNoaW5lX2lkIjoiMjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJ1c2UiOnsicHJvZ3JhbSI6InN1ZG8iLCJ0YXJnZXRzIjpbeyJ1c2VyIjoicm9vdCJ9XSwidXNlIjoic3Vkb19wYXNzd29yZCJ9fSwiaWQiOiJzdWRvLXBhc3N3b3JkIiwia2luZCI6InNlY3JldCJ9fV19",
+                "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTgwMDAwMDYwMDAwMCwiZmxlZXRfaWQiOiIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMiIsImlkIjoiMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEiLCJpc3N1ZWRfYXRfbXMiOjE3OTk5OTk5OTkwMDAsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJmbGVldC1ncmFudC92MSIsInBheWxvYWRfZGlnZXN0IjoiZTI4NGY4ZTQ3MmEzOWZlNjhhYjQwMWVmMmRhMDUzYTg3NTU2OTQ3MTVmN2NlYWRiODFhMTkyOWJiODA3ZDQyNyJ9"
+              },
+              "kind": "grant",
+              "lateExecution": "notify_only",
+              "materialDamage": false,
+              "onExpiry": "deny",
+              "options": [
+                {
+                  "effect": "grant",
+                  "id": "approve",
+                  "label": "Approve"
+                },
+                {
+                  "effect": "decline",
+                  "id": "decline",
+                  "label": "Decline"
+                }
+              ],
+              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "requesterLabel": "reserved:claustrum",
+              "requesterName": "Credential Vault",
+              "scope": {},
+              "state": "pending",
+              "subject": {
+                "label": "Credential Vault"
+              },
+              "target": {
+                "kind": "grant",
+                "label": "Grant"
+              },
+              "title": "Allow this access?",
+              "urgency": "normal"
+            },
+            "cursor": {
+              "instance": "0123456789abcdef0123456789abcdef",
+              "version": 1
+            },
+            "type": "changed"
+          }
+        ],
+        "params": {
+          "clientFeatures": [
+            "grant-card",
+            "grant-card-secrets"
+          ]
+        }
+      }
+    },
+    {
+      "approve": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "approve",
+          "clientFeatures": [
+            "grant-card",
+            "grant-card-secrets"
+          ],
+          "elicitationId": "el_1",
+          "grantSignature": {
+            "signature_b64url": "MEQCIC1o6g3TrJLzc_qdM-ImgSX3gAagC1zvsdl1ImEe1QKSAiAxRn9HK9TPapmHijx6PKYh-gApfO8MrSK1d-RFqGSK0g",
+            "signer": "77e8e22a3b5b0bd98c423dc4660dd188457c7003434e186ab7056ebdc0cc1b9b"
+          }
+        },
+        "reply": {
+          "result": {
+            "alreadyAnswered": false,
+            "elicitation": {
+              "answeredAtMs": 1800000000000,
+              "answeredChoiceId": "approve",
+              "answeredSurface": "operator_app",
+              "createdAtMs": 1800000000000,
+              "default": "decline",
+              "elicitationId": "el_1",
+              "expiresAtMs": 1800000600000,
+              "facts": [
+                {
+                  "label": "Can send",
+                  "value": "Use this secret"
+                }
+              ],
+              "grant": {
+                "card": {
+                  "computers": [
+                    {
+                      "clash": false,
+                      "machine_id": "10000000000000000000000000000000",
+                      "name": "Study computer",
+                      "name_source": "paired",
+                      "short_id": "10000000"
+                    }
+                  ],
+                  "decision": "use",
+                  "expert": {
+                    "grant_id": "21212121212121212121212121212121",
+                    "issuer": "claustrum",
+                    "rows": [
+                      {
+                        "actions": [
+                          {
+                            "definition_digest": "68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe",
+                            "id": "use"
+                          }
+                        ],
+                        "row_key": "agent:agent-A|secret:sudo-password|*"
+                      }
+                    ]
+                  },
+                  "expires_at_ms": null,
+                  "replaces": [],
+                  "rows": [
+                    {
+                      "changes": [],
+                      "holder": {
+                        "id": "agent-A",
+                        "name": "agent-A",
+                        "name_source": "unknown"
+                      },
+                      "reads": [],
+                      "resource": null,
+                      "row_key": "agent:agent-A|secret:sudo-password|*",
+                      "sends": [
+                        "Use this secret"
+                      ],
+                      "subject": {
+                        "destination": {
+                          "kind": "local_program",
+                          "machine_id": "20000000000000000000000000000000",
+                          "use": {
+                            "program": "sudo",
+                            "targets": [
+                              {
+                                "user": "root"
+                              }
+                            ],
+                            "use": "sudo_password"
+                          }
+                        },
+                        "destination_computer": {
+                          "name": "Travel computer",
+                          "name_source": "paired"
+                        },
+                        "destination_line": "Used by sudo on Travel computer",
+                        "id": "sudo-password",
+                        "name": "Secret sudo-password",
+                        "name_source": "payload"
+                      }
+                    }
+                  ],
+                  "title": "Allow this access?"
+                },
+                "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVjaXNpb24iOiJ1c2UiLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxIiwiaXNzdWVyIjoiY2xhdXN0cnVtIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjIiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiNjg4MzAyNjlmM2RiZWFlMGZiOTVjODlhMzUyMmI3MDNhOWRkZTRjZmQ2NzNjOTlkYjY2Nzk1NGYzZTRmOGJiZSIsImVmZmVjdCI6InNlbmQiLCJpZCI6InVzZSIsImxhYmVsIjoiVXNlIHRoaXMgc2VjcmV0In1dLCJob2xkZXIiOnsiYWdlbnRfaWQiOiJhZ2VudC1BIiwia2luZCI6ImFnZW50In0sInN1YmplY3QiOnsiZGVzdGluYXRpb24iOnsia2luZCI6ImxvY2FsX3Byb2dyYW0iLCJtYWNoaW5lX2lkIjoiMjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJ1c2UiOnsicHJvZ3JhbSI6InN1ZG8iLCJ0YXJnZXRzIjpbeyJ1c2VyIjoicm9vdCJ9XSwidXNlIjoic3Vkb19wYXNzd29yZCJ9fSwiaWQiOiJzdWRvLXBhc3N3b3JkIiwia2luZCI6InNlY3JldCJ9fV19",
+                "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTgwMDAwMDYwMDAwMCwiZmxlZXRfaWQiOiIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMiIsImlkIjoiMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEiLCJpc3N1ZWRfYXRfbXMiOjE3OTk5OTk5OTkwMDAsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJmbGVldC1ncmFudC92MSIsInBheWxvYWRfZGlnZXN0IjoiZTI4NGY4ZTQ3MmEzOWZlNjhhYjQwMWVmMmRhMDUzYTg3NTU2OTQ3MTVmN2NlYWRiODFhMTkyOWJiODA3ZDQyNyJ9"
+              },
+              "kind": "grant",
+              "lateExecution": "notify_only",
+              "materialDamage": false,
+              "onExpiry": "deny",
+              "options": [
+                {
+                  "effect": "grant",
+                  "id": "approve",
+                  "label": "Approve"
+                },
+                {
+                  "effect": "decline",
+                  "id": "decline",
+                  "label": "Decline"
+                }
+              ],
+              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "requesterLabel": "reserved:claustrum",
+              "requesterName": "Credential Vault",
+              "scope": {},
+              "state": "answered",
+              "subject": {
+                "label": "Credential Vault"
+              },
+              "target": {
+                "kind": "grant",
+                "label": "Grant"
+              },
+              "title": "Allow this access?",
+              "urgency": "normal"
+            },
+            "ok": true
+          }
+        }
+      },
+      "approver": "local-desktop",
+      "case": "local-program-destination-only",
+      "decline": {
+        "answer": {
+          "method": "consent.answer",
+          "params": {
+            "choiceId": "decline",
+            "clientFeatures": [
+              "grant-card",
+              "grant-card-secrets"
+            ],
+            "elicitationId": "el_1"
+          },
+          "reply": {
+            "result": {
+              "alreadyAnswered": false,
+              "elicitation": {
+                "answeredAtMs": 1800000000000,
+                "answeredChoiceId": "decline",
+                "answeredSurface": "operator_app",
+                "createdAtMs": 1800000000000,
+                "default": "decline",
+                "elicitationId": "el_1",
+                "expiresAtMs": 1800000600000,
+                "facts": [
+                  {
+                    "label": "Can send",
+                    "value": "Use this secret"
+                  }
+                ],
+                "grant": {
+                  "card": {
+                    "computers": [
+                      {
+                        "clash": false,
+                        "machine_id": "10000000000000000000000000000000",
+                        "name": "Unknown computer ‹10000000›",
+                        "name_source": "unknown",
+                        "short_id": "10000000"
+                      }
+                    ],
+                    "decision": "use",
+                    "expert": {
+                      "grant_id": "21212121212121212121212121212121",
+                      "issuer": "claustrum",
+                      "rows": [
+                        {
+                          "actions": [
+                            {
+                              "definition_digest": "68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe",
+                              "id": "use"
+                            }
+                          ],
+                          "row_key": "agent:agent-A|secret:sudo-password|*"
+                        }
+                      ]
+                    },
+                    "expires_at_ms": null,
+                    "replaces": [],
+                    "rows": [
+                      {
+                        "changes": [],
+                        "holder": {
+                          "id": "agent-A",
+                          "name": "agent-A",
+                          "name_source": "unknown"
+                        },
+                        "reads": [],
+                        "resource": null,
+                        "row_key": "agent:agent-A|secret:sudo-password|*",
+                        "sends": [
+                          "Use this secret"
+                        ],
+                        "subject": {
+                          "destination": {
+                            "kind": "local_program",
+                            "machine_id": "20000000000000000000000000000000",
+                            "use": {
+                              "program": "sudo",
+                              "targets": [
+                                {
+                                  "user": "root"
+                                }
+                              ],
+                              "use": "sudo_password"
+                            }
+                          },
+                          "destination_computer": {
+                            "name": "Unknown computer ‹20000000›",
+                            "name_source": "unknown"
+                          },
+                          "destination_line": "Used by sudo on Unknown computer ‹20000000›",
+                          "id": "sudo-password",
+                          "name": "Secret sudo-password",
+                          "name_source": "payload"
+                        }
+                      }
+                    ],
+                    "title": "Allow this access?"
+                  },
+                  "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVjaXNpb24iOiJ1c2UiLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxIiwiaXNzdWVyIjoiY2xhdXN0cnVtIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjIiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiNjg4MzAyNjlmM2RiZWFlMGZiOTVjODlhMzUyMmI3MDNhOWRkZTRjZmQ2NzNjOTlkYjY2Nzk1NGYzZTRmOGJiZSIsImVmZmVjdCI6InNlbmQiLCJpZCI6InVzZSIsImxhYmVsIjoiVXNlIHRoaXMgc2VjcmV0In1dLCJob2xkZXIiOnsiYWdlbnRfaWQiOiJhZ2VudC1BIiwia2luZCI6ImFnZW50In0sInN1YmplY3QiOnsiZGVzdGluYXRpb24iOnsia2luZCI6ImxvY2FsX3Byb2dyYW0iLCJtYWNoaW5lX2lkIjoiMjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJ1c2UiOnsicHJvZ3JhbSI6InN1ZG8iLCJ0YXJnZXRzIjpbeyJ1c2VyIjoicm9vdCJ9XSwidXNlIjoic3Vkb19wYXNzd29yZCJ9fSwiaWQiOiJzdWRvLXBhc3N3b3JkIiwia2luZCI6InNlY3JldCJ9fV19",
+                  "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTgwMDAwMDYwMDAwMCwiZmxlZXRfaWQiOiIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMiIsImlkIjoiMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEiLCJpc3N1ZWRfYXRfbXMiOjE3OTk5OTk5OTkwMDAsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJmbGVldC1ncmFudC92MSIsInBheWxvYWRfZGlnZXN0IjoiZTI4NGY4ZTQ3MmEzOWZlNjhhYjQwMWVmMmRhMDUzYTg3NTU2OTQ3MTVmN2NlYWRiODFhMTkyOWJiODA3ZDQyNyJ9"
+                },
+                "kind": "grant",
+                "lateExecution": "notify_only",
+                "materialDamage": false,
+                "onExpiry": "deny",
+                "options": [
+                  {
+                    "effect": "grant",
+                    "id": "approve",
+                    "label": "Approve"
+                  },
+                  {
+                    "effect": "decline",
+                    "id": "decline",
+                    "label": "Decline"
+                  }
+                ],
+                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "requesterLabel": "reserved:claustrum",
+                "requesterName": "Credential Vault",
+                "scope": {},
+                "state": "answered",
+                "subject": {
+                  "label": "Credential Vault"
+                },
+                "target": {
+                  "kind": "grant",
+                  "label": "Grant"
+                },
+                "title": "Allow this access?",
+                "urgency": "normal"
+              },
+              "ok": true
+            }
+          }
+        },
+        "file": {
+          "method": "consent.request",
+          "params": {
+            "grant": {
+              "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVjaXNpb24iOiJ1c2UiLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxIiwiaXNzdWVyIjoiY2xhdXN0cnVtIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjIiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiNjg4MzAyNjlmM2RiZWFlMGZiOTVjODlhMzUyMmI3MDNhOWRkZTRjZmQ2NzNjOTlkYjY2Nzk1NGYzZTRmOGJiZSIsImVmZmVjdCI6InNlbmQiLCJpZCI6InVzZSIsImxhYmVsIjoiVXNlIHRoaXMgc2VjcmV0In1dLCJob2xkZXIiOnsiYWdlbnRfaWQiOiJhZ2VudC1BIiwia2luZCI6ImFnZW50In0sInN1YmplY3QiOnsiZGVzdGluYXRpb24iOnsia2luZCI6ImxvY2FsX3Byb2dyYW0iLCJtYWNoaW5lX2lkIjoiMjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJ1c2UiOnsicHJvZ3JhbSI6InN1ZG8iLCJ0YXJnZXRzIjpbeyJ1c2VyIjoicm9vdCJ9XSwidXNlIjoic3Vkb19wYXNzd29yZCJ9fSwiaWQiOiJzdWRvLXBhc3N3b3JkIiwia2luZCI6InNlY3JldCJ9fV19",
+              "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTgwMDAwMDYwMDAwMCwiZmxlZXRfaWQiOiIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMiIsImlkIjoiMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEiLCJpc3N1ZWRfYXRfbXMiOjE3OTk5OTk5OTkwMDAsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJmbGVldC1ncmFudC92MSIsInBheWxvYWRfZGlnZXN0IjoiZTI4NGY4ZTQ3MmEzOWZlNjhhYjQwMWVmMmRhMDUzYTg3NTU2OTQ3MTVmN2NlYWRiODFhMTkyOWJiODA3ZDQyNyJ9"
+            },
+            "kind": "grant"
+          },
+          "reply": {
+            "result": {
+              "elicitation_id": "el_1"
+            }
+          }
+        },
+        "requester_get": {
+          "method": "consent.get",
+          "params": {
+            "elicitation_id": "el_1"
+          },
+          "reply": {
+            "result": {
+              "answered_at_ms": 1800000000000,
+              "answered_choice_id": "decline",
+              "answered_surface": "operator_app",
+              "created_at_ms": 1800000000000,
+              "default": "decline",
+              "elicitation_id": "el_1",
+              "expires_at_ms": 1800000600000,
+              "facts": [
+                {
+                  "label": "Can send",
+                  "value": "Use this secret"
+                }
+              ],
+              "grant": {
+                "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVjaXNpb24iOiJ1c2UiLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxIiwiaXNzdWVyIjoiY2xhdXN0cnVtIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjIiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiNjg4MzAyNjlmM2RiZWFlMGZiOTVjODlhMzUyMmI3MDNhOWRkZTRjZmQ2NzNjOTlkYjY2Nzk1NGYzZTRmOGJiZSIsImVmZmVjdCI6InNlbmQiLCJpZCI6InVzZSIsImxhYmVsIjoiVXNlIHRoaXMgc2VjcmV0In1dLCJob2xkZXIiOnsiYWdlbnRfaWQiOiJhZ2VudC1BIiwia2luZCI6ImFnZW50In0sInN1YmplY3QiOnsiZGVzdGluYXRpb24iOnsia2luZCI6ImxvY2FsX3Byb2dyYW0iLCJtYWNoaW5lX2lkIjoiMjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJ1c2UiOnsicHJvZ3JhbSI6InN1ZG8iLCJ0YXJnZXRzIjpbeyJ1c2VyIjoicm9vdCJ9XSwidXNlIjoic3Vkb19wYXNzd29yZCJ9fSwiaWQiOiJzdWRvLXBhc3N3b3JkIiwia2luZCI6InNlY3JldCJ9fV19",
+                "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTgwMDAwMDYwMDAwMCwiZmxlZXRfaWQiOiIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMiIsImlkIjoiMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEiLCJpc3N1ZWRfYXRfbXMiOjE3OTk5OTk5OTkwMDAsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJmbGVldC1ncmFudC92MSIsInBheWxvYWRfZGlnZXN0IjoiZTI4NGY4ZTQ3MmEzOWZlNjhhYjQwMWVmMmRhMDUzYTg3NTU2OTQ3MTVmN2NlYWRiODFhMTkyOWJiODA3ZDQyNyJ9"
+              },
+              "kind": "grant",
+              "late_execution": "notify_only",
+              "material_damage": false,
+              "on_expiry": "deny",
+              "options": [
+                {
+                  "effect": "grant",
+                  "id": "approve",
+                  "label": "Approve"
+                },
+                {
+                  "effect": "decline",
+                  "id": "decline",
+                  "label": "Decline"
+                }
+              ],
+              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "requester_label": "reserved:claustrum",
+              "scope": {},
+              "state": "answered",
+              "subject": {
+                "label": "Credential Vault"
+              },
+              "target": {
+                "kind": "grant",
+                "label": "Grant"
+              },
+              "title": "Allow this access?",
+              "urgency": "normal"
+            }
+          }
+        }
+      },
+      "file": {
+        "method": "consent.request",
+        "params": {
+          "grant": {
+            "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVjaXNpb24iOiJ1c2UiLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxIiwiaXNzdWVyIjoiY2xhdXN0cnVtIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjIiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiNjg4MzAyNjlmM2RiZWFlMGZiOTVjODlhMzUyMmI3MDNhOWRkZTRjZmQ2NzNjOTlkYjY2Nzk1NGYzZTRmOGJiZSIsImVmZmVjdCI6InNlbmQiLCJpZCI6InVzZSIsImxhYmVsIjoiVXNlIHRoaXMgc2VjcmV0In1dLCJob2xkZXIiOnsiYWdlbnRfaWQiOiJhZ2VudC1BIiwia2luZCI6ImFnZW50In0sInN1YmplY3QiOnsiZGVzdGluYXRpb24iOnsia2luZCI6ImxvY2FsX3Byb2dyYW0iLCJtYWNoaW5lX2lkIjoiMjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJ1c2UiOnsicHJvZ3JhbSI6InN1ZG8iLCJ0YXJnZXRzIjpbeyJ1c2VyIjoicm9vdCJ9XSwidXNlIjoic3Vkb19wYXNzd29yZCJ9fSwiaWQiOiJzdWRvLXBhc3N3b3JkIiwia2luZCI6InNlY3JldCJ9fV19",
+            "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTgwMDAwMDYwMDAwMCwiZmxlZXRfaWQiOiIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMiIsImlkIjoiMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEiLCJpc3N1ZWRfYXRfbXMiOjE3OTk5OTk5OTkwMDAsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJmbGVldC1ncmFudC92MSIsInBheWxvYWRfZGlnZXN0IjoiZTI4NGY4ZTQ3MmEzOWZlNjhhYjQwMWVmMmRhMDUzYTg3NTU2OTQ3MTVmN2NlYWRiODFhMTkyOWJiODA3ZDQyNyJ9"
+          },
+          "kind": "grant"
+        },
+        "reply": {
+          "result": {
+            "elicitation_id": "el_1"
+          }
+        }
+      },
+      "get": {
+        "method": "consent.get",
+        "params": {
+          "clientFeatures": [
+            "grant-card",
+            "grant-card-secrets"
+          ],
+          "elicitationId": "el_1"
+        },
+        "reply": {
+          "result": {
+            "createdAtMs": 1800000000000,
+            "default": "decline",
+            "elicitationId": "el_1",
+            "expiresAtMs": 1800000600000,
+            "facts": [
+              {
+                "label": "Can send",
+                "value": "Use this secret"
+              }
+            ],
+            "grant": {
+              "card": {
+                "computers": [
+                  {
+                    "clash": false,
+                    "machine_id": "10000000000000000000000000000000",
+                    "name": "Study computer",
+                    "name_source": "paired",
+                    "short_id": "10000000"
+                  }
+                ],
+                "decision": "use",
+                "expert": {
+                  "grant_id": "21212121212121212121212121212121",
+                  "issuer": "claustrum",
+                  "rows": [
+                    {
+                      "actions": [
+                        {
+                          "definition_digest": "68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe",
+                          "id": "use"
+                        }
+                      ],
+                      "row_key": "agent:agent-A|secret:sudo-password|*"
+                    }
+                  ]
+                },
+                "expires_at_ms": null,
+                "replaces": [],
+                "rows": [
+                  {
+                    "changes": [],
+                    "holder": {
+                      "id": "agent-A",
+                      "name": "agent-A",
+                      "name_source": "unknown"
+                    },
+                    "reads": [],
+                    "resource": null,
+                    "row_key": "agent:agent-A|secret:sudo-password|*",
+                    "sends": [
+                      "Use this secret"
+                    ],
+                    "subject": {
+                      "destination": {
+                        "kind": "local_program",
+                        "machine_id": "20000000000000000000000000000000",
+                        "use": {
+                          "program": "sudo",
+                          "targets": [
+                            {
+                              "user": "root"
+                            }
+                          ],
+                          "use": "sudo_password"
+                        }
+                      },
+                      "destination_computer": {
+                        "name": "Travel computer",
+                        "name_source": "paired"
+                      },
+                      "destination_line": "Used by sudo on Travel computer",
+                      "id": "sudo-password",
+                      "name": "Secret sudo-password",
+                      "name_source": "payload"
+                    }
+                  }
+                ],
+                "title": "Allow this access?"
+              },
+              "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVjaXNpb24iOiJ1c2UiLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxIiwiaXNzdWVyIjoiY2xhdXN0cnVtIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjIiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiNjg4MzAyNjlmM2RiZWFlMGZiOTVjODlhMzUyMmI3MDNhOWRkZTRjZmQ2NzNjOTlkYjY2Nzk1NGYzZTRmOGJiZSIsImVmZmVjdCI6InNlbmQiLCJpZCI6InVzZSIsImxhYmVsIjoiVXNlIHRoaXMgc2VjcmV0In1dLCJob2xkZXIiOnsiYWdlbnRfaWQiOiJhZ2VudC1BIiwia2luZCI6ImFnZW50In0sInN1YmplY3QiOnsiZGVzdGluYXRpb24iOnsia2luZCI6ImxvY2FsX3Byb2dyYW0iLCJtYWNoaW5lX2lkIjoiMjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJ1c2UiOnsicHJvZ3JhbSI6InN1ZG8iLCJ0YXJnZXRzIjpbeyJ1c2VyIjoicm9vdCJ9XSwidXNlIjoic3Vkb19wYXNzd29yZCJ9fSwiaWQiOiJzdWRvLXBhc3N3b3JkIiwia2luZCI6InNlY3JldCJ9fV19",
+              "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTgwMDAwMDYwMDAwMCwiZmxlZXRfaWQiOiIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMiIsImlkIjoiMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEiLCJpc3N1ZWRfYXRfbXMiOjE3OTk5OTk5OTkwMDAsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJmbGVldC1ncmFudC92MSIsInBheWxvYWRfZGlnZXN0IjoiZTI4NGY4ZTQ3MmEzOWZlNjhhYjQwMWVmMmRhMDUzYTg3NTU2OTQ3MTVmN2NlYWRiODFhMTkyOWJiODA3ZDQyNyJ9"
+            },
+            "kind": "grant",
+            "lateExecution": "notify_only",
+            "materialDamage": false,
+            "onExpiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "approve",
+                "label": "Approve"
+              },
+              {
+                "effect": "decline",
+                "id": "decline",
+                "label": "Decline"
+              }
+            ],
+            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "requesterLabel": "reserved:claustrum",
+            "requesterName": "Credential Vault",
+            "scope": {},
+            "state": "pending",
+            "subject": {
+              "label": "Credential Vault"
+            },
+            "target": {
+              "kind": "grant",
+              "label": "Grant"
+            },
+            "title": "Allow this access?",
+            "urgency": "normal"
+          }
+        }
+      },
+      "list": {
+        "method": "consent.list_pending",
+        "params": {
+          "clientFeatures": [
+            "grant-card",
+            "grant-card-secrets"
+          ]
+        },
+        "reply": {
+          "result": {
+            "records": [
+              {
+                "createdAtMs": 1800000000000,
+                "default": "decline",
+                "elicitationId": "el_1",
+                "expiresAtMs": 1800000600000,
+                "facts": [
+                  {
+                    "label": "Can send",
+                    "value": "Use this secret"
+                  }
+                ],
+                "grant": {
+                  "card": {
+                    "computers": [
+                      {
+                        "clash": false,
+                        "machine_id": "10000000000000000000000000000000",
+                        "name": "Study computer",
+                        "name_source": "paired",
+                        "short_id": "10000000"
+                      }
+                    ],
+                    "decision": "use",
+                    "expert": {
+                      "grant_id": "21212121212121212121212121212121",
+                      "issuer": "claustrum",
+                      "rows": [
+                        {
+                          "actions": [
+                            {
+                              "definition_digest": "68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe",
+                              "id": "use"
+                            }
+                          ],
+                          "row_key": "agent:agent-A|secret:sudo-password|*"
+                        }
+                      ]
+                    },
+                    "expires_at_ms": null,
+                    "replaces": [],
+                    "rows": [
+                      {
+                        "changes": [],
+                        "holder": {
+                          "id": "agent-A",
+                          "name": "agent-A",
+                          "name_source": "unknown"
+                        },
+                        "reads": [],
+                        "resource": null,
+                        "row_key": "agent:agent-A|secret:sudo-password|*",
+                        "sends": [
+                          "Use this secret"
+                        ],
+                        "subject": {
+                          "destination": {
+                            "kind": "local_program",
+                            "machine_id": "20000000000000000000000000000000",
+                            "use": {
+                              "program": "sudo",
+                              "targets": [
+                                {
+                                  "user": "root"
+                                }
+                              ],
+                              "use": "sudo_password"
+                            }
+                          },
+                          "destination_computer": {
+                            "name": "Travel computer",
+                            "name_source": "paired"
+                          },
+                          "destination_line": "Used by sudo on Travel computer",
+                          "id": "sudo-password",
+                          "name": "Secret sudo-password",
+                          "name_source": "payload"
+                        }
+                      }
+                    ],
+                    "title": "Allow this access?"
+                  },
+                  "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVjaXNpb24iOiJ1c2UiLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxIiwiaXNzdWVyIjoiY2xhdXN0cnVtIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjIiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiNjg4MzAyNjlmM2RiZWFlMGZiOTVjODlhMzUyMmI3MDNhOWRkZTRjZmQ2NzNjOTlkYjY2Nzk1NGYzZTRmOGJiZSIsImVmZmVjdCI6InNlbmQiLCJpZCI6InVzZSIsImxhYmVsIjoiVXNlIHRoaXMgc2VjcmV0In1dLCJob2xkZXIiOnsiYWdlbnRfaWQiOiJhZ2VudC1BIiwia2luZCI6ImFnZW50In0sInN1YmplY3QiOnsiZGVzdGluYXRpb24iOnsia2luZCI6ImxvY2FsX3Byb2dyYW0iLCJtYWNoaW5lX2lkIjoiMjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJ1c2UiOnsicHJvZ3JhbSI6InN1ZG8iLCJ0YXJnZXRzIjpbeyJ1c2VyIjoicm9vdCJ9XSwidXNlIjoic3Vkb19wYXNzd29yZCJ9fSwiaWQiOiJzdWRvLXBhc3N3b3JkIiwia2luZCI6InNlY3JldCJ9fV19",
+                  "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTgwMDAwMDYwMDAwMCwiZmxlZXRfaWQiOiIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMiIsImlkIjoiMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEiLCJpc3N1ZWRfYXRfbXMiOjE3OTk5OTk5OTkwMDAsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJmbGVldC1ncmFudC92MSIsInBheWxvYWRfZGlnZXN0IjoiZTI4NGY4ZTQ3MmEzOWZlNjhhYjQwMWVmMmRhMDUzYTg3NTU2OTQ3MTVmN2NlYWRiODFhMTkyOWJiODA3ZDQyNyJ9"
+                },
+                "kind": "grant",
+                "lateExecution": "notify_only",
+                "materialDamage": false,
+                "onExpiry": "deny",
+                "options": [
+                  {
+                    "effect": "grant",
+                    "id": "approve",
+                    "label": "Approve"
+                  },
+                  {
+                    "effect": "decline",
+                    "id": "decline",
+                    "label": "Decline"
+                  }
+                ],
+                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "requesterLabel": "reserved:claustrum",
+                "requesterName": "Credential Vault",
+                "scope": {},
+                "state": "pending",
+                "subject": {
+                  "label": "Credential Vault"
+                },
+                "target": {
+                  "kind": "grant",
+                  "label": "Grant"
+                },
+                "title": "Allow this access?",
+                "urgency": "normal"
+              }
+            ],
+            "revision": "pending-v1:1:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a:grant-card:b13d738e4e87054268b505ac601a94756fbcab8bf885af91135e9757c78e6f5a:grant-card-secrets"
+          }
+        }
+      },
+      "old_reader": {
+        "answer": {
+          "method": "consent.answer",
+          "params": {
+            "choiceId": "approve",
+            "clientFeatures": [
+              "grant-card",
+              "grant-card-groups"
+            ],
+            "elicitationId": "el_1",
+            "grantSignature": {
+              "signature_b64url": "MEQCIC1o6g3TrJLzc_qdM-ImgSX3gAagC1zvsdl1ImEe1QKSAiAxRn9HK9TPapmHijx6PKYh-gApfO8MrSK1d-RFqGSK0g",
+              "signer": "77e8e22a3b5b0bd98c423dc4660dd188457c7003434e186ab7056ebdc0cc1b9b"
+            }
+          },
+          "reply": {
+            "error": {
+              "code": "elicitation_grant_card_required",
+              "message": "grant requires an operator with clientFeatures grant-card"
+            }
+          }
+        },
+        "get": {
+          "method": "consent.get",
+          "params": {
+            "clientFeatures": [
+              "grant-card",
+              "grant-card-groups"
+            ],
+            "elicitationId": "el_1"
+          },
+          "reply": {
+            "error": {
+              "code": "elicitation_not_found",
+              "message": "elicitation not found"
+            }
+          }
+        },
+        "list": {
+          "method": "consent.list_pending",
+          "params": {
+            "clientFeatures": [
+              "grant-card",
+              "grant-card-groups"
+            ],
+            "if_revision": "pending-v1:1:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a:grant-card:b13d738e4e87054268b505ac601a94756fbcab8bf885af91135e9757c78e6f5a:grant-card-secrets"
+          },
+          "reply": {
+            "result": {
+              "records": [],
+              "revision": "pending-v1:1:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a:grant-card:a56031b1ec51fa34a6fa3321d10d6c7d61e90fcc253b38a679364f4b06ba053f:grant-card-groups"
+            }
+          }
+        },
+        "watch": {
+          "items": [
+            {
+              "type": "reread"
+            },
+            {
+              "card": {
+                "createdAtMs": 1800000000000,
+                "default": "decline",
+                "elicitationId": "el_2",
+                "expiresAtMs": 1800000600000,
+                "facts": [
+                  {
+                    "label": "Can read",
+                    "value": "List notes"
+                  }
+                ],
+                "grant": {
+                  "card": {
+                    "computers": [
+                      {
+                        "clash": false,
+                        "machine_id": "10000000000000000000000000000000",
+                        "name": "Study computer",
+                        "name_source": "paired",
+                        "short_id": "10000000"
+                      },
+                      {
+                        "clash": false,
+                        "machine_id": "20000000000000000000000000000000",
+                        "name": "Travel computer",
+                        "name_source": "paired",
+                        "short_id": "20000000"
+                      }
+                    ],
+                    "decision": "use",
+                    "expert": {
+                      "grant_id": "abcdef01000000000000000000000000",
+                      "issuer": "plexus",
+                      "rows": [
+                        {
+                          "actions": [
+                            {
+                              "definition_digest": "3434343434343434343434343434343434343434343434343434343434343434",
+                              "id": "notes.list"
+                            }
+                          ],
+                          "row_key": "agent:agent-example|connection:connection:notes|*"
+                        }
+                      ]
+                    },
+                    "expires_at_ms": null,
+                    "replaces": [],
+                    "rows": [
+                      {
+                        "changes": [],
+                        "holder": {
+                          "id": "agent-example",
+                          "name": "agent-example",
+                          "name_source": "unknown"
+                        },
+                        "reads": [
+                          "List notes"
+                        ],
+                        "resource": null,
+                        "row_key": "agent:agent-example|connection:connection:notes|*",
+                        "sends": [],
+                        "subject": {
+                          "id": "connection:notes",
+                          "name": "connection:notes",
+                          "name_source": "unknown"
+                        }
+                      }
+                    ],
+                    "title": "Allow this access?"
+                  },
+                  "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiYWJjZGVmMDEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0IjoicmVhZCIsImlkIjoibm90ZXMubGlzdCIsImxhYmVsIjoiTGlzdCBub3RlcyJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnQtZXhhbXBsZSIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiY29ubmVjdGlvbjpub3RlcyIsImtpbmQiOiJjb25uZWN0aW9uIn19XX0",
+                  "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWdyYW50L3YxIiwicGF5bG9hZF9kaWdlc3QiOiIwNTM3MDlkMmNhMmU1ZWEzYzY5NGY4ZGZiN2ZmNzYwMDE1M2JhMTA4ZGQ5OTY1ZWIyMDdhODIzYTJhNzliMTYzIn0"
+                },
+                "kind": "grant",
+                "lateExecution": "notify_only",
+                "materialDamage": false,
+                "onExpiry": "deny",
+                "options": [
+                  {
+                    "effect": "grant",
+                    "id": "approve",
+                    "label": "Approve"
+                  },
+                  {
+                    "effect": "decline",
+                    "id": "decline",
+                    "label": "Decline"
+                  }
+                ],
+                "prompt": "Review 1 access row(s) on 2 computer(s).",
+                "requesterLabel": "reserved:plexus",
+                "requesterName": "Service Connections",
+                "scope": {},
+                "state": "pending",
+                "subject": {
+                  "label": "Service Connections"
+                },
+                "target": {
+                  "kind": "grant",
+                  "label": "Grant"
+                },
+                "title": "Allow this access?",
+                "urgency": "normal"
+              },
+              "cursor": {
+                "instance": "0123456789abcdef0123456789abcdef",
+                "version": 3
+              },
+              "type": "changed"
+            }
+          ],
+          "later_v1_filing": {
+            "method": "consent.request",
+            "params": {
+              "grant": {
+                "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiYWJjZGVmMDEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0IjoicmVhZCIsImlkIjoibm90ZXMubGlzdCIsImxhYmVsIjoiTGlzdCBub3RlcyJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnQtZXhhbXBsZSIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiY29ubmVjdGlvbjpub3RlcyIsImtpbmQiOiJjb25uZWN0aW9uIn19XX0",
+                "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwMDAwNjAwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJhYmNkZWYwMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlzc3VlZF9hdF9tcyI6MTc5OTk5OTk5OTAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWdyYW50L3YxIiwicGF5bG9hZF9kaWdlc3QiOiIwNTM3MDlkMmNhMmU1ZWEzYzY5NGY4ZGZiN2ZmNzYwMDE1M2JhMTA4ZGQ5OTY1ZWIyMDdhODIzYTJhNzliMTYzIn0"
+              },
+              "kind": "grant"
+            },
+            "reply": {
+              "result": {
+                "elicitation_id": "el_2"
+              }
+            }
+          },
+          "params": {
+            "clientFeatures": [
+              "grant-card",
+              "grant-card-groups"
+            ]
+          }
+        }
+      },
+      "requester": "reserved:claustrum",
+      "requester_get": {
+        "method": "consent.get",
+        "params": {
+          "elicitation_id": "el_1"
+        },
+        "reply": {
+          "result": {
+            "answered_at_ms": 1800000000000,
+            "answered_choice_id": "approve",
+            "answered_surface": "operator_app",
+            "created_at_ms": 1800000000000,
+            "default": "decline",
+            "elicitation_id": "el_1",
+            "expires_at_ms": 1800000600000,
+            "facts": [
+              {
+                "label": "Can send",
+                "value": "Use this secret"
+              }
+            ],
+            "grant": {
+              "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVjaXNpb24iOiJ1c2UiLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxIiwiaXNzdWVyIjoiY2xhdXN0cnVtIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjIiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiNjg4MzAyNjlmM2RiZWFlMGZiOTVjODlhMzUyMmI3MDNhOWRkZTRjZmQ2NzNjOTlkYjY2Nzk1NGYzZTRmOGJiZSIsImVmZmVjdCI6InNlbmQiLCJpZCI6InVzZSIsImxhYmVsIjoiVXNlIHRoaXMgc2VjcmV0In1dLCJob2xkZXIiOnsiYWdlbnRfaWQiOiJhZ2VudC1BIiwia2luZCI6ImFnZW50In0sInN1YmplY3QiOnsiZGVzdGluYXRpb24iOnsia2luZCI6ImxvY2FsX3Byb2dyYW0iLCJtYWNoaW5lX2lkIjoiMjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJ1c2UiOnsicHJvZ3JhbSI6InN1ZG8iLCJ0YXJnZXRzIjpbeyJ1c2VyIjoicm9vdCJ9XSwidXNlIjoic3Vkb19wYXNzd29yZCJ9fSwiaWQiOiJzdWRvLXBhc3N3b3JkIiwia2luZCI6InNlY3JldCJ9fV19",
+              "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTgwMDAwMDYwMDAwMCwiZmxlZXRfaWQiOiIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMiIsImlkIjoiMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEiLCJpc3N1ZWRfYXRfbXMiOjE3OTk5OTk5OTkwMDAsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJmbGVldC1ncmFudC92MSIsInBheWxvYWRfZGlnZXN0IjoiZTI4NGY4ZTQ3MmEzOWZlNjhhYjQwMWVmMmRhMDUzYTg3NTU2OTQ3MTVmN2NlYWRiODFhMTkyOWJiODA3ZDQyNyJ9"
+            },
+            "grant_container_b64url": "eyJyZWNvcmQiOnsiY29tcHV0ZXJzIjpbIjEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIl0sImRlbGl2ZXJfdW50aWxfbXMiOjE4MDAwMDA2MDAwMDAsImZsZWV0X2lkIjoiMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIiLCJpZCI6IjIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxIiwiaXNzdWVkX2F0X21zIjoxNzk5OTk5OTk5MDAwLCJpc3N1ZXIiOiJjbGF1c3RydW0iLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6ImUyODRmOGU0NzJhMzlmZTY4YWI0MDFlZjJkYTA1M2E4NzU1Njk0NzE1ZjdjZWFkYjgxYTE5MjliYjgwN2Q0MjcifSwic2lnbmVyIjp7ImtleSI6ImRldmljZSIsImZpbmdlcnByaW50IjoiNzdlOGUyMmEzYjViMGJkOThjNDIzZGM0NjYwZGQxODg0NTdjNzAwMzQzNGUxODZhYjcwNTZlYmRjMGNjMWI5YiJ9LCJzaWduYXR1cmUiOiJNRVFDSUMxbzZnM1RySkx6Y19xZE0tSW1nU1gzZ0FhZ0MxenZzZGwxSW1FZTFRS1NBaUF4Um45SEs5VFBhcG1IaWp4NlBLWWgtZ0FwZk84TXJTSzFkLVJGcUdTSzBnIiwicGF5bG9hZCI6ImV5SmpiMjF3ZFhSbGNuTWlPbHNpTVRBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQWlYU3dpWkdWamFYTnBiMjRpT2lKMWMyVWlMQ0psZUhCcGNtVnpYMkYwWDIxeklqcHVkV3hzTENKbmNtRnVkRjlwWkNJNklqSXhNakV5TVRJeE1qRXlNVEl4TWpFeU1USXhNakV5TVRJeE1qRXlNVEl4SWl3aWFYTnpkV1Z5SWpvaVkyeGhkWE4wY25WdElpd2lhMmx1WkNJNkltZHlZVzUwTFhCaGVXeHZZV1F2ZGpJaUxDSnlaWEJzWVdObGN5STZXMTBzSW5KdmQzTWlPbHQ3SW1GamRHbHZibk1pT2x0N0ltUmxabWx1YVhScGIyNWZaR2xuWlhOMElqb2lOamc0TXpBeU5qbG1NMlJpWldGbE1HWmlPVFZqT0RsaE16VXlNbUkzTUROaE9XUmtaVFJqWm1RMk56TmpPVGxrWWpZMk56azFOR1l6WlRSbU9HSmlaU0lzSW1WbVptVmpkQ0k2SW5ObGJtUWlMQ0pwWkNJNkluVnpaU0lzSW14aFltVnNJam9pVlhObElIUm9hWE1nYzJWamNtVjBJbjFkTENKb2IyeGtaWElpT25zaVlXZGxiblJmYVdRaU9pSmhaMlZ1ZEMxQklpd2lhMmx1WkNJNkltRm5aVzUwSW4wc0luTjFZbXBsWTNRaU9uc2laR1Z6ZEdsdVlYUnBiMjRpT25zaWEybHVaQ0k2SW14dlkyRnNYM0J5YjJkeVlXMGlMQ0p0WVdOb2FXNWxYMmxrSWpvaU1qQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREFpTENKMWMyVWlPbnNpY0hKdlozSmhiU0k2SW5OMVpHOGlMQ0owWVhKblpYUnpJanBiZXlKMWMyVnlJam9pY205dmRDSjlYU3dpZFhObElqb2ljM1ZrYjE5d1lYTnpkMjl5WkNKOWZTd2lhV1FpT2lKemRXUnZMWEJoYzNOM2IzSmtJaXdpYTJsdVpDSTZJbk5sWTNKbGRDSjlmVjE5In0",
+            "kind": "grant",
+            "late_execution": "notify_only",
+            "material_damage": false,
+            "on_expiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "approve",
+                "label": "Approve"
+              },
+              {
+                "effect": "decline",
+                "id": "decline",
+                "label": "Decline"
+              }
+            ],
+            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "requester_label": "reserved:claustrum",
+            "scope": {},
+            "state": "answered",
+            "subject": {
+              "label": "Credential Vault"
+            },
+            "target": {
+              "kind": "grant",
+              "label": "Grant"
+            },
+            "title": "Allow this access?",
+            "urgency": "normal"
+          }
+        }
+      },
+      "signer_public_key_sec1_b64url": "BDrasV1mJWvxXNcWA1s_BBRE5RL-0d1k1Lp1WX0g42bxVG0skKg-uroBWVCZ5fP_u9M4THSU3mdZ_dXmXvrpzGc",
+      "watch": {
+        "items": [
+          {
+            "type": "reread"
+          },
+          {
+            "card": {
+              "createdAtMs": 1800000000000,
+              "default": "decline",
+              "elicitationId": "el_1",
+              "expiresAtMs": 1800000600000,
+              "facts": [
+                {
+                  "label": "Can send",
+                  "value": "Use this secret"
+                }
+              ],
+              "grant": {
+                "card": {
+                  "computers": [
+                    {
+                      "clash": false,
+                      "machine_id": "10000000000000000000000000000000",
+                      "name": "Study computer",
+                      "name_source": "paired",
+                      "short_id": "10000000"
+                    }
+                  ],
+                  "decision": "use",
+                  "expert": {
+                    "grant_id": "21212121212121212121212121212121",
+                    "issuer": "claustrum",
+                    "rows": [
+                      {
+                        "actions": [
+                          {
+                            "definition_digest": "68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe",
+                            "id": "use"
+                          }
+                        ],
+                        "row_key": "agent:agent-A|secret:sudo-password|*"
+                      }
+                    ]
+                  },
+                  "expires_at_ms": null,
+                  "replaces": [],
+                  "rows": [
+                    {
+                      "changes": [],
+                      "holder": {
+                        "id": "agent-A",
+                        "name": "agent-A",
+                        "name_source": "unknown"
+                      },
+                      "reads": [],
+                      "resource": null,
+                      "row_key": "agent:agent-A|secret:sudo-password|*",
+                      "sends": [
+                        "Use this secret"
+                      ],
+                      "subject": {
+                        "destination": {
+                          "kind": "local_program",
+                          "machine_id": "20000000000000000000000000000000",
+                          "use": {
+                            "program": "sudo",
+                            "targets": [
+                              {
+                                "user": "root"
+                              }
+                            ],
+                            "use": "sudo_password"
+                          }
+                        },
+                        "destination_computer": {
+                          "name": "Travel computer",
+                          "name_source": "paired"
+                        },
+                        "destination_line": "Used by sudo on Travel computer",
+                        "id": "sudo-password",
+                        "name": "Secret sudo-password",
+                        "name_source": "payload"
+                      }
+                    }
+                  ],
+                  "title": "Allow this access?"
+                },
+                "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVjaXNpb24iOiJ1c2UiLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxIiwiaXNzdWVyIjoiY2xhdXN0cnVtIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjIiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiNjg4MzAyNjlmM2RiZWFlMGZiOTVjODlhMzUyMmI3MDNhOWRkZTRjZmQ2NzNjOTlkYjY2Nzk1NGYzZTRmOGJiZSIsImVmZmVjdCI6InNlbmQiLCJpZCI6InVzZSIsImxhYmVsIjoiVXNlIHRoaXMgc2VjcmV0In1dLCJob2xkZXIiOnsiYWdlbnRfaWQiOiJhZ2VudC1BIiwia2luZCI6ImFnZW50In0sInN1YmplY3QiOnsiZGVzdGluYXRpb24iOnsia2luZCI6ImxvY2FsX3Byb2dyYW0iLCJtYWNoaW5lX2lkIjoiMjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJ1c2UiOnsicHJvZ3JhbSI6InN1ZG8iLCJ0YXJnZXRzIjpbeyJ1c2VyIjoicm9vdCJ9XSwidXNlIjoic3Vkb19wYXNzd29yZCJ9fSwiaWQiOiJzdWRvLXBhc3N3b3JkIiwia2luZCI6InNlY3JldCJ9fV19",
+                "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTgwMDAwMDYwMDAwMCwiZmxlZXRfaWQiOiIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMiIsImlkIjoiMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEiLCJpc3N1ZWRfYXRfbXMiOjE3OTk5OTk5OTkwMDAsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJmbGVldC1ncmFudC92MSIsInBheWxvYWRfZGlnZXN0IjoiZTI4NGY4ZTQ3MmEzOWZlNjhhYjQwMWVmMmRhMDUzYTg3NTU2OTQ3MTVmN2NlYWRiODFhMTkyOWJiODA3ZDQyNyJ9"
               },
               "kind": "grant",
               "lateExecution": "notify_only",

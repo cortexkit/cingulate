@@ -45,7 +45,7 @@ fn secret(holder: Holder, id: &str, kind: SecretKind, r#use: Value) -> RowInput 
             destination: Some(SecretDestination {
                 kind,
                 r#use,
-                machine_id: (kind == SecretKind::LocalProgram).then(|| LOCAL.into()),
+                machine_id: None,
             }),
         },
         actions: vec![use_secret()],
@@ -118,15 +118,18 @@ pub(super) fn agent_secret() -> GrantInput {
 }
 
 pub(super) fn local_program() -> GrantInput {
-    input(
-        23,
-        vec![secret(
-            agent(),
-            "sudo-password",
-            SecretKind::LocalProgram,
-            json!({"program":"sudo","use":"sudo_password","targets":[{"user":"root"}]}),
-        )],
-    )
+    local_program_on(23, LOCAL)
+}
+
+fn local_program_on(id: u8, machine_id: &str) -> GrantInput {
+    let mut row = secret(
+        agent(),
+        "sudo-password",
+        SecretKind::LocalProgram,
+        json!({"program":"sudo","use":"sudo_password","targets":[{"user":"root"}]}),
+    );
+    row.subject.destination.as_mut().unwrap().machine_id = Some(machine_id.into());
+    input(id, vec![row])
 }
 
 pub(super) fn upgrade() -> GrantInput {
@@ -136,12 +139,16 @@ pub(super) fn upgrade() -> GrantInput {
     }
 }
 
-pub(super) fn served() -> [(&'static str, GrantInput); 5] {
+pub(super) fn served() -> [(&'static str, GrantInput); 6] {
     [
         ("flow-api-key", flow_api()),
         ("flow-site-login", flow_site()),
         ("agent-secret", agent_secret()),
         ("local-program", local_program()),
+        (
+            "local-program-destination-only",
+            local_program_on(33, OTHER),
+        ),
         ("version-upgrade", upgrade()),
     ]
 }
