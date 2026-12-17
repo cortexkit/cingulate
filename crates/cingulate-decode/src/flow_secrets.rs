@@ -591,3 +591,184 @@ impl FlowInstallSecrets {
             .map(Some)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
+    use cingulate_grant::{
+        Action, Effect, GrantInput, GrantPayload, RowInput, SecretDestination, SecretKind, Subject,
+        SubjectKind,
+    };
+    use cortexkit_fleet_records::{Computers, Grant, Record};
+    use serde_json::json;
+
+    use super::*;
+
+    const LOCAL: &str = "10000000000000000000000000000000";
+    const HASH: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+
+    fn grant(id: u8, delivery: u64) -> Value {
+        let payload = GrantPayload::encode(
+            GrantInput {
+                grant_id: format!("{id:02x}").repeat(16),
+                issuer: VAULT_ISSUER.into(),
+                decision: Decision::Use,
+                rows: vec![RowInput {
+                    holder: Holder::Flow {
+                        machine_id: LOCAL.into(),
+                        flow_id: "daily-fetch".into(),
+                        install_id: "install-A".into(),
+                        version: 7,
+                        code_hash: HASH.into(),
+                    },
+                    subject: Subject {
+                        kind: SubjectKind::Secret,
+                        id: "github-token".into(),
+                        destination: Some(SecretDestination {
+                            kind: SecretKind::SiteLogin,
+                            r#use: json!({"origin":"https://accounts.example.com"}),
+                            machine_id: None,
+                        }),
+                    },
+                    actions: vec![Action {
+                        id: "use".into(),
+                        effect: Effect::Send,
+                        label: "Use this secret".into(),
+                        definition_digest:
+                            "68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe"
+                                .into(),
+                    }],
+                    groups: vec![],
+                    methods: None,
+                    resource: None,
+                }],
+                computers: vec![LOCAL.into()],
+                expires_at_ms: None,
+                replaces: vec![],
+            },
+            500,
+        )
+        .unwrap();
+        let record = Grant {
+            id: payload.grant_id().into(),
+            fleet_id: "12".repeat(16),
+            issuer: VAULT_ISSUER.into(),
+            computers: Computers::Listed(vec![LOCAL.into()]),
+            payload_digest: payload.payload_digest(),
+            issued_at_ms: 500,
+            deliver_until_ms: delivery,
+        };
+        json!({
+            "record_b64url":URL_SAFE_NO_PAD.encode(Record::Grant(record).canonical_bytes().unwrap()),
+            "payload_b64url":URL_SAFE_NO_PAD.encode(payload.canonical_bytes()),
+        })
+    }
+
+    fn body(secrets: Value) -> Map<String, Value> {
+        json!({"flow_identity":{"flow_id":"daily-fetch","install_id":"install-A","version":7,"code_hash":HASH},
+            "secrets":secrets})
+        .as_object()
+        .unwrap()
+        .clone()
+    }
+
+    fn statement() -> Value {
+        let filing: Value = serde_json::from_str(include_str!(
+            "../../../test-vectors/flow-install-secrets-v1/filing.json"
+        ))
+        .unwrap();
+        filing["params"]["flow_install"]["secrets"][0].clone()
+    }
+
+    #[test]
+    fn grant_entries_keep_their_position_beside_statement_entries() {
+        let decoded = FlowInstallSecrets::decode(&body(json!([
+            statement(),
+            {"request_id":"01HF7YAT000000000000000011","grant":grant(0x31, 10_000)},
+        ])))
+        .unwrap()
+        .unwrap();
+        assert_eq!(decoded.approvals.items.len(), 1);
+        let [entry] = &decoded.grants[..] else {
+            panic!("one grant entry")
+        };
+        assert_eq!(
+            (entry.index, entry.machine_id.as_str()),
+            (1, LOCAL),
+            "the entry's position names it in refusals and served rows"
+        );
+        assert_eq!(entry.grant_id, "31".repeat(16));
+        // Statement entries beside grant entries need the entry-statements reader.
+        assert!(decoded.requires_entry_statements);
+        let grants_only = FlowInstallSecrets::decode(&body(json!([
+            {"request_id":"01HF7YAT000000000000000011","grant":grant(0x31, 10_000)},
+        ])))
+        .unwrap()
+        .unwrap();
+        assert!(!grants_only.requires_entry_statements);
+        assert_eq!(grants_only.expires_at_ms().unwrap(), i64::MAX);
+    }
+
+    #[test]
+    fn grant_delivery_bounds_the_card_like_a_grant_card() {
+        let decoded = FlowInstallSecrets::decode(&body(json!([
+            {"request_id":"01HF7YAT000000000000000011","grant":grant(0x31, 10_000)},
+            {"request_id":"01HF7YAT000000000000000012","grant":grant(0x32, 8_000)},
+        ])))
+        .unwrap()
+        .unwrap();
+        assert_eq!(decoded.grant_delivery(1_000, None).unwrap(), Some(8_000));
+        assert_eq!(decoded.grant_delivery(1_000, Some(7_000)).unwrap(), Some(8_000));
+        let late = decoded.grant_delivery(1_000, Some(7_001)).unwrap_err();
+        assert_eq!(late.code, "elicitation_invalid_request");
+        assert!(late.message.contains("flow_install.secrets[1].grant"), "{late}");
+        let passed = decoded.grant_delivery(8_000, None).unwrap_err();
+        assert_eq!(
+            passed.message,
+            "flow_install.secrets[1].grant.record_b64url.deliver_until_ms: has passed"
+        );
+    }
+
+    #[test]
+    fn grant_only_answers_record_no_statement_binding() {
+        let decoded = FlowInstallSecrets::decode(&body(json!([
+            {"request_id":"01HF7YAT000000000000000011","grant":grant(0x31, 10_000)},
+        ])))
+        .unwrap()
+        .unwrap();
+        assert_eq!(decoded.answer("allow", Some(LOCAL), None).unwrap(), None);
+        assert_eq!(decoded.answer("decline", None, None).unwrap(), None);
+        assert_eq!(
+            decoded.answer("allow", None, Some("e30")).unwrap_err().code,
+            "invalid_params"
+        );
+    }
+
+    #[test]
+    fn grant_entry_shape_refusals_name_the_entry() {
+        for (entry, message) in [
+            (
+                json!({"request_id":"01HF7YAT000000000000000011","grant":"x"}),
+                "flow_install.secrets[0].grant: expected an object",
+            ),
+            (
+                json!({"request_id":"01HF7YAT000000000000000011","grant":{"record_b64url":"x"}}),
+                "flow_install.secrets[0].grant.payload_b64url: expected a string",
+            ),
+            (
+                json!({"request_id":"not-a-ulid","grant":grant(0x31, 10_000)}),
+                "flow_install.secrets[0].request_id: expected a ULID",
+            ),
+            (
+                json!({"request_id":"01HF7YAT000000000000000011","grant":grant(0x31, 10_000),"x":1}),
+                "flow_install.secrets[0]: unknown member",
+            ),
+        ] {
+            let refusal = FlowInstallSecrets::decode(&body(json!([entry])))
+                .err()
+                .unwrap();
+            assert_eq!(refusal.code, "elicitation_invalid_request");
+            assert_eq!(refusal.message, message);
+        }
+    }
+}

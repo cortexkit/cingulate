@@ -29,6 +29,8 @@ use tokio::sync::{watch, Semaphore};
 
 #[path = "module/federated.rs"]
 mod federated;
+#[path = "module/flow_install_grants.rs"]
+mod flow_install_grants;
 #[path = "module/pending_visibility.rs"]
 mod pending_visibility;
 #[path = "module/transient_preview.rs"]
