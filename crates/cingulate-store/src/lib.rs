@@ -12,7 +12,7 @@ use std::{
 };
 
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
-use cingulate_decode::{ConsentRequest, GrantSignature, Refusal};
+use cingulate_decode::{ConsentRequest, FlowInstallSecrets, GrantSignature, Refusal};
 use cortexkit_lease::LeaseError;
 use cortexkit_store::{open_sqlite, Migration, SqliteStore, StoreError};
 pub use cortexkit_store_types::{sqlite_store_path, Isolation, StorageBackend, StorageDescriptor};
@@ -47,7 +47,7 @@ pub use grant_revoke::{
     FleetStatusTarget, GrantRevoke, PendingRevoke, RevokeConfirmation,
 };
 use person_notice::enqueue_person_notice;
-pub use record::{ElicitationRecord, State, Subject, LATE_ANSWER_PURPOSE};
+pub use record::{ElicitationRecord, FlowGrantContainer, State, Subject, LATE_ANSWER_PURPOSE};
 
 pub const RETENTION_MS: i64 = 86_400_000;
 
@@ -61,7 +61,7 @@ pub const MIGRATION_NAMESPACE: &str = "cingulate";
 /// How many change-log rows the store keeps for consent.watch_pending. A watch
 /// cursor older than the retained rows cannot be replayed and gets a reread.
 pub const CHANGE_LOG_ROWS: i64 = 4096;
-pub const MIGRATIONS: [Migration; 29] = [
+pub const MIGRATIONS: [Migration; 30] = [
     Migration {
         version: 1,
         statements: include_str!("../migrations/001_elicitation.sql"),
@@ -177,6 +177,10 @@ pub const MIGRATIONS: [Migration; 29] = [
     Migration {
         version: 29,
         statements: include_str!("../migrations/029_grant_card_secrets.sql"),
+    },
+    Migration {
+        version: 30,
+        statements: include_str!("../migrations/030_flow_install_grants.sql"),
     },
 ];
 
@@ -354,6 +358,9 @@ pub struct Change {
     pub flow_entry_statements: bool,
     /// Temporary-preview reader requirement, retained after payload pruning.
     pub transient_preview: bool,
+    /// Automation install grant-entry reader requirement, retained after
+    /// payload pruning.
+    pub flow_install_grants: bool,
     pub version: i64,
     pub elicitation_id: String,
 }
@@ -512,7 +519,7 @@ impl ConsentStore {
                 |row| row.get(0),
             )?;
             let mut stmt = tx.prepare(
-                "SELECT MAX(version),elicitation_id,MAX(secret_use),MAX(manifest_binding),MAX(config_plan),MAX(broker_action),MAX(sandbox_escape),MAX(vault_access),MAX(vault_recovery_passkey),MAX(grant_card),MAX(grant_card_groups),MAX(flow_entry_statements),MAX(transient_preview),MAX(grant_card_secrets) FROM cingulate_changes WHERE version>?1 \
+                "SELECT MAX(version),elicitation_id,MAX(secret_use),MAX(manifest_binding),MAX(config_plan),MAX(broker_action),MAX(sandbox_escape),MAX(vault_access),MAX(vault_recovery_passkey),MAX(grant_card),MAX(grant_card_groups),MAX(flow_entry_statements),MAX(transient_preview),MAX(grant_card_secrets),MAX(flow_install_grants) FROM cingulate_changes WHERE version>?1 \
                  GROUP BY elicitation_id ORDER BY 1 LIMIT ?2",
             )?;
             let changes = stmt
@@ -529,6 +536,7 @@ impl ConsentStore {
                         grant_card_secrets: row.get(13)?,
                         flow_entry_statements: row.get(11)?,
                         transient_preview: row.get(12)?,
+                        flow_install_grants: row.get(14)?,
                         config_plan: row.get(4)?,
                         version: row.get(0)?,
                         elicitation_id: row.get(1)?,
@@ -629,6 +637,19 @@ impl ConsentStore {
                 statement_expiry.map(|expiry| filed_expiry.map_or(expiry, |filed| filed.min(expiry)))
             } else {
                 statement_expiry.or(filed_expiry)
+            };
+            // Grant entries bound the card by their delivery deadline, as a
+            // grant card's record does. Statement-derived and omitted expiries
+            // are clamped to it; a filed expiry past it refuses.
+            let deadline = match flow_secrets
+                .as_ref()
+                .map(|body| body.grant_delivery(now_ms, request.expires_in_ms))
+                .transpose()
+                .map_err(Error::Refused)?
+                .flatten()
+            {
+                Some(delivery) => Some(deadline.map_or(delivery, |deadline| deadline.min(delivery))),
+                None => deadline,
             };
             if statement_expiry.is_some_and(|expiry| expiry <= now_ms) {
                 return Err(refuse(
@@ -772,6 +793,7 @@ impl ConsentStore {
                 input_supplied: false,
                 sealed_inputs: None,
                 grant_container_b64url: None,
+                grant_containers: None,
                 statement: None,
                 signature_b64url: None,
                 unverified: None,
@@ -788,8 +810,8 @@ impl ConsentStore {
             };
             tx.execute(
                 "INSERT INTO elicitation_records \
-                  (elicitation_id,owner,dedup_key,record_json,state,expires_at_ms,secret_use,manifest_binding,config_plan,broker_action,sandbox_escape,vault_access,vault_recovery_passkey,grant_card,grant_card_groups,flow_entry_statements,transient_preview,grant_card_secrets) \
-                  VALUES (?1,?2,?3,?4,'pending',?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17)",
+                  (elicitation_id,owner,dedup_key,record_json,state,expires_at_ms,secret_use,manifest_binding,config_plan,broker_action,sandbox_escape,vault_access,vault_recovery_passkey,grant_card,grant_card_groups,flow_entry_statements,transient_preview,grant_card_secrets,flow_install_grants) \
+                  VALUES (?1,?2,?3,?4,'pending',?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18)",
                 params![
                     record.elicitation_id,
                     identity.owner,
@@ -805,9 +827,10 @@ impl ConsentStore {
                      record.request.vault_recovery_passkey.is_some(),
                      record.request.grant.is_some(),
                       grant_card_groups,
-                      flow_secrets.is_some_and(|body| body.requires_entry_statements),
+                      flow_secrets.as_ref().is_some_and(|body| body.requires_entry_statements),
                       record.request.preview_digest.is_some(),
                       grant_card_secrets,
+                      flow_secrets.as_ref().is_some_and(|body| !body.grants.is_empty()),
                 ],
             )?;
             if let Some(body) = &record.request.secret_use {
@@ -884,6 +907,7 @@ impl ConsentStore {
             }
             record.grant_container_b64url =
                 load_grant_container(conn, &record)?.map(|bytes| URL_SAFE_NO_PAD.encode(bytes));
+            record.grant_containers = flow_grant_container_wire(conn, &record)?;
             Ok(record)
         })
     }
@@ -925,13 +949,14 @@ impl ConsentStore {
         })
     }
 
-    /// Fetch only the grant cards for a pending-list name read. The caller
-    /// resolves names without holding the store lock, then projects the list.
+    /// Fetch only the grant cards, and automation install cards with grant
+    /// entries, for a pending-list name read. The caller resolves names without
+    /// holding the store lock, then projects the list.
     pub fn pending_grants(&self, now_ms: i64) -> Result<Vec<ElicitationRecord>> {
         self.read(|conn| {
             let mut query = conn.prepare(
                 "SELECT record_json FROM elicitation_records \
-                 WHERE state='pending' AND grant_card=1 AND expires_at_ms>?1",
+                 WHERE state='pending' AND (grant_card=1 OR flow_install_grants=1) AND expires_at_ms>?1",
             )?;
             let rows = query.query_map([now_ms], |row| row.get::<_, String>(0))?;
             rows.map(|row| Ok(serde_json::from_str(&row?)?)).collect()
@@ -1049,7 +1074,7 @@ impl ConsentStore {
             envelope,
             inputs,
             card_answer,
-            None,
+            GrantApproval::None,
             now_ms,
         )
     }
@@ -1068,7 +1093,34 @@ impl ConsentStore {
             None,
             None,
             CardPicksAnswer::default(),
-            Some(signature),
+            GrantApproval::Card(signature),
+            now_ms,
+        )
+    }
+
+    /// Approve an automation install card that carries grant entries. The
+    /// signatures are keyed by grant id, one for every grant entry; statement
+    /// entries keep their envelope. The signed containers are queued for the
+    /// fleet publisher in the answer's transaction.
+    #[allow(clippy::too_many_arguments)]
+    pub fn approve_flow_install_grants(
+        &self,
+        id: &str,
+        choice: &str,
+        provenance: AnswerProvenance<'_>,
+        envelope: Option<&str>,
+        card_answer: CardPicksAnswer<'_>,
+        signatures: &[(String, GrantSignature)],
+        now_ms: i64,
+    ) -> Result<Mutation<AnswerOutcome>> {
+        self.answer_card(
+            id,
+            choice,
+            provenance,
+            envelope,
+            None,
+            card_answer,
+            GrantApproval::FlowInstall(signatures),
             now_ms,
         )
     }
@@ -1082,10 +1134,14 @@ impl ConsentStore {
         envelope: Option<&str>,
         inputs: Option<&Value>,
         card_answer: CardPicksAnswer<'_>,
-        grant_signature: Option<&GrantSignature>,
+        grant_approval: GrantApproval<'_>,
         now_ms: i64,
     ) -> Result<Mutation<AnswerOutcome>> {
         let AnswerProvenance { device, surface } = provenance;
+        let grant_signature = match grant_approval {
+            GrantApproval::Card(signature) => Some(signature),
+            _ => None,
+        };
         self.transaction(|tx| {
             let Some(mut record) = load(tx, id)? else {
                 return Ok(Mutation {
@@ -1181,6 +1237,8 @@ impl ConsentStore {
                 .request
                 .retained_flow_install_secrets()
                 .map_err(Error::Refused)?;
+            let flow_containers =
+                flow_grant_containers(&record.request, flow_secrets.as_ref(), choice, grant_approval)?;
             // The handler sets operator_app provenance after checking the
             // daemon's route stamp. The desktop asks the vault to authorize
             // Allow first; there is no phone envelope for Cingulate to record.
@@ -1191,7 +1249,7 @@ impl ConsentStore {
                 && record.request.allows_trusted_desktop_vault_answer();
             let secret_answer = if desktop_choice {
                 None
-            } else if let Some(body) = flow_secrets {
+            } else if let Some(body) = &flow_secrets {
                 let decision = record
                     .request
                     .options
@@ -1207,10 +1265,8 @@ impl ConsentStore {
                     .ok_or_else(|| {
                         refuse("elicitation_invalid_choice", "choice must name an option")
                     })?;
-                Some(
-                    body.answer(decision, device, envelope)
-                        .map_err(Error::Refused)?,
-                )
+                body.answer(decision, device, envelope)
+                    .map_err(Error::Refused)?
             } else {
                 record
                     .request
@@ -1262,6 +1318,8 @@ impl ConsentStore {
                         Some((_, bytes)) => load_grant_container(tx, &record)?.as_ref() == Some(bytes),
                         None => true,
                     }
+                    && (flow_containers.is_empty()
+                        || load_flow_grant_containers(tx, &record)? == flow_containers)
                     && tx.query_row(
                         "SELECT sealed_answer_sha256 FROM elicitation_answers WHERE elicitation_id=?1",
                         [id], |row| row.get::<_, Option<String>>(0),
@@ -1307,6 +1365,13 @@ impl ConsentStore {
                     now_ms,
                 )?;
                 if let Some((grant_id, bytes)) = grant_container {
+                    tx.execute(
+                        "INSERT INTO grant_card_outbox (grant_id, elicitation_id, container, state) \
+                         VALUES (?1, ?2, ?3, 'unpublished')",
+                        params![grant_id, id, bytes],
+                    )?;
+                }
+                for (_, grant_id, bytes) in &flow_containers {
                     tx.execute(
                         "INSERT INTO grant_card_outbox (grant_id, elicitation_id, container, state) \
                          VALUES (?1, ?2, ?3, 'unpublished')",
@@ -1586,6 +1651,7 @@ impl ConsentStore {
                         } else {
                             record.grant_container_b64url = load_grant_container(&tx, &record)?
                                 .map(|bytes| URL_SAFE_NO_PAD.encode(bytes));
+                            record.grant_containers = flow_grant_container_wire(&tx, &record)?;
                             record.requester_read_wire(None)
                         }
                     }
@@ -1644,6 +1710,125 @@ fn load(conn: &Connection, id: &str) -> Result<Option<ElicitationRecord>> {
     raw.flatten()
         .map(|raw| serde_json::from_str(&raw).map_err(Error::from))
         .transpose()
+}
+
+/// The grant signatures an answer carries. Only an approval of a card that
+/// holds grants may carry any.
+#[derive(Clone, Copy)]
+pub enum GrantApproval<'a> {
+    None,
+    /// A grant card's one signature.
+    Card(&'a GrantSignature),
+    /// An automation install card's signatures, keyed by grant id.
+    FlowInstall(&'a [(String, GrantSignature)]),
+}
+
+/// One signed container of an automation install card: the grant entry's
+/// request id, the grant id and the container bytes.
+type FlowContainer = (String, String, Vec<u8>);
+
+fn chooses_grant(request: &ConsentRequest, choice: &str) -> bool {
+    request
+        .options
+        .iter()
+        .any(|option| option.id == choice && option.effect == "grant")
+}
+
+/// Sign every grant entry of an automation install card being approved, in
+/// entry order. The module checks the answer's shape first; this repeats the
+/// count and grant-id checks so no partial set can be stored.
+fn flow_grant_containers(
+    request: &ConsentRequest,
+    flow_secrets: Option<&FlowInstallSecrets>,
+    choice: &str,
+    approval: GrantApproval<'_>,
+) -> Result<Vec<FlowContainer>> {
+    let grants = flow_secrets.map_or(&[][..], |body| &body.grants[..]);
+    let approves = chooses_grant(request, choice);
+    match approval {
+        GrantApproval::FlowInstall(signatures) => {
+            if grants.is_empty() || !approves {
+                return Err(refuse(
+                    "elicitation_invalid_answer",
+                    "grantSignatures requires approving an automation install with grant entries",
+                ));
+            }
+            if signatures.len() != grants.len() {
+                return Err(refuse(
+                    "elicitation_invalid_answer",
+                    "grantSignatures must hold exactly one signature for every grant entry",
+                ));
+            }
+            grants
+                .iter()
+                .map(|grant| {
+                    let (_, signature) = signatures
+                        .iter()
+                        .find(|(id, _)| *id == grant.grant_id)
+                        .ok_or_else(|| {
+                            refuse(
+                                "elicitation_invalid_answer",
+                                "grantSignatures must name every grant entry's grant_id",
+                            )
+                        })?;
+                    let (grant_id, bytes) = grant
+                        .body
+                        .signed_container(signature)
+                        .map_err(Error::Refused)?;
+                    Ok((grant.request_id.clone(), grant_id, bytes))
+                })
+                .collect()
+        }
+        _ if approves && !grants.is_empty() => Err(refuse(
+            "elicitation_invalid_answer",
+            "approving an automation install with grant entries requires grantSignatures",
+        )),
+        _ => Ok(Vec::new()),
+    }
+}
+
+/// The signed containers of an approved automation install card, in entry
+/// order. Declined, expired and withdrawn cards have none.
+fn load_flow_grant_containers(
+    conn: &Connection,
+    record: &ElicitationRecord,
+) -> Result<Vec<FlowContainer>> {
+    let approved = record.state == State::Answered
+        && record
+            .answered_choice_id
+            .as_deref()
+            .is_some_and(|choice| chooses_grant(&record.request, choice));
+    let Some(body) = approved
+        .then(|| record.request.retained_flow_install_secrets().ok().flatten())
+        .flatten()
+    else {
+        return Ok(Vec::new());
+    };
+    body.grants
+        .iter()
+        .map(|grant| {
+            let bytes = conn.query_row(
+                "SELECT container FROM grant_card_outbox WHERE elicitation_id=?1 AND grant_id=?2",
+                params![record.elicitation_id, grant.grant_id],
+                |row| row.get(0),
+            )?;
+            Ok((grant.request_id.clone(), grant.grant_id.clone(), bytes))
+        })
+        .collect()
+}
+
+fn flow_grant_container_wire(conn: &Connection, record: &ElicitationRecord) -> Result<Option<Vec<FlowGrantContainer>>> {
+    let containers = load_flow_grant_containers(conn, record)?;
+    Ok((!containers.is_empty()).then(|| {
+        containers
+            .into_iter()
+            .map(|(request_id, grant_id, bytes)| FlowGrantContainer {
+                request_id,
+                grant_id,
+                container_b64url: URL_SAFE_NO_PAD.encode(bytes),
+            })
+            .collect()
+    }))
 }
 
 fn load_grant_container(conn: &Connection, record: &ElicitationRecord) -> Result<Option<Vec<u8>>> {

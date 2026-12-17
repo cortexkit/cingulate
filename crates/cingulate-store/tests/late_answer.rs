@@ -186,6 +186,7 @@ fn pinned_record(id: &str, state: State, choice: Option<&str>, at: i64) -> Elici
         input_supplied: false,
         sealed_inputs: None,
         grant_container_b64url: None,
+        grant_containers: None,
         answer_seq: None,
         statement: None,
         signature_b64url: None,
@@ -578,7 +579,7 @@ fn shared_outbox_migration_upgrades_version_four_keeping_rows_and_order() {
             |r| r.get::<_, i64>(0)
         )
         .unwrap(),
-        29
+        30
     );
     drop(conn);
     // After migration 5 the shared outbox also accepts a late-answer notice

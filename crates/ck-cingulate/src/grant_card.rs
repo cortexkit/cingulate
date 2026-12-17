@@ -1,7 +1,7 @@
 use std::{collections::BTreeSet, time::Duration};
 
-use cingulate_decode::{GrantSignature, Refusal};
-use cingulate_grant::{render, Holder, Name, Names};
+use cingulate_decode::{FlowGrant, FlowInstallSecrets, GrantSignature, Refusal};
+use cingulate_grant::{render, GrantPayload, Holder, Name, Names};
 use cingulate_store::ElicitationRecord;
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -25,6 +25,44 @@ struct ComputersRead {
     computers: Vec<Computer>,
 }
 
+/// Which grants a reader may see, so names are looked up only for those.
+pub(super) struct NameReader {
+    pub grant_cards: bool,
+    pub groups: bool,
+    pub secrets: bool,
+    pub flow_install_grants: bool,
+}
+
+/// Every computer a payload names: its listed computers, an automation
+/// holder's computer and a secret destination's computer.
+fn payload_machine_ids(payload: &GrantPayload, machine_ids: &mut BTreeSet<String>) {
+    machine_ids.extend(payload.computers().iter().cloned());
+    for row in payload.rows() {
+        if let Holder::Flow { machine_id, .. } = row.holder() {
+            machine_ids.insert(machine_id.clone());
+        }
+        if let Some(machine_id) = row
+            .subject()
+            .destination
+            .as_ref()
+            .and_then(|d| d.machine_id.as_ref())
+        {
+            machine_ids.insert(machine_id.clone());
+        }
+    }
+}
+
+/// The grant entries of an automation install card; empty for other cards.
+fn flow_grants(record: &ElicitationRecord) -> Vec<FlowGrant> {
+    record
+        .request
+        .retained_flow_install_secrets()
+        .ok()
+        .flatten()
+        .map(|body| body.grants)
+        .unwrap_or_default()
+}
+
 impl Handler {
     /// Resolve grant display names outside the store lock. Computers come from
     /// Callosum; agent, project and subject authorities can be added here when
@@ -34,8 +72,7 @@ impl Handler {
         method: &str,
         operator_surface: bool,
         id: Option<&str>,
-        show_groups: bool,
-        show_secrets: bool,
+        reader: NameReader,
     ) -> Result<Names, Refusal> {
         let now = self.inner.options.clock.now_ms();
         let records = match method {
@@ -49,29 +86,52 @@ impl Handler {
         };
         let mut machine_ids = BTreeSet::new();
         for record in records {
-            if let Some(grant) = record.request.grant {
+            if let Some(grant) = &record.request.grant {
                 let payload = grant.payload()?;
-                if (!payload.requires_groups_feature() || show_groups)
-                    && (!payload.requires_secrets_feature() || show_secrets)
+                if reader.grant_cards
+                    && (!payload.requires_groups_feature() || reader.groups)
+                    && (!payload.requires_secrets_feature() || reader.secrets)
                 {
-                    machine_ids.extend(payload.computers().iter().cloned());
-                    for row in payload.rows() {
-                        if let Holder::Flow { machine_id, .. } = row.holder() {
-                            machine_ids.insert(machine_id.clone());
-                        }
-                        if let Some(machine_id) = row
-                            .subject()
-                            .destination
-                            .as_ref()
-                            .and_then(|d| d.machine_id.as_ref())
-                        {
-                            machine_ids.insert(machine_id.clone());
-                        }
-                    }
+                    payload_machine_ids(&payload, &mut machine_ids);
+                }
+            }
+            if reader.flow_install_grants {
+                for grant in flow_grants(&record) {
+                    payload_machine_ids(&grant.body.payload()?, &mut machine_ids);
                 }
             }
         }
         Ok(self.lookup_grant_computers(machine_ids).await.0)
+    }
+
+    /// An automation install's grant rows must be held on this computer, as
+    /// Connected Devices names it. When Connected Devices can't say, the
+    /// filing is refused as unavailable so the requester retries it.
+    pub(super) async fn check_flow_grant_computer(
+        &self,
+        body: &FlowInstallSecrets,
+    ) -> Result<(), Refusal> {
+        if body.grants.is_empty() {
+            return Ok(());
+        }
+        let machine_ids = body
+            .grants
+            .iter()
+            .map(|grant| grant.machine_id.clone())
+            .collect();
+        let local = self.lookup_grant_computers(machine_ids).await.1.ok_or_else(|| {
+            Refusal::new(
+                "consent_unavailable",
+                "Connected Devices did not report this computer's machine id; retry the filing",
+            )
+        })?;
+        match body.grants.iter().find(|grant| grant.machine_id != local) {
+            Some(grant) => Err(crate::invalid(format!(
+                "flow_install.secrets[{}].grant.payload_b64url.rows[0].holder.machine_id: must be this computer's Connected Devices machine id",
+                grant.index
+            ))),
+            None => Ok(()),
+        }
     }
 
     pub(super) async fn lookup_grant_computers(
@@ -121,7 +181,89 @@ pub(super) fn project(
     if let Some(grant) = &record.request.grant {
         value["grant"]["card"] = json!(render(&grant.payload()?, names));
     }
+    // Served rows are a convenience; the reader renders the payload itself.
+    for grant in flow_grants(record) {
+        value["flowInstall"]["secrets"][grant.index]["grant"]["rows"] =
+            json!(render(&grant.body.payload()?, names).rows);
+    }
     Ok(value)
+}
+
+/// Check an automation install answer's `grantSignatures`: an approval
+/// carries exactly one well-formed signature for every grant entry, keyed by
+/// grant id; a decline, and any card without grant entries, carries none.
+/// Returns the signatures to sign each entry's container with.
+pub(super) fn check_flow_answer(
+    record: &ElicitationRecord,
+    choice: &str,
+    params: &Value,
+) -> Result<Option<Vec<(String, GrantSignature)>>, Refusal> {
+    let invalid = |message: String| Refusal::new("elicitation_invalid_answer", message);
+    let grants = flow_grants(record);
+    let supplied = params.get("grantSignatures");
+    if grants.is_empty() {
+        return match supplied {
+            Some(_) => Err(invalid(
+                "grantSignatures requires an automation install with grant entries".into(),
+            )),
+            None => Ok(None),
+        };
+    }
+    let approves = record
+        .request
+        .options
+        .iter()
+        .any(|option| option.id == choice && option.effect == "grant");
+    if !approves {
+        return match supplied {
+            Some(_) => Err(invalid("decline must not carry grantSignatures".into())),
+            None => Ok(None),
+        };
+    }
+    let supplied = supplied.and_then(Value::as_array).ok_or_else(|| {
+        invalid(
+            "approve requires grantSignatures: [{grant_id, signer, signature_b64url}], one for every grant entry"
+                .into(),
+        )
+    })?;
+    let mut signatures: Vec<(String, GrantSignature)> = Vec::new();
+    for (index, item) in supplied.iter().enumerate() {
+        let fields = item
+            .as_object()
+            .ok_or_else(|| invalid(format!("grantSignatures[{index}] must be an object")))?;
+        if fields
+            .keys()
+            .any(|key| !matches!(key.as_str(), "grant_id" | "signer" | "signature_b64url"))
+        {
+            return Err(invalid(format!(
+                "grantSignatures[{index}] contains an unknown member"
+            )));
+        }
+        let grant_id = fields
+            .get("grant_id")
+            .and_then(Value::as_str)
+            .ok_or_else(|| invalid(format!("grantSignatures[{index}].grant_id must be a string")))?;
+        if !grants.iter().any(|grant| grant.grant_id == grant_id) {
+            return Err(invalid(format!(
+                "grantSignatures[{index}].grant_id names no grant entry on this card"
+            )));
+        }
+        if signatures.iter().any(|(id, _)| id == grant_id) {
+            return Err(invalid(format!(
+                "grantSignatures[{index}].grant_id repeats an earlier signature"
+            )));
+        }
+        let signature =
+            GrantSignature::parse_fields(fields.get("signer"), fields.get("signature_b64url"))
+                .map_err(|detail| invalid(format!("grantSignatures[{index}].{detail}")))?;
+        signatures.push((grant_id.to_owned(), signature));
+    }
+    if signatures.len() != grants.len() {
+        return Err(invalid(
+            "grantSignatures must hold exactly one signature for every grant entry".into(),
+        ));
+    }
+    Ok(Some(signatures))
 }
 
 pub(super) fn check_answer(

@@ -326,6 +326,7 @@ pub fn manifest() -> ModuleManifest {
                 "consent-config-plan/v1".into(),
                 "flow-install-secrets/v1".into(),
                 "flow-install-entry-statements/v1".into(),
+                "flow-install-grants/v1".into(),
                 "transient-preview/v1".into(),
                 "scope-workdir/v1".into(),
                 "scope-federated/v1".into(),
@@ -533,6 +534,7 @@ impl Stamp {
             record.request.sandbox_escape.is_some(),
             params,
         ) && flow_entry_statements_visible(&record.request, params)
+            && flow_install_grants_visible(&record.request, params)
             && transient_preview_visible(&record.request, params)
     }
 
@@ -1005,6 +1007,29 @@ fn flow_entry_statements_visible(request: &ConsentRequest, params: &Value) -> bo
         || request
             .retained_flow_install_secrets()
             .is_ok_and(|body| body.is_none_or(|body| !body.requires_entry_statements))
+}
+
+const FLOW_INSTALL_GRANTS: &str = "flow-install-grants";
+
+/// An automation install card with grant entries is listed, served and
+/// answerable only for a reader that can render and sign its grants. A card
+/// that also has statement entries needs `flow-install-entry-statements`
+/// too; `requires_entry_statements` already says so for those cards.
+fn flow_install_grants_visible(request: &ConsentRequest, params: &Value) -> bool {
+    feature_declared(params, FLOW_INSTALL_GRANTS)
+        || request
+            .retained_flow_install_secrets()
+            .is_ok_and(|body| body.is_none_or(|body| body.grants.is_empty()))
+}
+
+/// Whether an answer must be refused for the automation install grant reader
+/// feature: the card has grant entries and the reader lacks
+/// `flow-install-grants`, or lacks `flow-install-entry-statements` that the
+/// card's statement entries need beside them.
+fn flow_install_grants_reader_missing(request: &ConsentRequest, params: &Value) -> bool {
+    !flow_install_grants_visible(request, &Value::Null)
+        && !(flow_install_grants_visible(request, params)
+            && flow_entry_statements_visible(request, params))
 }
 
 /// A card with a temporary preview is listed, served and answerable only for a
@@ -1908,6 +1933,9 @@ impl Handler {
             if let Some(facts) = federated::facts(stamp)? {
                 federated::prepare(facts, &mut request)?;
             }
+            if let Some(body) = request.flow_install_secrets()? {
+                self.check_flow_grant_computer(&body).await?;
+            }
             // A replay must not refresh the deadline or depend on a later agent
             // name lookup. The original card may already have been pruned.
             if let Some(body) = request
@@ -2074,13 +2102,19 @@ impl Handler {
             None
         };
         let mut access_names = HashMap::new();
-        let grant_names = if stamp.grant_card_visible(&params, false, false) {
+        let flow_grant_reader =
+            stamp.is_vault_statement_approver() && feature_declared(&params, FLOW_INSTALL_GRANTS);
+        let grant_names = if stamp.grant_card_visible(&params, false, false) || flow_grant_reader {
             self.grant_card_names(
                 method,
                 operator_surface,
                 id,
-                stamp.grant_card_visible(&params, true, false),
-                stamp.grant_card_visible(&params, false, true),
+                grant_card::NameReader {
+                    grant_cards: stamp.grant_card_visible(&params, false, false),
+                    groups: stamp.grant_card_visible(&params, true, false),
+                    secrets: stamp.grant_card_visible(&params, false, true),
+                    flow_install_grants: flow_grant_reader,
+                },
             )
             .await?
         } else {
@@ -2122,6 +2156,7 @@ impl Handler {
         };
         let mut presence_card = None;
         let mut grant_signature = None;
+        let mut flow_grant_signatures = None;
         if method == "consent.answer" || (method == "consent.get" && operator_surface) {
             if let Some(record) = store
                 .get_phone(id.expect("phone id"), now)
@@ -2137,6 +2172,8 @@ impl Handler {
                         if method == "consent.answer" {
                             if !transient_preview_visible(&record.request, &params) {
                                 "elicitation_transient_preview_required"
+                            } else if flow_install_grants_reader_missing(&record.request, &params) {
+                                "elicitation_flow_install_grants_required"
                             } else if record.request.kind == "config_plan" {
                                 "elicitation_config_plan_required"
                             } else if record.request.kind == "manifest_binding" {
@@ -2161,6 +2198,10 @@ impl Handler {
                             && !transient_preview_visible(&record.request, &params)
                         {
                             "cards with a temporary preview require clientFeatures transient-preview"
+                        } else if method == "consent.answer"
+                            && flow_install_grants_reader_missing(&record.request, &params)
+                        {
+                            "automation install grants require clientFeatures flow-install-grants, and flow-install-entry-statements when the card also has statement entries"
                         } else if method == "consent.answer"
                             && !flow_entry_statements_visible(&record.request, &params)
                         {
@@ -2199,6 +2240,8 @@ impl Handler {
                             "grantSignature requires a grant card",
                         ));
                     }
+                    flow_grant_signatures =
+                        grant_card::check_flow_answer(&record, choice, &params)?;
                     transient_preview::challenge_member(&record, choice, &params)?;
                 }
                 let mut confirm_presence = false;
@@ -2286,7 +2329,8 @@ impl Handler {
                                 "elicitationId" | "choiceId" | "clientFeatures"
                             ) || (key == "userPresence"
                                 && record.request.require_presence == Some(true)
-                                && !stamp.is_alfonso_desktop()))
+                                && !stamp.is_alfonso_desktop())
+                                || (key == "grantSignatures" && flow_grant_signatures.is_some()))
                         })
                     })
                 {
@@ -2522,6 +2566,16 @@ impl Handler {
                         if feature_declared(&params, FLOW_ENTRY_STATEMENTS) {
                             revision.push_str(":flow-install-entry-statements");
                         }
+                        // Served grant rows carry computer names, so a name
+                        // change must change the revision too.
+                        if feature_declared(&params, FLOW_INSTALL_GRANTS) {
+                            revision.push_str(&format!(
+                                ":flow-install-grants:{:x}",
+                                Sha256::digest(
+                                    serde_json::to_vec(&grant_names).expect("names serialization")
+                                )
+                            ));
+                        }
                     }
                     if feature_declared(&params, "manifest-binding-approval")
                         && stamp.is_vault_statement_approver()
@@ -2748,23 +2802,42 @@ impl Handler {
                                 "statement and signature_b64url require config_plan",
                             ));
                         }
-                        store.answer_with_card_picks(
-                            id.expect("answer id"),
-                            choice.expect("choice"),
-                            provenance,
-                            params
-                                .get("envelope_b64url")
-                                .map(|v| {
-                                    v.as_str().ok_or_else(|| {
-                                        invalid("envelope_b64url must be a string")
-                                            .reason("param_type")
-                                    })
+                        let envelope = params
+                            .get("envelope_b64url")
+                            .map(|v| {
+                                v.as_str().ok_or_else(|| {
+                                    invalid("envelope_b64url must be a string")
+                                        .reason("param_type")
                                 })
-                                .transpose()?,
-                            params.get("inputs"),
-                            card_answer,
-                            now,
-                        )
+                            })
+                            .transpose()?;
+                        if let Some(signatures) = &flow_grant_signatures {
+                            if params.get("inputs").is_some() {
+                                return Err(Refusal::new(
+                                    "elicitation_invalid_answer",
+                                    "an automation install approval cannot carry inputs",
+                                ));
+                            }
+                            store.approve_flow_install_grants(
+                                id.expect("answer id"),
+                                choice.expect("choice"),
+                                provenance,
+                                envelope,
+                                card_answer,
+                                signatures,
+                                now,
+                            )
+                        } else {
+                            store.answer_with_card_picks(
+                                id.expect("answer id"),
+                                choice.expect("choice"),
+                                provenance,
+                                envelope,
+                                params.get("inputs"),
+                                card_answer,
+                                now,
+                            )
+                        }
                     }
                     .map_err(store_error)?;
                     events.extend(mutation.settlements);
@@ -2791,7 +2864,7 @@ impl Handler {
                         }
                         AnswerOutcome::CardRefused { .. } => json!({"ok":false,"code":"not_found"}),
                         AnswerOutcome::Answered(record) => {
-                            if grant_signature.is_some() {
+                            if grant_signature.is_some() || flow_grant_signatures.is_some() {
                                 self.inner.fleet_records.wake();
                             }
                             json!({"ok":true,"alreadyAnswered":false,"elicitation":surface_options(grant_card::project(self.project(&record, true), &record, &grant_names)?, option_group, sandbox_escape_always)})

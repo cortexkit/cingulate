@@ -143,6 +143,12 @@ impl GrantCardBody {
         .map_err(|error| invalid("grant.payload_b64url", error))
     }
 
+    /// The issuer on the unsigned record. Grant cards check only the payload's
+    /// issuer; a grant carried on an automation install card checks both.
+    pub fn record_issuer(&self) -> Result<String, Refusal> {
+        Ok(self.record()?.issuer)
+    }
+
     pub fn requires_groups_feature(&self) -> Result<bool, Refusal> {
         Ok(self.payload()?.requires_groups_feature())
     }

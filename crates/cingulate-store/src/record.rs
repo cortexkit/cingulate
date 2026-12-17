@@ -46,6 +46,15 @@ pub struct Subject {
     pub federated: Option<Value>,
 }
 
+/// One signed grant container of an approved automation install card, keyed
+/// by the vault's request id for the entry that carried it.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct FlowGrantContainer {
+    pub request_id: String,
+    pub grant_id: String,
+    pub container_b64url: String,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct ElicitationRecord {
@@ -59,6 +68,10 @@ pub struct ElicitationRecord {
     pub sealed_inputs: Option<Vec<cingulate_decode::SealedTextAnswer>>,
     #[serde(skip)]
     pub grant_container_b64url: Option<String>,
+    /// Signed containers of an approved automation install card's grant
+    /// entries, loaded for requester reads only.
+    #[serde(skip)]
+    pub grant_containers: Option<Vec<FlowGrantContainer>>,
     pub elicitation_id: String,
     pub request: ConsentRequest,
     pub created_at_ms: i64,
@@ -234,6 +247,9 @@ impl ElicitationRecord {
         let mut value = self.requester_base_wire(block_until, true);
         if let Some(container) = &self.grant_container_b64url {
             value["grant_container_b64url"] = json!(container);
+        }
+        if let Some(containers) = &self.grant_containers {
+            value["grant_containers"] = json!(containers);
         }
         if let Some(single_use) = self.request.single_use {
             value["single_use"] = json!(single_use);

@@ -672,6 +672,7 @@ async fn live_daemon_catalog_contains_consent_manifest() {
             "consent-config-plan/v1",
             "flow-install-secrets/v1",
             "flow-install-entry-statements/v1",
+            "flow-install-grants/v1",
             "transient-preview/v1",
             "scope-workdir/v1",
             "scope-federated/v1"

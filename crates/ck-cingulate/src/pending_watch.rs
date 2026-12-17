@@ -21,7 +21,7 @@ use tokio::sync::Semaphore;
 
 use crate::{
     feature_declared, invalid, operator, option_group_declared, Handler, Stamp,
-    FLOW_ENTRY_STATEMENTS,
+    FLOW_ENTRY_STATEMENTS, FLOW_INSTALL_GRANTS,
 };
 
 /// The watch operation's name, declared with watch delivery in the manifest.
@@ -292,6 +292,9 @@ impl Handler {
                 position = change.version;
                 if change.flow_entry_statements && !feature_declared(params, FLOW_ENTRY_STATEMENTS)
                 {
+                    continue;
+                }
+                if change.flow_install_grants && !feature_declared(params, FLOW_INSTALL_GRANTS) {
                     continue;
                 }
                 if change.transient_preview

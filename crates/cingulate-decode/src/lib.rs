@@ -30,7 +30,7 @@ pub use config_plan::{
     ConfigReview, ConfigRollbackProgram, ConfigTransition,
 };
 pub use flow_card_structure::{Capabilities, CapabilityRow, Comparison, ComparisonRow};
-pub use flow_secrets::{FlowIdentity, FlowInstallSecrets};
+pub use flow_secrets::{FlowGrant, FlowIdentity, FlowInstallSecrets};
 pub use grant::{GrantCardBody, GrantSignature};
 pub use manifest_binding::{ManifestBinding, ManifestBindingAnswer, ManifestBindingStatement};
 pub use sandbox_escape::{bound_worker_title, AlwaysPrograms, SandboxEscape, SandboxLevel};

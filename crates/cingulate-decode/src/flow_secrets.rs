@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use cingulate_grant::secret_use as secret_scope;
+use cingulate_grant::{secret_use as secret_scope, Decision, Holder};
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Map, Value};
 
@@ -11,7 +11,7 @@ use crate::{
     secret_use::{
         parse_statement, present_string, statement_version_ok, StatementRule, StatementValidation,
     },
-    Refusal, SecretUse, SecretUseAnswer,
+    GrantCardBody, Refusal, SecretUse, SecretUseAnswer, SecretUseItem,
 };
 
 const USE_V2: &str = "ck-secret-use-statement/v2";
@@ -202,10 +202,184 @@ impl FlowUse {
     }
 }
 
+/// A grant entry on an automation install card: the vault's prepared, unsigned
+/// `fleet-grant/v1` record and its one-row `grant-payload/v2` payload. The
+/// card's approval signs it the way a grant card's approval signs its record.
+#[derive(Debug, Clone)]
+pub struct FlowGrant {
+    /// Position of the entry in `flow_install.secrets`.
+    pub index: usize,
+    pub request_id: String,
+    pub grant_id: String,
+    /// The machine id on the row's automation holder. Decoding cannot know
+    /// this computer's Connected Devices id, so the module compares it before
+    /// the card is stored.
+    pub machine_id: String,
+    pub body: GrantCardBody,
+}
+
 pub struct FlowInstallSecrets {
     pub identity: FlowIdentity,
+    /// The statement entries only; grant entries are in `grants`.
     pub approvals: SecretUse,
+    pub grants: Vec<FlowGrant>,
+    /// Whether a reader must declare `flow-install-entry-statements`: the card
+    /// has a saved-key or connection statement, or has statement entries next
+    /// to grant entries.
     pub requires_entry_statements: bool,
+    /// The `flow_install.secrets` position of each statement in
+    /// `approvals.items`, so refusals name the entry the filer sent.
+    statement_indices: Vec<usize>,
+}
+
+enum Entry {
+    Statement(SecretUseItem),
+    Grant {
+        request_id: String,
+        body: GrantCardBody,
+    },
+}
+
+/// The issuer of every grant carried on an automation install card.
+const VAULT_ISSUER: &str = "claustrum";
+
+fn entry_field(index: usize, field: &str, detail: &str) -> Refusal {
+    Refusal::invalid(format!("flow_install.secrets[{index}].{field}: {detail}"))
+}
+
+/// Prefix a grant body refusal, which names a `grant.` field, with its entry.
+fn in_entry(index: usize, refusal: Refusal) -> Refusal {
+    Refusal {
+        message: format!("flow_install.secrets[{index}].{}", refusal.message),
+        ..refusal
+    }
+}
+
+fn parse_entry(index: usize, entry: &Value) -> Result<Entry, Refusal> {
+    let shape = || invalid().reason("request_shape");
+    let object = entry.as_object().ok_or_else(shape)?;
+    if object.contains_key("statement_b64url") && object.contains_key("grant") {
+        return Err(Refusal::invalid(format!(
+            "flow_install.secrets[{index}]: an entry carries statement_b64url or grant, never both"
+        )));
+    }
+    let Some(grant) = object.get("grant") else {
+        return serde_json::from_value(entry.clone())
+            .map(Entry::Statement)
+            .map_err(|_| shape());
+    };
+    // Never quote a caller's key in a refusal message.
+    if object
+        .keys()
+        .any(|key| !matches!(key.as_str(), "request_id" | "grant"))
+    {
+        return Err(Refusal::invalid(format!(
+            "flow_install.secrets[{index}]: unknown member"
+        )));
+    }
+    let request_id = object
+        .get("request_id")
+        .and_then(Value::as_str)
+        .ok_or_else(|| entry_field(index, "request_id", "expected a string"))?;
+    let grant = grant
+        .as_object()
+        .ok_or_else(|| entry_field(index, "grant", "expected an object"))?;
+    if grant
+        .keys()
+        .any(|key| !matches!(key.as_str(), "record_b64url" | "payload_b64url"))
+    {
+        return Err(entry_field(index, "grant", "unknown member"));
+    }
+    let encoded = |key: &str| {
+        grant
+            .get(key)
+            .and_then(Value::as_str)
+            .map(str::to_owned)
+            .ok_or_else(|| entry_field(index, &format!("grant.{key}"), "expected a string"))
+    };
+    Ok(Entry::Grant {
+        request_id: request_id.to_owned(),
+        body: GrantCardBody {
+            record_b64url: encoded("record_b64url")?,
+            payload_b64url: encoded("payload_b64url")?,
+        },
+    })
+}
+
+/// Check a grant entry as a grant card is checked (record, payload, digest and
+/// issue time), plus the rules for an automation install: the vault issues it,
+/// it grants use, and its one row is held by this card's automation.
+fn grant_entry(
+    identity: &FlowIdentity,
+    index: usize,
+    request_id: String,
+    body: GrantCardBody,
+) -> Result<FlowGrant, Refusal> {
+    if !super::secret_use::ulid(&request_id) {
+        return Err(entry_field(index, "request_id", "expected a ULID"));
+    }
+    let payload = body.payload().map_err(|error| in_entry(index, error))?;
+    if body
+        .record_issuer()
+        .map_err(|error| in_entry(index, error))?
+        != VAULT_ISSUER
+    {
+        return Err(entry_field(
+            index,
+            "grant.record_b64url.issuer",
+            "must be claustrum",
+        ));
+    }
+    if payload.issuer() != VAULT_ISSUER {
+        return Err(entry_field(
+            index,
+            "grant.payload_b64url.issuer",
+            "must be claustrum",
+        ));
+    }
+    if payload.decision() != Decision::Use {
+        return Err(entry_field(
+            index,
+            "grant.payload_b64url.decision",
+            "must be use",
+        ));
+    }
+    let [row] = payload.rows() else {
+        return Err(entry_field(
+            index,
+            "grant.payload_b64url.rows",
+            "must hold exactly one row",
+        ));
+    };
+    let machine_id = match row.holder() {
+        Holder::Flow {
+            machine_id,
+            flow_id,
+            install_id,
+            version,
+            code_hash,
+        } if *flow_id == identity.flow_id
+            && *install_id == identity.install_id
+            && u64::try_from(*version) == Ok(identity.version)
+            && *code_hash == identity.code_hash =>
+        {
+            machine_id.clone()
+        }
+        _ => {
+            return Err(entry_field(
+                index,
+                "grant.payload_b64url.rows[0].holder",
+                "must be a flow holder equal to flow_identity",
+            ))
+        }
+    };
+    Ok(FlowGrant {
+        index,
+        request_id,
+        grant_id: payload.grant_id().to_owned(),
+        machine_id,
+        body,
+    })
 }
 
 impl FlowInstallSecrets {
@@ -230,23 +404,66 @@ impl FlowInstallSecrets {
         let identity: FlowIdentity =
             serde_json::from_value(identity.clone()).map_err(|_| invalid_identity())?;
         identity.validate()?;
-        let approvals = SecretUse {
-            items: serde_json::from_value(secrets.clone())
-                .map_err(|_| invalid().reason("request_shape"))?,
-        };
+        let entries = secrets
+            .as_array()
+            .filter(|entries| (1..=16).contains(&entries.len()))
+            .ok_or_else(|| invalid().reason("request_shape"))?;
+        let mut items = Vec::new();
+        let mut statement_indices = Vec::new();
+        let mut grant_entries = Vec::new();
+        for (index, entry) in entries.iter().enumerate() {
+            match parse_entry(index, entry)? {
+                Entry::Statement(item) => {
+                    statement_indices.push(index);
+                    items.push(item);
+                }
+                Entry::Grant { request_id, body } => {
+                    grant_entries.push((index, request_id, body));
+                }
+            }
+        }
         let mut result = Self {
             identity,
-            approvals,
+            approvals: SecretUse { items },
+            grants: Vec::new(),
             requires_entry_statements: false,
+            statement_indices,
         };
         result.requires_entry_statements = result.validate_statements(validation)?.1;
+        let mut grant_ids = HashSet::new();
+        for (index, request_id, body) in grant_entries {
+            let grant = grant_entry(&result.identity, index, request_id, body)?;
+            if !grant_ids.insert(grant.grant_id.clone()) {
+                return Err(entry_field(
+                    index,
+                    "grant.payload_b64url.grant_id",
+                    "repeats the grant id of an earlier entry",
+                ));
+            }
+            result.grants.push(grant);
+        }
+        // Statement entries are checked against each other above; a grant
+        // entry's request id must also differ from every other entry's.
+        let mut request_ids = HashSet::new();
+        if !result
+            .approvals
+            .items
+            .iter()
+            .map(|item| &item.request_id)
+            .chain(result.grants.iter().map(|grant| &grant.request_id))
+            .all(|id| request_ids.insert(id))
+        {
+            return Err(Refusal::new(
+                "elicitation_duplicate_request_id",
+                "duplicate secret request id",
+            ));
+        }
+        result.requires_entry_statements |=
+            !result.grants.is_empty() && !result.approvals.items.is_empty();
         Ok(Some(result))
     }
 
     fn validate_statements(&self, validation: StatementValidation) -> Result<(i64, bool), Refusal> {
-        if !(1..=16).contains(&self.approvals.items.len()) {
-            return Err(invalid().reason("request_shape"));
-        }
         let mut seen = HashSet::new();
         // The asking computer of the first statement; every later statement
         // must name the same one, or all must omit it.
@@ -257,8 +474,8 @@ impl FlowInstallSecrets {
         self.approvals
             .items
             .iter()
-            .enumerate()
-            .map(|(index, item)| {
+            .zip(&self.statement_indices)
+            .map(|(item, &index)| {
                 let refusal = |problem: &str| match validation {
                     StatementValidation::Filing => Refusal::new(
                         "elicitation_invalid_flow_secrets",
@@ -318,23 +535,59 @@ impl FlowInstallSecrets {
             .map(|earliest| (earliest, requires_entry_statements))
     }
 
+    /// The earliest statement deadline, or `i64::MAX` when the card has only
+    /// grant entries; see `grant_delivery` for those.
     pub fn expires_at_ms(&self) -> Result<i64, Refusal> {
         self.validate_statements(StatementValidation::Filing)
             .map(|(expiry, _)| expiry)
     }
 
+    /// The earliest grant delivery deadline, which bounds the card as a grant
+    /// card's record bounds it. As for a grant card, a passed deadline or a
+    /// filed card expiry after one refuses the filing.
+    pub fn grant_delivery(&self, now_ms: i64, ttl_ms: Option<i64>) -> Result<Option<i64>, Refusal> {
+        let mut earliest = None;
+        for grant in &self.grants {
+            let delivery = grant
+                .body
+                .deadline(now_ms, None)
+                .map_err(|error| in_entry(grant.index, error))?;
+            if ttl_ms.is_some_and(|ttl| now_ms.saturating_add(ttl) > delivery) {
+                return Err(Refusal::invalid(format!(
+                    "expires_in_ms: card expiry exceeds flow_install.secrets[{}].grant deliver_until_ms",
+                    grant.index
+                )));
+            }
+            earliest = Some(earliest.map_or(delivery, |earliest: i64| earliest.min(delivery)));
+        }
+        Ok(earliest)
+    }
+
+    /// Record the statement entries' answer. A card with only grant entries
+    /// has no statement answer; its approval is the grant signatures.
     pub fn answer(
         &self,
         choice: &str,
         device: Option<&str>,
         encoded: Option<&str>,
-    ) -> Result<SecretUseAnswer, Refusal> {
-        self.approvals.answer_items(
-            choice,
-            device,
-            encoded,
-            &vec![vec!["version".into()]; self.approvals.items.len()],
-            true,
-        )
+    ) -> Result<Option<SecretUseAnswer>, Refusal> {
+        if self.approvals.items.is_empty() {
+            return match encoded {
+                None => Ok(None),
+                Some(_) => Err(Refusal::new(
+                    "invalid_params",
+                    "envelope_b64url requires a statement entry",
+                )),
+            };
+        }
+        self.approvals
+            .answer_items(
+                choice,
+                device,
+                encoded,
+                &vec![vec!["version".into()]; self.approvals.items.len()],
+                true,
+            )
+            .map(Some)
     }
 }
