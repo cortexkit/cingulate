@@ -57,8 +57,10 @@ pub use permissions::{PermissionsCallError, PermissionsRuntime};
 mod operator_app_tests;
 mod pending_watch;
 mod presence;
+mod transient_preview;
 mod worker_title;
 pub use pending_watch::{WatchSink, ITEM_LIMIT_BYTES, MAX_BACKLOG, MAX_WATCHES, WATCH_PENDING};
+pub use transient_preview::ChallengeSource;
 
 /// The module id the subc daemon registers. The backup catalog records the same
 /// id, so Engram backs up the store of the module that actually wrote it.
@@ -66,12 +68,15 @@ pub const MODULE_ID: &str = "cingulate";
 const DISPLAY_NAME: &str = "Approvals";
 const EMPTY_SETTINGS_REQUIRED: &str = "Cingulate accepts only an empty settings object";
 
-pub const OPERATIONS: [(&str, ManagementOperationKind); 20] = [
+pub const OPERATIONS: [(&str, ManagementOperationKind); 21] = [
     ("presence.report", ManagementOperationKind::Mutate),
     ("presence.get", ManagementOperationKind::Query),
     ("presence.watch", ManagementOperationKind::Query),
     ("consent.request", ManagementOperationKind::Mutate),
     ("consent.get", ManagementOperationKind::Query),
+    // A read: paired transports must not keep its reply, which holds the
+    // preview text and the device's challenge.
+    (transient_preview::OPEN, ManagementOperationKind::Query),
     ("consent.await", ManagementOperationKind::Query),
     ("consent.answers", ManagementOperationKind::Query),
     ("consent.ack", ManagementOperationKind::Mutate),
@@ -249,6 +254,7 @@ fn provider_declarations() -> ProviderDeclarations {
         phone_operations: [
             ("consent.answer", PAIRED),
             ("consent.get", PAIRED),
+            (transient_preview::OPEN, PAIRED),
             ("consent.list_pending", PAIRED),
             (WATCH_PENDING, PAIRED),
             ("permissions.list_all", PAIRED),
@@ -318,6 +324,7 @@ pub fn manifest() -> ModuleManifest {
                 "consent-config-plan/v1".into(),
                 "flow-install-secrets/v1".into(),
                 "flow-install-entry-statements/v1".into(),
+                "transient-preview/v1".into(),
                 "scope-workdir/v1".into(),
                 "scope-federated/v1".into(),
             ],
@@ -463,6 +470,19 @@ impl Stamp {
         app.then(|| self.answering_device()).flatten()
     }
 
+    /// The device a temporary-preview challenge is bound to: the paired
+    /// route's device fingerprint, or the verified local app on an operator
+    /// app route. Other routes cannot open a preview.
+    fn preview_device(&self) -> Option<String> {
+        if let Some(device) = self.answering_device() {
+            return Some(format!("paired:{device}"));
+        }
+        self.operator_app
+            .as_ref()
+            .filter(|_| self.operator_surface)
+            .map(|app| format!("operator_app:{app}"))
+    }
+
     fn paired_answering_device(&self) -> Option<&str> {
         self.paired_phone_device()
             .or_else(|| self.paired_app_device())
@@ -506,6 +526,7 @@ impl Stamp {
             record.request.sandbox_escape.is_some(),
             params,
         ) && flow_entry_statements_visible(&record.request, params)
+            && transient_preview_visible(&record.request, params)
     }
 
     fn is_alfonso_desktop(&self) -> bool {
@@ -762,6 +783,9 @@ struct Inner {
     watch_slots: Arc<tokio::sync::Semaphore>,
     presence: StdMutex<BTreeMap<String, cortexkit_presence::Device>>,
     presence_changes: watch::Sender<()>,
+    /// Temporary preview text and challenges, in memory only; see
+    /// `transient_preview`.
+    previews: StdMutex<transient_preview::Previews>,
 }
 impl Drop for Inner {
     fn drop(&mut self) {
@@ -966,6 +990,12 @@ fn flow_entry_statements_visible(request: &ConsentRequest, params: &Value) -> bo
             .is_ok_and(|body| body.is_none_or(|body| !body.requires_entry_statements))
 }
 
+/// A card with a temporary preview is listed, served and answerable only for a
+/// reader that declares the feature, because an older app can't open the text.
+fn transient_preview_visible(request: &ConsentRequest, params: &Value) -> bool {
+    request.preview_digest.is_none() || feature_declared(params, transient_preview::FEATURE)
+}
+
 const SANDBOX_ESCAPE_ALWAYS: &str = "sandbox-escape-always";
 
 fn surface_options(mut value: Value, option_group: bool, sandbox_escape_always: bool) -> Value {
@@ -1052,8 +1082,20 @@ impl Handler {
                 watch_slots: pending_watch::watch_slots(),
                 presence: StdMutex::new(BTreeMap::new()),
                 presence_changes: watch::channel(()).0,
+                previews: StdMutex::new(transient_preview::Previews::default()),
             }),
         }
+    }
+
+    /// Replace the challenge generator, so recorded samples can show fixed
+    /// challenges. Built only for tests and sample generators.
+    #[cfg(any(test, feature = "test-seams"))]
+    pub fn set_preview_challenge_source(&self, source: ChallengeSource) {
+        self.previews().set_source(source);
+    }
+
+    fn previews(&self) -> std::sync::MutexGuard<'_, transient_preview::Previews> {
+        self.inner.previews.lock().expect("preview lock")
     }
 
     /// Atomic-only: even a blocked card mutation cannot delay health.
@@ -1130,9 +1172,19 @@ impl Handler {
     }
 
     async fn try_open(&self, descriptor: &StorageDescriptor) -> Result<(), cingulate_store::Error> {
-        let (mut store, settlements) =
+        let (mut store, mut settlements) =
             ConsentStore::open(descriptor, self.inner.options.clock.now_ms())?;
         store.set_change_log_rows(self.inner.options.change_log_rows);
+        // Preview text lives only in memory, so a card filed before this
+        // process started can never show it again: withdraw such cards.
+        let unavailable = {
+            let previews = self.previews();
+            store.withdraw_unavailable_previews(
+                |id| previews.holds(id),
+                self.inner.options.clock.now_ms(),
+            )?
+        };
+        settlements.extend(unavailable);
         self.settlements(&settlements).await;
         self.note_writes(&store);
         self.inner.bus_metrics.refresh(&store);
@@ -1175,8 +1227,34 @@ impl Handler {
             .with_store(|store| store.sweep(self.inner.options.clock.now_ms()))
             .await?;
         self.settlements(&settlements).await;
+        self.purge_previews().await?;
         self.execution_maintenance().await?;
         self.access_maintenance().await?;
+        Ok(())
+    }
+
+    /// Drop any held preview whose card is no longer pending. Settlement paths
+    /// drop previews as they commit; this sweep is a backstop for any path
+    /// that settled a card without reporting it.
+    async fn purge_previews(&self) -> Result<(), Refusal> {
+        let ids = self.previews().ids();
+        if ids.is_empty() {
+            return Ok(());
+        }
+        let now = self.inner.options.clock.now_ms();
+        let guard = self.inner.store.lock().await;
+        let store = guard
+            .as_ref()
+            .ok_or_else(|| Refusal::new("consent_unavailable", "consent store is not open"))?;
+        for id in ids {
+            let pending = store
+                .get_phone(&id, now)
+                .map_err(store_error)?
+                .is_some_and(|record| record.state == State::Pending);
+            if !pending {
+                self.previews().forget(&id);
+            }
+        }
         Ok(())
     }
 
@@ -1220,6 +1298,7 @@ impl Handler {
             if let Some(name) = requester_name(&record.requester) {
                 value["requesterName"] = json!(name);
             }
+            self.previews().mark(record, &mut value);
             value
         } else {
             record.requester_wire(block)
@@ -1270,6 +1349,7 @@ impl Handler {
         }
     }
     async fn settlements(&self, settlements: &[ElicitationRecord]) {
+        self.previews().forget_settled(settlements);
         for record in settlements {
             self.wake(&record.elicitation_id);
             self.pointer(record, true).await;
@@ -1681,6 +1761,9 @@ impl Handler {
             return reply;
         }
         self.available()?;
+        if method == transient_preview::OPEN {
+            return self.preview_open(stamp, &params).await;
+        }
         // A direct caller can still read its own card with the requester form
         // (`elicitation_id`); the operator form (`elicitationId`) needs trust.
         if method == "consent.get"
@@ -1792,7 +1875,7 @@ impl Handler {
             {
                 return Err(stamp.refuse());
             }
-            let mut request = ConsentRequest::decode(params)?;
+            let (mut request, transient) = ConsentRequest::decode_filing(params)?;
             if let Some(grant) = &request.grant {
                 let payload = grant.payload()?;
                 if stamp.label().strip_prefix("reserved:") != Some(payload.issuer()) {
@@ -1836,6 +1919,18 @@ impl Handler {
                     }
                     let result =
                         store.create(&identity, request, self.inner.options.clock.now_ms())?;
+                    // Hold the text before the store lock is released, so no
+                    // reader sees the new card without its preview marker.
+                    let mut previews = self.previews();
+                    previews.forget_settled(&result.settlements);
+                    if let (Some(preview), Some(digest), State::Pending) = (
+                        transient,
+                        result.record.request.preview_digest.as_deref(),
+                        result.record.state,
+                    ) {
+                        previews.hold(&result.record.elicitation_id, digest, preview);
+                    }
+                    drop(previews);
                     Ok((result.record.elicitation_id.clone(), Some(result)))
                 })
                 .await?;
@@ -2019,7 +2114,9 @@ impl Handler {
                 if !admitted {
                     return Err(Refusal::new(
                         if method == "consent.answer" {
-                            if record.request.kind == "config_plan" {
+                            if !transient_preview_visible(&record.request, &params) {
+                                "elicitation_transient_preview_required"
+                            } else if record.request.kind == "config_plan" {
                                 "elicitation_config_plan_required"
                             } else if record.request.kind == "manifest_binding" {
                                 "elicitation_manifest_binding_approval_required"
@@ -2040,6 +2137,10 @@ impl Handler {
                             "elicitation_not_found"
                         },
                         if method == "consent.answer"
+                            && !transient_preview_visible(&record.request, &params)
+                        {
+                            "cards with a temporary preview require clientFeatures transient-preview"
+                        } else if method == "consent.answer"
                             && !flow_entry_statements_visible(&record.request, &params)
                         {
                             "saved-key and connection flow approvals require clientFeatures flow-install-entry-statements"
@@ -2077,6 +2178,7 @@ impl Handler {
                             "grantSignature requires a grant card",
                         ));
                     }
+                    transient_preview::challenge_member(&record, choice, &params)?;
                 }
                 let mut confirm_presence = false;
                 let sandbox_approval = record.request.sandbox_escape.as_ref().is_some_and(|body| {
@@ -2095,6 +2197,18 @@ impl Handler {
                         return Ok(self.card_answer_refused(
                             &record,
                             cingulate_store::CardAnswerRefusal::ChoiceNotOffered,
+                            option_group,
+                            sandbox_escape_always,
+                        ));
+                    }
+                    // Check the preview challenge before any presence prompt;
+                    // it is checked again just before the answer commits.
+                    if let Some(refusal) =
+                        self.preview_challenge_refusal(stamp, &record, choice, &params)
+                    {
+                        return Ok(self.card_answer_refused(
+                            &record,
+                            refusal,
                             option_group,
                             sandbox_escape_always,
                         ));
@@ -2422,6 +2536,9 @@ impl Handler {
                     {
                         revision.push_str(":config-plan");
                     }
+                    if feature_declared(&params, transient_preview::FEATURE) {
+                        revision.push_str(":transient-preview");
+                    }
                     if after.is_none()
                         && params.get("if_revision").and_then(Value::as_str) == Some(&revision)
                     {
@@ -2443,6 +2560,7 @@ impl Handler {
                             if let Some(name) = requester_name(&record.requester) {
                                 value["requesterName"] = json!(name);
                             }
+                            self.previews().mark(&record, &mut value);
                             let value = grant_card::project(value, &record, &grant_names)?;
                             Ok((
                                 key,
@@ -2497,6 +2615,24 @@ impl Handler {
                     let record = store
                         .get_phone(id.expect("answer id"), now)
                         .map_err(store_error)?;
+                    // A challenge replaced or dropped while a presence prompt
+                    // was open no longer approves.
+                    if let Some((card, refusal)) = record.as_ref().and_then(|card| {
+                        self.preview_challenge_refusal(
+                            stamp,
+                            card,
+                            choice.expect("choice"),
+                            &params,
+                        )
+                        .map(|refusal| (card, refusal))
+                    }) {
+                        return Ok(self.card_answer_refused(
+                            card,
+                            refusal,
+                            option_group,
+                            sandbox_escape_always,
+                        ));
+                    }
                     let config = record
                         .as_ref()
                         .is_some_and(|r| r.request.kind == "config_plan");
@@ -2641,6 +2777,9 @@ impl Handler {
             })
         })();
         self.note_writes(store);
+        // Drop settled cards' preview text and challenges before the store
+        // lock is released, in the same step as the settlement commit.
+        self.previews().forget_settled(&events);
         drop(guard);
         // A read/answer refusal can follow an independently committed sweep.
         // Its retractions must still be delivered before returning that refusal.

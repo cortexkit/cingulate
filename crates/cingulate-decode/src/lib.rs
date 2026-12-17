@@ -20,6 +20,7 @@ mod sandbox_escape;
 mod sealed_text;
 mod secret_scope;
 mod secret_use;
+pub mod transient_preview;
 mod vault_access;
 mod vault_recovery_passkey;
 pub use access::{validate_note, AccessRequest};
@@ -38,6 +39,7 @@ pub use sealed_text::{
     sealed_answer_fingerprint, HpkeKey, SealedText, SealedTextAnswer, SEALED_TEXT_SUITE,
 };
 pub use secret_use::{SecretUse, SecretUseAnswer, SecretUseItem, UseStatement};
+pub use transient_preview::TransientPreview;
 pub use vault_access::VaultAccess;
 pub use vault_recovery_passkey::VaultRecoveryPasskey;
 
@@ -265,6 +267,11 @@ pub struct ConsentRequest {
     pub facts: Vec<Fact>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub preview: Option<Preview>,
+    /// Set only by decoding a filing's `transient_preview`: the digest of the
+    /// label and text, which themselves are never part of the stored request.
+    /// A filing that sends this member directly is refused.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub preview_digest: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub expires_in_ms: Option<i64>,
     /// Checked against the option ids, then cleared by `decode`. Never serialized
@@ -446,7 +453,21 @@ fn validate_applies_to(value: Option<&Value>) -> Result<Option<&str>, Refusal> {
 impl ConsentRequest {
     /// Decode the closed serde shape first, then apply ordered semantic rules.
     /// The returned form has no answer schema, including for equality/dedup.
-    pub fn decode(mut body: Value) -> Result<Self, Refusal> {
+    pub fn decode(body: Value) -> Result<Self, Refusal> {
+        Self::decode_filing(body).map(|(request, _)| request)
+    }
+
+    /// Decode a filing and return its temporary preview separately. The
+    /// returned request carries only the preview's digest, so storing it never
+    /// stores the preview's label or text.
+    pub fn decode_filing(mut body: Value) -> Result<(Self, Option<TransientPreview>), Refusal> {
+        let transient = TransientPreview::take(&mut body)?;
+        let mut request = Self::decode_body(body)?;
+        request.preview_digest = transient.as_ref().map(TransientPreview::digest);
+        Ok((request, transient))
+    }
+
+    fn decode_body(mut body: Value) -> Result<Self, Refusal> {
         // Check the closed grant filing shape before extracting any generic fields.
         if body.get("kind").and_then(Value::as_str) == Some("grant") {
             body = grant::normalize(body)?;

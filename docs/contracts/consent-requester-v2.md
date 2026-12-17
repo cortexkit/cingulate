@@ -381,6 +381,75 @@ never infer this from `scope`. Both projections omit the field when absent.
 It changes no default, settlement, expiry or presence rule. See the
 [served samples](../../test-vectors/consent-card-applies-to-v1/README.md).
 
+## Temporary previews (next)
+
+A generic `kind: "consent"` filing may carry `transient_preview: {label,
+text}` instead of `preview`: content the person reads on the card before
+approving, such as a full Mail draft, that must not stay in Approvals'
+history. File it only if the serving `cingulate` module's
+`capabilities.provides` in `catalog.list` contains `transient-preview/v1`.
+Never fall back to `preview` when the capability is missing.
+
+### Filing
+
+`transient_preview` is a closed object with two string members:
+
+- `label`: 1–120 Unicode characters, without control characters.
+- `text`: 1 to 81,920 bytes of UTF-8, counted on the decoded string, so
+  JSON escapes in the request don't count. Line breaks, tabs and every other
+  character are kept exactly as filed. A filer that shows less than the full
+  content must say so at the start of the text, for example `Showing the
+  first 80 KiB of 210 KiB`.
+
+Each rule refuses `elicitation_invalid_request` with a message that names the
+field and never quotes the label or text:
+
+| Message | Cause |
+|---|---|
+| `transient_preview requires consent kind` | Any other `kind`. |
+| `transient_preview and preview are mutually exclusive` | Both members are present. |
+| `transient_preview must be an object with only string label and text members` | Wrong shape, a missing or non-string member, or an extra member. |
+| `transient_preview.label must be 1 to 120 characters` | Empty or longer label. |
+| `transient_preview.label must not contain control characters` | A control character in the label. |
+| `transient_preview.text must be 1 to 81920 bytes of UTF-8` | Empty or longer text. |
+| `preview_digest is set by Approvals; file transient_preview instead` | The filing sends `preview_digest` itself. |
+
+### What Approvals keeps
+
+Approvals keeps the label and text only in its process memory, keyed by the
+card id, until the card is answered, declined, expired or withdrawn. They are
+never written to the store, its audit, logs, notices, the outcomes feed or
+any requester read. The stored card keeps only `preview_digest`: the
+lowercase hex SHA-256 of the RFC 8785 bytes of `{"label":…,"text":…}`. It
+records which content was decided without keeping the content.
+
+A `dedup_key` refresh with the same digest keeps the card (and the
+challenges devices already hold). A different digest withdraws the card and
+files a new one, as for any changed content. A filer that wants every call
+decided on its own card sends no `dedup_key`. Approvals never returns the
+text to the filer; the filer holds its own copy of whatever it will run.
+
+### Requester reads
+
+Requester `consent.get`, `consent.await`, `consent.answers`,
+`consent.withdraw` and the `consent.outcomes` feed carry `preview_digest` and
+never `transient_preview`, the label or the text.
+
+### Restart withdrawal
+
+If Approvals restarts while such a card is pending, its text is gone. At
+startup Approvals withdraws every pending card with a `preview_digest` whose
+text it doesn't hold, through the ordinary withdrawal path (state
+`withdrawn`, retraction pointer and `withdrawn` notice). Requester reads of
+that card add `withdrawn_reason: "preview_unavailable"`; it is the only
+value, it appears only on such cards, and operator reads, notices and
+`card-settled` events never carry it. The filer decides whether to file
+again.
+
+The person's side (marker, `consent.preview_open` and the answer challenge)
+is in [the phone contract](consent-phone-v2.md#temporary-previews-next). See
+the [served samples](../../test-vectors/transient-preview-v1/README.md).
+
 ## Admission and stamped identity
 
 Only `reserved:aft` may request `tool_permission` or `macos_permission`.

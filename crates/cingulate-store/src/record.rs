@@ -100,6 +100,11 @@ pub struct ElicitationRecord {
     pub execution: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub execution_reason: Option<String>,
+    /// Why Approvals withdrew the card itself, when it did. The only value is
+    /// `preview_unavailable`: the card's temporary preview text was lost when
+    /// Approvals restarted. Shown on requester reads only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub withdrawn_reason: Option<String>,
     pub requester: String,
     /// Set once the requester stops holding the agent's call. Requester-private:
     /// no phone or feed projection shows it.
@@ -159,6 +164,11 @@ impl ElicitationRecord {
         object.remove("quickSession");
         object.remove("late");
         object.remove("noticeRound");
+        if phone {
+            // Operator reads carry the preview's marker instead (added by the
+            // module while the text is held), and never the withdrawal reason.
+            object.remove("withdrawnReason");
+        }
         if self.notice_round > 0 {
             object.insert("round".into(), json!(self.notice_round));
         }
@@ -169,6 +179,7 @@ impl ElicitationRecord {
         {
             match key.as_str() {
                 "binding" | "requester_ref" | "single_use" => {}
+                "preview_digest" if phone => {}
                 "require_presence" if phone && value != &Value::Bool(true) => {}
                 "card_picks" if phone => {
                     object.insert("cardPicks".into(), crate::card_picks::phone_picks(value));

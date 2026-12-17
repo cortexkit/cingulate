@@ -284,6 +284,16 @@ fn answer_any_device_manifest_covers_exact_bytes() {
 }
 
 #[test]
+fn transient_preview_manifest_covers_exact_bytes() {
+    let name = "transient-preview-v1";
+    pin(
+        name,
+        "fb26be03292820dd1f8b4aa1cc54e8c59d1742d9cc8d8e58893f9c132ec9ec69",
+    );
+    coverage(name, 13);
+}
+
+#[test]
 fn danger_option_group_manifest_hash_is_pinned() {
     pin(
         "danger-option-group-v1",

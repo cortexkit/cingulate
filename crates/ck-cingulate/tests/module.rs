@@ -31,6 +31,8 @@ use tokio::sync::{watch, Semaphore};
 mod federated;
 #[path = "module/pending_visibility.rs"]
 mod pending_visibility;
+#[path = "module/transient_preview.rs"]
+mod transient_preview;
 
 #[test]
 fn hello_manifest_declares_registration_channel() {
@@ -58,6 +60,7 @@ fn hello_manifest_declares_exactly_the_management_operations_for_paired_clients(
                 "phone_operations": [
                     {"surface": "management", "name": "consent.answer", "audience": ["phone", "app"]},
                     {"surface": "management", "name": "consent.get", "audience": ["phone", "app"]},
+                    {"surface": "management", "name": "consent.preview_open", "audience": ["phone", "app"]},
                     {"surface": "management", "name": "consent.list_pending", "audience": ["phone", "app"]},
                     {"surface": "management", "name": "consent.watch_pending", "audience": ["phone", "app"]},
                     {"surface": "management", "name": "permissions.list_all", "audience": ["phone", "app"]},
@@ -673,6 +676,7 @@ async fn manifest_envelope_health_and_unknown_ops() {
             "consent-config-plan/v1",
             "flow-install-secrets/v1",
             "flow-install-entry-statements/v1",
+            "transient-preview/v1",
             "scope-workdir/v1",
             "scope-federated/v1"
         ]
@@ -693,6 +697,7 @@ async fn manifest_envelope_health_and_unknown_ops() {
         ("presence.watch", false),
         ("consent.request", true),
         ("consent.get", false),
+        ("consent.preview_open", false),
         ("consent.await", false),
         ("consent.answers", false),
         ("consent.ack", true),
@@ -872,6 +877,7 @@ fn route_bind_decodes_flow_attribute_without_declaring_flow_capability() {
             "consent-config-plan/v1",
             "flow-install-secrets/v1",
             "flow-install-entry-statements/v1",
+            "transient-preview/v1",
             "scope-workdir/v1",
             "scope-federated/v1"
         ]

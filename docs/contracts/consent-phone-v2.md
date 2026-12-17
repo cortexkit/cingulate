@@ -388,6 +388,103 @@ older than those gets `reread`.
 Never infer an answer or a grant from a watch item's absence, a `removed` item,
 a `reread`, or the stream ending: those only say what to read again.
 
+## Temporary previews (next)
+
+A generic consent card may carry a temporary preview: content, such as a full
+Mail draft, that the person reads before approving and that Approvals keeps
+only in memory until the card settles. Cingulate advertises
+`transient-preview/v1`. The filing side is in
+[the requester contract](consent-requester-v2.md#temporary-previews-next).
+
+**Readers opt in.** Only a reader that declares `clientFeatures:
+["transient-preview"]` sees these cards. For any other reader,
+`consent.list_pending` and `consent.watch_pending` omit the card (including
+its removal ids), `consent.get` refuses `elicitation_not_found`, and
+`consent.answer` refuses `elicitation_transient_preview_required`. A list
+revision taken with the feature ends `:transient-preview`.
+
+**The marker.** While the card is pending, `consent.list_pending`,
+`consent.get` and watch items carry only
+`transientPreview: {"label": "<label>", "bytes": <size>}`, where `bytes` is
+the text's size in bytes of UTF-8. They never carry the text or
+`previewDigest`. A settled card carries no marker: the text is gone.
+
+### `consent.preview_open`
+
+A management `query` admitted on the same operator routes as `consent.get`
+(paired phone, paired desktop, verified local desktop). Paired transports
+treat it as a read and don't retain its reply.
+
+```json
+{"elicitationId": "el_1", "clientFeatures": ["transient-preview"]}
+```
+
+The params are closed. On a pending card the reply is
+
+```json
+{"label": "Draft", "text": "<the full text>", "challenge": "<64 lowercase hex>"}
+```
+
+`challenge` is 32 bytes from a CSPRNG, issued for this open and held only in
+Approvals' memory, bound to the card, its current preview and the opening
+device: the paired route's device fingerprint, or the verified local desktop.
+Devices open separately and concurrently; each holds at most one live
+challenge per card, and a new open by the same device replaces its earlier
+one.
+
+| Refusal | Cause |
+|---|---|
+| `elicitation_transient_preview_required` | `clientFeatures` lacks `transient-preview`. |
+| `elicitation_not_found` | No such card, or the card isn't visible to this reader. |
+| `elicitation_invalid_request` | Extra params, or a card without a temporary preview. |
+| `elicitation_not_pending` | The card was answered, declined, expired or withdrawn; its text is gone. |
+| `elicitation_operator_required` | Not an operator route with a device identity. |
+
+### Answering
+
+An approving answer (a choice with effect `grant`) on a pending card adds
+`previewChallenge`: the challenge this device's latest open returned for this
+card. A decline needs none. These refusals record nothing and return the
+current card (marker only), which stays pending:
+
+| Code | Meaning |
+|---|---|
+| `elicitation_preview_required` | The approve has no `previewChallenge`. A reader that missed the marker is refused here too. |
+| `elicitation_card_changed` | The challenge isn't a live one issued to this device for this card and its current preview: another card's (even with identical text), another device's, one replaced by a newer open, or one from before a refile with different content or a restart. Open the card again. |
+
+A bad challenge never settles a card and never reopens a settled one.
+`previewChallenge` on a decline, on a card without a temporary preview, or as
+a non-string refuses `elicitation_invalid_answer`. Once the card has settled,
+repeating the recorded choice returns the settled record
+(`alreadyAnswered: true`) without checking the challenge, which is already
+gone; a different choice gets `conflict`. No answer reply, refusal message
+or detail ever carries the text or a challenge.
+
+When the card is answered, declined, expired or withdrawn, Approvals drops the
+text and every challenge in the same step. If Approvals restarts while the
+card is pending, it withdraws the card; the phone sees an ordinary withdrawal.
+
+### Rules for the apps
+
+- Call `consent.preview_open` when the person opens the card, and again when
+  they come back to it from the background.
+- Check that the returned label and byte count match the card's marker.
+  Ignore a reply that arrives after the card was closed, backgrounded or
+  changed.
+- Show the text as literal text: keep line breaks and tabs, and don't follow
+  links or load remote content.
+- Show the full text before allowing an approve, refuse to approve if the open
+  failed, and keep Decline available.
+- Keep the text and the challenge in memory only. Never write them to disk,
+  caches, notifications or logs. Drop them when the card closes, the app goes
+  to the background, the connection is lost, or the card settles.
+- A push notification carries only a pointer, as today.
+
+The challenge proves that this device opened this card's text before
+answering, not that the person read it; the rule to show the full text before
+an approve covers that. See the
+[served samples](../../test-vectors/transient-preview-v1/README.md).
+
 ## Manifest-binding approvals (0.18.0)
 
 **Readers first.** Phone and desktop renderers must implement this kind before

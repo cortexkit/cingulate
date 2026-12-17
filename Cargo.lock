@@ -479,6 +479,7 @@ dependencies = [
  "cortexkit-project-identity",
  "cortexkit-store-types",
  "cortexkit-test-support",
+ "getrandom 0.2.17",
  "p256",
  "rusqlite",
  "serde",

@@ -5,6 +5,18 @@
 - Add `config-plan-v5` served samples for paired Desktop settings approvals,
   declines, removed-key reopening and the local Desktop's current visibility.
 
+- Add temporary previews on generic `consent` cards (capability
+  `transient-preview/v1`). A filing may carry `transient_preview: {label,
+  text}` instead of `preview`; Approvals stores only its `preview_digest` and
+  keeps the text in memory until the card settles. Operator reads for readers
+  that declare `transient-preview` show only `transientPreview: {label,
+  bytes}`; the new operator query `consent.preview_open` returns the text and a
+  per-device challenge, and an approving answer must echo it as
+  `previewChallenge`. Cards pending at startup are withdrawn with
+  `withdrawn_reason: preview_unavailable` on requester reads. Store migration
+  28 adds the reader-visibility column. Served samples are in
+  `test-vectors/transient-preview-v1/`.
+
 ## 0.49.0 (ck-cingulate), 0.29.0 (cingulate-decode), 0.27.0 (cingulate-store), 0.19.21 (cingulate-vectors)
 
 - Remove the `at_console` request field and the `user_not_at_console` answer

@@ -20,6 +20,8 @@ cortexkit-agent-identity = "=0.1.1"
 cortexkit-lease = "=0.1.2"
 cortexkit-project-identity = "=0.1.5"
 cortexkit-store-types = "=0.2.2"
+# The operating system's CSPRNG, for temporary-preview challenges.
+getrandom = { version = "0.2", features = ["std"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["raw_value"] }
 serde_jcs = "0.2"
@@ -30,6 +32,11 @@ subc-protocol = "=0.39.4"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync", "time"] }
 tracing = "0.1"
 tracing-subscriber = "0.3"
+
+[features]
+# Lets tests and sample generators inject fixed temporary-preview challenges.
+# Release builds never enable it.
+test-seams = []
 
 [dev-dependencies]
 tokio = { version = "1", features = ["test-util"] }

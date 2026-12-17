@@ -192,6 +192,7 @@ fn pinned_record(id: &str, state: State, choice: Option<&str>, at: i64) -> Elici
         notice_round: 0,
         execution: None,
         execution_reason: None,
+        withdrawn_reason: None,
         requester: "reserved:cerebellum".into(),
         detached: true,
         late: true,
@@ -576,7 +577,7 @@ fn shared_outbox_migration_upgrades_version_four_keeping_rows_and_order() {
             |r| r.get::<_, i64>(0)
         )
         .unwrap(),
-        27
+        28
     );
     drop(conn);
     // After migration 5 the shared outbox also accepts a late-answer notice

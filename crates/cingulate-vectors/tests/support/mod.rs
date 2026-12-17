@@ -210,6 +210,8 @@ pub struct Fixture {
     pub handler: Handler,
     pub clock: Arc<TestClock>,
     recorder: Arc<Recorder>,
+    resolver: Arc<dyn Resolver>,
+    change_log_rows: i64,
     path: PathBuf,
     _dir: TempDir,
 }
@@ -255,33 +257,74 @@ impl Fixture {
         seed(&path);
         let clock = Arc::new(TestClock::new(NOW));
         let recorder = Arc::new(Recorder::default());
-        let handler = Handler::new(Options {
+        let handler = Self::handler(
+            &clock,
+            &recorder,
+            resolver.clone(),
+            dir.path(),
+            change_log_rows,
+        );
+        Self::hello(&handler, &path, machine).await;
+        Self {
+            handler,
+            clock,
+            recorder,
+            resolver,
+            change_log_rows,
+            path,
+            _dir: dir,
+        }
+    }
+
+    fn handler(
+        clock: &Arc<TestClock>,
+        recorder: &Arc<Recorder>,
+        resolver: Arc<dyn Resolver>,
+        dir: &std::path::Path,
+        change_log_rows: i64,
+    ) -> Handler {
+        Handler::new(Options {
             clock: clock.clone(),
             resolver,
             notifier: recorder.clone(),
             await_hook: None,
             sweep_timer: false,
-            data_home: dir.path().to_str().unwrap().into(),
+            data_home: dir.to_str().unwrap().into(),
             change_log_rows,
-        });
+        })
+    }
+
+    async fn hello(handler: &Handler, path: &std::path::Path, machine: Option<&str>) {
         handler
             .hello_ack(&ModuleHelloAckBody {
                 negotiated_ver: 1,
                 subc_ops: vec![],
                 subc_capabilities: vec![],
-                storage: Some(serde_json::to_value(descriptor(&path)).unwrap()),
+                storage: Some(serde_json::to_value(descriptor(path)).unwrap()),
                 machine_id: machine.map(str::to_owned),
                 resume_token: None,
             })
             .await;
         assert_eq!(handler.health_report().status, HealthStatus::Ok);
-        Self {
-            handler,
-            clock,
-            recorder,
-            path,
-            _dir: dir,
+    }
+
+    /// Replace the handler with a new one over the same store, as a process
+    /// restart does: nothing the old handler held only in memory survives.
+    /// Run on a single-threaded runtime, so yielding lets the old handler's
+    /// notice task finish and release the store before the new one opens it.
+    pub async fn restart(&mut self, machine: Option<&str>) {
+        let handler = Self::handler(
+            &self.clock,
+            &self.recorder,
+            self.resolver.clone(),
+            self._dir.path(),
+            self.change_log_rows,
+        );
+        drop(std::mem::replace(&mut self.handler, handler));
+        for _ in 0..4 {
+            tokio::task::yield_now().await;
         }
+        Self::hello(&self.handler, &self.path, machine).await;
     }
 
     pub fn payloads(&self) -> Vec<Value> {

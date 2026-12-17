@@ -43,8 +43,13 @@ pub enum CardAnswerRefusal {
     InvalidChoice,
     ChoiceNotOffered,
     CardChanged,
-    PickInvalid { section: String },
+    PickInvalid {
+        section: String,
+    },
     PresenceRequired,
+    /// An approving answer on a card with a temporary preview sent no
+    /// `previewChallenge`.
+    PreviewRequired,
 }
 
 impl CardAnswerRefusal {
@@ -55,6 +60,7 @@ impl CardAnswerRefusal {
             Self::CardChanged => "elicitation_card_changed",
             Self::PickInvalid { .. } => "elicitation_pick_invalid",
             Self::PresenceRequired => "elicitation_presence_required",
+            Self::PreviewRequired => "elicitation_preview_required",
         }
     }
 }
