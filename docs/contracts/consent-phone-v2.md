@@ -305,6 +305,9 @@ The person's check on a `requirePresence` card:
 - **Trusted local desktop.** Send the answer only; the app runs no check of its own. Cingulate
   asks the daemon's operator check (Touch ID or the password, Windows Hello,
   polkit) while the answer call is open, so the call waits for the person.
+  **(next)** See the [local Desktop sandbox-escape rule](#local-desktop-sandbox-escape-check-next)
+  for capability detection and when to show the Touch ID hint (17 Dec 2026 ruling
+  `ask_ffe8b6013de317b3`).
 - **Phone.** Run the owner check (Face ID or the device passcode) before sending,
   then add `userPresence: "verified"`. Only a route the daemon stamps
   `peer_build: "production"` counts, so simulator and development builds cannot
@@ -617,14 +620,29 @@ A paired desktop must pass `operator.confirm` on the answering route for
 the answer returns `elicitation_presence_required` and the live card stays open.
 Decline never prompts.
 
-On the daemon-trusted local Alfonso desktop route, `run_once` needs the
-computer's own confirmation. The renderer feature by
-itself is not approval authority. An answer from an operator surface without device
-authority or without the renderer feature refuses
+The renderer feature by itself is not approval authority. An answer from an
+operator surface without device authority or without the renderer feature refuses
 `elicitation_sandbox_escape_approval_required`.
 An otherwise authorized answer at or after the deadline refuses
 `elicitation_expired`. A missed card is `expired`, not an answer. Notices carry
 only card metadata, never the command, folder, shell or reason.
+
+### Local Desktop sandbox-escape check (next)
+
+When the serving module lists `sandbox-escape-card-presence/v1` in
+`capabilities.provides`, Run once and Always allow on the daemon-stamped local
+`operator_app: alfonso-desktop` route ask for the computer's check only when the
+card has `requirePresence: true` (17 Dec 2026 ruling `ask_ffe8b6013de317b3`). Show
+a Touch ID hint exactly when that field is true. The sandbox guard (AFT) files the flag
+at the Careful and Locked safety levels. At Open and Balanced, the flag is
+absent and the verified Desktop press is enough. Cingulate decides at answer
+time from the flag on the stored card, not from anything the reader sends. A
+failed or refused check returns
+`elicitation_sandbox_escape_approval_required` and leaves the live card pending.
+
+Without the capability, older services prompt for every local Desktop
+approval of a sandbox escape regardless of the card's `requirePresence`.
+Local Desktop declines never prompt. Phone and paired Desktop rules are unchanged.
 
 ### Worker attribution (0.44.0)
 
@@ -656,7 +674,8 @@ to surfaces declaring the feature. Requester readbacks spell the field
 The same approval rules as `run_once` apply, including the verified
 production phone connection and paired desktop presence check. On a local,
 unscoped, non-federated `direct` route stamped `operator_app: alfonso-desktop`
-by the daemon, the fixed summary for the computer's own check is “Always allow
+by the daemon, the [local Desktop check rule](#local-desktop-sandbox-escape-check-next)
+determines whether to prompt. The fixed summary when it prompts is “Always allow
 the programs shown in Alfonso for this project, outside the sandbox”. Follow the
 [fixed card text](consent-card-text-v1.md#always-allow-these-programs-0430) for
 the additional fields, option and checkbox.

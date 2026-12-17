@@ -346,15 +346,16 @@ change which requesters may file or which surfaces may answer each kind.
 | `config_plan` | `approve` (`choose`), when offered | `decline` |
 | `secret_use`, `manifest_binding`, `broker_action`, `vault_access` | `allow` (`grant`) | `decline` |
 | `vault_recovery_passkey` | `allow` (`grant`) | `decline` |
-| `sandbox_escape` | `run_once` (`grant`) | `decline` |
+| `sandbox_escape` | `run_once`, `always_programs` when offered (`grant`) | `decline` |
 | `tool_permission` | `allow_once`, `allow_scope` (`grant`) | `deny`; `escalate` only hands the question from the head to the person |
 | `macos_permission` | None: informational, with no answers | None |
 
 From the trusted Alfonso desktop app, Cingulate asks the daemon for the OS check
 (Touch ID or system password, Windows Hello, or polkit) on the answering route.
 The system summary is "Approve the request shown in Alfonso". For
-`sandbox_escape`, the existing command-specific OS prompt satisfies the flag;
-there is no second prompt. The desktop app does not supply a presence mark.
+`sandbox_escape`, the [command-specific OS prompt](#local-desktop-sandbox-escape-answers-next)
+satisfies the flag; there is no second prompt. The desktop app does not supply a
+presence mark.
 From a phone, the answer must carry `userPresence: "verified"` on a route the
 daemon stamps `peer_build: "production"`. For a paired desktop, Cingulate
 instead calls the daemon's `operator.confirm` on the answering route, using the
@@ -362,7 +363,8 @@ card title as the summary. Only `confirmed` counts; the App's `userPresence`
 field is not proof, and the App does not need a production-build stamp. On
 otherwise admissible approvals, a missing proof, a decline, an unavailable
 check (including no proven desktop key), or a timeout refuses
-`elicitation_presence_required`. A tool-permission head relay of `allow_once` or
+`elicitation_presence_required`, except for a failed local Desktop sandbox-escape
+check as described below. A tool-permission head relay of `allow_once` or
 `allow_scope` also gets this refusal; the head can still deny or escalate.
 
 An accepted approval on a `require_presence` card records `presence: "verified"`
@@ -926,19 +928,6 @@ the card. A decline does not prompt. Simulators cannot approve. An agent or an
 unsigned surface cannot approve, except for the unchanged development-only
 local operator path.
 
-Since 0.30.0, the Alfonso desktop app may answer on an unscoped, non-federated
-`direct` route the daemon stamped `operator_app: alfonso-desktop`, the same
-desktop identity rule as vault access. Desktop `run_once` needs the computer's
-own confirmation. Cingulate asks the daemon to confirm on that desktop route,
-using the fixed summary “Run the command shown in Alfonso once, outside the
-sandbox”. The system prompt never includes command text or other
-requester-supplied content. A failed or refused check returns
-`elicitation_sandbox_escape_approval_required` and does not settle the card, so
-the operator may try again while it is pending. A desktop `decline` does not
-prompt. Phone approvals do not use the computer's check. Desktop callers should
-allow at least 300 seconds for the answer RPC; the confirmation can wait up to
-290 seconds.
-
 The `consent.request` params are a closed object containing `kind`,
 `sandbox_escape`, and optional `require_presence`. The nested object is also closed and contains all of the
 fields below. Unknown keys (including subject identity, card wording or options)
@@ -973,6 +962,28 @@ Examples and refusals are in
 [`sandbox-escape-v1`](../../test-vectors/sandbox-escape-v1/README.md), with
 [desktop confirmation samples](../../test-vectors/sandbox-escape-desktop-v1/README.md)
 recorded separately.
+
+### Local Desktop sandbox-escape answers (next)
+
+Since 0.30.0, the Alfonso desktop app may answer on an unscoped, non-federated
+`direct` route the daemon stamped `operator_app: alfonso-desktop`. When the
+serving module advertises `sandbox-escape-card-presence/v1` in
+`capabilities.provides`, `run_once` and `always_programs` need the computer's
+check only if the stored card was filed with `require_presence: true`
+(17 Dec 2026 ruling `ask_ffe8b6013de317b3`). Cingulate reads the flag from the
+stored card at answer time. Repeating the `call_key` returns the original card
+unchanged. Older services without this capability prompt for every local
+Desktop approval, regardless of the flag.
+
+Cingulate asks the daemon to confirm on that Desktop route with a fixed
+summary, “Run the command shown in Alfonso once, outside the sandbox” for
+`run_once`. The prompt never includes command text or other requester-supplied
+content. A failed or refused check returns
+`elicitation_sandbox_escape_approval_required` and leaves the live card pending,
+so the operator may try again. A settled local Desktop answer records
+`answered_surface: "operator_app"`. A Desktop `decline` does not prompt, and
+phone approvals do not use the computer's check. Desktop callers should allow
+at least 300 seconds for the answer RPC; confirmation can wait up to 290 seconds.
 
 ### Worker attribution (0.44.0)
 

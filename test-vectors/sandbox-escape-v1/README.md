@@ -16,7 +16,11 @@ and the [rendering rules](../../docs/contracts/consent-phone-v2.md#sandbox-escap
 | `unknown-key`, `long-command`, `control-character`, `text-direction`, `relative-cwd`, `long-expiry`, `wrong-filer`, `missing-agent-stamp` | Refusals for malformed or unauthorized filings. |
 | `development.json`: `desktop-get`, `desktop-run-once` | Development builds allow the local operator to answer. |
 | `always.json`: `file-with-worktrees`, `file-without-worktrees`, `get-with-feature`, `get-without-feature` | The optional program set and the feature that exposes it to the operator. |
-| `always.json`: `always-with-checkbox`, `always-without-checkbox`, `requester-get`, `requester-answers` | Approval with or without the checkbox, and the answer returned to AFT. The other cases show malformed project/program/worktree fields, invalid choices or checkbox fields, and refusals for device authority, lack of confirmation or expiry. |
+| `always.json`: `always-with-checkbox`, `always-without-checkbox`, `requester-get`, `requester-answers` | Approval with or without the checkbox, and the answer returned to the sandbox guard. The other cases show malformed project/program/worktree fields, invalid choices or checkbox fields, and refusals for device authority or expiry. |
+
+See the [local Desktop corpus](../sandbox-escape-desktop-v1/README.md) for
+approvals with and without the computer's check, and for refusals when a
+required check does not confirm.
 
 Regenerate the served cases and `SHA256SUMS` from the repository root:
 

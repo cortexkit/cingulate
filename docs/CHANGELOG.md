@@ -5,6 +5,10 @@
 - Bind each listed permission row's `module` to the provider that listed it, so
   revokes address the correct module.
 
+- Local Alfonso Desktop Run once and Always allow prompt only on sandbox-escape
+  cards that require presence. Readers discover the change through
+  `sandbox-escape-card-presence/v1`; phone and paired Desktop approvals are unchanged.
+
 - Add `transient-preview-once/v1`: generic consent cards can mark a grant choice
   for one send when the temporary preview covers the whole content. Supporting
   readers see the new markers; preview challenges and presence checks are unchanged.

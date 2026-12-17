@@ -481,13 +481,6 @@ pub async fn always_cases() -> Value {
         "unapproved-desktop-refused",
         capture(&f, &desktop(), "consent.answer", approval.clone()).await,
     );
-    let local_desktop = Stamp::from_bind(&bind("local-desktop", Principal::Direct).with_peer(
-        RouteBindPeer::new().with_operator_app(Some(OperatorApp::new("alfonso-desktop", 5))),
-    ));
-    cases.insert(
-        "desktop-without-confirmation-refused",
-        capture(&f, &local_desktop, "consent.answer", approval.clone()).await,
-    );
     cases.insert(
         "always-with-checkbox",
         capture(&f, &phone, "consent.answer", approval).await,

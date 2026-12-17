@@ -75,24 +75,40 @@ fn filing(call_key: &str) -> Value {
     }})
 }
 
-pub async fn cases(require_presence: bool) -> Value {
+async fn cases() -> Value {
     let cases = [
         (
             "run-once-confirmed",
             "run_once",
             Some(OperatorAnswer::Confirmed),
+            true,
         ),
         (
             "run-once-declined",
             "run_once",
             scripted_refusal(OperatorRefusal::Declined),
+            true,
         ),
         (
             "run-once-presence-unavailable",
             "run_once",
             scripted_refusal(OperatorRefusal::PresenceUnavailable),
+            true,
         ),
-        ("decline", "decline", None),
+        ("decline", "decline", None, false),
+        ("run-once-without-presence", "run_once", None, false),
+        (
+            "always-programs-confirmed",
+            "always_programs",
+            Some(OperatorAnswer::Confirmed),
+            true,
+        ),
+        (
+            "always-programs-without-presence",
+            "always_programs",
+            None,
+            false,
+        ),
     ];
     let scratch = tempfile::tempdir().unwrap();
     let handler = Handler::new(Options {
@@ -125,7 +141,7 @@ pub async fn cases(require_presence: bool) -> Value {
         .await;
 
     let mut recorded = BTreeMap::new();
-    for (name, choice, scripted_answer) in cases {
+    for (name, choice, scripted_answer, require_presence) in cases {
         recorded.insert(
             name,
             record_case(
@@ -141,7 +157,7 @@ pub async fn cases(require_presence: bool) -> Value {
         );
     }
     daemon.shutdown().await;
-    assert_eq!(daemon.confirm_requests().count(), 3);
+    assert_eq!(daemon.confirm_requests().count(), 4);
     json!(recorded)
 }
 
@@ -158,6 +174,15 @@ async fn record_case(
     if require_presence {
         params["require_presence"] = json!(true);
     }
+    let always = choice == "always_programs";
+    let features = if always {
+        params["sandbox_escape"]["always_programs"] = json!({
+            "project_root":"/example/orchard", "programs":["/example/orchard/bin/inventory"]
+        });
+        json!(["sandbox-escape-approval", "sandbox-escape-always"])
+    } else {
+        json!(["sandbox-escape-approval"])
+    };
     let (kind, filed) = call(daemon, aft, "consent.request", params).await;
     assert_eq!(kind, FrameType::Response, "{filed}");
     let id = filed["reply"]["body"]["result"]["elicitation_id"]
@@ -168,7 +193,7 @@ async fn record_case(
         daemon,
         desktop,
         "consent.answer",
-        json!({"elicitationId":id, "choiceId":choice, "clientFeatures":["sandbox-escape-approval"]}),
+        json!({"elicitationId":id, "choiceId":choice, "clientFeatures":features}),
     )
     .await;
     let (get_kind, requester_get) =
@@ -177,14 +202,7 @@ async fn record_case(
     let answer_body = &answer["reply"]["body"];
     let record = &requester_get["reply"]["body"]["result"];
     let refused = matches!(scripted_answer, Some(OperatorAnswer::Refused { .. }));
-    if refused && require_presence {
-        assert_eq!(kind, FrameType::Response, "{name}");
-        assert_eq!(
-            answer_body["result"]["code"],
-            "elicitation_presence_required"
-        );
-        assert_eq!(record["state"], "pending");
-    } else if refused {
+    if refused {
         assert_eq!(kind, FrameType::Error, "{name}");
         assert_eq!(
             answer_body["code"],
@@ -200,8 +218,9 @@ async fn record_case(
         );
         assert_eq!(record["state"], "answered");
         assert_eq!(record["answered_choice_id"], choice);
+        assert_eq!(record["answered_surface"], "operator_app");
     }
-    if require_presence && !refused && choice == "run_once" {
+    if require_presence && !refused {
         assert_eq!(record["presence"], "verified");
     } else {
         assert!(record.get("presence").is_none());
@@ -227,7 +246,11 @@ async fn record_case(
         let confirm = body(frame);
         assert_eq!(
             confirm["summary"],
-            "Run the command shown in Alfonso once, outside the sandbox"
+            if always {
+                "Always allow the programs shown in Alfonso for this project, outside the sandbox"
+            } else {
+                "Run the command shown in Alfonso once, outside the sandbox"
+            }
         );
         sample["operator_confirm"] = confirm;
     }
@@ -235,7 +258,7 @@ async fn record_case(
 }
 
 pub async fn generate() -> BTreeMap<&'static str, Vec<u8>> {
-    let mut cases = serde_json::to_vec_pretty(&cases(false).await).unwrap();
+    let mut cases = serde_json::to_vec_pretty(&cases().await).unwrap();
     cases.push(b'\n');
     let mut files = BTreeMap::from([
         (

@@ -31,16 +31,19 @@ fn bind(channel: u16, epoch: u32, harness: &str, principal: Principal) -> RouteB
 }
 
 impl Fixture {
-    async fn start(answers: impl IntoIterator<Item = OperatorAnswer>) -> Self {
-        Self::start_with_request(
-            answers,
-            json!({"kind":"sandbox_escape", "sandbox_escape":{
-                "call_key":"test-command", "command":"printf 'garden inventory'",
-                "cwd":"/example", "shell":"/bin/sh", "escapes_level":"standard",
-                "background":false, "reason":"Show the inventory", "expires_in_ms":600_000
-            }}),
-        )
-        .await
+    async fn start(
+        answers: impl IntoIterator<Item = OperatorAnswer>,
+        require_presence: bool,
+    ) -> Self {
+        let mut request = json!({"kind":"sandbox_escape", "sandbox_escape":{
+            "call_key":"test-command", "command":"printf 'garden inventory'",
+            "cwd":"/example", "shell":"/bin/sh", "escapes_level":"standard",
+            "background":false, "reason":"Show the inventory", "expires_in_ms":600_000
+        }});
+        if require_presence {
+            request["require_presence"] = json!(true);
+        }
+        Self::start_with_request(answers, request).await
     }
 
     async fn start_with_request(
@@ -170,22 +173,57 @@ fn result(frame: Frame) -> Value {
 }
 
 #[tokio::test]
-async fn desktop_run_once_settles_after_confirmation() {
-    let mut fixture = Fixture::start([OperatorAnswer::Confirmed]).await;
-    let desktop = fixture.desktop().await;
-    let reply = result(fixture.answer(desktop, "run_once").await);
-    assert_eq!(reply["ok"], true);
-    assert_eq!(reply["alreadyAnswered"], false);
-    assert_eq!(reply["elicitation"]["answeredChoiceId"], "run_once");
-    assert_eq!(fixture.daemon.confirm_requests().count(), 1);
-    let record = fixture.requester_record().await;
-    assert_eq!(record["state"], "answered");
-    assert_eq!(record["answered_choice_id"], "run_once");
+async fn desktop_approvals_prompt_once_only_when_the_card_requires_presence() {
+    for choice in ["run_once", "always_programs"] {
+        for require_presence in [false, true] {
+            let mut request = always_request();
+            if require_presence {
+                request["require_presence"] = json!(true);
+            }
+            let mut fixture =
+                Fixture::start_with_request([OperatorAnswer::Confirmed], request).await;
+            let desktop = fixture.desktop().await;
+            let params = if choice == "always_programs" {
+                let mut params = always_answer_params(&fixture.id);
+                params["includeWorktrees"] = json!(false);
+                params
+            } else {
+                json!({"elicitationId":fixture.id, "choiceId":choice, "clientFeatures":["sandbox-escape-approval"]})
+            };
+            let reply = result(
+                call(
+                    &mut fixture.daemon,
+                    desktop,
+                    "consent.answer",
+                    params.clone(),
+                )
+                .await,
+            );
+            assert_eq!(reply["ok"], true, "{reply}");
+            assert_eq!(reply["alreadyAnswered"], false);
+            assert_eq!(reply["elicitation"]["answeredChoiceId"], choice);
+            assert_eq!(reply["elicitation"]["answeredSurface"], "operator_app");
+            let expected_checks = usize::from(require_presence);
+            assert_eq!(
+                fixture.daemon.confirm_requests().count(),
+                expected_checks,
+                "{choice}, require_presence={require_presence}"
+            );
+            let record = fixture.requester_record().await;
+            assert_eq!(record["state"], "answered");
+            assert_eq!(record["answered_choice_id"], choice);
+            assert_eq!(record["answered_surface"], "operator_app");
+            assert_eq!(
+                record.get("presence").and_then(Value::as_str),
+                require_presence.then_some("verified")
+            );
 
-    let replay = result(fixture.answer(desktop, "run_once").await);
-    assert_eq!(replay["alreadyAnswered"], true);
-    fixture.daemon.shutdown().await;
-    assert_eq!(fixture.daemon.confirm_requests().count(), 1);
+            let replay = result(call(&mut fixture.daemon, desktop, "consent.answer", params).await);
+            assert_eq!(replay["alreadyAnswered"], true);
+            fixture.daemon.shutdown().await;
+            assert_eq!(fixture.daemon.confirm_requests().count(), expected_checks);
+        }
+    }
 }
 
 #[tokio::test]
@@ -202,7 +240,7 @@ async fn refused_desktop_confirmation_does_not_grant_and_can_be_retried() {
     })
     .into();
     answers.push(OperatorAnswer::Confirmed);
-    let mut fixture = Fixture::start(answers).await;
+    let mut fixture = Fixture::start(answers, true).await;
     let desktop = fixture.desktop().await;
     for attempt in 1..=4 {
         let frame = fixture.answer(desktop, "run_once").await;
@@ -238,7 +276,7 @@ async fn refused_desktop_confirmation_does_not_grant_and_can_be_retried() {
 
 #[tokio::test]
 async fn desktop_confirmation_wire_has_fixed_summary_and_no_shortcut_fields() {
-    let mut fixture = Fixture::start([OperatorAnswer::Confirmed]).await;
+    let mut fixture = Fixture::start([OperatorAnswer::Confirmed], true).await;
     let desktop = fixture.desktop().await;
     result(fixture.answer(desktop, "run_once").await);
     let (corr, _) = fixture.daemon.confirm_requests().next().unwrap();
@@ -266,7 +304,7 @@ async fn desktop_confirmation_wire_has_fixed_summary_and_no_shortcut_fields() {
 
 #[tokio::test]
 async fn production_phone_run_once_does_not_request_computer_confirmation() {
-    let mut fixture = Fixture::start([]).await;
+    let mut fixture = Fixture::start([], false).await;
     let phone = fixture.production_phone().await;
     let answer = result(fixture.answer(phone, "run_once").await);
     assert_eq!(answer["elicitation"]["answeredChoiceId"], "run_once");
@@ -276,12 +314,14 @@ async fn production_phone_run_once_does_not_request_computer_confirmation() {
 
 #[tokio::test]
 async fn desktop_decline_does_not_request_computer_confirmation() {
-    let mut fixture = Fixture::start([]).await;
-    let desktop = fixture.desktop().await;
-    let answer = result(fixture.answer(desktop, "decline").await);
-    assert_eq!(answer["elicitation"]["answeredChoiceId"], "decline");
-    fixture.daemon.shutdown().await;
-    assert_eq!(fixture.daemon.confirm_requests().count(), 0);
+    for require_presence in [false, true] {
+        let mut fixture = Fixture::start([], require_presence).await;
+        let desktop = fixture.desktop().await;
+        let answer = result(fixture.answer(desktop, "decline").await);
+        assert_eq!(answer["elicitation"]["answeredChoiceId"], "decline");
+        fixture.daemon.shutdown().await;
+        assert_eq!(fixture.daemon.confirm_requests().count(), 0);
+    }
 }
 
 fn assert_paired_app_prompt(daemon: &ModuleHarness, summary: &str, count: usize) {
@@ -369,13 +409,16 @@ async fn paired_app_presence_is_verified_for_permission_cards() {
 
 #[tokio::test]
 async fn paired_app_presence_is_required_for_sandbox_run_once_even_without_the_flag() {
-    let mut fixture = Fixture::start([
-        OperatorAnswer::Refused {
-            refusal: OperatorRefusal::PresenceUnavailable,
-            reason: "no_key".into(),
-        },
-        OperatorAnswer::Confirmed,
-    ])
+    let mut fixture = Fixture::start(
+        [
+            OperatorAnswer::Refused {
+                refusal: OperatorRefusal::PresenceUnavailable,
+                reason: "no_key".into(),
+            },
+            OperatorAnswer::Confirmed,
+        ],
+        false,
+    )
     .await;
     let app = fixture.paired_app().await;
     let refused = result(fixture.answer(app, "run_once").await);
@@ -436,6 +479,10 @@ async fn production_phone_always_programs_does_not_request_computer_confirmation
 #[tokio::test]
 async fn always_programs_uses_the_run_once_confirmation_route_for_each_desktop() {
     for paired in [false, true] {
+        let mut request = always_request();
+        if !paired {
+            request["require_presence"] = json!(true);
+        }
         let mut fixture = Fixture::start_with_request(
             [
                 OperatorAnswer::Refused {
@@ -444,7 +491,7 @@ async fn always_programs_uses_the_run_once_confirmation_route_for_each_desktop()
                 },
                 OperatorAnswer::Confirmed,
             ],
-            always_request(),
+            request,
         )
         .await;
         let (route, channel, epoch, summary) =

@@ -324,6 +324,7 @@ pub fn manifest() -> ModuleManifest {
                 "broker-action-approval/v1".into(),
                 "sandbox-escape-approval/v1".into(),
                 "sandbox-escape-always/v1".into(),
+                "sandbox-escape-card-presence/v1".into(),
                 "consent-config-plan/v1".into(),
                 "flow-install-secrets/v1".into(),
                 "flow-install-entry-statements/v1".into(),
@@ -2157,8 +2158,7 @@ impl Handler {
         let now = self.inner.options.clock.now_ms();
         let secret_use = feature_declared(&params, "secret-use-approval");
         let sandbox_escape_always = feature_declared(&params, SANDBOX_ESCAPE_ALWAYS);
-        let mut confirm = false;
-        let mut always = false;
+        let mut sandbox_desktop_always = None;
         let mut verified_presence = stamp.verified_phone_presence(&params);
         let paired_app = stamp.paired_app_device().is_some();
         let mut card_answer = cingulate_store::CardPicksAnswer {
@@ -2270,7 +2270,6 @@ impl Handler {
                             && card_answer.choice_visible(&record.request, choice)
                     })
                 });
-                always = sandbox_approval && choice == Some("always_programs");
                 if let Some(choice) = choice.filter(|_| {
                     record.state == State::Pending
                         && record.expires_at_ms.is_none_or(|expiry| expiry > now)
@@ -2374,11 +2373,10 @@ impl Handler {
                         ),
                     ));
                 }
-                confirm = sandbox_approval
-                    && stamp.is_alfonso_desktop()
-                    && record.state == State::Pending
-                    && record.expires_at_ms.is_none_or(|expiry| expiry > now);
                 if confirm_presence {
+                    if sandbox_approval && stamp.is_alfonso_desktop() {
+                        sandbox_desktop_always = Some(choice == Some("always_programs"));
+                    }
                     presence_card = Some(Box::new(record));
                 }
             }
@@ -2402,28 +2400,27 @@ impl Handler {
                 }
             }
         }
-        let (guard, now) = if confirm || presence_card.is_some() {
+        let (guard, now) = if let Some(card) = presence_card.as_deref() {
             // A prompt can outlast the card. Let other operations use the store
             // while it is open, then let the normal answer path recheck state
             // and expiry against the current time before granting anything.
             drop(guard);
-            if let Some(card) = presence_card.as_deref() {
-                let confirmed = if paired_app {
-                    confirm_paired_app_presence(ctx, &card.request.title).await
-                } else if confirm {
-                    confirm_sandbox_escape(ctx, always).await
-                } else {
-                    confirm_card.await
-                };
-                verified_presence |= confirmed;
-                card_answer.presence = cingulate_store::PresenceProof::Desktop { card, confirmed };
-            } else if confirm && !confirm_sandbox_escape(ctx, always).await {
-                return Err(Refusal::new(
-                    "elicitation_sandbox_escape_approval_required",
-                    "The computer's check didn't confirm; the command didn't run",
-                )
-                .reason("operator_confirmation_not_confirmed"));
-            }
+            let confirmed = if paired_app {
+                confirm_paired_app_presence(ctx, &card.request.title).await
+            } else if let Some(always) = sandbox_desktop_always {
+                if !confirm_sandbox_escape(ctx, always).await {
+                    return Err(Refusal::new(
+                        "elicitation_sandbox_escape_approval_required",
+                        "The computer's check didn't confirm; the command didn't run",
+                    )
+                    .reason("operator_confirmation_not_confirmed"));
+                }
+                true
+            } else {
+                confirm_card.await
+            };
+            verified_presence |= confirmed;
+            card_answer.presence = cingulate_store::PresenceProof::Desktop { card, confirmed };
             let guard = self.inner.store.lock().await;
             (guard, self.inner.options.clock.now_ms())
         } else {

@@ -253,24 +253,6 @@
       }
     }
   },
-  "desktop-without-confirmation-refused": {
-    "method": "consent.answer",
-    "params": {
-      "choiceId": "always_programs",
-      "clientFeatures": [
-        "sandbox-escape-approval",
-        "sandbox-escape-always"
-      ],
-      "elicitationId": "el_1",
-      "includeWorktrees": true
-    },
-    "reply": {
-      "error": {
-        "code": "elicitation_sandbox_escape_approval_required",
-        "message": "The computer's check didn't confirm; the command didn't run"
-      }
-    }
-  },
   "duplicate-programs": {
     "method": "consent.request",
     "params": {
