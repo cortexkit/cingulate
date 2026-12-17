@@ -723,7 +723,10 @@ async fn preview_text_and_challenges_never_reach_the_store_logs_notices_or_answe
     tracing::subscriber::set_global_default(subscriber).unwrap();
 
     let marker = "LEAK-MARKER-9d1e5c";
-    let label = format!("Draft {marker}");
+    // The label is shown in operator projections (the card's marker), so
+    // replies may carry it; it must still never be stored or logged.
+    let label_marker = "LABEL-MARKER-3b7a40";
+    let label = format!("Draft {label_marker}");
     let text = format!("To: {marker}@example.com\nSubject: \"{marker}\"\n\tBody {marker} é");
     let filing = |dedup: Option<&str>| {
         let mut body = body();
@@ -919,5 +922,15 @@ async fn preview_text_and_challenges_never_reach_the_store_logs_notices_or_answe
             !refusals.contains(secret.as_str()),
             "a refusal holds {secret}"
         );
+    }
+    for (place, bytes) in [
+        ("database", db.as_slice()),
+        ("write-ahead log", wal.as_slice()),
+        ("stored rows", rows.as_bytes()),
+        ("log", logs.as_bytes()),
+        ("notices", notices.as_bytes()),
+        ("refusals", refusals.as_bytes()),
+    ] {
+        assert!(!contains(bytes, label_marker), "{place} holds the label");
     }
 }
