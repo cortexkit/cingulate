@@ -9,6 +9,7 @@ repository = "https://github.com/cortexkit/cingulate"
 async-trait = "0.1"
 cortexkit-bus-client = "=0.6.0"
 cortexkit-bus-naming = "=0.5.22"
+cortexkit-doctor = "=0.4.2"
 cortexkit-fleet-records = "0.2"
 base64 = "0.22"
 async-nats = { version = "0.50", default-features = false, features = ["jetstream", "kv", "nkeys", "nuid", "ring", "server_2_10"] }
@@ -22,6 +23,7 @@ cortexkit-project-identity = "=0.1.5"
 cortexkit-store-types = "=0.2.2"
 # The operating system's CSPRNG, for temporary-preview challenges.
 getrandom = { version = "0.2", features = ["std"] }
+rusqlite = { version = "0.32", features = ["bundled", "hooks"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["raw_value"] }
 serde_jcs = "0.2"
@@ -33,6 +35,9 @@ tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync", "time"
 tracing = "0.1"
 tracing-subscriber = "0.3"
 
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
 [features]
 # Lets tests and sample generators inject fixed temporary-preview challenges.
 # Release builds never enable it.
@@ -40,9 +45,9 @@ test-seams = []
 
 [dev-dependencies]
 tokio = { version = "1", features = ["test-util"] }
+cortexkit-doctor-conformance = "=0.4.2"
 cortexkit-test-support = "=0.1.3"
 p256 = { version = "0.13", default-features = false, features = ["ecdsa", "std"] }
-rusqlite = { version = "0.32", features = ["bundled"] }
 subc-client-rs = { version = "=0.47.3", features = ["test-support"] }
 # Exercise registration against the daemon at Cingulate's minimum supported Core.
 subc-daemon = { version = "=0.49.0", features = ["test-support"] }

@@ -294,6 +294,7 @@ pub fn manifest() -> ModuleManifest {
         .capabilities(Some(CapabilityDeclarations {
             provides: vec![
                 "presence/v1".into(),
+                "doctor/v1".into(),
                 subc_protocol::peer::OPERATOR_APP_CAPABILITY.into(),
                 subc_protocol::peer::PEER_BUILD_CAPABILITY.into(),
                 // Cingulate takes a project only from a session scope's stamp,

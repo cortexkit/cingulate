@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Add `doctor/v1` to Approvals for read-only store diagnostics, including a full
+  SQLite check and Unix permissions guidance. Logs still go to the daemon's
+  stderr capture, outside the paths doctor can collect today.
+
 ## 0.53.0 (ck-cingulate), 0.33.0 (cingulate-decode), 0.31.0 (cingulate-store), 0.19.25 (cingulate-vectors)
 
 - Require a connection id on Gmail permission rule scope so separate Service

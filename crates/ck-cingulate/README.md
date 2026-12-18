@@ -11,6 +11,24 @@ requiring an orchestrator, identity, presence or notification provider. Run the
 management operations and module-managed concurrency. `health.check` is also handled
 by the SDK's control plane and reads only an atomic readiness status.
 
+## Doctor
+
+`ck-cingulate doctor check --json` diagnoses the standard supervised Approvals
+store under `XDG_DATA_HOME` without starting the module or taking its writer
+lease. Add `--full` to also run SQLite's quick integrity check when the store is
+not in use. The permissions finding covers Unix only and provides manual
+guidance; Approvals does not offer automatic fixes.
+
+Approvals logs to stderr, which the daemon captures. The manifest's `logs/*.log`
+glob matches no Approvals log files until doctor supports the daemon's capture
+directory. Regenerate the embedded manifest from the repository root:
+
+```sh
+cargo install cortexkit-log-manifest --version 0.3.1 --locked
+cortexkit-log-manifest --crate crates/ck-cingulate --module-id cingulate \
+  --repository https://github.com/cortexkit/cingulate --log-glob 'logs/*.log'
+```
+
 ## Presence
 
 `presence.report` replaces one device's in-memory activity. The route admits the

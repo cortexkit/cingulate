@@ -1,5 +1,9 @@
 #![forbid(unsafe_code)]
 
+use std::{ffi::OsStr, process::ExitCode};
+
+mod doctor;
+
 fn production_options(
     resolver: std::sync::Arc<ck_cingulate::EntorhinalResolver>,
 ) -> ck_cingulate::Options {
@@ -9,12 +13,25 @@ fn production_options(
     }
 }
 
-#[tokio::main]
-async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-    if std::env::args().nth(1).as_deref() == Some("--version") {
-        println!("ck-cingulate {}", env!("CARGO_PKG_VERSION"));
-        return Ok(());
+fn main() -> ExitCode {
+    let mut args = std::env::args_os().skip(1);
+    let command = args.next();
+    if command.as_deref() == Some(OsStr::new("doctor")) {
+        return doctor::run(&args.collect::<Vec<_>>());
     }
+    if command.as_deref() == Some(OsStr::new("--version")) {
+        println!("ck-cingulate {}", env!("CARGO_PKG_VERSION"));
+        return ExitCode::SUCCESS;
+    }
+    if let Err(error) = serve() {
+        eprintln!("Error: {error:?}");
+        return ExitCode::FAILURE;
+    }
+    ExitCode::SUCCESS
+}
+
+#[tokio::main]
+async fn serve() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     // Consume the supervisor nonce before any application background tasks.
     let _nonce = subc_client_rs::launch_nonce()?;
     // The daemon captures stderr as this module's log. Without a subscriber every

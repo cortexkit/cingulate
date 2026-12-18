@@ -640,6 +640,7 @@ async fn live_daemon_catalog_contains_consent_manifest() {
         capabilities.provides,
         [
             "presence/v1",
+            "doctor/v1",
             "operator-app/v1",
             "peer-build/v1",
             "bind-no-project/v1",

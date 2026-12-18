@@ -648,6 +648,7 @@ async fn manifest_envelope_health_and_unknown_ops() {
         capabilities.provides,
         [
             "presence/v1",
+            "doctor/v1",
             "operator-app/v1",
             "peer-build/v1",
             "bind-no-project/v1",
@@ -855,6 +856,7 @@ fn route_bind_decodes_flow_attribute_without_declaring_flow_capability() {
         ck_cingulate::manifest().capabilities.unwrap().provides,
         [
             "presence/v1",
+            "doctor/v1",
             "operator-app/v1",
             "peer-build/v1",
             "bind-no-project/v1",
