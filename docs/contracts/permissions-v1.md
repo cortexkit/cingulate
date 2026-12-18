@@ -419,7 +419,13 @@ exactly the scope the reader showed for that id.
 ```
 
 - `method` is `gmail` or `apple_mail`. `computer` is the sending computer's
-  32-character lowercase hexadecimal machine id.
+  32-character lowercase hexadecimal Connected Devices machine id: the same id
+  as `self.machine_id` in `callosum.computers_read`, the daemon's machine id,
+  and grant `computers`. A list served by a computer normally names that
+  computer, but Approvals does not enforce it, and a paired reader may be
+  reading another computer's list. Readers name the computer from
+  `callosum.computers_read` by id and show `Unknown computer ‹short id›`
+  when it is not listed.
 - `account.address` is required. Gmail also requires `credential_id` and
   `account_id`, and forbids `mail_account_id`; Apple Mail requires
   `mail_account_id` and forbids `credential_id` and `account_id`. Each id is a
