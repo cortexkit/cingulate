@@ -1134,9 +1134,16 @@ paired-Desktop answers also remain unchanged and expose no raw answer members.
 
 Fleet versions are `ck-secret-use-statement/v4` for agent secrets (the v3 shape)
 and `ck-secret-local-use-statement/v2` for local programs (the local v1 shape).
-Both require `mode: "fleet"`, omit `asking_member_id`, and set `member_id` to
-`fed-computer:` plus the issuing vault's 32 lowercase hex machine id. The vault
-files these only when Cingulate advertises `secret-use-statement-fleet/v1`.
+Local v2 accepts SSH signing just like local v1: decode `program: "ssh"`,
+`use: "ssh_sign"`, `target` and `key` the same way, with no `secret`, `expects`,
+`undoable` or `purpose`. Both fleet versions require `mode: "fleet"`, omit
+`asking_member_id`, and set `member_id` to `fed-computer:` plus the issuing
+vault's 32 lowercase hex machine id. The vault files these only when Cingulate
+advertises `secret-use-statement-fleet/v1`.
+
+A fleet statement may list only `once` and `session` in `durations`; Cingulate
+refuses any other duration at filing. Legacy statement versions keep their
+existing duration rules, including `hour` for v1 SSH.
 
 For either fleet statement version, set the envelope's `device_fingerprint` to
 the 64 lowercase hex SHA-256 of the device's consent public key, the same

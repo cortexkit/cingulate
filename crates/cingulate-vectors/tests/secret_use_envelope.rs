@@ -11,6 +11,7 @@ mod support;
 mod watch_pending;
 
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
+use cingulate_decode::ConsentRequest;
 use secret_use::{body, decoded, encoded, fixture};
 use secret_use_envelope::*;
 use serde_json::{json, Value};
@@ -238,6 +239,25 @@ async fn fleet_statement_versions_check_mode_asking_and_member() {
             assert!(f.rows()[0].is_empty());
         }
     }
+}
+
+#[test]
+fn fleet_statements_refuse_grant_durations_at_filing() {
+    for (mut statement, duration) in [
+        (fleet_statement(), "permanent"),
+        (local_ssh_fleet_statement(), "hour"),
+    ] {
+        statement["durations"] = json!([duration]);
+        let error = ConsentRequest::decode(statement_filing(&statement)).unwrap_err();
+        assert_eq!(error.code, "elicitation_invalid_request");
+        assert_eq!(error.reason, Some("statement_invalid"));
+    }
+
+    let mut legacy = local_ssh_fleet_statement();
+    legacy["v"] = json!("ck-secret-local-use-statement/v1");
+    legacy.as_object_mut().unwrap().remove("mode");
+    legacy["durations"] = json!(["once", "hour", "session"]);
+    ConsentRequest::decode(statement_filing(&legacy)).unwrap();
 }
 
 #[tokio::test]

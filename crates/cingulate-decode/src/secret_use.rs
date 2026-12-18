@@ -366,11 +366,18 @@ impl UseStatement {
         }
     }
 
-    fn shape_ok(&self, value: &Value) -> bool {
+    fn shape_ok(&self, value: &Value, validation: StatementValidation) -> bool {
         const LOCAL_FIELDS: [&str; 8] = [
             "program", "key", "target", "command", "workdir", "purpose", "expects", "undoable",
         ];
-        if !self.fleet_shape_ok() {
+        if !self.fleet_shape_ok()
+            || (validation == StatementValidation::Filing
+                && self.is_fleet()
+                && self
+                    .durations
+                    .iter()
+                    .any(|duration| !["once", "session"].contains(&duration.as_str())))
+        {
             return false;
         }
         if !self.is_local() {
@@ -534,7 +541,7 @@ impl SecretUse {
                 parse_statement(&item.statement_b64url, invalid, refusal)?;
             // Every vault statement carries agent_id, using null for no agent.
             if value.get("agent_id").is_none()
-                || !statement.shape_ok(&value)
+                || !statement.shape_ok(&value, validation)
                 || !ulid(&item.request_id)
                 || statement.request_id != item.request_id
                 || !seen.insert(&item.request_id)

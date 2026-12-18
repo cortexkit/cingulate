@@ -1593,13 +1593,20 @@ paired with the filing computer itself.
 
 Fleet agent-secret statements use `ck-secret-use-statement/v4` with the v3
 shape. Fleet local-program statements use `ck-secret-local-use-statement/v2`
-with the local v1 shape. Each adds required `mode: "fleet"`, forbids
-`asking_member_id`, and requires `member_id` to be `fed-computer:` followed by
-the issuing vault's 32 lowercase hex Connected Devices machine id. Cingulate
-accepts these tags only from the release advertising
-`secret-use-statement-fleet/v1`; a vault files them only to a Cingulate that
-advertises it. The vault separately checks that `member_id` is itself and that
-the mode matches.
+with the local v1 shape. Local v2 accepts SSH signing just like local v1:
+`program: "ssh"`, `use: "ssh_sign"`, `target` and `key`, with no `secret`,
+`expects`, `undoable` or `purpose`. Each fleet version adds required
+`mode: "fleet"`, forbids `asking_member_id`, and requires `member_id` to be
+`fed-computer:` followed by the issuing vault's 32 lowercase hex Connected
+Devices machine id. Cingulate accepts these tags only from the release
+advertising `secret-use-statement-fleet/v1`; a vault files them only to a
+Cingulate that advertises it. The vault separately checks that `member_id` is
+itself and that the mode matches.
+
+A fleet statement may list only `once` and `session` in `durations`. Any other
+duration refuses filing as `statement_invalid`, like other statement shape
+failures. Legacy statement versions keep their existing duration rules,
+including `hour` for v1 SSH.
 
 An envelope for either fleet statement names the device consent key by its SHA-256
 fingerprint (64 lowercase hex characters, as for a `grantSignatures` signer).

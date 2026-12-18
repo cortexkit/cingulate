@@ -54,6 +54,7 @@ pub fn fleet_statement() -> Value {
     statement["v"] = json!("ck-secret-use-statement/v4");
     statement["member_id"] = json!(member(&machine_id()));
     statement["mode"] = json!("fleet");
+    statement["durations"] = json!(["once", "session"]);
     statement["use"] = json!({
         "rules":[{"host":"*.example.test","path_prefix":"/repos/a"}],
         "location":statement["use"]["location"].clone()
@@ -65,7 +66,7 @@ pub fn fleet_body() -> Value {
     statement_body(&fleet_statement())
 }
 
-pub fn local_fleet_statement() -> Value {
+fn local_v1_statement(case_name: &str) -> Value {
     let pack: Value = serde_json::from_slice(include_bytes!(
         "../../../../test-vectors/secret-local-use-v1.2/vectors.json"
     ))
@@ -74,12 +75,26 @@ pub fn local_fleet_statement() -> Value {
         .as_array()
         .unwrap()
         .iter()
-        .find(|case| case["case"] == "sudo_password-local")
+        .find(|case| case["case"] == case_name)
         .unwrap();
-    let mut statement = decoded(&case["approval_required"]["json"]["statement_b64url"]);
+    decoded(&case["statement"]["b64url"])
+}
+
+fn local_fleet_statement_for(case_name: &str) -> Value {
+    let mut statement = local_v1_statement(case_name);
     statement["v"] = json!("ck-secret-local-use-statement/v2");
     statement["member_id"] = json!(member(&machine_id()));
     statement["mode"] = json!("fleet");
+    statement
+}
+
+pub fn local_fleet_statement() -> Value {
+    local_fleet_statement_for("sudo_password-local")
+}
+
+pub fn local_ssh_fleet_statement() -> Value {
+    let mut statement = local_fleet_statement_for("ssh_sign-local");
+    statement["durations"] = json!(["once"]);
     statement
 }
 
@@ -233,10 +248,9 @@ async fn envelope_refusal(case: &str, params: impl FnOnce(&str, &Value) -> Value
 }
 
 pub async fn fleet_answer_refusals() -> Value {
-    let mut statement = fleet_statement();
-    // Include the older durations to prove the envelope rejects them even if offered.
-    statement["durations"] = json!(["once", "session", "hour", "permanent"]);
-    let filing = statement_body(&statement);
+    // File only durations the fleet statement rule accepts. Hour and permanent
+    // envelopes remain invalid answers even when they name this filed card.
+    let filing = fleet_body();
     let f = fixture().await;
     let id = f.request(&requester(), filing.clone()).await;
     let mut cases = vec![];
@@ -429,7 +443,7 @@ pub async fn generate_envelope() -> std::collections::BTreeMap<String, Vec<u8>> 
     files
 }
 
-fn statement_filing(statement: &Value) -> Value {
+pub fn statement_filing(statement: &Value) -> Value {
     json!({"kind":"secret_use","secret_use":{"items":[{
         "request_id":statement["request_id"],"statement_b64url":encoded(statement)
     }]}})
@@ -442,11 +456,26 @@ fn fleet_refusal_values(statement: &Value) -> Vec<(&'static str, Value)> {
     asking["asking_member_id"] = json!(member(&"44".repeat(16)));
     let mut bad_member = statement.clone();
     bad_member["member_id"] = json!("not-a-computer");
-    vec![
+    let mut values = vec![
         ("missing-mode", missing_mode),
         ("asking-member-present", asking),
         ("bad-member-id", bad_member),
-    ]
+    ];
+    let duration = if statement["v"] == "ck-secret-use-statement/v4" {
+        Some(("permanent-duration", "permanent"))
+    } else if statement["program"] == "ssh" {
+        Some(("hour-duration", "hour"))
+    } else {
+        None
+    };
+    if let Some((case, duration)) = duration {
+        let mut refused = statement.clone();
+        let mut durations = statement["durations"].as_array().unwrap().clone();
+        durations.push(json!(duration));
+        refused["durations"] = json!(durations);
+        values.push((case, refused));
+    }
+    values
 }
 
 pub async fn generate_fleet() -> std::collections::BTreeMap<String, Vec<u8>> {
@@ -458,9 +487,14 @@ pub async fn generate_fleet() -> std::collections::BTreeMap<String, Vec<u8>> {
             statement["member_id"] = json!(member(&unknown_machine_id()));
             statement
         }),
+        ("local-v2-ssh", local_ssh_fleet_statement()),
     ] {
         let f = named_fixture().await;
-        let sender = requester();
+        let sender = if statement["agent_id"].is_null() {
+            filer("aft", None)
+        } else {
+            requester()
+        };
         let filing = statement_filing(&statement);
         let filed = capture(&f, &sender, "consent.request", filing.clone()).await;
         let id = filed["reply"]["result"]["elicitation_id"]
@@ -477,15 +511,30 @@ pub async fn generate_fleet() -> std::collections::BTreeMap<String, Vec<u8>> {
         .await;
         assert_eq!(
             get["reply"]["result"]["secretUse"]["computer"]["name"],
-            if prefix == "v4" {
-                json!("Study computer")
-            } else {
+            if prefix == "local-v2" {
                 json!("Unknown computer ‹33333333›")
+            } else {
+                json!("Study computer")
             }
         );
         insert(&mut files, &format!("{prefix}-get.json"), &get);
         let duration = if prefix == "v4" { "session" } else { "once" };
         let params = answer_for_duration(&id, &filing, duration, true);
+        let signed_envelope = decoded(&params["envelope_b64url"]);
+        assert_eq!(signed_envelope["duration"], duration);
+        assert_eq!(
+            signed_envelope["device_fingerprint"]
+                .as_str()
+                .unwrap()
+                .len(),
+            64
+        );
+        if prefix == "local-v2-ssh" {
+            assert_eq!(
+                signed_envelope["grant_expires_at_ms"],
+                signed_envelope["issued_at_ms"].as_i64().unwrap() + 600_000
+            );
+        }
         let answered = capture(&f, &operator(), "consent.answer", params.clone()).await;
         assert_eq!(
             answered["reply"]["result"]["ok"], true,
@@ -495,6 +544,10 @@ pub async fn generate_fleet() -> std::collections::BTreeMap<String, Vec<u8>> {
         assert_eq!(
             read["reply"]["result"]["secret_use_envelope_b64url"],
             params["envelope_b64url"]
+        );
+        assert_eq!(
+            read["reply"]["result"]["secret_use_signature_b64url"],
+            params["signature_b64url"]
         );
         insert(&mut files, &format!("{prefix}-answer.json"), &answered);
         insert(&mut files, &format!("{prefix}-requester-get.json"), &read);
