@@ -1,7 +1,7 @@
 //! Durable revokes share the module's bus connection with the card outbox.
 use super::*;
 use cingulate_store::{
-    Confirmation, FleetRevokeRow, GrantRevoke, PendingRevoke, RevokeConfirmation,
+    Confirmation, FleetRevokeRow, GrantRevoke, PendingRevoke, RevokeCheck, RevokeConfirmation,
 };
 use cortexkit_bus_client::{BusClient, EventItem, EventReader};
 
@@ -121,11 +121,14 @@ impl Handler {
             .expect("grant revoke publisher lock") = Some(publisher);
     }
 
+    /// `checked` says the person passed the device check for this revoke, so
+    /// its event may remove a standing denial.
     pub(super) async fn queue_grant_revoke(
         &self,
         module: &str,
         id: &str,
         fleet: Option<(&FleetRevokeRow, bool)>,
+        checked: bool,
     ) -> Result<(), Refusal> {
         let granted_at_ms = fleet
             .map(|(row, _)| row.row["granted_at_ms"].as_i64())
@@ -138,6 +141,7 @@ impl Handler {
                     granted_at_ms,
                     self.inner.options.clock.now_ms(),
                     fleet,
+                    checked.then_some(RevokeCheck::Device),
                 )
             })
             .await
@@ -292,6 +296,17 @@ impl Handler {
                 }
             }
         });
+    }
+
+    /// Record a holder's confirmation as if it arrived from the bus. Built
+    /// only for tests and sample generators, which have no bus.
+    #[cfg(any(test, feature = "test-seams"))]
+    pub async fn ingest_grant_revoke_confirmation(
+        &self,
+        module: &str,
+        body: &[u8],
+    ) -> Result<(), Refusal> {
+        self.record_grant_revoke_confirmation(module, body).await
     }
 
     async fn record_grant_revoke_confirmation(

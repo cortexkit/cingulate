@@ -67,7 +67,7 @@ async fn setup() -> (tempfile::TempDir, Handler, Arc<TestClock>, Arc<Publisher>)
 async fn wrong_module_confirmation_is_dropped_and_unknown_outcome_confirms() {
     let (_dir, handler, _, publisher) = setup().await;
     handler
-        .queue_grant_revoke("aft", "grt", None)
+        .queue_grant_revoke("aft", "grt", None, false)
         .await
         .unwrap();
     let event = publisher.calls.lock().unwrap()[0].clone();
@@ -101,7 +101,7 @@ async fn fleet_confirmation_binds_signed_removal_to_its_snapshot() {
         completion: None,
     };
     handler
-        .queue_grant_revoke("plexus", "provider-row", Some((&snapshot, true)))
+        .queue_grant_revoke("plexus", "provider-row", Some((&snapshot, true)), false)
         .await
         .unwrap();
     let event = publisher.calls.lock().unwrap()[0].clone();
@@ -134,7 +134,7 @@ async fn republish_retries_unpublished_revokes_then_waits_24_hours_after_ack() {
     let (_dir, handler, clock, publisher) = setup().await;
     publisher.fail.store(true, Ordering::Relaxed);
     handler
-        .queue_grant_revoke("aft", "grt", None)
+        .queue_grant_revoke("aft", "grt", None, false)
         .await
         .unwrap();
     handler.start_grant_revoke_tasks();
@@ -175,4 +175,58 @@ async fn republish_retries_unpublished_revokes_then_waits_24_hours_after_ack() {
         [first.clone(), first.clone(), first.clone(), first]
     );
     handler.inner.stopping.send_replace(true);
+}
+
+#[tokio::test]
+async fn checked_revoke_event_and_its_republish_carry_the_device_check() {
+    let (_dir, handler, clock, publisher) = setup().await;
+    handler
+        .queue_grant_revoke("plexus", "deny", None, true)
+        .await
+        .unwrap();
+    handler
+        .queue_grant_revoke("aft", "allow", None, false)
+        .await
+        .unwrap();
+    let sent = publisher.calls.lock().unwrap().clone();
+    assert_eq!(serde_json::to_value(&sent[0]).unwrap()["check"], "device");
+    assert!(serde_json::to_value(&sent[1])
+        .unwrap()
+        .get("check")
+        .is_none());
+    clock.0.store(100 + 86_400_000, Ordering::Relaxed);
+    handler
+        .republish_grant_revokes(clock.now_ms())
+        .await
+        .unwrap();
+    let calls = publisher.calls.lock().unwrap().clone();
+    assert_eq!(calls.len(), 4);
+    let republished = calls[2..]
+        .iter()
+        .find(|event| event.grant_id == "deny")
+        .unwrap();
+    assert_eq!(republished, &sent[0]);
+    assert_eq!(republished.check, Some(RevokeCheck::Device));
+}
+
+#[tokio::test]
+async fn check_required_outcome_confirms_and_clears_the_pending_revoke() {
+    let (_dir, handler, _, publisher) = setup().await;
+    handler
+        .queue_grant_revoke("plexus", "deny", None, false)
+        .await
+        .unwrap();
+    let event = publisher.calls.lock().unwrap()[0].clone();
+    let body = serde_json::to_vec(&json!({"revoke_id":event.revoke_id, "grant_id":"deny",
+        "outcome":"check_required", "applied_at_ms":101}))
+    .unwrap();
+    handler
+        .record_grant_revoke_confirmation("plexus", &body)
+        .await
+        .unwrap();
+    assert!(handler
+        .with_store(ConsentStore::pending_grant_revokes)
+        .await
+        .unwrap()
+        .is_empty());
 }

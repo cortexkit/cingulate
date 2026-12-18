@@ -34,6 +34,7 @@ for example in \
   generate_grant_payload_vectors \
   generate_grant_payload_v2_vectors \
   generate_no_expiry_vectors \
+  generate_permissions_deny_revoke_vectors \
   generate_sandbox_escape_desktop_vectors \
   generate_sandbox_escape_vectors \
   generate_secret_use_envelope_vectors \

@@ -558,7 +558,9 @@ async fn live_daemon_permissions_routes_return_to_baseline() {
         json!({"outcome":"refused","code":"operator_confirmation_declined"})
     );
     provider.wait_for_baseline(active).await;
-    assert_eq!(provider.counts.borrow().binds - baseline.binds, 20);
+    // The 20 lists plus the read that classifies the revoked row before its
+    // confirmation each open and close one provider route.
+    assert_eq!(provider.counts.borrow().binds - baseline.binds, 21);
 
     // This fixture does not establish a trusted Cingulate launch for operator
     // confirmation. Exercise provider-error route cleanup at the runtime instead.
@@ -568,8 +570,8 @@ async fn live_daemon_permissions_routes_return_to_baseline() {
     ));
     provider.wait_for_baseline(active).await;
     let after = *provider.counts.borrow();
-    assert_eq!(after.binds - baseline.binds, 21);
-    assert_eq!(after.closes - baseline.closes, 21);
+    assert_eq!(after.binds - baseline.binds, 22);
+    assert_eq!(after.closes - baseline.closes, 22);
     fixture.stop().await;
 }
 
@@ -683,7 +685,8 @@ async fn live_daemon_catalog_contains_consent_manifest() {
             "transient-preview/v1",
             "transient-preview-once/v1",
             "scope-workdir/v1",
-            "scope-federated/v1"
+            "scope-federated/v1",
+            "deny-revoke-check/v1"
         ]
     );
     assert!(capabilities.requires.is_empty() && capabilities.must_never_reach.is_empty());

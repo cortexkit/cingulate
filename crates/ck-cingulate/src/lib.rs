@@ -53,6 +53,7 @@ pub use grant_revoke::GrantRevokePublisher;
 mod identity;
 pub use identity::EntorhinalResolver;
 mod permissions;
+mod permissions_deny_check;
 mod permissions_email_scope;
 mod permissions_fleet;
 pub use permissions::{PermissionsCallError, PermissionsRuntime};
@@ -341,6 +342,8 @@ pub fn manifest() -> ModuleManifest {
                 "transient-preview-once/v1".into(),
                 "scope-workdir/v1".into(),
                 "scope-federated/v1".into(),
+                // Revoke events carry `check: "device"` after a passed device check.
+                permissions_deny_check::CAPABILITY.into(),
             ],
             requires: vec![],
             must_never_reach: vec![],

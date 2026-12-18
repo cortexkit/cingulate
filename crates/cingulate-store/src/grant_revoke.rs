@@ -18,6 +18,20 @@ pub struct GrantRevoke {
     pub requested_at_ms: i64,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fleet: Option<FleetRevoke>,
+    /// Present when the person passed the device check before this revoke was
+    /// accepted. Holders remove a standing denial only from an event that
+    /// carries it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub check: Option<RevokeCheck>,
+}
+
+/// The check the person passed before a revoke was accepted.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum RevokeCheck {
+    /// Touch ID, Face ID, the passcode or the computer's own check, asked on
+    /// the device the person used, without the trusted-route shortcut.
+    #[serde(rename = "device")]
+    Device,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -99,6 +113,7 @@ fn read_pending(row: &Row<'_>) -> rusqlite::Result<PendingRevoke> {
             granted_at_ms: row.get(3)?,
             requested_at_ms: row.get(4)?,
             fleet: decode_json(row.get::<_, Option<String>>(6)?, 6)?,
+            check: row.get::<_, bool>(7)?.then_some(RevokeCheck::Device),
         },
         last_published_at_ms: row.get(5)?,
     })
@@ -137,9 +152,12 @@ impl ConsentStore {
         granted_at_ms: Option<i64>,
         requested_at_ms: i64,
     ) -> Result<PendingRevoke> {
-        self.enqueue_revoke(module, grant_id, granted_at_ms, requested_at_ms, None)
+        self.enqueue_revoke(module, grant_id, granted_at_ms, requested_at_ms, None, None)
     }
 
+    /// A request made after the device check upgrades an unconfirmed revoke of
+    /// the same row that was queued without it, and clears its publish time so
+    /// the outbox sends it again with the check. A check is never removed.
     pub fn enqueue_revoke(
         &self,
         module: &str,
@@ -147,6 +165,7 @@ impl ConsentStore {
         granted_at_ms: Option<i64>,
         requested_at_ms: i64,
         fleet: Option<(&FleetRevokeRow, bool)>,
+        check: Option<RevokeCheck>,
     ) -> Result<PendingRevoke> {
         let payload = fleet.filter(|(_, all)| *all).map(|(row, _)| {
             serde_json::to_string(&FleetRevoke {
@@ -157,12 +176,20 @@ impl ConsentStore {
             .expect("fleet revoke serialization")
         });
         self.transaction(|tx| {
-            if let Some(row) = tx.query_row(
-                "SELECT revoke_id,module,grant_id,granted_at_ms,requested_at_ms,last_published_at_ms,fleet \
+            if let Some(mut row) = tx.query_row(
+                "SELECT revoke_id,module,grant_id,granted_at_ms,requested_at_ms,last_published_at_ms,fleet,device_check \
                  FROM grant_revokes WHERE module=?1 AND grant_id=?2 AND confirmed_at_ms IS NULL AND fleet IS ?3",
                 params![module, grant_id, payload],
                 read_pending,
             ).optional()? {
+                if check.is_some() && row.event.check.is_none() {
+                    row = tx.query_row(
+                        "UPDATE grant_revokes SET device_check=1,last_published_at_ms=NULL WHERE revoke_id=?1 \
+                         RETURNING revoke_id,module,grant_id,granted_at_ms,requested_at_ms,last_published_at_ms,fleet,device_check",
+                        [&row.event.revoke_id],
+                        read_pending,
+                    )?;
+                }
                 if let Some((snapshot, all)) = fleet {
                     save_fleet_row(tx, snapshot, all.then_some(row.event.revoke_id.as_str()))?;
                 }
@@ -176,9 +203,9 @@ impl ConsentStore {
             )?;
             let revoke_id = format!("rvk_{seq}");
             let row = tx.query_row(
-                "INSERT INTO grant_revokes(revoke_id,module,grant_id,granted_at_ms,requested_at_ms,fleet) \
-                 VALUES (?1,?2,?3,?4,?5,?6) RETURNING revoke_id,module,grant_id,granted_at_ms,requested_at_ms,last_published_at_ms,fleet",
-                params![revoke_id, module, grant_id, granted_at_ms, requested_at_ms, payload],
+                "INSERT INTO grant_revokes(revoke_id,module,grant_id,granted_at_ms,requested_at_ms,fleet,device_check) \
+                 VALUES (?1,?2,?3,?4,?5,?6,?7) RETURNING revoke_id,module,grant_id,granted_at_ms,requested_at_ms,last_published_at_ms,fleet,device_check",
+                params![revoke_id, module, grant_id, granted_at_ms, requested_at_ms, payload, check.is_some()],
                 read_pending,
             )?;
             if let Some((snapshot, all)) = fleet {
@@ -191,7 +218,7 @@ impl ConsentStore {
     pub fn grant_revokes_due(&self, cutoff_ms: i64) -> Result<Vec<PendingRevoke>> {
         self.read(|conn| {
             let mut stmt = conn.prepare(
-                "SELECT revoke_id,module,grant_id,granted_at_ms,requested_at_ms,last_published_at_ms,fleet \
+                "SELECT revoke_id,module,grant_id,granted_at_ms,requested_at_ms,last_published_at_ms,fleet,device_check \
                  FROM grant_revokes WHERE confirmed_at_ms IS NULL \
                  AND (last_published_at_ms IS NULL OR last_published_at_ms<=?1) \
                  ORDER BY last_published_at_ms,requested_at_ms,revoke_id",
@@ -356,7 +383,7 @@ impl ConsentStore {
     pub fn pending_permission_revokes(&self) -> Result<Vec<GrantRevoke>> {
         self.read(|conn| {
             let mut stmt = conn.prepare(
-                "SELECT revoke_id,module,grant_id,granted_at_ms,requested_at_ms,last_published_at_ms,fleet \
+                "SELECT revoke_id,module,grant_id,granted_at_ms,requested_at_ms,last_published_at_ms,fleet,device_check \
                  FROM grant_revokes WHERE confirmed_at_ms IS NULL",
             )?;
             let rows = stmt.query_map([], |row| Ok(read_pending(row)?.event))?;

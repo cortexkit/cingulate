@@ -290,11 +290,15 @@ async fn vault_revoke_replays_first_removal_and_distinguishes_the_scoped_and_dir
 
     daemon.shutdown().await;
     assert_eq!(daemon.confirm_requests().count(), 3);
-    for (_, request) in daemon.confirm_requests() {
+    // The legacy retry names a row the vault no longer lists. A missing row
+    // might be a denial, so it gets the device check instead of the silent
+    // revoke confirmation.
+    let operations = [REVOKE, REVOKE, "permissions.unblock"];
+    for ((_, request), operation) in daemon.confirm_requests().zip(operations) {
         assert_eq!(request.route_channel, 7);
         assert_eq!(request.route_epoch, 11);
         assert_eq!(request.kind, Some(OperatorConfirmKind::Operation));
-        assert_eq!(request.operation.as_deref(), Some(REVOKE));
+        assert_eq!(request.operation.as_deref(), Some(operation));
     }
     assert!(fixture.publisher.calls.lock().unwrap().is_empty());
 }

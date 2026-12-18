@@ -104,6 +104,7 @@ jobs:
             generate_grant_payload_vectors \
             generate_grant_payload_v2_vectors \
             generate_no_expiry_vectors \
+            generate_permissions_deny_revoke_vectors \
             generate_session_ended_vectors \
             generate_transient_preview_vectors \
             generate_transient_preview_once_vectors \

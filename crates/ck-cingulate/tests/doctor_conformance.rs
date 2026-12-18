@@ -31,7 +31,7 @@ impl Adapter for Approvals {
             .map_err(io::Error::other)?
             .0;
         store
-            .enqueue_revoke("entorhinal", "test-grant", None, 1, None)
+            .enqueue_revoke("entorhinal", "test-grant", None, 1, None, None)
             .map_err(io::Error::other)?;
         Ok(())
     }

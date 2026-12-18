@@ -327,7 +327,9 @@ without a lasting answer the same ask would come back on every call.
 Rows:
 
 - **Federated holders only.** A provider sends `effect: "deny"` only on a
-  `federated` holder. Denials for other holder kinds are not defined.
+  `federated` holder. Denials for other holder kinds are not defined. (next) In
+  the next release a denial may be on any holder kind; see
+  [denials on any holder kind](#denials-on-any-holder-kind-next).
 - **Same row rules as a grant.** A denial has an opaque `id`, is listed while
   live, may carry `expires_at_ms`, and is revoked with `permissions.revoke {id}`.
   It never carries `group: "danger"`. The [liveness rules](#liveness-belongs-to-the-grant-holding-provider)
@@ -384,6 +386,31 @@ Vectors: [`provider-list-federated-deny`](../../test-vectors/permissions-v1/prov
 (a provider listing with a grant and a denial) and
 [`federated-precedence`](../../test-vectors/permissions-v1/federated-precedence.json)
 (a decision table of rows, call and expected answer for providers to test against).
+
+### Denials on any holder kind (next)
+
+Here `(next)` marks the approved contract for the next Cingulate release.
+
+`effect: "deny"` may appear on a row of any holder kind, not only `federated`.
+Service Connections already lists generic "Don't allow" rules (`plxr_…`,
+scope `target_rule`) on a named action, on `*` or on a target scope, and email
+rules with the effect "Don't allow" are planned. The standing-denial rules
+above apply to every holder kind:
+
+- A denial never carries `group: "danger"`.
+- Revoking a denial removes it and never turns it into a grant.
+- A reader keeps a row whose `effect` it does not know and never shows it as
+  granting access.
+- A row's effect is fixed under its `id`. Rows with opposite effects for the
+  same scope may coexist under different ids (Service Connections' rule tables
+  do this), but a guard never changes a row's effect in place.
+
+Removing a denial can widen access: the holder asks again, or a broader allow
+that the denial was overriding now applies. For example, with an email rule
+"anyone may receive" and a "Don't allow example.test" rule, removing the
+second lets mail to example.test go out under the first. So Approvals asks for
+the [device check](#removing-a-denial-needs-the-device-check-next) before it
+removes one.
 
 ### Holder kinds a reader does not know
 
@@ -562,6 +589,94 @@ flag. Neither `fed-computer:`
 (spelled `fed-mac:` by Callosum builds before the rename) nor `fed-unknown:`
 admits either permissions operation; the prefixes grant nothing
 under a principal other than `reserved:callosum`.
+
+### Removing a denial needs the device check (next)
+
+Before it confirms, `permissions.revoke` reads the holder's current rows: for
+`{module, id}` that module's rows, and for `targets` the rows of each target's
+module. The target row decides the confirmation:
+
+| Target row | Confirmation |
+|---|---|
+| No `effect` (an allow) | Unchanged: the declared `permissions.revoke` confirmation, silent from the trusted Desktop and the paired phone. |
+| `effect: "deny"`, any other `effect` value, an id missing from the read, or a holder that couldn't be read | The device check. |
+
+The device check is `operator.confirm` with `kind: "operation"` and
+`operation: "permissions.unblock"`. Approvals does not list that operation in
+its manifest's `confirm_operations`, so the daemon never confirms it without
+asking the person, whatever the trusted-route shortcut would allow:
+
+- This computer's routes, the local Alfonso Desktop included, get the local
+  prompt (Touch ID or the password). From a plain terminal the daemon refuses
+  before any prompt when it refuses dangerous terminal requests.
+- A route counts as a device route when its principal is `reserved:callosum`
+  and its harness is `fed-phone:<fingerprint>` from a production phone build,
+  or `fed-app:<fingerprint>` from any Alfonso Desktop build. The daemon sends
+  the check to that device: Face ID, Touch ID or the passcode on the phone, or
+  the system check on the paired Desktop, through Connected Devices.
+- A development phone build's `fed-phone:` route is not a device route, so it
+  gets no presence path for this check. Remove a denial from a production phone
+  build, a Desktop or this computer.
+
+The summary names the module's display name (its id when it has none) and the
+row, so the check is bound to that one removal:
+
+| Row | Summary |
+|---|---|
+| Denial | `Remove the "Don't allow" rule "<scope_label>" for <holder.label> in <module>` |
+| Unknown effect | `Remove the rule "<scope_label>" for <holder.label> in <module>` |
+| Not read, or id missing | `Remove a permission Approvals couldn't read in <module>` |
+
+`subject_label` stands in when `scope_label` is missing, and ` for
+<holder.label>` is left out when the holder has no label. Control, format and
+separator characters in provider text become spaces. With several `targets`,
+one check covers the batch when any target needs it, and the summary is
+`Revoke <n> permission(s) on this computer|all computers, including <rows>`,
+naming each target that needs the check, separated by `; `. A summary never
+passes the daemon's limit of 200 characters: a single row's label is
+shortened with `…`; in a batch, every label is shortened evenly, and when
+labels of about 12 characters still don't fit, the summary counts those rows
+and names their modules instead. Summaries are for the person; readers never
+parse them.
+
+A declined check and a failed one both answer
+`{"outcome":"refused","code":"operator_confirmation_declined"}`, and nothing
+is called, published or queued. Apps therefore say "Not removed. The device
+check didn't complete.", not "You declined.".
+
+A failed read no longer refuses `module_unreachable` before the check.
+Approvals asks for the device check first and then proceeds as before: a
+`{module, id}` revoke to a holder that declares `grant-revoke/v1` is queued and
+answers `pending`, and a `targets` revoke reads again after the check and
+answers `module_unreachable` if that read fails. A holder that is neither ready
+nor declares `grant-revoke/v1` still answers `module_unreachable` at once,
+because no revoke could reach it.
+
+The durable revoke event and a removal on all computers are sent only after the
+check, and the event says so with `check: "device"`
+([grant-revoke/v1](grant-revoke-v1.md#device-check-for-denials-next)).
+
+Approvals waits up to 290 seconds for the person, so allow about 300 seconds
+for the reply. A guard that offers its own revoke (for example Service
+Connections' Rules dialog on the Desktop) asks for the same device check for a
+denial before it changes anything, and uses the same confirmation deadline (up
+to about 290 seconds), not a short call deadline. A revoke that comes from
+Approvals (the `reserved:cingulate` route, or a revoke event that carries
+`check: "device"`) was already checked, so the guard doesn't ask again and the
+person sees one prompt.
+
+Readers:
+
+- Apps show a denial as "Not allowed". Where they offer Remove, they show the
+  device check hint for a denial or an unknown effect. An app may keep Remove
+  unavailable for rows it can't read.
+- Apps clear their own pending state from a fresh read of the row, never from
+  a version change, and read once without `since_version` after a revoke
+  reply. The listing `version` hashes the listing's content, so after a guard
+  keeps a denial it differs from the inventory that showed `revoke_pending`
+  but can equal the inventory from before the request.
+
+Samples: [`permissions-deny-revoke-v1`](../../test-vectors/permissions-deny-revoke-v1/README.md).
 
 ### Aggregator refusals
 

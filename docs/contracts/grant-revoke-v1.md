@@ -79,7 +79,9 @@ again. A holder MUST ack the bus message only after its confirmation is publishe
 ```
 
 `outcome` is `revoked`, `not_found` or `kept_regranted`. Cingulate treats any outcome, including one
-it does not know, as a confirmation: it clears "Revoke pending".
+it does not know, as a confirmation: it clears "Revoke pending". (next) A guard that keeps a denial
+because the event carries no device check confirms `check_required`; see
+[device check for denials](#device-check-for-denials-next).
 
 ## Cingulate
 
@@ -167,3 +169,49 @@ the stream, Cingulate's direct call still reaches a running holder, and the page
 Browser and Computer Use (`cerebellum`), AFT (`aft`), Service Connections (`plexus`), Model Runner
 (`broca`), Agents and Projects (`entorhinal`). A new holder needs a row in the event-consumer table
 for its reader and a literal filter on `m_cingulate_revokes` before it declares `grant-revoke/v1`.
+
+## Device check for denials (next)
+
+Here `(next)` marks the approved contract for the next Cingulate release. Removing a standing
+denial (`effect: "deny"`) can widen access, so Approvals asks for the device check before it
+accepts the revoke of a denial, of a row with an `effect` it doesn't know, or of a row it couldn't
+read ([permissions/v1](permissions-v1.md#removing-a-denial-needs-the-device-check-next)). Approvals
+declares `deny-revoke-check/v1` in `capabilities.provides` when it sends the member below.
+
+```json
+{"revoke_id": "rvk_43", "module": "plexus", "grant_id": "plxr_07",
+ "granted_at_ms": 1000000, "requested_at_ms": 1500000, "check": "device"}
+```
+
+| Field | Meaning |
+|---|---|
+| `check?` | `"device"` when the person passed the device check before Cingulate accepted this revoke. Absent for the revoke of an allow, which keeps its single silent confirmation. |
+
+- The member is stored with the pending revoke, so every republish of the same `revoke_id` carries
+  it. If a revoke of the same row was already pending without it, a checked request adds it and
+  Cingulate sends the event again under the same `revoke_id`. A check is never removed.
+- A removal on all computers is published only after the check. The `check` member is on this event
+  only; the signed fleet records are unchanged.
+
+Guards:
+
+- A guard removes a denial from an event only when the event carries `check: "device"`. An event
+  without it, queued by an older Approvals or published before the release reached every computer,
+  leaves the denial in place, and the guard confirms it with outcome `check_required`. Cingulate
+  treats that, like any outcome, as a confirmation and clears "Revoke pending", so the row stays
+  listed under the same `id` and the person can remove it again.
+- Guards rely on the member only after the checking Approvals build runs on every computer.
+- Rows without `effect` are applied exactly as before, with or without the member.
+
+| Holder state | Action | Outcome |
+|---|---|---|
+| Live denial with `grant_id`, event without `check: "device"` | keep the row | `check_required` |
+
+The other rows of the [apply rule](#apply-rule) are unchanged.
+
+Readers: apps clear their own pending state from a fresh read of the row, never from a version
+change, and read once without `since_version` after a revoke reply. The listing `version` hashes the
+listing's content, so after a guard confirms `check_required` it differs from the inventory that
+showed `revoke_pending` but can equal the inventory from before the request. Samples record the
+inventory before and after: the same denial `id`, with `revoke_pending` cleared
+([`permissions-deny-revoke-v1`](../../test-vectors/permissions-deny-revoke-v1/README.md)).

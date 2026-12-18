@@ -1,5 +1,95 @@
 use super::{revert_grant_card_groups_migration, Scratch};
-use cingulate_store::{Confirmation, FleetStatusTarget, RevokeConfirmation, RETENTION_MS};
+use cingulate_store::{
+    Confirmation, FleetStatusTarget, RevokeCheck, RevokeConfirmation, RETENTION_MS,
+};
+
+#[test]
+fn checked_revoke_is_kept_across_reopen_and_upgrades_an_unchecked_pending_revoke() {
+    let scratch = Scratch::new();
+    let (store, _) = scratch.open(100);
+    let unchecked = store
+        .enqueue_revoke("plexus", "deny", Some(80), 100, None, None)
+        .unwrap();
+    assert_eq!(unchecked.event.check, None);
+    store
+        .grant_revoke_published(&unchecked.event.revoke_id, 101)
+        .unwrap();
+    let checked = store
+        .enqueue_revoke(
+            "plexus",
+            "deny",
+            Some(80),
+            102,
+            None,
+            Some(RevokeCheck::Device),
+        )
+        .unwrap();
+    // The same pending revoke now carries the check and is due to be sent
+    // again, with its original id and request time.
+    assert_eq!(checked.event.revoke_id, unchecked.event.revoke_id);
+    assert_eq!(checked.event.requested_at_ms, 100);
+    assert_eq!(checked.event.check, Some(RevokeCheck::Device));
+    assert_eq!(checked.last_published_at_ms, None);
+    assert_eq!(
+        serde_json::to_value(&checked.event).unwrap()["check"],
+        "device"
+    );
+    assert!(serde_json::to_value(&unchecked.event)
+        .unwrap()
+        .get("check")
+        .is_none());
+    store
+        .grant_revoke_published(&checked.event.revoke_id, 103)
+        .unwrap();
+    drop(store);
+
+    let (store, _) = scratch.open(110);
+    // A later request without the check never removes it.
+    let again = store
+        .enqueue_revoke("plexus", "deny", Some(80), 110, None, None)
+        .unwrap();
+    assert_eq!(again.event.check, Some(RevokeCheck::Device));
+    assert_eq!(again.last_published_at_ms, Some(103));
+    // The daily republish reads the check back too.
+    assert_eq!(store.grant_revokes_due(103).unwrap(), [again]);
+    assert_eq!(
+        store.pending_permission_revokes().unwrap()[0].check,
+        Some(RevokeCheck::Device)
+    );
+}
+
+#[test]
+fn revoke_check_migration_keeps_pending_revokes_as_unchecked() {
+    let scratch = Scratch::new();
+    drop(scratch.open(100));
+    let conn = scratch.sql();
+    conn.execute_batch(
+        "ALTER TABLE grant_revokes DROP COLUMN device_check;
+         DELETE FROM cortexkit_schema_version WHERE namespace='cingulate' AND version=33;
+         INSERT INTO grant_revokes(revoke_id,module,grant_id,granted_at_ms,requested_at_ms,last_published_at_ms)
+             VALUES ('rvk_7','plexus','deny',80,90,95);",
+    )
+    .unwrap();
+    drop(conn);
+
+    let (store, _) = scratch.open(100);
+    let due = store.grant_revokes_due(95).unwrap();
+    assert_eq!(due.len(), 1);
+    assert_eq!(due[0].event.revoke_id, "rvk_7");
+    assert_eq!(due[0].event.check, None);
+    assert_eq!(due[0].last_published_at_ms, Some(95));
+    assert_eq!(
+        scratch
+            .sql()
+            .query_row(
+                "SELECT MAX(version) FROM cortexkit_schema_version WHERE namespace='cingulate'",
+                [],
+                |row| row.get::<_, i64>(0)
+            )
+            .unwrap(),
+        33
+    );
+}
 
 #[test]
 fn grant_revoke_outbox_survives_reopen_and_dedupes_until_confirmation() {

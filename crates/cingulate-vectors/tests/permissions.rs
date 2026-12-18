@@ -363,7 +363,7 @@ async fn permissions_revoke_routes_once_to_the_holding_provider_and_preserves_co
         .unwrap();
         assert_eq!(reply, expected);
         assert_eq!(
-            *runtime.calls.lock().unwrap(),
+            revoke_calls(&runtime),
             [(
                 "unrelated-name".into(),
                 "permissions.revoke".into(),
@@ -385,7 +385,7 @@ async fn permissions_revoke_timeout_is_unknown_and_never_retried() {
     .await
     .unwrap();
     assert_eq!(reply, json!({"outcome":"module_unreachable"}));
-    assert_eq!(runtime.calls.lock().unwrap().len(), 1);
+    assert_eq!(revoke_calls(&runtime).len(), 1);
 }
 
 #[tokio::test]
@@ -521,7 +521,9 @@ async fn permissions_harness_vectors_admit_sim_lists_but_only_phone_and_app_muta
             }
         }
     }
-    assert_eq!(runtime.calls.lock().unwrap().len(), 5);
+    // Two lists and two revokes from the operator routes, plus the read of
+    // the holder's rows that precedes each revoke's confirmation.
+    assert_eq!(runtime.calls.lock().unwrap().len(), 7);
 }
 
 #[tokio::test]
@@ -556,7 +558,7 @@ async fn permissions_refuses_body_authority_and_requires_a_confirmation_route_fo
         .unwrap(),
         json!({"outcome":"refused","code":"operator_confirmation_declined"})
     );
-    assert!(runtime.calls.lock().unwrap().is_empty());
+    assert!(revoke_calls(&runtime).is_empty());
     assert!(call(&handler, &direct, "permissions.list_all", json!({}))
         .await
         .is_ok());
@@ -649,6 +651,26 @@ fn permissions_revoke_is_a_confirmed_operation_not_a_routine_operation() {
     assert!(!wire["routine_operations"]
         .as_array()
         .is_some_and(|ops| ops.contains(&json!("permissions.revoke"))));
+}
+
+/// The device check for removing a denial must never be confirmed silently.
+/// The daemon skips the prompt only for operations listed in
+/// `confirm_operations`, so `permissions.unblock` must stay out of it.
+#[test]
+fn permissions_unblock_is_never_a_silently_confirmed_operation() {
+    let wire = serde_json::to_value(manifest()).unwrap();
+    for list in ["confirm_operations", "routine_operations"] {
+        assert!(
+            !wire[list]
+                .as_array()
+                .is_some_and(|ops| ops.contains(&json!("permissions.unblock"))),
+            "{list}"
+        );
+    }
+    assert!(wire["capabilities"]["provides"]
+        .as_array()
+        .unwrap()
+        .contains(&json!("deny-revoke-check/v1")));
 }
 
 #[tokio::test]
@@ -748,6 +770,20 @@ async fn permissions_served_vectors_regenerate_byte_for_byte() {
     }
 }
 
+/// The provider calls other than `permissions.list`. A revoke reads the
+/// holder's rows before it confirms, so tests about what a revoke sent look
+/// only at the other calls.
+fn revoke_calls(runtime: &Runtime) -> Vec<(String, String, Value)> {
+    runtime
+        .calls
+        .lock()
+        .unwrap()
+        .iter()
+        .filter(|(_, method, _)| method != "permissions.list")
+        .cloned()
+        .collect()
+}
+
 fn grant_provider() -> Provider {
     Provider::new(
         "cerebellum",
@@ -806,7 +842,7 @@ async fn permissions_revoke_confirms_once_per_call_before_queueing_or_forwarding
         assert_eq!(daemon.confirm_requests().count(), attempt);
         assert_eq!(count_queued(), 0);
         assert!(fixture.publisher.calls.lock().unwrap().is_empty());
-        assert!(runtime.calls.lock().unwrap().is_empty());
+        assert!(revoke_calls(&runtime).is_empty());
     }
     for attempt in 1..=2 {
         let reply = request_revoke(&mut daemon, route, params.clone())
@@ -815,7 +851,7 @@ async fn permissions_revoke_confirms_once_per_call_before_queueing_or_forwarding
         assert_eq!(reply, json!({"outcome":"revoked"}));
         assert_eq!(daemon.confirm_requests().count(), attempt + 2);
         assert_eq!(count_queued(), 1);
-        assert_eq!(runtime.calls.lock().unwrap().len(), attempt);
+        assert_eq!(revoke_calls(&runtime).len(), attempt);
     }
     daemon.shutdown().await;
     assert_eq!(daemon.confirm_requests().count(), 4);
@@ -894,10 +930,13 @@ async fn declared_provider_returns_direct_result_and_annotates_pending_inventory
             .iter()
             .map(|(_, method, _)| method.as_str())
             .collect::<Vec<_>>(),
+        // Each revoke first reads the holder's rows to choose its confirmation.
         [
             "permissions.list",
             "permissions.list",
+            "permissions.list",
             "permissions.revoke",
+            "permissions.list",
             "permissions.revoke",
             "permissions.list"
         ]
@@ -936,7 +975,7 @@ async fn undeclared_provider_still_revokes_directly_without_using_the_outbox() {
         json!({"outcome":"revoked"})
     );
     assert_eq!(
-        *runtime.calls.lock().unwrap(),
+        revoke_calls(&runtime),
         [(
             "cerebellum".into(),
             "permissions.revoke".into(),
@@ -962,7 +1001,7 @@ async fn failed_publish_retains_the_unpublished_row_and_still_calls_the_provider
         revoke_computer_grant(&fixture.handler).await.unwrap(),
         json!({"outcome":"revoked"})
     );
-    assert_eq!(runtime.calls.lock().unwrap().len(), 1);
+    assert_eq!(revoke_calls(&runtime).len(), 1);
     let sent = fixture.publisher.calls.lock().unwrap();
     assert_eq!(sent.len(), 1);
     let status = fixture.sql().query_row("SELECT last_published_at_ms FROM grant_revokes WHERE revoke_id=?1 AND confirmed_at_ms IS NULL",
@@ -980,5 +1019,5 @@ async fn failed_outbox_insert_refuses_without_publish_or_direct_call() {
         "permissions_unavailable"
     );
     assert!(fixture.publisher.calls.lock().unwrap().is_empty());
-    assert!(runtime.calls.lock().unwrap().is_empty());
+    assert!(revoke_calls(&runtime).is_empty());
 }

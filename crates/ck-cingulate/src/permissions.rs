@@ -1,6 +1,7 @@
 //! The permissions inventory belongs to its providers, not the consent store.
 //! Catalog and provider failures must never look like an empty grant inventory.
 use super::*;
+use crate::permissions_deny_check::{self as deny_check, NeedsCheck};
 use crate::permissions_email_scope::{self as email_scope, Warnings as EmailScopeWarnings};
 use crate::permissions_fleet::{sanitize_rows, Fleet};
 use cingulate_store::FleetRevokeRow;
@@ -311,15 +312,22 @@ impl<'a> ScopedRevoke<'a> {
 struct PreparedRevoke {
     snapshot: Option<FleetRevokeRow>,
     already_queued: bool,
+    check: Option<NeedsCheck>,
 }
 
+/// `before_check` is the read that decides which confirmation to ask for. A
+/// holder it can't read gets the device check instead of an immediate
+/// `module_unreachable`; the read after the check then decides as before.
+#[allow(clippy::too_many_arguments)]
 async fn preflight(
     runtime: &dyn PermissionsRuntime,
     warnings: &EmailScopeWarnings,
     module_warnings: &permissions_fleet::ModuleWarnings,
     providers: &BTreeMap<String, Provider>,
+    names: &BTreeMap<String, String>,
     scoped: &ScopedRevoke<'_>,
     kept: &[FleetRevokeRow],
+    before_check: bool,
 ) -> Result<Vec<PreparedRevoke>, Value> {
     let mut inventories = BTreeMap::new();
     let mut prepared = Vec::new();
@@ -331,7 +339,7 @@ async fn preflight(
             return Err(refused("scope_unsupported"));
         }
         if let std::collections::btree_map::Entry::Vacant(slot) = inventories.entry(target.module) {
-            let rows = provider_list(
+            let rows = match provider_list(
                 runtime,
                 warnings,
                 module_warnings,
@@ -340,10 +348,24 @@ async fn preflight(
                 json!({}),
             )
             .await
-            .map_err(|_| json!({"outcome":"module_unreachable"}))?;
+            {
+                Ok(rows) => Some(rows),
+                Err(_) if before_check => None,
+                Err(_) => return Err(json!({"outcome":"module_unreachable"})),
+            };
             slot.insert(rows);
         }
-        let rows = &inventories[target.module];
+        let name = names
+            .get(target.module)
+            .map_or(target.module, String::as_str);
+        let Some(rows) = &inventories[target.module] else {
+            prepared.push(PreparedRevoke {
+                snapshot: None,
+                already_queued: false,
+                check: deny_check::classify(None, name),
+            });
+            continue;
+        };
         let matching = rows.iter().find(|row| row["id"] == target.id);
         let kept_row = kept.iter().find(|row| {
             row.module == target.module
@@ -352,6 +374,7 @@ async fn preflight(
                 && target.row_key.is_none_or(|key| key == row.row_key)
         });
         let row = matching.or_else(|| scoped.all.then_some(kept_row).flatten().map(|row| &row.row));
+        let check = deny_check::classify(row, name);
         if let Some((fleet, row)) = row.and_then(|row| Some((Fleet::from_row(row)?, row))) {
             let Some(grant_id) = target.grant_id else {
                 return Err(refused("grant_id_required"));
@@ -374,6 +397,7 @@ async fn preflight(
             prepared.push(PreparedRevoke {
                 snapshot: Some(fleet.snapshot(target.module, target.id, row.clone())),
                 already_queued,
+                check,
             });
         } else {
             if target.grant_id.is_some() {
@@ -385,6 +409,7 @@ async fn preflight(
             prepared.push(PreparedRevoke {
                 snapshot: None,
                 already_queued: false,
+                check,
             });
         }
     }
@@ -411,23 +436,27 @@ impl Handler {
         &self,
         runtime: &dyn PermissionsRuntime,
         providers: &BTreeMap<String, Provider>,
+        names: &BTreeMap<String, String>,
         scoped: ScopedRevoke<'_>,
         ctx: Option<&RequestCtx>,
     ) -> Reply {
         let kept = self.scoped_kept_rows().await?;
         let warnings = &self.inner.email_scope_warnings;
-        if let Err(outcome) = preflight(
+        let reviewed = match preflight(
             runtime,
             warnings,
             &self.inner.module_warnings,
             providers,
+            names,
             &scoped,
             &kept,
+            true,
         )
         .await
         {
-            return Ok(scoped.refuse(outcome));
-        }
+            Ok(reviewed) => reviewed,
+            Err(outcome) => return Ok(scoped.refuse(outcome)),
+        };
         let count = scoped.targets.len();
         let scope = if scoped.all {
             "all computers"
@@ -439,9 +468,24 @@ impl Handler {
         } else {
             "permissions"
         };
-        if !confirm_operation_on_route(ctx, &format!("Revoke {count} {noun} on {scope}"), REVOKE)
+        // One check covers the batch. When any target may be a denial, it is
+        // the device check, naming each such row.
+        let checked: Vec<_> = reviewed
+            .iter()
+            .filter_map(|prepared| prepared.check.clone())
+            .collect();
+        let confirmed = if checked.is_empty() {
+            confirm_operation_on_route(ctx, &format!("Revoke {count} {noun} on {scope}"), REVOKE)
+                .await
+        } else {
+            confirm_operation_on_route(
+                ctx,
+                &deny_check::batch_summary(count, scope, &checked),
+                deny_check::OPERATION,
+            )
             .await
-        {
+        };
+        if !confirmed {
             return Ok(scoped.refuse(refused("operator_confirmation_declined")));
         }
         if scoped.all {
@@ -474,8 +518,10 @@ impl Handler {
             warnings,
             &self.inner.module_warnings,
             providers,
+            names,
             &scoped,
             &kept,
+            false,
         )
         .await
         {
@@ -483,19 +529,32 @@ impl Handler {
             Err(outcome) => return Ok(scoped.refuse(outcome)),
         };
         let mut results = Vec::with_capacity(count);
-        for (target, prepared) in scoped.targets.iter().zip(prepared) {
+        for ((target, prepared), reviewed) in scoped.targets.iter().zip(prepared).zip(&reviewed) {
             let provider = providers[target.module];
             let row = prepared.snapshot.as_ref();
+            // A row's effect is fixed under its id, so the read before the
+            // check decides which events include the device check.
+            let checked = reviewed.check.is_some();
             let outcome = if scoped.all {
                 if !prepared.already_queued {
-                    self.queue_grant_revoke(target.module, target.id, row.map(|row| (row, true)))
-                        .await?;
+                    self.queue_grant_revoke(
+                        target.module,
+                        target.id,
+                        row.map(|row| (row, true)),
+                        checked,
+                    )
+                    .await?;
                 }
                 json!({"outcome":"pending"})
             } else {
                 if provider.durable {
-                    self.queue_grant_revoke(target.module, target.id, row.map(|row| (row, false)))
-                        .await?;
+                    self.queue_grant_revoke(
+                        target.module,
+                        target.id,
+                        row.map(|row| (row, false)),
+                        checked,
+                    )
+                    .await?;
                 } else if let Some(row) = row {
                     self.with_store(|store| store.save_local_fleet_revoke(row))
                         .await?;
@@ -622,7 +681,7 @@ impl Handler {
         }
         if let Some(scoped) = scoped {
             return self
-                .revoke_scoped(runtime.as_ref(), &providers, scoped, ctx)
+                .revoke_scoped(runtime.as_ref(), &providers, &display_names, scoped, ctx)
                 .await;
         }
         if let Some((module, id)) = target {
@@ -632,17 +691,51 @@ impl Handler {
             if !provider.ready && !provider.durable {
                 return Ok(json!({"outcome":"module_unreachable"}));
             }
-            let summary = match display_names.get(module) {
-                Some(name) => format!("Revoke this permission in {name}"),
-                None => "Revoke this permission".into(),
+            // Read the row first: removing a denial, a row with an unknown
+            // effect, or a row that can't be read needs the device check.
+            let rows = provider_list(
+                runtime.as_ref(),
+                &self.inner.email_scope_warnings,
+                &self.inner.module_warnings,
+                module,
+                provider,
+                json!({}),
+            )
+            .await
+            .ok();
+            let check = deny_check::classify(
+                rows.iter().flatten().find(|row| row["id"] == id),
+                display_names.get(module).map_or(module, String::as_str),
+            );
+            let confirmed = match &check {
+                None => {
+                    let summary = match display_names.get(module) {
+                        Some(name) => format!("Revoke this permission in {name}"),
+                        None => "Revoke this permission".into(),
+                    };
+                    confirm_operation_on_route(ctx, &summary, REVOKE).await
+                }
+                Some(check) => {
+                    confirm_operation_on_route(
+                        ctx,
+                        &deny_check::single_summary(check),
+                        deny_check::OPERATION,
+                    )
+                    .await
+                }
             };
-            if !confirm_operation_on_route(ctx, &summary, REVOKE).await {
+            if !confirmed {
                 return Ok(json!({"outcome":"refused","code":"operator_confirmation_declined"}));
             }
             let fleet = self.inner.grant_revokes.fleet_row(module, id);
             if provider.durable {
-                self.queue_grant_revoke(module, id, fleet.as_ref().map(|row| (row, false)))
-                    .await?;
+                self.queue_grant_revoke(
+                    module,
+                    id,
+                    fleet.as_ref().map(|row| (row, false)),
+                    check.is_some(),
+                )
+                .await?;
             } else if let Some(row) = &fleet {
                 // Legacy callers still get the direct call even if no consent store is open.
                 if let Err(error) = self

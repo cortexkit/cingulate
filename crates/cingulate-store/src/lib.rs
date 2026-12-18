@@ -45,7 +45,7 @@ pub use config_plan::{ConfigPlanAnswer, ConfigPlanAnswerRoute};
 pub use grant_outbox::{GrantOutboxResult, PendingGrant};
 pub use grant_revoke::{
     Confirmation, FleetRecordRef, FleetRevoke, FleetRevokeCompletion, FleetRevokeRow, FleetScope,
-    FleetStatusTarget, GrantRevoke, PendingRevoke, RevokeConfirmation,
+    FleetStatusTarget, GrantRevoke, PendingRevoke, RevokeCheck, RevokeConfirmation,
 };
 use person_notice::enqueue_person_notice;
 pub use record::{ElicitationRecord, FlowGrantContainer, State, Subject, LATE_ANSWER_PURPOSE};
@@ -62,7 +62,7 @@ pub const MIGRATION_NAMESPACE: &str = "cingulate";
 /// How many change-log rows the store keeps for consent.watch_pending. A watch
 /// cursor older than the retained rows cannot be replayed and gets a reread.
 pub const CHANGE_LOG_ROWS: i64 = 4096;
-pub const MIGRATIONS: [Migration; 32] = [
+pub const MIGRATIONS: [Migration; 33] = [
     Migration {
         version: 1,
         statements: include_str!("../migrations/001_elicitation.sql"),
@@ -190,6 +190,10 @@ pub const MIGRATIONS: [Migration; 32] = [
     Migration {
         version: 32,
         statements: include_str!("../migrations/032_grant_card_variants.sql"),
+    },
+    Migration {
+        version: 33,
+        statements: include_str!("../migrations/033_grant_revoke_check.sql"),
     },
 ];
 

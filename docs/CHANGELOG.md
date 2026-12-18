@@ -16,6 +16,12 @@
   “Sent only to …”. Re-record the samples whose credential rows now carry it:
   `grant-secrets-v1`, `flow-install-grants-v1` and `grant-card-batch-v1`.
   `cingulate-grant` also exports its display-only `short_id`.
+- Removing a “Don't allow” rule, a row with an unknown effect, or a row Approvals
+  can't read now asks for the device check (`operator.confirm` operation
+  `permissions.unblock`, never confirmed silently); removing an allow is
+  unchanged. Revoke events sent after the check carry `check: "device"`
+  (`deny-revoke-check/v1`, migration 33), guards may confirm `check_required`,
+  and `effect: "deny"` is allowed on any holder kind.
 
 ## 0.54.0 (ck-cingulate), 0.34.0 (cingulate-decode), 0.32.0 (cingulate-store), 0.19.26 (cingulate-vectors)
 
