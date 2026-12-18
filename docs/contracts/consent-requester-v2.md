@@ -1617,7 +1617,7 @@ the matching `expectedRound` and fresh statement bytes. These are typed answer
 result refusals, not code/message transport errors. Cingulate already stores
 the digest in `config_plan_audit`; no new schema migration is required.
 
-### Local Alfonso Desktop config-plan answers (next)
+### Local Alfonso Desktop config-plan answers (0.52.0)
 
 `config-plan-local/v1` in the serving module's `capabilities.provides` means the
 verified local Alfonso Desktop can answer this computer's plans. Older services
@@ -1639,7 +1639,7 @@ statement's `local_key_fingerprint` replaces `device_fingerprint` and `pairing_i
 all other statement claims retain their v3 names. Callosum alone interprets the
 other claims and verifies the signature, using the computer's registered local
 key for local answers. See the [served samples](../../test-vectors/config-plan-local-v1/README.md)
-and the [reader contract](consent-phone-v2.md#local-alfonso-desktop-config-plan-answers-next).
+and the [reader contract](consent-phone-v2.md#local-alfonso-desktop-config-plan-answers-0520).
 
 ### `consent.report_unverified`
 

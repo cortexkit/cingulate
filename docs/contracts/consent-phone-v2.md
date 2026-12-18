@@ -1193,7 +1193,7 @@ supersedes a final copy of the same elicitation id and shows as pending again.
 Do not treat an id as permanently final across higher rounds. Requester
 get/await records carry the same `round`; it is not renamed to `noticeRound`.
 
-### Local Alfonso Desktop config-plan answers (next)
+### Local Alfonso Desktop config-plan answers (0.52.0)
 
 When `capabilities.provides` lists `config-plan-local/v1`, the verified local
 Alfonso Desktop can read and answer this computer's `config_plan` cards. The
