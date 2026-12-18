@@ -11,14 +11,22 @@ impl Adapter for Approvals {
     }
 
     fn seed(&mut self, data: &Path, _config: &Path) -> io::Result<()> {
+        // The kit canonicalizes its scratch root. On Windows this can yield a
+        // verbatim path, where appending forward slashes would make it invalid.
+        let store_path = data
+            .join("cortexkit")
+            .join(ck_cingulate::MODULE_ID)
+            .join("store.db");
         let data = data
             .to_str()
             .ok_or_else(|| io::Error::other("non-UTF-8 data home"))?;
+        let store_path = store_path
+            .into_os_string()
+            .into_string()
+            .map_err(|_| io::Error::other("non-UTF-8 store path"))?;
         let mut descriptor = cingulate_store::storage_descriptor(None, data);
         descriptor.storage_namespace = "default".into();
-        descriptor.backend = StorageBackend::Sqlite {
-            path: cortexkit_store_types::sqlite_store_path(data, ck_cingulate::MODULE_ID),
-        };
+        descriptor.backend = StorageBackend::Sqlite { path: store_path };
         let store = ConsentStore::open(&descriptor, 0)
             .map_err(io::Error::other)?
             .0;
@@ -27,6 +35,26 @@ impl Adapter for Approvals {
             .map_err(io::Error::other)?;
         Ok(())
     }
+}
+
+#[test]
+fn conformance_seed_accepts_a_canonical_data_home() {
+    let scratch = tempfile::tempdir().unwrap();
+    let root = scratch.path().canonicalize().unwrap();
+    let data = root.join("data");
+    let config = root.join("config");
+    std::fs::create_dir(&data).unwrap();
+    std::fs::create_dir(&config).unwrap();
+
+    Approvals
+        .seed(&data, &config)
+        .expect("seed the canonical data home");
+
+    assert!(data
+        .join("cortexkit")
+        .join("cingulate")
+        .join("store.db")
+        .is_file());
 }
 
 #[test]
