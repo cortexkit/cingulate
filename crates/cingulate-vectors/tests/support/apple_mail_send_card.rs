@@ -1,6 +1,7 @@
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, sync::Arc};
 
-use ck_cingulate::{ScopeLife, Stamp};
+use async_trait::async_trait;
+use ck_cingulate::{ResolvedAgent, Resolver, ScopeLife, Stamp};
 use serde_json::{json, Value};
 use subc_client_rs::HandlerOutcome;
 use subc_protocol::scope::ScopeKind;
@@ -9,6 +10,21 @@ use crate::{
     support::{worker, Fixture},
     transient_preview,
 };
+
+/// Display name for the stamped `agent-alf` on this corpus. The phone header is
+/// this name plus " asks"; the agent id stays the synthetic stamp id.
+struct CedarResolver;
+
+#[async_trait]
+impl Resolver for CedarResolver {
+    async fn resolve(&self, agent: &str) -> Result<Option<ResolvedAgent>, String> {
+        assert_eq!(agent, "agent-alf");
+        Ok(Some(ResolvedAgent {
+            name: Some("Cedar".into()),
+            retired: false,
+        }))
+    }
+}
 
 pub const CORPUS: &str = "apple-mail-send-card-served-v1";
 const FILING: &[u8] =
@@ -29,7 +45,7 @@ fn result(case: &Value) -> &Value {
 }
 
 pub async fn generate() -> BTreeMap<String, Vec<u8>> {
-    let f = transient_preview::fixture().await;
+    let f = transient_preview::fixture_with(Arc::new(CedarResolver)).await;
     f.handler
         .set_access_runtime(worker::Runtime::new(Ok(ScopeLife::Live(worker::head()))));
     let requester = worker::stamp("cerebellum", ScopeKind::Head);
@@ -68,6 +84,13 @@ pub async fn generate() -> BTreeMap<String, Vec<u8>> {
         json!({"elicitationId":id,"clientFeatures":["transient-preview"]}),
     )
     .await;
+    assert_eq!(result(&phone_get)["subject"]["agentId"], "agent-alf");
+    assert_eq!(result(&phone_get)["subject"]["label"], "Cedar");
+    assert_eq!(result(&phone_get)["title"], "Send email with Apple Mail");
+    assert_eq!(
+        result(&phone_get)["prompt"],
+        "Send this email with Apple Mail?"
+    );
     assert_eq!(result(&phone_get)["options"][0]["once"], true);
     assert_eq!(result(&phone_get)["transientPreview"]["complete"], true);
     assert!(result(&old_get)["options"][0].get("once").is_none());
@@ -117,6 +140,8 @@ pub async fn generate() -> BTreeMap<String, Vec<u8>> {
         json!({"elicitation_id":id}),
     )
     .await;
+    assert_eq!(result(&requester_get)["subject"]["label"], "Cedar");
+    assert_eq!(result(&requester_get)["subject"]["agent_id"], "agent-alf");
     assert_eq!(
         result(&requester_get)["preview_digest"],
         "b2119dc57d406880728dc188d6e0217ddc93049e95c65f19193e6f424e0f0405"

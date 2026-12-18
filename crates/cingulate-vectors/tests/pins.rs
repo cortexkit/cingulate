@@ -388,7 +388,7 @@ fn apple_mail_send_card_manifest_covers_exact_bytes() {
     let name = "apple-mail-send-card-served-v1";
     pin(
         name,
-        "47ff7fee9fd8be0a4089fb226df0b1980faf95497426457db14439148c58a8c9",
+        "49dfd7778d7acd16d8b30895a8ecbdd3b605711cdf11861302ca1f63d3e717fd",
     );
     coverage(name, 11);
 }

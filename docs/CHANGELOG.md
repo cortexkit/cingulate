@@ -5,6 +5,10 @@
 - Limit fleet statement durations to `once` and `session` at filing, and record
   fleet local v2 SSH signing samples (`secret-use-fleet-statements-v1.1`); the
   `secret-use-envelope-v1.1` fixtures offer only those durations.
+- Re-record served Apple Mail send-card samples
+  (`apple-mail-send-card-served-v1.1`): the filing no longer names the agent in
+  the title or prompt, and the resolver display name is Cedar, so the card
+  header reads "Cedar asks".
 
 ## 0.55.0 (ck-cingulate), 0.35.0 (cingulate-decode), 0.33.0 (cingulate-store), 0.19.27 (cingulate-vectors), 0.4.0 (cingulate-grant)
 

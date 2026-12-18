@@ -10,7 +10,7 @@ use std::{
     },
 };
 
-use ck_cingulate::Stamp;
+use ck_cingulate::{Resolver, Stamp};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use subc_client_rs::{RouteBindRequest, RouteHandle};
@@ -86,11 +86,22 @@ fn seed(f: &Fixture) {
     }));
 }
 
-pub(crate) async fn fixture() -> Fixture {
-    let f = Fixture::open(Some("m1")).await;
+/// Apply the fixed change-log instance and preview challenge these samples record.
+pub(crate) fn prepare(f: Fixture) -> Fixture {
     f.pin_store_instance(INSTANCE);
     seed(&f);
     f
+}
+
+pub(crate) async fn fixture() -> Fixture {
+    prepare(Fixture::open(Some("m1")).await)
+}
+
+/// Same scratch store as [`fixture`], using the caller's resolver for the stamped agent's display name.
+pub(crate) async fn fixture_with(resolver: Arc<dyn Resolver>) -> Fixture {
+    prepare(
+        Fixture::open_with_resolver(Some("m1"), cingulate_store::CHANGE_LOG_ROWS, resolver).await,
+    )
 }
 
 pub fn digest(label: &str, text: &str) -> String {

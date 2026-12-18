@@ -32,7 +32,7 @@
         }
       ],
       "preview_digest": "b2119dc57d406880728dc188d6e0217ddc93049e95c65f19193e6f424e0f0405",
-      "prompt": "Allow fixture-alfonso to send this email with Apple Mail?",
+      "prompt": "Send this email with Apple Mail?",
       "requester_label": "reserved:cerebellum",
       "requester_ref": "00000000000000000000000000000001",
       "scope": {
@@ -42,13 +42,13 @@
       "subject": {
         "agent_id": "agent-alf",
         "head_agent_id": "agent-alf",
-        "label": "ALF"
+        "label": "Cedar"
       },
       "target": {
         "kind": "app",
         "label": "Apple Mail"
       },
-      "title": "Send email for fixture-alfonso with Apple Mail",
+      "title": "Send email with Apple Mail",
       "urgency": "high"
     }
   },

@@ -33,7 +33,7 @@
               "label": "Don't send"
             }
           ],
-          "prompt": "Allow fixture-alfonso to send this email with Apple Mail?",
+          "prompt": "Send this email with Apple Mail?",
           "requesterLabel": "reserved:cerebellum",
           "requesterName": "Browser and Computer Use",
           "scope": {
@@ -43,13 +43,13 @@
           "subject": {
             "agentId": "agent-alf",
             "headAgentId": "agent-alf",
-            "label": "ALF"
+            "label": "Cedar"
           },
           "target": {
             "kind": "app",
             "label": "Apple Mail"
           },
-          "title": "Send email for fixture-alfonso with Apple Mail",
+          "title": "Send email with Apple Mail",
           "transientPreview": {
             "bytes": 126,
             "complete": true,
