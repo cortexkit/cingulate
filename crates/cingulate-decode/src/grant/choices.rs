@@ -4,11 +4,8 @@ use cingulate_grant::{GrantPayload, Holder, Row, SubjectKind};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
-use super::{
-    decode_entry, ecdsa_der_shape, invalid, invalid_answer, GrantCardBody, URL_SAFE_NO_PAD,
-};
-use crate::{secret_use, Refusal, SecretUse, SecretUseAnswer, SecretUseItem, UseStatement};
-use base64::Engine as _;
+use super::{decode_entry, invalid, invalid_answer, GrantCardBody};
+use crate::{secret_use, Refusal, SecretUse, SecretUseItem, UseStatement};
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(untagged)]
@@ -414,7 +411,7 @@ fn alternative_options(
 }
 
 fn local_statement(encoded: &str) -> Result<(UseStatement, Value), Refusal> {
-    secret_use::parse_statement(
+    let (statement, value): (UseStatement, _) = secret_use::parse_statement(
         encoded,
         || {
             invalid(
@@ -423,7 +420,15 @@ fn local_statement(encoded: &str) -> Result<(UseStatement, Value), Refusal> {
             )
         },
         |problem| invalid("grant.local_statement_b64url", problem),
-    )
+    )?;
+    if statement.v != "ck-secret-use-statement/v4" {
+        return Err(Refusal::new(
+            "elicitation_invalid_params",
+            "grant.local_statement_b64url: expected ck-secret-use-statement/v4",
+        )
+        .reason("statement_invalid"));
+    }
+    Ok((statement, value))
 }
 
 fn validate_local_statement(
@@ -501,21 +506,14 @@ impl GrantAlternatives {
         let envelope = params
             .get("envelope_b64url")
             .and_then(Value::as_str)
-            .filter(|encoded| encoded.len() <= 21_846)
-            .ok_or_else(|| invalid_answer("envelope_b64url must encode at most 16384 bytes"))?;
+            .ok_or_else(|| {
+                invalid_answer("envelope_b64url is required for a paired local choice")
+            })?;
         let signature = params
             .get("signature_b64url")
             .and_then(Value::as_str)
-            .filter(|encoded| {
-                encoded.len() <= 96
-                    && URL_SAFE_NO_PAD
-                        .decode(encoded)
-                        .is_ok_and(|bytes| ecdsa_der_shape(&bytes))
-            })
             .ok_or_else(|| {
-                invalid_answer(
-                    "signature_b64url must encode a P-256 DER sequence of at most 72 bytes",
-                )
+                invalid_answer("signature_b64url is required for a paired local choice")
             })?;
         let body = SecretUse {
             items: vec![SecretUseItem {
@@ -523,10 +521,19 @@ impl GrantAlternatives {
                 statement_b64url: statement_b64url.clone(),
             }],
         };
-        let answer: SecretUseAnswer =
-            body.answer("allow", device, Some(envelope)).map_err(|_| {
-                invalid_answer("envelope_b64url does not bind this statement and device")
-            })?;
+        let mut answer =
+            body.answer_with_signature("allow", device, Some(envelope), Some(signature))?;
+        // The metadata must match independently of the two top-level byte strings.
+        let signed = GrantLocalAnswer {
+            envelope_b64url: answer
+                .envelope_b64url
+                .take()
+                .expect("signed answer retains envelope"),
+            signature_b64url: answer
+                .signature_b64url
+                .take()
+                .expect("signed answer retains signature"),
+        };
         if answer.duration.as_deref() != Some(choice)
             || params.get("secretUseAnswer") != Some(&json!(answer))
         {
@@ -534,9 +541,6 @@ impl GrantAlternatives {
                 "secretUseAnswer must match the envelope and chosen duration",
             ));
         }
-        Ok(GrantLocalAnswer {
-            envelope_b64url: envelope.to_owned(),
-            signature_b64url: signature.to_owned(),
-        })
+        Ok(signed)
     }
 }

@@ -18,9 +18,11 @@ const LOCAL_EXPIRY: u64 = NOW + 300_000;
 
 fn alternatives() -> [GrantInput; 3] {
     let mut hour = inputs::agent_secret();
+    hour.rows[0].subject.destination.as_mut().unwrap().r#use = destination_use("*.github.com");
     hour.expires_at_ms = Some(ISSUED as i64 + 3_600_000);
-    let mut lasting = inputs::agent_secret();
+    let mut lasting = hour.clone();
     lasting.grant_id = "23".repeat(16);
+    lasting.expires_at_ms = None;
     let mut workers = lasting.clone();
     workers.grant_id = "24".repeat(16);
     workers.rows[0].holder = Holder::Agent {
@@ -30,13 +32,17 @@ fn alternatives() -> [GrantInput; 3] {
     [hour, lasting, workers]
 }
 
+fn destination_use(host: &str) -> Value {
+    json!({"rules":[{"host":host,"path_prefix":"/repos"}],"location":"authorization_bearer"})
+}
+
 fn statement() -> Value {
     json!({
-        "v":"ck-secret-use-statement/v1", "request_id":REQUEST,
+        "v":"ck-secret-use-statement/v4", "mode":"fleet", "request_id":REQUEST,
         "member_id":format!("fed-computer:{LOCAL}"), "agent_id":"agent-A",
         "scope":{"owner":"reserved:prefrontal-core","kind":"head","ref":"H","epoch":1},
         "coverage":"scope", "secret":{"name":"github-token","kind":"agent_api_key","incarnation":"00".repeat(16)},
-        "use":{"host":"api.github.com","path_prefix":"/repos","location":"authorization_bearer"},
+        "use":destination_use("*.github.com"),
         "durations":["once","session"], "request_expires_at_ms":LOCAL_EXPIRY,
     })
 }
@@ -405,7 +411,7 @@ async fn invalid_filings() -> Vec<Value> {
         .destination
         .as_mut()
         .unwrap()
-        .r#use["host"] = json!("other.example.com");
+        .r#use = destination_use("*.example.com");
     let Record::Grant(mut different_fleet) = record(&base["grant"]["alternatives"][1]) else {
         unreachable!()
     };
@@ -442,46 +448,288 @@ async fn invalid_filings() -> Vec<Value> {
     let mut late_for_local = base.clone();
     late_for_local["expires_in_ms"] = json!(LOCAL_EXPIRY - NOW + 1);
     let batch = set("records", json!([first, first]));
-    filing_refusals(&f, vec![
-        ("no-alternatives", set("alternatives",json!([])), "grant.alternatives"),
-        ("too-many-alternatives", set("alternatives",json!([first,first,first,first])), "grant.alternatives"),
-        ("with-batch", batch, "grant.alternatives"),
-        ("with-single-record", set("record_b64url",first["record_b64url"].clone()), "grant.record_b64url"),
-        ("unknown-entry-member", mutate("/grant/alternatives/1",unknown_entry), "grant.alternatives[1].label"),
-        ("malformed-record",mutate("/grant/alternatives/1/record_b64url",json!("!!")), "grant.alternatives[1].record_b64url"),
-        ("malformed-payload",mutate("/grant/alternatives/1/payload_b64url",json!("!!")), "grant.alternatives[1].payload_b64url"),
-        ("payload-digest-mismatch",mutate("/grant/alternatives/1/payload_b64url",first["payload_b64url"].clone()), "grant.alternatives[1].payload_b64url"),
-        ("duplicate-grant-id", mutate("/grant/alternatives/1",first), "grant.alternatives[1].payload_b64url.grant_id"),
-        ("duplicate-choice", entry_one(GrantInput { grant_id: hour.grant_id.clone(), ..workers.clone() }), "grant.alternatives[1].payload_b64url.expires_at_ms"),
-        ("not-one-hour", entry_one(GrantInput { expires_at_ms:Some(NOW as i64+1), ..hour.clone() }), "grant.alternatives[1].payload_b64url.expires_at_ms"),
-        ("different-payload-issuer", entry_one(GrantInput { issuer:"plexus".into(), ..hour.clone() }), "grant.alternatives[1].record_b64url.issuer"),
-        ("different-fleet", mutate("/grant/alternatives/1/record_b64url",json!(different_fleet)), "grant.alternatives[1].record_b64url.fleet_id"),
-        ("different-decision", entry_one(GrantInput { decision:Decision::KeepExisting, ..hour.clone() }), "grant.alternatives[1].payload_b64url.decision"),
-        ("different-computers", entry_one(GrantInput { computers:vec![PAIRED.into()], ..hour.clone() }), "grant.alternatives[1].payload_b64url.computers"),
-        ("different-replaces", entry_one(GrantInput { replaces:vec!["30".repeat(16)], ..hour.clone() }), "grant.alternatives[1].payload_b64url.replaces"),
-        ("different-head", entry_one(wrong_head), "grant.alternatives[1].payload_b64url.rows[0].holder.agent_id"),
-        ("different-secret", entry_one(wrong_secret), "grant.alternatives[1].payload_b64url.rows[0].subject"),
-        ("different-destination", entry_one(wrong_destination), "grant.alternatives[1].payload_b64url.rows[0].subject"),
-        ("different-row-count", entry_one(wide),"grant.alternatives[1].payload_b64url.rows"),
-        ("mixed-heads", mutate("/grant/alternatives",json!([entry(mixed_heads, DELIVERY)])),"grant.alternatives[0].payload_b64url.rows[1].holder.agent_id"),
-        ("mixed-workers", mutate("/grant/alternatives",json!([entry(mixed_coverage, DELIVERY)])),"grant.alternatives[0].payload_b64url.rows[1].holder.workers"),
-        ("not-agent", mutate("/grant/alternatives",json!([entry(inputs::flow_api(), DELIVERY)])),"grant.alternatives[0].payload_b64url.rows[0].holder"),
-        ("expired-record", mutate("/grant/alternatives/2", entry(lasting, NOW)), "grant.alternatives[2].record_b64url.deliver_until_ms"),
-        ("expiry-after-record", bad_ttl,"grant.alternatives[0].record_b64url.deliver_until_ms"),
-        ("expiry-after-local-statement", late_for_local,"grant.local_statement_b64url.request_expires_at_ms"),
-        ("missing-local-statement", missing_statement,"grant.local_statement_b64url"),
-        ("orphan-local-statement", orphan_statement,"grant.local_statement_b64url"),
-        ("empty-local-choices", set("local_choices",json!([])),"grant.local_choices"),
-        ("duplicate-local-choice", set("local_choices",json!(["once","once"])),"grant.local_choices[1]"),
-        ("unknown-local-choice", set("local_choices",json!(["hour"])),"grant.local_choices[0]"),
-        ("malformed-local-statement", set("local_statement_b64url",json!("!!")),"grant.local_statement_b64url"),
-        ("local-statement-missing-choice", statement_with("durations",json!(["once"])),"grant.local_statement_b64url.durations"),
-        ("local-statement-worker", statement_with("scope",json!({"kind":"worker","owner":"reserved:prefrontal-core","ref":"W","epoch":1})),"grant.local_statement_b64url.scope"),
-        ("local-statement-different-head", statement_with("agent_id",json!("agent-B")),"grant.local_statement_b64url.agent_id"),
-        ("local-statement-different-secret", statement_with("secret",json!({"name":"other","kind":"agent_api_key","incarnation":"00".repeat(16)})),"grant.local_statement_b64url.secret"),
-        ("local-statement-different-destination", statement_with("use",json!({"host":"other.example.com","path_prefix":"/repos","location":"authorization_bearer"})),"grant.local_statement_b64url.use"),
-        ("local-statement-expired", statement_with("request_expires_at_ms",json!(NOW)),"grant.local_statement_b64url.request_expires_at_ms"),
-    ]).await
+    let mut cases = filing_refusals(
+        &f,
+        vec![
+            (
+                "no-alternatives",
+                set("alternatives", json!([])),
+                "grant.alternatives",
+            ),
+            (
+                "too-many-alternatives",
+                set("alternatives", json!([first, first, first, first])),
+                "grant.alternatives",
+            ),
+            ("with-batch", batch, "grant.alternatives"),
+            (
+                "with-single-record",
+                set("record_b64url", first["record_b64url"].clone()),
+                "grant.record_b64url",
+            ),
+            (
+                "unknown-entry-member",
+                mutate("/grant/alternatives/1", unknown_entry),
+                "grant.alternatives[1].label",
+            ),
+            (
+                "malformed-record",
+                mutate("/grant/alternatives/1/record_b64url", json!("!!")),
+                "grant.alternatives[1].record_b64url",
+            ),
+            (
+                "malformed-payload",
+                mutate("/grant/alternatives/1/payload_b64url", json!("!!")),
+                "grant.alternatives[1].payload_b64url",
+            ),
+            (
+                "payload-digest-mismatch",
+                mutate(
+                    "/grant/alternatives/1/payload_b64url",
+                    first["payload_b64url"].clone(),
+                ),
+                "grant.alternatives[1].payload_b64url",
+            ),
+            (
+                "duplicate-grant-id",
+                mutate("/grant/alternatives/1", first),
+                "grant.alternatives[1].payload_b64url.grant_id",
+            ),
+            (
+                "duplicate-choice",
+                entry_one(GrantInput {
+                    grant_id: hour.grant_id.clone(),
+                    ..workers.clone()
+                }),
+                "grant.alternatives[1].payload_b64url.expires_at_ms",
+            ),
+            (
+                "not-one-hour",
+                entry_one(GrantInput {
+                    expires_at_ms: Some(NOW as i64 + 1),
+                    ..hour.clone()
+                }),
+                "grant.alternatives[1].payload_b64url.expires_at_ms",
+            ),
+            (
+                "different-payload-issuer",
+                entry_one(GrantInput {
+                    issuer: "plexus".into(),
+                    ..hour.clone()
+                }),
+                "grant.alternatives[1].record_b64url.issuer",
+            ),
+            (
+                "different-fleet",
+                mutate(
+                    "/grant/alternatives/1/record_b64url",
+                    json!(different_fleet),
+                ),
+                "grant.alternatives[1].record_b64url.fleet_id",
+            ),
+            (
+                "different-decision",
+                entry_one(GrantInput {
+                    decision: Decision::KeepExisting,
+                    ..hour.clone()
+                }),
+                "grant.alternatives[1].payload_b64url.decision",
+            ),
+            (
+                "different-computers",
+                entry_one(GrantInput {
+                    computers: vec![PAIRED.into()],
+                    ..hour.clone()
+                }),
+                "grant.alternatives[1].payload_b64url.computers",
+            ),
+            (
+                "different-replaces",
+                entry_one(GrantInput {
+                    replaces: vec!["30".repeat(16)],
+                    ..hour.clone()
+                }),
+                "grant.alternatives[1].payload_b64url.replaces",
+            ),
+            (
+                "different-head",
+                entry_one(wrong_head),
+                "grant.alternatives[1].payload_b64url.rows[0].holder.agent_id",
+            ),
+            (
+                "different-secret",
+                entry_one(wrong_secret),
+                "grant.alternatives[1].payload_b64url.rows[0].subject",
+            ),
+            (
+                "different-destination",
+                entry_one(wrong_destination),
+                "grant.alternatives[1].payload_b64url.rows[0].subject",
+            ),
+            (
+                "different-row-count",
+                entry_one(wide),
+                "grant.alternatives[1].payload_b64url.rows",
+            ),
+            (
+                "mixed-heads",
+                mutate("/grant/alternatives", json!([entry(mixed_heads, DELIVERY)])),
+                "grant.alternatives[0].payload_b64url.rows[1].holder.agent_id",
+            ),
+            (
+                "mixed-workers",
+                mutate(
+                    "/grant/alternatives",
+                    json!([entry(mixed_coverage, DELIVERY)]),
+                ),
+                "grant.alternatives[0].payload_b64url.rows[1].holder.workers",
+            ),
+            (
+                "not-agent",
+                mutate(
+                    "/grant/alternatives",
+                    json!([entry(inputs::flow_api(), DELIVERY)]),
+                ),
+                "grant.alternatives[0].payload_b64url.rows[0].holder",
+            ),
+            (
+                "expired-record",
+                mutate("/grant/alternatives/2", entry(lasting, NOW)),
+                "grant.alternatives[2].record_b64url.deliver_until_ms",
+            ),
+            (
+                "expiry-after-record",
+                bad_ttl,
+                "grant.alternatives[0].record_b64url.deliver_until_ms",
+            ),
+            (
+                "expiry-after-local-statement",
+                late_for_local,
+                "grant.local_statement_b64url.request_expires_at_ms",
+            ),
+            (
+                "missing-local-statement",
+                missing_statement,
+                "grant.local_statement_b64url",
+            ),
+            (
+                "orphan-local-statement",
+                orphan_statement,
+                "grant.local_statement_b64url",
+            ),
+            (
+                "empty-local-choices",
+                set("local_choices", json!([])),
+                "grant.local_choices",
+            ),
+            (
+                "duplicate-local-choice",
+                set("local_choices", json!(["once", "once"])),
+                "grant.local_choices[1]",
+            ),
+            (
+                "unknown-local-choice",
+                set("local_choices", json!(["hour"])),
+                "grant.local_choices[0]",
+            ),
+            (
+                "malformed-local-statement",
+                set("local_statement_b64url", json!("!!")),
+                "grant.local_statement_b64url",
+            ),
+            (
+                "local-statement-missing-choice",
+                statement_with("durations", json!(["once"])),
+                "grant.local_statement_b64url.durations",
+            ),
+            (
+                "local-statement-worker",
+                statement_with(
+                    "scope",
+                    json!({"kind":"worker","owner":"reserved:prefrontal-core","ref":"W","epoch":1}),
+                ),
+                "grant.local_statement_b64url.scope",
+            ),
+            (
+                "local-statement-different-head",
+                statement_with("agent_id", json!("agent-B")),
+                "grant.local_statement_b64url.agent_id",
+            ),
+            (
+                "local-statement-different-secret",
+                statement_with(
+                    "secret",
+                    json!({"name":"other","kind":"agent_api_key","incarnation":"00".repeat(16)}),
+                ),
+                "grant.local_statement_b64url.secret",
+            ),
+            (
+                "local-statement-different-destination",
+                statement_with("use", destination_use("*.example.com")),
+                "grant.local_statement_b64url.use",
+            ),
+            (
+                "local-statement-not-fleet-mode",
+                statement_with("mode", json!("home")),
+                "grant.local_statement_b64url",
+            ),
+            (
+                "local-statement-bad-member-id",
+                statement_with("member_id", json!("fed-computer:BAD")),
+                "grant.local_statement_b64url",
+            ),
+            (
+                "local-statement-with-asking-member",
+                statement_with("asking_member_id", json!(format!("fed-computer:{PAIRED}"))),
+                "grant.local_statement_b64url",
+            ),
+            (
+                "local-statement-expired",
+                statement_with("request_expires_at_ms", json!(NOW)),
+                "grant.local_statement_b64url.request_expires_at_ms",
+            ),
+        ],
+    )
+    .await;
+    let mut agent_v3 = statement();
+    agent_v3["v"] = json!("ck-secret-use-statement/v3");
+    agent_v3.as_object_mut().unwrap().remove("mode");
+    let mut agent_v1 = agent_v3.clone();
+    agent_v1["v"] = json!("ck-secret-use-statement/v1");
+    agent_v1["use"] =
+        json!({"host":"api.github.com","path_prefix":"/repos","location":"authorization_bearer"});
+    let mut agent_v2 = agent_v1.clone();
+    agent_v2["v"] = json!("ck-secret-use-statement/v2");
+    agent_v2["asking_member_id"] = json!(format!("fed-computer:{PAIRED}"));
+    let mut local_v2 = statement();
+    local_v2["v"] = json!("ck-secret-local-use-statement/v2");
+    local_v2["program"] = json!("sudo");
+    local_v2["use"] = json!("sudo_password");
+    local_v2["secret"] =
+        json!({"name":"sudo-password","kind":"local_program","incarnation":"00".repeat(16)});
+    local_v2["target"] = json!({"user":"root"});
+    local_v2["command"] = json!("sudo example");
+    local_v2["workdir"] = json!("/example");
+    local_v2["purpose"] = json!("Example local approval");
+    local_v2["expects"] = json!("Runs an example command");
+    local_v2["undoable"] = json!("no");
+    local_v2["durations"] = json!(["once"]);
+    for (name, statement) in [
+        ("legacy-agent-v1", agent_v1),
+        ("legacy-agent-v2", agent_v2),
+        ("legacy-agent-v3", agent_v3),
+        ("local-program-v2", local_v2),
+    ] {
+        let body = set("local_statement_b64url", json!(encoded(&statement)));
+        let exchange = capture(&f, &guards(), "consent.request", body).await;
+        refused(
+            &exchange,
+            "elicitation_invalid_params",
+            "grant.local_statement_b64url",
+        );
+        cases.push(json!({"case":name,"field":"grant.local_statement_b64url","exchange":exchange}));
+    }
+    cases
 }
 
 async fn vault_refiles_after_rejection() -> Value {

@@ -9,14 +9,16 @@ Reordering the filing's alternatives does not reorder the options.
 
 The paired phone, paired Desktop and local Desktop each answer all five
 affirmative choices and decline in separate scratch stores. The paired routes
-carry a signed envelope for a local choice; the trusted local Desktop carries
-only the choice. Requester reads show the chosen container or the signed local
-envelope, as applicable. A device check the person cancels sends nothing to
-Approvals, so there is no cancellation exchange to record. A filer withdraws
-a pending phone card; its subsequent get and its watch item show the withdrawal.
+carry a signed envelope for the v4 fleet statement behind a local choice; the
+trusted local Desktop carries only the choice. Requester reads show the chosen
+container or the signed local envelope, as applicable. When the person cancels
+a device check, the device sends nothing to Approvals, so there is no
+cancellation exchange to record. A filer withdraws a pending phone card; its
+subsequent get and its watch item show the withdrawal.
 
-The refusal cases cover filing, signatures and local-envelope bindings. An
-older reader's list, get, answer and watch do not expose the alternatives card.
+The refusal cases cover filing (including legacy or local-program statements),
+signatures and local-envelope bindings. An older reader's list, get, answer and
+watch do not expose the alternatives card.
 One example simulates a vault refusing an otherwise well-formed signature,
 then records the fresh filing and pending card through Approvals. All signing
 keys and records in these examples are synthetic.

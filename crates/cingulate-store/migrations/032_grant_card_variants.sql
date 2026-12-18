@@ -1,4 +1,4 @@
--- Preserve the alternatives and batch flags on deletion events so watches can still filter them.
+-- Preserve reader feature flags on deletion events so watches can filter removed card IDs.
 ALTER TABLE elicitation_records ADD COLUMN grant_card_alternatives INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE elicitation_records ADD COLUMN grant_card_batch INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE cingulate_changes ADD COLUMN grant_card_alternatives INTEGER NOT NULL DEFAULT 0;

@@ -1216,8 +1216,13 @@ The filer may add `grant.local_choices`, a nonempty array containing `once`,
 `session`, or both, without duplicates. `grant.local_statement_b64url` is
 required exactly when `local_choices` is present. It contains the unchanged
 canonical vault statement, in unpadded base64url, scoped to this head alone and
-binding the same head, secret and destination as the rows. The statement must
-include each offered local duration. The vault that filed the card settles local
+binding the same head, secret and destination as the rows. It MUST be
+`ck-secret-use-statement/v4` with `mode: "fleet"`, no `asking_member_id`, and
+`member_id` of `fed-computer:` followed by 32 lowercase hexadecimal digits.
+Older agent statements and local-program statements (including
+`ck-secret-local-use-statement/v2`) refuse `elicitation_invalid_params` naming
+`grant.local_statement_b64url`. The statement must include each offered local
+duration. The vault that filed the card settles local
 choices, even when a paired device answered. A session is local to that vault's
 computer.
 

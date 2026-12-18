@@ -936,7 +936,8 @@ not verify the signature. The device asks for one check per record. If any
 check is cancelled, send no answer; never send a partial set of signatures.
 
 For `once` or `session`, paired devices sign the canonical
-`ck-secret-use-envelope/v1` for the one unchanged `local_statement_b64url`.
+`ck-secret-use-envelope/v1` for the one unchanged `ck-secret-use-statement/v4`
+in `local_statement_b64url`.
 Send `secretUseAnswer: {decision: "allow", duration, items: [{request_id,
 decision: "allow"}], envelope_sha256}` plus top-level `envelope_b64url`
 (at most 16,384 decoded bytes) and `signature_b64url` (at most 72 decoded
