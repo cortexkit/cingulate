@@ -25,7 +25,7 @@ are in `signer_public_keys_sec1_b64url`. They are not live grants.
 |---|---|
 | `one-key.json` | One API key. |
 | `two-keys.json` | An API key and a site login. |
-| `saved-key-and-connection.json` | A saved key (`credential` subject) and a connection. |
+| `saved-key-and-connection.json` | A saved key (`credential` subject, sent only to `api.appstoreconnect.apple.com/v1`) and a connection. |
 | `requester-reads.json` | `consent.get`, `consent.await` and `consent.answers` after an approval, each with `grant_containers`. |
 | `approve-refusals.json` | Approvals with one signature missing, one extra and one malformed, each refused `elicitation_invalid_answer` while the card stays pending. |
 | `old-reader.json` | A paired phone declaring `secret-use-approval` and `flow-install-entry-statements` but not `flow-install-grants`. |
@@ -44,6 +44,16 @@ carries no signature and reads no containers.
 removal after pruning (the replay from version 0 emits only the later plain
 install card's removal), that get returns `elicitation_not_found`, and that even
 a decline refuses `elicitation_flow_install_grants_required`.
+
+## Changes since the `flow-install-grants-v1` tag
+
+- In `saved-key-and-connection.json`, the saved key's grant row signs the
+  `destination` that `cingulate-grant` 0.4.0 requires on an automation's
+  credential (`agent_api_key`: `api.appstoreconnect.apple.com`, path prefix
+  `/v1`, location `authorization_bearer`), and its card renders
+  `subject.destination` and `subject.destination_line`. Its grant ID, row key
+  and methods are unchanged; its payload digest and signatures are new.
+- `SHA256SUMS` records the new vector and README digests.
 
 Regenerate with:
 

@@ -217,27 +217,28 @@ pub fn render(payload: &GrantPayload, names: &Names) -> GrantCard {
             },
         };
         let subject = row.subject();
-        let subject = if let Some(destination) = &subject.destination {
-            let destination_computer = destination
-                .machine_id
-                .as_deref()
-                .map(|id| computer_name(id, short_id(id, &machine_ids), names));
+        // A secret is named by the payload; a credential keeps the name its
+        // authority serves. Both show their signed destination the same way.
+        let mut card_subject = if subject.kind == SubjectKind::Secret {
             NamedId {
-                id: subject.id.clone(),
                 name: format!("Secret {}", subject.id),
                 name_source: "payload".into(),
-                workers: None,
-                flow: None,
-                destination: Some(destination.clone()),
-                destination_line: Some(destination_line(
-                    destination,
-                    destination_computer.as_ref(),
-                )),
-                destination_computer,
+                ..named(&subject.id, &BTreeMap::new())
             }
         } else {
             named(&subject.id, &names.subjects)
         };
+        if let Some(destination) = &subject.destination {
+            let destination_computer = destination
+                .machine_id
+                .as_deref()
+                .map(|id| computer_name(id, short_id(id, &machine_ids), names));
+            card_subject.destination_line =
+                Some(destination_line(destination, destination_computer.as_ref()));
+            card_subject.destination = Some(destination.clone());
+            card_subject.destination_computer = destination_computer;
+        }
+        let subject = card_subject;
         let mut card_row = CardRow {
             holder,
             subject,
@@ -349,9 +350,17 @@ fn destination_line(
     }
 }
 
-fn short_id<'a>(id: &'a str, ids: &[String]) -> &'a str {
-    // IDs are distinct, fixed-length ASCII hex. The full ID is always unique.
+/// The short form of `id` to show beside a name: the shortest prefix of at
+/// least 8 characters that no other entry of `ids` starts with, or the full ID
+/// when no shorter prefix is unique. Entries equal to `id` are ignored.
+///
+/// This is for display only. It never changes signed data: use the full ID
+/// wherever an ID is compared, stored or signed.
+pub fn short_id<'a>(id: &'a str, ids: &[String]) -> &'a str {
+    // Card IDs are distinct, fixed-length ASCII hex, so the full ID is always
+    // unique. Skipping non-boundary lengths keeps other input from panicking.
     (8..id.len())
+        .filter(|&len| id.is_char_boundary(len))
         .map(|len| &id[..len])
         .find(|prefix| {
             ids.iter()

@@ -16,8 +16,8 @@ Each negative case has `decoder` and `refusal` (`code`, `field`) instead of `ren
 
 The render keeps `holder.id`, `holder.name` and `holder.name_source`. A flow
 adds `holder.flow` with `machine_id`, `computer` (`name`, `name_source`), `flow_id`,
-`install_id`, `version`, and `code_hash_short`. A secret adds `subject.destination`
-and `subject.destination_line`; a local-program destination also adds
+`install_id`, `version`, and `code_hash_short`. A secret, and a credential held
+by an automation, adds `subject.destination` and `subject.destination_line`; a local-program destination also adds
 `subject.destination_computer` (`name`, `name_source`). Where present, `methods`
 is on the row, not inside `subject.destination.use`. The upgrade retains
 `replaces` on the payload and card.
@@ -39,6 +39,24 @@ is on the row, not inside `subject.destination.use`. The upgrade retains
 - Refusals cover a missing or non-boolean `workers`, its use outside agent-held
   secret rows, overlapping coverage, and worker coverage on a grant that
   expires. The 0.2.0 decoder refuses the new `holder.workers` member.
+- `SHA256SUMS` records the new vector and README digests.
+
+## Changes since the `grant-secrets-v1.2` tag
+
+- Automation-held credential rows sign a required `subject.destination`
+  (`agent_api_key`: `api.appstoreconnect.apple.com`, path prefix `/v1`,
+  location `authorization_bearer`) in `flow-saved-token-key`,
+  `flow-key-escaping` and `flow-with-groups`. Their cards render
+  `subject.destination` and `subject.destination_line` (“Sent only to
+  api.appstoreconnect.apple.com/v1”) and keep the credential's name. Row keys
+  are unchanged.
+- `refusals.json` adds a credential without `destination`, a `site_login`
+  destination on a credential, a credential destination with `machine_id`, an
+  invalid credential rule, and a destination on a credential held by a
+  computer. `destination-on-non-secret` now puts the destination on a
+  `connection` subject, because an automation's credential accepts one. The
+  credential cases now carry the destination. Cases run against the current
+  decoder name it `0.4.0`.
 - `SHA256SUMS` records the new vector and README digests.
 
 Regenerate with `cargo run -p cingulate-vectors --example generate_grant_payload_v2_vectors --locked`.

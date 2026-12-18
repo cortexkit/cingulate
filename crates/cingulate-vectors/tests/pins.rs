@@ -137,7 +137,7 @@ fn grant_secrets_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "grant-secrets-v1";
     pin(
         name,
-        "536eae53551e114670b4ea9973bb423975286e8ced9201d9cfd521cbb6807ee4",
+        "7525a342d6c334c7bb1987147da8f1cbdab35b46a1ed0598fa10be97e39780d4",
     );
     coverage(name, 3);
 }
@@ -157,7 +157,7 @@ fn flow_install_grants_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "flow-install-grants-v1";
     pin(
         name,
-        "55683b6a36666e3f0c513fc3a46ac20ba0ade17203436d24a4f23f7709f6a170",
+        "bd19631ee3848a7a66a791c342f2288460518eaf11921f9811790138c4ea49af",
     );
     coverage(name, 8);
 }

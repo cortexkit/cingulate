@@ -29,6 +29,17 @@ with an uncompressed SEC1 key and DER signatures. The paired Desktop example
 uses a deterministically generated RSA-2048 key (DER SPKI) and raw 256-byte
 RSA signatures.
 
+## Changes since the `grant-card-batch-v1` tag
+
+- The flow credential record, and the credential rows of the oversized
+  entries in the aggregate byte bound refusal, sign the `destination` that
+  `cingulate-grant` 0.4.0 requires on an automation's credential
+  (`agent_api_key`: `api.appstoreconnect.apple.com`, path prefix `/v1`,
+  location `authorization_bearer`). Its card renders `subject.destination`
+  and `subject.destination_line`. Row keys are unchanged; the payload digests
+  and signatures that cover these records are new.
+- `SHA256SUMS` records the new vector and README digests.
+
 Regenerate from the worktree root:
 
 ```sh

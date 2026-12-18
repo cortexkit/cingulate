@@ -128,7 +128,11 @@ fn saved_key() -> RowInput {
         subject: Subject {
             kind: SubjectKind::Credential,
             id: "credential:tokenkey:appstoreconnect".into(),
-            destination: None,
+            destination: Some(SecretDestination {
+                kind: SecretKind::AgentApiKey,
+                r#use: json!({"host":"api.appstoreconnect.apple.com","path_prefix":"/v1","location":"authorization_bearer"}),
+                machine_id: None,
+            }),
         },
         actions: vec![action(
             "use-token",

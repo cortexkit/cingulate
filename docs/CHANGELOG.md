@@ -11,6 +11,11 @@
   cards that record one decision and queue all approved containers together.
 - Use “Keep these permissions?” for `keep_existing` grant cards unless every
   row names a bot subject; the bot-only title is unchanged.
+- Require a signed `agent_api_key` destination on an automation's
+  `credential` grant row (`cingulate-grant` 0.4.0) and show it on the card as
+  “Sent only to …”. Re-record the samples whose credential rows now carry it:
+  `grant-secrets-v1`, `flow-install-grants-v1` and `grant-card-batch-v1`.
+  `cingulate-grant` also exports its display-only `short_id`.
 
 ## 0.54.0 (ck-cingulate), 0.34.0 (cingulate-decode), 0.32.0 (cingulate-store), 0.19.26 (cingulate-vectors)
 

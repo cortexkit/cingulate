@@ -75,13 +75,22 @@ fn site() -> RowInput {
     )
 }
 
+/// Where the vault lets an automation send the App Store Connect key.
+fn token_destination() -> SecretDestination {
+    SecretDestination {
+        kind: SecretKind::AgentApiKey,
+        r#use: json!({"host":"api.appstoreconnect.apple.com","path_prefix":"/v1","location":"authorization_bearer"}),
+        machine_id: None,
+    }
+}
+
 pub(super) fn token_row() -> RowInput {
     RowInput {
         holder: flow(LOCAL, 7, "ab"),
         subject: Subject {
             kind: SubjectKind::Credential,
             id: "credential:tokenkey:appstoreconnect".into(),
-            destination: None,
+            destination: Some(token_destination()),
         },
         actions: vec![Action {
             id: "use-token".into(),

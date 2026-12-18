@@ -1,9 +1,9 @@
 use std::collections::BTreeSet;
 
 use cingulate_grant::{
-    render, valid_row_key, Action, Decision, Effect, GrantFacts, GrantInput, GrantPayload, Group,
-    Holder, Name, Names, PayloadKind, RecordFacts, Resource, ResourceKind, RowFacts, RowInput,
-    SecretDestination, SecretKind, Subject, SubjectKind,
+    render, short_id, valid_row_key, Action, Decision, Effect, GrantFacts, GrantInput,
+    GrantPayload, Group, Holder, Name, Names, PayloadKind, RecordFacts, Resource, ResourceKind,
+    RowFacts, RowInput, SecretDestination, SecretKind, Subject, SubjectKind,
 };
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -504,6 +504,204 @@ fn render_omits_destination_computer_without_a_destination_machine() {
         let subject = serde_json::to_value(&card.rows[0].subject).unwrap();
         assert!(subject.get("destination_computer").is_none());
     }
+}
+
+const FLOW_MACHINE: &str = "10000000000000000000000000000000";
+
+fn credential_input(destination: Option<SecretDestination>) -> GrantInput {
+    GrantInput {
+        grant_id: GRANT_ID.into(),
+        issuer: "claustrum".into(),
+        decision: Decision::Use,
+        rows: vec![RowInput {
+            holder: Holder::Flow {
+                machine_id: FLOW_MACHINE.into(),
+                flow_id: "daily-fetch".into(),
+                install_id: "install-A".into(),
+                version: 7,
+                code_hash: "ab".repeat(32),
+            },
+            subject: Subject {
+                kind: SubjectKind::Credential,
+                id: "credential:tokenkey:appstoreconnect".into(),
+                destination,
+            },
+            resource: None,
+            actions: vec![Action {
+                id: "use-token".into(),
+                definition_digest: "ab".repeat(32),
+                label: "Use App Store Connect key".into(),
+                effect: Effect::Send,
+            }],
+            groups: vec![],
+            methods: Some(vec!["GET".into()]),
+        }],
+        computers: vec![FLOW_MACHINE.into()],
+        expires_at_ms: None,
+        replaces: vec![],
+    }
+}
+
+fn api_key_destination(r#use: Value) -> Option<SecretDestination> {
+    Some(SecretDestination {
+        kind: SecretKind::AgentApiKey,
+        r#use,
+        machine_id: None,
+    })
+}
+
+fn app_store_destination() -> Option<SecretDestination> {
+    api_key_destination(
+        json!({"host":"api.appstoreconnect.apple.com","path_prefix":"/v1","location":"authorization_bearer"}),
+    )
+}
+
+fn credential_refusal(body: GrantInput) -> String {
+    let refusal = GrantPayload::encode(body, 1000).unwrap_err();
+    assert_eq!(refusal.code, "invalid_field");
+    refusal.field
+}
+
+#[test]
+fn flow_credential_destination_is_signed_rendered_and_left_out_of_the_row_key() {
+    let payload = GrantPayload::encode(credential_input(app_store_destination()), 1000).unwrap();
+    let wire: Value = serde_json::from_slice(payload.canonical_bytes()).unwrap();
+    assert_eq!(
+        wire["rows"][0]["subject"]["destination"],
+        json!({"kind":"agent_api_key","use":{"host":"api.appstoreconnect.apple.com","location":"authorization_bearer","path_prefix":"/v1"}})
+    );
+    assert_eq!(wire["rows"][0]["methods"], json!(["GET"]));
+    let decoded = GrantPayload::decode(
+        payload.canonical_bytes(),
+        RecordFacts {
+            id: GRANT_ID,
+            computers: &[FLOW_MACHINE.into()],
+            payload_digest: &payload.payload_digest(),
+            issued_at_ms: 1000,
+        },
+    )
+    .unwrap();
+    assert_eq!(decoded, payload);
+    let key = payload.rows()[0].row_key();
+    assert_eq!(
+        key,
+        format!(
+            "flow:{FLOW_MACHINE}:daily-fetch:install-A:7:{}|credential:credential:tokenkey:appstoreconnect|*",
+            "ab".repeat(32)
+        )
+    );
+    assert!(valid_row_key(key));
+
+    // Another destination signs different bytes but keeps the row key.
+    let other = GrantPayload::encode(
+        credential_input(api_key_destination(
+            json!({"host":"api.example.com","path_prefix":"","location":"header:X-Api-Key"}),
+        )),
+        1000,
+    )
+    .unwrap();
+    assert_ne!(other.canonical_bytes(), payload.canonical_bytes());
+    assert_eq!(other.rows()[0].row_key(), key);
+
+    let mut names = Names::default();
+    names.subjects.insert(
+        "credential:tokenkey:appstoreconnect".into(),
+        Name {
+            name: "App Store Connect key".into(),
+            source: "vault".into(),
+        },
+    );
+    let card = serde_json::to_value(render(&payload, &names)).unwrap();
+    assert_eq!(
+        card["rows"][0]["subject"],
+        json!({
+            "id":"credential:tokenkey:appstoreconnect",
+            "name":"App Store Connect key",
+            "name_source":"vault",
+            "destination":{"kind":"agent_api_key","use":{"host":"api.appstoreconnect.apple.com","location":"authorization_bearer","path_prefix":"/v1"}},
+            "destination_line":"Sent only to api.appstoreconnect.apple.com/v1",
+        })
+    );
+    assert_eq!(card["rows"][0]["methods"], json!(["GET"]));
+}
+
+#[test]
+fn flow_credential_destination_refusals_name_their_paths() {
+    assert_eq!(
+        credential_refusal(credential_input(None)),
+        "rows[0].subject.destination"
+    );
+    assert_eq!(
+        credential_refusal(credential_input(Some(SecretDestination {
+            kind: SecretKind::SiteLogin,
+            r#use: json!({"origin":"https://appstoreconnect.apple.com"}),
+            machine_id: None,
+        }))),
+        "rows[0].subject.destination.kind"
+    );
+    assert_eq!(
+        credential_refusal(credential_input(Some(SecretDestination {
+            machine_id: Some(FLOW_MACHINE.into()),
+            ..app_store_destination().unwrap()
+        }))),
+        "rows[0].subject.destination.machine_id"
+    );
+    assert_eq!(
+        credential_refusal(credential_input(api_key_destination(
+            json!({"rules":[{"host":"*.appstoreconnect.apple.com","path_prefix":"v1"}],"location":"authorization_bearer"}),
+        ))),
+        "rows[0].subject.destination.use.rules[0].path_prefix"
+    );
+    // The secret rules apply unchanged: one exact host uses the flat form.
+    assert_eq!(
+        credential_refusal(credential_input(api_key_destination(
+            json!({"rules":[{"host":"api.appstoreconnect.apple.com","path_prefix":"/v1"}],"location":"authorization_bearer"}),
+        ))),
+        "rows[0].subject.destination.use.rules"
+    );
+
+    // A category stays refused at its ID, with or without a destination.
+    for destination in [None, app_store_destination()] {
+        let mut body = credential_input(destination);
+        body.rows[0].subject.id = "category:api-keys".into();
+        assert_eq!(credential_refusal(body), "rows[0].subject.id");
+    }
+
+    // A credential held by anything but an automation has no destination.
+    let mut body = credential_input(app_store_destination());
+    body.rows[0].holder = Holder::Computer;
+    body.rows[0].methods = None;
+    body.rows[0].groups = vec![Group {
+        id: "token.read".into(),
+        digest: "cd".repeat(32),
+        label: "List apps".into(),
+        effect: Effect::Read,
+    }];
+    assert_eq!(
+        credential_refusal(body.clone()),
+        "rows[0].subject.destination"
+    );
+    body.rows[0].subject.destination = None;
+    let payload = GrantPayload::encode(body, 1000).unwrap();
+    assert_eq!(payload.kind(), PayloadKind::V2);
+}
+
+#[test]
+fn short_id_is_the_shortest_unique_prefix_of_at_least_eight_characters() {
+    let ids = [
+        format!("abcd1234{}", "0".repeat(24)),
+        format!("abcd1234{}", "f".repeat(24)),
+        format!("12345678{}", "0".repeat(24)),
+    ];
+    assert_eq!(short_id(&ids[0], &ids), "abcd12340");
+    assert_eq!(short_id(&ids[1], &ids), "abcd1234f");
+    assert_eq!(short_id(&ids[2], &ids), "12345678");
+    assert_eq!(short_id("abc", &ids), "abc");
+    // Without a unique prefix the full ID is shown.
+    let twin = [COMPUTER_A.into(), COMPUTER_B.into()];
+    assert_eq!(short_id(COMPUTER_A, &twin), COMPUTER_A);
+    // Prefix lengths that split a character are skipped rather than panicking.
+    assert_eq!(short_id("abcdefgéh", &[]), "abcdefgé");
 }
 
 #[test]

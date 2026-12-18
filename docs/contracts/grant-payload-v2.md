@@ -133,7 +133,9 @@ The closed subject is `{kind: "secret", id, destination}` and can be held by an
 agent, package, or flow. `id` is the secret name: 1–64 bytes, starting with an
 ASCII alphanumeric, with ASCII alphanumerics, `.`, `_` or `-` after it. The
 subject part of the row key is `secret:<escaped id>`; the destination is not
-part of the key. `destination` is required here and forbidden on other subjects.
+part of the key. `destination` is required here. It is forbidden on every
+other subject except a flow-held `credential`; see
+[Credential destinations](#credential-destinations-next).
 A `project` or `computer` holder with a secret subject is refused at
 `rows[i].holder.kind`.
 
@@ -194,6 +196,38 @@ the credential ID. A flow row naming a `category:` subject is refused at
 flow's `site_login` or `local_program` secret row, and inside `destination.use`.
 Missing or forbidden `methods` refuse at `rows[i].methods`; a malformed or
 out-of-order entry refuses at `rows[i].methods[j]`.
+
+### Credential destinations (next)
+
+A `credential` subject on a row whose holder is `flow` is closed as `{kind:
+"credential", id, destination}`, and `destination` is required. It says where
+the automation may send the key, so the person approving sees it.
+
+- `destination` has exactly the shape and checks of a secret subject's
+  `agent_api_key` destination: `{kind: "agent_api_key", use}`, where `use` is
+  `{host, path_prefix, location}` or `{rules: [{host, path_prefix}, …],
+  location}`, with the same grammar, ordering and refusal paths. No other
+  destination kind is accepted and `machine_id` is forbidden.
+- `methods` stays a row member, required as before.
+- The destination is not part of the row key, as for a secret. The signed
+  payload binds it.
+- A `category:` ID is still refused at `rows[i].subject.id`, before the
+  destination is read.
+- A credential held by an agent, project, package or computer keeps the plain
+  `{kind, id}` subject in both versions; a `destination` there is refused at
+  `rows[i].subject.destination`. Version 1 has no flow holder, so version 1
+  rows never carry one.
+
+| Condition | Field |
+| --- | --- |
+| Flow-held credential without `destination` | `rows[i].subject.destination` |
+| A destination `kind` other than `agent_api_key` | `rows[i].subject.destination.kind` |
+| An invalid `use` member or rule | the offending path under `rows[i].subject.destination.use` |
+
+The card renders the destination as for a secret: `subject.destination`
+repeats the signed object and `subject.destination_line` reads, for example,
+`Sent only to api.appstoreconnect.apple.com/v1`. The subject keeps the
+credential's served `name` and `name_source`, not `Secret ‹name›`.
 
 ### Card projection and compatibility
 

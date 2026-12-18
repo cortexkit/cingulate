@@ -4,7 +4,17 @@
 
 - **0.4.0:** Render `keep_existing` as “Keep these permissions?” unless every
   row names a bot subject. Bot-only cards keep “Keep what your bots can do
-  today?”. Signed payload bytes and validation are unchanged.
+  today?”. Signed payload bytes and validation are unchanged by this title rule.
+  A `credential` subject on a row held by a `flow` holder now requires a
+  signed `destination` of kind `agent_api_key`, validated exactly like a
+  secret's (`{host, path_prefix, location}` or `{rules, location}`). It is
+  refused at `rows[i].subject.destination` when missing, and any other kind at
+  `rows[i].subject.destination.kind`. It is not part of the row key. Cards
+  render it as `subject.destination` and `subject.destination_line` beside the
+  credential's served name. Credentials held by anything else, and every
+  `grant-payload/v1` row, keep their destination-free shape. `short_id` is now
+  public: it gives the short form of a machine ID for display and never
+  changes signed data.
 
 - **0.3.0:** Bind an automation's computer, install, version, and code in its
   holder and row key. Agent-held secrets require signed `workers` coverage in

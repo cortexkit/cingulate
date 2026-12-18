@@ -66,6 +66,11 @@ fn check_render(case: &str, rows: &[CardRow]) {
             assert_ne!(rows[0].holder.flow.as_ref().unwrap().code_hash_short, rows[1].holder.flow.as_ref().unwrap().code_hash_short);
         }
         "flow-api-key" => assert_eq!(rows[0].subject.destination_line.as_deref(), Some("Sent only to api.github.com/repos")),
+        "flow-saved-token-key" | "flow-with-groups" => {
+            assert_eq!(rows[0].subject.destination_line.as_deref(), Some("Sent only to api.appstoreconnect.apple.com/v1"));
+            assert!(rows[0].subject.destination_computer.is_none());
+            assert_eq!(rows[0].methods.as_deref().unwrap(), ["GET"]);
+        }
         "agent-secret" | "agent-secret-head-only" | "agent-secret-with-workers" => {
             assert_eq!(rows[0].holder.workers, Some(case == "agent-secret-with-workers"));
             assert_eq!(rows[0].subject.destination_line.as_deref(), Some("Sent only to api.github.com/repos"));
@@ -154,7 +159,7 @@ fn refusal(case: &str, body: Value, field: &str, old: bool) -> Value {
         "{case}"
     );
     json!({
-        "case":case,"decoder": if old { "0.2.0" } else { "0.3.0" },
+        "case":case,"decoder": if old { "0.2.0" } else { "0.4.0" },
         "payload_utf8":String::from_utf8(bytes).unwrap(),"record":facts,"refusal":{"code":error.0,"field":error.1},
     })
 }
@@ -288,9 +293,56 @@ pub(super) fn refusals() -> Vec<Value> {
     change(
         "destination-on-non-secret",
         &token,
-        "/rows/0/subject/destination",
-        Some(agent["rows"][0]["subject"]["destination"].clone()),
+        "/rows/0/subject",
+        Some(json!({
+            "kind":"connection","id":"connection:github",
+            "destination":agent["rows"][0]["subject"]["destination"].clone(),
+        })),
         "rows[0].subject.destination",
+    );
+    let mut computer_credential = token.clone();
+    computer_credential["rows"][0]["holder"] = json!({"kind":"computer"});
+    computer_credential["rows"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("methods");
+    change(
+        "destination-on-non-flow-credential",
+        &computer_credential,
+        "/rows/0/subject/destination",
+        Some(token["rows"][0]["subject"]["destination"].clone()),
+        "rows[0].subject.destination",
+    );
+    change(
+        "credential-without-destination",
+        &token,
+        "/rows/0/subject/destination",
+        None,
+        "rows[0].subject.destination",
+    );
+    change(
+        "credential-site-login-destination",
+        &token,
+        "/rows/0/subject/destination",
+        Some(flow_site["rows"][0]["subject"]["destination"].clone()),
+        "rows[0].subject.destination.kind",
+    );
+    change(
+        "credential-destination-machine-id",
+        &token,
+        "/rows/0/subject/destination/machine_id",
+        Some(json!("10000000000000000000000000000000")),
+        "rows[0].subject.destination.machine_id",
+    );
+    change(
+        "credential-invalid-rule",
+        &token,
+        "/rows/0/subject/destination/use",
+        Some(json!({
+            "rules":[{"host":"*.appstoreconnect.apple.com","path_prefix":"v1"}],
+            "location":"authorization_bearer",
+        })),
+        "rows[0].subject.destination.use.rules[0].path_prefix",
     );
     change(
         "missing-methods",

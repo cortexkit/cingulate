@@ -265,11 +265,8 @@ fn row(node: Node<'_>, kind: PayloadKind) -> Result<Row, Refusal> {
             .and_then(Value::as_str)
             == Some("secret");
     let holder = holder(object.member("holder")?, kind, secret)?;
-    let subject = subject(object.member("subject")?, kind)?;
     let flow = matches!(holder, Holder::Flow { .. });
-    if flow && subject.kind == SubjectKind::Credential && subject.id.starts_with("category:") {
-        return Err(Refusal::invalid(format!("{}.subject.id", object.path)));
-    }
+    let subject = subject(object.member("subject")?, kind, flow)?;
     let needs_methods = flow
         && (subject.kind == SubjectKind::Credential
             || subject
@@ -418,23 +415,39 @@ fn holder(node: Node<'_>, payload_kind: PayloadKind, secret: bool) -> Result<Hol
     })
 }
 
-fn subject(node: Node<'_>, payload_kind: PayloadKind) -> Result<Subject, Refusal> {
+/// `flow` says whether the row's holder is an automation. Only a flow-held
+/// credential carries a destination; a credential held by anything else has
+/// the plain `{kind, id}` shape it had before destinations existed.
+fn subject(node: Node<'_>, payload_kind: PayloadKind, flow: bool) -> Result<Subject, Refusal> {
     let object = node.object()?;
     let kind = object.member("kind")?.parse(|kind| {
         SubjectKind::parse(kind)
             .filter(|kind| *kind != SubjectKind::Secret || payload_kind == PayloadKind::V2)
     })?;
+    // A flow holder only exists in version 2, so a flow-held credential
+    // never appears in a version 1 payload.
+    let flow_credential = flow && kind == SubjectKind::Credential;
+    let id_node = || object.member("id");
     let destination = if kind == SubjectKind::Secret {
         object.closed(&["kind", "id", "destination"])?;
-        Some(destination(object.member("destination")?)?)
+        Some(destination(object.member("destination")?, false)?)
+    } else if flow_credential {
+        object.closed(&["kind", "id", "destination"])?;
+        // Check the ID first so that an automation naming a credential
+        // category is refused at the ID, whether or not it has a destination.
+        let id = id_node()?;
+        if id
+            .checked_string(|id| subject_id(kind, id))?
+            .starts_with("category:")
+        {
+            return Err(id.invalid());
+        }
+        Some(destination(object.member("destination")?, true)?)
     } else {
         object.closed(&["kind", "id"])?;
         None
     };
-    let id = object
-        .member("id")?
-        .checked_string(|id| subject_id(kind, id))?
-        .into();
+    let id = id_node()?.checked_string(|id| subject_id(kind, id))?.into();
     Ok(Subject {
         kind,
         id,
@@ -442,9 +455,13 @@ fn subject(node: Node<'_>, payload_kind: PayloadKind) -> Result<Subject, Refusal
     })
 }
 
-fn destination(node: Node<'_>) -> Result<SecretDestination, Refusal> {
+/// Decode a subject's destination. `api_key_only` limits it to the
+/// `agent_api_key` kind, which is the only destination a credential can have.
+fn destination(node: Node<'_>, api_key_only: bool) -> Result<SecretDestination, Refusal> {
     let object = node.object()?;
-    let kind = object.member("kind")?.parse(SecretKind::parse)?;
+    let kind = object.member("kind")?.parse(|kind| {
+        SecretKind::parse(kind).filter(|kind| !api_key_only || *kind == SecretKind::AgentApiKey)
+    })?;
     let machine_id = if kind == SecretKind::LocalProgram {
         object.closed(&["kind", "use", "machine_id"])?;
         Some(

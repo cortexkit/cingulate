@@ -24,8 +24,9 @@ use std::{collections::BTreeSet, fmt};
 
 pub use decode::valid_row_key;
 pub use render::{
-    render, render_computers, CardComputer, CardComputerName, CardExpert, CardFlow, CardGroup,
-    CardResource, CardRow, ExpertAction, ExpertGroup, ExpertRow, GrantCard, Name, NamedId, Names,
+    render, render_computers, short_id, CardComputer, CardComputerName, CardExpert, CardFlow,
+    CardGroup, CardResource, CardRow, ExpertAction, ExpertGroup, ExpertRow, GrantCard, Name,
+    NamedId, Names,
 };
 pub use secret_use::{SecretDestination, SecretKind};
 use serde::Serialize;
@@ -150,6 +151,9 @@ pub enum Holder {
 pub struct Subject {
     pub kind: SubjectKind,
     pub id: String,
+    /// Where the subject may be sent. Required on a `secret` subject and on a
+    /// flow-held `credential` subject (an `agent_api_key` destination only);
+    /// absent everywhere else. It is signed but not part of the row key.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub destination: Option<SecretDestination>,
 }
