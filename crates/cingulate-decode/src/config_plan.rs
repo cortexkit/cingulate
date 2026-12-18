@@ -532,8 +532,9 @@ pub(super) fn normalize(body: Value) -> Result<Value, Refusal> {
     }))
 }
 
-/// Decode only the transport encoding and bound its size. The verifier, not
-/// Cingulate, interprets the signed bytes or checks their signature.
+/// Decode only the transport encoding and bound its size. The answer route
+/// checks the statement version separately; the requester verifies its claims
+/// and signature.
 pub fn config_answer_bytes(value: &str, max: usize, field: &str) -> Result<Vec<u8>, Refusal> {
     if value.is_empty() || value.len() > max.div_ceil(3) * 4 {
         return Err(Refusal::invalid(format!(

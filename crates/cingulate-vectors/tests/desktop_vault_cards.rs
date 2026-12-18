@@ -418,7 +418,11 @@ async fn desktop_vault_cards_vectors_match_real_handler() {
         )
         .await
         .unwrap_err();
-    assert_eq!(refusal["code"], "elicitation_config_plan_required");
+    assert_eq!(refusal["code"], "elicitation_invalid_request");
+    assert!(refusal["message"]
+        .as_str()
+        .unwrap()
+        .contains("config_plan approve requires statement and signature_b64url"));
     let list = f
         .ok(
             &desktop,
@@ -426,7 +430,8 @@ async fn desktop_vault_cards_vectors_match_real_handler() {
             json!({"clientFeatures":[broker_action::FEATURE,"config-plan"]}),
         )
         .await;
-    assert_eq!(list["records"], json!([]));
+    assert_eq!(list["records"].as_array().unwrap().len(), 1);
+    assert_eq!(list["records"][0]["elicitationId"], config);
     assert_eq!(f.rows(), before);
 
     files.insert(

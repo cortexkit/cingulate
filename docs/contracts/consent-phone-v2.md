@@ -1046,8 +1046,8 @@ for closed shapes and reserved flow-id tags.
 all new members. Callosum files the new typed program-change flags, rollback
 program detail and `route_rebind` transition only after the phone's reader is
 live; until then Callosum keeps filing them as other sections (Decline-only). Declare `clientFeatures: ["config-plan"]` on list/get/answer.
-Cingulate serves these cards only to daemon-stamped Callosum phone or App routes;
-local desktop operator authority, simulators and older readers do not qualify.
+Before `config-plan-local/v1`, Cingulate serves these cards only to daemon-stamped
+Callosum phone or App routes. Simulators and readers without opt-in do not qualify.
 Without opt-in, lists omit the card, get refuses `elicitation_not_found`, and
 answer refuses `elicitation_config_plan_required` (including a decline).
 
@@ -1147,15 +1147,15 @@ SHA-256 was already recorded on this card, in any round or choice, returns
 `{"ok":false,"code":"statement_reused"}` without recording it. Signing the same
 statement again does not make it fresh. A reopened round requires a new decision,
 fresh statement bytes and a matching `expectedRound`; an omitted round on a
-reopened card returns `round_changed` first. Both refusals are typed answer
+reopened card returns `round_changed` before the replay check. Both refusals are typed answer
 results, not transport errors. Other card kinds ignore `expectedRound` if
 present, just as they ignore unrelated unknown answer params.
 
 Approve without either signed field refuses `elicitation_invalid_request`.
 `statement` must be nonempty, strict unpadded base64url with at most 4,096 decoded
 bytes; `signature_b64url` has the same encoding and at most 1,024 decoded bytes.
-Cingulate preserves both exact strings, without parsing signed content or
-canonicalizing it, and returns them unchanged to Callosum on get/await.
+Cingulate preserves both exact strings without canonicalizing them and returns
+them unchanged to Callosum on get/await. See the version check below.
 Do not use `envelope_b64url` on this kind. A decline can omit the signed fields:
 
 ```json
@@ -1192,3 +1192,37 @@ emitted as 0, and remains present after that round settles. A higher `round`
 supersedes a final copy of the same elicitation id and shows as pending again.
 Do not treat an id as permanently final across higher rounds. Requester
 get/await records carry the same `round`; it is not renamed to `noticeRound`.
+
+### Local Alfonso Desktop config-plan answers (next)
+
+When `capabilities.provides` lists `config-plan-local/v1`, the verified local
+Alfonso Desktop can read and answer this computer's `config_plan` cards. The
+daemon must stamp a direct, unscoped, non-federated operator route with
+`operator_app: alfonso-desktop`; request parameters cannot give a caller this
+authority. Older services refuse local Desktop answers for these cards. The
+reader opt-in remains `clientFeatures: ["config-plan"]` for list/get/watch/answer;
+`config-plan-local/v1` is a service capability, not a reader feature.
+
+| Answer route | Top-level `v` in a supplied statement |
+| --- | --- |
+| Verified local Alfonso Desktop | `ck-config-consent-local/v1` |
+| Paired phone or paired Desktop through Connected Devices (Callosum) | `ck-config-consent/v3` |
+
+Approve requires `statement` and `signature_b64url` on both routes. Decline can
+omit them on either route, but any supplied statement must match its route.
+Approvals decodes the statement within the existing base64url and size bounds
+and reads only `v` for this check. A mismatched or unreadable version (including
+an unreadable supplied statement), or the wrong route at card admission,
+refuses `elicitation_config_plan_required` without recording an answer. Callers
+without an operator surface still receive `elicitation_operator_required`
+before card lookup.
+
+The local statement retains `computer`, `elicitation_id`, `round`,
+`plan_digest`, `base_revision`, `decision` and `issued_at_ms` from v3, replacing
+`device_fingerprint` and `pairing_id` with `local_key_fingerprint`.
+Only Connected Devices interprets those claims and verifies the signature,
+using the computer's registered local key for local answers.
+In operator replies the accepted local answer carries `answeredSurface:
+"operator_app"` without `answeredDevice`; paired answers carry `answeredDevice`
+without `answeredSurface`. See the
+[handler-generated samples](../../test-vectors/config-plan-local-v1/README.md).

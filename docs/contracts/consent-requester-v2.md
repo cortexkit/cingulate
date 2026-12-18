@@ -1586,23 +1586,23 @@ replace an answer. After an approval, reads include these fields unchanged:
 {"answer_seq":1,"answered_choice_id":"approve","statement":"_wABeCBub3QtSlNPTgo","signature_b64url":"AQIDBA"}
 ```
 
-This is a record excerpt; full get/await replies are in the
+This is a historical record excerpt; full get/await replies are in the
 [handler-generated samples](../../test-vectors/config-plan-v3/README.md).
 Every typed section is stored and returned unchanged in requester get/await and
 phone get/list/watch, including reopened rounds. Nested member names stay snake_case.
 `statement` is unpadded base64url of at most 4,096 decoded bytes;
-`signature_b64url` is unpadded base64url of at most 1,024 decoded bytes. Present
-empty, malformed, padded, noncanonical trailing-bit or overlong encodings are
-refused `elicitation_invalid_request`. Approve requires both; decline may carry
-either or neither. Cingulate stores and returns the exact strings byte for byte;
-it checks only encoding and size, never parses the statement, canonicalizes its
-content, checks its decision or verifies its signature. **Only Callosum verifies.**
+`signature_b64url` is unpadded base64url of at most 1,024 decoded bytes. Invalid
+signature encodings are refused `elicitation_invalid_request`. Approve requires
+both fields; decline may carry either or neither. Cingulate stores and returns
+the exact strings byte for byte. See the version check below for supplied
+statements. **Only Callosum verifies the answer.**
 
 Phone `consent.answer` accepts optional `expectedRound`, a non-negative JSON
 integer in the same camelCase style as `elicitationId`. Omission means round 0.
-Inside the recording transaction, Cingulate first compares it to the card's
-current `round` (also 0 when omitted on the card). A mismatch returns the typed
-answer result `{"ok":false,"code":"round_changed","detail":{"currentRound":1}}`
+Inside the recording transaction, Cingulate checks it against the card's current
+`round` (also 0 when omitted on the card) before exact-retry and replay checks.
+A mismatch returns the typed answer result
+`{"ok":false,"code":"round_changed","detail":{"currentRound":1}}`
 without recording an answer. The phone must reread the card and obtain a new
 decision for its current round. Other card kinds ignore this member, preserving
 the existing handling of unrelated answer params.
@@ -1615,8 +1615,31 @@ card, across all rounds and choices. A reused digest returns
 the signature or choice differs. A new answer in a reopened round needs both
 the matching `expectedRound` and fresh statement bytes. These are typed answer
 result refusals, not code/message transport errors. Cingulate already stores
-the digest in `config_plan_audit`; no statement content is interpreted and no
-new schema migration is required.
+the digest in `config_plan_audit`; no new schema migration is required.
+
+### Local Alfonso Desktop config-plan answers (next)
+
+`config-plan-local/v1` in the serving module's `capabilities.provides` means the
+verified local Alfonso Desktop can answer this computer's plans. Older services
+refuse those local answers. Readers still declare `clientFeatures: ["config-plan"]`.
+Approvals accepts `ck-config-consent-local/v1` only on the daemon-stamped direct
+local route with `operator_app: alfonso-desktop`, and `ck-config-consent/v3` only
+on a paired phone or paired Desktop route. Approve still requires both signed
+fields; either route can omit them on a decline. If a statement is supplied,
+Approvals reads only its top-level `v` within the existing decoding bounds. A
+wrong kind, unreadable supplied statement or ineligible route at card admission
+refuses `elicitation_config_plan_required` without recording an answer. The
+generic `elicitation_operator_required` gate still precedes card lookup for
+callers without an operator surface.
+
+Callosum's `consent.get` and `consent.await` report a local answer with
+`answered_surface: "operator_app"` and no `answered_device`. Paired answers
+retain the 32-hex `answered_device` and omit `answered_surface`. The local
+statement's `local_key_fingerprint` replaces `device_fingerprint` and `pairing_id`;
+all other statement claims retain their v3 names. Callosum alone interprets the
+other claims and verifies the signature, using the computer's registered local
+key for local answers. See the [served samples](../../test-vectors/config-plan-local-v1/README.md)
+and the [reader contract](consent-phone-v2.md#local-alfonso-desktop-config-plan-answers-next).
 
 ### `consent.report_unverified`
 

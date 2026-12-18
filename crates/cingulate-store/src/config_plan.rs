@@ -4,9 +4,43 @@ use sha2::{Digest, Sha256};
 use crate::*;
 
 #[derive(Debug, Clone, Copy)]
+pub enum ConfigPlanAnswerRoute<'a> {
+    Paired(&'a str),
+    LocalDesktop,
+}
+
+impl ConfigPlanAnswerRoute<'_> {
+    fn statement_kind(self) -> &'static str {
+        match self {
+            Self::Paired(_) => "ck-config-consent/v3",
+            Self::LocalDesktop => "ck-config-consent-local/v1",
+        }
+    }
+
+    pub fn statement_kind_refusal(self) -> Refusal {
+        let route = match self {
+            Self::Paired(_) => "the paired route",
+            Self::LocalDesktop => "the local Desktop route",
+        };
+        Refusal::new(
+            "elicitation_config_plan_required",
+            format!(
+                "config_plan statement on {route} must have v = {}",
+                self.statement_kind()
+            ),
+        )
+    }
+}
+
+#[derive(Deserialize)]
+struct StatementKind {
+    v: String,
+}
+
+#[derive(Debug, Clone, Copy)]
 pub struct ConfigPlanAnswer<'a> {
     pub choice: &'a str,
-    pub device: Option<&'a str>,
+    pub route: Option<ConfigPlanAnswerRoute<'a>>,
     pub statement: Option<&'a str>,
     pub signature: Option<&'a str>,
     pub expected_round: u64,
@@ -44,7 +78,7 @@ impl ConsentStore {
     // Roundless store callers have no request params and can only submit an
     // unsigned decline, never approval. Binding that decline to a reviewed
     // round protects nothing, so read its current round in the recording
-    // transaction. The phone handler supplies its explicit expectedRound.
+    // transaction. The answer handler supplies its explicit expectedRound.
     pub(super) fn answer_unsigned_config_plan(
         &self,
         id: &str,
@@ -61,7 +95,7 @@ impl ConsentStore {
             };
             let answer = ConfigPlanAnswer {
                 choice,
-                device,
+                route: device.map(ConfigPlanAnswerRoute::Paired),
                 statement: None,
                 signature: None,
                 expected_round: record.notice_round,
@@ -81,7 +115,7 @@ impl ConsentStore {
     ) -> Result<Mutation<AnswerOutcome>> {
         let ConfigPlanAnswer {
             choice,
-            device,
+            route,
             statement,
             signature,
             expected_round,
@@ -92,6 +126,27 @@ impl ConsentStore {
                 "statement requires config_plan",
             ));
         }
+        let route = route.ok_or_else(|| {
+            refuse(
+                "elicitation_requester_refused",
+                "config_plan requires a paired device or the verified local Desktop",
+            )
+        })?;
+        let bytes = statement
+            .map(|s| {
+                let bytes = config_answer_bytes(s, 4096, "statement")
+                    .map_err(|_| Error::Refused(route.statement_kind_refusal()))?;
+                // Read only the top-level version. The requester verifies the
+                // original bytes and signature, including every other claim.
+                if bytes.iter().find(|byte| !byte.is_ascii_whitespace()) != Some(&b'{')
+                    || !serde_json::from_slice::<StatementKind>(&bytes)
+                        .is_ok_and(|kind| kind.v == route.statement_kind())
+                {
+                    return Err(Error::Refused(route.statement_kind_refusal()));
+                }
+                Ok(bytes)
+            })
+            .transpose()?;
         if expected_round != record.notice_round {
             return Ok(Mutation {
                 value: AnswerOutcome::RoundChanged {
@@ -107,12 +162,6 @@ impl ConsentStore {
             return Err(refuse(
                 "elicitation_invalid_choice",
                 "choice must name an option",
-            ));
-        }
-        if device.is_none() {
-            return Err(refuse(
-                "elicitation_requester_refused",
-                "config_plan requires a phone",
             ));
         }
         if choice == "approve" && (statement.is_none() || signature.is_none()) {
@@ -133,10 +182,6 @@ impl ConsentStore {
                 "config_plan without an apply summary is Decline-only",
             ));
         }
-        let bytes = statement
-            .map(|s| config_answer_bytes(s, 4096, "statement"))
-            .transpose()
-            .map_err(Error::Refused)?;
         if let Some(signature) = signature {
             config_answer_bytes(signature, 1024, "signature_b64url").map_err(Error::Refused)?;
         }
@@ -186,7 +231,10 @@ impl ConsentStore {
         record.statement = statement.map(str::to_owned);
         record.signature_b64url = signature.map(str::to_owned);
         record.unverified = None;
-        record.answered_device = device.map(str::to_owned);
+        (record.answered_device, record.answered_surface) = match route {
+            ConfigPlanAnswerRoute::Paired(device) => (Some(device.to_owned()), None),
+            ConfigPlanAnswerRoute::LocalDesktop => (None, Some("operator_app".to_owned())),
+        };
         record.presence = requires_presence.then(|| "verified".to_owned());
         self.commit_answer(tx, &mut record, choice, now_ms)?;
         Ok(Mutation {
@@ -231,6 +279,7 @@ impl ConsentStore {
             record.answered_at_ms = None;
             record.answered_uptime_ms = None;
             record.answered_device = None;
+            record.answered_surface = None;
             record.presence = None;
             record.statement = None;
             record.signature_b64url = None;
@@ -247,6 +296,9 @@ mod tests {
     use super::*;
     use crate::test_support::scratch_root;
     use std::path::PathBuf;
+
+    // Unpadded base64url for {"v":"ck-config-consent/v3"}.
+    const PAIRED_STATEMENT: &str = "eyJ2IjoiY2stY29uZmlnLWNvbnNlbnQvdjMifQ";
 
     struct Scratch {
         root: PathBuf,
@@ -311,7 +363,7 @@ mod tests {
     }
 
     #[test]
-    fn config_plan_store_refuses_wrong_kind_and_missing_phone() {
+    fn config_plan_store_refuses_wrong_kind_and_missing_answer_route() {
         let mut f = Scratch::new();
         f.open();
         let id = f.file();
@@ -321,7 +373,7 @@ mod tests {
                     &id,
                     ConfigPlanAnswer {
                         choice: "approve",
-                        device: None,
+                        route: None,
                         statement: Some("AA"),
                         signature: Some("AQ"),
                         expected_round: 0
@@ -345,7 +397,7 @@ mod tests {
                     &id,
                     ConfigPlanAnswer {
                         choice: "approve",
-                        device: Some("fake-phone"),
+                        route: Some(ConfigPlanAnswerRoute::Paired("fake-phone")),
                         statement: Some("AA"),
                         signature: Some("AQ"),
                         expected_round: 0
@@ -375,8 +427,8 @@ mod tests {
                 &id,
                 ConfigPlanAnswer {
                     choice: "approve",
-                    device: Some("fake-phone"),
-                    statement: Some("AA"),
+                    route: Some(ConfigPlanAnswerRoute::Paired("fake-phone")),
+                    statement: Some(PAIRED_STATEMENT),
                     signature: Some("AQ"),
                     expected_round: 0,
                 },
@@ -406,7 +458,7 @@ mod tests {
                 &id,
                 ConfigPlanAnswer {
                     choice: "decline",
-                    device: Some("fake-phone"),
+                    route: Some(ConfigPlanAnswerRoute::Paired("fake-phone")),
                     statement: None,
                     signature: None,
                     expected_round: 1,
@@ -502,8 +554,8 @@ mod tests {
                 &id,
                 ConfigPlanAnswer {
                     choice: "approve",
-                    device: Some("fake-phone"),
-                    statement: Some("AA"),
+                    route: Some(ConfigPlanAnswerRoute::Paired("fake-phone")),
+                    statement: Some(PAIRED_STATEMENT),
                     signature: Some("AQ"),
                     expected_round: 0,
                 },
@@ -559,7 +611,7 @@ mod tests {
                     &id,
                     ConfigPlanAnswer {
                         choice: "decline",
-                        device: Some("fake-phone"),
+                        route: Some(ConfigPlanAnswerRoute::Paired("fake-phone")),
                         statement: None,
                         signature: None,
                         expected_round: 0,

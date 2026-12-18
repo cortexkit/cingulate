@@ -429,6 +429,11 @@ async fn config_plan_answer_encoding_size_and_choice_refusals() {
     let f = support::Fixture::open(None).await;
     let id = f.request(&filer(), body()).await;
     for field in ["statement", "signature_b64url"] {
+        let code = if field == "statement" {
+            "elicitation_config_plan_required"
+        } else {
+            "elicitation_invalid_request"
+        };
         for value in [
             json!(""),
             json!("AB"),
@@ -442,7 +447,7 @@ async fn config_plan_answer_encoding_size_and_choice_refusals() {
             p[field] = value;
             assert_eq!(
                 f.call(&phone(), "consent.answer", p).await.unwrap_err()["code"],
-                "elicitation_invalid_request"
+                code
             );
         }
         let max = if field == "statement" { 4096 } else { 1024 };
@@ -450,7 +455,7 @@ async fn config_plan_answer_encoding_size_and_choice_refusals() {
         p[field] = json!(URL_SAFE_NO_PAD.encode(vec![0; max + 1]));
         assert_eq!(
             f.call(&phone(), "consent.answer", p).await.unwrap_err()["code"],
-            "elicitation_invalid_request"
+            code
         );
     }
     let mut p = answer(&id, "approve");
@@ -474,8 +479,8 @@ async fn config_plan_passthrough_and_reopen_sequence() {
     let f = support::Fixture::open(None).await;
     f.uptime_ms.store(288, Ordering::SeqCst);
     let id = f.request(&filer(), body()).await;
-    f.ok(&phone(), "consent.answer", answer(&id, "approve"))
-        .await;
+    let approval = answer(&id, "approve");
+    f.ok(&phone(), "consent.answer", approval.clone()).await;
     for method in ["consent.get", "consent.await"] {
         let r = f
             .ok(
@@ -484,7 +489,7 @@ async fn config_plan_passthrough_and_reopen_sequence() {
                 json!({"elicitation_id":id,"timeout_ms":0}),
             )
             .await;
-        assert_eq!(r["statement"], STATEMENT);
+        assert_eq!(r["statement"], approval["statement"]);
         assert_eq!(r["signature_b64url"], SIGNATURE);
         assert_eq!(r["answer_seq"], 1);
         assert_eq!(r["answered_choice_id"], "approve");
@@ -593,14 +598,11 @@ async fn config_plan_passthrough_and_reopen_sequence() {
         ]
     );
     let (hash,len):(String,i64)=f.sql().query_row("SELECT statement_sha256,statement_length FROM config_plan_audit WHERE elicitation_id=?1 AND answer_seq=1",[&id],|r|Ok((r.get(0)?,r.get(1)?))).unwrap();
-    assert_eq!(len, 14);
-    assert_eq!(
-        hash,
-        format!(
-            "{:x}",
-            Sha256::digest([255, 0, 1, 120, 32, 110, 111, 116, 45, 74, 83, 79, 78, 10])
-        )
-    );
+    let sent = URL_SAFE_NO_PAD
+        .decode(approval["statement"].as_str().unwrap())
+        .unwrap();
+    assert_eq!(len, sent.len() as i64);
+    assert_eq!(hash, format!("{:x}", Sha256::digest(sent)));
 }
 
 #[tokio::test]
@@ -1000,10 +1002,7 @@ async fn config_plan_round_guard_rejects_reused_statements_and_keeps_exact_retri
         let record = f.stored_record(&id);
         assert_eq!(record.answer_seq, Some(round));
         assert_eq!(record.state, cingulate_store::State::Pending);
-        let mut fresh = answer(&id, "approve");
-        fresh["expectedRound"] = json!(round);
-        fresh["statement"] =
-            json!(URL_SAFE_NO_PAD.encode(format!("fresh statement for round {round}")));
+        let fresh = answer_round(&id, "approve", round);
         assert_eq!(
             f.ok(&phone(), "consent.answer", fresh.clone()).await["alreadyAnswered"],
             false
@@ -1013,9 +1012,7 @@ async fn config_plan_round_guard_rejects_reused_statements_and_keeps_exact_retri
             true
         );
     }
-    let mut changed_signature = answer(&id, "approve");
-    changed_signature["expectedRound"] = json!(2);
-    changed_signature["statement"] = json!(URL_SAFE_NO_PAD.encode("fresh statement for round 2"));
+    let mut changed_signature = answer_round(&id, "approve", 2);
     changed_signature["signature_b64url"] = json!("BQ");
     assert_eq!(
         f.ok(&phone(), "consent.answer", changed_signature).await,

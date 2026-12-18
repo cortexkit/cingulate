@@ -40,7 +40,7 @@ pub use access::{
     ScopeIdentity,
 };
 pub use card_picks::{CardAnswerRefusal, CardPicksAnswer, PresenceProof};
-pub use config_plan::ConfigPlanAnswer;
+pub use config_plan::{ConfigPlanAnswer, ConfigPlanAnswerRoute};
 pub use grant_outbox::{GrantOutboxResult, PendingGrant};
 pub use grant_revoke::{
     Confirmation, FleetRecordRef, FleetRevoke, FleetRevokeCompletion, FleetRevokeRow, FleetScope,

@@ -17,11 +17,21 @@ use subc_protocol::{
 use crate::{config_plan, support, watch_pending};
 
 pub const CORPUS: &str = "config-plan-v5";
+pub const FROZEN: &[&str] = &[
+    "local-desktop-hidden-filing-request.json",
+    "local-desktop-hidden-filing-reply.json",
+    "local-desktop-hidden-list-request.json",
+    "local-desktop-hidden-list-reply.json",
+    "local-desktop-hidden-get-request.json",
+    "local-desktop-hidden-get-refusal.json",
+    "local-desktop-hidden-answer-request.json",
+    "local-desktop-hidden-answer-refusal.json",
+];
 const DEVICE: &str = "648aa5c579fb30f38af744d97d6ec840";
 const PAIR: &str = "0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0:1";
 const NOW: i64 = 1_763_100_000_000;
 
-fn desktop() -> Stamp {
+pub fn desktop() -> Stamp {
     let principal = support::worker::principal("callosum");
     let scope = ScopeStamp::new(principal.clone(), PAIR, 1, ScopeKind::Federated)
         .with_attributes(
@@ -46,7 +56,7 @@ fn desktop() -> Stamp {
     )
 }
 
-fn local_desktop() -> Stamp {
+pub fn local_desktop() -> Stamp {
     Stamp::from_bind(
         &RouteBindRequest::new(
             RouteHandle::detached(17, 1),
@@ -97,12 +107,7 @@ pub async fn generate() -> BTreeMap<String, Vec<u8>> {
     let input: Value =
         serde_json::from_str(include_str!("../fixtures/config-consent-v7.0/desktop.json")).unwrap();
     let mut files = BTreeMap::new();
-    for case in [
-        "desktop-p256",
-        "desktop-rsa2048",
-        "desktop-decline",
-        "local-desktop-hidden",
-    ] {
+    for case in ["desktop-p256", "desktop-rsa2048", "desktop-decline"] {
         let f = support::Fixture::open(None).await;
         f.pin_store_instance(watch_pending::INSTANCE);
         f.clock.set(NOW);
@@ -117,11 +122,7 @@ pub async fn generate() -> BTreeMap<String, Vec<u8>> {
         .await;
         let id = filing["elicitation_id"].as_str().expect("filed id");
         assert_eq!(id, "el_1");
-        let actor = if case == "local-desktop-hidden" {
-            local_desktop()
-        } else {
-            desktop()
-        };
+        let actor = desktop();
         let list = capture(
             &mut files,
             &f,
@@ -140,24 +141,22 @@ pub async fn generate() -> BTreeMap<String, Vec<u8>> {
             config_plan::get(id),
         )
         .await;
-        if case != "local-desktop-hidden" {
-            assert_eq!(list["records"][0]["elicitationId"], id);
-            assert_eq!(get["elicitationId"], id);
-            let params = json!({"cursor":{"instance":watch_pending::INSTANCE,"version":0},"clientFeatures":["config-plan"]});
-            files.insert(
-                format!("{case}-watch-request.json"),
-                watch_pending::request(params.clone()),
-            );
-            let mut watch = watch_pending::Watch::open(&f.handler, &actor, params);
-            let item = watch.next().await;
-            let parsed: Value = serde_json::from_slice(&item).unwrap();
-            assert_eq!(parsed["card"]["elicitationId"], id);
-            files.insert(format!("{case}-watch-item.json"), item);
-            watch.unsubscribe();
-            assert!(matches!(watch.outcome().await, HandlerOutcome::Streamed));
-        }
+        assert_eq!(list["records"][0]["elicitationId"], id);
+        assert_eq!(get["elicitationId"], id);
+        let params = json!({"cursor":{"instance":watch_pending::INSTANCE,"version":0},"clientFeatures":["config-plan"]});
+        files.insert(
+            format!("{case}-watch-request.json"),
+            watch_pending::request(params.clone()),
+        );
+        let mut watch = watch_pending::Watch::open(&f.handler, &actor, params);
+        let item = watch.next().await;
+        let parsed: Value = serde_json::from_slice(&item).unwrap();
+        assert_eq!(parsed["card"]["elicitationId"], id);
+        files.insert(format!("{case}-watch-item.json"), item);
+        watch.unsubscribe();
+        assert!(matches!(watch.outcome().await, HandlerOutcome::Streamed));
         f.clock.set(NOW + 2000);
-        let choice = if case == "desktop-decline" || case == "local-desktop-hidden" {
+        let choice = if case == "desktop-decline" {
             "decline"
         } else {
             "approve"
@@ -181,12 +180,6 @@ pub async fn generate() -> BTreeMap<String, Vec<u8>> {
             answer,
         )
         .await;
-        if case == "local-desktop-hidden" {
-            assert_eq!(list["records"], json!([]));
-            assert_eq!(get["code"], "elicitation_not_found");
-            assert_eq!(result["code"], "elicitation_config_plan_required");
-            continue;
-        }
         assert_eq!(result["ok"], true);
         for method in ["get", "await"] {
             let mut params = json!({"elicitation_id":id});
@@ -203,6 +196,8 @@ pub async fn generate() -> BTreeMap<String, Vec<u8>> {
             )
             .await;
             assert_eq!(record["answered_choice_id"], choice);
+            assert_eq!(record["answered_device"], DEVICE);
+            assert!(record.get("answered_surface").is_none());
             if choice == "approve" {
                 assert_eq!(record["statement"], input["statement"]);
                 assert_eq!(

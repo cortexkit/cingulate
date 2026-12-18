@@ -5,6 +5,8 @@ mod broker_action;
 mod config_plan;
 #[path = "support/flow_secrets.rs"]
 mod flow_secrets;
+#[path = "support/frozen_corpus.rs"]
+mod frozen_corpus;
 #[path = "support/manifest_binding.rs"]
 mod manifest_binding;
 #[path = "support/secret_use.rs"]
@@ -13,6 +15,7 @@ mod support;
 
 use std::{collections::BTreeMap, fs, sync::Arc, time::Duration};
 
+use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
 use cingulate_store::StorageBackend;
 use ck_cingulate::{Handler, Options, Stamp, MODULE_ID};
 use serde_json::{json, Value};
@@ -31,8 +34,15 @@ use subc_protocol::{
 use support::{worker::principal, TestClock};
 
 const CORPUS: &str = "desktop-paired-vault-cards-v1";
+const FROZEN: &[&str] = &[
+    "config-plan-answer-sim-request.json",
+    "config-plan-answer-presence-declined-request.json",
+    "config-plan-answer-confirmed-request.json",
+    "config-plan-answer-confirmed-reply.json",
+];
 const DEVICE: &str = secret_use::DEVICE;
 const SIM: &str = "33333333333333333333333333333333";
+const PAIR: &str = "sample-pair";
 const STORE_INSTANCE: &str = "0123456789abcdef0123456789abcdef";
 
 struct Sample {
@@ -119,12 +129,12 @@ fn paired_bind(
     fingerprint: &str,
 ) -> RouteBindRequest {
     let callosum = principal("callosum");
-    let scope = ScopeStamp::new(callosum.clone(), "sample-pair", 1, ScopeKind::Federated)
+    let scope = ScopeStamp::new(callosum.clone(), PAIR, 1, ScopeKind::Federated)
         .with_attributes(
             ScopeAttributes::new().with_federated(Some(FederatedAttributes::new(
                 class,
                 fingerprint.into(),
-                "sample-pair".into(),
+                PAIR.into(),
                 "Example device".into(),
             ))),
         )
@@ -231,6 +241,12 @@ async fn record(files: &mut BTreeMap<String, Vec<u8>>, sample: Sample) {
     let filed: Value = serde_json::from_slice(&filed).unwrap();
     let id = filed["result"]["elicitation_id"].as_str().unwrap();
     answer["elicitationId"] = json!(id);
+    if name == "config-plan" {
+        let mut statement = config_plan::statement(id, "approve", 0, false);
+        statement["device_fingerprint"] = json!(DEVICE);
+        statement["pairing_id"] = json!(PAIR);
+        answer["statement"] = json!(URL_SAFE_NO_PAD.encode(statement.to_string()));
+    }
 
     // The fallback store has a random instance name in the list cursor.
     let StorageBackend::Sqlite { path } =
@@ -358,6 +374,10 @@ async fn desktop_paired_vault_cards_vectors_match_real_handler() {
     for sample in samples() {
         record(&mut files, sample).await;
     }
+    for &name in FROZEN {
+        assert!(files.remove(name).is_some(), "{name}");
+    }
+    frozen_corpus::extend(&root, FROZEN, &mut files);
     files.insert(
         "README.md".into(),
         fs::read(root.join("README.md")).unwrap(),

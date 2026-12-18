@@ -20,11 +20,16 @@ async fn config_plan_desktop_served_vectors_and_checksums() {
         assert_eq!(std::fs::read(root.join(name)).unwrap(), *bytes, "{name}");
     }
     let sums = std::fs::read_to_string(root.join("SHA256SUMS")).unwrap();
-    assert_eq!(sums.lines().count(), files.len() + 1);
+    assert_eq!(
+        sums.lines().count(),
+        files.len() + config_plan_desktop::FROZEN.len() + 1
+    );
     for line in sums.lines() {
         let (hash, name) = line.split_once("  ").unwrap();
         assert!(
-            name == "README.md" || files.contains_key(name),
+            name == "README.md"
+                || files.contains_key(name)
+                || config_plan_desktop::FROZEN.contains(&name),
             "unexpected {name}"
         );
         assert_eq!(

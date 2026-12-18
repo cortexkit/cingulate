@@ -667,6 +667,7 @@ async fn live_daemon_catalog_contains_consent_manifest() {
             "fleet-setting-publish/v1",
             "manifest-binding-approval/v1",
             "broker-action-approval/v1",
+            "config-plan-local/v1",
             "sandbox-escape-approval/v1",
             "sandbox-escape-always/v1",
             "sandbox-escape-card-presence/v1",

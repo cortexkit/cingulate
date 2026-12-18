@@ -17,8 +17,9 @@ use std::{
 use async_trait::async_trait;
 use cingulate_decode::{ConsentRequest, OptionGroup, Refusal};
 use cingulate_store::{
-    is_prefrontal_module, is_prefrontal_principal, storage_descriptor, AnswerOutcome, ConsentStore,
-    ElicitationRecord, RequestIdentity, ScopeIdentity, State, StorageDescriptor, Subject,
+    is_prefrontal_module, is_prefrontal_principal, storage_descriptor, AnswerOutcome,
+    ConfigPlanAnswerRoute, ConsentStore, ElicitationRecord, RequestIdentity, ScopeIdentity, State,
+    StorageDescriptor, Subject,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -322,6 +323,7 @@ pub fn manifest() -> ModuleManifest {
                 "fleet-setting-publish/v1".into(),
                 "manifest-binding-approval/v1".into(),
                 "broker-action-approval/v1".into(),
+                "config-plan-local/v1".into(),
                 "sandbox-escape-approval/v1".into(),
                 "sandbox-escape-always/v1".into(),
                 "sandbox-escape-card-presence/v1".into(),
@@ -494,6 +496,15 @@ impl Stamp {
             .or_else(|| self.paired_app_device())
     }
 
+    fn config_plan_answer_route(&self) -> Option<ConfigPlanAnswerRoute<'_>> {
+        if self.is_alfonso_desktop() {
+            Some(ConfigPlanAnswerRoute::LocalDesktop)
+        } else {
+            self.paired_answering_device()
+                .map(ConfigPlanAnswerRoute::Paired)
+        }
+    }
+
     fn quick_session(&self) -> bool {
         self.scope.as_ref().is_some_and(|scope| {
             scope.kind == subc_protocol::scope::ScopeKind::Head
@@ -600,7 +611,7 @@ impl Stamp {
             return feature_declared(params, "sandbox-escape-approval");
         }
         if config_plan {
-            return self.paired_answering_device().is_some()
+            return self.config_plan_answer_route().is_some()
                 && feature_declared(params, "config-plan");
         }
         if broker_action {
@@ -2224,12 +2235,13 @@ impl Handler {
                             && !flow_entry_statements_visible(&record.request, &params)
                         {
                             "saved-key and connection flow approvals require clientFeatures flow-install-entry-statements"
+                        } else if method == "consent.answer" && record.request.kind == "config_plan"
+                        {
+                            "config_plan requires the verified local Desktop or a paired device with clientFeatures config-plan"
                         } else if method == "consent.answer" && paired_app {
                             "paired desktop must declare the card's approval feature in clientFeatures"
                         } else if method == "consent.answer" {
-                            if record.request.kind == "config_plan" {
-                                "config_plan requires a phone with clientFeatures config-plan"
-                            } else if record.request.kind == "manifest_binding" {
+                            if record.request.kind == "manifest_binding" {
                                 "manifest binding requires a phone with clientFeatures manifest-binding-approval"
                             } else if record.request.kind == "broker_action" {
                                 "broker action requires an approving device with clientFeatures broker-action-approval"
@@ -2778,6 +2790,12 @@ impl Handler {
                         surface: stamp.operator_app.as_ref().map(|_| "operator_app"),
                     };
                     let mutation = if config {
+                        let route = stamp.config_plan_answer_route().ok_or_else(|| {
+                            Refusal::new(
+                                "elicitation_config_plan_required",
+                                "config_plan requires the verified local Desktop or a paired device",
+                            )
+                        })?;
                         if card_answer.include_worktrees.is_some() {
                             return Err(Refusal::new(
                                 "elicitation_invalid_choice",
@@ -2797,8 +2815,9 @@ impl Handler {
                             id.expect("answer id"),
                             cingulate_store::ConfigPlanAnswer {
                                 choice: choice.expect("choice"),
-                                device: stamp.paired_answering_device(),
-                                statement: signed_field("statement")?,
+                                route: Some(route),
+                                statement: signed_field("statement")
+                                    .map_err(|_| route.statement_kind_refusal())?,
                                 signature: signed_field("signature_b64url")?,
                                 expected_round: params
                                     .get("expectedRound")

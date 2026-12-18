@@ -1,5 +1,7 @@
 #[path = "../tests/support/config_plan.rs"]
 mod config_plan;
+#[path = "../tests/support/frozen_corpus.rs"]
+mod frozen_corpus;
 #[path = "../tests/support/mod.rs"]
 mod support;
 
@@ -18,6 +20,7 @@ async fn main() {
     };
     fs::create_dir_all(&root).unwrap();
     let mut files = config_plan::generate().await;
+    frozen_corpus::extend(&source, config_plan::FROZEN, &mut files);
     files.insert(
         "README.md".into(),
         fs::read(source.join("README.md")).unwrap(),

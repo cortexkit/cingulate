@@ -9,9 +9,15 @@ use serde_json::{json, Value};
 use crate::support;
 
 pub const CORPUS: &str = "config-plan-v4";
-// Deliberately not JSON and not a real signature: Cingulate is a byte carrier.
-pub const STATEMENT: &str = "_wABeCBub3QtSlNPTgo";
 pub const SIGNATURE: &str = "AQIDBA";
+pub const FROZEN: &[&str] = &[
+    "approve.json",
+    "requester-get.json",
+    "requester-await.json",
+    "stale-round.json",
+    "statement-reused.json",
+    "second-answer.json",
+];
 
 pub fn body() -> Value {
     json!({"kind":"config_plan","expires_in_ms":300000,"binding":{"correlation":"fake-correlation"},"config_plan":{
@@ -138,22 +144,42 @@ pub fn phone() -> Stamp {
     }
 }
 pub fn answer(id: &str, choice: &str) -> Value {
-    let mut p = json!({"elicitationId":id,"choiceId":choice,"clientFeatures":["config-plan"]});
-    if choice == "approve" {
-        p["statement"] = json!(STATEMENT);
-        p["signature_b64url"] = json!(SIGNATURE);
-    }
-    p
+    answer_round(id, choice, 0)
 }
 
 pub fn answer_round(id: &str, choice: &str, round: u64) -> Value {
-    let mut params = answer(id, choice);
-    params["expectedRound"] = json!(round);
-    if choice == "approve" && round > 0 {
+    let mut params = json!({"elicitationId":id,"choiceId":choice,"clientFeatures":["config-plan"]});
+    if round != 0 {
+        params["expectedRound"] = json!(round);
+    }
+    if choice == "approve" {
         params["statement"] =
-            json!(URL_SAFE_NO_PAD.encode(format!("fake statement for round {round}")));
+            json!(URL_SAFE_NO_PAD.encode(statement(id, choice, round, false).to_string()));
+        params["signature_b64url"] = json!(SIGNATURE);
     }
     params
+}
+
+pub fn statement(id: &str, choice: &str, round: u64, local: bool) -> Value {
+    let decision = match choice {
+        "approve" => "approved",
+        "decline" => "declined",
+        _ => panic!("unknown config_plan choice: {choice}"),
+    };
+    let mut statement = json!({
+        "computer":"01".repeat(32), "elicitation_id":id, "round":round.to_string(),
+        "plan_digest":body()["config_plan"]["plan_digest"], "base_revision":"42",
+        "decision":decision, "issued_at_ms":support::NOW.to_string(),
+    });
+    if local {
+        statement["v"] = json!("ck-config-consent-local/v1");
+        statement["local_key_fingerprint"] = json!("b".repeat(32));
+    } else {
+        statement["v"] = json!("ck-config-consent/v3");
+        statement["device_fingerprint"] = json!("a".repeat(32));
+        statement["pairing_id"] = json!("0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0:1");
+    }
+    statement
 }
 pub fn get(id: &str) -> Value {
     json!({"elicitationId":id,"clientFeatures":["config-plan"]})
@@ -286,24 +312,10 @@ pub async fn generate() -> BTreeMap<String, Vec<u8>> {
         )
         .await,
     );
-    cases.insert(
-        "approve.json",
-        capture(&f, &phone(), "consent.answer", answer(&id, "approve")).await,
-    );
-    cases.insert(
-        "requester-get.json",
-        capture(&f, &filer(), "consent.get", json!({"elicitation_id":id})).await,
-    );
-    cases.insert(
-        "requester-await.json",
-        capture(
-            &f,
-            &filer(),
-            "consent.await",
-            json!({"elicitation_id":id,"timeout_ms":0}),
-        )
-        .await,
-    );
+    // Settle with a v3 statement so the unchanged reopen and notice samples
+    // can still be recorded. The old opaque-statement cases are frozen.
+    f.ok(&phone(), "consent.answer", answer(&id, "approve"))
+        .await;
     cases.insert(
         "report-unverified.json",
         capture(
@@ -318,26 +330,8 @@ pub async fn generate() -> BTreeMap<String, Vec<u8>> {
         "phone-reopened.json",
         capture(&f, &phone(), "consent.get", get(&id)).await,
     );
-    cases.insert(
-        "stale-round.json",
-        capture(&f, &phone(), "consent.answer", answer(&id, "approve")).await,
-    );
-    let mut reused = answer(&id, "approve");
-    reused["expectedRound"] = json!(1);
-    cases.insert(
-        "statement-reused.json",
-        capture(&f, &phone(), "consent.answer", reused).await,
-    );
-    cases.insert(
-        "second-answer.json",
-        capture(
-            &f,
-            &phone(),
-            "consent.answer",
-            answer_round(&id, "approve", 1),
-        )
-        .await,
-    );
+    f.ok(&phone(), "consent.answer", answer_round(&id, "approve", 1))
+        .await;
     let db = f.sql();
     let mut rows = db
         .prepare("SELECT body_json FROM access_notices WHERE elicitation_id=?1 ORDER BY rowid")

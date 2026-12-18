@@ -28,7 +28,10 @@ route has principal `reserved:callosum`, harness
 class `app`, linked parent and pairing id `0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0:1`.
 The local route has principal `direct`, harness `local-desktop`, session
 `sample-session`, and `operator_app: alfonso-desktop` (version 5). The local
-route cannot read or answer this config-plan request. All requests use scratch stores and a fixed clock;
+route could not read or answer this config-plan request before `config-plan-local/v1`.
+The `local-desktop-hidden` files are checked by checksum only; see
+[config-plan-local-v1](../config-plan-local-v1/README.md) for current behavior.
+All requests use scratch stores and a fixed clock;
 the watch cursor uses a fixed synthetic store instance.
 
 Generate with `cargo run -p cingulate-vectors --example generate_config_plan_desktop_vectors`;

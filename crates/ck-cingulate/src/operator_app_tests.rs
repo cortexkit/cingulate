@@ -773,22 +773,14 @@ async fn paired_app_statement_config_plan_requires_its_feature() {
                 "new_source":"project","apply":"live"}]
         }
     });
-    assert_signed_card_refused(
-        desktop(),
-        "callosum",
-        "",
-        body.clone(),
-        "approve",
-        "elicitation_config_plan_required",
-    )
-    .await;
     assert_paired_app_statement(
         "callosum",
         "",
         body,
         "config-plan",
         "elicitation_config_plan_required",
-        json!({"choiceId":"approve", "statement":"AQIDBA", "signature_b64url":"AQIDBA"}),
+        // The synthetic statement is base64url for {"v":"ck-config-consent/v3"}.
+        json!({"choiceId":"approve", "statement":"eyJ2IjoiY2stY29uZmlnLWNvbnNlbnQvdjMifQ", "signature_b64url":"AQIDBA"}),
     )
     .await;
 }
