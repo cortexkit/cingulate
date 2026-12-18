@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.54.0 (ck-cingulate), 0.34.0 (cingulate-decode), 0.32.0 (cingulate-store), 0.19.26 (cingulate-vectors)
 
 - Add `doctor/v1` to Approvals for read-only store diagnostics, including a full
   SQLite check and Unix permissions guidance. Logs still go to the daemon's
