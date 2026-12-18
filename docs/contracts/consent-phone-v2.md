@@ -904,7 +904,9 @@ On an alternatives card the served body is `grant: {alternatives:
 On a batch it is `grant: {records: [{record_b64url, payload_b64url, card}]}`.
 Both arrays stay in filing order and carry the ordinary rendered `card` on
 each entry, not on `grant` itself. On a batch show every row with the computers
-on its record. The shared decision picks the title and the options are
+on its record. The shared decision picks the title. For `keep_existing`, use
+“Keep what your bots can do today?” only if every row in the batch has
+`subject.kind: "bot"`; otherwise use “Keep these permissions?”. The options are
 `approve` ("Approve") and `decline` ("Decline").
 
 On an alternatives card an offered option has one of these IDs, in this order:
@@ -930,9 +932,8 @@ bind by ID, not array order. Sign the individual records with the same signing
 input and formats as for a single grant card. Decline carries no signatures,
 not even an empty array. A missing, extra, malformed or wrongly bound entry
 refuses `elicitation_invalid_answer`, leaving the card pending. Cingulate does
-not verify the signature. Declare `grant-card-batch` only after a single native
-device check can sign every record in the batch; if the check is cancelled, do
-not send an answer.
+not verify the signature. The device asks for one check per record. If any
+check is cancelled, send no answer; never send a partial set of signatures.
 
 For `once` or `session`, paired devices sign the canonical
 `ck-secret-use-envelope/v1` for the one unchanged `local_statement_b64url`.

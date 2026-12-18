@@ -9,6 +9,8 @@
   handler-recorded samples cover both routes.
 - Add grant cards that offer local and fleet duration choices, and batch grant
   cards that record one decision and queue all approved containers together.
+- Use “Keep these permissions?” for `keep_existing` grant cards unless every
+  row names a bot subject; the bot-only title is unchanged.
 
 ## 0.54.0 (ck-cingulate), 0.34.0 (cingulate-decode), 0.32.0 (cingulate-store), 0.19.26 (cingulate-vectors)
 

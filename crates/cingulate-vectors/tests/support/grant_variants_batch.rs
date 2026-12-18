@@ -1,6 +1,16 @@
 use std::collections::BTreeMap;
 
-use cingulate_grant::{Action, Decision, Effect};
+use cingulate_grant::{Action, Decision, Effect, SubjectKind};
+use cortexkit_fleet_records::{
+    fingerprint, signing_input, Context, DeviceKey, KeyBook, Kind, Signer,
+};
+use rand_chacha::{rand_core::SeedableRng, ChaCha20Rng};
+use rsa::{
+    pkcs8::EncodePublicKey,
+    signature::{SignatureEncoding, Signer as _},
+    RsaPrivateKey, RsaPublicKey,
+};
+use sha2::Sha256;
 use subc_client_rs::HandlerOutcome;
 
 use super::*;
@@ -18,6 +28,18 @@ fn inputs() -> [GrantInput; 5] {
         inputs::local_program(),
         inputs::grouped(),
     ];
+    // A bot-only record first exercises the difference between the record and batch titles.
+    let first = &mut records[0].rows[0];
+    first.subject.kind = SubjectKind::Bot;
+    first.subject.id = "github_app:20418".into();
+    first.subject.destination = None;
+    first.actions[0].id = "issues.read".into();
+    first.actions[0].label = "Read issues".into();
+    first.actions[0].effect = Effect::Read;
+    let cingulate_grant::Holder::Agent { workers, .. } = &mut first.holder else {
+        unreachable!()
+    };
+    *workers = None;
     for (index, input) in records.iter_mut().enumerate() {
         // Deliberately use nonascending grant IDs, to catch order from a SQL scan.
         input.grant_id = format!("{:02x}", 0x40 - index).repeat(16);
@@ -63,7 +85,7 @@ async fn approve() -> Value {
     assert_eq!(card["expiresAtMs"], EARLIEST);
     assert_eq!(card["default"], "decline");
     assert_eq!(card["onExpiry"], "deny");
-    assert_eq!(card["title"], "Keep what your bots can do today?");
+    assert_eq!(card["title"], "Keep these permissions?");
     assert_eq!(
         card["options"],
         json!([
@@ -73,6 +95,11 @@ async fn approve() -> Value {
     );
     let served = card["grant"]["records"].as_array().unwrap();
     assert_eq!(served.len(), 5);
+    assert_eq!(
+        served[0]["card"]["title"],
+        "Keep what your bots can do today?"
+    );
+    assert_eq!(served[1]["card"]["title"], "Keep these permissions?");
     assert_eq!(served[0]["card"]["computers"][0]["machine_id"], LOCAL);
     assert_eq!(served[1]["card"]["computers"][0]["machine_id"], PAIRED);
     assert_eq!(served[2]["card"]["computers"].as_array().unwrap().len(), 2);
@@ -111,10 +138,13 @@ async fn approve() -> Value {
         old_required_features.push(exchange);
     }
 
-    let signatures = records
+    let (signatures, public_keys): (Vec<_>, Vec<_>) = records
         .iter()
-        .map(|entry| signature(entry, [7; 32]))
-        .collect::<Vec<_>>();
+        .map(|entry| p256_signature(entry, [7; 32]))
+        .unzip();
+    assert!(public_keys.iter().all(|key| key == &public_keys[0]));
+    let signer =
+        json!({"signer":signatures[0]["signer"], "signer_public_key_sec1_b64url":public_keys[0]});
     let answer = |signatures: &[Value]| json!({"elicitationId":id,"clientFeatures":features(FEATURE),"choiceId":"approve","grantSignatures":signatures});
     let missing = capture(&f, &operator, "consent.answer", answer(&signatures[..4])).await;
     refused(
@@ -207,11 +237,96 @@ async fn approve() -> Value {
         stream.unsubscribe();
         assert!(matches!(stream.outcome().await, HandlerOutcome::Streamed));
     }
-    json!({"file":file,"get":get,"watch":{"params":current,"items":[initial,added]},
+    json!({"signers":[signer],"file":file,"get":get,"watch":{"params":current,"items":[initial,added]},
         "old_reader":{"list":old_list,"get":old_get,"answer":old_answer,"missing_existing_feature":old_required_features,
             "watch":{"params":older,"items":[old_initial,old_changed],"later_single_filing":later}},
         "missing_signature":missing,"extra_signature":extra,"malformed_signature":malformed,
         "approve":approve,"repeat":replay,"requester_get":read,"requester_await":await_read,"requester_answers":answers,"outbox":ids})
+}
+
+async fn approve_with_rsa() -> Value {
+    let f = fixture().await;
+    let operator = grant_card::paired_desktop();
+    let filing = filing();
+    let records = filing["grant"]["records"].as_array().unwrap();
+    let file = capture(&f, &guards(), "consent.request", filing.clone()).await;
+    let id = id(&file);
+    // A fixed generator seed makes the synthetic approval key reproducible.
+    let private = RsaPrivateKey::new(&mut ChaCha20Rng::from_seed([42; 32]), 2048).unwrap();
+    let public = RsaPublicKey::from(&private);
+    let spki = public.to_public_key_der().unwrap();
+    let fp = fingerprint(spki.as_bytes());
+    let signer = Signer::Device {
+        fingerprint: fp.clone(),
+    };
+    let key = rsa::pkcs1v15::SigningKey::<Sha256>::new(private);
+    let signatures = records
+        .iter()
+        .map(|entry| {
+            let record = record(entry);
+            let bytes = signing_input(&record, &signer);
+            let raw = key.sign(&bytes).to_vec();
+            assert_eq!(raw.len(), 256);
+            let Record::Grant(record) = record else {
+                unreachable!()
+            };
+            json!({"grant_id":record.id,"signer":fp,"signature_b64url":URL_SAFE_NO_PAD.encode(raw)})
+        })
+        .collect::<Vec<_>>();
+    let approve = capture(&f, &operator, "consent.answer", json!({
+        "elicitationId":id,"clientFeatures":features(FEATURE),"choiceId":"approve","grantSignatures":signatures,
+    })).await;
+    assert_eq!(approve["reply"]["result"]["ok"], true, "{approve}");
+    let read = requester_get(&f, id).await;
+    let containers = read["reply"]["result"]["grant_containers"]
+        .as_array()
+        .unwrap();
+    assert_eq!(containers.len(), records.len());
+    for ((container, entry), signature) in containers.iter().zip(records).zip(&signatures) {
+        assert_eq!(container["grant_id"], signature["grant_id"]);
+        assert_container(&container["container_b64url"], entry, signature);
+        verify_rsa_container(&container["container_b64url"], entry, &fp, spki.as_bytes());
+    }
+    assert_eq!(outbox(&f).len(), records.len());
+    json!({"signers":[{"signer":fp,"signer_public_key_spki_b64url":URL_SAFE_NO_PAD.encode(spki.as_bytes())}],
+        "file":file,"approve":approve,"requester_get":read})
+}
+
+fn verify_rsa_container(container: &Value, entry: &Value, signer: &str, spki: &[u8]) {
+    struct RegisteredKey<'a> {
+        signer: &'a str,
+        spki: &'a [u8],
+    }
+    impl KeyBook for RegisteredKey<'_> {
+        fn device(&self, fingerprint: &str) -> Option<DeviceKey> {
+            (fingerprint == self.signer).then(|| DeviceKey {
+                public_key: self.spki.to_vec(),
+                registered_at_ms: ISSUED - 1,
+                removed_after: None,
+            })
+        }
+
+        fn computer(&self, _: &str) -> Vec<[u8; 32]> {
+            vec![]
+        }
+    }
+    let Record::Grant(grant) = record(entry) else {
+        unreachable!()
+    };
+    let Computers::Listed(computers) = &grant.computers else {
+        unreachable!()
+    };
+    let keys = RegisteredKey { signer, spki };
+    let context = Context {
+        expected_kinds: &[Kind::Grant],
+        fleet_id: &grant.fleet_id,
+        machine_id: &computers[0],
+        now_ms: NOW,
+        keys: &keys,
+        first_apply: true,
+    };
+    let bytes = URL_SAFE_NO_PAD.decode(container.as_str().unwrap()).unwrap();
+    cortexkit_fleet_records::verify(&bytes, &context).unwrap();
 }
 
 async fn decline() -> Value {
@@ -289,7 +404,7 @@ async fn invalid_filings() -> Vec<Value> {
     let mut ttl = base.clone();
     ttl["expires_in_ms"] = json!(EARLIEST - NOW + 1);
     let many_rows = |mut input: GrantInput| {
-        let row = one.rows[0].clone();
+        let row = inputs::agent_secret().rows.remove(0);
         input.rows = (0..33)
             .map(|i| {
                 let mut row = row.clone();
@@ -418,7 +533,7 @@ async fn invalid_filings() -> Vec<Value> {
 pub async fn generate() -> BTreeMap<&'static str, Vec<u8>> {
     grant_card::vector_files(
         CORPUS,
-        json!({"kind":CORPUS, "approved":approve().await,
+        json!({"kind":CORPUS, "approved":approve().await, "approved_rsa_2048":approve_with_rsa().await,
         "declined":decline().await, "filing_refusals":invalid_filings().await}),
     )
 }

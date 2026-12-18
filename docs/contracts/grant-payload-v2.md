@@ -241,6 +241,11 @@ single-record card. On an operator read `grant.alternatives[i].card` and
 top-level `grant.card` for either shape. Each entry renders its own rows,
 computers, expiry, and expert facts, in filing order.
 
+For `keep_existing`, `cingulate-grant` 0.4.0 renders “Keep what your bots can do
+today?” only when every row has `subject.kind: "bot"`. Otherwise it renders
+“Keep these permissions?”. The outer batch title applies this rule to all rows
+in the batch, while each entry applies it to its own rows.
+
 An alternative contains only agent-held secret rows. All rows in an entry
 name one head and use one `workers` value. Across alternatives all signed
 facts match, except the grant ID (also reflected in the payload digest),

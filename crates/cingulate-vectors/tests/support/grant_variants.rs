@@ -55,12 +55,19 @@ fn record(entry: &Value) -> Record {
 }
 
 fn signature(entry: &Value, scalar: [u8; 32]) -> Value {
+    p256_signature(entry, scalar).0
+}
+
+fn p256_signature(entry: &Value, scalar: [u8; 32]) -> (Value, String) {
     let record = record(entry);
-    let (signer, _, signature) = grant_card_v2::sign_scalar(&record, scalar);
+    let (signer, public, signature) = grant_card_v2::sign_scalar(&record, scalar);
     let Record::Grant(grant) = record else {
         unreachable!()
     };
-    json!({"grant_id":grant.id, "signer":signer,"signature_b64url":URL_SAFE_NO_PAD.encode(signature)})
+    (
+        json!({"grant_id":grant.id, "signer":signer,"signature_b64url":URL_SAFE_NO_PAD.encode(signature)}),
+        public,
+    )
 }
 
 fn assert_container(container: &Value, entry: &Value, signature: &Value) {

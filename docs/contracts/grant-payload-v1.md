@@ -116,7 +116,7 @@ The card has the following snake_case members:
 | `install` | Install this? |
 | `use` | Allow this access? |
 | `install_and_use` | Install and allow this access? |
-| `keep_existing` | Keep what your bots can do today? |
+| `keep_existing` | Keep what your bots can do today? (all rows have `subject.kind: "bot"`); Keep these permissions? (otherwise, since `cingulate-grant` 0.4.0) |
 
 Names are not supplied by the payload. The caller supplies authority lookups
 by machine ID, agent ID, project root, package name and subject ID, with each

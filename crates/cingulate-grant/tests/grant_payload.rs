@@ -48,6 +48,26 @@ fn input() -> GrantInput {
     }
 }
 
+#[test]
+fn keep_existing_uses_the_bot_title_only_for_all_bot_rows() {
+    let mut body = input();
+    body.decision = Decision::KeepExisting;
+    let connection = body.rows[0].clone();
+    body.rows[0].subject.kind = SubjectKind::Bot;
+    body.rows[0].subject.id = "github_app:20418".into();
+    body.rows[0].resource = None;
+    let names = Names::default();
+    assert_eq!(
+        render(&GrantPayload::encode(body.clone(), 1000).unwrap(), &names).title,
+        "Keep what your bots can do today?"
+    );
+    body.rows.push(connection);
+    assert_eq!(
+        render(&GrantPayload::encode(body, 1000).unwrap(), &names).title,
+        "Keep these permissions?"
+    );
+}
+
 fn decode(bytes: &[u8]) -> Result<GrantPayload, cingulate_grant::Refusal> {
     GrantPayload::decode(
         bytes,

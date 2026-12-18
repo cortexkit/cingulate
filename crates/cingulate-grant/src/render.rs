@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use super::{Decision, Effect, GrantPayload, Holder, SecretDestination, SecretKind};
+use super::{Decision, Effect, GrantPayload, Holder, SecretDestination, SecretKind, SubjectKind};
 
 /// Authority-supplied names, keyed by the raw IDs in the payload.
 #[derive(Clone, Debug, Default, Eq, PartialEq, Deserialize, Serialize)]
@@ -144,7 +144,15 @@ pub fn render(payload: &GrantPayload, names: &Names) -> GrantCard {
         Decision::Install => "Install this?",
         Decision::Use => "Allow this access?",
         Decision::InstallAndUse => "Install and allow this access?",
-        Decision::KeepExisting => "Keep what your bots can do today?",
+        Decision::KeepExisting
+            if payload
+                .rows()
+                .iter()
+                .all(|row| row.subject().kind == SubjectKind::Bot) =>
+        {
+            "Keep what your bots can do today?"
+        }
+        Decision::KeepExisting => "Keep these permissions?",
     };
 
     let mut machine_ids = payload.computers().to_vec();

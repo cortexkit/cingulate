@@ -1,5 +1,5 @@
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
-use cingulate_grant::{render, CardRow, GrantPayload, Names, RecordFacts};
+use cingulate_grant::{render, CardRow, GrantPayload, Names, RecordFacts, SubjectKind};
 use cortexkit_fleet_records::{encode_container, Computers, Grant, Record, Signer};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -290,7 +290,17 @@ pub(super) fn normalize(body: Value) -> Result<Value, Refusal> {
         .get("grant")
         .ok_or_else(|| invalid("grant", "required"))?;
     let (grant, payloads, options) = choices::decode(grant)?;
-    let title = render(&payloads[0], &Names::default()).title;
+    // Every payload shares the decision, but a mixed batch must not use a bot-only title.
+    let title_payload = payloads
+        .iter()
+        .find(|payload| {
+            payload
+                .rows()
+                .iter()
+                .any(|row| row.subject().kind != SubjectKind::Bot)
+        })
+        .unwrap_or(&payloads[0]);
+    let title = render(title_payload, &Names::default()).title;
     let computers = payloads
         .iter()
         .flat_map(|payload| payload.computers())
