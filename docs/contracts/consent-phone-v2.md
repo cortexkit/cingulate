@@ -1141,7 +1141,7 @@ Local v2 accepts SSH signing just like local v1: decode `program: "ssh"`,
 vault's 32 lowercase hex machine id. The vault files these only when Cingulate
 advertises `secret-use-statement-fleet/v1`.
 
-A fleet statement may list only `once` and `session` in `durations`; Cingulate
+(next) A fleet statement may list only `once` and `session` in `durations`; Cingulate
 refuses any other duration at filing. Legacy statement versions keep their
 existing duration rules, including `hour` for v1 SSH.
 

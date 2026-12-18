@@ -57,3 +57,10 @@ cargo run --locked -p cingulate-vectors --example generate_secret_use_envelope_v
 
 `SHA256SUMS` covers `README.md` and every generated JSON file, in filename order;
 it does not cover itself. Do not edit generated records by hand.
+
+## Changes since the `secret-use-envelope-v1` tag
+
+Tagged `secret-use-envelope-v1.1`. The fixture's `ck-secret-use-statement/v4`
+statement now offers only `once` and `session`, because the next release refuses
+any other duration in a fleet statement at filing. The answers, refusals and
+requester reads are otherwise unchanged.

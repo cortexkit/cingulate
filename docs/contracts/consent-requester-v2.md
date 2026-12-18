@@ -1603,7 +1603,7 @@ advertising `secret-use-statement-fleet/v1`; a vault files them only to a
 Cingulate that advertises it. The vault separately checks that `member_id` is
 itself and that the mode matches.
 
-A fleet statement may list only `once` and `session` in `durations`. Any other
+(next) A fleet statement may list only `once` and `session` in `durations`. Any other
 duration refuses filing as `statement_invalid`, like other statement shape
 failures. Legacy statement versions keep their existing duration rules,
 including `hour` for v1 SSH.
