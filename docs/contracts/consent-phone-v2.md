@@ -890,6 +890,61 @@ See the [requester contract](consent-requester-v2.md#grant-cards-0450) and
 the [served examples](../../test-vectors/grant-card-v1/README.md), including the
 [automation and secret card samples](../../test-vectors/grant-card-secrets-v1/README.md).
 
+### Alternative and batch grant cards (next)
+
+Declare `grant-card-alternatives` for alternatives and `grant-card-batch` for
+batch cards, in addition to `grant-card` and the existing `grant-card-secrets`
+and `grant-card-groups` as required by any entry. An older reader sees no list
+record or watch item, even on removal. Get refuses `elicitation_not_found` and
+answer refuses `elicitation_grant_card_required`, as for other missing grant
+features. The single-record card is unchanged.
+
+On an alternatives card the served body is `grant: {alternatives:
+[{record_b64url, payload_b64url, card}], local_choices?, local_statement_b64url?}`.
+On a batch it is `grant: {records: [{record_b64url, payload_b64url, card}]}`.
+Both arrays stay in filing order and carry the ordinary rendered `card` on
+each entry, not on `grant` itself. On a batch show every row with the computers
+on its record. The shared decision picks the title and the options are
+`approve` ("Approve") and `decline` ("Decline").
+
+On an alternatives card an offered option has one of these IDs, in this order:
+
+| ID | `label` | `detail` |
+| --- | --- | --- |
+| `once` | Once | Covers only this Fonso, not its workers. |
+| `session` | For a day | Covers only this Fonso, not its workers. |
+| `grant:<grant_id>` (hour) | For an hour | Covers only this Fonso, not its workers. |
+| `grant:<grant_id>` (lasting) | Until you revoke it | Covers only this Fonso, not its workers. |
+| `grant:<grant_id>` (lasting with workers) | Until you revoke it | Covers the Fonso and all its workers. |
+| `decline` | Decline | Absent |
+
+Match by ID, never by order or label. The backed options also carry `grant_id`,
+`duration` (`hour` or `lasting`), and boolean `workers` on the option itself.
+Each affirmative option has `effect: "grant"`; decline has `effect:
+"decline"`. Decline is always the default and expiry denies access.
+
+For `grant:<grant_id>`, send `grantSignatures: [{grant_id, signer,
+signature_b64url}]` with exactly one entry for the chosen record. For batch
+`approve`, send the same array with exactly one entry for every record; they
+bind by ID, not array order. Sign the individual records with the same signing
+input and formats as for a single grant card. Decline carries no signatures,
+not even an empty array. A missing, extra, malformed or wrongly bound entry
+refuses `elicitation_invalid_answer`, leaving the card pending. Cingulate does
+not verify the signature. Declare `grant-card-batch` only after a single native
+device check can sign every record in the batch; if the check is cancelled, do
+not send an answer.
+
+For `once` or `session`, paired devices sign the canonical
+`ck-secret-use-envelope/v1` for the one unchanged `local_statement_b64url`.
+Send `secretUseAnswer: {decision: "allow", duration, items: [{request_id,
+decision: "allow"}], envelope_sha256}` plus top-level `envelope_b64url`
+(at most 16,384 decoded bytes) and `signature_b64url` (at most 72 decoded
+bytes, DER P-256). Cingulate checks the envelope, statement digest, selected
+duration and route's device, not the signature. The verified local Desktop
+uses the unsigned route and sends only the card ID, choice and features.
+No `grantSignatures` are allowed on a local choice. See the
+[filing and requester contract](consent-requester-v2.md#alternative-and-batch-grant-cards-next).
+
 ## Flow-install secret approvals (0.13.0)
 
 `flow-install-secrets/v1` lets one install card approve a flow and its vault

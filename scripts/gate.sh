@@ -29,6 +29,8 @@ for example in \
   generate_config_plan_desktop_vectors \
   generate_grant_card_v2_vectors \
   generate_grant_card_secrets_vectors \
+  generate_grant_card_alternatives_vectors \
+  generate_grant_card_batch_vectors \
   generate_grant_payload_vectors \
   generate_grant_payload_v2_vectors \
   generate_no_expiry_vectors \

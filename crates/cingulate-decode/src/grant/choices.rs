@@ -1,0 +1,542 @@
+use std::collections::BTreeSet;
+
+use cingulate_grant::{GrantPayload, Holder, Row, SubjectKind};
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+
+use super::{
+    decode_entry, ecdsa_der_shape, invalid, invalid_answer, GrantCardBody, URL_SAFE_NO_PAD,
+};
+use crate::{secret_use, Refusal, SecretUse, SecretUseAnswer, SecretUseItem, UseStatement};
+use base64::Engine as _;
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(untagged)]
+pub enum GrantRequest {
+    Single(GrantCardBody),
+    Alternatives(GrantAlternatives),
+    Batch(GrantBatch),
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct GrantAlternatives {
+    pub alternatives: Vec<GrantCardBody>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub local_choices: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub local_statement_b64url: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct GrantBatch {
+    pub records: Vec<GrantCardBody>,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
+#[serde(rename_all = "snake_case")]
+pub enum GrantDuration {
+    Hour,
+    Lasting,
+}
+
+impl GrantRequest {
+    pub fn alternatives(&self) -> bool {
+        matches!(self, Self::Alternatives(_))
+    }
+
+    pub fn batch(&self) -> bool {
+        matches!(self, Self::Batch(_))
+    }
+
+    pub fn entries(&self) -> &[GrantCardBody] {
+        match self {
+            Self::Single(entry) => std::slice::from_ref(entry),
+            Self::Alternatives(grant) => &grant.alternatives,
+            Self::Batch(grant) => &grant.records,
+        }
+    }
+
+    pub fn entry_path(&self, index: usize) -> String {
+        match self {
+            Self::Single(_) => "grant".to_owned(),
+            Self::Alternatives(_) => format!("grant.alternatives[{index}]"),
+            Self::Batch(_) => format!("grant.records[{index}]"),
+        }
+    }
+
+    pub fn payloads(&self) -> Result<Vec<GrantPayload>, Refusal> {
+        self.entries()
+            .iter()
+            .enumerate()
+            .map(|(index, entry)| {
+                let path = self.entry_path(index);
+                entry.payload_at(&path, &entry.record(&path)?)
+            })
+            .collect()
+    }
+
+    pub fn deadline(&self, now_ms: i64, ttl_ms: Option<i64>) -> Result<i64, Refusal> {
+        let mut deadline = i64::MAX;
+        for (index, entry) in self.entries().iter().enumerate() {
+            deadline = deadline.min(entry.deadline_at(&self.entry_path(index), now_ms, ttl_ms)?);
+        }
+        if let Self::Alternatives(grant) = self {
+            if let Some(encoded) = &grant.local_statement_b64url {
+                let (statement, _) = local_statement(encoded)?;
+                let expiry = statement.request_expires_at_ms as i64;
+                if expiry <= now_ms || ttl_ms.is_some_and(|ttl| now_ms.saturating_add(ttl) > expiry)
+                {
+                    return Err(invalid(
+                        "grant.local_statement_b64url.request_expires_at_ms",
+                        "has passed or precedes the filed expiry",
+                    ));
+                }
+                deadline = deadline.min(expiry);
+            }
+        }
+        Ok(deadline)
+    }
+
+    pub fn grant_ids(&self) -> Result<Vec<String>, Refusal> {
+        self.entries()
+            .iter()
+            .enumerate()
+            .map(|(index, entry)| Ok(entry.record(&self.entry_path(index))?.id))
+            .collect()
+    }
+
+    /// The records signed by this choice, in filing order.
+    pub fn backed_entries(&self, choice: &str) -> Result<Vec<(String, &GrantCardBody)>, Refusal> {
+        if !(self.batch() && choice == "approve"
+            || self.alternatives() && choice.starts_with("grant:"))
+        {
+            return Ok(vec![]);
+        }
+        Ok(self
+            .grant_ids()?
+            .into_iter()
+            .zip(self.entries())
+            .filter(|(id, _)| self.batch() || choice.strip_prefix("grant:") == Some(id))
+            .collect())
+    }
+}
+
+fn entries(body: &Value, key: &str, min: usize, max: usize) -> Result<Vec<GrantCardBody>, Refusal> {
+    body.as_array()
+        .filter(|entries| (min..=max).contains(&entries.len()))
+        .ok_or_else(|| {
+            invalid(
+                &format!("grant.{key}"),
+                format!("expected {min}–{max} entries"),
+            )
+        })?
+        .iter()
+        .enumerate()
+        .map(|(index, entry)| decode_entry(entry, &format!("grant.{key}[{index}]")))
+        .collect()
+}
+
+pub(super) fn decode(
+    grant: &Value,
+) -> Result<(GrantRequest, Vec<GrantPayload>, Vec<Value>), Refusal> {
+    let fields = grant
+        .as_object()
+        .ok_or_else(|| invalid("grant", "expected an object"))?;
+    let allowed: &[&str] = if fields.contains_key("records") {
+        &["records"]
+    } else if fields.contains_key("alternatives") {
+        &["alternatives", "local_choices", "local_statement_b64url"]
+    } else {
+        // Keep the original refusal for a single record's closed object.
+        if !fields.contains_key("local_choices") && !fields.contains_key("local_statement_b64url") {
+            super::closed(grant, "grant", &["record_b64url", "payload_b64url"])?;
+        }
+        &["record_b64url", "payload_b64url"]
+    };
+    if let Some(key) = fields.keys().find(|key| !allowed.contains(&key.as_str())) {
+        return Err(invalid(
+            &format!("grant.{key}"),
+            "unknown or incompatible member",
+        ));
+    }
+    let request = if let Some(batch) = fields.get("records") {
+        GrantRequest::Batch(GrantBatch {
+            records: entries(batch, "records", 2, 32)?,
+        })
+    } else if let Some(alternatives) = fields.get("alternatives") {
+        let local_choices = choices(fields.get("local_choices"))?;
+        let local_statement_b64url = match (
+            local_choices.is_empty(),
+            fields.get("local_statement_b64url"),
+        ) {
+            (true, None) => None,
+            (false, Some(Value::String(encoded))) => Some(encoded.clone()),
+            _ => {
+                return Err(invalid(
+                    "grant.local_statement_b64url",
+                    "required with local_choices and forbidden without it",
+                ))
+            }
+        };
+        GrantRequest::Alternatives(GrantAlternatives {
+            alternatives: entries(alternatives, "alternatives", 1, 3)?,
+            local_choices,
+            local_statement_b64url,
+        })
+    } else {
+        GrantRequest::Single(decode_entry(grant, "grant")?)
+    };
+    let mut payloads = request.payloads()?;
+    let mut options = match &request {
+        GrantRequest::Alternatives(grant) => {
+            let options = alternative_options(grant, &payloads)?;
+            // The common rows describe the same access regardless of duration.
+            payloads.truncate(1);
+            options
+        }
+        GrantRequest::Batch(_) => {
+            validate_batch(&payloads)?;
+            vec![json!({"id":"approve", "label":"Approve", "effect":"grant"})]
+        }
+        GrantRequest::Single(_) => {
+            vec![json!({"id":"approve", "label":"Approve", "effect":"grant"})]
+        }
+    };
+    options.push(json!({"id":"decline", "label":"Decline", "effect":"decline"}));
+    Ok((request, payloads, options))
+}
+
+fn choices(value: Option<&Value>) -> Result<Vec<String>, Refusal> {
+    let Some(value) = value else {
+        return Ok(vec![]);
+    };
+    let array = value
+        .as_array()
+        .filter(|a| (1..=2).contains(&a.len()))
+        .ok_or_else(|| invalid("grant.local_choices", "expected one or two local choices"))?;
+    let mut seen = Vec::new();
+    for (index, item) in array.iter().enumerate() {
+        let choice = item
+            .as_str()
+            .filter(|id| matches!(*id, "once" | "session") && !seen.contains(id))
+            .ok_or_else(|| {
+                invalid(
+                    &format!("grant.local_choices[{index}]"),
+                    "expected a distinct once or session choice",
+                )
+            })?;
+        seen.push(choice);
+    }
+    Ok(["once", "session"]
+        .into_iter()
+        .filter(|id| seen.contains(id))
+        .map(str::to_owned)
+        .collect())
+}
+
+fn validate_batch(payloads: &[GrantPayload]) -> Result<(), Refusal> {
+    let mut ids = BTreeSet::new();
+    let mut computers = BTreeSet::new();
+    let mut rows = 0;
+    let mut bytes = 0;
+    for (index, payload) in payloads.iter().enumerate() {
+        let error = |field, message| {
+            invalid(
+                &format!("grant.records[{index}].payload_b64url.{field}"),
+                message,
+            )
+        };
+        if !ids.insert(payload.grant_id()) {
+            return Err(error("grant_id", "repeats an earlier grant id"));
+        }
+        if payload.decision() != payloads[0].decision() {
+            return Err(error("decision", "must match the first record"));
+        }
+        rows += payload.rows().len();
+        if rows > 64 {
+            return Err(error("rows", "batch exceeds 64 rows"));
+        }
+        computers.extend(payload.computers());
+        if computers.len() > 64 {
+            return Err(error("computers", "batch exceeds 64 distinct computers"));
+        }
+        bytes += payload.canonical_bytes().len();
+        if bytes > 262_144 {
+            return Err(invalid(
+                &format!("grant.records[{index}].payload_b64url"),
+                "batch exceeds 262144 decoded payload bytes",
+            ));
+        }
+    }
+    Ok(())
+}
+
+const HEAD_ONLY: &str = "Covers only this Fonso, not its workers.";
+const HEAD_AND_WORKERS: &str = "Covers the Fonso and all its workers.";
+
+fn alternate_row_difference(first: &Row, row: &Row) -> Option<&'static str> {
+    fn agent(row: &Row) -> &str {
+        match row.holder() {
+            Holder::Agent { agent_id, .. } => agent_id,
+            _ => unreachable!("alternative holder checked"),
+        }
+    }
+    let fields = [
+        (agent(first) == agent(row), "holder.agent_id"),
+        (first.subject() == row.subject(), "subject"),
+        (first.actions() == row.actions(), "actions"),
+        (first.groups() == row.groups(), "groups"),
+        (first.resource() == row.resource(), "resource"),
+        (first.methods() == row.methods(), "methods"),
+    ];
+    fields
+        .into_iter()
+        .find_map(|(equal, name)| (!equal).then_some(name))
+}
+
+fn alternative_options(
+    grant: &GrantAlternatives,
+    payloads: &[GrantPayload],
+) -> Result<Vec<Value>, Refusal> {
+    let first = &payloads[0];
+    let mut ids = BTreeSet::new();
+    let mut variants = BTreeSet::new();
+    let mut backed = Vec::new();
+    for (index, (entry, payload)) in grant.alternatives.iter().zip(payloads).enumerate() {
+        let path = format!("grant.alternatives[{index}]");
+        let payload_error =
+            |field: &str, message| invalid(&format!("{path}.payload_b64url.{field}"), message);
+        let record = entry.record(&path)?;
+        let baseline = grant.alternatives[0].record("grant.alternatives[0]")?;
+        for (equal, field) in [
+            (record.issuer == baseline.issuer, "issuer"),
+            (record.fleet_id == baseline.fleet_id, "fleet_id"),
+        ] {
+            if !equal {
+                return Err(invalid(
+                    &format!("{path}.record_b64url.{field}"),
+                    "must match the first alternative",
+                ));
+            }
+        }
+        if !ids.insert(payload.grant_id()) {
+            return Err(payload_error("grant_id", "repeats an earlier grant id"));
+        }
+        for (equal, field) in [
+            (payload.kind() == first.kind(), "kind"),
+            (payload.issuer() == first.issuer(), "issuer"),
+            (payload.decision() == first.decision(), "decision"),
+            (payload.computers() == first.computers(), "computers"),
+            (payload.replaces() == first.replaces(), "replaces"),
+            (payload.rows().len() == first.rows().len(), "rows"),
+        ] {
+            if !equal {
+                return Err(payload_error(field, "must match the first alternative"));
+            }
+        }
+        let duration = match payload.expires_at_ms() {
+            None => GrantDuration::Lasting,
+            Some(expiry)
+                if u64::try_from(expiry).ok() == record.issued_at_ms.checked_add(3_600_000) =>
+            {
+                GrantDuration::Hour
+            }
+            Some(_) => {
+                return Err(payload_error(
+                    "expires_at_ms",
+                    "must be one hour after issued_at_ms or null",
+                ))
+            }
+        };
+        let mut coverage = None;
+        for (row_index, row) in payload.rows().iter().enumerate() {
+            if row.subject().kind != SubjectKind::Secret {
+                return Err(payload_error(
+                    &format!("rows[{row_index}].subject.kind"),
+                    "expected a secret",
+                ));
+            }
+            let Holder::Agent {
+                agent_id,
+                workers: Some(workers),
+            } = row.holder()
+            else {
+                return Err(payload_error(
+                    &format!("rows[{row_index}].holder"),
+                    "expected an agent holder with worker coverage",
+                ));
+            };
+            if let Some((head, includes_workers)) = coverage {
+                if head != agent_id {
+                    return Err(payload_error(
+                        &format!("rows[{row_index}].holder.agent_id"),
+                        "must match the first row",
+                    ));
+                }
+                if includes_workers != *workers {
+                    return Err(payload_error(
+                        &format!("rows[{row_index}].holder.workers"),
+                        "must match the first row",
+                    ));
+                }
+            }
+            coverage = Some((agent_id, *workers));
+            if let Some(field) = alternate_row_difference(&first.rows()[row_index], row) {
+                return Err(payload_error(
+                    &format!("rows[{row_index}].{field}"),
+                    "must match the first alternative",
+                ));
+            }
+        }
+        let (_, workers) = coverage.expect("decoded payload has rows");
+        if !variants.insert((duration, workers)) {
+            return Err(payload_error(
+                "expires_at_ms",
+                "duration and workers repeat an earlier alternative",
+            ));
+        }
+        backed.push(((duration, workers), json!({
+            "id": format!("grant:{}", payload.grant_id()),
+            "label": match duration { GrantDuration::Hour => "For an hour", GrantDuration::Lasting => "Until you revoke it" },
+            "effect": "grant", "detail": if workers { HEAD_AND_WORKERS } else { HEAD_ONLY },
+            "grant_id": payload.grant_id(), "duration": duration, "workers": workers,
+        })));
+    }
+    if let Some(encoded) = &grant.local_statement_b64url {
+        validate_local_statement(encoded, &grant.local_choices, first)?;
+    }
+    backed.sort_by_key(|(variant, _)| *variant);
+    Ok(grant.local_choices.iter().map(|id| json!({
+        "id": id, "label": if id == "once" { "Once" } else { "For a day" }, "detail": HEAD_ONLY, "effect": "grant",
+    })).chain(backed.into_iter().map(|(_, option)| option)).collect())
+}
+
+fn local_statement(encoded: &str) -> Result<(UseStatement, Value), Refusal> {
+    secret_use::parse_statement(
+        encoded,
+        || {
+            invalid(
+                "grant.local_statement_b64url",
+                "expected a canonical secret-use statement",
+            )
+        },
+        |problem| invalid("grant.local_statement_b64url", problem),
+    )
+}
+
+fn validate_local_statement(
+    encoded: &str,
+    choices: &[String],
+    payload: &GrantPayload,
+) -> Result<(), Refusal> {
+    let (statement, value) = local_statement(encoded)?;
+    SecretUse {
+        items: vec![SecretUseItem {
+            request_id: statement.request_id.clone(),
+            statement_b64url: encoded.to_owned(),
+        }],
+    }
+    .statements()
+    .map_err(|error| invalid("grant.local_statement_b64url", error.message))?;
+    let error = |field, message| invalid(&format!("grant.local_statement_b64url.{field}"), message);
+    if !choices
+        .iter()
+        .all(|choice| statement.durations.contains(choice))
+    {
+        return Err(error("durations", "must include every listed local choice"));
+    }
+    if statement.scope.kind != "head" || statement.coverage != "scope" {
+        return Err(error(
+            "scope",
+            "expected a statement scoped to the head alone",
+        ));
+    }
+    for row in payload.rows() {
+        let Holder::Agent { agent_id, .. } = row.holder() else {
+            unreachable!("validated alternative")
+        };
+        if statement.agent_id.as_ref() != Some(agent_id) {
+            return Err(error("agent_id", "must match the alternatives' holder"));
+        }
+        let destination = row
+            .subject()
+            .destination
+            .as_ref()
+            .expect("validated secret row");
+        if !statement.secret.as_ref().is_some_and(|secret| {
+            secret.name == row.subject().id && secret.kind == destination.kind.as_str()
+        }) {
+            return Err(error("secret", "must match the alternatives' secret"));
+        }
+        if value.get("use") != Some(&destination.r#use) || destination.machine_id.is_some() {
+            return Err(error(
+                "use",
+                "must match the alternatives' secret destination",
+            ));
+        }
+    }
+    Ok(())
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct GrantLocalAnswer {
+    pub envelope_b64url: String,
+    pub signature_b64url: String,
+}
+
+impl GrantAlternatives {
+    pub fn local_answer(
+        &self,
+        choice: &str,
+        device: Option<&str>,
+        params: &Value,
+    ) -> Result<GrantLocalAnswer, Refusal> {
+        let statement_b64url = self
+            .local_statement_b64url
+            .as_ref()
+            .ok_or_else(|| invalid_answer("local choice requires a filed statement"))?;
+        let (statement, _) = local_statement(statement_b64url)?;
+        let envelope = params
+            .get("envelope_b64url")
+            .and_then(Value::as_str)
+            .filter(|encoded| encoded.len() <= 21_846)
+            .ok_or_else(|| invalid_answer("envelope_b64url must encode at most 16384 bytes"))?;
+        let signature = params
+            .get("signature_b64url")
+            .and_then(Value::as_str)
+            .filter(|encoded| {
+                encoded.len() <= 96
+                    && URL_SAFE_NO_PAD
+                        .decode(encoded)
+                        .is_ok_and(|bytes| ecdsa_der_shape(&bytes))
+            })
+            .ok_or_else(|| {
+                invalid_answer(
+                    "signature_b64url must encode a P-256 DER sequence of at most 72 bytes",
+                )
+            })?;
+        let body = SecretUse {
+            items: vec![SecretUseItem {
+                request_id: statement.request_id,
+                statement_b64url: statement_b64url.clone(),
+            }],
+        };
+        let answer: SecretUseAnswer =
+            body.answer("allow", device, Some(envelope)).map_err(|_| {
+                invalid_answer("envelope_b64url does not bind this statement and device")
+            })?;
+        if answer.duration.as_deref() != Some(choice)
+            || params.get("secretUseAnswer") != Some(&json!(answer))
+        {
+            return Err(invalid_answer(
+                "secretUseAnswer must match the envelope and chosen duration",
+            ));
+        }
+        Ok(GrantLocalAnswer {
+            envelope_b64url: envelope.to_owned(),
+            signature_b64url: signature.to_owned(),
+        })
+    }
+}

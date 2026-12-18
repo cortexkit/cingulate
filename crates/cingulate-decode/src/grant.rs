@@ -6,6 +6,9 @@ use serde_json::{json, Value};
 
 use crate::{Fact, Refusal};
 
+mod choices;
+pub use choices::{GrantAlternatives, GrantBatch, GrantDuration, GrantLocalAnswer, GrantRequest};
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct GrantCardBody {
@@ -103,34 +106,42 @@ fn ecdsa_der_shape(bytes: &[u8]) -> bool {
 }
 
 impl GrantCardBody {
-    fn record(&self) -> Result<Grant, Refusal> {
+    fn record(&self, field: &str) -> Result<Grant, Refusal> {
+        let field = format!("{field}.record_b64url");
         let bytes = URL_SAFE_NO_PAD
             .decode(&self.record_b64url)
-            .map_err(|_| invalid("grant.record_b64url", "expected unpadded base64url"))?;
-        let record =
-            Record::decode(&bytes).map_err(|error| invalid("grant.record_b64url", error.code()))?;
+            .map_err(|_| invalid(&field, "expected unpadded base64url"))?;
+        let record = Record::decode(&bytes).map_err(|error| invalid(&field, error.code()))?;
         match record {
             Record::Grant(record) => Ok(record),
             _ => Err(invalid(
-                "grant.record_b64url",
+                &field,
                 cortexkit_fleet_records::Refusal::KindUnexpected.code(),
             )),
         }
     }
 
     pub fn payload(&self) -> Result<GrantPayload, Refusal> {
-        let record = self.record()?;
+        self.payload_at("grant", &self.record("grant")?)
+    }
+
+    fn payload_at(&self, field: &str, record: &Grant) -> Result<GrantPayload, Refusal> {
         let Computers::Listed(computers) = &record.computers else {
             return Err(invalid(
-                "grant.record_b64url.computers",
+                &format!("{field}.record_b64url.computers"),
                 "expected machine ids",
             ));
         };
-        let issued_at_ms = i64::try_from(record.issued_at_ms)
-            .map_err(|_| invalid("grant.record_b64url.issued_at_ms", "out of range"))?;
+        let issued_at_ms = i64::try_from(record.issued_at_ms).map_err(|_| {
+            invalid(
+                &format!("{field}.record_b64url.issued_at_ms"),
+                "out of range",
+            )
+        })?;
+        let field = format!("{field}.payload_b64url");
         let bytes = URL_SAFE_NO_PAD
             .decode(&self.payload_b64url)
-            .map_err(|_| invalid("grant.payload_b64url", "expected unpadded base64url"))?;
+            .map_err(|_| invalid(&field, "expected unpadded base64url"))?;
         GrantPayload::decode(
             &bytes,
             RecordFacts {
@@ -140,13 +151,19 @@ impl GrantCardBody {
                 issued_at_ms,
             },
         )
-        .map_err(|error| invalid("grant.payload_b64url", error))
+        .map_err(|error| {
+            if field == "grant.payload_b64url" || error.field == "$" {
+                invalid(&field, error)
+            } else {
+                invalid(&format!("{field}.{}", error.field), error.code)
+            }
+        })
     }
 
     /// The issuer on the unsigned record. Grant cards check only the payload's
     /// issuer; a grant carried on an automation install card checks both.
     pub fn record_issuer(&self) -> Result<String, Refusal> {
-        Ok(self.record()?.issuer)
+        Ok(self.record("grant")?.issuer)
     }
 
     pub fn requires_groups_feature(&self) -> Result<bool, Refusal> {
@@ -157,7 +174,7 @@ impl GrantCardBody {
         &self,
         signature: &GrantSignature,
     ) -> Result<(String, Vec<u8>), Refusal> {
-        let record = self.record()?;
+        let record = self.record("grant")?;
         let id = record.id.clone();
         let payload = URL_SAFE_NO_PAD
             .decode(&self.payload_b64url)
@@ -169,19 +186,29 @@ impl GrantCardBody {
     }
 
     pub fn deadline(&self, now_ms: i64, ttl_ms: Option<i64>) -> Result<i64, Refusal> {
-        let delivery = i64::try_from(self.record()?.deliver_until_ms)
-            .map_err(|_| invalid("grant.record_b64url.deliver_until_ms", "out of range"))?;
+        self.deadline_at("grant", now_ms, ttl_ms)
+    }
+
+    fn deadline_at(&self, field: &str, now_ms: i64, ttl_ms: Option<i64>) -> Result<i64, Refusal> {
+        let delivery_field = format!("{field}.record_b64url.deliver_until_ms");
+        let delivery = i64::try_from(self.record(field)?.deliver_until_ms)
+            .map_err(|_| invalid(&delivery_field, "out of range"))?;
         if delivery <= now_ms {
-            return Err(invalid(
-                "grant.record_b64url.deliver_until_ms",
-                "has passed",
-            ));
+            return Err(invalid(&delivery_field, "has passed"));
         }
         let expiry = ttl_ms.map_or(delivery, |ttl| now_ms.saturating_add(ttl));
         if expiry > delivery {
             return Err(invalid(
-                "expires_in_ms",
-                "card expiry exceeds deliver_until_ms",
+                if field == "grant" {
+                    "expires_in_ms"
+                } else {
+                    &delivery_field
+                },
+                if field == "grant" {
+                    "card expiry exceeds deliver_until_ms"
+                } else {
+                    "expires_in_ms exceeds this delivery deadline"
+                },
             ));
         }
         Ok(expiry)
@@ -204,6 +231,29 @@ fn closed<'a>(
         return Err(invalid(field, "unknown member"));
     }
     Ok(object)
+}
+
+fn decode_entry(value: &Value, path: &str) -> Result<GrantCardBody, Refusal> {
+    let fields = value
+        .as_object()
+        .ok_or_else(|| invalid(path, "expected an object"))?;
+    if let Some(key) = fields
+        .keys()
+        .find(|key| !matches!(key.as_str(), "record_b64url" | "payload_b64url"))
+    {
+        return Err(invalid(&format!("{path}.{key}"), "unknown member"));
+    }
+    let encoded = |key| {
+        fields
+            .get(key)
+            .and_then(Value::as_str)
+            .map(str::to_owned)
+            .ok_or_else(|| invalid(&format!("{path}.{key}"), "expected a string"))
+    };
+    Ok(GrantCardBody {
+        record_b64url: encoded("record_b64url")?,
+        payload_b64url: encoded("payload_b64url")?,
+    })
 }
 
 fn row_facts(rows: &[CardRow]) -> Vec<Fact> {
@@ -239,28 +289,22 @@ pub(super) fn normalize(body: Value) -> Result<Value, Refusal> {
     let grant = filing
         .get("grant")
         .ok_or_else(|| invalid("grant", "required"))?;
-    let grant = closed(grant, "grant", &["record_b64url", "payload_b64url"])?;
-    let encoded = |key| {
-        grant
-            .get(key)
-            .and_then(Value::as_str)
-            .map(str::to_owned)
-            .ok_or_else(|| invalid(&format!("grant.{key}"), "expected a string"))
-    };
-    let grant = GrantCardBody {
-        record_b64url: encoded("record_b64url")?,
-        payload_b64url: encoded("payload_b64url")?,
-    };
-    let card = render(&grant.payload()?, &Names::default());
+    let (grant, payloads, options) = choices::decode(grant)?;
+    let title = render(&payloads[0], &Names::default()).title;
+    let computers = payloads
+        .iter()
+        .flat_map(|payload| payload.computers())
+        .collect::<std::collections::BTreeSet<_>>();
+    let rows: Vec<_> = payloads
+        .iter()
+        .flat_map(|payload| render(payload, &Names::default()).rows)
+        .collect();
     let mut request = json!({
         "kind": "grant", "grant": grant,
-        "title": card.title,
-        "prompt": format!("Review {} access row(s) on {} computer(s).", card.rows.len(), card.computers.len()),
-        "facts": row_facts(&card.rows),
-        "options": [
-            {"id":"approve", "label":"Approve", "effect":"grant"},
-            {"id":"decline", "label":"Decline", "effect":"decline"}
-        ],
+        "title": title,
+        "prompt": format!("Review {} access row(s) on {} computer(s).", rows.len(), computers.len()),
+        "facts": row_facts(&rows),
+        "options": options,
         "default": "decline", "on_expiry": "deny", "urgency": "normal", "material_damage": false,
         "late_execution": "notify_only", "scope": {}, "target": {"kind":"grant", "label":"Grant"}
     });

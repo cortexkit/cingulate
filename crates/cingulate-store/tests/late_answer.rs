@@ -154,6 +154,9 @@ fn pinned_record(id: &str, state: State, choice: Option<&str>, at: i64) -> Elici
             label: "Allow for 30 minutes".into(),
             effect: "grant".into(),
             detail: None,
+            grant_id: None,
+            duration: None,
+            workers: None,
             group: None,
             once: false,
         },
@@ -162,6 +165,9 @@ fn pinned_record(id: &str, state: State, choice: Option<&str>, at: i64) -> Elici
             label: "Not now".into(),
             effect: "decline".into(),
             detail: None,
+            grant_id: None,
+            duration: None,
+            workers: None,
             group: None,
             once: false,
         },
@@ -189,6 +195,8 @@ fn pinned_record(id: &str, state: State, choice: Option<&str>, at: i64) -> Elici
         sealed_inputs: None,
         grant_container_b64url: None,
         grant_containers: None,
+        batch_grant_containers: None,
+        grant_local_answer: None,
         answer_seq: None,
         statement: None,
         signature_b64url: None,
@@ -581,7 +589,7 @@ fn shared_outbox_migration_upgrades_version_four_keeping_rows_and_order() {
             |r| r.get::<_, i64>(0)
         )
         .unwrap(),
-        31
+        32
     );
     drop(conn);
     // After migration 5 the shared outbox also accepts a late-answer notice

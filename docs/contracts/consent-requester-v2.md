@@ -1202,6 +1202,57 @@ The guard must verify it against its own trusted approval keys before applying
 it. See the [app contract](consent-phone-v2.md#grant-cards-0450) and
 the [served examples](../../test-vectors/grant-card-v1/README.md).
 
+### Alternative and batch grant cards (next)
+
+When `catalog.list` advertises `grant-card-alternatives/v1`, a local grant filer
+can replace the single record and payload with `grant.alternatives`, an array
+of 1–3 closed `{record_b64url, payload_b64url}` entries. Each entry passes the
+ordinary grant checks. All entries describe the same head and secret access,
+with only the differences allowed by [the payload contract](grant-payload-v2.md#alternative-and-batch-grant-cards-next).
+A worker's own request uses a local `secret_use` card, not a grant card with
+alternatives.
+
+The filer may add `grant.local_choices`, a nonempty array containing `once`,
+`session`, or both, without duplicates. `grant.local_statement_b64url` is
+required exactly when `local_choices` is present. It contains the unchanged
+canonical vault statement, in unpadded base64url, scoped to this head alone and
+binding the same head, secret and destination as the rows. The statement must
+include each offered local duration. The vault that filed the card settles local
+choices, even when a paired device answered. A session is local to that vault's
+computer.
+
+When `catalog.list` advertises `grant-card-batch/v1`, `grant.records` instead
+carries 2–32 closed `{record_b64url, payload_b64url}` entries. It excludes the
+single-record members, alternatives, local choices and local statement. Mixed
+holders and per-record computers are allowed. The payloads share one decision,
+and the batch is limited to 64 rows, 64 distinct listed computers and 262,144
+decoded payload bytes.
+
+Omitting `expires_in_ms` uses the earliest `deliver_until_ms` across the
+entries, also capped by the statement's expiry if there is a local statement.
+A passed deadline or explicit expiry beyond any of these bounds is refused.
+Filing refusals are `elicitation_invalid_request`, with an indexed path such
+as `grant.alternatives[1].payload_b64url.rows[0].holder` or
+`grant.records[2].record_b64url.deliver_until_ms` for an entry's failure.
+
+For a signed fleet alternative, `consent.get`, `consent.await` and
+`consent.answers` return `answered_choice_id: "grant:<grant_id>"` and the
+chosen `grant_container_b64url`. Only that record is queued for publication.
+For a local choice, `answered_choice_id` is `once` or `session`; a paired
+answer also returns `secret_use_envelope_b64url` and
+`secret_use_signature_b64url`. The trusted local Desktop's unsigned route
+returns neither. The filing vault verifies the signed answer before granting
+anything. If the vault refuses it, the old card remains answered and the vault
+files a fresh card; the request still requires approval.
+
+For batch approval the same reads return `answered_choice_id: "approve"` and
+`grant_containers: [{grant_id, container_b64url}]` in filing order. Writing the
+answer and every outbox row is one transaction. Each computer applies the
+records independently after delivery; the answered card does not prove any
+computer has applied them. A decline answers `decline` and returns no signed
+container or envelope. Expiry never grants. See the [alternative samples](../../test-vectors/grant-card-alternatives-v1/)
+and [batch samples](../../test-vectors/grant-card-batch-v1/).
+
 ## Fleet records publishing (0.45.0)
 
 Cingulate sends approved grant containers to the fleet hub's `fleet-records`

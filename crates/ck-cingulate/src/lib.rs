@@ -322,6 +322,8 @@ pub fn manifest() -> ModuleManifest {
                 "vault-access-approval/v1".into(),
                 "vault-recovery-passkey/v1".into(),
                 "grant-card/v1".into(),
+                "grant-card-alternatives/v1".into(),
+                "grant-card-batch/v1".into(),
                 "grant-payload-v2/v1".into(),
                 "grant-secrets/v1".into(),
                 "fleet-setting-publish/v1".into(),
@@ -530,11 +532,16 @@ impl Stamp {
     fn card_visible(&self, record: &ElicitationRecord, params: &Value) -> bool {
         if let Some(grant) = &record.request.grant {
             return self.grant_card_visible(params, false, false)
-                && grant.payload().is_ok_and(|payload| {
+                && grant_card_variants_visible(params, grant.alternatives(), grant.batch())
+                && grant.payloads().is_ok_and(|payloads| {
                     self.grant_card_visible(
                         params,
-                        payload.requires_groups_feature(),
-                        payload.requires_secrets_feature(),
+                        payloads
+                            .iter()
+                            .any(cingulate_grant::GrantPayload::requires_groups_feature),
+                        payloads
+                            .iter()
+                            .any(cingulate_grant::GrantPayload::requires_secrets_feature),
                     )
                 });
         }
@@ -1043,6 +1050,13 @@ fn flow_entry_statements_visible(request: &ConsentRequest, params: &Value) -> bo
 }
 
 const FLOW_INSTALL_GRANTS: &str = "flow-install-grants";
+const GRANT_CARD_ALTERNATIVES: &str = "grant-card-alternatives";
+const GRANT_CARD_BATCH: &str = "grant-card-batch";
+
+fn grant_card_variants_visible(params: &Value, alternatives: bool, batch: bool) -> bool {
+    (!alternatives || feature_declared(params, GRANT_CARD_ALTERNATIVES))
+        && (!batch || feature_declared(params, GRANT_CARD_BATCH))
+}
 
 /// An automation install card with grant entries is listed, served and
 /// answerable only for a reader that can render and sign its grants. A card
@@ -1969,12 +1983,22 @@ impl Handler {
             }
             let (mut request, transient) = ConsentRequest::decode_filing(params)?;
             if let Some(grant) = &request.grant {
-                let payload = grant.payload()?;
-                if stamp.label().strip_prefix("reserved:") != Some(payload.issuer()) {
-                    return Err(Refusal::new(
-                        "elicitation_requester_refused",
-                        "grant payload issuer must match the daemon-stamped filer module id",
-                    ));
+                for (index, payload) in grant.payloads()?.iter().enumerate() {
+                    if stamp.label().strip_prefix("reserved:") != Some(payload.issuer()) {
+                        let detail =
+                            "grant payload issuer must match the daemon-stamped filer module id";
+                        return Err(if grant.alternatives() || grant.batch() {
+                            Refusal::new(
+                                "elicitation_invalid_request",
+                                format!(
+                                    "{}.payload_b64url.issuer: {detail}",
+                                    grant.entry_path(index)
+                                ),
+                            )
+                        } else {
+                            Refusal::new("elicitation_requester_refused", detail)
+                        });
+                    }
                 }
             }
             if let Some(facts) = federated::facts(stamp)? {
@@ -2160,6 +2184,8 @@ impl Handler {
                     grant_cards: stamp.grant_card_visible(&params, false, false),
                     groups: stamp.grant_card_visible(&params, true, false),
                     secrets: stamp.grant_card_visible(&params, false, true),
+                    alternatives: feature_declared(&params, GRANT_CARD_ALTERNATIVES),
+                    batch: feature_declared(&params, GRANT_CARD_BATCH),
                     flow_install_grants: flow_grant_reader,
                 },
             )
@@ -2205,6 +2231,7 @@ impl Handler {
         };
         let mut presence_card = None;
         let mut grant_signature = None;
+        let mut extended_grant_answer = None;
         let mut flow_grant_signatures = None;
         if method == "consent.answer" || (method == "consent.get" && operator_surface) {
             if let Some(record) = store
@@ -2309,16 +2336,29 @@ impl Handler {
                     }
                 }
                 if let Some(choice) = choice {
-                    if record.request.grant.is_some() {
-                        grant_signature = grant_card::check_answer(choice, &params)?;
-                    } else if params.get("grantSignature").is_some() {
-                        return Err(Refusal::new(
-                            "elicitation_invalid_answer",
-                            "grantSignature requires a grant card",
-                        ));
+                    match &record.request.grant {
+                        Some(cingulate_decode::GrantRequest::Single(_)) => {
+                            grant_signature = grant_card::check_answer(choice, &params)?;
+                        }
+                        Some(grant) => {
+                            extended_grant_answer = Some(grant_card::check_extended_answer(
+                                grant,
+                                choice,
+                                &params,
+                                stamp.is_alfonso_desktop(),
+                            )?);
+                        }
+                        None => {
+                            if params.get("grantSignature").is_some() {
+                                return Err(Refusal::new(
+                                    "elicitation_invalid_answer",
+                                    "grantSignature requires a grant card",
+                                ));
+                            }
+                            flow_grant_signatures =
+                                grant_card::check_flow_answer(&record, choice, &params)?;
+                        }
                     }
-                    flow_grant_signatures =
-                        grant_card::check_flow_answer(&record, choice, &params)?;
                     transient_preview::challenge_member(&record, choice, &params)?;
                 }
                 let mut confirm_presence = false;
@@ -2706,6 +2746,12 @@ impl Handler {
                     if stamp.grant_card_visible(&params, false, true) {
                         revision.push_str(":grant-card-secrets");
                     }
+                    if feature_declared(&params, GRANT_CARD_ALTERNATIVES) {
+                        revision.push_str(":grant-card-alternatives");
+                    }
+                    if feature_declared(&params, GRANT_CARD_BATCH) {
+                        revision.push_str(":grant-card-batch");
+                    }
                     if feature_declared(&params, "config-plan")
                         && stamp.paired_answering_device().is_some()
                     {
@@ -2903,6 +2949,14 @@ impl Handler {
                         )
                     } else if let Some(signature) = &grant_signature {
                         store.approve_grant(id.expect("answer id"), provenance, signature, now)
+                    } else if let Some(answer) = &extended_grant_answer {
+                        use cingulate_store::GrantApproval;
+                        let approval = match answer {
+                            grant_card::ExtendedAnswer::ChoiceOnly => GrantApproval::None,
+                            grant_card::ExtendedAnswer::Local(fields) => GrantApproval::Local(fields),
+                            grant_card::ExtendedAnswer::Signatures(signatures) => GrantApproval::GrantCard(signatures),
+                        };
+                        store.answer_grant_card(id.expect("answer id"), choice.expect("choice"), provenance, approval, now)
                     } else {
                         if params.get("statement").is_some()
                             || (!secret_use_card && params.get("signature_b64url").is_some())
@@ -3001,7 +3055,13 @@ impl Handler {
                         }
                         AnswerOutcome::CardRefused { .. } => json!({"ok":false,"code":"not_found"}),
                         AnswerOutcome::Answered(record) => {
-                            if grant_signature.is_some() || flow_grant_signatures.is_some() {
+                            if grant_signature.is_some()
+                                || flow_grant_signatures.is_some()
+                                || matches!(
+                                    extended_grant_answer,
+                                    Some(grant_card::ExtendedAnswer::Signatures(_))
+                                )
+                            {
                                 self.inner.fleet_records.wake();
                             }
                             json!({"ok":true,"alreadyAnswered":false,"elicitation":surface_options(secret_use::project(grant_card::project(self.project(&record, true), &record, &grant_names)?, &record, &secret_use_names), option_group, sandbox_escape_always)})

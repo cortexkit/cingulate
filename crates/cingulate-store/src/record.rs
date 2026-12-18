@@ -56,6 +56,12 @@ pub struct FlowGrantContainer {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct BatchGrantContainer {
+    pub grant_id: String,
+    pub container_b64url: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct ElicitationRecord {
     #[serde(
@@ -72,6 +78,11 @@ pub struct ElicitationRecord {
     /// entries, loaded for requester reads only.
     #[serde(skip)]
     pub grant_containers: Option<Vec<FlowGrantContainer>>,
+    #[serde(skip)]
+    pub batch_grant_containers: Option<Vec<BatchGrantContainer>>,
+    /// Only the module that filed the card can read the signed local decision.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grant_local_answer: Option<cingulate_decode::GrantLocalAnswer>,
     pub elicitation_id: String,
     pub request: ConsentRequest,
     pub created_at_ms: i64,
@@ -173,6 +184,7 @@ impl ElicitationRecord {
         let object = value.as_object_mut().expect("record object");
         object.remove("request");
         object.remove("requester");
+        object.remove("grantLocalAnswer");
         object.remove("answeredUptimeMs");
         object.remove("detached");
         object.remove("asker");
@@ -258,6 +270,13 @@ impl ElicitationRecord {
         }
         if let Some(containers) = &self.grant_containers {
             value["grant_containers"] = json!(containers);
+        }
+        if let Some(containers) = &self.batch_grant_containers {
+            value["grant_containers"] = json!(containers);
+        }
+        if let Some(answer) = &self.grant_local_answer {
+            value["secret_use_envelope_b64url"] = json!(answer.envelope_b64url);
+            value["secret_use_signature_b64url"] = json!(answer.signature_b64url);
         }
         if let Some(single_use) = self.request.single_use {
             value["single_use"] = json!(single_use);

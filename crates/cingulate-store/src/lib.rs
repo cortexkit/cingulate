@@ -24,6 +24,7 @@ mod access;
 mod card_picks;
 mod card_settled;
 mod config_plan;
+mod grant_cards;
 mod grant_outbox;
 mod grant_revoke;
 pub use card_settled::{
@@ -61,7 +62,7 @@ pub const MIGRATION_NAMESPACE: &str = "cingulate";
 /// How many change-log rows the store keeps for consent.watch_pending. A watch
 /// cursor older than the retained rows cannot be replayed and gets a reread.
 pub const CHANGE_LOG_ROWS: i64 = 4096;
-pub const MIGRATIONS: [Migration; 31] = [
+pub const MIGRATIONS: [Migration; 32] = [
     Migration {
         version: 1,
         statements: include_str!("../migrations/001_elicitation.sql"),
@@ -185,6 +186,10 @@ pub const MIGRATIONS: [Migration; 31] = [
     Migration {
         version: 31,
         statements: include_str!("../migrations/031_secret_use_envelope.sql"),
+    },
+    Migration {
+        version: 32,
+        statements: include_str!("../migrations/032_grant_card_variants.sql"),
     },
 ];
 
@@ -358,6 +363,8 @@ pub struct Change {
     /// Version 2 grant-card visibility, retained after payload pruning.
     pub grant_card_groups: bool,
     pub grant_card_secrets: bool,
+    pub grant_card_alternatives: bool,
+    pub grant_card_batch: bool,
     /// Saved-key and connection reader requirement, retained after payload pruning.
     pub flow_entry_statements: bool,
     /// Temporary-preview reader requirement, retained after payload pruning.
@@ -525,7 +532,7 @@ impl ConsentStore {
                 |row| row.get(0),
             )?;
             let mut stmt = tx.prepare(
-                "SELECT MAX(version),elicitation_id,MAX(secret_use),MAX(manifest_binding),MAX(config_plan),MAX(broker_action),MAX(sandbox_escape),MAX(vault_access),MAX(vault_recovery_passkey),MAX(grant_card),MAX(grant_card_groups),MAX(flow_entry_statements),MAX(transient_preview),MAX(grant_card_secrets),MAX(flow_install_grants),MAX(secret_use_envelope) FROM cingulate_changes WHERE version>?1 \
+                "SELECT MAX(version),elicitation_id,MAX(secret_use),MAX(manifest_binding),MAX(config_plan),MAX(broker_action),MAX(sandbox_escape),MAX(vault_access),MAX(vault_recovery_passkey),MAX(grant_card),MAX(grant_card_groups),MAX(flow_entry_statements),MAX(transient_preview),MAX(grant_card_secrets),MAX(flow_install_grants),MAX(secret_use_envelope),MAX(grant_card_alternatives),MAX(grant_card_batch) FROM cingulate_changes WHERE version>?1 \
                  GROUP BY elicitation_id ORDER BY 1 LIMIT ?2",
             )?;
             let changes = stmt
@@ -544,6 +551,8 @@ impl ConsentStore {
                         transient_preview: row.get(12)?,
                         flow_install_grants: row.get(14)?,
                         secret_use_envelope: row.get(15)?,
+                        grant_card_alternatives: row.get(16)?,
+                        grant_card_batch: row.get(17)?,
                         config_plan: row.get(4)?,
                         version: row.get(0)?,
                         elicitation_id: row.get(1)?,
@@ -600,11 +609,11 @@ impl ConsentStore {
         let grant = request
             .grant
             .as_ref()
-            .map(|body| body.payload())
+            .map(|body| body.payloads())
             .transpose()
             .map_err(Error::Refused)?;
-        let grant_card_groups = grant.as_ref().is_some_and(|p| p.requires_groups_feature());
-        let grant_card_secrets = grant.as_ref().is_some_and(|p| p.requires_secrets_feature());
+        let grant_card_groups = grant.iter().flatten().any(|p| p.requires_groups_feature());
+        let grant_card_secrets = grant.iter().flatten().any(|p| p.requires_secrets_feature());
         let secret_use_envelope = request
             .secret_use
             .as_ref()
@@ -808,6 +817,8 @@ impl ConsentStore {
                 sealed_inputs: None,
                 grant_container_b64url: None,
                 grant_containers: None,
+                batch_grant_containers: None,
+                grant_local_answer: None,
                 statement: None,
                 signature_b64url: None,
                 unverified: None,
@@ -824,8 +835,8 @@ impl ConsentStore {
             };
             tx.execute(
                 "INSERT INTO elicitation_records \
-                  (elicitation_id,owner,dedup_key,record_json,state,expires_at_ms,secret_use,manifest_binding,config_plan,broker_action,sandbox_escape,vault_access,vault_recovery_passkey,grant_card,grant_card_groups,flow_entry_statements,transient_preview,grant_card_secrets,flow_install_grants,secret_use_envelope) \
-                  VALUES (?1,?2,?3,?4,'pending',?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19)",
+                  (elicitation_id,owner,dedup_key,record_json,state,expires_at_ms,secret_use,manifest_binding,config_plan,broker_action,sandbox_escape,vault_access,vault_recovery_passkey,grant_card,grant_card_groups,flow_entry_statements,transient_preview,grant_card_secrets,flow_install_grants,secret_use_envelope,grant_card_alternatives,grant_card_batch) \
+                  VALUES (?1,?2,?3,?4,'pending',?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21)",
                 params![
                     record.elicitation_id,
                     identity.owner,
@@ -844,8 +855,10 @@ impl ConsentStore {
                       flow_secrets.as_ref().is_some_and(|body| body.requires_entry_statements),
                       record.request.preview_digest.is_some(),
                       grant_card_secrets,
-                      flow_secrets.as_ref().is_some_and(|body| !body.grants.is_empty()),
-                      secret_use_envelope,
+                        flow_secrets.as_ref().is_some_and(|body| !body.grants.is_empty()),
+                        secret_use_envelope,
+                        record.request.grant.as_ref().is_some_and(|body| body.alternatives()),
+                        record.request.grant.as_ref().is_some_and(|body| body.batch()),
                 ],
             )?;
             if let Some(body) = &record.request.secret_use {
@@ -923,6 +936,7 @@ impl ConsentStore {
             record.grant_container_b64url =
                 load_grant_container(conn, &record)?.map(|bytes| URL_SAFE_NO_PAD.encode(bytes));
             record.grant_containers = flow_grant_container_wire(conn, &record)?;
+            record.batch_grant_containers = grant_cards::batch_wire(conn, &record)?;
             Ok(record)
         })
     }
@@ -1155,6 +1169,26 @@ impl ConsentStore {
         )
     }
 
+    pub fn answer_grant_card(
+        &self,
+        id: &str,
+        choice: &str,
+        provenance: AnswerProvenance<'_>,
+        approval: GrantApproval<'_>,
+        now_ms: i64,
+    ) -> Result<Mutation<AnswerOutcome>> {
+        self.answer_card(
+            id,
+            choice,
+            provenance,
+            None,
+            None,
+            CardPicksAnswer::default(),
+            approval,
+            now_ms,
+        )
+    }
+
     /// Approve an automation install card that carries grant entries. The
     /// signatures are keyed by grant id, one for every grant entry; statement
     /// entries keep their envelope. The signed containers are queued for the
@@ -1197,10 +1231,6 @@ impl ConsentStore {
         now_ms: i64,
     ) -> Result<Mutation<AnswerOutcome>> {
         let AnswerProvenance { device, surface } = provenance;
-        let grant_signature = match grant_approval {
-            GrantApproval::Card(signature) => Some(signature),
-            _ => None,
-        };
         self.transaction(|tx| {
             let Some(mut record) = load(tx, id)? else {
                 return Ok(Mutation {
@@ -1265,17 +1295,8 @@ impl ConsentStore {
             {
                 return Err(refuse("elicitation_expired", "grant card expiry has passed"));
             }
-            let grant_container = match (&record.request.grant, choice, grant_signature) {
-                (Some(grant), "approve", Some(signature)) =>
-                    Some(grant.signed_container(signature).map_err(Error::Refused)?),
-                (Some(_), "approve", None) => return Err(refuse(
-                    "elicitation_invalid_answer", "grant approval requires grantSignature",
-                )),
-                (_, _, Some(_)) => return Err(refuse(
-                    "elicitation_invalid_answer", "grantSignature requires a grant approval",
-                )),
-                _ => None,
-            };
+            let grant_containers = grant_cards::containers(&record, choice, grant_approval)?;
+            let grant_local_answer = grant_cards::local_answer(&record, choice, provenance, grant_approval)?;
             let choice_visible = card_answer.choice_visible(&record.request, choice);
             let include_worktrees = card_answer.include_worktrees(&record.request, choice).map_err(Error::Refused)?;
             let sealed_inputs = record.request.answer_inputs(choice, inputs).map_err(Error::Refused)?;
@@ -1382,10 +1403,8 @@ impl ConsentStore {
                     && record.include_worktrees == include_worktrees
                     && record.selections.as_ref() == card_answer.selections
                     && card_answer.check(&record.request, choice).is_ok()
-                    && match &grant_container {
-                        Some((_, bytes)) => load_grant_container(tx, &record)?.as_ref() == Some(bytes),
-                        None => true,
-                    }
+                    && record.grant_local_answer == grant_local_answer
+                    && grant_cards::matches(tx, &record, &grant_containers)?
                     && (flow_containers.is_empty()
                         || load_flow_grant_containers(tx, &record)? == flow_containers)
                     && tx.query_row(
@@ -1422,6 +1441,7 @@ impl ConsentStore {
                 record.answered_device = device.map(str::to_owned);
                 record.answered_surface = surface.map(str::to_owned);
                 record.secret_use_answer = secret_answer;
+                record.grant_local_answer = grant_local_answer;
                 record.manifest_binding_answer = manifest_answer;
                 record.broker_action_answer = broker_action_answer;
                 record.include_worktrees = include_worktrees;
@@ -1432,14 +1452,8 @@ impl ConsentStore {
                     choice,
                     now_ms,
                 )?;
-                if let Some((grant_id, bytes)) = grant_container {
-                    tx.execute(
-                        "INSERT INTO grant_card_outbox (grant_id, elicitation_id, container, state) \
-                         VALUES (?1, ?2, ?3, 'unpublished')",
-                        params![grant_id, id, bytes],
-                    )?;
-                }
-                for (_, grant_id, bytes) in &flow_containers {
+                for (grant_id, bytes) in grant_containers.iter().map(|(id, bytes)| (id, bytes))
+                    .chain(flow_containers.iter().map(|(_, id, bytes)| (id, bytes))) {
                     tx.execute(
                         "INSERT INTO grant_card_outbox (grant_id, elicitation_id, container, state) \
                          VALUES (?1, ?2, ?3, 'unpublished')",
@@ -1720,6 +1734,7 @@ impl ConsentStore {
                             record.grant_container_b64url = load_grant_container(&tx, &record)?
                                 .map(|bytes| URL_SAFE_NO_PAD.encode(bytes));
                             record.grant_containers = flow_grant_container_wire(&tx, &record)?;
+                            record.batch_grant_containers = grant_cards::batch_wire(&tx, &record)?;
                             record.requester_read_wire(None)
                         }
                     }
@@ -1787,6 +1802,10 @@ pub enum GrantApproval<'a> {
     None,
     /// A grant card's one signature.
     Card(&'a GrantSignature),
+    /// An alternative's or a batch's record signatures, keyed by grant id.
+    GrantCard(&'a [(String, GrantSignature)]),
+    /// The filed statement's signed local decision from a paired device.
+    Local(&'a Value),
     /// An automation install card's signatures, keyed by grant id.
     FlowInstall(&'a [(String, GrantSignature)]),
 }
@@ -1909,9 +1928,17 @@ fn flow_grant_container_wire(
 }
 
 fn load_grant_container(conn: &Connection, record: &ElicitationRecord) -> Result<Option<Vec<u8>>> {
-    if record.request.grant.is_some()
-        && record.state == State::Answered
-        && record.answered_choice_id.as_deref() == Some("approve")
+    let Some(grant) = &record.request.grant else {
+        return Ok(None);
+    };
+    if record.state == State::Answered
+        && ((matches!(grant, cingulate_decode::GrantRequest::Single(_))
+            && record.answered_choice_id.as_deref() == Some("approve"))
+            || (grant.alternatives()
+                && record
+                    .answered_choice_id
+                    .as_deref()
+                    .is_some_and(|choice| choice.starts_with("grant:"))))
     {
         Ok(Some(conn.query_row(
             "SELECT container FROM grant_card_outbox WHERE elicitation_id=?1",

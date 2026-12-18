@@ -317,6 +317,10 @@ impl Handler {
                         params,
                         change.grant_card_groups,
                         change.grant_card_secrets,
+                    ) && crate::grant_card_variants_visible(
+                        params,
+                        change.grant_card_alternatives,
+                        change.grant_card_batch,
                     )
                 } else {
                     stamp.kind_visible(

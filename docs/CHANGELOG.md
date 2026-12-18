@@ -7,6 +7,8 @@
   `secret-use-statement-fleet/v1` agent v4/local v2 statements with Connected
   Devices computer names; migration 31 preserves fleet reader privacy, and new
   handler-recorded samples cover both routes.
+- Add grant cards that offer local and fleet duration choices, and batch grant
+  cards that record one decision and queue all approved containers together.
 
 ## 0.54.0 (ck-cingulate), 0.34.0 (cingulate-decode), 0.32.0 (cingulate-store), 0.19.26 (cingulate-vectors)
 

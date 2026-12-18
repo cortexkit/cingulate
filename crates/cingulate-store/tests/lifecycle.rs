@@ -569,7 +569,11 @@ fn descriptor_path_wal_and_migrations_are_authoritative() {
             |row| row.get::<_, String>(0)
         )
         .unwrap(),
-        "1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31"
+        cingulate_store::MIGRATIONS
+            .iter()
+            .map(|migration| migration.version.to_string())
+            .collect::<Vec<_>>()
+            .join(",")
     );
     let answer_schema: String = conn
         .query_row(
@@ -723,17 +727,19 @@ fn newer_store_is_refused_before_serving_or_sweeping() {
         .create(&identity("direct", "s"), request(), 0)
         .unwrap();
     drop(store);
+    let latest = cingulate_store::MIGRATIONS.last().unwrap().version;
+    let newer = latest + 1;
     scratch
         .sql()
         .execute(
-            "INSERT INTO cortexkit_schema_version VALUES(?1,32,0)",
-            [MIGRATION_NAMESPACE],
+            "INSERT INTO cortexkit_schema_version VALUES(?1,?2,0)",
+            params![MIGRATION_NAMESPACE, newer],
         )
         .unwrap();
     let before = snapshot(&scratch);
     let error = ConsentStore::open(&scratch.descriptor, i64::MAX).unwrap_err();
-    assert!(error.to_string().contains("version 32"));
-    assert!(error.to_string().contains("migration 31"));
+    assert!(error.to_string().contains(&format!("version {newer}")));
+    assert!(error.to_string().contains(&format!("migration {latest}")));
     assert!(!error.is_lease_held());
     assert_eq!(snapshot(&scratch), before);
 }
@@ -1690,6 +1696,8 @@ fn pending_revision_migrates_existing_cards_without_rewriting_them() {
           ALTER TABLE elicitation_records DROP COLUMN grant_card;
           ALTER TABLE elicitation_records DROP COLUMN grant_card_groups;
           ALTER TABLE elicitation_records DROP COLUMN grant_card_secrets;
+          ALTER TABLE elicitation_records DROP COLUMN grant_card_alternatives;
+          ALTER TABLE elicitation_records DROP COLUMN grant_card_batch;
           ALTER TABLE elicitation_records DROP COLUMN flow_install_grants;
           ALTER TABLE elicitation_records DROP COLUMN secret_use_envelope;
           ALTER TABLE elicitation_records DROP COLUMN flow_entry_statements;
@@ -1743,6 +1751,10 @@ fn revert_grant_card_groups_migration(conn: &Connection) {
          ALTER TABLE cingulate_changes DROP COLUMN grant_card_groups;
          ALTER TABLE elicitation_records DROP COLUMN grant_card_secrets;
          ALTER TABLE cingulate_changes DROP COLUMN grant_card_secrets;
+         ALTER TABLE elicitation_records DROP COLUMN grant_card_alternatives;
+         ALTER TABLE cingulate_changes DROP COLUMN grant_card_alternatives;
+         ALTER TABLE elicitation_records DROP COLUMN grant_card_batch;
+         ALTER TABLE cingulate_changes DROP COLUMN grant_card_batch;
          ALTER TABLE elicitation_records DROP COLUMN flow_entry_statements;
          ALTER TABLE cingulate_changes DROP COLUMN flow_entry_statements;
          ALTER TABLE elicitation_records DROP COLUMN transient_preview;
@@ -1794,6 +1806,8 @@ fn grant_card_group_visibility_migrates_existing_grant_journal_entries() {
     assert!(change.grant_card);
     assert!(!change.grant_card_groups);
     assert!(!change.grant_card_secrets);
+    assert!(!change.grant_card_alternatives);
+    assert!(!change.grant_card_batch);
     assert!(!change.flow_entry_statements);
     assert!(!change.transient_preview);
     store
@@ -1804,6 +1818,36 @@ fn grant_card_group_visibility_migrates_existing_grant_journal_entries() {
     assert!(page.changes[0].grant_card);
     assert!(!page.changes[0].grant_card_groups);
     assert!(!page.changes[0].grant_card_secrets);
+    assert!(!page.changes[0].grant_card_alternatives);
+    assert!(!page.changes[0].grant_card_batch);
+}
+
+#[test]
+fn grant_card_variant_visibility_survives_deleting_the_record() {
+    let scratch = Scratch::new();
+    let (store, _) = scratch.open(100);
+    let owner = identity("direct", "s");
+    for (alternatives, batch) in [(true, false), (false, true)] {
+        let record = store.create(&owner, request(), 100).unwrap().record;
+        let conn = scratch.sql();
+        conn.execute(
+            "UPDATE elicitation_records SET grant_card=1,grant_card_alternatives=?2,grant_card_batch=?3 WHERE elicitation_id=?1",
+            params![record.elicitation_id, alternatives, batch],
+        ).unwrap();
+        let before = store.changes_after(0, 10).unwrap().head;
+        conn.execute(
+            "DELETE FROM elicitation_records WHERE elicitation_id=?1",
+            [&record.elicitation_id],
+        )
+        .unwrap();
+        let page = store.changes_after(before, 10).unwrap();
+        assert_eq!(page.changes.len(), 1);
+        let change = &page.changes[0];
+        assert_eq!(change.elicitation_id, record.elicitation_id);
+        assert!(change.grant_card);
+        assert_eq!(change.grant_card_alternatives, alternatives);
+        assert_eq!(change.grant_card_batch, batch);
+    }
 }
 
 #[test]
@@ -1851,6 +1895,8 @@ fn access_migration_applies_to_version_three_without_changing_existing_cards() {
         sealed_inputs: None,
         grant_container_b64url: None,
         grant_containers: None,
+        batch_grant_containers: None,
+        grant_local_answer: None,
         answer_seq: None,
         statement: None,
         signature_b64url: None,
@@ -1874,7 +1920,7 @@ fn access_migration_applies_to_version_three_without_changing_existing_cards() {
     let mut before = rows(&scratch.sql(), "elicitation_records");
     for row in &mut before {
         // The later kind-visibility columns default to false for consent.
-        row.extend((0..14).map(|_| json!(0)));
+        row.extend((0..16).map(|_| json!(0)));
     }
     let (store, settlements) = scratch.open(100);
     assert!(settlements.is_empty());
@@ -2090,7 +2136,7 @@ fn optional_expiry_migration_preserves_all_existing_rows_and_cursors() {
         row.push(Value::Null);
     }
     for row in &mut before.records {
-        row.extend((0..14).map(|_| json!(0)));
+        row.extend((0..16).map(|_| json!(0)));
     }
     let notices = rows(&scratch.sql(), "access_notices");
     let (store, events) = scratch.open(102);

@@ -99,6 +99,8 @@ jobs:
             generate_grant_card_secrets_vectors \
             generate_secret_use_envelope_vectors \
             generate_secret_use_fleet_statement_vectors \
+            generate_grant_card_alternatives_vectors \
+            generate_grant_card_batch_vectors \
             generate_grant_payload_vectors \
             generate_grant_payload_v2_vectors \
             generate_no_expiry_vectors \

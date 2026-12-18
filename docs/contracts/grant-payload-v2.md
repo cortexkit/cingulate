@@ -231,3 +231,29 @@ sample at `rows[i].holder.kind`, and an agent-held secret sample at
 `rows[i].holder.kind` and `rows[i].subject.kind`. See the
 [payload vectors](../../test-vectors/grant-secrets-v1/) and
 [served examples](../../test-vectors/grant-card-secrets-v1/).
+
+## Alternative and batch grant cards (next)
+
+These are card shapes, not new payload kinds. Each `{record_b64url,
+payload_b64url}` entry is decoded against its own record exactly as on a
+single-record card. On an operator read `grant.alternatives[i].card` and
+`grant.records[i].card` are ordinary rendered grant cards; there is no
+top-level `grant.card` for either shape. Each entry renders its own rows,
+computers, expiry, and expert facts, in filing order.
+
+An alternative contains only agent-held secret rows. All rows in an entry
+name one head and use one `workers` value. Across alternatives all signed
+facts match, except the grant ID (also reflected in the payload digest),
+record times, payload expiry, and `rows[i].holder.workers` (also reflected in
+the derived row key). IDs are distinct, and each duration/coverage combination
+occurs at most once. `hour` means `expires_at_ms` is exactly 3,600,000 ms after
+the record's `issued_at_ms`. `lasting` means `expires_at_ms` is null. A timed
+alternative cannot include workers.
+
+Batch entries may use different holders and listed computers, but every
+payload carries the same `decision` and a distinct grant ID. In aggregate,
+`grant.records` may contain at most 64 rows, 64 distinct IDs in the signed
+`computers` lists, and 262,144 decoded payload bytes. Existing groups and
+secrets feature requirements apply across the whole card. See the
+[filing contract](consent-requester-v2.md#alternative-and-batch-grant-cards-next)
+and [operator contract](consent-phone-v2.md#alternative-and-batch-grant-cards-next).

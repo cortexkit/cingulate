@@ -665,6 +665,8 @@ async fn live_daemon_catalog_contains_consent_manifest() {
             "vault-access-approval/v1",
             "vault-recovery-passkey/v1",
             "grant-card/v1",
+            "grant-card-alternatives/v1",
+            "grant-card-batch/v1",
             "grant-payload-v2/v1",
             "grant-secrets/v1",
             "fleet-setting-publish/v1",

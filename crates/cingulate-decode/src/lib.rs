@@ -31,7 +31,10 @@ pub use config_plan::{
 };
 pub use flow_card_structure::{Capabilities, CapabilityRow, Comparison, ComparisonRow};
 pub use flow_secrets::{FlowGrant, FlowIdentity, FlowInstallSecrets};
-pub use grant::{GrantCardBody, GrantSignature};
+pub use grant::{
+    GrantAlternatives, GrantBatch, GrantCardBody, GrantDuration, GrantLocalAnswer, GrantRequest,
+    GrantSignature,
+};
 pub use manifest_binding::{ManifestBinding, ManifestBindingAnswer, ManifestBindingStatement};
 pub use sandbox_escape::{bound_worker_title, AlwaysPrograms, SandboxEscape, SandboxLevel};
 pub use sealed_text::{
@@ -59,6 +62,12 @@ pub struct ConsentOption {
     pub effect: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub detail: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grant_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub duration: Option<GrantDuration>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub workers: Option<bool>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -160,7 +169,7 @@ pub struct ConsentRequest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub broker_action: Option<BrokerAction>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub grant: Option<GrantCardBody>,
+    pub grant: Option<GrantRequest>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sandbox_escape: Option<SandboxEscape>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -479,6 +488,22 @@ impl ConsentRequest {
             body = grant::normalize(body)?;
         }
         card_picks::validate_fields(&body)?;
+        if body.get("kind").and_then(Value::as_str) != Some("grant")
+            && body
+                .get("options")
+                .and_then(Value::as_array)
+                .is_some_and(|options| {
+                    options.iter().any(|option| {
+                        ["grant_id", "duration", "workers"]
+                            .iter()
+                            .any(|field| option.get(*field).is_some())
+                    })
+                })
+        {
+            return Err(Refusal::invalid(
+                "option grant_id, duration and workers require grant alternatives",
+            ));
+        }
         // Dedicated filing bodies are closed and normalize to a shared card record.
         // Carry common fields across normalization without widening those bodies.
         let no_answer = validate_no_answer(body.get("no_answer"))?.map(str::to_owned);
