@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.53.0 (ck-cingulate), 0.33.0 (cingulate-decode), 0.31.0 (cingulate-store), 0.19.25 (cingulate-vectors)
 
 - Require a connection id on Gmail permission rule scope so separate Service
   Connections grants for the same sign-in can be distinguished.
