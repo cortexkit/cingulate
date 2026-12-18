@@ -11,6 +11,8 @@ pub(super) const MEMBER: &str = "email_scope";
 #[serde(deny_unknown_fields)]
 struct EmailScope {
     method: Method,
+    #[serde(default, deserialize_with = "present_string")]
+    connection_id: Option<String>,
     computer: String,
     account: Account,
     from: Vec<String>,
@@ -52,6 +54,7 @@ enum Recipients {
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 enum Cause {
     Shape,
+    ConnectionId,
     Computer,
     AccountAddress,
     AccountIds,
@@ -89,6 +92,13 @@ fn account_id(value: &str) -> bool {
 
 fn validate(value: &Value) -> Result<(), Cause> {
     let scope = serde_json::from_value::<EmailScope>(value.clone()).map_err(|_| Cause::Shape)?;
+    let valid_connection = match scope.method {
+        Method::Gmail => scope.connection_id.as_deref().is_some_and(account_id),
+        Method::AppleMail => scope.connection_id.is_none(),
+    };
+    if !valid_connection {
+        return Err(Cause::ConnectionId);
+    }
     if !lower_hex(&scope.computer, 32) {
         return Err(Cause::Computer);
     }
@@ -162,6 +172,7 @@ mod tests {
     fn gmail() -> Value {
         json!({
             "method":"gmail","computer":"0123456789abcdef0123456789abcdef",
+            "connection_id":"connection-1",
             "account":{"address":"Sender@example.test","credential_id":"cred","account_id":"acct"},
             "from":["Alias@example.test","Sender@example.test"],
             "recipients":{"kind":"exact","value":"Reader@example.test"}
@@ -219,6 +230,48 @@ mod tests {
                 Cause::Computer,
             );
         }
+    }
+
+    #[test]
+    fn connection_id_is_required_for_gmail_and_forbidden_for_apple_mail() {
+        let gmail = gmail();
+        change(&gmail, "", "connection_id", None, Cause::ConnectionId);
+        for id in [
+            "".into(),
+            "x".repeat(257),
+            "é".repeat(129),
+            "a\u{85}b".into(),
+        ] {
+            change(
+                &gmail,
+                "",
+                "connection_id",
+                Some(json!(id)),
+                Cause::ConnectionId,
+            );
+        }
+        for id in ["x".to_owned(), "é".repeat(128)] {
+            let mut scope = gmail.clone();
+            scope["connection_id"] = json!(id);
+            assert_eq!(validate(&scope), Ok(()));
+        }
+        for value in [Value::Null, json!(42)] {
+            change(
+                &gmail,
+                "",
+                "connection_id",
+                Some(value.clone()),
+                Cause::Shape,
+            );
+            change(&mail(), "", "connection_id", Some(value), Cause::Shape);
+        }
+        change(
+            &mail(),
+            "",
+            "connection_id",
+            Some(json!("id")),
+            Cause::ConnectionId,
+        );
     }
 
     #[test]
@@ -421,6 +474,13 @@ mod tests {
         bad_computer["computer"] = json!("private computer value");
         let mut bad_from = gmail();
         bad_from["from"] = json!(["private alias value"]);
+        let mut bad_connection = gmail();
+        bad_connection["connection_id"] = json!("");
+        let mut missing_connection = gmail();
+        missing_connection
+            .as_object_mut()
+            .unwrap()
+            .remove("connection_id");
         let unchanged = json!({"id":"rule-1","scope_label":"Send email"});
         let mut good = unchanged.clone();
         good[MEMBER] = gmail();
@@ -433,6 +493,9 @@ mod tests {
             ("plexus", &bad_computer),
             ("plexus", &bad_from),
             ("cerebellum", &bad_computer),
+            ("plexus", &bad_connection),
+            ("plexus", &missing_connection),
+            ("cerebellum", &bad_connection),
         ] {
             let mut row = unchanged.clone();
             row[MEMBER] = scope.clone();
@@ -441,11 +504,13 @@ mod tests {
         }
         let output = log.0.lock().unwrap();
         let text = std::str::from_utf8(&output).unwrap();
-        assert_eq!(text.lines().count(), 3, "{text}");
+        assert_eq!(text.lines().count(), 5, "{text}");
         for expected in [
             "module=\"plexus\" cause=Computer",
             "module=\"plexus\" cause=FromAddress",
             "module=\"cerebellum\" cause=Computer",
+            "module=\"plexus\" cause=ConnectionId",
+            "module=\"cerebellum\" cause=ConnectionId",
         ] {
             assert_eq!(text.matches(expected).count(), 1, "{text}");
         }

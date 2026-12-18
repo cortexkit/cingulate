@@ -15,6 +15,22 @@ async fn permissions_email_scope_handler_matches_served_vectors() {
         let expected: Value = serde_json::from_slice(&bytes).unwrap();
         assert_eq!(actual, expected, "{name}");
         if name == "served-list-malformed" {
+            for (provider, id) in [
+                ("plexus", "gmail-missing-connection-id"),
+                ("plexus", "gmail-empty-connection-id"),
+                ("plexus", "gmail-long-connection-id"),
+                ("plexus", "gmail-control-connection-id"),
+                ("cerebellum", "mail-forbids-connection-id"),
+            ] {
+                assert!(
+                    actual["provider_replies"][provider]["grants"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .any(|row| row["id"] == id),
+                    "{id}"
+                );
+            }
             for module in actual["reply"]["modules"].as_array().unwrap() {
                 let id = module["module"].as_str().unwrap();
                 let mut expected = actual["provider_replies"][id]["grants"].clone();
@@ -41,6 +57,25 @@ async fn reader_features_gate_email_scope_before_versioning() {
             json!(rows[module["module"].as_str().unwrap()])
         );
     }
+    let gmail = new["modules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|module| module["module"] == "plexus")
+        .unwrap()["grants"]
+        .as_array()
+        .unwrap();
+    let first = gmail.iter().find(|row| row["id"] == "gmail-exact").unwrap();
+    let second = gmail
+        .iter()
+        .find(|row| row["id"] == "gmail-exact-other-connection")
+        .unwrap();
+    assert_eq!(first["email_scope"]["connection_id"], "connection-1");
+    assert_eq!(second["email_scope"]["connection_id"], "connection-2");
+    let mut comparable = second.clone();
+    comparable["id"] = first["id"].clone();
+    comparable["email_scope"]["connection_id"] = first["email_scope"]["connection_id"].clone();
+    assert_eq!(&comparable, first);
 
     let old = email::list(&handler, json!({})).await.unwrap();
     assert!(

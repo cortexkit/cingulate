@@ -33,7 +33,7 @@ fn row(module: &str, id: &str, scope: Value) -> Value {
 
 fn gmail_scope(recipients: Value) -> Value {
     json!({
-        "method":"gmail","computer":COMPUTER,
+        "method":"gmail","computer":COMPUTER,"connection_id":"connection-1",
         "account":{"address":"Example.Sender@example.test","credential_id":"cred-1","account_id":"gmail-1"},
         "from":["Alias@example.test","Example.Sender@example.test"],"recipients":recipients
     })
@@ -57,6 +57,16 @@ pub(super) fn standard_rows() -> BTreeMap<&'static str, Vec<Value>> {
             GMAIL,
             vec![
                 row(GMAIL, "gmail-exact", gmail_scope(exact())),
+                row(
+                    GMAIL,
+                    "gmail-exact-other-connection",
+                    with_member(
+                        &gmail_scope(exact()),
+                        "",
+                        "connection_id",
+                        Some(json!("connection-2")),
+                    ),
+                ),
                 row(
                     GMAIL,
                     "gmail-domain",
@@ -163,6 +173,25 @@ fn malformed_rows() -> BTreeMap<&'static str, Vec<Value>> {
         ("unknown-scope-field", "", "extra", Some(json!(true))),
         ("missing-method", "", "method", None),
         ("unknown-method", "", "method", Some(json!("smtp"))),
+        ("gmail-missing-connection-id", "", "connection_id", None),
+        (
+            "gmail-empty-connection-id",
+            "",
+            "connection_id",
+            Some(json!("")),
+        ),
+        (
+            "gmail-long-connection-id",
+            "",
+            "connection_id",
+            Some(json!("x".repeat(257))),
+        ),
+        (
+            "gmail-control-connection-id",
+            "",
+            "connection_id",
+            Some(json!("connection\n1")),
+        ),
         (
             "bad-computer",
             "",
@@ -288,6 +317,12 @@ fn malformed_rows() -> BTreeMap<&'static str, Vec<Value>> {
     let base = mail_scope("Personal@example.test", "mail-1");
     let mail = [
         ("mail-missing-id", "/account", "mail_account_id", None),
+        (
+            "mail-forbids-connection-id",
+            "",
+            "connection_id",
+            Some(json!("connection-1")),
+        ),
         (
             "mail-forbids-account-id",
             "/account",

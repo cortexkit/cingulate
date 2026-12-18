@@ -411,8 +411,13 @@ method, computer, account, `from` or recipients creates a new rule with a new
 id and removes the old row. Thus `permissions.revoke {module, id}` removes
 exactly the scope the reader showed for that id.
 
+(next) A Gmail rule's connection is part of its identity. Rows with the same
+computer, sender and recipients on different connections are separate grants,
+each revoked using its own `id`. Changing the connection creates a new rule.
+
 ```json
 {"email_scope":{"method":"gmail","computer":"0123456789abcdef0123456789abcdef",
+                "connection_id":"connection-1",
                 "account":{"address":"Sender@example.test","credential_id":"cred-1","account_id":"acct-1"},
                 "from":["Sender@example.test","Alias@example.test"],
                 "recipients":{"kind":"exact","value":"Reader@example.test"}}}
@@ -426,6 +431,8 @@ exactly the scope the reader showed for that id.
   reading another computer's list. Readers name the computer from
   `callosum.computers_read` by id and show `Unknown computer ‹short id›`
   when it is not listed.
+- (next) `connection_id` is required for Gmail and forbidden for Apple Mail.
+  It is a string of 1–256 bytes with no control characters.
 - `account.address` is required. Gmail also requires `credential_id` and
   `account_id`, and forbids `mail_account_id`; Apple Mail requires
   `mail_account_id` and forbids `credential_id` and `account_id`. Each id is a
