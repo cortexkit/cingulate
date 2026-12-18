@@ -167,51 +167,78 @@ impl ConsentStore {
         fleet: Option<(&FleetRevokeRow, bool)>,
         check: Option<RevokeCheck>,
     ) -> Result<PendingRevoke> {
-        let payload = fleet.filter(|(_, all)| *all).map(|(row, _)| {
-            serde_json::to_string(&FleetRevoke {
-                grant_id: row.grant_id.clone(),
-                row_key: row.row_key.clone(),
-                scope: FleetScope::AllComputers,
-            })
-            .expect("fleet revoke serialization")
-        });
         self.transaction(|tx| {
-            if let Some(mut row) = tx.query_row(
-                "SELECT revoke_id,module,grant_id,granted_at_ms,requested_at_ms,last_published_at_ms,fleet,device_check \
-                 FROM grant_revokes WHERE module=?1 AND grant_id=?2 AND confirmed_at_ms IS NULL AND fleet IS ?3",
-                params![module, grant_id, payload],
-                read_pending,
-            ).optional()? {
-                if check.is_some() && row.event.check.is_none() {
-                    row = tx.query_row(
-                        "UPDATE grant_revokes SET device_check=1,last_published_at_ms=NULL WHERE revoke_id=?1 \
-                         RETURNING revoke_id,module,grant_id,granted_at_ms,requested_at_ms,last_published_at_ms,fleet,device_check",
-                        [&row.event.revoke_id],
-                        read_pending,
+            enqueue(
+                tx,
+                module,
+                grant_id,
+                granted_at_ms,
+                requested_at_ms,
+                fleet,
+                check,
+            )
+        })
+    }
+
+    /// An all-computers removal that passed the device check, for a kept row
+    /// that still names `kept_revoke_id`. A guard keeps a denial when the
+    /// revoke carries no check and confirms it `check_required`. So:
+    ///
+    /// - if that revoke is still unconfirmed and unchecked, it gains the check
+    ///   and is due to be sent again under the same id;
+    /// - if the guard confirmed it `check_required`, the kept row is released
+    ///   from it and a new checked revoke is queued for the row;
+    /// - otherwise nothing changes and `None` is returned: the earlier removal
+    ///   already carries the check or the guard applied it.
+    pub fn recheck_fleet_revoke(
+        &self,
+        snapshot: &FleetRevokeRow,
+        kept_revoke_id: &str,
+        granted_at_ms: Option<i64>,
+        requested_at_ms: i64,
+    ) -> Result<Option<PendingRevoke>> {
+        self.transaction(|tx| {
+            let earlier = tx
+                .query_row(
+                    "SELECT confirmed_at_ms IS NOT NULL,confirmed_outcome,device_check FROM grant_revokes \
+                     WHERE revoke_id=?1 AND module=?2 AND grant_id=?3",
+                    params![kept_revoke_id, snapshot.module, snapshot.row_id],
+                    |row| {
+                        Ok((
+                            row.get::<_, bool>(0)?,
+                            row.get::<_, Option<String>>(1)?,
+                            row.get::<_, bool>(2)?,
+                        ))
+                    },
+                )
+                .optional()?;
+            match earlier {
+                Some((false, _, false)) => {}
+                Some((true, Some(outcome), _)) if outcome == CHECK_REQUIRED => {
+                    tx.execute(
+                        "UPDATE fleet_revoke_rows SET revoke_id=NULL,record_id=NULL,record_digest=NULL \
+                         WHERE module=?1 AND row_id=?2 AND grant_id=?3 AND row_key=?4 AND revoke_id=?5",
+                        params![
+                            snapshot.module,
+                            snapshot.row_id,
+                            snapshot.grant_id,
+                            snapshot.row_key,
+                            kept_revoke_id
+                        ],
                     )?;
                 }
-                if let Some((snapshot, all)) = fleet {
-                    save_fleet_row(tx, snapshot, all.then_some(row.event.revoke_id.as_str()))?;
-                }
-                return Ok(row);
+                _ => return Ok(None),
             }
-            let seq: i64 = tx.query_row(
-                "UPDATE cingulate_id_seq SET value=value+1 \
-                 WHERE singleton=1 AND value<9223372036854775807 RETURNING value",
-                [],
-                |row| row.get(0),
-            )?;
-            let revoke_id = format!("rvk_{seq}");
-            let row = tx.query_row(
-                "INSERT INTO grant_revokes(revoke_id,module,grant_id,granted_at_ms,requested_at_ms,fleet,device_check) \
-                 VALUES (?1,?2,?3,?4,?5,?6,?7) RETURNING revoke_id,module,grant_id,granted_at_ms,requested_at_ms,last_published_at_ms,fleet,device_check",
-                params![revoke_id, module, grant_id, granted_at_ms, requested_at_ms, payload, check.is_some()],
-                read_pending,
-            )?;
-            if let Some((snapshot, all)) = fleet {
-                save_fleet_row(tx, snapshot, all.then_some(revoke_id.as_str()))?;
-            }
-            Ok(row)
+            enqueue(
+                tx,
+                &snapshot.module,
+                &snapshot.row_id,
+                granted_at_ms,
+                requested_at_ms,
+                Some((snapshot, true)),
+                Some(RevokeCheck::Device),
+            )
+            .map(Some)
         })
     }
 
@@ -390,6 +417,65 @@ impl ConsentStore {
             Ok(rows.collect::<rusqlite::Result<_>>()?)
         })
     }
+}
+
+/// The guard's outcome for a revoke without the device check that would have
+/// removed a denial: the denial is kept.
+const CHECK_REQUIRED: &str = "check_required";
+
+fn enqueue(
+    tx: &Connection,
+    module: &str,
+    grant_id: &str,
+    granted_at_ms: Option<i64>,
+    requested_at_ms: i64,
+    fleet: Option<(&FleetRevokeRow, bool)>,
+    check: Option<RevokeCheck>,
+) -> Result<PendingRevoke> {
+    let payload = fleet.filter(|(_, all)| *all).map(|(row, _)| {
+        serde_json::to_string(&FleetRevoke {
+            grant_id: row.grant_id.clone(),
+            row_key: row.row_key.clone(),
+            scope: FleetScope::AllComputers,
+        })
+        .expect("fleet revoke serialization")
+    });
+    if let Some(mut row) = tx.query_row(
+        "SELECT revoke_id,module,grant_id,granted_at_ms,requested_at_ms,last_published_at_ms,fleet,device_check \
+         FROM grant_revokes WHERE module=?1 AND grant_id=?2 AND confirmed_at_ms IS NULL AND fleet IS ?3",
+        params![module, grant_id, payload],
+        read_pending,
+    ).optional()? {
+        if check.is_some() && row.event.check.is_none() {
+            row = tx.query_row(
+                "UPDATE grant_revokes SET device_check=1,last_published_at_ms=NULL WHERE revoke_id=?1 \
+                 RETURNING revoke_id,module,grant_id,granted_at_ms,requested_at_ms,last_published_at_ms,fleet,device_check",
+                [&row.event.revoke_id],
+                read_pending,
+            )?;
+        }
+        if let Some((snapshot, all)) = fleet {
+            save_fleet_row(tx, snapshot, all.then_some(row.event.revoke_id.as_str()))?;
+        }
+        return Ok(row);
+    }
+    let seq: i64 = tx.query_row(
+        "UPDATE cingulate_id_seq SET value=value+1 \
+         WHERE singleton=1 AND value<9223372036854775807 RETURNING value",
+        [],
+        |row| row.get(0),
+    )?;
+    let revoke_id = format!("rvk_{seq}");
+    let row = tx.query_row(
+        "INSERT INTO grant_revokes(revoke_id,module,grant_id,granted_at_ms,requested_at_ms,fleet,device_check) \
+         VALUES (?1,?2,?3,?4,?5,?6,?7) RETURNING revoke_id,module,grant_id,granted_at_ms,requested_at_ms,last_published_at_ms,fleet,device_check",
+        params![revoke_id, module, grant_id, granted_at_ms, requested_at_ms, payload, check.is_some()],
+        read_pending,
+    )?;
+    if let Some((snapshot, all)) = fleet {
+        save_fleet_row(tx, snapshot, all.then_some(revoke_id.as_str()))?;
+    }
+    Ok(row)
 }
 
 fn save_fleet_row(

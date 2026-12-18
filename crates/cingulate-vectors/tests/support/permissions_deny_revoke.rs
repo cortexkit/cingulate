@@ -155,6 +155,17 @@ async fn record(
 ) -> Value {
     let runtime = Arc::new(runtime);
     let fixture = DurableFixture::open(runtime.clone(), false).await;
+    record_on(&fixture, &runtime, bind, request, answer).await
+}
+
+/// Like [`record`], on a store the caller has already prepared.
+async fn record_on(
+    fixture: &DurableFixture,
+    runtime: &Runtime,
+    bind: RouteBindRequest,
+    request: Value,
+    answer: OperatorAnswer,
+) -> Value {
     let route = route_sample(&bind);
     let mut daemon = ModuleHarness::start(
         |_| RoutedPermissions(fixture.handler.clone()),
@@ -270,8 +281,106 @@ async fn check_required() -> Value {
         "confirmation":confirmation,"inventory_after_confirmation":after})
 }
 
+const FLEET_GRANT: &str = "0123456789abcdef0123456789abcdef";
+const FLEET_KEY: &str = "computer|connection:example|*";
+const THIS_MACHINE: &str = "0000000000000000000000000000000a";
+const OTHER_MACHINE: &str = "0000000000000000000000000000000b";
+const FLEET_DENY: &str = "plxr_fleet_deny";
+
+/// A denial that applies on every computer, as a guard that declares
+/// `grant-revoke-fleet/v1` lists it.
+fn fleet_deny() -> Value {
+    let mut row = rule(
+        FLEET_DENY,
+        Some("deny"),
+        "Sending email to example.test from every computer",
+    );
+    row["fleet"] = json!({"grant_id":FLEET_GRANT,"record_digest":"c".repeat(64),
+        "row_key":FLEET_KEY,"computers":[THIS_MACHINE, OTHER_MACHINE]});
+    row
+}
+
+/// An older Approvals queued an all-computers removal of the denial without
+/// the device check, and the removal is still kept with the row. With
+/// `outcome`, the guard has already answered it, as it does for an unchecked
+/// denial removal (`check_required`). Then the person removes the denial on
+/// all computers again and passes the device check.
+async fn recheck_all_computers(outcome: Option<&str>) -> Value {
+    let mut holder = provider(vec![fleet_deny()]);
+    holder.capabilities.push("grant-revoke-fleet/v1".into());
+    let runtime = Arc::new(Runtime::new(vec![holder]));
+    let fixture = DurableFixture::open(runtime.clone(), false).await;
+    let earlier = json!({"revoke_id":"rvk_older","module":MODULE,"grant_id":FLEET_DENY,
+        "granted_at_ms":1_000_000,"requested_at_ms":NOW_MS - 1_000,
+        "fleet":{"grant_id":FLEET_GRANT,"row_key":FLEET_KEY,"scope":"all_computers"}});
+    let sql = fixture.sql();
+    sql.execute(
+        "INSERT INTO grant_revokes(revoke_id,module,grant_id,granted_at_ms,requested_at_ms,last_published_at_ms,fleet) \
+         VALUES ('rvk_older',?1,?2,1000000,?3,?3,?4)",
+        rusqlite::params![
+            MODULE,
+            FLEET_DENY,
+            NOW_MS - 1_000,
+            earlier["fleet"].to_string()
+        ],
+    )
+    .unwrap();
+    sql.execute(
+        "INSERT INTO fleet_revoke_rows(module,row_id,grant_id,row_key,row_json,revoke_id) \
+         VALUES (?1,?2,?3,?4,?5,'rvk_older')",
+        rusqlite::params![
+            MODULE,
+            FLEET_DENY,
+            FLEET_GRANT,
+            FLEET_KEY,
+            fleet_deny().to_string()
+        ],
+    )
+    .unwrap();
+    let mut sample = json!({"earlier_revoke":earlier});
+    if let Some(outcome) = outcome {
+        let confirmation = json!({"revoke_id":"rvk_older","grant_id":FLEET_DENY,
+            "outcome":outcome,"applied_at_ms":NOW_MS - 500});
+        fixture
+            .handler
+            .ingest_grant_revoke_confirmation(MODULE, &serde_json::to_vec(&confirmation).unwrap())
+            .await
+            .unwrap();
+        sample["earlier_confirmation"] = confirmation;
+    }
+    let [(_, phone), ..] = routes();
+    let request = json!({"scope":"all_computers","targets":[{"module":MODULE,"id":FLEET_DENY,
+        "grant_id":FLEET_GRANT,"row_key":FLEET_KEY}]});
+    let case = record_on(
+        &fixture,
+        &runtime,
+        phone,
+        request,
+        OperatorAnswer::Confirmed,
+    )
+    .await;
+    let kept: String = sql
+        .query_row(
+            "SELECT revoke_id FROM fleet_revoke_rows WHERE row_id=?1",
+            [FLEET_DENY],
+            |row| row.get(0),
+        )
+        .unwrap();
+    for (key, value) in case.as_object().unwrap() {
+        sample[key] = value.clone();
+    }
+    sample["kept_row_revoke_id"] = json!(kept);
+    sample
+}
+
 pub async fn cases() -> BTreeMap<String, Value> {
     let mut cases = BTreeMap::new();
+    for (name, outcome) in [
+        ("all-computers-unchecked-revoke-pending", None),
+        ("all-computers-after-check-required", Some("check_required")),
+    ] {
+        cases.insert(name.into(), recheck_all_computers(outcome).await);
+    }
     for (route, bind) in routes() {
         for (row, id) in [
             ("allow", "plxr_allow"),

@@ -160,6 +160,40 @@ impl Handler {
         Ok(())
     }
 
+    /// Send an all-computers removal again with the device check when the
+    /// guard may have kept the denial because the earlier revoke lacked it.
+    /// See `ConsentStore::recheck_fleet_revoke`.
+    pub(super) async fn recheck_fleet_revoke(
+        &self,
+        snapshot: &FleetRevokeRow,
+        kept_revoke_id: &str,
+    ) -> Result<(), Refusal> {
+        let granted_at_ms = snapshot.row["granted_at_ms"].as_i64();
+        let row = self
+            .with_store(|store| {
+                store.recheck_fleet_revoke(
+                    snapshot,
+                    kept_revoke_id,
+                    granted_at_ms,
+                    self.inner.options.clock.now_ms(),
+                )
+            })
+            .await
+            .map_err(|error| {
+                tracing::warn!(%error, "could not queue checked grant revoke");
+                Refusal::new(
+                    "permissions_unavailable",
+                    "grant revoke could not be stored",
+                )
+            })?;
+        if let Some(row) = row.filter(|row| row.last_published_at_ms.is_none()) {
+            if let Some(publisher) = self.inner.grant_revokes.publisher() {
+                self.publish_grant_revoke(publisher.as_ref(), &row).await;
+            }
+        }
+        Ok(())
+    }
+
     async fn publish_grant_revoke(
         &self,
         publisher: &dyn GrantRevokePublisher,

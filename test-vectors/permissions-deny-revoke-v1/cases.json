@@ -1,5 +1,171 @@
 {
   "cases": {
+    "all-computers-after-check-required": {
+      "daemon_answer": {
+        "result": "confirmed"
+      },
+      "earlier_confirmation": {
+        "applied_at_ms": 1059500,
+        "grant_id": "plxr_fleet_deny",
+        "outcome": "check_required",
+        "revoke_id": "rvk_older"
+      },
+      "earlier_revoke": {
+        "fleet": {
+          "grant_id": "0123456789abcdef0123456789abcdef",
+          "row_key": "computer|connection:example|*",
+          "scope": "all_computers"
+        },
+        "grant_id": "plxr_fleet_deny",
+        "granted_at_ms": 1000000,
+        "module": "plexus",
+        "requested_at_ms": 1059000,
+        "revoke_id": "rvk_older"
+      },
+      "kept_row_revoke_id": "rvk_1",
+      "operator_confirm": {
+        "kind": "operation",
+        "op": "operator.confirm",
+        "operation": "permissions.unblock",
+        "route_channel": 7,
+        "route_epoch": 11,
+        "summary": "Revoke 1 permission on all computers, including the \"Don't allow\" rule \"Sending email to example.test from every computer\" for Alf in Service Connections"
+      },
+      "provider_calls": [
+        {
+          "method": "permissions.list",
+          "module": "plexus",
+          "params": {}
+        },
+        {
+          "method": "permissions.list",
+          "module": "plexus",
+          "params": {}
+        }
+      ],
+      "published": [
+        {
+          "check": "device",
+          "fleet": {
+            "grant_id": "0123456789abcdef0123456789abcdef",
+            "row_key": "computer|connection:example|*",
+            "scope": "all_computers"
+          },
+          "grant_id": "plxr_fleet_deny",
+          "granted_at_ms": 1000000,
+          "module": "plexus",
+          "requested_at_ms": 1060000,
+          "revoke_id": "rvk_1"
+        }
+      ],
+      "reply": {
+        "results": [
+          {
+            "id": "plxr_fleet_deny",
+            "module": "plexus",
+            "outcome": "pending",
+            "row_key": "computer|connection:example|*"
+          }
+        ]
+      },
+      "request": {
+        "scope": "all_computers",
+        "targets": [
+          {
+            "grant_id": "0123456789abcdef0123456789abcdef",
+            "id": "plxr_fleet_deny",
+            "module": "plexus",
+            "row_key": "computer|connection:example|*"
+          }
+        ]
+      },
+      "route": {
+        "harness": "fed-phone:0123456789abcdef0123456789abcdef",
+        "operator_surface": true,
+        "principal": "reserved:callosum",
+        "production_peer_build": true
+      }
+    },
+    "all-computers-unchecked-revoke-pending": {
+      "daemon_answer": {
+        "result": "confirmed"
+      },
+      "earlier_revoke": {
+        "fleet": {
+          "grant_id": "0123456789abcdef0123456789abcdef",
+          "row_key": "computer|connection:example|*",
+          "scope": "all_computers"
+        },
+        "grant_id": "plxr_fleet_deny",
+        "granted_at_ms": 1000000,
+        "module": "plexus",
+        "requested_at_ms": 1059000,
+        "revoke_id": "rvk_older"
+      },
+      "kept_row_revoke_id": "rvk_older",
+      "operator_confirm": {
+        "kind": "operation",
+        "op": "operator.confirm",
+        "operation": "permissions.unblock",
+        "route_channel": 7,
+        "route_epoch": 11,
+        "summary": "Revoke 1 permission on all computers, including the \"Don't allow\" rule \"Sending email to example.test from every computer\" for Alf in Service Connections"
+      },
+      "provider_calls": [
+        {
+          "method": "permissions.list",
+          "module": "plexus",
+          "params": {}
+        },
+        {
+          "method": "permissions.list",
+          "module": "plexus",
+          "params": {}
+        }
+      ],
+      "published": [
+        {
+          "check": "device",
+          "fleet": {
+            "grant_id": "0123456789abcdef0123456789abcdef",
+            "row_key": "computer|connection:example|*",
+            "scope": "all_computers"
+          },
+          "grant_id": "plxr_fleet_deny",
+          "granted_at_ms": 1000000,
+          "module": "plexus",
+          "requested_at_ms": 1059000,
+          "revoke_id": "rvk_older"
+        }
+      ],
+      "reply": {
+        "results": [
+          {
+            "id": "plxr_fleet_deny",
+            "module": "plexus",
+            "outcome": "pending",
+            "row_key": "computer|connection:example|*"
+          }
+        ]
+      },
+      "request": {
+        "scope": "all_computers",
+        "targets": [
+          {
+            "grant_id": "0123456789abcdef0123456789abcdef",
+            "id": "plxr_fleet_deny",
+            "module": "plexus",
+            "row_key": "computer|connection:example|*"
+          }
+        ]
+      },
+      "route": {
+        "harness": "fed-phone:0123456789abcdef0123456789abcdef",
+        "operator_surface": true,
+        "principal": "reserved:callosum",
+        "production_peer_build": true
+      }
+    },
     "guard-confirms-check-required": {
       "confirmation": {
         "applied_at_ms": 1060000,

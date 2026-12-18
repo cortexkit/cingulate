@@ -1,6 +1,6 @@
 use super::{revert_grant_card_groups_migration, Scratch};
 use cingulate_store::{
-    Confirmation, FleetStatusTarget, RevokeCheck, RevokeConfirmation, RETENTION_MS,
+    Confirmation, FleetRevokeRow, FleetStatusTarget, RevokeCheck, RevokeConfirmation, RETENTION_MS,
 };
 
 #[test]
@@ -56,6 +56,110 @@ fn checked_revoke_is_kept_across_reopen_and_upgrades_an_unchecked_pending_revoke
         store.pending_permission_revokes().unwrap()[0].check,
         Some(RevokeCheck::Device)
     );
+}
+
+#[test]
+fn checked_all_computers_removal_upgrades_or_replaces_an_unchecked_revoke() {
+    let scratch = Scratch::new();
+    let (store, _) = scratch.open(100);
+    let snapshot = FleetRevokeRow {
+        module: "plexus".into(),
+        row_id: "deny".into(),
+        grant_id: "a".repeat(32),
+        row_key: "computer|connection:example|*".into(),
+        row: serde_json::json!({"id":"deny","effect":"deny"}),
+        revoke_id: None,
+        record: None,
+        completion: None,
+    };
+    let kept_revoke = || {
+        store.fleet_revoke_rows().unwrap()[0]
+            .revoke_id
+            .clone()
+            .unwrap()
+    };
+    let unchecked = store
+        .enqueue_revoke(
+            "plexus",
+            "deny",
+            Some(80),
+            100,
+            Some((&snapshot, true)),
+            None,
+        )
+        .unwrap();
+    store
+        .grant_revoke_published(&unchecked.event.revoke_id, 101)
+        .unwrap();
+    assert_eq!(kept_revoke(), unchecked.event.revoke_id);
+
+    // Still pending without the check: the same revoke gains it and is due again.
+    let upgraded = store
+        .recheck_fleet_revoke(&snapshot, &unchecked.event.revoke_id, Some(80), 102)
+        .unwrap()
+        .unwrap();
+    assert_eq!(upgraded.event.revoke_id, unchecked.event.revoke_id);
+    assert_eq!(upgraded.event.check, Some(RevokeCheck::Device));
+    assert_eq!(upgraded.event.fleet, unchecked.event.fleet);
+    assert_eq!(upgraded.last_published_at_ms, None);
+    // Already checked: nothing more to do.
+    assert!(store
+        .recheck_fleet_revoke(&snapshot, &unchecked.event.revoke_id, Some(80), 103)
+        .unwrap()
+        .is_none());
+
+    // The guard kept the denial of an unchecked revoke: a new checked revoke
+    // is queued and the kept row moves to it.
+    let scratch = Scratch::new();
+    let (store, _) = scratch.open(100);
+    let unchecked = store
+        .enqueue_revoke(
+            "plexus",
+            "deny",
+            Some(80),
+            100,
+            Some((&snapshot, true)),
+            None,
+        )
+        .unwrap();
+    let confirm = |revoke_id: &str, outcome: &str| {
+        let confirmation = RevokeConfirmation {
+            fleet_revoke: None,
+            revoke_id: revoke_id.into(),
+            grant_id: "deny".into(),
+            outcome: outcome.into(),
+            applied_at_ms: 104,
+        };
+        assert_eq!(
+            store
+                .confirm_grant_revoke("plexus", &confirmation, 104)
+                .unwrap(),
+            Confirmation::Recorded
+        );
+    };
+    confirm(&unchecked.event.revoke_id, "check_required");
+    let fresh = store
+        .recheck_fleet_revoke(&snapshot, &unchecked.event.revoke_id, Some(80), 105)
+        .unwrap()
+        .unwrap();
+    assert_ne!(fresh.event.revoke_id, unchecked.event.revoke_id);
+    assert_eq!(fresh.event.check, Some(RevokeCheck::Device));
+    assert_eq!(fresh.event.fleet, unchecked.event.fleet);
+    assert_eq!(fresh.event.requested_at_ms, 105);
+    let kept = store.fleet_revoke_rows().unwrap();
+    assert_eq!(kept.len(), 1);
+    assert_eq!(
+        kept[0].revoke_id.as_deref(),
+        Some(fresh.event.revoke_id.as_str())
+    );
+
+    // A removal the guard applied is never queued again.
+    confirm(&fresh.event.revoke_id, "revoked");
+    assert!(store
+        .recheck_fleet_revoke(&snapshot, &fresh.event.revoke_id, Some(80), 106)
+        .unwrap()
+        .is_none());
+    assert!(store.pending_permission_revokes().unwrap().is_empty());
 }
 
 #[test]

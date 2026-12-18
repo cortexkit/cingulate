@@ -311,7 +311,9 @@ impl<'a> ScopedRevoke<'a> {
 
 struct PreparedRevoke {
     snapshot: Option<FleetRevokeRow>,
-    already_queued: bool,
+    /// The revoke an all-computers removal of this row already queued, kept
+    /// with the row until the removal completes.
+    queued: Option<String>,
     check: Option<NeedsCheck>,
 }
 
@@ -361,7 +363,7 @@ async fn preflight(
         let Some(rows) = &inventories[target.module] else {
             prepared.push(PreparedRevoke {
                 snapshot: None,
-                already_queued: false,
+                queued: None,
                 check: deny_check::classify(None, name),
             });
             continue;
@@ -388,15 +390,14 @@ async fn preflight(
             {
                 return Err(refused("row_changed"));
             }
-            let already_queued = scoped.all
-                && kept_row.is_some_and(|row| {
-                    row.revoke_id.is_some()
-                        && row.grant_id == fleet.grant_id
-                        && row.row_key == fleet.row_key
-                });
+            let queued = kept_row
+                .filter(|row| {
+                    scoped.all && row.grant_id == fleet.grant_id && row.row_key == fleet.row_key
+                })
+                .and_then(|row| row.revoke_id.clone());
             prepared.push(PreparedRevoke {
                 snapshot: Some(fleet.snapshot(target.module, target.id, row.clone())),
-                already_queued,
+                queued,
                 check,
             });
         } else {
@@ -408,7 +409,7 @@ async fn preflight(
             }
             prepared.push(PreparedRevoke {
                 snapshot: None,
-                already_queued: false,
+                queued: None,
                 check,
             });
         }
@@ -536,14 +537,23 @@ impl Handler {
             // check decides which events include the device check.
             let checked = reviewed.check.is_some();
             let outcome = if scoped.all {
-                if !prepared.already_queued {
-                    self.queue_grant_revoke(
-                        target.module,
-                        target.id,
-                        row.map(|row| (row, true)),
-                        checked,
-                    )
-                    .await?;
+                match (&prepared.queued, row) {
+                    (None, _) => {
+                        self.queue_grant_revoke(
+                            target.module,
+                            target.id,
+                            row.map(|row| (row, true)),
+                            checked,
+                        )
+                        .await?
+                    }
+                    // A removal queued without the device check may be kept
+                    // by the guard. After a passed check it is sent again
+                    // with the check, so the person can remove the denial.
+                    (Some(queued), Some(row)) if checked => {
+                        self.recheck_fleet_revoke(row, queued).await?
+                    }
+                    (Some(_), _) => {}
                 }
                 json!({"outcome":"pending"})
             } else {

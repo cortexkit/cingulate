@@ -97,3 +97,30 @@ async fn unreadable_holder_and_mixed_batch_get_one_device_check() {
         "Revoke 5 permissions on this computer, including 4 \"Don't allow\" rules in Service Connections"
     );
 }
+
+#[tokio::test]
+async fn checked_all_computers_removal_resends_a_revoke_the_guard_may_have_kept() {
+    let cases = deny_revoke::cases().await;
+    // Still pending without the check: the same revoke is sent again with it.
+    let pending = &cases["all-computers-unchecked-revoke-pending"];
+    assert_eq!(operation(pending), deny_revoke::UNBLOCK);
+    assert_eq!(pending["reply"]["results"][0]["outcome"], "pending");
+    let published = pending["published"].as_array().unwrap();
+    assert_eq!(published.len(), 1);
+    assert_eq!(published[0]["revoke_id"], "rvk_older");
+    assert_eq!(published[0]["check"], "device");
+    assert_eq!(published[0]["fleet"], pending["earlier_revoke"]["fleet"]);
+    assert_eq!(pending["kept_row_revoke_id"], "rvk_older");
+
+    // The guard answered the unchecked revoke `check_required`: a new checked
+    // revoke is published and the kept row moves to it.
+    let fresh = &cases["all-computers-after-check-required"];
+    assert_eq!(fresh["earlier_confirmation"]["outcome"], "check_required");
+    assert_eq!(fresh["reply"]["results"][0]["outcome"], "pending");
+    let published = fresh["published"].as_array().unwrap();
+    assert_eq!(published.len(), 1);
+    assert_ne!(published[0]["revoke_id"], "rvk_older");
+    assert_eq!(published[0]["check"], "device");
+    assert_eq!(published[0]["fleet"], fresh["earlier_revoke"]["fleet"]);
+    assert_eq!(fresh["kept_row_revoke_id"], published[0]["revoke_id"]);
+}

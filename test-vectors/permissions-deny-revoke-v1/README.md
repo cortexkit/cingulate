@@ -55,6 +55,8 @@ Approvals made to the holder), `published` (every `grant-revoke/v1` event) and
 | `targets-allow-and-deny` | One device check covers a batch with an allow and a denial; only the denial's event carries `check`. |
 | `targets-long-labels-shortened` | Long row labels are shortened evenly with `…` so the summary stays within 200 characters. |
 | `targets-too-long-counted` | When even short labels don't fit, the summary counts the rows and names their modules. |
+| `all-computers-unchecked-revoke-pending` | An older Approvals queued a removal of a denial on all computers without `check`, and it is still pending. A removal on all computers that passes the device check sends the same `rvk_older` again, now with `check: "device"`; the kept row still names it. |
+| `all-computers-after-check-required` | The guard already answered that unchecked removal `check_required`. A removal on all computers that passes the device check publishes a new revoke with `check: "device"`, and the kept row now names it. |
 | `guard-confirms-check-required` | A revoke of the denial queued by an older Approvals, without `check`. The guard keeps the denial and confirms `check_required`. The inventory before the request, while `revoke_pending` shows, and after the confirmation: the same `plxr_deny` row with `revoke_pending` cleared, and a `version` equal to the one before the request. |
 
 Allow about 300 seconds for a revoke reply: Approvals waits up to 290 seconds

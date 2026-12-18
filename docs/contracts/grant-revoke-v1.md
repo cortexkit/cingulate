@@ -191,7 +191,11 @@ declares `deny-revoke-check/v1` in `capabilities.provides` when it sends the mem
   it. If a revoke of the same row was already pending without it, a checked request adds it and
   Cingulate sends the event again under the same `revoke_id`. A check is never removed.
 - A removal on all computers is published only after the check. The `check` member is on this event
-  only; the signed fleet records are unchanged.
+  only; the signed fleet records are unchanged. If the row's removal on all computers is still kept
+  under an earlier revoke without the check, a removal that passes the check either adds the check
+  to that revoke, while it is unconfirmed, and sends it again, or, when the guard confirmed it
+  `check_required`, queues a new checked revoke for the row. A removal the guard applied is not
+  sent again.
 
 Guards:
 
