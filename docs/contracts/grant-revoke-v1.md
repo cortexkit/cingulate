@@ -79,9 +79,9 @@ again. A holder MUST ack the bus message only after its confirmation is publishe
 ```
 
 `outcome` is `revoked`, `not_found` or `kept_regranted`. Cingulate treats any outcome, including one
-it does not know, as a confirmation: it clears "Revoke pending". (next) A guard that keeps a denial
+it does not know, as a confirmation: it clears "Revoke pending". (0.55.0) A guard that keeps a denial
 because the event carries no device check confirms `check_required`; see
-[device check for denials](#device-check-for-denials-next).
+[device check for denials](#device-check-for-denials-0550).
 
 ## Cingulate
 
@@ -170,12 +170,12 @@ Browser and Computer Use (`cerebellum`), AFT (`aft`), Service Connections (`plex
 (`broca`), Agents and Projects (`entorhinal`). A new holder needs a row in the event-consumer table
 for its reader and a literal filter on `m_cingulate_revokes` before it declares `grant-revoke/v1`.
 
-## Device check for denials (next)
+## Device check for denials (0.55.0)
 
-Here `(next)` marks the approved contract for the next Cingulate release. Removing a standing
+Removing a standing
 denial (`effect: "deny"`) can widen access, so Approvals asks for the device check before it
 accepts the revoke of a denial, of a row with an `effect` it doesn't know, or of a row it couldn't
-read ([permissions/v1](permissions-v1.md#removing-a-denial-needs-the-device-check-next)). Approvals
+read ([permissions/v1](permissions-v1.md#removing-a-denial-needs-the-device-check-0550)). Approvals
 declares `deny-revoke-check/v1` in `capabilities.provides` when it sends the member below.
 
 ```json

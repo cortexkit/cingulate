@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.55.0 (ck-cingulate), 0.35.0 (cingulate-decode), 0.33.0 (cingulate-store), 0.19.27 (cingulate-vectors), 0.4.0 (cingulate-grant)
 
 - Add `secret-use-envelope/v1` signed secret-use answers (exact envelope and
   P-256 DER signature retention plus requester readback) and

@@ -327,9 +327,9 @@ without a lasting answer the same ask would come back on every call.
 Rows:
 
 - **Federated holders only.** A provider sends `effect: "deny"` only on a
-  `federated` holder. Denials for other holder kinds are not defined. (next) In
+  `federated` holder. Denials for other holder kinds are not defined. (0.55.0) In
   the next release a denial may be on any holder kind; see
-  [denials on any holder kind](#denials-on-any-holder-kind-next).
+  [denials on any holder kind](#denials-on-any-holder-kind-0550).
 - **Same row rules as a grant.** A denial has an opaque `id`, is listed while
   live, may carry `expires_at_ms`, and is revoked with `permissions.revoke {id}`.
   It never carries `group: "danger"`. The [liveness rules](#liveness-belongs-to-the-grant-holding-provider)
@@ -387,9 +387,7 @@ Vectors: [`provider-list-federated-deny`](../../test-vectors/permissions-v1/prov
 [`federated-precedence`](../../test-vectors/permissions-v1/federated-precedence.json)
 (a decision table of rows, call and expected answer for providers to test against).
 
-### Denials on any holder kind (next)
-
-Here `(next)` marks the approved contract for the next Cingulate release.
+### Denials on any holder kind (0.55.0)
 
 `effect: "deny"` may appear on a row of any holder kind, not only `federated`.
 Service Connections already lists generic "Don't allow" rules (`plxr_…`,
@@ -409,7 +407,7 @@ Removing a denial can widen access: the holder asks again, or a broader allow
 that the denial was overriding now applies. For example, with an email rule
 "anyone may receive" and a "Don't allow example.test" rule, removing the
 second lets mail to example.test go out under the first. So Approvals asks for
-the [device check](#removing-a-denial-needs-the-device-check-next) before it
+the [device check](#removing-a-denial-needs-the-device-check-0550) before it
 removes one.
 
 ### Holder kinds a reader does not know
@@ -590,7 +588,7 @@ flag. Neither `fed-computer:`
 admits either permissions operation; the prefixes grant nothing
 under a principal other than `reserved:callosum`.
 
-### Removing a denial needs the device check (next)
+### Removing a denial needs the device check (0.55.0)
 
 Before it confirms, `permissions.revoke` reads the holder's current rows: for
 `{module, id}` that module's rows, and for `targets` the rows of each target's
@@ -654,7 +652,7 @@ because no revoke could reach it.
 
 The durable revoke event and a removal on all computers are sent only after the
 check, and the event says so with `check: "device"`
-([grant-revoke/v1](grant-revoke-v1.md#device-check-for-denials-next)).
+([grant-revoke/v1](grant-revoke-v1.md#device-check-for-denials-0550)).
 
 Approvals waits up to 290 seconds for the person, so allow about 300 seconds
 for the reply. A guard that offers its own revoke (for example Service

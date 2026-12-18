@@ -135,7 +135,7 @@ ASCII alphanumeric, with ASCII alphanumerics, `.`, `_` or `-` after it. The
 subject part of the row key is `secret:<escaped id>`; the destination is not
 part of the key. `destination` is required here. It is forbidden on every
 other subject except a flow-held `credential`; see
-[Credential destinations](#credential-destinations-next).
+[Credential destinations](#credential-destinations-0550).
 A `project` or `computer` holder with a secret subject is refused at
 `rows[i].holder.kind`.
 
@@ -197,7 +197,7 @@ flow's `site_login` or `local_program` secret row, and inside `destination.use`.
 Missing or forbidden `methods` refuse at `rows[i].methods`; a malformed or
 out-of-order entry refuses at `rows[i].methods[j]`.
 
-### Credential destinations (next)
+### Credential destinations (0.55.0)
 
 A `credential` subject on a row whose holder is `flow` is closed as `{kind:
 "credential", id, destination}`, and `destination` is required. It says where
@@ -266,7 +266,7 @@ sample at `rows[i].holder.kind`, and an agent-held secret sample at
 [payload vectors](../../test-vectors/grant-secrets-v1/) and
 [served examples](../../test-vectors/grant-card-secrets-v1/).
 
-## Alternative and batch grant cards (next)
+## Alternative and batch grant cards (0.55.0)
 
 These are card shapes, not new payload kinds. Each `{record_b64url,
 payload_b64url}` entry is decoded against its own record exactly as on a
@@ -294,5 +294,5 @@ payload carries the same `decision` and a distinct grant ID. In aggregate,
 `grant.records` may contain at most 64 rows, 64 distinct IDs in the signed
 `computers` lists, and 262,144 decoded payload bytes. Existing groups and
 secrets feature requirements apply across the whole card. See the
-[filing contract](consent-requester-v2.md#alternative-and-batch-grant-cards-next)
-and [operator contract](consent-phone-v2.md#alternative-and-batch-grant-cards-next).
+[filing contract](consent-requester-v2.md#alternative-and-batch-grant-cards-0550)
+and [operator contract](consent-phone-v2.md#alternative-and-batch-grant-cards-0550).

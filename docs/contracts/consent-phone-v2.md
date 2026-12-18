@@ -890,7 +890,7 @@ See the [requester contract](consent-requester-v2.md#grant-cards-0450) and
 the [served examples](../../test-vectors/grant-card-v1/README.md), including the
 [automation and secret card samples](../../test-vectors/grant-card-secrets-v1/README.md).
 
-### Alternative and batch grant cards (next)
+### Alternative and batch grant cards (0.55.0)
 
 Declare `grant-card-alternatives` for alternatives and `grant-card-batch` for
 batch cards, in addition to `grant-card` and the existing `grant-card-secrets`
@@ -938,7 +938,7 @@ check is cancelled, send no answer; never send a partial set of signatures.
 For `once` or `session`, paired devices sign the canonical
 `ck-secret-use-envelope/v1` for the one unchanged `ck-secret-use-statement/v4`
 in `local_statement_b64url`, using the fleet consent-key fingerprint and expiry
-rules under [signed secret-use answers](#signed-secret-use-answers-and-fleet-statements-next).
+rules under [signed secret-use answers](#signed-secret-use-answers-and-fleet-statements-0550).
 Send `secretUseAnswer: {decision: "allow", duration, items: [{request_id,
 decision: "allow"}], envelope_sha256}` plus top-level `envelope_b64url`
 (at most 16,384 decoded bytes) and `signature_b64url` (at most 72 decoded
@@ -946,7 +946,7 @@ bytes, DER P-256). Cingulate checks the envelope, statement digest, selected
 duration and route's device, not the signature. The verified local Desktop
 uses the unsigned route and sends only the card ID, choice and features.
 No `grantSignatures` are allowed on a local choice. See the
-[filing and requester contract](consent-requester-v2.md#alternative-and-batch-grant-cards-next).
+[filing and requester contract](consent-requester-v2.md#alternative-and-batch-grant-cards-0550).
 
 ## Flow-install secret approvals (0.13.0)
 
@@ -1097,10 +1097,7 @@ Approval envelopes, statement digests, signatures and the recorded
 [requester contract](consent-requester-v2.md#extended-secret-statements-v3-ck-cingulate-0162)
 for closed shapes and reserved flow-id tags.
 
-## Signed secret-use answers and fleet statements (next)
-
-Here `(next)` marks the approved contract for the next release, whose version
-number is not yet assigned.
+## Signed secret-use answers and fleet statements (0.55.0)
 
 Declare `clientFeatures: ["secret-use-approval", "secret-use-envelope"]` for
 the signed-statement route and for fleet cards. Cingulate advertises
@@ -1124,7 +1121,7 @@ another statement or card, or oversize value refuses
 readback adds `secretUseAnswer.envelope_b64url` and
 `secretUseAnswer.signature_b64url`. The filing vault reads those bytes from its
 own Cingulate through the requester fields documented in the
-[requester contract](consent-requester-v2.md#signed-secret-use-answers-and-fleet-statements-next).
+[requester contract](consent-requester-v2.md#signed-secret-use-answers-and-fleet-statements-0550).
 
 **Cingulate's acceptance is not the vault's acceptance.** The vault verifies the
 key, fingerprint, pairing and current mode. A refusal grants nothing and

@@ -1202,13 +1202,13 @@ The guard must verify it against its own trusted approval keys before applying
 it. See the [app contract](consent-phone-v2.md#grant-cards-0450) and
 the [served examples](../../test-vectors/grant-card-v1/README.md).
 
-### Alternative and batch grant cards (next)
+### Alternative and batch grant cards (0.55.0)
 
 When `catalog.list` advertises `grant-card-alternatives/v1`, a local grant filer
 can replace the single record and payload with `grant.alternatives`, an array
 of 1–3 closed `{record_b64url, payload_b64url}` entries. Each entry passes the
 ordinary grant checks. All entries describe the same head and secret access,
-with only the differences allowed by [the payload contract](grant-payload-v2.md#alternative-and-batch-grant-cards-next).
+with only the differences allowed by [the payload contract](grant-payload-v2.md#alternative-and-batch-grant-cards-0550).
 A worker's own request uses a local `secret_use` card, not a grant card with
 alternatives.
 
@@ -1541,10 +1541,7 @@ labels; it relays all statement bytes unchanged to the phone, which renders the
 complete scope. The [pinned vault samples](../../test-vectors/secret-statements-v3/README.md)
 cover canonical multi-rule and wildcard scopes and multiple origins.
 
-## Signed secret-use answers and fleet statements (next)
-
-Here `(next)` marks the approved contract for the next release, whose version
-number is not yet assigned.
+## Signed secret-use answers and fleet statements (0.55.0)
 
 Cingulate advertises `secret-use-envelope/v1` for signed-statement answers and
 `secret-use-statement-fleet/v1` for the statement versions below. The reader
