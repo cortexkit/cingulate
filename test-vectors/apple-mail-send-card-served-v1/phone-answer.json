@@ -1,0 +1,64 @@
+{
+  "method": "consent.answer",
+  "params": {
+    "choiceId": "approve",
+    "clientFeatures": [
+      "transient-preview",
+      "transient-preview-once"
+    ],
+    "elicitationId": "el_1",
+    "previewChallenge": "e50b5893f50a11604973ded81107326df49ac16a3f5731450b05dbcbacd784b5"
+  },
+  "reply": {
+    "result": {
+      "alreadyAnswered": false,
+      "elicitation": {
+        "answeredAtMs": 10000,
+        "answeredChoiceId": "approve",
+        "answeredDevice": "11111111111111111111111111111111",
+        "createdAtMs": 10000,
+        "default": "deny",
+        "elicitationId": "el_1",
+        "expiresAtMs": 40000,
+        "expiresInMs": 30000,
+        "facts": [],
+        "kind": "consent",
+        "lateExecution": "notify_only",
+        "materialDamage": true,
+        "onExpiry": "deny",
+        "options": [
+          {
+            "effect": "grant",
+            "id": "approve",
+            "label": "Send"
+          },
+          {
+            "effect": "decline",
+            "id": "deny",
+            "label": "Don't send"
+          }
+        ],
+        "prompt": "Allow fixture-alfonso to send this email with Apple Mail?",
+        "requesterLabel": "reserved:cerebellum",
+        "requesterName": "Browser and Computer Use",
+        "scope": {
+          "operation": "mail.send"
+        },
+        "state": "answered",
+        "subject": {
+          "agentId": "agent-alf",
+          "headAgentId": "agent-alf",
+          "label": "ALF"
+        },
+        "target": {
+          "kind": "app",
+          "label": "Apple Mail"
+        },
+        "title": "Send email for fixture-alfonso with Apple Mail",
+        "urgency": "high"
+      },
+      "ok": true
+    }
+  },
+  "route": "phone"
+}

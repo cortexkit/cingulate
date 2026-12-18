@@ -5,6 +5,9 @@
 - Require a connection id on Gmail permission rule scope so separate Service
   Connections grants for the same sign-in can be distinguished.
 
+- Record served Apple Mail send-card samples for paired phones and Desktops,
+  including temporary-preview opening and send-once approval.
+
 ## 0.52.0 (ck-cingulate), 0.32.0 (cingulate-decode), 0.30.0 (cingulate-store), 0.19.24 (cingulate-vectors)
 
 - Let the verified local Alfonso Desktop approve or decline this computer's

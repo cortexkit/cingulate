@@ -1,0 +1,56 @@
+{
+  "method": "consent.get",
+  "params": {
+    "elicitation_id": "el_1"
+  },
+  "reply": {
+    "result": {
+      "answered_at_ms": 10000,
+      "answered_choice_id": "approve",
+      "answered_device": "11111111111111111111111111111111",
+      "answered_uptime_ms": 0,
+      "created_at_ms": 10000,
+      "default": "deny",
+      "elicitation_id": "el_1",
+      "expires_at_ms": 40000,
+      "expires_in_ms": 30000,
+      "facts": [],
+      "kind": "consent",
+      "late_execution": "notify_only",
+      "material_damage": true,
+      "on_expiry": "deny",
+      "options": [
+        {
+          "effect": "grant",
+          "id": "approve",
+          "label": "Send"
+        },
+        {
+          "effect": "decline",
+          "id": "deny",
+          "label": "Don't send"
+        }
+      ],
+      "preview_digest": "b2119dc57d406880728dc188d6e0217ddc93049e95c65f19193e6f424e0f0405",
+      "prompt": "Allow fixture-alfonso to send this email with Apple Mail?",
+      "requester_label": "reserved:cerebellum",
+      "requester_ref": "00000000000000000000000000000001",
+      "scope": {
+        "operation": "mail.send"
+      },
+      "state": "answered",
+      "subject": {
+        "agent_id": "agent-alf",
+        "head_agent_id": "agent-alf",
+        "label": "ALF"
+      },
+      "target": {
+        "kind": "app",
+        "label": "Apple Mail"
+      },
+      "title": "Send email for fixture-alfonso with Apple Mail",
+      "urgency": "high"
+    }
+  },
+  "route": "requester"
+}

@@ -384,6 +384,16 @@ fn transient_preview_once_manifest_covers_exact_bytes() {
 }
 
 #[test]
+fn apple_mail_send_card_manifest_covers_exact_bytes() {
+    let name = "apple-mail-send-card-served-v1";
+    pin(
+        name,
+        "47ff7fee9fd8be0a4089fb226df0b1980faf95497426457db14439148c58a8c9",
+    );
+    coverage(name, 11);
+}
+
+#[test]
 fn answer_uptime_manifest_covers_exact_bytes() {
     let name = "answer-uptime-v1";
     pin(
