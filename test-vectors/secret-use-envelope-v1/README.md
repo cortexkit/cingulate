@@ -1,0 +1,55 @@
+# Secret-use signed-statement answer samples v1
+
+## Answer contract (next)
+
+Here `(next)` marks the approved contract for the next release, whose version
+number is not yet assigned.
+
+These files are recorded through Cingulate's real consent handlers with synthetic
+statements, canonical `ck-secret-use-envelope/v1` envelopes and a DER-shaped,
+non-cryptographic test signature. They contain no secrets or usable signatures.
+Each scenario starts with a fresh scratch store and the fixed clock
+`1700000000000`.
+
+The signed answer input is top-level `envelope_b64url` and `signature_b64url`,
+with `clientFeatures: ["secret-use-approval", "secret-use-envelope"]`. The
+operator answer retains both in `secretUseAnswer`; requester get, await and
+answers reads expose them as top-level `secret_use_envelope_b64url` and
+`secret_use_signature_b64url`. Cingulate checks envelope bytes and statement
+bindings, never the signature. Its acceptance is not the vault's acceptance.
+
+## Files
+
+- `filing.json` and `accepted-answer.json`: a signed Allow and its exact stored
+  bytes and envelope digest.
+- `requester-get.json`, `requester-await.json` and `requester-answers.json`:
+  the three requester read forms of that answer.
+- `legacy-envelope-only-answer.json`: the pre-existing route remains unchanged
+  and stores only `envelope_sha256`, not the raw envelope or a signature.
+- `refused-wrong-digest.json`: one envelope item's `statement_sha256` is replaced
+  with zeros.
+- `refused-statement-mismatch.json`: an otherwise valid envelope made for the
+  original statement is submitted against a filing whose statement has a
+  different secret name.
+- `refused-oversize-envelope.json`: the encoded envelope decodes to 16,385 bytes,
+  one above the limit.
+- `refused-oversize-signature.json`: the signature decodes to 73 bytes, one above
+  the limit.
+- `refused-malformed-signature.json`: the signature is not a P-256 DER sequence.
+- `refused-signature-without-envelope.json`: the paired signature has no envelope
+  to cover.
+- `older-reader-signed-answer.json`: a reader with only `secret-use-approval`
+  cannot use the signed route and the card stays pending.
+
+Every invalid-answer refusal leaves its card pending. Each refusal file includes
+the filing and the exact answer request/reply needed to replay it.
+
+Regenerate all JSON files, or append `--check` to compare without writing:
+
+```sh
+cargo run --locked -p cingulate-vectors --example generate_secret_use_envelope_vectors
+cargo run --locked -p cingulate-vectors --example generate_secret_use_envelope_vectors -- --check
+```
+
+`SHA256SUMS` covers `README.md` and every generated JSON file, in filename order;
+it does not cover itself. Do not edit generated records by hand.

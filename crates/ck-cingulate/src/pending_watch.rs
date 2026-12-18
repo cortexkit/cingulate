@@ -290,6 +290,11 @@ impl Handler {
             for change in page.changes {
                 // Advance over hidden changes without emitting even a removal id.
                 position = change.version;
+                if change.secret_use_envelope
+                    && !feature_declared(params, crate::secret_use::FEATURE)
+                {
+                    continue;
+                }
                 if change.flow_entry_statements && !feature_declared(params, FLOW_ENTRY_STATEMENTS)
                 {
                     continue;

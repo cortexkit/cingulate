@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Add `secret-use-envelope/v1` signed secret-use answers (exact envelope and
+  P-256 DER signature retention plus requester readback) and
+  `secret-use-statement-fleet/v1` agent v4/local v2 statements with Connected
+  Devices computer names; migration 31 preserves fleet reader privacy, and new
+  handler-recorded samples cover both routes.
+
 ## 0.54.0 (ck-cingulate), 0.34.0 (cingulate-decode), 0.32.0 (cingulate-store), 0.19.26 (cingulate-vectors)
 
 - Add `doctor/v1` to Approvals for read-only store diagnostics, including a full

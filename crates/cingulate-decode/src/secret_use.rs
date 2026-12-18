@@ -80,6 +80,9 @@ pub(super) fn statement_version_ok(
     match (version, asking_member_id) {
         ("v1" | "v3", None) => true,
         ("v2" | "v3", Some(asking)) => asking_member_ok(asking, member_id),
+        // Fleet agent-secret statements extend the v3 shape. The caller also
+        // checks mode and member_id; flow statements have no v4 version.
+        ("v4", None) => family == "ck-secret-use-statement",
         _ => false,
     }
 }
@@ -164,6 +167,9 @@ pub struct UseStatement {
     pub v: String,
     pub request_id: String,
     pub member_id: String,
+    /// Fleet statements require `mode: "fleet"`; older versions omit the key.
+    #[serde(default, deserialize_with = "present_string")]
+    pub mode: Option<String>,
     /// The paired computer the agent asked from; present exactly for forwarded
     /// requests (v2, forwarded v3, or forwarded local-use v1).
     #[serde(default, deserialize_with = "present_string")]
@@ -334,13 +340,39 @@ impl StatementUse {
 
 impl UseStatement {
     pub fn is_local(&self) -> bool {
-        self.v == "ck-secret-local-use-statement/v1"
+        matches!(
+            self.v.as_str(),
+            "ck-secret-local-use-statement/v1" | "ck-secret-local-use-statement/v2"
+        )
+    }
+
+    pub fn is_fleet(&self) -> bool {
+        matches!(
+            self.v.as_str(),
+            "ck-secret-use-statement/v4" | "ck-secret-local-use-statement/v2"
+        )
+    }
+
+    fn fleet_shape_ok(&self) -> bool {
+        if self.is_fleet() {
+            self.mode.as_deref() == Some("fleet")
+                && self.asking_member_id.is_none()
+                && self
+                    .member_id
+                    .strip_prefix("fed-computer:")
+                    .is_some_and(|id| lowercase_hex(id, 32))
+        } else {
+            self.mode.is_none()
+        }
     }
 
     fn shape_ok(&self, value: &Value) -> bool {
         const LOCAL_FIELDS: [&str; 8] = [
             "program", "key", "target", "command", "workdir", "purpose", "expects", "undoable",
         ];
+        if !self.fleet_shape_ok() {
+            return false;
+        }
         if !self.is_local() {
             return statement_version_ok(
                 &self.v,
@@ -348,8 +380,13 @@ impl UseStatement {
                 self.asking_member_id.as_deref(),
                 &self.member_id,
             ) && self.secret.as_ref().is_some_and(|secret| {
-                self.r#use
-                    .shape_ok(self.v == "ck-secret-use-statement/v3", &secret.kind)
+                self.r#use.shape_ok(
+                    matches!(
+                        self.v.as_str(),
+                        "ck-secret-use-statement/v3" | "ck-secret-use-statement/v4"
+                    ),
+                    &secret.kind,
+                )
             }) && LOCAL_FIELDS.iter().all(|field| value.get(field).is_none());
         }
 
@@ -429,6 +466,12 @@ pub struct SecretUseAnswer {
     pub items: Vec<SecretUseItemDecision>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub envelope_sha256: Option<String>,
+    /// Present only on the signed-statement route. Legacy envelope-only answers
+    /// keep their original projection and retain only envelope_sha256.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub envelope_b64url: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub signature_b64url: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -494,6 +537,20 @@ impl SecretUse {
         Ok(statements)
     }
 
+    pub fn fleet_machine_id(&self) -> Result<Option<String>, Refusal> {
+        let statements = self.parse_statements(StatementValidation::Retained)?;
+        Ok(statements
+            .iter()
+            .find(|statement| statement.is_fleet())
+            .map(|statement| {
+                statement
+                    .member_id
+                    .strip_prefix("fed-computer:")
+                    .expect("fleet statement member shape")
+                    .to_owned()
+            }))
+    }
+
     pub fn expires_at_ms(&self) -> Result<i64, Refusal> {
         Ok(self
             .statements()?
@@ -509,10 +566,44 @@ impl SecretUse {
         device: Option<&str>,
         encoded: Option<&str>,
     ) -> Result<SecretUseAnswer, Refusal> {
+        self.answer_with_signature(choice, device, encoded, None)
+    }
+
+    pub fn answer_with_signature(
+        &self,
+        choice: &str,
+        device: Option<&str>,
+        encoded: Option<&str>,
+        signature: Option<&str>,
+    ) -> Result<SecretUseAnswer, Refusal> {
         // Outstanding cards may predate the filing checks; their answer rules
         // still use the exact bytes and durations that were accepted then.
         let statements = self.parse_statements(StatementValidation::Retained)?;
-        self.answer_items(
+        let signed = signature.is_some();
+        let invalid_answer = |message: &str| {
+            Refusal::new("elicitation_invalid_answer", message).reason("envelope_invalid")
+        };
+        if signed {
+            let envelope = encoded
+                .ok_or_else(|| invalid_answer("signed secret-use answers require an envelope"))?;
+            let envelope_bytes = URL_SAFE_NO_PAD
+                .decode(envelope)
+                .map_err(|_| invalid_answer("envelope_b64url must be unpadded base64url"))?;
+            if envelope_bytes.len() > 16_384 {
+                return Err(invalid_answer(
+                    "envelope_b64url must decode to at most 16384 bytes",
+                ));
+            }
+            let signature_bytes = URL_SAFE_NO_PAD
+                .decode(signature.expect("signed route"))
+                .map_err(|_| invalid_answer("signature_b64url must be unpadded base64url"))?;
+            if signature_bytes.len() > 72 || !ecdsa_der_shape(&signature_bytes) {
+                return Err(invalid_answer(
+                    "signature_b64url must be a P-256 DER signature of at most 72 bytes",
+                ));
+            }
+        }
+        let result = self.answer_items(
             choice,
             device,
             encoded,
@@ -521,7 +612,22 @@ impl SecretUse {
                 .map(|s| s.durations)
                 .collect::<Vec<_>>(),
             false,
-        )
+        );
+        let mut answer = match (result, signed) {
+            (Ok(answer), _) => answer,
+            (Err(error), true) => {
+                return Err(Refusal {
+                    code: "elicitation_invalid_answer",
+                    ..error
+                })
+            }
+            (Err(error), false) => return Err(error),
+        };
+        if signed {
+            answer.envelope_b64url = encoded.map(str::to_owned);
+            answer.signature_b64url = signature.map(str::to_owned);
+        }
+        Ok(answer)
     }
 
     pub(super) fn answer_items(
@@ -579,6 +685,8 @@ impl SecretUse {
             decision: choice.into(),
             duration,
             envelope_sha256: hash,
+            envelope_b64url: None,
+            signature_b64url: None,
             items: self
                 .items
                 .iter()
@@ -593,6 +701,34 @@ impl SecretUse {
                 })
                 .collect(),
         })
+    }
+}
+
+// Check only the DER container and integer encoding. The vault verifies the
+// signature against the device's consent key after reading the answer.
+fn ecdsa_der_shape(bytes: &[u8]) -> bool {
+    fn integer(bytes: &[u8]) -> Option<&[u8]> {
+        let [0x02, len @ 1..=33, body @ ..] = bytes else {
+            return None;
+        };
+        let (value, rest) = body.split_at_checked(usize::from(*len))?;
+        let [first, tail @ ..] = value else {
+            return None;
+        };
+        if first & 0x80 != 0
+            || (*len == 33 && *first != 0)
+            || (*first == 0 && tail.first().is_some_and(|next| next & 0x80 == 0))
+        {
+            return None;
+        }
+        Some(rest)
+    }
+
+    match bytes {
+        [0x30, len @ 6..=70, body @ ..] if usize::from(*len) == body.len() => integer(body)
+            .and_then(integer)
+            .is_some_and(|rest| rest.is_empty()),
+        _ => false,
     }
 }
 

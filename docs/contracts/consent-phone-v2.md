@@ -1039,6 +1039,64 @@ Approval envelopes, statement digests, signatures and the recorded
 [requester contract](consent-requester-v2.md#extended-secret-statements-v3-ck-cingulate-0162)
 for closed shapes and reserved flow-id tags.
 
+## Signed secret-use answers and fleet statements (next)
+
+Here `(next)` marks the approved contract for the next release, whose version
+number is not yet assigned.
+
+Declare `clientFeatures: ["secret-use-approval", "secret-use-envelope"]` for
+the signed-statement route and for fleet cards. Cingulate advertises
+`secret-use-envelope/v1`; fleet statement decoding is advertised separately as
+`secret-use-statement-fleet/v1`.
+
+Before the person presses Allow, choose the route from the filing vault's mode
+and Cingulate's `secret-use-envelope/v1` capability. Never choose it only after
+`secret.approve` times out. On the signed route, sign the exact canonical
+`ck-secret-use-envelope/v1` bytes with the device's Connected Devices consent
+key, then answer directly with top-level `envelope_b64url` and
+`signature_b64url` (not a nested `secretUseAnswer` input). Do not call
+`secret.approve` first on this route. The signature is ECDSA P-256 DER over those
+exact bytes and at most 72 decoded bytes; the envelope is at most 16,384 decoded
+bytes. Both members are required together.
+
+Cingulate checks the envelope digest and every statement binding but does not
+verify the signature. A malformed member, wrong statement digest, envelope from
+another statement or card, or oversize value refuses
+`elicitation_invalid_answer`, leaving the card pending. The signed answer's
+readback adds `secretUseAnswer.envelope_b64url` and
+`secretUseAnswer.signature_b64url`. The filing vault reads those bytes from its
+own Cingulate through the requester fields documented in the
+[requester contract](consent-requester-v2.md#signed-secret-use-answers-and-fleet-statements-next).
+
+**Cingulate's acceptance is not the vault's acceptance.** The vault verifies the
+key, fingerprint, pairing and current mode. A refusal grants nothing and
+produces a fresh pending card while the old card remains answered;
+`secret.use` still answers `approval_required`. A phone or paired Desktop must
+be paired directly with the filing computer; Connected Devices relays nothing
+through another computer. The trusted local Desktop keeps its existing unsigned
+path and supplies no envelope or signature. Legacy envelope-only phone and
+paired-Desktop answers also remain unchanged and expose no raw answer members.
+
+Fleet versions are `ck-secret-use-statement/v4` for agent secrets (the v3 shape)
+and `ck-secret-local-use-statement/v2` for local programs (the local v1 shape).
+Both require `mode: "fleet"`, omit `asking_member_id`, and set `member_id` to
+`fed-computer:` plus the issuing vault's 32 lowercase hex machine id. The vault
+files these only when Cingulate advertises `secret-use-statement-fleet/v1`.
+Without `secret-use-envelope`, list and watch hide fleet cards, get refuses
+`elicitation_not_found`, and answer refuses
+`elicitation_secret_use_envelope_required`; older statement versions remain
+visible under their existing rules.
+
+Render the fleet statement's issuing computer from `secretUse.computer`, whose
+`machine_id`, `short_id`, `name`, `name_source` and `clash` have the same meaning
+as grant-card computer entries. It normally names the computer serving the
+card, and may be checked against that computer. If Connected Devices does not
+list it, the name is `Unknown computer ‹short id›`. Continue to render every
+statement's signed scope; the computer name supplements rather than replaces
+that rendering. See the
+[fleet statement samples](../../test-vectors/secret-use-fleet-statements-v1/README.md)
+and [signed-answer samples](../../test-vectors/secret-use-envelope-v1/README.md).
+
 ## Config-plan approvals (0.21.0)
 
 **Readers first:** CKIOS must read the checksum-pinned

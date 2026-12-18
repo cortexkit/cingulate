@@ -1,0 +1,383 @@
+#[path = "support/phone.rs"]
+#[allow(dead_code)]
+mod phone;
+#[path = "support/secret_use.rs"]
+mod secret_use;
+#[path = "support/secret_use_envelope.rs"]
+mod secret_use_envelope;
+mod support;
+#[path = "support/watch_pending.rs"]
+#[allow(dead_code)]
+mod watch_pending;
+
+use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
+use secret_use::{body, decoded, encoded, fixture};
+use secret_use_envelope::*;
+use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fs,
+};
+
+#[tokio::test]
+async fn signed_answer_retains_exact_bytes_and_requester_fields() {
+    let f = named_fixture().await;
+    let sender = requester();
+    let filing = body("approval");
+    let id = f.request(&sender, filing.clone()).await;
+    let params = answer(&id, &filing, true);
+    let reply = f.ok(&operator(), "consent.answer", params.clone()).await;
+    let expected_hash = format!(
+        "{:x}",
+        Sha256::digest(
+            URL_SAFE_NO_PAD
+                .decode(params["envelope_b64url"].as_str().unwrap())
+                .unwrap()
+        )
+    );
+    assert_eq!(reply["ok"], true);
+    assert_eq!(
+        reply["elicitation"]["secretUseAnswer"]["envelope_b64url"],
+        params["envelope_b64url"]
+    );
+    assert_eq!(
+        reply["elicitation"]["secretUseAnswer"]["signature_b64url"],
+        params["signature_b64url"]
+    );
+    assert_eq!(
+        reply["elicitation"]["secretUseAnswer"]["envelope_sha256"],
+        json!(expected_hash)
+    );
+
+    let stored = f.stored_record(&id).secret_use_answer.unwrap();
+    assert_eq!(
+        stored.envelope_b64url.as_deref(),
+        params["envelope_b64url"].as_str()
+    );
+    assert_eq!(
+        stored.signature_b64url.as_deref(),
+        params["signature_b64url"].as_str()
+    );
+    for (method, params) in [
+        ("consent.get", json!({"elicitation_id":id})),
+        ("consent.await", json!({"elicitation_id":id,"timeout_ms":0})),
+    ] {
+        let read = f.ok(&sender, method, params).await;
+        assert_eq!(
+            read["secret_use_envelope_b64url"],
+            stored.envelope_b64url.as_deref().unwrap()
+        );
+        assert_eq!(
+            read["secret_use_signature_b64url"],
+            stored.signature_b64url.as_deref().unwrap()
+        );
+        assert!(read["secret_use_answer"].get("envelope_b64url").is_none());
+        assert!(read["secret_use_answer"].get("signature_b64url").is_none());
+    }
+    let feed = f.ok(&sender, "consent.answers", json!({"since":0})).await;
+    assert_eq!(
+        feed["records"][0]["secret_use_envelope_b64url"],
+        params["envelope_b64url"]
+    );
+    assert_eq!(
+        f.ok(&operator(), "consent.answer", params).await["alreadyAnswered"],
+        true
+    );
+}
+
+#[tokio::test]
+async fn legacy_envelope_answer_keeps_its_original_projection() {
+    let f = fixture().await;
+    let sender = requester();
+    let filing = body("approval");
+    let id = f.request(&sender, filing.clone()).await;
+    f.ok(&operator(), "consent.answer", answer(&id, &filing, false))
+        .await;
+    let stored = f.stored_record(&id).secret_use_answer.unwrap();
+    assert_eq!(stored.envelope_b64url, None);
+    assert_eq!(stored.signature_b64url, None);
+    let read = f
+        .ok(&sender, "consent.get", json!({"elicitation_id":id}))
+        .await;
+    assert!(read.get("secret_use_envelope_b64url").is_none());
+    assert!(read.get("secret_use_signature_b64url").is_none());
+}
+
+#[tokio::test]
+async fn signed_answer_refusals_leave_the_card_pending() {
+    for case in [
+        "wrong-digest",
+        "statement-mismatch",
+        "oversize-envelope",
+        "oversize-signature",
+        "malformed-signature",
+        "signature-without-envelope",
+    ] {
+        let f = fixture().await;
+        let sender = requester();
+        let original = body("approval");
+        let mut filing = original.clone();
+        if case == "statement-mismatch" {
+            let mut statement = decoded(&filing["secret_use"]["items"][0]["statement_b64url"]);
+            statement["secret"]["name"] = json!("another-key");
+            filing["secret_use"]["items"][0]["statement_b64url"] = encoded(&statement);
+        }
+        let id = f.request(&sender, filing).await;
+        let mut params = answer(&id, &original, true);
+        match case {
+            "wrong-digest" => {
+                let mut envelope = decoded(&params["envelope_b64url"]);
+                envelope["items"][0]["statement_sha256"] = json!("0".repeat(64));
+                params["envelope_b64url"] = encoded(&envelope);
+            }
+            "oversize-envelope" => {
+                params["envelope_b64url"] = json!(URL_SAFE_NO_PAD.encode([0u8; 16_385]));
+            }
+            "oversize-signature" => {
+                params["signature_b64url"] = json!(URL_SAFE_NO_PAD.encode([0u8; 73]));
+            }
+            "malformed-signature" => {
+                params["signature_b64url"] = json!(URL_SAFE_NO_PAD.encode([0u8; 8]));
+            }
+            "signature-without-envelope" => {
+                params.as_object_mut().unwrap().remove("envelope_b64url");
+            }
+            _ => {}
+        }
+        let before = f.rows();
+        assert_eq!(
+            f.call(&operator(), "consent.answer", params.clone())
+                .await
+                .unwrap_err()["code"],
+            "elicitation_invalid_answer",
+            "{case}: {params}"
+        );
+        assert_eq!(f.rows(), before, "{case}");
+        assert_eq!(
+            f.stored_record(&id).state,
+            cingulate_store::State::Pending,
+            "{case}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn signed_answers_require_the_new_reader_feature() {
+    let f = fixture().await;
+    let sender = requester();
+    let filing = body("approval");
+    let id = f.request(&sender, filing.clone()).await;
+    let mut params = answer(&id, &filing, true);
+    params["clientFeatures"] = json!(["secret-use-approval"]);
+    assert_eq!(
+        f.call(&operator(), "consent.answer", params)
+            .await
+            .unwrap_err()["code"],
+        "elicitation_secret_use_envelope_required"
+    );
+    assert_eq!(f.stored_record(&id).state, cingulate_store::State::Pending);
+}
+
+fn fleet_refusals(statement: &Value) -> Vec<Value> {
+    let mut missing_mode = statement.clone();
+    missing_mode.as_object_mut().unwrap().remove("mode");
+    let mut asking = statement.clone();
+    asking["asking_member_id"] = json!(member(&"44".repeat(16)));
+    let mut bad_member = statement.clone();
+    bad_member["member_id"] = json!("not-a-computer");
+    vec![missing_mode, asking, bad_member]
+}
+
+#[tokio::test]
+async fn fleet_statement_versions_check_mode_asking_and_member() {
+    for statement in [fleet_statement(), local_fleet_statement()] {
+        let f = named_fixture().await;
+        let filing = json!({"kind":"secret_use","secret_use":{"items":[{
+            "request_id":statement["request_id"],"statement_b64url":encoded(&statement)
+        }]}});
+        let id = f.request(&requester(), filing).await;
+        let card = f
+            .ok(
+                &operator(),
+                "consent.get",
+                json!({"elicitationId":id,"clientFeatures":["secret-use-approval",FEATURE]}),
+            )
+            .await;
+        assert_eq!(card["secretUse"]["computer"]["name"], "Study computer");
+        assert_eq!(card["secretUse"]["computer"]["machine_id"], machine_id());
+        assert_eq!(card["secretUse"]["computer"]["short_id"], "22222222");
+        assert_eq!(card["secretUse"]["computer"]["clash"], false);
+        for refused in fleet_refusals(&statement) {
+            let f = fixture().await;
+            let filing = json!({"kind":"secret_use","secret_use":{"items":[{
+                "request_id":refused["request_id"],"statement_b64url":encoded(&refused)
+            }]}});
+            assert_eq!(
+                f.call(&requester(), "consent.request", filing)
+                    .await
+                    .unwrap_err()["code"],
+                "elicitation_invalid_request"
+            );
+            assert!(f.rows()[0].is_empty());
+        }
+    }
+}
+
+#[tokio::test]
+async fn fleet_unknown_computer_uses_the_grant_fallback() {
+    let f = named_fixture().await;
+    let mut statement = local_fleet_statement();
+    statement["member_id"] = json!(member(&unknown_machine_id()));
+    let filing = json!({"kind":"secret_use","secret_use":{"items":[{
+        "request_id":statement["request_id"],"statement_b64url":encoded(&statement)
+    }]}});
+    let id = f.request(&requester(), filing).await;
+    let card = f
+        .ok(
+            &operator(),
+            "consent.get",
+            json!({"elicitationId":id,"clientFeatures":["secret-use-approval",FEATURE]}),
+        )
+        .await;
+    assert_eq!(
+        card["secretUse"]["computer"],
+        json!({
+            "machine_id":unknown_machine_id(),
+            "short_id":"33333333",
+            "name":"Unknown computer ‹33333333›",
+            "name_source":"unknown",
+            "clash":false
+        })
+    );
+}
+
+#[tokio::test]
+async fn older_reader_cannot_see_or_answer_fleet_cards_even_after_pruning() {
+    use watch_pending::{Watch, INSTANCE};
+    let f = named_fixture().await;
+    f.pin_store_instance(INSTANCE);
+    let filing = fleet_body();
+    let mut visible = Watch::open(
+        &f.handler,
+        &operator(),
+        json!({"clientFeatures":["secret-use-approval",FEATURE]}),
+    );
+    let mut older = Watch::open(
+        &f.handler,
+        &operator(),
+        json!({"clientFeatures":["secret-use-approval"]}),
+    );
+    visible.next_value().await;
+    older.next_value().await;
+    let id = f.request(&requester(), filing.clone()).await;
+    assert_eq!(visible.next_value().await["card"]["elicitationId"], id);
+    older.quiet().await;
+    assert_eq!(
+        f.ok(
+            &operator(),
+            "consent.list_pending",
+            json!({"clientFeatures":["secret-use-approval"]})
+        )
+        .await["records"],
+        json!([])
+    );
+    for (method, mut params) in [
+        (
+            "consent.get",
+            json!({"elicitationId":id,"clientFeatures":["secret-use-approval"]}),
+        ),
+        ("consent.answer", answer(&id, &filing, true)),
+    ] {
+        if method == "consent.answer" {
+            params["clientFeatures"] = json!(["secret-use-approval"]);
+        }
+        let error = f.call(&operator(), method, params).await.unwrap_err();
+        assert_eq!(
+            error["code"],
+            if method == "consent.get" {
+                "elicitation_not_found"
+            } else {
+                "elicitation_secret_use_envelope_required"
+            }
+        );
+    }
+    f.ok(&operator(), "consent.answer", answer(&id, &filing, true))
+        .await;
+    assert_eq!(visible.next_value().await["card"]["state"], "answered");
+    older.quiet().await;
+    f.clock
+        .set(secret_use::NOW + cingulate_store::RETENTION_MS + 1);
+    f.handler.timer_tick().await.unwrap();
+    assert_eq!(visible.next_value().await["type"], "removed");
+    older.quiet().await;
+    for watch in [visible, older] {
+        watch.unsubscribe();
+        watch.outcome().await;
+    }
+}
+
+fn assert_corpus(corpus: &str, files: BTreeMap<String, Vec<u8>>) {
+    let root = support::corpus(corpus);
+    for (name, bytes) in &files {
+        assert_eq!(
+            &fs::read(root.join(name)).unwrap(),
+            bytes,
+            "{corpus}/{name}"
+        );
+    }
+    let actual: BTreeSet<_> = fs::read_dir(&root)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect();
+    let expected: BTreeSet<_> = files
+        .keys()
+        .cloned()
+        .chain(["README.md".into(), "SHA256SUMS".into()])
+        .collect();
+    assert_eq!(actual, expected, "{corpus} file coverage");
+    let mut checksummed = files;
+    checksummed.insert(
+        "README.md".into(),
+        fs::read(root.join("README.md")).unwrap(),
+    );
+    let sums: String = checksummed
+        .iter()
+        .map(|(name, bytes)| format!("{:x}  {name}\n", Sha256::digest(bytes)))
+        .collect();
+    assert_eq!(fs::read_to_string(root.join("SHA256SUMS")).unwrap(), sums);
+}
+
+#[tokio::test]
+async fn signed_answer_corpus_matches_the_real_handlers() {
+    assert_corpus(ENVELOPE_CORPUS, generate_envelope().await);
+}
+
+#[tokio::test]
+async fn fleet_statement_corpus_matches_the_real_handlers() {
+    assert_corpus(FLEET_CORPUS, generate_fleet().await);
+}
+
+#[tokio::test]
+async fn paired_desktop_uses_the_same_signed_answer_route() {
+    let f = fixture().await;
+    let sender = requester();
+    let filing = body("approval");
+    let id = f.request(&sender, filing.clone()).await;
+    let reply = f
+        .ok(
+            &paired_desktop(),
+            "consent.answer",
+            answer(&id, &filing, true),
+        )
+        .await;
+    assert_eq!(reply["ok"], true);
+    assert_eq!(
+        reply["elicitation"]["secretUseAnswer"]["signature_b64url"],
+        json!(signature())
+    );
+    assert_eq!(
+        f.stored_record(&id).answered_device.as_deref(),
+        Some(secret_use::DEVICE)
+    );
+}

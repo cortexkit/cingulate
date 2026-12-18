@@ -61,7 +61,7 @@ pub const MIGRATION_NAMESPACE: &str = "cingulate";
 /// How many change-log rows the store keeps for consent.watch_pending. A watch
 /// cursor older than the retained rows cannot be replayed and gets a reread.
 pub const CHANGE_LOG_ROWS: i64 = 4096;
-pub const MIGRATIONS: [Migration; 30] = [
+pub const MIGRATIONS: [Migration; 31] = [
     Migration {
         version: 1,
         statements: include_str!("../migrations/001_elicitation.sql"),
@@ -181,6 +181,10 @@ pub const MIGRATIONS: [Migration; 30] = [
     Migration {
         version: 30,
         statements: include_str!("../migrations/030_flow_install_grants.sql"),
+    },
+    Migration {
+        version: 31,
+        statements: include_str!("../migrations/031_secret_use_envelope.sql"),
     },
 ];
 
@@ -361,6 +365,8 @@ pub struct Change {
     /// Automation install grant-entry reader requirement, retained after
     /// payload pruning.
     pub flow_install_grants: bool,
+    /// Fleet-statement reader requirement, retained after payload pruning.
+    pub secret_use_envelope: bool,
     pub version: i64,
     pub elicitation_id: String,
 }
@@ -519,7 +525,7 @@ impl ConsentStore {
                 |row| row.get(0),
             )?;
             let mut stmt = tx.prepare(
-                "SELECT MAX(version),elicitation_id,MAX(secret_use),MAX(manifest_binding),MAX(config_plan),MAX(broker_action),MAX(sandbox_escape),MAX(vault_access),MAX(vault_recovery_passkey),MAX(grant_card),MAX(grant_card_groups),MAX(flow_entry_statements),MAX(transient_preview),MAX(grant_card_secrets),MAX(flow_install_grants) FROM cingulate_changes WHERE version>?1 \
+                "SELECT MAX(version),elicitation_id,MAX(secret_use),MAX(manifest_binding),MAX(config_plan),MAX(broker_action),MAX(sandbox_escape),MAX(vault_access),MAX(vault_recovery_passkey),MAX(grant_card),MAX(grant_card_groups),MAX(flow_entry_statements),MAX(transient_preview),MAX(grant_card_secrets),MAX(flow_install_grants),MAX(secret_use_envelope) FROM cingulate_changes WHERE version>?1 \
                  GROUP BY elicitation_id ORDER BY 1 LIMIT ?2",
             )?;
             let changes = stmt
@@ -537,6 +543,7 @@ impl ConsentStore {
                         flow_entry_statements: row.get(11)?,
                         transient_preview: row.get(12)?,
                         flow_install_grants: row.get(14)?,
+                        secret_use_envelope: row.get(15)?,
                         config_plan: row.get(4)?,
                         version: row.get(0)?,
                         elicitation_id: row.get(1)?,
@@ -598,6 +605,13 @@ impl ConsentStore {
             .map_err(Error::Refused)?;
         let grant_card_groups = grant.as_ref().is_some_and(|p| p.requires_groups_feature());
         let grant_card_secrets = grant.as_ref().is_some_and(|p| p.requires_secrets_feature());
+        let secret_use_envelope = request
+            .secret_use
+            .as_ref()
+            .map(|body| body.fleet_machine_id())
+            .transpose()
+            .map_err(Error::Refused)?
+            .is_some_and(|machine_id| machine_id.is_some());
         self.transaction(|tx| {
             let flow_secrets = request.flow_install_secrets().map_err(Error::Refused)?;
             let mut dedup_key = request.dedup_key.clone();
@@ -810,8 +824,8 @@ impl ConsentStore {
             };
             tx.execute(
                 "INSERT INTO elicitation_records \
-                  (elicitation_id,owner,dedup_key,record_json,state,expires_at_ms,secret_use,manifest_binding,config_plan,broker_action,sandbox_escape,vault_access,vault_recovery_passkey,grant_card,grant_card_groups,flow_entry_statements,transient_preview,grant_card_secrets,flow_install_grants) \
-                  VALUES (?1,?2,?3,?4,'pending',?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18)",
+                  (elicitation_id,owner,dedup_key,record_json,state,expires_at_ms,secret_use,manifest_binding,config_plan,broker_action,sandbox_escape,vault_access,vault_recovery_passkey,grant_card,grant_card_groups,flow_entry_statements,transient_preview,grant_card_secrets,flow_install_grants,secret_use_envelope) \
+                  VALUES (?1,?2,?3,?4,'pending',?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19)",
                 params![
                     record.elicitation_id,
                     identity.owner,
@@ -831,6 +845,7 @@ impl ConsentStore {
                       record.request.preview_digest.is_some(),
                       grant_card_secrets,
                       flow_secrets.as_ref().is_some_and(|body| !body.grants.is_empty()),
+                      secret_use_envelope,
                 ],
             )?;
             if let Some(body) = &record.request.secret_use {
@@ -963,6 +978,19 @@ impl ConsentStore {
         })
     }
 
+    /// Fetch pending fleet-statement cards for their Connected Devices name
+    /// read. The caller resolves names without holding the store lock.
+    pub fn pending_secret_use_envelope(&self, now_ms: i64) -> Result<Vec<ElicitationRecord>> {
+        self.read(|conn| {
+            let mut query = conn.prepare(
+                "SELECT record_json FROM elicitation_records \
+                 WHERE state='pending' AND secret_use_envelope=1 AND expires_at_ms>?1",
+            )?;
+            let rows = query.query_map([now_ms], |row| row.get::<_, String>(0))?;
+            rows.map(|row| Ok(serde_json::from_str(&row?)?)).collect()
+        })
+    }
+
     /// Answer one card atomically. The module checks operator authorization and
     /// params, sweeps globally, then calls this. Expiry is rechecked inside the
     /// transaction, before choice checks, so time can never grant.
@@ -1072,6 +1100,34 @@ impl ConsentStore {
             choice,
             provenance,
             envelope,
+            None,
+            inputs,
+            card_answer,
+            GrantApproval::None,
+            now_ms,
+        )
+    }
+
+    /// Answer a secret-use card, optionally retaining the signed statement's
+    /// exact envelope and signature for the filing vault to read.
+    #[allow(clippy::too_many_arguments)]
+    pub fn answer_secret_use(
+        &self,
+        id: &str,
+        choice: &str,
+        provenance: AnswerProvenance<'_>,
+        envelope: Option<&str>,
+        signature: Option<&str>,
+        inputs: Option<&Value>,
+        card_answer: CardPicksAnswer<'_>,
+        now_ms: i64,
+    ) -> Result<Mutation<AnswerOutcome>> {
+        self.answer_card(
+            id,
+            choice,
+            provenance,
+            envelope,
+            signature,
             inputs,
             card_answer,
             GrantApproval::None,
@@ -1090,6 +1146,7 @@ impl ConsentStore {
             id,
             "approve",
             provenance,
+            None,
             None,
             None,
             CardPicksAnswer::default(),
@@ -1119,6 +1176,7 @@ impl ConsentStore {
             provenance,
             envelope,
             None,
+            None,
             card_answer,
             GrantApproval::FlowInstall(signatures),
             now_ms,
@@ -1132,6 +1190,7 @@ impl ConsentStore {
         choice: &str,
         provenance: AnswerProvenance<'_>,
         envelope: Option<&str>,
+        secret_use_signature: Option<&str>,
         inputs: Option<&Value>,
         card_answer: CardPicksAnswer<'_>,
         grant_approval: GrantApproval<'_>,
@@ -1245,6 +1304,7 @@ impl ConsentStore {
             let desktop_choice = surface == Some("operator_app")
                 && device.is_none()
                 && envelope.is_none()
+                && secret_use_signature.is_none()
                 && inputs.is_none()
                 && record.request.allows_trusted_desktop_vault_answer();
             let secret_answer = if desktop_choice {
@@ -1272,7 +1332,9 @@ impl ConsentStore {
                     .request
                     .secret_use
                     .as_ref()
-                    .map(|body| body.answer(choice, device, envelope))
+                    .map(|body| {
+                        body.answer_with_signature(choice, device, envelope, secret_use_signature)
+                    })
                     .transpose()
                     .map_err(Error::Refused)?
             };
@@ -1295,6 +1357,12 @@ impl ConsentStore {
                 return Err(refuse(
                     "invalid_params",
                     "envelope_b64url requires a vault approval card",
+                ));
+            }
+            if record.request.secret_use.is_none() && secret_use_signature.is_some() {
+                return Err(refuse(
+                    "elicitation_invalid_answer",
+                    "signature_b64url requires a secret_use answer",
                 ));
             }
             let mut settlements = Vec::new();

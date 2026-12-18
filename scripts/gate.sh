@@ -34,6 +34,8 @@ for example in \
   generate_no_expiry_vectors \
   generate_sandbox_escape_desktop_vectors \
   generate_sandbox_escape_vectors \
+  generate_secret_use_envelope_vectors \
+  generate_secret_use_fleet_statement_vectors \
   generate_session_ended_vectors \
   generate_transient_preview_vectors \
   generate_transient_preview_once_vectors \

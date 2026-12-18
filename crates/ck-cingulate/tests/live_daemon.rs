@@ -660,6 +660,8 @@ async fn live_daemon_catalog_contains_consent_manifest() {
             "consent-outcomes-late/v1",
             "consent-no-expiry/v1",
             "secret-use-approval/v1",
+            "secret-use-envelope/v1",
+            "secret-use-statement-fleet/v1",
             "vault-access-approval/v1",
             "vault-recovery-passkey/v1",
             "grant-card/v1",

@@ -42,6 +42,7 @@ use tokio::sync::{watch, Mutex};
 mod access;
 pub mod card_settled;
 mod grant_card;
+mod secret_use;
 pub use access::{AccessRuntime, DaemonAccessRuntime, NoticeResult, ScopeLife};
 pub mod engram;
 mod execution;
@@ -316,6 +317,8 @@ pub fn manifest() -> ModuleManifest {
                 "consent-outcomes-late/v1".into(),
                 "consent-no-expiry/v1".into(),
                 "secret-use-approval/v1".into(),
+                "secret-use-envelope/v1".into(),
+                "secret-use-statement-fleet/v1".into(),
                 "vault-access-approval/v1".into(),
                 "vault-recovery-passkey/v1".into(),
                 "grant-card/v1".into(),
@@ -540,6 +543,15 @@ impl Stamp {
         }
         if record.request.vault_recovery_passkey.is_some() {
             return self.vault_recovery_passkey_visible(params);
+        }
+        if record
+            .request
+            .secret_use
+            .as_ref()
+            .is_some_and(|body| body.fleet_machine_id().ok().flatten().is_some())
+            && !feature_declared(params, secret_use::FEATURE)
+        {
+            return false;
         }
         self.kind_visible(
             record.request.is_secret_card(),
@@ -1362,7 +1374,11 @@ impl Handler {
     fn project(&self, record: &ElicitationRecord, phone: bool) -> Value {
         let block = self.block_until(&record.elicitation_id);
         if phone {
-            self.project_phone(record, block, false)
+            secret_use::project(
+                self.project_phone(record, block, false),
+                record,
+                &cingulate_grant::Names::default(),
+            )
         } else {
             record.requester_wire(block)
         }
@@ -2151,6 +2167,9 @@ impl Handler {
         } else {
             cingulate_grant::Names::default()
         };
+        let secret_use_names = self
+            .secret_use_names(stamp, method, operator_surface, id, &params)
+            .await?;
         if method == "consent.list_pending" {
             // Resolve display names without holding the store lock, using the
             // same agent resolver as generic worker consent subjects.
@@ -2216,6 +2235,11 @@ impl Handler {
                                 "elicitation_vault_access_approval_required"
                             } else if record.request.kind == "vault_recovery_passkey" {
                                 "elicitation_vault_recovery_passkey_required"
+                            } else if record.request.secret_use.as_ref().is_some_and(|body| {
+                                body.fleet_machine_id().ok().flatten().is_some()
+                            }) && !feature_declared(&params, secret_use::FEATURE)
+                            {
+                                "elicitation_secret_use_envelope_required"
                             } else if record.request.kind == "grant" {
                                 "elicitation_grant_card_required"
                             } else {
@@ -2252,6 +2276,11 @@ impl Handler {
                                 "vault access requires the verified desktop or a production phone with clientFeatures vault-access-approval"
                             } else if record.request.kind == "vault_recovery_passkey" {
                                 "vault recovery passkey requires an authorized device with clientFeatures vault-recovery-passkey"
+                            } else if record.request.secret_use.as_ref().is_some_and(|body| {
+                                body.fleet_machine_id().ok().flatten().is_some()
+                            }) && !feature_declared(&params, secret_use::FEATURE)
+                            {
+                                "fleet secret-use statements require clientFeatures secret-use-envelope"
                             } else if record.request.kind == "grant" {
                                 "grant requires an operator with clientFeatures grant-card"
                             } else {
@@ -2261,6 +2290,23 @@ impl Handler {
                             "elicitation not found"
                         },
                     ));
+                }
+                if method == "consent.answer"
+                    && record.request.secret_use.is_some()
+                    && params.get("signature_b64url").is_some()
+                {
+                    if !feature_declared(&params, secret_use::FEATURE) {
+                        return Err(Refusal::new(
+                            "elicitation_secret_use_envelope_required",
+                            "signed secret-use answers require clientFeatures secret-use-envelope",
+                        ));
+                    }
+                    if stamp.paired_answering_device().is_none() {
+                        return Err(Refusal::new(
+                            "elicitation_invalid_answer",
+                            "only a paired phone or Desktop can sign a secret-use answer",
+                        ));
+                    }
                 }
                 if let Some(choice) = choice {
                     if record.request.grant.is_some() {
@@ -2326,7 +2372,8 @@ impl Handler {
                             // Check the ordinary answer fields before asking the person.
                             if record.request.kind != "config_plan"
                                 && (params.get("statement").is_some()
-                                    || params.get("signature_b64url").is_some())
+                                    || (record.request.secret_use.is_none()
+                                        && params.get("signature_b64url").is_some()))
                             {
                                 return Err(invalid(
                                     "statement and signature_b64url require config_plan",
@@ -2472,7 +2519,11 @@ impl Handler {
                         transient_preview::once_declared(&params),
                     );
                     surface_options(
-                        grant_card::project(value, &record, &grant_names)?,
+                        secret_use::project(
+                            grant_card::project(value, &record, &grant_names)?,
+                            &record,
+                            &secret_use_names,
+                        ),
                         option_group,
                         sandbox_escape_always,
                     )
@@ -2596,6 +2647,15 @@ impl Handler {
                     }
                     if secret_use && stamp.is_vault_statement_approver() {
                         revision.push_str(":secret-use");
+                        if feature_declared(&params, secret_use::FEATURE) {
+                            revision.push_str(&format!(
+                                ":secret-use-envelope:{:x}",
+                                Sha256::digest(
+                                    serde_json::to_vec(&secret_use_names)
+                                        .expect("names serialization")
+                                )
+                            ));
+                        }
                         if feature_declared(&params, FLOW_ENTRY_STATEMENTS) {
                             revision.push_str(":flow-install-entry-statements");
                         }
@@ -2678,7 +2738,11 @@ impl Handler {
                                 blocks.get(&record.elicitation_id).copied(),
                                 preview_once,
                             );
-                            let value = grant_card::project(value, &record, &grant_names)?;
+                            let value = secret_use::project(
+                                grant_card::project(value, &record, &grant_names)?,
+                                &record,
+                                &secret_use_names,
+                            );
                             Ok((
                                 key,
                                 surface_options(value, option_group, sandbox_escape_always),
@@ -2754,6 +2818,9 @@ impl Handler {
                         .as_ref()
                         .is_some_and(|r| r.request.kind == "config_plan");
                     let secret_card = record.as_ref().is_some_and(|r| r.request.is_secret_card());
+                    let secret_use_card = record
+                        .as_ref()
+                        .is_some_and(|r| r.request.secret_use.is_some());
                     let sandbox_escape = record
                         .as_ref()
                         .is_some_and(|r| r.request.sandbox_escape.is_some());
@@ -2838,17 +2905,35 @@ impl Handler {
                         store.approve_grant(id.expect("answer id"), provenance, signature, now)
                     } else {
                         if params.get("statement").is_some()
-                            || params.get("signature_b64url").is_some()
+                            || (!secret_use_card && params.get("signature_b64url").is_some())
                         {
                             return Err(invalid(
                                 "statement and signature_b64url require config_plan",
                             ));
                         }
+                        let secret_use_signature = params
+                            .get("signature_b64url")
+                            .map(|value| {
+                                value.as_str().ok_or_else(|| {
+                                    Refusal::new(
+                                        "elicitation_invalid_answer",
+                                        "signature_b64url must be a string",
+                                    )
+                                })
+                            })
+                            .transpose()?;
                         let envelope = params
                             .get("envelope_b64url")
                             .map(|v| {
                                 v.as_str().ok_or_else(|| {
-                                    invalid("envelope_b64url must be a string").reason("param_type")
+                                    if secret_use_signature.is_some() {
+                                        Refusal::new(
+                                            "elicitation_invalid_answer",
+                                            "envelope_b64url must be a string",
+                                        )
+                                    } else {
+                                        invalid("envelope_b64url must be a string").reason("param_type")
+                                    }
                                 })
                             })
                             .transpose()?;
@@ -2866,6 +2951,17 @@ impl Handler {
                                 envelope,
                                 card_answer,
                                 signatures,
+                                now,
+                            )
+                        } else if secret_use_card {
+                            store.answer_secret_use(
+                                id.expect("answer id"),
+                                choice.expect("choice"),
+                                provenance,
+                                envelope,
+                                secret_use_signature,
+                                params.get("inputs"),
+                                card_answer,
                                 now,
                             )
                         } else {
@@ -2891,7 +2987,7 @@ impl Handler {
                             json!({"ok":false,"code":"statement_reused"})
                         }
                         AnswerOutcome::Conflict(record) => {
-                            json!({"ok":false,"code":"conflict","elicitation":surface_options(grant_card::project(self.project(&record, true), &record, &grant_names)?, option_group, sandbox_escape_always)})
+                            json!({"ok":false,"code":"conflict","elicitation":surface_options(secret_use::project(grant_card::project(self.project(&record, true), &record, &grant_names)?, &record, &secret_use_names), option_group, sandbox_escape_always)})
                         }
                         AnswerOutcome::CardRefused { record, refusal }
                             if stamp.card_visible(&record, &params) =>
@@ -2908,10 +3004,10 @@ impl Handler {
                             if grant_signature.is_some() || flow_grant_signatures.is_some() {
                                 self.inner.fleet_records.wake();
                             }
-                            json!({"ok":true,"alreadyAnswered":false,"elicitation":surface_options(grant_card::project(self.project(&record, true), &record, &grant_names)?, option_group, sandbox_escape_always)})
+                            json!({"ok":true,"alreadyAnswered":false,"elicitation":surface_options(secret_use::project(grant_card::project(self.project(&record, true), &record, &grant_names)?, &record, &secret_use_names), option_group, sandbox_escape_always)})
                         }
                         AnswerOutcome::AlreadyAnswered(record) => {
-                            json!({"ok":true,"alreadyAnswered":true,"elicitation":surface_options(grant_card::project(self.project(&record, true), &record, &grant_names)?, option_group, sandbox_escape_always)})
+                            json!({"ok":true,"alreadyAnswered":true,"elicitation":surface_options(secret_use::project(grant_card::project(self.project(&record, true), &record, &grant_names)?, &record, &secret_use_names), option_group, sandbox_escape_always)})
                         }
                     }
                 }

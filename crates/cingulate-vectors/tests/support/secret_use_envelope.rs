@@ -1,0 +1,482 @@
+#![allow(dead_code)]
+
+use std::sync::Arc;
+
+use async_trait::async_trait;
+use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
+use ck_cingulate::{PermissionsCallError, PermissionsRuntime, Stamp};
+use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
+use subc_client_rs::consumer::CatalogList;
+
+use crate::{
+    secret_use::{body, decoded, encoded, filer, fixture, phone, DEVICE, NOW},
+    support::{self, Fixture},
+};
+
+pub const ENVELOPE_CORPUS: &str = "secret-use-envelope-v1";
+pub const FLEET_CORPUS: &str = "secret-use-fleet-statements-v1";
+pub const FEATURE: &str = "secret-use-envelope";
+
+pub fn machine_id() -> String {
+    "22".repeat(16)
+}
+
+pub fn unknown_machine_id() -> String {
+    "33".repeat(16)
+}
+
+pub fn member(machine_id: &str) -> String {
+    format!("fed-computer:{machine_id}")
+}
+
+pub fn signature() -> String {
+    let mut der = vec![0x30, 70];
+    for byte in [0x80, 0x81] {
+        der.extend([0x02, 33, 0]);
+        der.extend([byte; 32]);
+    }
+    assert_eq!(der.len(), 72);
+    URL_SAFE_NO_PAD.encode(der)
+}
+
+fn statement_body(statement: &Value) -> Value {
+    json!({"kind":"secret_use","secret_use":{"items":[{
+        "request_id":statement["request_id"],"statement_b64url":encoded(statement)
+    }]}})
+}
+
+pub fn fleet_statement() -> Value {
+    let original = body("approval");
+    let mut statement = decoded(&original["secret_use"]["items"][0]["statement_b64url"]);
+    statement["v"] = json!("ck-secret-use-statement/v4");
+    statement["member_id"] = json!(member(&machine_id()));
+    statement["mode"] = json!("fleet");
+    statement["use"] = json!({
+        "rules":[{"host":"*.example.test","path_prefix":"/repos/a"}],
+        "location":statement["use"]["location"].clone()
+    });
+    statement
+}
+
+pub fn fleet_body() -> Value {
+    statement_body(&fleet_statement())
+}
+
+pub fn local_fleet_statement() -> Value {
+    let pack: Value = serde_json::from_slice(include_bytes!(
+        "../../../../test-vectors/secret-local-use-v1.2/vectors.json"
+    ))
+    .unwrap();
+    let case = pack["cases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|case| case["case"] == "sudo_password-local")
+        .unwrap();
+    let mut statement = decoded(&case["approval_required"]["json"]["statement_b64url"]);
+    statement["v"] = json!("ck-secret-local-use-statement/v2");
+    statement["member_id"] = json!(member(&machine_id()));
+    statement["mode"] = json!("fleet");
+    statement
+}
+
+pub fn local_fleet_body() -> Value {
+    statement_body(&local_fleet_statement())
+}
+
+pub fn envelope(body: &Value, duration: &str) -> String {
+    let items: Vec<_> = body["secret_use"]["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|item| {
+            let statement = URL_SAFE_NO_PAD
+                .decode(item["statement_b64url"].as_str().unwrap())
+                .unwrap();
+            json!({
+                "request_id":item["request_id"],
+                "statement_sha256":format!("{:x}",Sha256::digest(statement))
+            })
+        })
+        .collect();
+    encoded(&json!({
+        "v":"ck-secret-use-envelope/v1",
+        "items":items,
+        "decision":"allow",
+        "duration":duration,
+        "grant_expires_at_ms":0,
+        "device_fingerprint":DEVICE,
+        "issued_at_ms":NOW
+    }))
+    .as_str()
+    .unwrap()
+    .to_owned()
+}
+
+pub fn answer(id: &str, body: &Value, signed: bool) -> Value {
+    let mut params = json!({
+        "elicitationId":id,
+        "choiceId":"allow",
+        "clientFeatures":["secret-use-approval"],
+        "envelope_b64url":envelope(body, "once")
+    });
+    if signed {
+        params["clientFeatures"] = json!(["secret-use-approval", FEATURE]);
+        params["signature_b64url"] = json!(signature());
+    }
+    params
+}
+
+pub async fn named_fixture() -> Fixture {
+    let f = fixture().await;
+    f.handler.set_permissions_runtime(Arc::new(ComputerNames));
+    f
+}
+
+struct ComputerNames;
+
+#[async_trait]
+impl PermissionsRuntime for ComputerNames {
+    async fn catalog(&self) -> Result<CatalogList, String> {
+        panic!("secret-use rendering should not query the daemon catalog")
+    }
+
+    async fn call(
+        &self,
+        module: &str,
+        method: &str,
+        params: Value,
+    ) -> Result<Value, PermissionsCallError> {
+        assert_eq!(module, "callosum");
+        assert_eq!(method, "callosum.computers_read");
+        let requested = params["machine_ids"].as_array().unwrap();
+        assert!(!requested.is_empty());
+        Ok(json!({
+            "self":{"machine_id":machine_id(),"fingerprint":"11".repeat(32),"name":"Study computer"},
+            "computers":[]
+        }))
+    }
+}
+
+pub async fn capture(f: &Fixture, stamp: &Stamp, method: &str, params: Value) -> Value {
+    let reply = match f.call(stamp, method, params.clone()).await {
+        Ok(result) => json!({"result":support::historical_reply(result)}),
+        Err(error) => json!({"error":error}),
+    };
+    json!({"method":method,"params":params,"reply":reply})
+}
+
+pub fn requester() -> Stamp {
+    filer("aft", Some("agent-A"))
+}
+
+pub fn operator() -> Stamp {
+    phone(DEVICE)
+}
+
+fn pretty(value: &Value) -> Vec<u8> {
+    let mut bytes = serde_json::to_vec_pretty(value).unwrap();
+    bytes.push(b'\n');
+    bytes
+}
+
+fn insert(files: &mut std::collections::BTreeMap<String, Vec<u8>>, name: &str, value: &Value) {
+    files.insert(name.into(), pretty(value));
+}
+
+async fn envelope_refusal(case: &str, params: impl FnOnce(&str, &Value) -> Value) -> Value {
+    let f = fixture().await;
+    let sender = requester();
+    let original = body("approval");
+    let mut filing = original.clone();
+    if case == "statement-mismatch" {
+        let mut statement = decoded(&filing["secret_use"]["items"][0]["statement_b64url"]);
+        statement["secret"]["name"] = json!("another-key");
+        filing["secret_use"]["items"][0]["statement_b64url"] = encoded(&statement);
+    }
+    let id = f.request(&sender, filing.clone()).await;
+    let answer = capture(&f, &operator(), "consent.answer", params(&id, &original)).await;
+    assert_eq!(
+        answer["reply"]["error"]["code"], "elicitation_invalid_answer",
+        "{case}: {answer}"
+    );
+    assert_eq!(
+        f.stored_record(&id).state,
+        cingulate_store::State::Pending,
+        "{case}"
+    );
+    json!({"case":case,"filing":filing,"answer":answer})
+}
+
+pub async fn generate_envelope() -> std::collections::BTreeMap<String, Vec<u8>> {
+    let mut files = std::collections::BTreeMap::new();
+    let f = named_fixture().await;
+    let sender = requester();
+    let filing = body("approval");
+    let filed = capture(&f, &sender, "consent.request", filing.clone()).await;
+    let id = filed["reply"]["result"]["elicitation_id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    insert(&mut files, "filing.json", &filed);
+    let params = answer(&id, &filing, true);
+    insert(
+        &mut files,
+        "accepted-answer.json",
+        &capture(&f, &operator(), "consent.answer", params.clone()).await,
+    );
+    for (name, method, read) in [
+        (
+            "requester-get.json",
+            "consent.get",
+            json!({"elicitation_id":id}),
+        ),
+        (
+            "requester-await.json",
+            "consent.await",
+            json!({"elicitation_id":id,"timeout_ms":0}),
+        ),
+        (
+            "requester-answers.json",
+            "consent.answers",
+            json!({"since":0}),
+        ),
+    ] {
+        let recorded = capture(&f, &sender, method, read).await;
+        let reply = &recorded["reply"]["result"];
+        let record = if method == "consent.answers" {
+            &reply["records"][0]
+        } else {
+            reply
+        };
+        assert_eq!(
+            record["secret_use_envelope_b64url"],
+            params["envelope_b64url"]
+        );
+        assert_eq!(
+            record["secret_use_signature_b64url"],
+            params["signature_b64url"]
+        );
+        insert(&mut files, name, &recorded);
+    }
+
+    let legacy = fixture().await;
+    let sender = requester();
+    let filing = body("approval");
+    let id = legacy.request(&sender, filing.clone()).await;
+    insert(
+        &mut files,
+        "legacy-envelope-only-answer.json",
+        &capture(
+            &legacy,
+            &operator(),
+            "consent.answer",
+            answer(&id, &filing, false),
+        )
+        .await,
+    );
+
+    for case in [
+        "wrong-digest",
+        "statement-mismatch",
+        "oversize-envelope",
+        "oversize-signature",
+        "malformed-signature",
+        "signature-without-envelope",
+    ] {
+        let recorded = envelope_refusal(case, |id, original| {
+            let mut params = answer(id, original, true);
+            match case {
+                "wrong-digest" => {
+                    let mut envelope = decoded(&params["envelope_b64url"]);
+                    envelope["items"][0]["statement_sha256"] = json!("0".repeat(64));
+                    params["envelope_b64url"] = encoded(&envelope);
+                }
+                "oversize-envelope" => {
+                    params["envelope_b64url"] = json!(URL_SAFE_NO_PAD.encode([0u8; 16_385]));
+                }
+                "oversize-signature" => {
+                    params["signature_b64url"] = json!(URL_SAFE_NO_PAD.encode([0u8; 73]));
+                }
+                "malformed-signature" => {
+                    params["signature_b64url"] = json!(URL_SAFE_NO_PAD.encode([0u8; 8]));
+                }
+                "signature-without-envelope" => {
+                    params.as_object_mut().unwrap().remove("envelope_b64url");
+                }
+                _ => {}
+            }
+            params
+        })
+        .await;
+        insert(&mut files, &format!("refused-{case}.json"), &recorded);
+    }
+
+    let f = fixture().await;
+    let sender = requester();
+    let filing = body("approval");
+    let id = f.request(&sender, filing.clone()).await;
+    let mut params = answer(&id, &filing, true);
+    params["clientFeatures"] = json!(["secret-use-approval"]);
+    let refused = capture(&f, &operator(), "consent.answer", params).await;
+    assert_eq!(
+        refused["reply"]["error"]["code"],
+        "elicitation_secret_use_envelope_required"
+    );
+    insert(&mut files, "older-reader-signed-answer.json", &refused);
+    files
+}
+
+fn statement_filing(statement: &Value) -> Value {
+    json!({"kind":"secret_use","secret_use":{"items":[{
+        "request_id":statement["request_id"],"statement_b64url":encoded(statement)
+    }]}})
+}
+
+fn fleet_refusal_values(statement: &Value) -> Vec<(&'static str, Value)> {
+    let mut missing_mode = statement.clone();
+    missing_mode.as_object_mut().unwrap().remove("mode");
+    let mut asking = statement.clone();
+    asking["asking_member_id"] = json!(member(&"44".repeat(16)));
+    let mut bad_member = statement.clone();
+    bad_member["member_id"] = json!("not-a-computer");
+    vec![
+        ("missing-mode", missing_mode),
+        ("asking-member-present", asking),
+        ("bad-member-id", bad_member),
+    ]
+}
+
+pub async fn generate_fleet() -> std::collections::BTreeMap<String, Vec<u8>> {
+    let mut files = std::collections::BTreeMap::new();
+    for (prefix, statement) in [
+        ("v4", fleet_statement()),
+        ("local-v2", {
+            let mut statement = local_fleet_statement();
+            statement["member_id"] = json!(member(&unknown_machine_id()));
+            statement
+        }),
+    ] {
+        let f = named_fixture().await;
+        let sender = requester();
+        let filing = statement_filing(&statement);
+        let filed = capture(&f, &sender, "consent.request", filing).await;
+        let id = filed["reply"]["result"]["elicitation_id"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        insert(&mut files, &format!("{prefix}-filing.json"), &filed);
+        let get = capture(
+            &f,
+            &operator(),
+            "consent.get",
+            json!({"elicitationId":id,"clientFeatures":["secret-use-approval",FEATURE]}),
+        )
+        .await;
+        assert_eq!(
+            get["reply"]["result"]["secretUse"]["computer"]["name"],
+            if prefix == "v4" {
+                json!("Study computer")
+            } else {
+                json!("Unknown computer ‹33333333›")
+            }
+        );
+        insert(&mut files, &format!("{prefix}-get.json"), &get);
+
+        let mut refusals = Vec::new();
+        for (case, refused) in fleet_refusal_values(&statement) {
+            let f = fixture().await;
+            let filing = statement_filing(&refused);
+            let recorded = capture(&f, &sender, "consent.request", filing).await;
+            assert_eq!(
+                recorded["reply"]["error"]["code"], "elicitation_invalid_request",
+                "{prefix}/{case}: {recorded}"
+            );
+            assert!(f.rows()[0].is_empty());
+            refusals.push(json!({"case":case,"statement":refused,"request":recorded}));
+        }
+        insert(
+            &mut files,
+            &format!("{prefix}-filing-refusals.json"),
+            &json!({"cases":refusals}),
+        );
+    }
+
+    let f = named_fixture().await;
+    let sender = requester();
+    let filing = fleet_body();
+    let id = f.request(&sender, filing.clone()).await;
+    let list = capture(
+        &f,
+        &operator(),
+        "consent.list_pending",
+        json!({"clientFeatures":["secret-use-approval"]}),
+    )
+    .await;
+    assert_eq!(list["reply"]["result"]["records"], json!([]));
+    insert(&mut files, "older-reader-list.json", &list);
+    let get = capture(
+        &f,
+        &operator(),
+        "consent.get",
+        json!({"elicitationId":id,"clientFeatures":["secret-use-approval"]}),
+    )
+    .await;
+    assert_eq!(get["reply"]["error"]["code"], "elicitation_not_found");
+    insert(&mut files, "older-reader-get.json", &get);
+    let mut params = answer(&id, &filing, true);
+    params["clientFeatures"] = json!(["secret-use-approval"]);
+    let refused = capture(&f, &operator(), "consent.answer", params).await;
+    assert_eq!(
+        refused["reply"]["error"]["code"],
+        "elicitation_secret_use_envelope_required"
+    );
+    assert_eq!(f.stored_record(&id).state, cingulate_store::State::Pending);
+    insert(&mut files, "older-reader-answer.json", &refused);
+    files
+}
+
+pub fn finish_corpus(
+    corpus: &str,
+    mut files: std::collections::BTreeMap<String, Vec<u8>>,
+    check: bool,
+) {
+    use std::{collections::BTreeSet, fs};
+    let root = support::corpus(corpus);
+    files.insert(
+        "README.md".into(),
+        fs::read(root.join("README.md")).unwrap(),
+    );
+    let sums: String = files
+        .iter()
+        .map(|(name, bytes)| format!("{:x}  {name}\n", Sha256::digest(bytes)))
+        .collect();
+    files.insert("SHA256SUMS".into(), sums.into_bytes());
+    if check {
+        let actual: BTreeSet<_> = fs::read_dir(&root)
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+            .collect();
+        assert_eq!(actual, files.keys().cloned().collect(), "corpus coverage");
+    }
+    for (name, bytes) in &files {
+        let path = root.join(name);
+        if check {
+            assert_eq!(fs::read(&path).unwrap(), *bytes, "{corpus}/{name}");
+        } else {
+            fs::write(path, bytes).unwrap();
+        }
+    }
+    println!(
+        "{} {} {corpus} files from the Cingulate handlers",
+        if check { "Checked" } else { "Generated" },
+        files.len()
+    );
+}
+
+pub fn paired_desktop() -> Stamp {
+    let mut stamp = operator();
+    stamp.harness = format!("fed-app:{DEVICE}");
+    stamp
+}

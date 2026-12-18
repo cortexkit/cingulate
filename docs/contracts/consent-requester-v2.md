@@ -1485,6 +1485,88 @@ labels; it relays all statement bytes unchanged to the phone, which renders the
 complete scope. The [pinned vault samples](../../test-vectors/secret-statements-v3/README.md)
 cover canonical multi-rule and wildcard scopes and multiple origins.
 
+## Signed secret-use answers and fleet statements (next)
+
+Here `(next)` marks the approved contract for the next release, whose version
+number is not yet assigned.
+
+Cingulate advertises `secret-use-envelope/v1` for signed-statement answers and
+`secret-use-statement-fleet/v1` for the statement versions below. The reader
+feature is `secret-use-envelope`.
+
+On the signed route, a paired phone or Desktop answers with the existing
+top-level `envelope_b64url` plus a top-level `signature_b64url`; there is no
+nested `secretUseAnswer` input object. The exact input is:
+
+```json
+{"elicitationId":"el_1","choiceId":"allow","clientFeatures":["secret-use-approval","secret-use-envelope"],"envelope_b64url":"<exact signed bytes>","signature_b64url":"<P-256 DER signature>"}
+```
+
+The members are required together. The envelope is the exact canonical
+`ck-secret-use-envelope/v1` byte string covered by the signature, at most 16,384
+decoded bytes. The signature is strict unpadded base64url of a P-256 DER
+sequence, at most 72 decoded bytes. Cingulate applies all existing envelope
+binding checks, records the SHA-256 of these exact decoded bytes as
+`envelope_sha256`, and never verifies the signature. A bad statement digest, an
+envelope made for another statement or card, a malformed or oversize member, or
+a signature without an envelope refuses `elicitation_invalid_answer` and leaves
+the card pending. Supplying a signature without the reader feature refuses
+`elicitation_secret_use_envelope_required`.
+
+The operator answer and readbacks retain the signed route's two strings in
+`secretUseAnswer.envelope_b64url` and `secretUseAnswer.signature_b64url`.
+Requester get, await, answers, outcomes, and withdraw-of-an-answered-card reads
+instead expose top-level `secret_use_envelope_b64url` and
+`secret_use_signature_b64url`; the nested requester `secret_use_answer` keeps its
+existing fields. Legacy envelope-only answers retain only `envelope_sha256` and
+have none of these raw-value members. The trusted local Desktop's unsigned path
+is unchanged and carries no envelope or signature.
+
+The vault decides the actual grant. **Cingulate's acceptance is not the vault's
+acceptance.** The filing vault reads the signed answer from its own computer's
+Cingulate and verifies the signature against the Connected Devices consent key
+named by the envelope's `device_fingerprint`. If it refuses an unknown or revoked
+key, wrong fingerprint or changed mode, it grants nothing and files a fresh
+card. The old card remains answered, the new card is pending, and `secret.use`
+continues to answer `approval_required`.
+
+The app chooses this route **before the press**, from the filing vault's mode
+and Cingulate's advertised `secret-use-envelope/v1` capability, never after a
+timed-out `secret.approve`. On this route it signs and answers without first
+calling `secret.approve`; the filing vault performs that verification when it
+reads the answer. A device answers only for a computer with which it is paired.
+Connected Devices does not relay through another computer, so a phone must be
+paired with the filing computer itself.
+
+Fleet agent-secret statements use `ck-secret-use-statement/v4` with the v3
+shape. Fleet local-program statements use `ck-secret-local-use-statement/v2`
+with the local v1 shape. Each adds required `mode: "fleet"`, forbids
+`asking_member_id`, and requires `member_id` to be `fed-computer:` followed by
+the issuing vault's 32 lowercase hex Connected Devices machine id. Cingulate
+accepts these tags only from the release advertising
+`secret-use-statement-fleet/v1`; a vault files them only to a Cingulate that
+advertises it. The vault separately checks that `member_id` is itself and that
+the mode matches.
+
+Fleet cards are visible only to readers declaring both `secret-use-approval`
+and `secret-use-envelope`: list and watch omit them for other readers, get
+refuses `elicitation_not_found`, and answer refuses
+`elicitation_secret_use_envelope_required`. Older statement cards and their
+legacy answers are unchanged. A fleet card adds `secretUse.computer`:
+
+```json
+{"machine_id":"22222222222222222222222222222222","short_id":"22222222","name":"Study computer","name_source":"paired","clash":false}
+```
+
+It names the issuing vault, normally the computer serving the card, using the
+same Connected Devices lookup and shortest unique prefix as grant cards. An
+unlisted machine uses `name_source: "unknown"` and
+`Unknown computer ‹short id›`. A reader may check that this machine id matches
+the computer whose Cingulate served the card. The
+[fleet statement samples](../../test-vectors/secret-use-fleet-statements-v1/README.md)
+and [signed-answer samples](../../test-vectors/secret-use-envelope-v1/README.md)
+are generated through the real handlers.
+
 ## Config-plan requester (0.21.0)
 
 **Readers first.** Callosum checks `catalog.list` for `consent-config-plan/v1`

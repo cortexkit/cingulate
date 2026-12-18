@@ -306,6 +306,21 @@ impl ElicitationRecord {
         let mut value = self.card_wire(block_until, false);
         value["subject"] = snake_object(value["subject"].take());
         let mut value = snake_object(value);
+        if let Some(answer) = value
+            .get_mut("secret_use_answer")
+            .and_then(Value::as_object_mut)
+        {
+            answer.remove("envelope_b64url");
+            answer.remove("signature_b64url");
+        }
+        if let Some(answer) = &self.secret_use_answer {
+            if let Some(envelope) = &answer.envelope_b64url {
+                value["secret_use_envelope_b64url"] = json!(envelope);
+            }
+            if let Some(signature) = &answer.signature_b64url {
+                value["secret_use_signature_b64url"] = json!(signature);
+            }
+        }
         if include_requester_ref {
             if let Some(reference) = &self.request.requester_ref {
                 value["requester_ref"] = json!(reference);
