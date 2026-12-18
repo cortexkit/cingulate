@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use cingulate_grant::{Action, Decision, Effect, SubjectKind};
+use cingulate_grant::{Action, Decision, Effect, Holder};
 use cortexkit_fleet_records::{
     fingerprint, signing_input, Context, DeviceKey, KeyBook, Kind, Signer,
 };
@@ -21,32 +21,33 @@ const FEATURE: &str = "grant-card-batch";
 const EARLIEST: u64 = NOW + 100_000;
 
 fn inputs() -> [GrantInput; 5] {
-    let mut records = [
-        inputs::agent_secret(),
-        inputs::flow_api(),
-        inputs::flow_site(),
-        inputs::local_program(),
-        inputs::grouped(),
-    ];
-    // A bot-only record first exercises the difference between the record and batch titles.
-    let first = &mut records[0].rows[0];
-    first.subject.kind = SubjectKind::Bot;
-    first.subject.id = "github_app:20418".into();
-    first.subject.destination = None;
-    first.actions[0].id = "issues.read".into();
-    first.actions[0].label = "Read issues".into();
-    first.actions[0].effect = Effect::Read;
-    let cingulate_grant::Holder::Agent { workers, .. } = &mut first.holder else {
+    let head_only = inputs::agent_secret();
+    let mut with_workers = head_only.clone();
+    let Holder::Agent { workers, .. } = &mut with_workers.rows[0].holder else {
         unreachable!()
     };
-    *workers = None;
+    *workers = Some(true);
+    with_workers.rows[0].subject.id = "artifact-token".into();
+
+    let mut remote_flow = inputs::flow_site();
+    let Holder::Flow { machine_id, .. } = &mut remote_flow.rows[0].holder else {
+        unreachable!()
+    };
+    *machine_id = PAIRED.into();
+    remote_flow.computers = vec![PAIRED.into()];
+
+    let mut records = [
+        head_only,
+        with_workers,
+        inputs::flow_api(),
+        remote_flow,
+        inputs::grouped(),
+    ];
     for (index, input) in records.iter_mut().enumerate() {
         // Deliberately use nonascending grant IDs, to catch order from a SQL scan.
         input.grant_id = format!("{:02x}", 0x40 - index).repeat(16);
         input.decision = Decision::KeepExisting;
     }
-    records[1].computers = vec![PAIRED.into()];
-    records[2].computers = vec![LOCAL.into(), PAIRED.into()];
     records
 }
 
@@ -74,6 +75,7 @@ async fn approve() -> Value {
     assert_eq!(initial, json!({"type":"reread"}));
     let file = capture(&f, &guards(), "consent.request", filing.clone()).await;
     let id = id(&file);
+    let list = capture(&f, &operator, "consent.list_pending", current.clone()).await;
     let get = capture(
         &f,
         &operator,
@@ -82,6 +84,7 @@ async fn approve() -> Value {
     )
     .await;
     let card = &get["reply"]["result"];
+    assert_eq!(list["reply"]["result"]["records"], json!([card]));
     assert_eq!(card["expiresAtMs"], EARLIEST);
     assert_eq!(card["default"], "decline");
     assert_eq!(card["onExpiry"], "deny");
@@ -95,16 +98,17 @@ async fn approve() -> Value {
     );
     let served = card["grant"]["records"].as_array().unwrap();
     assert_eq!(served.len(), 5);
+    for (item, filed) in served.iter().zip(records) {
+        assert_eq!(item["record_b64url"], filed["record_b64url"]);
+        assert_eq!(item["card"]["title"], "Keep these permissions?");
+    }
+    assert_eq!(served[0]["card"]["rows"][0]["holder"]["workers"], false);
+    assert_eq!(served[1]["card"]["rows"][0]["holder"]["workers"], true);
+    assert_eq!(served[2]["card"]["computers"][0]["machine_id"], LOCAL);
+    assert_eq!(served[3]["card"]["computers"][0]["machine_id"], PAIRED);
+    assert_eq!(served[4]["card"]["rows"][0]["methods"], json!(["GET"]));
     assert_eq!(
-        served[0]["card"]["title"],
-        "Keep what your bots can do today?"
-    );
-    assert_eq!(served[1]["card"]["title"], "Keep these permissions?");
-    assert_eq!(served[0]["card"]["computers"][0]["machine_id"], LOCAL);
-    assert_eq!(served[1]["card"]["computers"][0]["machine_id"], PAIRED);
-    assert_eq!(served[2]["card"]["computers"].as_array().unwrap().len(), 2);
-    assert_eq!(
-        served[1]["card"]["rows"][0]["holder"]["flow"]["flow_id"],
+        served[2]["card"]["rows"][0]["holder"]["flow"]["flow_id"],
         "daily-fetch"
     );
     assert!(served[0]["card"]["rows"][0]["holder"].get("flow").is_none());
@@ -224,11 +228,17 @@ async fn approve() -> Value {
             .map(|input| input.grant_id)
             .collect::<Vec<_>>()
     );
+    let later_input = GrantInput {
+        decision: Decision::KeepExisting,
+        ..inputs::agent_secret()
+    };
     let later = capture(
         &f,
-        &grant_card::filer("plexus"),
+        &guards(),
         "consent.request",
-        grant_card::filing("plexus", DELIVERY),
+        json!({
+            "kind":"grant","grant":entry(later_input, DELIVERY),
+        }),
     )
     .await;
     let old_changed = old_watch.next_value().await;
@@ -237,7 +247,7 @@ async fn approve() -> Value {
         stream.unsubscribe();
         assert!(matches!(stream.outcome().await, HandlerOutcome::Streamed));
     }
-    json!({"signers":[signer],"file":file,"get":get,"watch":{"params":current,"items":[initial,added]},
+    json!({"signers":[signer],"file":file,"list":list,"get":get,"watch":{"params":current,"items":[initial,added]},
         "old_reader":{"list":old_list,"get":old_get,"answer":old_answer,"missing_existing_feature":old_required_features,
             "watch":{"params":older,"items":[old_initial,old_changed],"later_single_filing":later}},
         "missing_signature":missing,"extra_signature":extra,"malformed_signature":malformed,
@@ -285,22 +295,22 @@ async fn approve_with_rsa() -> Value {
     for ((container, entry), signature) in containers.iter().zip(records).zip(&signatures) {
         assert_eq!(container["grant_id"], signature["grant_id"]);
         assert_container(&container["container_b64url"], entry, signature);
-        verify_rsa_container(&container["container_b64url"], entry, &fp, spki.as_bytes());
+        verify_device_container(&container["container_b64url"], entry, &fp, spki.as_bytes());
     }
     assert_eq!(outbox(&f).len(), records.len());
     json!({"signers":[{"signer":fp,"signer_public_key_spki_b64url":URL_SAFE_NO_PAD.encode(spki.as_bytes())}],
         "file":file,"approve":approve,"requester_get":read})
 }
 
-fn verify_rsa_container(container: &Value, entry: &Value, signer: &str, spki: &[u8]) {
+fn verify_device_container(container: &Value, entry: &Value, signer: &str, public_key: &[u8]) {
     struct RegisteredKey<'a> {
         signer: &'a str,
-        spki: &'a [u8],
+        public_key: &'a [u8],
     }
     impl KeyBook for RegisteredKey<'_> {
         fn device(&self, fingerprint: &str) -> Option<DeviceKey> {
             (fingerprint == self.signer).then(|| DeviceKey {
-                public_key: self.spki.to_vec(),
+                public_key: self.public_key.to_vec(),
                 registered_at_ms: ISSUED - 1,
                 removed_after: None,
             })
@@ -316,7 +326,7 @@ fn verify_rsa_container(container: &Value, entry: &Value, signer: &str, spki: &[
     let Computers::Listed(computers) = &grant.computers else {
         unreachable!()
     };
-    let keys = RegisteredKey { signer, spki };
+    let keys = RegisteredKey { signer, public_key };
     let context = Context {
         expected_kinds: &[Kind::Grant],
         fleet_id: &grant.fleet_id,
@@ -356,6 +366,7 @@ async fn decline() -> Value {
 
 fn large_entry(index: u8) -> Value {
     let mut input = inputs::input(index, vec![]);
+    input.decision = Decision::KeepExisting;
     let mut row = inputs::token_row();
     row.actions = (0..32)
         .map(|action| Action {

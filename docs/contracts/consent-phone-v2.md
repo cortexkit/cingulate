@@ -937,7 +937,8 @@ check is cancelled, send no answer; never send a partial set of signatures.
 
 For `once` or `session`, paired devices sign the canonical
 `ck-secret-use-envelope/v1` for the one unchanged `ck-secret-use-statement/v4`
-in `local_statement_b64url`.
+in `local_statement_b64url`, using the fleet consent-key fingerprint and expiry
+rules under [signed secret-use answers](#signed-secret-use-answers-and-fleet-statements-next).
 Send `secretUseAnswer: {decision: "allow", duration, items: [{request_id,
 decision: "allow"}], envelope_sha256}` plus top-level `envelope_b64url`
 (at most 16,384 decoded bytes) and `signature_b64url` (at most 72 decoded
@@ -1139,6 +1140,19 @@ and `ck-secret-local-use-statement/v2` for local programs (the local v1 shape).
 Both require `mode: "fleet"`, omit `asking_member_id`, and set `member_id` to
 `fed-computer:` plus the issuing vault's 32 lowercase hex machine id. The vault
 files these only when Cingulate advertises `secret-use-statement-fleet/v1`.
+
+For either fleet statement version, set the envelope's `device_fingerprint` to
+the 64 lowercase hex SHA-256 of the device's consent public key, the same
+fingerprint used for a `grantSignatures` signer. It is not the answering
+route's 32-hex pairing fingerprint. Only `once` and `session` are valid fleet
+envelope durations: `grant_expires_at_ms` must equal `issued_at_ms` plus 600,000
+ms for `once` or 86,400,000 ms for `session`. The duration must still be offered
+by the statement (a local v2 sudo statement offers only `once`). `hour` and
+`permanent` use grant alternatives, not fleet envelopes. A fingerprint or expiry
+that violates these rules refuses `elicitation_invalid_answer`. Cingulate checks
+the fingerprint's shape, not whether the vault trusts that key. Legacy envelope
+rules and the unsigned Desktop path do not change.
+
 Without `secret-use-envelope`, list and watch hide fleet cards, get refuses
 `elicitation_not_found`, and answer refuses
 `elicitation_secret_use_envelope_required`; older statement versions remain

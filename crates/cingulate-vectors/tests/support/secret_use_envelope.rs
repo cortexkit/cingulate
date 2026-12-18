@@ -5,6 +5,8 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use ck_cingulate::{PermissionsCallError, PermissionsRuntime, Stamp};
+use cortexkit_fleet_records::fingerprint;
+use p256::ecdsa::{signature::Signer, Signature, SigningKey};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use subc_client_rs::consumer::CatalogList;
@@ -86,6 +88,8 @@ pub fn local_fleet_body() -> Value {
 }
 
 pub fn envelope(body: &Value, duration: &str) -> String {
+    let first = decoded(&body["secret_use"]["items"][0]["statement_b64url"]);
+    let fleet = first["mode"] == "fleet";
     let items: Vec<_> = body["secret_use"]["items"]
         .as_array()
         .unwrap()
@@ -105,8 +109,8 @@ pub fn envelope(body: &Value, duration: &str) -> String {
         "items":items,
         "decision":"allow",
         "duration":duration,
-        "grant_expires_at_ms":0,
-        "device_fingerprint":DEVICE,
+        "grant_expires_at_ms":if fleet { NOW + match duration { "once" => 600_000, "session" => 86_400_000, _ => 0 } } else { 0 },
+        "device_fingerprint":if fleet { fingerprint(consent_key().verifying_key().to_encoded_point(false).as_bytes()) } else { DEVICE.to_owned() },
         "issued_at_ms":NOW
     }))
     .as_str()
@@ -115,15 +119,34 @@ pub fn envelope(body: &Value, duration: &str) -> String {
 }
 
 pub fn answer(id: &str, body: &Value, signed: bool) -> Value {
+    answer_for_duration(id, body, "once", signed)
+}
+
+fn consent_key() -> SigningKey {
+    SigningKey::from_slice(&[7; 32]).unwrap()
+}
+
+fn fleet_signature(envelope: &Value) -> Value {
+    let bytes = URL_SAFE_NO_PAD.decode(envelope.as_str().unwrap()).unwrap();
+    let signature: Signature = consent_key().sign(&bytes);
+    json!(URL_SAFE_NO_PAD.encode(signature.to_der()))
+}
+
+pub fn answer_for_duration(id: &str, body: &Value, duration: &str, signed: bool) -> Value {
     let mut params = json!({
         "elicitationId":id,
         "choiceId":"allow",
         "clientFeatures":["secret-use-approval"],
-        "envelope_b64url":envelope(body, "once")
+        "envelope_b64url":envelope(body, duration)
     });
     if signed {
         params["clientFeatures"] = json!(["secret-use-approval", FEATURE]);
-        params["signature_b64url"] = json!(signature());
+        let statement = decoded(&body["secret_use"]["items"][0]["statement_b64url"]);
+        params["signature_b64url"] = if statement["mode"] == "fleet" {
+            fleet_signature(&params["envelope_b64url"])
+        } else {
+            json!(signature())
+        };
     }
     params
 }
@@ -209,11 +232,84 @@ async fn envelope_refusal(case: &str, params: impl FnOnce(&str, &Value) -> Value
     json!({"case":case,"filing":filing,"answer":answer})
 }
 
+pub async fn fleet_answer_refusals() -> Value {
+    let mut statement = fleet_statement();
+    // Include the older durations to prove the envelope rejects them even if offered.
+    statement["durations"] = json!(["once", "session", "hour", "permanent"]);
+    let filing = statement_body(&statement);
+    let f = fixture().await;
+    let id = f.request(&requester(), filing.clone()).await;
+    let mut cases = vec![];
+    for (name, duration, field, value, message) in [
+        (
+            "pairing-fingerprint",
+            "once",
+            "device_fingerprint",
+            json!(DEVICE),
+            "device_fingerprint",
+        ),
+        (
+            "uppercase-fingerprint",
+            "once",
+            "device_fingerprint",
+            json!("AB".repeat(32)),
+            "device_fingerprint",
+        ),
+        (
+            "once-expiry",
+            "once",
+            "grant_expires_at_ms",
+            json!(0),
+            "grant_expires_at_ms",
+        ),
+        (
+            "session-expiry",
+            "session",
+            "grant_expires_at_ms",
+            json!(NOW + 86_400_001),
+            "grant_expires_at_ms",
+        ),
+        (
+            "hour",
+            "hour",
+            "grant_expires_at_ms",
+            json!(NOW + 3_600_000),
+            "duration",
+        ),
+        (
+            "permanent",
+            "permanent",
+            "grant_expires_at_ms",
+            json!(0),
+            "duration",
+        ),
+    ] {
+        let mut params = answer_for_duration(&id, &filing, duration, true);
+        let mut envelope = decoded(&params["envelope_b64url"]);
+        envelope[field] = value;
+        params["envelope_b64url"] = encoded(&envelope);
+        params["signature_b64url"] = fleet_signature(&params["envelope_b64url"]);
+        let answer = capture(&f, &operator(), "consent.answer", params).await;
+        let error = &answer["reply"]["error"];
+        assert_eq!(
+            error["code"], "elicitation_invalid_answer",
+            "{name}: {error}"
+        );
+        assert!(
+            error["message"].as_str().unwrap().contains(message),
+            "{name}: {error}"
+        );
+        assert_eq!(f.stored_record(&id).state, cingulate_store::State::Pending);
+        cases.push(json!({"case":name,"answer":answer}));
+    }
+    json!({"filing":filing,"cases":cases})
+}
+
 pub async fn generate_envelope() -> std::collections::BTreeMap<String, Vec<u8>> {
     let mut files = std::collections::BTreeMap::new();
     let f = named_fixture().await;
     let sender = requester();
-    let filing = body("approval");
+    let filing = fleet_body();
     let filed = capture(&f, &sender, "consent.request", filing.clone()).await;
     let id = filed["reply"]["result"]["elicitation_id"]
         .as_str()
@@ -325,6 +421,11 @@ pub async fn generate_envelope() -> std::collections::BTreeMap<String, Vec<u8>> 
         "elicitation_secret_use_envelope_required"
     );
     insert(&mut files, "older-reader-signed-answer.json", &refused);
+    insert(
+        &mut files,
+        "fleet-answer-refusals.json",
+        &fleet_answer_refusals().await,
+    );
     files
 }
 
@@ -361,7 +462,7 @@ pub async fn generate_fleet() -> std::collections::BTreeMap<String, Vec<u8>> {
         let f = named_fixture().await;
         let sender = requester();
         let filing = statement_filing(&statement);
-        let filed = capture(&f, &sender, "consent.request", filing).await;
+        let filed = capture(&f, &sender, "consent.request", filing.clone()).await;
         let id = filed["reply"]["result"]["elicitation_id"]
             .as_str()
             .unwrap()
@@ -383,6 +484,20 @@ pub async fn generate_fleet() -> std::collections::BTreeMap<String, Vec<u8>> {
             }
         );
         insert(&mut files, &format!("{prefix}-get.json"), &get);
+        let duration = if prefix == "v4" { "session" } else { "once" };
+        let params = answer_for_duration(&id, &filing, duration, true);
+        let answered = capture(&f, &operator(), "consent.answer", params.clone()).await;
+        assert_eq!(
+            answered["reply"]["result"]["ok"], true,
+            "{prefix}: {answered}"
+        );
+        let read = capture(&f, &sender, "consent.get", json!({"elicitation_id":id})).await;
+        assert_eq!(
+            read["reply"]["result"]["secret_use_envelope_b64url"],
+            params["envelope_b64url"]
+        );
+        insert(&mut files, &format!("{prefix}-answer.json"), &answered);
+        insert(&mut files, &format!("{prefix}-requester-get.json"), &read);
 
         let mut refusals = Vec::new();
         for (case, refused) in fleet_refusal_values(&statement) {
@@ -464,7 +579,7 @@ pub fn finish_corpus(
         let path = root.join(name);
         if check {
             assert_eq!(fs::read(&path).unwrap(), *bytes, "{corpus}/{name}");
-        } else {
+        } else if fs::read(&path).ok().as_deref() != Some(bytes) {
             fs::write(path, bytes).unwrap();
         }
     }

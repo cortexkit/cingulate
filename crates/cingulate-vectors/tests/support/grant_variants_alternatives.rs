@@ -65,12 +65,13 @@ fn signed_local(params: &mut Value, choice: &str, scalar: [u8; 32]) {
         "{:x}",
         Sha256::digest(serde_jcs::to_vec(&statement()).unwrap())
     );
+    let key = SigningKey::from_bytes((&scalar).into()).unwrap();
+    let public = key.verifying_key().to_encoded_point(false);
     let envelope = serde_jcs::to_vec(&json!({
         "v":"ck-secret-use-envelope/v1", "items":[{"request_id":REQUEST,"statement_sha256":digest}],
-        "decision":"allow", "duration":choice, "grant_expires_at_ms": if choice == "once" { 0 } else { NOW + 86_400_000 },
-        "device_fingerprint":PAIRED, "issued_at_ms":NOW,
+        "decision":"allow", "duration":choice, "grant_expires_at_ms": NOW + if choice == "once" { 600_000 } else { 86_400_000 },
+        "device_fingerprint":cortexkit_fleet_records::fingerprint(public.as_bytes()), "issued_at_ms":NOW,
     })).unwrap();
-    let key = SigningKey::from_bytes((&scalar).into()).unwrap();
     let signature: Signature = key.sign(&envelope);
     params["envelope_b64url"] = json!(URL_SAFE_NO_PAD.encode(&envelope));
     params["signature_b64url"] = json!(URL_SAFE_NO_PAD.encode(signature.to_der()));
@@ -364,8 +365,12 @@ async fn signature_refusals() -> Vec<Value> {
             wrong_binding("/items/0/statement_sha256", json!("00".repeat(32))),
         ),
         (
-            "local-wrong-device",
-            wrong_binding("/device_fingerprint", json!(LOCAL)),
+            "local-pairing-fingerprint",
+            wrong_binding("/device_fingerprint", json!(PAIRED)),
+        ),
+        (
+            "local-wrong-expiry",
+            wrong_binding("/grant_expires_at_ms", json!(NOW + 600_001)),
         ),
     ] {
         let exchange = capture(&f, &operator, "consent.answer", params).await;

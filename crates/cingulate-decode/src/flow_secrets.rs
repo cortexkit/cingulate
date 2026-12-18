@@ -9,7 +9,8 @@ use serde_json::{Map, Value};
 use crate::{
     lowercase_hex,
     secret_use::{
-        parse_statement, present_string, statement_version_ok, StatementRule, StatementValidation,
+        parse_statement, present_string, statement_version_ok, EnvelopeScope, StatementRule,
+        StatementValidation,
     },
     GrantCardBody, Refusal, SecretUse, SecretUseAnswer, SecretUseItem,
 };
@@ -581,13 +582,7 @@ impl FlowInstallSecrets {
             };
         }
         self.approvals
-            .answer_items(
-                choice,
-                device,
-                encoded,
-                &vec![vec!["version".into()]; self.approvals.items.len()],
-                true,
-            )
+            .answer_items(choice, device, encoded, EnvelopeScope::Flow)
             .map(Some)
     }
 }

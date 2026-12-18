@@ -6,8 +6,9 @@ Here `(next)` marks the approved contract for the next release, whose version
 number is not yet assigned.
 
 These files are recorded through Cingulate's real consent handlers with synthetic
-statements, canonical `ck-secret-use-envelope/v1` envelopes and a DER-shaped,
-non-cryptographic test signature. They contain no secrets or usable signatures.
+statements and canonical `ck-secret-use-envelope/v1` envelopes. Fleet examples
+use a synthetic P-256 key; legacy shape tests use a non-cryptographic DER
+fixture. Neither is trusted by a real vault.
 Each scenario starts with a fresh scratch store and the fixed clock
 `1700000000000`.
 
@@ -20,8 +21,8 @@ bindings, never the signature. Its acceptance is not the vault's acceptance.
 
 ## Files
 
-- `filing.json` and `accepted-answer.json`: a signed Allow and its exact stored
-  bytes and envelope digest.
+- `filing.json` and `accepted-answer.json`: a signed fleet `once` answer with
+  a 64-hex consent-key fingerprint and expiry 600,000 ms from issuance.
 - `requester-get.json`, `requester-await.json` and `requester-answers.json`:
   the three requester read forms of that answer.
 - `legacy-envelope-only-answer.json`: the pre-existing route remains unchanged
@@ -40,6 +41,9 @@ bindings, never the signature. Its acceptance is not the vault's acceptance.
   to cover.
 - `older-reader-signed-answer.json`: a reader with only `secret-use-approval`
   cannot use the signed route and the card stays pending.
+- `fleet-answer-refusals.json`: fleet envelopes refuse a 32-hex pairing
+  fingerprint, uppercase hex, incorrect `once` or `session` expiry, and
+  `hour` or `permanent` duration.
 
 Every invalid-answer refusal leaves its card pending. Each refusal file includes
 the filing and the exact answer request/reply needed to replay it.

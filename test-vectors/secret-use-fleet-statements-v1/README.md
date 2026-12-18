@@ -6,8 +6,9 @@ Here `(next)` marks the approved contract for the next release, whose version
 number is not yet assigned.
 
 These files record synthetic fleet statements through Cingulate's real filing,
-operator-read and answer handlers. No vault authorization, signature or secret
-material is present. Every refusal uses a fresh scratch store and leaves no card.
+operator-read and answer handlers. The signatures use a synthetic P-256 key
+that no real vault trusts. Each filing refusal uses a fresh scratch store and
+leaves no card.
 
 The accepted agent-secret statement is `ck-secret-use-statement/v4`, with the v3
 extended API-key shape. The accepted local-program statement is
@@ -25,6 +26,10 @@ to `Unknown computer ‹33333333›`.
 
 - `v4-filing.json`, `v4-get.json`, `local-v2-filing.json` and
   `local-v2-get.json`: accepted filings and their served computer names.
+- `v4-answer.json` and `local-v2-answer.json`: paired answers for agent-secret
+  `session` and local sudo `once`; both use the consent-key fingerprint and
+  exact duration-based expiry. The corresponding `*-requester-get.json` files
+  return the signed bytes.
 - `v4-filing-refusals.json` and `local-v2-filing-refusals.json`: missing `mode`,
   present `asking_member_id`, and malformed `member_id` cases for each version.
 - `older-reader-list.json`, `older-reader-get.json` and

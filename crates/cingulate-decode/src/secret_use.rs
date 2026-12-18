@@ -458,6 +458,37 @@ struct Envelope {
     issued_at_ms: u64,
 }
 
+impl Envelope {
+    fn check_fleet_binding(&self) -> Result<(), Refusal> {
+        let invalid = |message| {
+            Refusal::new("elicitation_invalid_answer", message).reason("envelope_invalid")
+        };
+        // The vault verifies the consent key in its fleet key book. The daemon's
+        // route fingerprint identifies a pairing, not the key that signed.
+        if !lowercase_hex(&self.device_fingerprint, 64) {
+            return Err(invalid(
+                "device_fingerprint must be 64 lowercase hex characters",
+            ));
+        }
+        let ttl = match self.duration.as_str() {
+            "once" => 600_000,
+            "session" => 86_400_000,
+            _ => return Err(invalid("fleet envelope duration must be once or session")),
+        };
+        if self.issued_at_ms.checked_add(ttl) != Some(self.grant_expires_at_ms) {
+            return Err(invalid(
+                "grant_expires_at_ms must match the fleet duration from issued_at_ms",
+            ));
+        }
+        Ok(())
+    }
+}
+
+pub(super) enum EnvelopeScope<'a> {
+    SecretUse(&'a [UseStatement]),
+    Flow,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct SecretUseAnswer {
     pub decision: String,
@@ -607,11 +638,7 @@ impl SecretUse {
             choice,
             device,
             encoded,
-            &statements
-                .into_iter()
-                .map(|s| s.durations)
-                .collect::<Vec<_>>(),
-            false,
+            EnvelopeScope::SecretUse(&statements),
         );
         let mut answer = match (result, signed) {
             (Ok(answer), _) => answer,
@@ -635,21 +662,22 @@ impl SecretUse {
         choice: &str,
         device: Option<&str>,
         encoded: Option<&str>,
-        durations: &[Vec<String>],
-        flow: bool,
+        scope: EnvelopeScope<'_>,
     ) -> Result<SecretUseAnswer, Refusal> {
         let (duration, allowed, hash) = match (choice, encoded) {
             ("decline", None) => (None, HashSet::new(), None),
             ("allow", Some(encoded)) => {
                 let (envelope, bytes): (Envelope, _) =
                     canonical(encoded).map_err(|error| error.reason("envelope_invalid"))?;
+                let flow = matches!(scope, EnvelopeScope::Flow);
+                let pairing_matches = device == Some(envelope.device_fingerprint.as_str())
+                    && lowercase_hex(&envelope.device_fingerprint, 32);
                 if envelope.v != "ck-secret-use-envelope/v1"
                     || envelope.decision != "allow"
-                    || device != Some(envelope.device_fingerprint.as_str())
-                    || !lowercase_hex(&envelope.device_fingerprint, 32)
                     || !(1..=16).contains(&envelope.items.len())
                     || (flow
-                        && (envelope.items.len() != self.items.len()
+                        && (!pairing_matches
+                            || envelope.items.len() != self.items.len()
                             || envelope.duration != "version"
                             || envelope.grant_expires_at_ms != 0))
                 {
@@ -665,14 +693,23 @@ impl SecretUse {
                     let bytes = URL_SAFE_NO_PAD
                         .decode(&self.items[index].statement_b64url)
                         .map_err(|_| invalid())?;
+                    if let EnvelopeScope::SecretUse(statements) = &scope {
+                        let statement = &statements[index];
+                        if statement.is_fleet() {
+                            envelope.check_fleet_binding()?;
+                        } else if !pairing_matches {
+                            return Err(invalid_envelope());
+                        }
+                        if !statement.durations.contains(&envelope.duration) {
+                            return Err(invalid_envelope());
+                        }
+                    }
                     if !allowed.insert(item.request_id.clone())
                         || item.statement_sha256 != format!("{:x}", Sha256::digest(bytes))
-                        || !durations[index].contains(&envelope.duration)
                     {
                         return Err(invalid_envelope());
                     }
                 }
-                let _ = (envelope.grant_expires_at_ms, envelope.issued_at_ms);
                 (
                     Some(envelope.duration),
                     allowed,

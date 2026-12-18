@@ -1,12 +1,20 @@
 # Grant-card batch v1
 
-`cases.json` records the real Approvals handlers with five synthetic canonical
-records minted by `cingulate-grant`. The shared decision renders agent and
-automation rows on different sets of computers. The mixed batch uses “Keep
-these permissions?” even though its first record contains only bot subjects.
-Approval sends signatures in
-reverse filing order to show that they bind by grant ID; requester get, await
-and answers all return containers in filing order.
+`cases.json` records real Approvals handler exchanges using synthetic canonical
+records minted by `cingulate-grant`. To keep existing permissions when switching
+to secrets on every computer, `claustrum` files five
+`keep_existing` records: two agent secrets (one head-only and one covering its
+workers), two flow secrets on different computers, and a flow credential with
+HTTP methods. In `approved`, the paired phone lists and opens the card, receives it on watch,
+and approves with one P-256 signature per record. The requester reads the five
+containers in filing order through get, await and answers.
+
+The vault switch has no bot rows: both the outer and every inner title are
+“Keep these permissions?”. The bot-only title is covered by the single-record
+[`grant-card-v2`](../grant-card-v2/README.md) keep-existing example.
+
+The phone sends signatures in reverse filing order to show that they bind by
+grant ID; requester reads still return containers in filing order.
 
 The cases include approve, decline, missing, extra and malformed signatures,
 filing refusals (including each aggregate bound), and readers missing required
@@ -16,7 +24,7 @@ transaction. The device asks for one check per record; if any check is
 cancelled, it sends nothing to Approvals.
 
 Each approval example lists its signer fingerprint and synthetic public key in
-sample metadata, not inside `grantSignatures`. The phone example uses P-256
+sample metadata, not inside `grantSignatures`. The phone examples use P-256
 with an uncompressed SEC1 key and DER signatures. The paired Desktop example
 uses a deterministically generated RSA-2048 key (DER SPKI) and raw 256-byte
 RSA signatures.

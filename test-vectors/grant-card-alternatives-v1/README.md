@@ -19,6 +19,10 @@ subsequent get and its watch item show the withdrawal.
 The refusal cases cover filing (including legacy or local-program statements),
 signatures and local-envelope bindings. An older reader's list, get, answer and
 watch do not expose the alternatives card.
+
+The signed local choices use the SHA-256 fingerprint of the consent key, not
+the pairing fingerprint. `once` expires 600,000 ms after issuance and `session`
+86,400,000 ms after issuance.
 One example simulates a vault refusing an otherwise well-formed signature,
 then records the fresh filing and pending card through Approvals. All signing
 keys and records in these examples are synthetic.

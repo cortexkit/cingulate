@@ -1561,7 +1561,7 @@ nested `secretUseAnswer` input object. The exact input is:
 The members are required together. The envelope is the exact canonical
 `ck-secret-use-envelope/v1` byte string covered by the signature, at most 16,384
 decoded bytes. The signature is strict unpadded base64url of a P-256 DER
-sequence, at most 72 decoded bytes. Cingulate applies all existing envelope
+sequence, at most 72 decoded bytes. Cingulate applies the envelope
 binding checks, records the SHA-256 of these exact decoded bytes as
 `envelope_sha256`, and never verifies the signature. A bad statement digest, an
 envelope made for another statement or card, a malformed or oversize member, or
@@ -1603,6 +1603,16 @@ accepts these tags only from the release advertising
 `secret-use-statement-fleet/v1`; a vault files them only to a Cingulate that
 advertises it. The vault separately checks that `member_id` is itself and that
 the mode matches.
+
+An envelope for either fleet statement names the device consent key by its SHA-256
+fingerprint (64 lowercase hex characters, as for a `grantSignatures` signer).
+Cingulate does not compare this value with the route's 32-hex pairing fingerprint;
+the vault looks up and verifies the key. `grant_expires_at_ms` must equal
+`issued_at_ms + 600000` for `once` or `issued_at_ms + 86400000` for `session`.
+The requested duration must appear in the statement. A local v2 sudo statement
+offers only `once`; `hour` and `permanent` are never fleet envelope durations.
+The same rules apply to signed local choices on grant cards. An invalid fleet
+fingerprint, duration or expiry refuses `elicitation_invalid_answer`.
 
 Fleet cards are visible only to readers declaring both `secret-use-approval`
 and `secret-use-envelope`: list and watch omit them for other readers, get

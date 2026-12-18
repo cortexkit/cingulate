@@ -92,8 +92,18 @@ async fn legacy_envelope_answer_keeps_its_original_projection() {
     let sender = requester();
     let filing = body("approval");
     let id = f.request(&sender, filing.clone()).await;
-    f.ok(&operator(), "consent.answer", answer(&id, &filing, false))
-        .await;
+    let valid = answer(&id, &filing, false);
+    let mut envelope = decoded(&valid["envelope_b64url"]);
+    assert_eq!(envelope["device_fingerprint"], secret_use::DEVICE);
+    assert_eq!(envelope["grant_expires_at_ms"], 0);
+    for wrong_fingerprint in ["22".repeat(16), "11".repeat(32)] {
+        let mut params = valid.clone();
+        envelope["device_fingerprint"] = json!(wrong_fingerprint);
+        params["envelope_b64url"] = encoded(&envelope);
+        assert!(f.call(&operator(), "consent.answer", params).await.is_err());
+        assert_eq!(f.stored_record(&id).state, cingulate_store::State::Pending);
+    }
+    f.ok(&operator(), "consent.answer", valid).await;
     let stored = f.stored_record(&id).secret_use_answer.unwrap();
     assert_eq!(stored.envelope_b64url, None);
     assert_eq!(stored.signature_b64url, None);
@@ -102,6 +112,12 @@ async fn legacy_envelope_answer_keeps_its_original_projection() {
         .await;
     assert!(read.get("secret_use_envelope_b64url").is_none());
     assert!(read.get("secret_use_signature_b64url").is_none());
+}
+
+#[tokio::test]
+async fn fleet_envelope_refuses_pairing_fingerprints_and_wrong_expiries() {
+    let refusals = fleet_answer_refusals().await;
+    assert_eq!(refusals["cases"].as_array().unwrap().len(), 6);
 }
 
 #[tokio::test]
