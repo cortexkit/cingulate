@@ -796,19 +796,33 @@ fn ecdsa_der_shape(bytes: &[u8]) -> bool {
     }
 }
 
+/// The refusal for a `secret_use` filing body that is not the closed shape the
+/// filer may send: unknown members, or a `dedup_key` from a filer other than the
+/// issuing vault.
+pub fn closed_body_refusal() -> Refusal {
+    invalid_envelope()
+}
+
 pub(super) fn normalize(body: Value) -> Result<Value, Refusal> {
     #[derive(Deserialize)]
     #[serde(deny_unknown_fields)]
     struct Filing {
         kind: String,
         secret_use: SecretUse,
+        // Only the issuing vault may send this; the handler checks the route.
+        #[serde(default)]
+        dedup_key: Option<String>,
     }
     let filing: Filing = serde_json::from_value(body).map_err(|_| invalid_envelope())?;
-    Ok(json!({
+    let mut request = json!({
         "kind": filing.kind, "secret_use": filing.secret_use,
         "title": "Secret use approval", "prompt": "Review the vault's requested access.",
         "options": [{"id":"allow", "label":"Allow", "effect":"grant"}, {"id":"decline", "label":"Decline", "effect":"decline"}],
         "default":"decline", "on_expiry":"deny", "urgency":"normal", "material_damage":false,
         "late_execution":"notify_only", "scope":{}, "target":{"kind":"secret_use", "label":"Vault access"}
-    }))
+    });
+    if let Some(key) = filing.dedup_key {
+        request["dedup_key"] = json!(key);
+    }
+    Ok(request)
 }

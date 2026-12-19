@@ -241,6 +241,28 @@ async fn fleet_statement_versions_check_mode_asking_and_member() {
     }
 }
 
+#[tokio::test]
+async fn vault_dedup_key_replaces_a_changed_pending_card() {
+    let f = vault_fixture().await;
+    let statement = vault_worker_statement();
+    let first = f.request(&vault(), vault_filing(&statement)).await;
+    // The vault reissues the request under the same key with a new request id.
+    let mut changed = statement.clone();
+    changed["request_id"] = json!("01HF7YAT000000000000000002");
+    let mut filing = vault_filing(&changed);
+    filing["dedup_key"] = statement["request_id"].clone();
+    let second = f.request(&vault(), filing).await;
+    assert_ne!(first, second);
+    assert_eq!(
+        f.stored_record(&first).state,
+        cingulate_store::State::Withdrawn
+    );
+    assert_eq!(
+        f.stored_record(&second).state,
+        cingulate_store::State::Pending
+    );
+}
+
 #[test]
 fn v4_accepts_either_use_family_and_older_versions_keep_theirs() {
     let extended = fleet_statement();

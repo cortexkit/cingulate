@@ -5,6 +5,12 @@
 - Document shared secret permissions in `permissions-v1.md`: the vault lists
   its fleet secret grants as `fleet:<row_key>` rows, and agent holders carry
   `workers`.
+- Let the issuing vault (`reserved:claustrum`) file fleet `secret_use` cards
+  itself, with an optional `dedup_key` (its request id) and a subject naming the
+  statement's agent and worker; forwarded statements from that route and a
+  `dedup_key` from AFT or Cerebellum stay refused. Samples in
+  `secret-use-fleet-statements-v1.2`.
+
 - Accept a fleet `ck-secret-use-statement/v4` whose `use` keeps the flat
   `{host, path_prefix, location}` or `{origin}` form of a single-destination
   secret, as the vault writes it, alongside the extended `rules`/`origins`

@@ -1064,6 +1064,24 @@ Any different filing that reuses a request id refuses
 `elicitation_request_conflict`. Request-id reservations survive card retention;
 an expired filing is refused even if identical to an older card.
 
+(next) In fleet mode the issuing vault files every agent secret card with its
+own computer's Cingulate from `reserved:claustrum`: head and worker cards,
+local-only cards, and a local program's sudo `once`. That route needs no agent
+scope and may file only fleet statements (`ck-secret-use-statement/v4` and
+`ck-secret-local-use-statement/v2`); any other statement refuses
+`elicitation_requester_refused` naming
+`secret_use.items[<i>].statement_b64url`. The vault may add a top-level
+`dedup_key`, and sends its request id: as for a grant card, a resend with the
+same key while the card is pending returns that card, and a changed filing with
+the same key withdraws the pending card and files the new one. The requester
+and owner are the vault's route. Because that route carries no agent scope, the
+card's subject is the statements' `agent_id`, resolved to the agent's display
+name (or the id when unresolved), with `via_worker` and the worker title when
+the statement's scope is a worker, so the card names the Fonso as an AFT-filed
+card does. AFT and Cerebellum keep the closed `{kind, secret_use}` body above;
+a `dedup_key` from them refuses `elicitation_invalid_request`. See the
+[vault-filed samples](../../test-vectors/secret-use-fleet-statements-v1/README.md).
+
 After the phone submits `secret.approve` to the vault using this elicitation id
 as `card_ref`, it answers Cingulate with the exact `envelope_b64url`. The vault
 verifies the signature, not Cingulate. Cingulate verifies the envelope binding

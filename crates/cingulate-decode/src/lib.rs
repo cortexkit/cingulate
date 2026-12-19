@@ -40,6 +40,7 @@ pub use sandbox_escape::{bound_worker_title, AlwaysPrograms, SandboxEscape, Sand
 pub use sealed_text::{
     sealed_answer_fingerprint, HpkeKey, SealedText, SealedTextAnswer, SEALED_TEXT_SUITE,
 };
+pub use secret_use::closed_body_refusal as secret_use_closed_body_refusal;
 pub use secret_use::{SecretUse, SecretUseAnswer, SecretUseItem, UseStatement};
 pub use transient_preview::TransientPreview;
 pub use vault_access::VaultAccess;

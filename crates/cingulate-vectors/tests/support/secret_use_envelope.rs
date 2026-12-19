@@ -12,7 +12,7 @@ use sha2::{Digest, Sha256};
 use subc_client_rs::consumer::CatalogList;
 
 use crate::{
-    secret_use::{body, decoded, encoded, filer, fixture, phone, DEVICE, NOW},
+    secret_use::{body, decoded, encoded, filer, filer_with_scope, fixture, phone, DEVICE, NOW},
     support::{self, Fixture},
 };
 
@@ -594,6 +594,161 @@ async fn flat_fleet_samples(files: &mut std::collections::BTreeMap<String, Vec<u
     );
 }
 
+/// The vault's route, which files fleet `secret_use` cards in fleet mode.
+pub fn vault() -> Stamp {
+    Stamp::from_bind(
+        &subc_client_rs::RouteBindRequest::new(
+            subc_client_rs::RouteHandle::detached(1, 1),
+            subc_protocol::RouteTarget::ManagementSurface {
+                module_id: "cingulate".into(),
+            },
+            subc_protocol::BindIdentity::new("claustrum", "ignored"),
+        )
+        .with_principal(subc_protocol::Principal::Reserved {
+            module_id: "claustrum".into(),
+        }),
+    )
+}
+
+/// The agent named in the statements, as the agent registry knows it.
+pub const AGENT_NAME: &str = "Cedar";
+/// The worker's title, as Agent Coordination describes it.
+pub const WORKER_TITLE: &str = "Review the release notes";
+
+struct NamedAgent;
+
+#[async_trait]
+impl ck_cingulate::Resolver for NamedAgent {
+    async fn resolve(&self, agent: &str) -> Result<Option<ck_cingulate::ResolvedAgent>, String> {
+        Ok((agent == "agent-A").then(|| ck_cingulate::ResolvedAgent {
+            name: Some(AGENT_NAME.into()),
+            retired: false,
+        }))
+    }
+}
+
+/// Connected Devices computer names plus Agent Coordination's worker titles.
+struct VaultLookups;
+
+#[async_trait]
+impl PermissionsRuntime for VaultLookups {
+    async fn catalog(&self) -> Result<CatalogList, String> {
+        panic!("secret-use rendering should not query the daemon catalog")
+    }
+
+    async fn call(
+        &self,
+        module: &str,
+        method: &str,
+        params: Value,
+    ) -> Result<Value, PermissionsCallError> {
+        if (module, method) == ("prefrontal", "worker.describe") {
+            assert_eq!(params, json!({"scope_ref":"W1"}));
+            return Ok(json!({"title":WORKER_TITLE,"ended":false}));
+        }
+        ComputerNames.call(module, method, params).await
+    }
+}
+
+/// A store whose resolver names the agent and whose runtime answers computer
+/// names and worker titles, as on a vault computer.
+pub async fn vault_fixture() -> Fixture {
+    let f =
+        Fixture::open_with_resolver(None, cingulate_store::CHANGE_LOG_ROWS, Arc::new(NamedAgent))
+            .await;
+    f.clock.set(NOW);
+    f.handler.set_permissions_runtime(Arc::new(VaultLookups));
+    f
+}
+
+/// A worker's fleet statement, as the vault issues it for a worker of `agent-A`.
+pub fn vault_worker_statement() -> Value {
+    let [(_, mut statement, _), _, _] = flat_fleet_statements();
+    statement["scope"]["kind"] = json!("worker");
+    statement["scope"]["ref"] = json!("W1");
+    statement
+}
+
+/// The vault's filing: its statement plus its request id as `dedup_key`.
+pub fn vault_filing(statement: &Value) -> Value {
+    let mut filing = statement_filing(statement);
+    filing["dedup_key"] = statement["request_id"].clone();
+    filing
+}
+
+/// A vault-filed worker card: the filing, the operator's read naming the agent,
+/// a resend that returns the same card, and the refusals that keep the route
+/// fleet-only and `dedup_key` vault-only.
+async fn vault_filed_samples(files: &mut std::collections::BTreeMap<String, Vec<u8>>) {
+    let f = vault_fixture().await;
+    let statement = vault_worker_statement();
+    let filing = vault_filing(&statement);
+    let filed = capture(&f, &vault(), "consent.request", filing.clone()).await;
+    let id = filed["reply"]["result"]["elicitation_id"]
+        .as_str()
+        .unwrap_or_else(|| panic!("vault filing: {filed}"))
+        .to_owned();
+    insert(files, "vault-worker-filing.json", &filed);
+    let get = capture(
+        &f,
+        &operator(),
+        "consent.get",
+        json!({"elicitationId":id,"clientFeatures":["secret-use-approval",FEATURE]}),
+    )
+    .await;
+    let card = &get["reply"]["result"];
+    assert_eq!(card["requesterLabel"], "reserved:claustrum", "{get}");
+    assert_eq!(card["subject"]["label"], AGENT_NAME, "{get}");
+    assert_eq!(card["subject"]["agentId"], "agent-A", "{get}");
+    assert_eq!(card["subject"]["viaWorker"], true, "{get}");
+    assert_eq!(card["subject"]["workerTitle"], WORKER_TITLE, "{get}");
+    insert(files, "vault-worker-get.json", &get);
+    let resend = capture(&f, &vault(), "consent.request", filing).await;
+    assert_eq!(
+        resend["reply"]["result"]["elicitation_id"], id,
+        "a resend returns the pending card: {resend}"
+    );
+    insert(files, "vault-worker-resend.json", &resend);
+
+    let mut forwarded = statement.clone();
+    forwarded["v"] = json!("ck-secret-use-statement/v1");
+    forwarded.as_object_mut().unwrap().remove("mode");
+    let mut refusals = Vec::new();
+    for (case, stamp, body, code) in [
+        (
+            "forwarded-statement-from-the-vault",
+            vault(),
+            vault_filing(&forwarded),
+            "elicitation_requester_refused",
+        ),
+        (
+            "dedup-key-from-aft",
+            filer_with_scope(
+                "aft",
+                subc_protocol::scope::ScopeKind::Worker,
+                subc_protocol::scope::ScopeAttributes::new()
+                    .with_on_behalf_of_agent(Some("agent-A".into())),
+            ),
+            vault_filing(&statement),
+            "elicitation_invalid_request",
+        ),
+    ] {
+        let f = vault_fixture().await;
+        let recorded = capture(&f, &stamp, "consent.request", body).await;
+        assert_eq!(
+            recorded["reply"]["error"]["code"], code,
+            "{case}: {recorded}"
+        );
+        assert!(f.rows()[0].is_empty(), "{case}");
+        refusals.push(json!({"case":case,"request":recorded}));
+    }
+    insert(
+        files,
+        "vault-filing-refusals.json",
+        &json!({"cases":refusals}),
+    );
+}
+
 pub async fn generate_fleet() -> std::collections::BTreeMap<String, Vec<u8>> {
     let mut files = std::collections::BTreeMap::new();
     for (prefix, statement) in [
@@ -688,6 +843,7 @@ pub async fn generate_fleet() -> std::collections::BTreeMap<String, Vec<u8>> {
     }
 
     flat_fleet_samples(&mut files).await;
+    vault_filed_samples(&mut files).await;
 
     let f = named_fixture().await;
     let sender = requester();

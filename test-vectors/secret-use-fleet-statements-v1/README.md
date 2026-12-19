@@ -61,6 +61,14 @@ machine id and falls back to `Unknown computer ‹33333333›`.
 - `v4-flat-filing-refusals.json`: flat forms v4 still refuses, a flat API key
   on a `site_login` secret, `{origin}` on an `agent_api_key` secret, and a
   wildcard in a flat host.
+- `vault-worker-filing.json`, `vault-worker-get.json` and
+  `vault-worker-resend.json`: the issuing vault files a worker's fleet card from
+  `reserved:claustrum` with its request id as `dedup_key`; the operator read
+  names the agent (`Cedar`) and the worker title in `subject`; the resend
+  returns the same card id.
+- `vault-filing-refusals.json`: a forwarded-mode statement from the vault's
+  route refuses `elicitation_requester_refused`, and a `dedup_key` from AFT
+  refuses `elicitation_invalid_request`.
 
 ## Changes since the `secret-use-fleet-statements-v1` tag
 
@@ -83,6 +91,9 @@ unchanged.
   secret, not only the extended forms. Add the `v4-flat-host-*`,
   `v4-flat-prefix-*` and `v4-flat-login-*` samples and
   `v4-flat-filing-refusals.json`.
+- The issuing vault files fleet `secret_use` cards from `reserved:claustrum`,
+  with an optional `dedup_key` and a subject naming the statement's agent. Add
+  the `vault-worker-*` samples and `vault-filing-refusals.json`.
 - `SHA256SUMS` records the new files and this README.
 
 Regenerate all JSON files, or append `--check` to compare without writing:

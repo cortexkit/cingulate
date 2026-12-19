@@ -99,7 +99,7 @@ fn bind(harness: &str, module: &str) -> RouteBindRequest {
     })
 }
 
-/// The vault's own route, which files grant cards.
+/// The vault's own route, which files its grant and fleet `secret_use` cards.
 fn vault() -> Stamp {
     Stamp::from_bind(&bind("claustrum", "claustrum"))
 }
@@ -109,9 +109,10 @@ fn phone() -> Stamp {
     Stamp::from_bind(&bind(&format!("fed-phone:{PHONE}"), "callosum"))
 }
 
-/// The route that files a `secret_use` card for `statement`: AFT, carrying the
-/// daemon-attested scope the statement names. The requester contract admits only
-/// AFT and Cerebellum for `secret_use`.
+/// An AFT route carrying the daemon-attested scope the statement names. Unlike
+/// the vault's route, it may file forwarded-mode statements too, so the
+/// envelope replay can file every recorded statement, including the mixed and
+/// mode-changed cases.
 fn statement_filer(statement: &Value) -> Stamp {
     let scope = &statement["scope"];
     let agent = statement["agent_id"].as_str().map(str::to_owned);
@@ -496,81 +497,52 @@ async fn card_answers_replay_through_the_phone_route() {
         // the same request; otherwise the answer stands.
         let vault_answer = after["fresh_card"] == false;
         let f = fixture(card_filed_at(card, recorded)).await;
-        let filer = if card["kind"] == "secret_use" {
-            statement_filer(&decoded(
-                &card["secret_use"]["items"][0]["statement_b64url"],
-            ))
-        } else {
-            vault()
-        };
-        let route = if card["kind"] == "secret_use" {
-            "reserved:aft (statement scope)"
-        } else {
-            "reserved:claustrum"
-        };
+        // In fleet mode the issuing vault files every agent secret card itself,
+        // `secret_use` and grant cards alike.
+        let filer = vault();
         let filed = f.call(&filer, "consent.request", card.clone()).await;
-        // Open contract questions for a worker's local-only `secret_use` card:
-        // the samples say the vault filed it, but the requester contract admits
-        // only AFT and Cerebellum for `secret_use`; and the recorded body carries
-        // a `dedup_key`, which Approvals' closed `{kind, secret_use}` body
-        // refuses. Both are reported until the vault owner settles them.
-        let mut causes = vec![];
-        if card["kind"] == "secret_use" {
-            let from_vault = fixture(card_filed_at(card, recorded))
-                .await
-                .call(&vault(), "consent.request", card.clone())
-                .await;
-            if from_vault.as_ref().err().map(|e| &e["code"])
-                == Some(&json!("elicitation_requester_refused"))
-            {
-                causes.push(
-                    "the recording says the vault filed it, but Approvals refuses `secret_use` \
-                     from reserved:claustrum with `elicitation_requester_refused` (AFT or \
-                     Cerebellum only)"
-                        .to_owned(),
-                );
-            }
-            table.row(
-                format!("{name}: consent.request from reserved:claustrum"),
-                "accepted (the recording says the vault filed it)",
-                outcome(&from_vault),
-                from_vault
-                    .is_err()
-                    .then(|| format!("vault route {}", outcome(&from_vault))),
-            );
-            let extras: Vec<String> = card
-                .as_object()
-                .unwrap()
-                .keys()
-                .filter(|key| !matches!(key.as_str(), "kind" | "secret_use"))
-                .cloned()
-                .collect();
-            if filed.is_err() && !extras.is_empty() {
-                let closed = json!({"kind":card["kind"],"secret_use":card["secret_use"]});
-                let without = fixture(card_filed_at(card, recorded))
-                    .await
-                    .call(&filer, "consent.request", closed)
-                    .await;
-                causes.push(format!(
-                    "the recorded body carries {extras:?}, which Approvals' closed \
-                     `{{kind, secret_use}}` body refuses; without them the card is {}",
-                    outcome(&without)
-                ));
-            }
-        }
         table.row(
-            format!("{name}: consent.request from {route}"),
+            format!("{name}: consent.request from reserved:claustrum"),
             "accepted",
             outcome(&filed),
-            filed.is_err().then(|| {
-                let mut problem = format!("filing {}", outcome(&filed));
-                for cause in &causes {
-                    problem.push_str("; ");
-                    problem.push_str(cause);
-                }
-                problem
-            }),
+            filed
+                .is_err()
+                .then(|| format!("filing {}", outcome(&filed))),
         );
+        if let (Ok(filed), "secret_use") = (&filed, card["kind"].as_str().unwrap()) {
+            let id = &filed["elicitation_id"];
+            let resend = f.call(&filer, "consent.request", card.clone()).await;
+            let statement = decoded(&card["secret_use"]["items"][0]["statement_b64url"]);
+            let served = f
+                .ok(
+                    &phone(),
+                    "consent.get",
+                    json!({"elicitationId":id,"clientFeatures":features()}),
+                )
+                .await;
+            let subject = &served["subject"];
+            let mut problems = vec![];
+            if resend.as_ref().ok().map(|r| &r["elicitation_id"]) != Some(id) {
+                problems.push(format!("resend {}", outcome(&resend)));
+            }
+            if subject["agentId"] != statement["agent_id"] {
+                problems.push(format!("subject {subject}"));
+            }
+            if subject["viaWorker"].as_bool().unwrap_or(false)
+                != (statement["scope"]["kind"] == "worker")
+            {
+                problems.push(format!("viaWorker in {subject}"));
+            }
+            table.row(
+                format!("{name}: resend and served subject"),
+                format!(
+                    "same card; subject names `{}`",
+                    statement["agent_id"].as_str().unwrap_or_default()
+                ),
+                format!("resend {}, subject {subject}", outcome(&resend)),
+                (!problems.is_empty()).then(|| problems.join("; ")),
+            );
+        }
         let Ok(filed) = filed else { continue };
         let id = filed["elicitation_id"].as_str().unwrap();
         let params = answer_params(id, card, recorded);

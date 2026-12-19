@@ -44,6 +44,7 @@ pub mod card_settled;
 mod grant_card;
 mod secret_use;
 pub use access::{AccessRuntime, DaemonAccessRuntime, NoticeResult, ScopeLife};
+use secret_use::VAULT;
 pub mod engram;
 mod execution;
 pub mod federated;
@@ -141,7 +142,14 @@ const REQUESTER_ADMISSIONS: &[RequesterAdmission] = &[
     RequesterAdmission {
         principal: "reserved:claustrum",
         requester_name: Some("Credential Vault"),
-        kinds: &["vault_access", "vault_recovery_passkey", "grant"],
+        kinds: &[
+            "vault_access",
+            "vault_recovery_passkey",
+            "grant",
+            // Fleet statements only: a vault-filed card with any other
+            // statement version is refused when its subject is built.
+            "secret_use",
+        ],
         agent: SubjectAgent::Never,
     },
     RequesterAdmission {
@@ -1554,6 +1562,9 @@ impl Handler {
                 quick_session: stamp.quick_session(),
             });
         }
+        if let (Some(body), VAULT) = (&request.secret_use, stamp.label()) {
+            return self.vault_secret_use_identity(stamp, body).await;
+        }
         if let Some(body) = &request.secret_use {
             let scope = stamp.scope.as_ref().ok_or_else(|| stamp.refuse())?;
             let statements = body.statements()?;
@@ -1958,8 +1969,11 @@ impl Handler {
             {
                 return Err(stamp.refuse());
             }
+            // The issuing vault files fleet `secret_use` cards from its own
+            // route, which carries no agent scope; every other filer needs one.
             if params.get("kind").and_then(Value::as_str) == Some("secret_use")
-                && (!stamp.admits_kind("secret_use") || stamp.scope.is_none())
+                && (!stamp.admits_kind("secret_use")
+                    || (stamp.scope.is_none() && stamp.label() != VAULT))
             {
                 return Err(stamp.refuse());
             }
@@ -1985,6 +1999,12 @@ impl Handler {
                 return Err(stamp.refuse());
             }
             let (mut request, transient) = ConsentRequest::decode_filing(params)?;
+            // Only the issuing vault may key a `secret_use` card for resends;
+            // AFT and Cerebellum keep their closed body.
+            if request.secret_use.is_some() && request.dedup_key.is_some() && stamp.label() != VAULT
+            {
+                return Err(cingulate_decode::secret_use_closed_body_refusal());
+            }
             if let Some(grant) = &request.grant {
                 for (index, payload) in grant.payloads()?.iter().enumerate() {
                     if stamp.label().strip_prefix("reserved:") != Some(payload.issuer()) {
@@ -3569,7 +3589,12 @@ mod tests {
                 (
                     "reserved:claustrum",
                     Some("Credential Vault"),
-                    vec!["vault_access", "vault_recovery_passkey", "grant"]
+                    vec![
+                        "vault_access",
+                        "vault_recovery_passkey",
+                        "grant",
+                        "secret_use"
+                    ]
                 ),
                 (
                     "reserved:plexus",
