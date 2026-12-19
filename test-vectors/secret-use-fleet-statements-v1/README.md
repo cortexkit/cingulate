@@ -82,6 +82,9 @@ machine id and falls back to `Unknown computer ‹33333333›`.
 - `aft-fleet-filing-refusal.json` and `cerebellum-fleet-filing-refusal.json`:
   a v4 fleet filing from each requester refuses `elicitation_requester_refused`
   without storing a card.
+- `aft-fleet-local-v2-filing-refusal.json`: a local v2 sudo filing with
+  `mode: "fleet"` from AFT also refuses `elicitation_requester_refused` without
+  storing a card.
 - `local-desktop-v4-*` and `local-desktop-local-v2-*`: fleet cards that this
   computer's vault files from `reserved:claustrum` (a v4 agent-secret statement
   and a local v2 sudo statement with `durations: ["once"]`), answered on this
@@ -173,9 +176,9 @@ Re-recorded with the vault's route:
 - `v4-unsigned-get.json`
 
 Added `paired-phone-v4-decline.json`, `paired-desktop-v4-decline.json`,
-`paired-desktop-v4-allow.json`, `aft-fleet-filing-refusal.json` and
-`cerebellum-fleet-filing-refusal.json`. Updated `README.md` and `SHA256SUMS`.
-Existing refusals retain their codes.
+`paired-desktop-v4-allow.json`, `aft-fleet-filing-refusal.json`,
+`cerebellum-fleet-filing-refusal.json` and `aft-fleet-local-v2-filing-refusal.json`.
+Updated `README.md` and `SHA256SUMS`. Existing refusals retain their codes.
 
 Regenerate all JSON files, or append `--check` to compare without writing:
 

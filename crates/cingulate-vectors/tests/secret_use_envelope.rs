@@ -233,6 +233,21 @@ async fn non_vault_fleet_filing_from_aft_is_refused_at_the_first_fleet_item() {
 }
 
 #[tokio::test]
+async fn non_vault_fleet_local_v2_filing_from_aft_is_refused() {
+    let f = fixture().await;
+    let error = f
+        .call(&requester(), "consent.request", local_fleet_body())
+        .await
+        .unwrap_err();
+    assert_eq!(error["code"], "elicitation_requester_refused");
+    assert_eq!(
+        error["message"],
+        "secret_use.items[0].statement_b64url: only reserved:claustrum may file fleet statements"
+    );
+    assert!(f.rows()[0].is_empty());
+}
+
+#[tokio::test]
 async fn non_vault_fleet_filing_from_cerebellum_is_refused() {
     let f = fixture().await;
     let stamp = filer("cerebellum", Some("agent-A"));

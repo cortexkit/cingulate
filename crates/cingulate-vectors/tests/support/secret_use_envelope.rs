@@ -979,18 +979,30 @@ async fn paired_v4_answer_samples(files: &mut std::collections::BTreeMap<String,
 }
 
 async fn non_vault_filing_refusal_samples(files: &mut std::collections::BTreeMap<String, Vec<u8>>) {
-    for module in ["aft", "cerebellum"] {
+    for (name, module, filing) in [
+        ("aft-fleet-filing-refusal.json", "aft", fleet_body()),
+        (
+            "cerebellum-fleet-filing-refusal.json",
+            "cerebellum",
+            fleet_body(),
+        ),
+        (
+            "aft-fleet-local-v2-filing-refusal.json",
+            "aft",
+            local_fleet_body(),
+        ),
+    ] {
         let f = fixture().await;
         let stamp = filer(module, Some("agent-A"));
-        let recorded = capture(&f, &stamp, "consent.request", fleet_body()).await;
+        let recorded = capture(&f, &stamp, "consent.request", filing).await;
         assert_eq!(
-            recorded["reply"]["error"]["code"],
-            "elicitation_requester_refused"
+            recorded["reply"]["error"]["code"], "elicitation_requester_refused",
+            "{name}: {recorded}"
         );
-        assert!(f.rows()[0].is_empty(), "{module}: {recorded}");
+        assert!(f.rows()[0].is_empty(), "{name}: {recorded}");
         insert(
             files,
-            &format!("{module}-fleet-filing-refusal.json"),
+            name,
             &json!({"requester_label":format!("reserved:{module}"),"request":recorded}),
         );
     }
