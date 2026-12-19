@@ -1141,11 +1141,11 @@ Local v2 accepts SSH signing just like local v1: decode `program: "ssh"`,
 vault's 32 lowercase hex machine id. The vault files these only when Cingulate
 advertises `secret-use-statement-fleet/v1`.
 
-(next) A fleet statement may list only `once` and `session` in `durations`; Cingulate
+(0.56.0) A fleet statement may list only `once` and `session` in `durations`; Cingulate
 refuses any other duration at filing. Legacy statement versions keep their
 existing duration rules, including `hour` for v1 SSH.
 
-(next) A v4 statement's `use` is exactly the `use` a v2 or v3 statement would
+(0.56.0) A v4 statement's `use` is exactly the `use` a v2 or v3 statement would
 carry for the same saved secret; only `v`, `mode` and `durations` differ. A
 single-destination API key has the flat `{host, path_prefix, location}`, with
 `path_prefix: ""` when the key has no prefix, and a single login origin has

@@ -775,12 +775,11 @@ with fake catalog entries and providers. Regenerate or check both sets with
 `cargo run -p cingulate-vectors --example generate_vectors --locked` (add
 `-- --check` to check without writing).
 
-### Shared secret permissions (next)
+### Shared secret permissions
 
-Here `(next)` marks the approved contract for a coming release. After a
-computer switches to fleet permissions, the Credential Vault lists the fleet
-secret grants that serve on this computer as shared rows, the same way it lists
-shared bot grants: one row per `row_key`, `id: "fleet:<row_key>"`, with the
+After a computer switches to fleet permissions, the Credential Vault lists the
+fleet secret grants that serve on this computer as shared rows, the same way
+it lists shared bot grants: one row per `row_key`, `id: "fleet:<row_key>"`, with the
 `fleet` member above. It lists only its own grants. A copy that serves on
 another computer is that computer's row, and this computer's page shows the
 other computers' state through `fleet.computers`. A local `once` or `session`

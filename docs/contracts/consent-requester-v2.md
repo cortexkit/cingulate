@@ -1064,7 +1064,7 @@ Any different filing that reuses a request id refuses
 `elicitation_request_conflict`. Request-id reservations survive card retention;
 an expired filing is refused even if identical to an older card.
 
-(next) In fleet mode the issuing vault files every agent secret card with its
+(0.56.0) In fleet mode the issuing vault files every agent secret card with its
 own computer's Cingulate from `reserved:claustrum`: head and worker cards,
 local-only cards, and a local program's sudo `once`. That route needs no agent
 scope and may file only fleet statements (`ck-secret-use-statement/v4` and
@@ -1621,12 +1621,12 @@ advertising `secret-use-statement-fleet/v1`; a vault files them only to a
 Cingulate that advertises it. The vault separately checks that `member_id` is
 itself and that the mode matches.
 
-(next) A fleet statement may list only `once` and `session` in `durations`. Any other
+(0.56.0) A fleet statement may list only `once` and `session` in `durations`. Any other
 duration refuses filing as `statement_invalid`, like other statement shape
 failures. Legacy statement versions keep their existing duration rules,
 including `hour` for v1 SSH.
 
-(next) A v4 statement's `use` is exactly the `use` a v2 or v3 statement would
+(0.56.0) A v4 statement's `use` is exactly the `use` a v2 or v3 statement would
 carry for the same saved secret: the vault builds it the same way and changes
 only `v`, adds `mode: "fleet"` and adds `durations`. A single-destination API
 key gives the flat `{host, path_prefix, location}` (`path_prefix` is `""` when
