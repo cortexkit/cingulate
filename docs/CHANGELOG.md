@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.60.0 (ck-cingulate)
 
 - `ck-cingulate --version` now names the commit it was built from, as
   `ck-cingulate <version> (<first 12 hex of the commit>)`, and the module
