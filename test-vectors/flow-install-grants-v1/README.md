@@ -116,6 +116,24 @@ real `flow.install` requests:
 - `SHA256SUMS` records the corrected vector and README digests. Every other
   file is byte-identical to the `flow-install-grants-v1.2` tag.
 
+## Changes since the `flow-install-grants-v1.3` tag
+
+This is v1.4. It corrects the mixed vault-derived filing's remaining differences
+from Automations' real `flow.install` request:
+
+- `vault-mixed-flow-and-connection-batch.json` adds `Reaches the web` with
+  `api.anthropic.com (GET)` and `api.openai.com (GET)`, then `Uses secrets` with
+  `anthropic provider for api.anthropic.com` and
+  `fetch-key (credential apikey:openai) for api.openai.com`, between `Can change`
+  and `Notifies`.
+- Its prompt is `Install weekly report?`: without a manifest title, Automations
+  replaces the flow id's hyphens with spaces.
+- Both vault-derived filings now use the same manifest-derived capability and
+  prompt rules. The vault's grant and connect statement entries remain
+  byte-identical.
+- `SHA256SUMS` records the corrected vector and README digests. Every other file
+  is byte-identical to the `flow-install-grants-v1.3` tag.
+
 Regenerate with:
 
 ```sh

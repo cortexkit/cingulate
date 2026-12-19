@@ -44,6 +44,14 @@
                     "value": "Nothing"
                   },
                   {
+                    "label": "Reaches the web",
+                    "value": "api.anthropic.com (GET)\napi.openai.com (GET)"
+                  },
+                  {
+                    "label": "Uses secrets",
+                    "value": "anthropic provider for api.anthropic.com\nfetch-key (credential apikey:openai) for api.openai.com"
+                  },
+                  {
                     "label": "Notifies",
                     "value": "Nothing"
                   }
@@ -197,7 +205,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Install weekly-report?",
+              "prompt": "Install weekly report?",
               "requesterLabel": "reserved:basal",
               "requesterName": "Automations",
               "source": {
@@ -252,6 +260,14 @@
                     {
                       "label": "Can change",
                       "value": "Nothing"
+                    },
+                    {
+                      "label": "Reaches the web",
+                      "value": "api.anthropic.com (GET)\napi.openai.com (GET)"
+                    },
+                    {
+                      "label": "Uses secrets",
+                      "value": "anthropic provider for api.anthropic.com\nfetch-key (credential apikey:openai) for api.openai.com"
                     },
                     {
                       "label": "Notifies",
@@ -407,7 +423,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Install weekly-report?",
+                "prompt": "Install weekly report?",
                 "requesterLabel": "reserved:basal",
                 "requesterName": "Automations",
                 "source": {
@@ -459,6 +475,14 @@
                   {
                     "label": "Can change",
                     "value": "Nothing"
+                  },
+                  {
+                    "label": "Reaches the web",
+                    "value": "api.anthropic.com (GET)\napi.openai.com (GET)"
+                  },
+                  {
+                    "label": "Uses secrets",
+                    "value": "anthropic provider for api.anthropic.com\nfetch-key (credential apikey:openai) for api.openai.com"
                   },
                   {
                     "label": "Notifies",
@@ -570,7 +594,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Install weekly-report?",
+              "prompt": "Install weekly report?",
               "requester_label": "reserved:basal",
               "source": {
                 "language": "javascript",
@@ -613,6 +637,14 @@
               {
                 "label": "Can change",
                 "value": "Nothing"
+              },
+              {
+                "label": "Reaches the web",
+                "value": "api.anthropic.com (GET)\napi.openai.com (GET)"
+              },
+              {
+                "label": "Uses secrets",
+                "value": "anthropic provider for api.anthropic.com\nfetch-key (credential apikey:openai) for api.openai.com"
               },
               {
                 "label": "Notifies",
@@ -721,7 +753,7 @@
               "label": "Decline"
             }
           ],
-          "prompt": "Install weekly-report?",
+          "prompt": "Install weekly report?",
           "source": {
             "language": "javascript",
             "text": "return 1;"
@@ -765,6 +797,14 @@
                 {
                   "label": "Can change",
                   "value": "Nothing"
+                },
+                {
+                  "label": "Reaches the web",
+                  "value": "api.anthropic.com (GET)\napi.openai.com (GET)"
+                },
+                {
+                  "label": "Uses secrets",
+                  "value": "anthropic provider for api.anthropic.com\nfetch-key (credential apikey:openai) for api.openai.com"
                 },
                 {
                   "label": "Notifies",
@@ -920,7 +960,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Install weekly-report?",
+            "prompt": "Install weekly report?",
             "requesterLabel": "reserved:basal",
             "requesterName": "Automations",
             "source": {
@@ -967,6 +1007,14 @@
                     {
                       "label": "Can change",
                       "value": "Nothing"
+                    },
+                    {
+                      "label": "Reaches the web",
+                      "value": "api.anthropic.com (GET)\napi.openai.com (GET)"
+                    },
+                    {
+                      "label": "Uses secrets",
+                      "value": "anthropic provider for api.anthropic.com\nfetch-key (credential apikey:openai) for api.openai.com"
                     },
                     {
                       "label": "Notifies",
@@ -1122,7 +1170,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Install weekly-report?",
+                "prompt": "Install weekly report?",
                 "requesterLabel": "reserved:basal",
                 "requesterName": "Automations",
                 "source": {
@@ -1175,6 +1223,14 @@
                 {
                   "label": "Can change",
                   "value": "Nothing"
+                },
+                {
+                  "label": "Reaches the web",
+                  "value": "api.anthropic.com (GET)\napi.openai.com (GET)"
+                },
+                {
+                  "label": "Uses secrets",
+                  "value": "anthropic provider for api.anthropic.com\nfetch-key (credential apikey:openai) for api.openai.com"
                 },
                 {
                   "label": "Notifies",
@@ -1293,7 +1349,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Install weekly-report?",
+            "prompt": "Install weekly report?",
             "requester_label": "reserved:basal",
             "source": {
               "language": "javascript",
@@ -1336,6 +1392,14 @@
                   {
                     "label": "Can change",
                     "value": "Nothing"
+                  },
+                  {
+                    "label": "Reaches the web",
+                    "value": "api.anthropic.com (GET)\napi.openai.com (GET)"
+                  },
+                  {
+                    "label": "Uses secrets",
+                    "value": "anthropic provider for api.anthropic.com\nfetch-key (credential apikey:openai) for api.openai.com"
                   },
                   {
                     "label": "Notifies",
@@ -1491,7 +1555,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Install weekly-report?",
+              "prompt": "Install weekly report?",
               "requesterLabel": "reserved:basal",
               "requesterName": "Automations",
               "source": {
@@ -1568,6 +1632,14 @@
                     "value": "Nothing"
                   },
                   {
+                    "label": "Reaches the web",
+                    "value": "api.anthropic.com (GET)\napi.openai.com (GET)"
+                  },
+                  {
+                    "label": "Uses secrets",
+                    "value": "anthropic provider for api.anthropic.com\nfetch-key (credential apikey:openai) for api.openai.com"
+                  },
+                  {
                     "label": "Notifies",
                     "value": "Nothing"
                   }
@@ -1721,7 +1793,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Install weekly-report?",
+              "prompt": "Install weekly report?",
               "requesterLabel": "reserved:basal",
               "requesterName": "Automations",
               "secretUseAnswer": {
@@ -1787,6 +1859,14 @@
                     {
                       "label": "Can change",
                       "value": "Nothing"
+                    },
+                    {
+                      "label": "Reaches the web",
+                      "value": "api.anthropic.com (GET)\napi.openai.com (GET)"
+                    },
+                    {
+                      "label": "Uses secrets",
+                      "value": "anthropic provider for api.anthropic.com\nfetch-key (credential apikey:openai) for api.openai.com"
                     },
                     {
                       "label": "Notifies",
@@ -1942,7 +2022,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Install weekly-report?",
+                "prompt": "Install weekly report?",
                 "requesterLabel": "reserved:basal",
                 "requesterName": "Automations",
                 "secretUseAnswer": {
@@ -2003,6 +2083,14 @@
                   {
                     "label": "Can change",
                     "value": "Nothing"
+                  },
+                  {
+                    "label": "Reaches the web",
+                    "value": "api.anthropic.com (GET)\napi.openai.com (GET)"
+                  },
+                  {
+                    "label": "Uses secrets",
+                    "value": "anthropic provider for api.anthropic.com\nfetch-key (credential apikey:openai) for api.openai.com"
                   },
                   {
                     "label": "Notifies",
@@ -2114,7 +2202,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Install weekly-report?",
+              "prompt": "Install weekly report?",
               "requester_label": "reserved:basal",
               "secret_use_answer": {
                 "decision": "decline",
@@ -2166,6 +2254,14 @@
               {
                 "label": "Can change",
                 "value": "Nothing"
+              },
+              {
+                "label": "Reaches the web",
+                "value": "api.anthropic.com (GET)\napi.openai.com (GET)"
+              },
+              {
+                "label": "Uses secrets",
+                "value": "anthropic provider for api.anthropic.com\nfetch-key (credential apikey:openai) for api.openai.com"
               },
               {
                 "label": "Notifies",
@@ -2274,7 +2370,7 @@
               "label": "Decline"
             }
           ],
-          "prompt": "Install weekly-report?",
+          "prompt": "Install weekly report?",
           "source": {
             "language": "javascript",
             "text": "return 1;"
@@ -2318,6 +2414,14 @@
                 {
                   "label": "Can change",
                   "value": "Nothing"
+                },
+                {
+                  "label": "Reaches the web",
+                  "value": "api.anthropic.com (GET)\napi.openai.com (GET)"
+                },
+                {
+                  "label": "Uses secrets",
+                  "value": "anthropic provider for api.anthropic.com\nfetch-key (credential apikey:openai) for api.openai.com"
                 },
                 {
                   "label": "Notifies",
@@ -2473,7 +2577,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Install weekly-report?",
+            "prompt": "Install weekly report?",
             "requesterLabel": "reserved:basal",
             "requesterName": "Automations",
             "source": {
@@ -2520,6 +2624,14 @@
                     {
                       "label": "Can change",
                       "value": "Nothing"
+                    },
+                    {
+                      "label": "Reaches the web",
+                      "value": "api.anthropic.com (GET)\napi.openai.com (GET)"
+                    },
+                    {
+                      "label": "Uses secrets",
+                      "value": "anthropic provider for api.anthropic.com\nfetch-key (credential apikey:openai) for api.openai.com"
                     },
                     {
                       "label": "Notifies",
@@ -2675,7 +2787,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Install weekly-report?",
+                "prompt": "Install weekly report?",
                 "requesterLabel": "reserved:basal",
                 "requesterName": "Automations",
                 "source": {
@@ -2728,6 +2840,14 @@
                 {
                   "label": "Can change",
                   "value": "Nothing"
+                },
+                {
+                  "label": "Reaches the web",
+                  "value": "api.anthropic.com (GET)\napi.openai.com (GET)"
+                },
+                {
+                  "label": "Uses secrets",
+                  "value": "anthropic provider for api.anthropic.com\nfetch-key (credential apikey:openai) for api.openai.com"
                 },
                 {
                   "label": "Notifies",
@@ -2846,7 +2966,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Install weekly-report?",
+            "prompt": "Install weekly report?",
             "requester_label": "reserved:basal",
             "secret_use_answer": {
               "decision": "allow",
@@ -2900,6 +3020,14 @@
                   {
                     "label": "Can change",
                     "value": "Nothing"
+                  },
+                  {
+                    "label": "Reaches the web",
+                    "value": "api.anthropic.com (GET)\napi.openai.com (GET)"
+                  },
+                  {
+                    "label": "Uses secrets",
+                    "value": "anthropic provider for api.anthropic.com\nfetch-key (credential apikey:openai) for api.openai.com"
                   },
                   {
                     "label": "Notifies",
@@ -3055,7 +3183,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Install weekly-report?",
+              "prompt": "Install weekly report?",
               "requesterLabel": "reserved:basal",
               "requesterName": "Automations",
               "source": {
@@ -3132,6 +3260,14 @@
                     "value": "Nothing"
                   },
                   {
+                    "label": "Reaches the web",
+                    "value": "api.anthropic.com (GET)\napi.openai.com (GET)"
+                  },
+                  {
+                    "label": "Uses secrets",
+                    "value": "anthropic provider for api.anthropic.com\nfetch-key (credential apikey:openai) for api.openai.com"
+                  },
+                  {
                     "label": "Notifies",
                     "value": "Nothing"
                   }
@@ -3285,7 +3421,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Install weekly-report?",
+              "prompt": "Install weekly report?",
               "requesterLabel": "reserved:basal",
               "requesterName": "Automations",
               "secretUseAnswer": {
@@ -3351,6 +3487,14 @@
                     {
                       "label": "Can change",
                       "value": "Nothing"
+                    },
+                    {
+                      "label": "Reaches the web",
+                      "value": "api.anthropic.com (GET)\napi.openai.com (GET)"
+                    },
+                    {
+                      "label": "Uses secrets",
+                      "value": "anthropic provider for api.anthropic.com\nfetch-key (credential apikey:openai) for api.openai.com"
                     },
                     {
                       "label": "Notifies",
@@ -3506,7 +3650,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Install weekly-report?",
+                "prompt": "Install weekly report?",
                 "requesterLabel": "reserved:basal",
                 "requesterName": "Automations",
                 "secretUseAnswer": {
@@ -3567,6 +3711,14 @@
                   {
                     "label": "Can change",
                     "value": "Nothing"
+                  },
+                  {
+                    "label": "Reaches the web",
+                    "value": "api.anthropic.com (GET)\napi.openai.com (GET)"
+                  },
+                  {
+                    "label": "Uses secrets",
+                    "value": "anthropic provider for api.anthropic.com\nfetch-key (credential apikey:openai) for api.openai.com"
                   },
                   {
                     "label": "Notifies",
@@ -3678,7 +3830,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Install weekly-report?",
+              "prompt": "Install weekly report?",
               "requester_label": "reserved:basal",
               "secret_use_answer": {
                 "decision": "decline",
@@ -3730,6 +3882,14 @@
               {
                 "label": "Can change",
                 "value": "Nothing"
+              },
+              {
+                "label": "Reaches the web",
+                "value": "api.anthropic.com (GET)\napi.openai.com (GET)"
+              },
+              {
+                "label": "Uses secrets",
+                "value": "anthropic provider for api.anthropic.com\nfetch-key (credential apikey:openai) for api.openai.com"
               },
               {
                 "label": "Notifies",
@@ -3838,7 +3998,7 @@
               "label": "Decline"
             }
           ],
-          "prompt": "Install weekly-report?",
+          "prompt": "Install weekly report?",
           "source": {
             "language": "javascript",
             "text": "return 1;"
@@ -3882,6 +4042,14 @@
                 {
                   "label": "Can change",
                   "value": "Nothing"
+                },
+                {
+                  "label": "Reaches the web",
+                  "value": "api.anthropic.com (GET)\napi.openai.com (GET)"
+                },
+                {
+                  "label": "Uses secrets",
+                  "value": "anthropic provider for api.anthropic.com\nfetch-key (credential apikey:openai) for api.openai.com"
                 },
                 {
                   "label": "Notifies",
@@ -4037,7 +4205,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Install weekly-report?",
+            "prompt": "Install weekly report?",
             "requesterLabel": "reserved:basal",
             "requesterName": "Automations",
             "source": {
@@ -4084,6 +4252,14 @@
                     {
                       "label": "Can change",
                       "value": "Nothing"
+                    },
+                    {
+                      "label": "Reaches the web",
+                      "value": "api.anthropic.com (GET)\napi.openai.com (GET)"
+                    },
+                    {
+                      "label": "Uses secrets",
+                      "value": "anthropic provider for api.anthropic.com\nfetch-key (credential apikey:openai) for api.openai.com"
                     },
                     {
                       "label": "Notifies",
@@ -4239,7 +4415,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Install weekly-report?",
+                "prompt": "Install weekly report?",
                 "requesterLabel": "reserved:basal",
                 "requesterName": "Automations",
                 "source": {
@@ -4292,6 +4468,14 @@
                 {
                   "label": "Can change",
                   "value": "Nothing"
+                },
+                {
+                  "label": "Reaches the web",
+                  "value": "api.anthropic.com (GET)\napi.openai.com (GET)"
+                },
+                {
+                  "label": "Uses secrets",
+                  "value": "anthropic provider for api.anthropic.com\nfetch-key (credential apikey:openai) for api.openai.com"
                 },
                 {
                   "label": "Notifies",
@@ -4410,7 +4594,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Install weekly-report?",
+            "prompt": "Install weekly report?",
             "requester_label": "reserved:basal",
             "secret_use_answer": {
               "decision": "allow",
@@ -4464,6 +4648,14 @@
                   {
                     "label": "Can change",
                     "value": "Nothing"
+                  },
+                  {
+                    "label": "Reaches the web",
+                    "value": "api.anthropic.com (GET)\napi.openai.com (GET)"
+                  },
+                  {
+                    "label": "Uses secrets",
+                    "value": "anthropic provider for api.anthropic.com\nfetch-key (credential apikey:openai) for api.openai.com"
                   },
                   {
                     "label": "Notifies",
@@ -4619,7 +4811,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Install weekly-report?",
+              "prompt": "Install weekly report?",
               "requesterLabel": "reserved:basal",
               "requesterName": "Automations",
               "source": {

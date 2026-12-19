@@ -383,6 +383,58 @@ fn manifest_secret(request: &Value) -> Value {
     secret
 }
 
+/// The network and secret capability rows Automations derives from a manifest.
+/// Each row's lines are sorted, and the rows belong immediately before
+/// `Notifies` in the served install sample's capability list.
+fn manifest_capability_rows(manifest: &Value) -> Vec<Value> {
+    let mut web: Vec<_> = manifest["net"]["fetch"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|fetch| {
+            let methods = fetch["methods"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|method| method.as_str().unwrap())
+                .collect::<Vec<_>>()
+                .join(", ");
+            format!("{} ({methods})", fetch["host"].as_str().unwrap())
+        })
+        .collect();
+    web.sort();
+    let mut secrets: Vec<_> = manifest["secrets"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|secret| {
+            let description = if let Some(provider) = secret["provider"].as_str() {
+                format!("{provider} provider")
+            } else if let Some(credential) = secret["credential"].as_str() {
+                format!(
+                    "{} (credential {credential})",
+                    secret["name"].as_str().unwrap()
+                )
+            } else {
+                secret["name"].as_str().unwrap().to_owned()
+            };
+            format!(
+                "{description} for {}",
+                secret["target"]["host"].as_str().unwrap()
+            )
+        })
+        .collect();
+    secrets.sort();
+    let mut rows = Vec::new();
+    if !web.is_empty() {
+        rows.push(json!({"label":"Reaches the web","value":web.join("\n")}));
+    }
+    if !secrets.is_empty() {
+        rows.push(json!({"label":"Uses secrets","value":secrets.join("\n")}));
+    }
+    rows
+}
+
 /// An install filing shaped like Automations' served flow install sample,
 /// for the automation the vault requests name, carrying `entries`.
 fn automations_filing(
@@ -406,11 +458,22 @@ fn automations_filing(
     let manifest = json!({"explanation":explanation,"id":flow_id,"net":{"fetch":fetch},
         "purpose":sample_manifest(&sample)["purpose"],"secrets":secrets,
         "trigger":sample_manifest(&sample)["trigger"],"version":version});
+    let capability_rows = manifest_capability_rows(&manifest);
+    let prompt_name = manifest.get("title").and_then(Value::as_str).map_or_else(
+        || manifest["id"].as_str().unwrap().replace('-', " "),
+        str::to_owned,
+    );
     body["args_digest"] = json!(code_hash);
     body["binding"] =
         json!({"attempt":1,"code_hash":code_hash,"flow_id":flow_id,"version":version});
     body["dedup_key"] = json!(format!("flow_install:{flow_id}:{version}:1:{code_hash}"));
     body["explanation"]["text"] = json!(explanation);
+    let rows = body["capabilities"]["rows"].as_array_mut().unwrap();
+    let notifies = rows
+        .iter()
+        .position(|row| row["label"] == "Notifies")
+        .unwrap();
+    rows.splice(notifies..notifies, capability_rows);
     for fact in body["facts"].as_array_mut().unwrap() {
         let value = match fact["label"].as_str().unwrap() {
             "Code hash" => json!(code_hash),
@@ -427,7 +490,7 @@ fn automations_filing(
     install["manifest_json"] = json!(serde_json::to_string(&manifest).unwrap());
     install["secrets"] = json!(entries);
     install["version"] = json!(version);
-    body["prompt"] = json!(format!("Install {flow_id}?"));
+    body["prompt"] = json!(format!("Install {prompt_name}?"));
     body["target"]["label"] = json!(format!("{flow_id} v{version}"));
     body
 }
@@ -450,28 +513,13 @@ fn vault_cases() -> [(&'static str, &'static str, Card); 2] {
         panic!("declared records one call")
     };
     let grant = Prepared::from_vault(&call["reply"]);
-    let mut declared_body = automations_filing(
-        &call["request"]["flow"],
-        "Fetches the daily release data with a saved API key.",
-        &[manifest_secret(&call["request"])],
-        vec![grant.entry()],
-    );
-    // Automations derives these capability rows from the declared network and
-    // secret use. With no manifest title, its prompt uses the flow id as words.
-    let rows = declared_body["capabilities"]["rows"]
-        .as_array_mut()
-        .unwrap();
-    rows.insert(
-        3,
-        json!({"label":"Reaches the web","value":"api.example.test (GET)"}),
-    );
-    rows.insert(
-        4,
-        json!({"label":"Uses secrets","value":"release-key for api.example.test"}),
-    );
-    declared_body["prompt"] = json!("Install daily fetch?");
     let declared_card = Card {
-        body: declared_body,
+        body: automations_filing(
+            &call["request"]["flow"],
+            "Fetches the daily release data with a saved API key.",
+            &[manifest_secret(&call["request"])],
+            vec![grant.entry()],
+        ),
         grants: vec![(0, grant)],
         approve: "approve",
         expires_at_ms: call["reply"]["deliver_until_ms"].as_u64().unwrap(),

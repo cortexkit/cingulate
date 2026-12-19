@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Correct `flow-install-grants-v1.4`: the mixed vault-derived install filing now
+  includes Automations' network and secret capability rows and its title-free
+  prompt, while preserving the vault's grant and statement bytes.
 - Correct `flow-install-grants-v1.3` to match Automations' real filings: the
   declared vault case includes its network and secret capability rows and its
   title-free prompt, and the mixed case keeps catalog connection fields out of
