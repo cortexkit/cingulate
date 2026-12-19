@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Note in `permissions-deny-revoke-v1.1` that its two all-computers cases use a
+  synthetic shared denial: no provider lists one.
 - Vendor the Credential Vault's tagged fleet secret recordings (provider tags
   `permissions-secret-fleet-v1` and `secret-fleet-readers-v1`) into
   `test-vectors/permissions-secret-fleet-served-v1/inputs/` and

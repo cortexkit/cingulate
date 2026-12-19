@@ -1,4 +1,4 @@
-# Removing a "Don't allow" rule: device check samples, v1 (next)
+# Removing a "Don't allow" rule: device check samples, v1 (0.55.0)
 
 These samples use the serving Approvals (Cingulate) handler with a fake daemon
 and a fake Service Connections holder (`plexus`) that declares
@@ -59,8 +59,19 @@ Approvals made to the holder), `published` (every `grant-revoke/v1` event) and
 | `all-computers-after-check-required` | The guard already answered that unchecked removal `check_required`. A removal on all computers that passes the device check publishes a new revoke with `check: "device"`, and the kept row now names it. |
 | `guard-confirms-check-required` | A revoke of the denial queued by an older Approvals, without `check`. The guard keeps the denial and confirms `check_required`. The inventory before the request, while `revoke_pending` shows, and after the confirmation: the same `plxr_deny` row with `revoke_pending` cleared, and a `version` equal to the one before the request. |
 
+The two `all-computers-…` cases are a defensive check of Approvals' own path,
+with a synthetic shared row. No provider lists a shared denial: shared grants
+are allows, and lasting denials stay on the computer that holds them. An app may
+keep Revoke disabled on a shared row whose `effect` is `deny`.
+
 Allow about 300 seconds for a revoke reply: Approvals waits up to 290 seconds
 for the device check.
+
+## Changes since the `permissions-deny-revoke-v1` tag
+
+`permissions-deny-revoke-v1.1` changes only this README: the note above on the
+`all-computers-…` cases, and the title, which named the set `(next)` before it
+shipped in 0.55.0. `cases.json` is unchanged.
 
 Regenerate `cases.json` and `SHA256SUMS` from the repository root:
 
