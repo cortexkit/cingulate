@@ -99,6 +99,23 @@ and is not replayed here.
 - `SHA256SUMS` adds the two new files and the new README digest. Every other
   file is byte-identical to the `flow-install-grants-v1.1` tag.
 
+## Changes since the `flow-install-grants-v1.2` tag
+
+This is v1.3. It corrects the two vault-derived filings to match Automations'
+real `flow.install` requests:
+
+- `vault-declared.json` adds `Reaches the web: api.example.test (GET)` and
+  `Uses secrets: release-key for api.example.test` between `Can change` and
+  `Notifies`. Its prompt is `Install daily fetch?`: without a manifest title,
+  Automations replaces the flow id's hyphens with spaces.
+- In `vault-mixed-flow-and-connection-batch.json`, the Anthropic manifest
+  secret has only `methods`, `provider` and `target`. The catalog's
+  `connect_ref` and the provider connection's vault-request `name` are not
+  Automations manifest members. The vault's grant and connect statement entries
+  remain byte-identical.
+- `SHA256SUMS` records the corrected vector and README digests. Every other
+  file is byte-identical to the `flow-install-grants-v1.2` tag.
+
 Regenerate with:
 
 ```sh

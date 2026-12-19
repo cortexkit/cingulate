@@ -43,6 +43,14 @@
                     "value": "Nothing"
                   },
                   {
+                    "label": "Reaches the web",
+                    "value": "api.example.test (GET)"
+                  },
+                  {
+                    "label": "Uses secrets",
+                    "value": "release-key for api.example.test"
+                  },
+                  {
                     "label": "Notifies",
                     "value": "Nothing"
                   }
@@ -192,7 +200,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Install daily-fetch?",
+              "prompt": "Install daily fetch?",
               "requesterLabel": "reserved:basal",
               "requesterName": "Automations",
               "source": {
@@ -246,6 +254,14 @@
                     {
                       "label": "Can change",
                       "value": "Nothing"
+                    },
+                    {
+                      "label": "Reaches the web",
+                      "value": "api.example.test (GET)"
+                    },
+                    {
+                      "label": "Uses secrets",
+                      "value": "release-key for api.example.test"
                     },
                     {
                       "label": "Notifies",
@@ -397,7 +413,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Install daily-fetch?",
+                "prompt": "Install daily fetch?",
                 "requesterLabel": "reserved:basal",
                 "requesterName": "Automations",
                 "source": {
@@ -449,6 +465,14 @@
                   {
                     "label": "Can change",
                     "value": "Nothing"
+                  },
+                  {
+                    "label": "Reaches the web",
+                    "value": "api.example.test (GET)"
+                  },
+                  {
+                    "label": "Uses secrets",
+                    "value": "release-key for api.example.test"
                   },
                   {
                     "label": "Notifies",
@@ -556,7 +580,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Install daily-fetch?",
+              "prompt": "Install daily fetch?",
               "requester_label": "reserved:basal",
               "source": {
                 "language": "javascript",
@@ -599,6 +623,14 @@
               {
                 "label": "Can change",
                 "value": "Nothing"
+              },
+              {
+                "label": "Reaches the web",
+                "value": "api.example.test (GET)"
+              },
+              {
+                "label": "Uses secrets",
+                "value": "release-key for api.example.test"
               },
               {
                 "label": "Notifies",
@@ -703,7 +735,7 @@
               "label": "Decline"
             }
           ],
-          "prompt": "Install daily-fetch?",
+          "prompt": "Install daily fetch?",
           "source": {
             "language": "javascript",
             "text": "return 1;"
@@ -746,6 +778,14 @@
                 {
                   "label": "Can change",
                   "value": "Nothing"
+                },
+                {
+                  "label": "Reaches the web",
+                  "value": "api.example.test (GET)"
+                },
+                {
+                  "label": "Uses secrets",
+                  "value": "release-key for api.example.test"
                 },
                 {
                   "label": "Notifies",
@@ -897,7 +937,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Install daily-fetch?",
+            "prompt": "Install daily fetch?",
             "requesterLabel": "reserved:basal",
             "requesterName": "Automations",
             "source": {
@@ -943,6 +983,14 @@
                     {
                       "label": "Can change",
                       "value": "Nothing"
+                    },
+                    {
+                      "label": "Reaches the web",
+                      "value": "api.example.test (GET)"
+                    },
+                    {
+                      "label": "Uses secrets",
+                      "value": "release-key for api.example.test"
                     },
                     {
                       "label": "Notifies",
@@ -1094,7 +1142,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Install daily-fetch?",
+                "prompt": "Install daily fetch?",
                 "requesterLabel": "reserved:basal",
                 "requesterName": "Automations",
                 "source": {
@@ -1147,6 +1195,14 @@
                 {
                   "label": "Can change",
                   "value": "Nothing"
+                },
+                {
+                  "label": "Reaches the web",
+                  "value": "api.example.test (GET)"
+                },
+                {
+                  "label": "Uses secrets",
+                  "value": "release-key for api.example.test"
                 },
                 {
                   "label": "Notifies",
@@ -1261,7 +1317,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Install daily-fetch?",
+            "prompt": "Install daily fetch?",
             "requester_label": "reserved:basal",
             "source": {
               "language": "javascript",
@@ -1304,6 +1360,14 @@
                   {
                     "label": "Can change",
                     "value": "Nothing"
+                  },
+                  {
+                    "label": "Reaches the web",
+                    "value": "api.example.test (GET)"
+                  },
+                  {
+                    "label": "Uses secrets",
+                    "value": "release-key for api.example.test"
                   },
                   {
                     "label": "Notifies",
@@ -1455,7 +1519,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Install daily-fetch?",
+              "prompt": "Install daily fetch?",
               "requesterLabel": "reserved:basal",
               "requesterName": "Automations",
               "source": {
@@ -1529,6 +1593,14 @@
                     "value": "Nothing"
                   },
                   {
+                    "label": "Reaches the web",
+                    "value": "api.example.test (GET)"
+                  },
+                  {
+                    "label": "Uses secrets",
+                    "value": "release-key for api.example.test"
+                  },
+                  {
                     "label": "Notifies",
                     "value": "Nothing"
                   }
@@ -1678,7 +1750,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Install daily-fetch?",
+              "prompt": "Install daily fetch?",
               "requesterLabel": "reserved:basal",
               "requesterName": "Automations",
               "source": {
@@ -1732,6 +1804,14 @@
                     {
                       "label": "Can change",
                       "value": "Nothing"
+                    },
+                    {
+                      "label": "Reaches the web",
+                      "value": "api.example.test (GET)"
+                    },
+                    {
+                      "label": "Uses secrets",
+                      "value": "release-key for api.example.test"
                     },
                     {
                       "label": "Notifies",
@@ -1883,7 +1963,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Install daily-fetch?",
+                "prompt": "Install daily fetch?",
                 "requesterLabel": "reserved:basal",
                 "requesterName": "Automations",
                 "source": {
@@ -1935,6 +2015,14 @@
                   {
                     "label": "Can change",
                     "value": "Nothing"
+                  },
+                  {
+                    "label": "Reaches the web",
+                    "value": "api.example.test (GET)"
+                  },
+                  {
+                    "label": "Uses secrets",
+                    "value": "release-key for api.example.test"
                   },
                   {
                     "label": "Notifies",
@@ -2042,7 +2130,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Install daily-fetch?",
+              "prompt": "Install daily fetch?",
               "requester_label": "reserved:basal",
               "source": {
                 "language": "javascript",
@@ -2085,6 +2173,14 @@
               {
                 "label": "Can change",
                 "value": "Nothing"
+              },
+              {
+                "label": "Reaches the web",
+                "value": "api.example.test (GET)"
+              },
+              {
+                "label": "Uses secrets",
+                "value": "release-key for api.example.test"
               },
               {
                 "label": "Notifies",
@@ -2189,7 +2285,7 @@
               "label": "Decline"
             }
           ],
-          "prompt": "Install daily-fetch?",
+          "prompt": "Install daily fetch?",
           "source": {
             "language": "javascript",
             "text": "return 1;"
@@ -2232,6 +2328,14 @@
                 {
                   "label": "Can change",
                   "value": "Nothing"
+                },
+                {
+                  "label": "Reaches the web",
+                  "value": "api.example.test (GET)"
+                },
+                {
+                  "label": "Uses secrets",
+                  "value": "release-key for api.example.test"
                 },
                 {
                   "label": "Notifies",
@@ -2383,7 +2487,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Install daily-fetch?",
+            "prompt": "Install daily fetch?",
             "requesterLabel": "reserved:basal",
             "requesterName": "Automations",
             "source": {
@@ -2429,6 +2533,14 @@
                     {
                       "label": "Can change",
                       "value": "Nothing"
+                    },
+                    {
+                      "label": "Reaches the web",
+                      "value": "api.example.test (GET)"
+                    },
+                    {
+                      "label": "Uses secrets",
+                      "value": "release-key for api.example.test"
                     },
                     {
                       "label": "Notifies",
@@ -2580,7 +2692,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Install daily-fetch?",
+                "prompt": "Install daily fetch?",
                 "requesterLabel": "reserved:basal",
                 "requesterName": "Automations",
                 "source": {
@@ -2633,6 +2745,14 @@
                 {
                   "label": "Can change",
                   "value": "Nothing"
+                },
+                {
+                  "label": "Reaches the web",
+                  "value": "api.example.test (GET)"
+                },
+                {
+                  "label": "Uses secrets",
+                  "value": "release-key for api.example.test"
                 },
                 {
                   "label": "Notifies",
@@ -2747,7 +2867,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Install daily-fetch?",
+            "prompt": "Install daily fetch?",
             "requester_label": "reserved:basal",
             "source": {
               "language": "javascript",
@@ -2790,6 +2910,14 @@
                   {
                     "label": "Can change",
                     "value": "Nothing"
+                  },
+                  {
+                    "label": "Reaches the web",
+                    "value": "api.example.test (GET)"
+                  },
+                  {
+                    "label": "Uses secrets",
+                    "value": "release-key for api.example.test"
                   },
                   {
                     "label": "Notifies",
@@ -2941,7 +3069,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Install daily-fetch?",
+              "prompt": "Install daily fetch?",
               "requesterLabel": "reserved:basal",
               "requesterName": "Automations",
               "source": {
@@ -3015,6 +3143,14 @@
                     "value": "Nothing"
                   },
                   {
+                    "label": "Reaches the web",
+                    "value": "api.example.test (GET)"
+                  },
+                  {
+                    "label": "Uses secrets",
+                    "value": "release-key for api.example.test"
+                  },
+                  {
                     "label": "Notifies",
                     "value": "Nothing"
                   }
@@ -3164,7 +3300,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Install daily-fetch?",
+              "prompt": "Install daily fetch?",
               "requesterLabel": "reserved:basal",
               "requesterName": "Automations",
               "source": {
@@ -3218,6 +3354,14 @@
                     {
                       "label": "Can change",
                       "value": "Nothing"
+                    },
+                    {
+                      "label": "Reaches the web",
+                      "value": "api.example.test (GET)"
+                    },
+                    {
+                      "label": "Uses secrets",
+                      "value": "release-key for api.example.test"
                     },
                     {
                       "label": "Notifies",
@@ -3369,7 +3513,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Install daily-fetch?",
+                "prompt": "Install daily fetch?",
                 "requesterLabel": "reserved:basal",
                 "requesterName": "Automations",
                 "source": {
@@ -3421,6 +3565,14 @@
                   {
                     "label": "Can change",
                     "value": "Nothing"
+                  },
+                  {
+                    "label": "Reaches the web",
+                    "value": "api.example.test (GET)"
+                  },
+                  {
+                    "label": "Uses secrets",
+                    "value": "release-key for api.example.test"
                   },
                   {
                     "label": "Notifies",
@@ -3528,7 +3680,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Install daily-fetch?",
+              "prompt": "Install daily fetch?",
               "requester_label": "reserved:basal",
               "source": {
                 "language": "javascript",
@@ -3571,6 +3723,14 @@
               {
                 "label": "Can change",
                 "value": "Nothing"
+              },
+              {
+                "label": "Reaches the web",
+                "value": "api.example.test (GET)"
+              },
+              {
+                "label": "Uses secrets",
+                "value": "release-key for api.example.test"
               },
               {
                 "label": "Notifies",
@@ -3675,7 +3835,7 @@
               "label": "Decline"
             }
           ],
-          "prompt": "Install daily-fetch?",
+          "prompt": "Install daily fetch?",
           "source": {
             "language": "javascript",
             "text": "return 1;"
@@ -3718,6 +3878,14 @@
                 {
                   "label": "Can change",
                   "value": "Nothing"
+                },
+                {
+                  "label": "Reaches the web",
+                  "value": "api.example.test (GET)"
+                },
+                {
+                  "label": "Uses secrets",
+                  "value": "release-key for api.example.test"
                 },
                 {
                   "label": "Notifies",
@@ -3869,7 +4037,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Install daily-fetch?",
+            "prompt": "Install daily fetch?",
             "requesterLabel": "reserved:basal",
             "requesterName": "Automations",
             "source": {
@@ -3915,6 +4083,14 @@
                     {
                       "label": "Can change",
                       "value": "Nothing"
+                    },
+                    {
+                      "label": "Reaches the web",
+                      "value": "api.example.test (GET)"
+                    },
+                    {
+                      "label": "Uses secrets",
+                      "value": "release-key for api.example.test"
                     },
                     {
                       "label": "Notifies",
@@ -4066,7 +4242,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Install daily-fetch?",
+                "prompt": "Install daily fetch?",
                 "requesterLabel": "reserved:basal",
                 "requesterName": "Automations",
                 "source": {
@@ -4119,6 +4295,14 @@
                 {
                   "label": "Can change",
                   "value": "Nothing"
+                },
+                {
+                  "label": "Reaches the web",
+                  "value": "api.example.test (GET)"
+                },
+                {
+                  "label": "Uses secrets",
+                  "value": "release-key for api.example.test"
                 },
                 {
                   "label": "Notifies",
@@ -4233,7 +4417,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Install daily-fetch?",
+            "prompt": "Install daily fetch?",
             "requester_label": "reserved:basal",
             "source": {
               "language": "javascript",
@@ -4276,6 +4460,14 @@
                   {
                     "label": "Can change",
                     "value": "Nothing"
+                  },
+                  {
+                    "label": "Reaches the web",
+                    "value": "api.example.test (GET)"
+                  },
+                  {
+                    "label": "Uses secrets",
+                    "value": "release-key for api.example.test"
                   },
                   {
                     "label": "Notifies",
@@ -4427,7 +4619,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Install daily-fetch?",
+              "prompt": "Install daily fetch?",
               "requesterLabel": "reserved:basal",
               "requesterName": "Automations",
               "source": {

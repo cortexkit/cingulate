@@ -368,13 +368,18 @@ fn vault_calls(case: &str) -> Vec<Value> {
     recorded["calls"].as_array().unwrap().clone()
 }
 
-/// A manifest secret as Automations declares it: the vault request's members
-/// other than the flow identity and the reader features.
+/// A manifest secret as Automations declares it. The flow identity, reader
+/// features and catalog's connect reference belong only to the vault request;
+/// a provider secret is identified by its provider, not by a saved-key name.
 fn manifest_secret(request: &Value) -> Value {
     let mut secret = request.clone();
     let fields = secret.as_object_mut().unwrap();
     fields.remove("client_features");
+    fields.remove("connect_ref");
     fields.remove("flow");
+    if fields.contains_key("provider") {
+        fields.remove("name");
+    }
     secret
 }
 
@@ -445,13 +450,28 @@ fn vault_cases() -> [(&'static str, &'static str, Card); 2] {
         panic!("declared records one call")
     };
     let grant = Prepared::from_vault(&call["reply"]);
+    let mut declared_body = automations_filing(
+        &call["request"]["flow"],
+        "Fetches the daily release data with a saved API key.",
+        &[manifest_secret(&call["request"])],
+        vec![grant.entry()],
+    );
+    // Automations derives these capability rows from the declared network and
+    // secret use. With no manifest title, its prompt uses the flow id as words.
+    let rows = declared_body["capabilities"]["rows"]
+        .as_array_mut()
+        .unwrap();
+    rows.insert(
+        3,
+        json!({"label":"Reaches the web","value":"api.example.test (GET)"}),
+    );
+    rows.insert(
+        4,
+        json!({"label":"Uses secrets","value":"release-key for api.example.test"}),
+    );
+    declared_body["prompt"] = json!("Install daily fetch?");
     let declared_card = Card {
-        body: automations_filing(
-            &call["request"]["flow"],
-            "Fetches the daily release data with a saved API key.",
-            &[manifest_secret(&call["request"])],
-            vec![grant.entry()],
-        ),
+        body: declared_body,
         grants: vec![(0, grant)],
         approve: "approve",
         expires_at_ms: call["reply"]["deliver_until_ms"].as_u64().unwrap(),

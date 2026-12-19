@@ -111,7 +111,7 @@
                   "install_id": "install-B",
                   "version": 7
                 },
-                "manifest_json": "{\"explanation\":\"Writes the weekly report with saved OpenAI and Anthropic keys.\",\"id\":\"weekly-report\",\"net\":{\"fetch\":[{\"host\":\"api.openai.com\",\"methods\":[\"GET\"]},{\"host\":\"api.anthropic.com\",\"methods\":[\"GET\"]}]},\"purpose\":\"Review service status\",\"secrets\":[{\"credential\":\"apikey:openai\",\"methods\":[\"GET\"],\"name\":\"fetch-key\",\"target\":{\"host\":\"api.openai.com\",\"path\":\"/v1\",\"scheme\":\"https\"}},{\"connect_ref\":\"new-key\",\"methods\":[\"GET\"],\"name\":\"anthropic\",\"provider\":\"anthropic\",\"target\":{\"host\":\"api.anthropic.com\",\"path\":\"/v1\",\"scheme\":\"https\"}}],\"trigger\":{\"schedule\":{\"interval\":\"1h\"}},\"version\":7}",
+                "manifest_json": "{\"explanation\":\"Writes the weekly report with saved OpenAI and Anthropic keys.\",\"id\":\"weekly-report\",\"net\":{\"fetch\":[{\"host\":\"api.openai.com\",\"methods\":[\"GET\"]},{\"host\":\"api.anthropic.com\",\"methods\":[\"GET\"]}]},\"purpose\":\"Review service status\",\"secrets\":[{\"credential\":\"apikey:openai\",\"methods\":[\"GET\"],\"name\":\"fetch-key\",\"target\":{\"host\":\"api.openai.com\",\"path\":\"/v1\",\"scheme\":\"https\"}},{\"methods\":[\"GET\"],\"provider\":\"anthropic\",\"target\":{\"host\":\"api.anthropic.com\",\"path\":\"/v1\",\"scheme\":\"https\"}}],\"trigger\":{\"schedule\":{\"interval\":\"1h\"}},\"version\":7}",
                 "placement": null,
                 "script": "return 1;",
                 "secrets": [
@@ -321,7 +321,7 @@
                     "install_id": "install-B",
                     "version": 7
                   },
-                  "manifest_json": "{\"explanation\":\"Writes the weekly report with saved OpenAI and Anthropic keys.\",\"id\":\"weekly-report\",\"net\":{\"fetch\":[{\"host\":\"api.openai.com\",\"methods\":[\"GET\"]},{\"host\":\"api.anthropic.com\",\"methods\":[\"GET\"]}]},\"purpose\":\"Review service status\",\"secrets\":[{\"credential\":\"apikey:openai\",\"methods\":[\"GET\"],\"name\":\"fetch-key\",\"target\":{\"host\":\"api.openai.com\",\"path\":\"/v1\",\"scheme\":\"https\"}},{\"connect_ref\":\"new-key\",\"methods\":[\"GET\"],\"name\":\"anthropic\",\"provider\":\"anthropic\",\"target\":{\"host\":\"api.anthropic.com\",\"path\":\"/v1\",\"scheme\":\"https\"}}],\"trigger\":{\"schedule\":{\"interval\":\"1h\"}},\"version\":7}",
+                  "manifest_json": "{\"explanation\":\"Writes the weekly report with saved OpenAI and Anthropic keys.\",\"id\":\"weekly-report\",\"net\":{\"fetch\":[{\"host\":\"api.openai.com\",\"methods\":[\"GET\"]},{\"host\":\"api.anthropic.com\",\"methods\":[\"GET\"]}]},\"purpose\":\"Review service status\",\"secrets\":[{\"credential\":\"apikey:openai\",\"methods\":[\"GET\"],\"name\":\"fetch-key\",\"target\":{\"host\":\"api.openai.com\",\"path\":\"/v1\",\"scheme\":\"https\"}},{\"methods\":[\"GET\"],\"provider\":\"anthropic\",\"target\":{\"host\":\"api.anthropic.com\",\"path\":\"/v1\",\"scheme\":\"https\"}}],\"trigger\":{\"schedule\":{\"interval\":\"1h\"}},\"version\":7}",
                   "placement": null,
                   "script": "return 1;",
                   "secrets": [
@@ -528,7 +528,7 @@
                   "install_id": "install-B",
                   "version": 7
                 },
-                "manifest_json": "{\"explanation\":\"Writes the weekly report with saved OpenAI and Anthropic keys.\",\"id\":\"weekly-report\",\"net\":{\"fetch\":[{\"host\":\"api.openai.com\",\"methods\":[\"GET\"]},{\"host\":\"api.anthropic.com\",\"methods\":[\"GET\"]}]},\"purpose\":\"Review service status\",\"secrets\":[{\"credential\":\"apikey:openai\",\"methods\":[\"GET\"],\"name\":\"fetch-key\",\"target\":{\"host\":\"api.openai.com\",\"path\":\"/v1\",\"scheme\":\"https\"}},{\"connect_ref\":\"new-key\",\"methods\":[\"GET\"],\"name\":\"anthropic\",\"provider\":\"anthropic\",\"target\":{\"host\":\"api.anthropic.com\",\"path\":\"/v1\",\"scheme\":\"https\"}}],\"trigger\":{\"schedule\":{\"interval\":\"1h\"}},\"version\":7}",
+                "manifest_json": "{\"explanation\":\"Writes the weekly report with saved OpenAI and Anthropic keys.\",\"id\":\"weekly-report\",\"net\":{\"fetch\":[{\"host\":\"api.openai.com\",\"methods\":[\"GET\"]},{\"host\":\"api.anthropic.com\",\"methods\":[\"GET\"]}]},\"purpose\":\"Review service status\",\"secrets\":[{\"credential\":\"apikey:openai\",\"methods\":[\"GET\"],\"name\":\"fetch-key\",\"target\":{\"host\":\"api.openai.com\",\"path\":\"/v1\",\"scheme\":\"https\"}},{\"methods\":[\"GET\"],\"provider\":\"anthropic\",\"target\":{\"host\":\"api.anthropic.com\",\"path\":\"/v1\",\"scheme\":\"https\"}}],\"trigger\":{\"schedule\":{\"interval\":\"1h\"}},\"version\":7}",
                 "placement": null,
                 "script": "return 1;",
                 "secrets": [
@@ -679,7 +679,7 @@
               "install_id": "install-B",
               "version": 7
             },
-            "manifest_json": "{\"explanation\":\"Writes the weekly report with saved OpenAI and Anthropic keys.\",\"id\":\"weekly-report\",\"net\":{\"fetch\":[{\"host\":\"api.openai.com\",\"methods\":[\"GET\"]},{\"host\":\"api.anthropic.com\",\"methods\":[\"GET\"]}]},\"purpose\":\"Review service status\",\"secrets\":[{\"credential\":\"apikey:openai\",\"methods\":[\"GET\"],\"name\":\"fetch-key\",\"target\":{\"host\":\"api.openai.com\",\"path\":\"/v1\",\"scheme\":\"https\"}},{\"connect_ref\":\"new-key\",\"methods\":[\"GET\"],\"name\":\"anthropic\",\"provider\":\"anthropic\",\"target\":{\"host\":\"api.anthropic.com\",\"path\":\"/v1\",\"scheme\":\"https\"}}],\"trigger\":{\"schedule\":{\"interval\":\"1h\"}},\"version\":7}",
+            "manifest_json": "{\"explanation\":\"Writes the weekly report with saved OpenAI and Anthropic keys.\",\"id\":\"weekly-report\",\"net\":{\"fetch\":[{\"host\":\"api.openai.com\",\"methods\":[\"GET\"]},{\"host\":\"api.anthropic.com\",\"methods\":[\"GET\"]}]},\"purpose\":\"Review service status\",\"secrets\":[{\"credential\":\"apikey:openai\",\"methods\":[\"GET\"],\"name\":\"fetch-key\",\"target\":{\"host\":\"api.openai.com\",\"path\":\"/v1\",\"scheme\":\"https\"}},{\"methods\":[\"GET\"],\"provider\":\"anthropic\",\"target\":{\"host\":\"api.anthropic.com\",\"path\":\"/v1\",\"scheme\":\"https\"}}],\"trigger\":{\"schedule\":{\"interval\":\"1h\"}},\"version\":7}",
             "placement": null,
             "script": "return 1;",
             "secrets": [
@@ -834,7 +834,7 @@
                 "install_id": "install-B",
                 "version": 7
               },
-              "manifest_json": "{\"explanation\":\"Writes the weekly report with saved OpenAI and Anthropic keys.\",\"id\":\"weekly-report\",\"net\":{\"fetch\":[{\"host\":\"api.openai.com\",\"methods\":[\"GET\"]},{\"host\":\"api.anthropic.com\",\"methods\":[\"GET\"]}]},\"purpose\":\"Review service status\",\"secrets\":[{\"credential\":\"apikey:openai\",\"methods\":[\"GET\"],\"name\":\"fetch-key\",\"target\":{\"host\":\"api.openai.com\",\"path\":\"/v1\",\"scheme\":\"https\"}},{\"connect_ref\":\"new-key\",\"methods\":[\"GET\"],\"name\":\"anthropic\",\"provider\":\"anthropic\",\"target\":{\"host\":\"api.anthropic.com\",\"path\":\"/v1\",\"scheme\":\"https\"}}],\"trigger\":{\"schedule\":{\"interval\":\"1h\"}},\"version\":7}",
+              "manifest_json": "{\"explanation\":\"Writes the weekly report with saved OpenAI and Anthropic keys.\",\"id\":\"weekly-report\",\"net\":{\"fetch\":[{\"host\":\"api.openai.com\",\"methods\":[\"GET\"]},{\"host\":\"api.anthropic.com\",\"methods\":[\"GET\"]}]},\"purpose\":\"Review service status\",\"secrets\":[{\"credential\":\"apikey:openai\",\"methods\":[\"GET\"],\"name\":\"fetch-key\",\"target\":{\"host\":\"api.openai.com\",\"path\":\"/v1\",\"scheme\":\"https\"}},{\"methods\":[\"GET\"],\"provider\":\"anthropic\",\"target\":{\"host\":\"api.anthropic.com\",\"path\":\"/v1\",\"scheme\":\"https\"}}],\"trigger\":{\"schedule\":{\"interval\":\"1h\"}},\"version\":7}",
               "placement": null,
               "script": "return 1;",
               "secrets": [
@@ -1036,7 +1036,7 @@
                     "install_id": "install-B",
                     "version": 7
                   },
-                  "manifest_json": "{\"explanation\":\"Writes the weekly report with saved OpenAI and Anthropic keys.\",\"id\":\"weekly-report\",\"net\":{\"fetch\":[{\"host\":\"api.openai.com\",\"methods\":[\"GET\"]},{\"host\":\"api.anthropic.com\",\"methods\":[\"GET\"]}]},\"purpose\":\"Review service status\",\"secrets\":[{\"credential\":\"apikey:openai\",\"methods\":[\"GET\"],\"name\":\"fetch-key\",\"target\":{\"host\":\"api.openai.com\",\"path\":\"/v1\",\"scheme\":\"https\"}},{\"connect_ref\":\"new-key\",\"methods\":[\"GET\"],\"name\":\"anthropic\",\"provider\":\"anthropic\",\"target\":{\"host\":\"api.anthropic.com\",\"path\":\"/v1\",\"scheme\":\"https\"}}],\"trigger\":{\"schedule\":{\"interval\":\"1h\"}},\"version\":7}",
+                  "manifest_json": "{\"explanation\":\"Writes the weekly report with saved OpenAI and Anthropic keys.\",\"id\":\"weekly-report\",\"net\":{\"fetch\":[{\"host\":\"api.openai.com\",\"methods\":[\"GET\"]},{\"host\":\"api.anthropic.com\",\"methods\":[\"GET\"]}]},\"purpose\":\"Review service status\",\"secrets\":[{\"credential\":\"apikey:openai\",\"methods\":[\"GET\"],\"name\":\"fetch-key\",\"target\":{\"host\":\"api.openai.com\",\"path\":\"/v1\",\"scheme\":\"https\"}},{\"methods\":[\"GET\"],\"provider\":\"anthropic\",\"target\":{\"host\":\"api.anthropic.com\",\"path\":\"/v1\",\"scheme\":\"https\"}}],\"trigger\":{\"schedule\":{\"interval\":\"1h\"}},\"version\":7}",
                   "placement": null,
                   "script": "return 1;",
                   "secrets": [
@@ -1244,7 +1244,7 @@
                 "install_id": "install-B",
                 "version": 7
               },
-              "manifest_json": "{\"explanation\":\"Writes the weekly report with saved OpenAI and Anthropic keys.\",\"id\":\"weekly-report\",\"net\":{\"fetch\":[{\"host\":\"api.openai.com\",\"methods\":[\"GET\"]},{\"host\":\"api.anthropic.com\",\"methods\":[\"GET\"]}]},\"purpose\":\"Review service status\",\"secrets\":[{\"credential\":\"apikey:openai\",\"methods\":[\"GET\"],\"name\":\"fetch-key\",\"target\":{\"host\":\"api.openai.com\",\"path\":\"/v1\",\"scheme\":\"https\"}},{\"connect_ref\":\"new-key\",\"methods\":[\"GET\"],\"name\":\"anthropic\",\"provider\":\"anthropic\",\"target\":{\"host\":\"api.anthropic.com\",\"path\":\"/v1\",\"scheme\":\"https\"}}],\"trigger\":{\"schedule\":{\"interval\":\"1h\"}},\"version\":7}",
+              "manifest_json": "{\"explanation\":\"Writes the weekly report with saved OpenAI and Anthropic keys.\",\"id\":\"weekly-report\",\"net\":{\"fetch\":[{\"host\":\"api.openai.com\",\"methods\":[\"GET\"]},{\"host\":\"api.anthropic.com\",\"methods\":[\"GET\"]}]},\"purpose\":\"Review service status\",\"secrets\":[{\"credential\":\"apikey:openai\",\"methods\":[\"GET\"],\"name\":\"fetch-key\",\"target\":{\"host\":\"api.openai.com\",\"path\":\"/v1\",\"scheme\":\"https\"}},{\"methods\":[\"GET\"],\"provider\":\"anthropic\",\"target\":{\"host\":\"api.anthropic.com\",\"path\":\"/v1\",\"scheme\":\"https\"}}],\"trigger\":{\"schedule\":{\"interval\":\"1h\"}},\"version\":7}",
               "placement": null,
               "script": "return 1;",
               "secrets": [
@@ -1405,7 +1405,7 @@
                   "install_id": "install-B",
                   "version": 7
                 },
-                "manifest_json": "{\"explanation\":\"Writes the weekly report with saved OpenAI and Anthropic keys.\",\"id\":\"weekly-report\",\"net\":{\"fetch\":[{\"host\":\"api.openai.com\",\"methods\":[\"GET\"]},{\"host\":\"api.anthropic.com\",\"methods\":[\"GET\"]}]},\"purpose\":\"Review service status\",\"secrets\":[{\"credential\":\"apikey:openai\",\"methods\":[\"GET\"],\"name\":\"fetch-key\",\"target\":{\"host\":\"api.openai.com\",\"path\":\"/v1\",\"scheme\":\"https\"}},{\"connect_ref\":\"new-key\",\"methods\":[\"GET\"],\"name\":\"anthropic\",\"provider\":\"anthropic\",\"target\":{\"host\":\"api.anthropic.com\",\"path\":\"/v1\",\"scheme\":\"https\"}}],\"trigger\":{\"schedule\":{\"interval\":\"1h\"}},\"version\":7}",
+                "manifest_json": "{\"explanation\":\"Writes the weekly report with saved OpenAI and Anthropic keys.\",\"id\":\"weekly-report\",\"net\":{\"fetch\":[{\"host\":\"api.openai.com\",\"methods\":[\"GET\"]},{\"host\":\"api.anthropic.com\",\"methods\":[\"GET\"]}]},\"purpose\":\"Review service status\",\"secrets\":[{\"credential\":\"apikey:openai\",\"methods\":[\"GET\"],\"name\":\"fetch-key\",\"target\":{\"host\":\"api.openai.com\",\"path\":\"/v1\",\"scheme\":\"https\"}},{\"methods\":[\"GET\"],\"provider\":\"anthropic\",\"target\":{\"host\":\"api.anthropic.com\",\"path\":\"/v1\",\"scheme\":\"https\"}}],\"trigger\":{\"schedule\":{\"interval\":\"1h\"}},\"version\":7}",
                 "placement": null,
                 "script": "return 1;",
                 "secrets": [
@@ -1635,7 +1635,7 @@
                   "install_id": "install-B",
                   "version": 7
                 },
-                "manifest_json": "{\"explanation\":\"Writes the weekly report with saved OpenAI and Anthropic keys.\",\"id\":\"weekly-report\",\"net\":{\"fetch\":[{\"host\":\"api.openai.com\",\"methods\":[\"GET\"]},{\"host\":\"api.anthropic.com\",\"methods\":[\"GET\"]}]},\"purpose\":\"Review service status\",\"secrets\":[{\"credential\":\"apikey:openai\",\"methods\":[\"GET\"],\"name\":\"fetch-key\",\"target\":{\"host\":\"api.openai.com\",\"path\":\"/v1\",\"scheme\":\"https\"}},{\"connect_ref\":\"new-key\",\"methods\":[\"GET\"],\"name\":\"anthropic\",\"provider\":\"anthropic\",\"target\":{\"host\":\"api.anthropic.com\",\"path\":\"/v1\",\"scheme\":\"https\"}}],\"trigger\":{\"schedule\":{\"interval\":\"1h\"}},\"version\":7}",
+                "manifest_json": "{\"explanation\":\"Writes the weekly report with saved OpenAI and Anthropic keys.\",\"id\":\"weekly-report\",\"net\":{\"fetch\":[{\"host\":\"api.openai.com\",\"methods\":[\"GET\"]},{\"host\":\"api.anthropic.com\",\"methods\":[\"GET\"]}]},\"purpose\":\"Review service status\",\"secrets\":[{\"credential\":\"apikey:openai\",\"methods\":[\"GET\"],\"name\":\"fetch-key\",\"target\":{\"host\":\"api.openai.com\",\"path\":\"/v1\",\"scheme\":\"https\"}},{\"methods\":[\"GET\"],\"provider\":\"anthropic\",\"target\":{\"host\":\"api.anthropic.com\",\"path\":\"/v1\",\"scheme\":\"https\"}}],\"trigger\":{\"schedule\":{\"interval\":\"1h\"}},\"version\":7}",
                 "placement": null,
                 "script": "return 1;",
                 "secrets": [
@@ -1856,7 +1856,7 @@
                     "install_id": "install-B",
                     "version": 7
                   },
-                  "manifest_json": "{\"explanation\":\"Writes the weekly report with saved OpenAI and Anthropic keys.\",\"id\":\"weekly-report\",\"net\":{\"fetch\":[{\"host\":\"api.openai.com\",\"methods\":[\"GET\"]},{\"host\":\"api.anthropic.com\",\"methods\":[\"GET\"]}]},\"purpose\":\"Review service status\",\"secrets\":[{\"credential\":\"apikey:openai\",\"methods\":[\"GET\"],\"name\":\"fetch-key\",\"target\":{\"host\":\"api.openai.com\",\"path\":\"/v1\",\"scheme\":\"https\"}},{\"connect_ref\":\"new-key\",\"methods\":[\"GET\"],\"name\":\"anthropic\",\"provider\":\"anthropic\",\"target\":{\"host\":\"api.anthropic.com\",\"path\":\"/v1\",\"scheme\":\"https\"}}],\"trigger\":{\"schedule\":{\"interval\":\"1h\"}},\"version\":7}",
+                  "manifest_json": "{\"explanation\":\"Writes the weekly report with saved OpenAI and Anthropic keys.\",\"id\":\"weekly-report\",\"net\":{\"fetch\":[{\"host\":\"api.openai.com\",\"methods\":[\"GET\"]},{\"host\":\"api.anthropic.com\",\"methods\":[\"GET\"]}]},\"purpose\":\"Review service status\",\"secrets\":[{\"credential\":\"apikey:openai\",\"methods\":[\"GET\"],\"name\":\"fetch-key\",\"target\":{\"host\":\"api.openai.com\",\"path\":\"/v1\",\"scheme\":\"https\"}},{\"methods\":[\"GET\"],\"provider\":\"anthropic\",\"target\":{\"host\":\"api.anthropic.com\",\"path\":\"/v1\",\"scheme\":\"https\"}}],\"trigger\":{\"schedule\":{\"interval\":\"1h\"}},\"version\":7}",
                   "placement": null,
                   "script": "return 1;",
                   "secrets": [
@@ -2072,7 +2072,7 @@
                   "install_id": "install-B",
                   "version": 7
                 },
-                "manifest_json": "{\"explanation\":\"Writes the weekly report with saved OpenAI and Anthropic keys.\",\"id\":\"weekly-report\",\"net\":{\"fetch\":[{\"host\":\"api.openai.com\",\"methods\":[\"GET\"]},{\"host\":\"api.anthropic.com\",\"methods\":[\"GET\"]}]},\"purpose\":\"Review service status\",\"secrets\":[{\"credential\":\"apikey:openai\",\"methods\":[\"GET\"],\"name\":\"fetch-key\",\"target\":{\"host\":\"api.openai.com\",\"path\":\"/v1\",\"scheme\":\"https\"}},{\"connect_ref\":\"new-key\",\"methods\":[\"GET\"],\"name\":\"anthropic\",\"provider\":\"anthropic\",\"target\":{\"host\":\"api.anthropic.com\",\"path\":\"/v1\",\"scheme\":\"https\"}}],\"trigger\":{\"schedule\":{\"interval\":\"1h\"}},\"version\":7}",
+                "manifest_json": "{\"explanation\":\"Writes the weekly report with saved OpenAI and Anthropic keys.\",\"id\":\"weekly-report\",\"net\":{\"fetch\":[{\"host\":\"api.openai.com\",\"methods\":[\"GET\"]},{\"host\":\"api.anthropic.com\",\"methods\":[\"GET\"]}]},\"purpose\":\"Review service status\",\"secrets\":[{\"credential\":\"apikey:openai\",\"methods\":[\"GET\"],\"name\":\"fetch-key\",\"target\":{\"host\":\"api.openai.com\",\"path\":\"/v1\",\"scheme\":\"https\"}},{\"methods\":[\"GET\"],\"provider\":\"anthropic\",\"target\":{\"host\":\"api.anthropic.com\",\"path\":\"/v1\",\"scheme\":\"https\"}}],\"trigger\":{\"schedule\":{\"interval\":\"1h\"}},\"version\":7}",
                 "placement": null,
                 "script": "return 1;",
                 "secrets": [
@@ -2232,7 +2232,7 @@
               "install_id": "install-B",
               "version": 7
             },
-            "manifest_json": "{\"explanation\":\"Writes the weekly report with saved OpenAI and Anthropic keys.\",\"id\":\"weekly-report\",\"net\":{\"fetch\":[{\"host\":\"api.openai.com\",\"methods\":[\"GET\"]},{\"host\":\"api.anthropic.com\",\"methods\":[\"GET\"]}]},\"purpose\":\"Review service status\",\"secrets\":[{\"credential\":\"apikey:openai\",\"methods\":[\"GET\"],\"name\":\"fetch-key\",\"target\":{\"host\":\"api.openai.com\",\"path\":\"/v1\",\"scheme\":\"https\"}},{\"connect_ref\":\"new-key\",\"methods\":[\"GET\"],\"name\":\"anthropic\",\"provider\":\"anthropic\",\"target\":{\"host\":\"api.anthropic.com\",\"path\":\"/v1\",\"scheme\":\"https\"}}],\"trigger\":{\"schedule\":{\"interval\":\"1h\"}},\"version\":7}",
+            "manifest_json": "{\"explanation\":\"Writes the weekly report with saved OpenAI and Anthropic keys.\",\"id\":\"weekly-report\",\"net\":{\"fetch\":[{\"host\":\"api.openai.com\",\"methods\":[\"GET\"]},{\"host\":\"api.anthropic.com\",\"methods\":[\"GET\"]}]},\"purpose\":\"Review service status\",\"secrets\":[{\"credential\":\"apikey:openai\",\"methods\":[\"GET\"],\"name\":\"fetch-key\",\"target\":{\"host\":\"api.openai.com\",\"path\":\"/v1\",\"scheme\":\"https\"}},{\"methods\":[\"GET\"],\"provider\":\"anthropic\",\"target\":{\"host\":\"api.anthropic.com\",\"path\":\"/v1\",\"scheme\":\"https\"}}],\"trigger\":{\"schedule\":{\"interval\":\"1h\"}},\"version\":7}",
             "placement": null,
             "script": "return 1;",
             "secrets": [
@@ -2387,7 +2387,7 @@
                 "install_id": "install-B",
                 "version": 7
               },
-              "manifest_json": "{\"explanation\":\"Writes the weekly report with saved OpenAI and Anthropic keys.\",\"id\":\"weekly-report\",\"net\":{\"fetch\":[{\"host\":\"api.openai.com\",\"methods\":[\"GET\"]},{\"host\":\"api.anthropic.com\",\"methods\":[\"GET\"]}]},\"purpose\":\"Review service status\",\"secrets\":[{\"credential\":\"apikey:openai\",\"methods\":[\"GET\"],\"name\":\"fetch-key\",\"target\":{\"host\":\"api.openai.com\",\"path\":\"/v1\",\"scheme\":\"https\"}},{\"connect_ref\":\"new-key\",\"methods\":[\"GET\"],\"name\":\"anthropic\",\"provider\":\"anthropic\",\"target\":{\"host\":\"api.anthropic.com\",\"path\":\"/v1\",\"scheme\":\"https\"}}],\"trigger\":{\"schedule\":{\"interval\":\"1h\"}},\"version\":7}",
+              "manifest_json": "{\"explanation\":\"Writes the weekly report with saved OpenAI and Anthropic keys.\",\"id\":\"weekly-report\",\"net\":{\"fetch\":[{\"host\":\"api.openai.com\",\"methods\":[\"GET\"]},{\"host\":\"api.anthropic.com\",\"methods\":[\"GET\"]}]},\"purpose\":\"Review service status\",\"secrets\":[{\"credential\":\"apikey:openai\",\"methods\":[\"GET\"],\"name\":\"fetch-key\",\"target\":{\"host\":\"api.openai.com\",\"path\":\"/v1\",\"scheme\":\"https\"}},{\"methods\":[\"GET\"],\"provider\":\"anthropic\",\"target\":{\"host\":\"api.anthropic.com\",\"path\":\"/v1\",\"scheme\":\"https\"}}],\"trigger\":{\"schedule\":{\"interval\":\"1h\"}},\"version\":7}",
               "placement": null,
               "script": "return 1;",
               "secrets": [
@@ -2589,7 +2589,7 @@
                     "install_id": "install-B",
                     "version": 7
                   },
-                  "manifest_json": "{\"explanation\":\"Writes the weekly report with saved OpenAI and Anthropic keys.\",\"id\":\"weekly-report\",\"net\":{\"fetch\":[{\"host\":\"api.openai.com\",\"methods\":[\"GET\"]},{\"host\":\"api.anthropic.com\",\"methods\":[\"GET\"]}]},\"purpose\":\"Review service status\",\"secrets\":[{\"credential\":\"apikey:openai\",\"methods\":[\"GET\"],\"name\":\"fetch-key\",\"target\":{\"host\":\"api.openai.com\",\"path\":\"/v1\",\"scheme\":\"https\"}},{\"connect_ref\":\"new-key\",\"methods\":[\"GET\"],\"name\":\"anthropic\",\"provider\":\"anthropic\",\"target\":{\"host\":\"api.anthropic.com\",\"path\":\"/v1\",\"scheme\":\"https\"}}],\"trigger\":{\"schedule\":{\"interval\":\"1h\"}},\"version\":7}",
+                  "manifest_json": "{\"explanation\":\"Writes the weekly report with saved OpenAI and Anthropic keys.\",\"id\":\"weekly-report\",\"net\":{\"fetch\":[{\"host\":\"api.openai.com\",\"methods\":[\"GET\"]},{\"host\":\"api.anthropic.com\",\"methods\":[\"GET\"]}]},\"purpose\":\"Review service status\",\"secrets\":[{\"credential\":\"apikey:openai\",\"methods\":[\"GET\"],\"name\":\"fetch-key\",\"target\":{\"host\":\"api.openai.com\",\"path\":\"/v1\",\"scheme\":\"https\"}},{\"methods\":[\"GET\"],\"provider\":\"anthropic\",\"target\":{\"host\":\"api.anthropic.com\",\"path\":\"/v1\",\"scheme\":\"https\"}}],\"trigger\":{\"schedule\":{\"interval\":\"1h\"}},\"version\":7}",
                   "placement": null,
                   "script": "return 1;",
                   "secrets": [
@@ -2797,7 +2797,7 @@
                 "install_id": "install-B",
                 "version": 7
               },
-              "manifest_json": "{\"explanation\":\"Writes the weekly report with saved OpenAI and Anthropic keys.\",\"id\":\"weekly-report\",\"net\":{\"fetch\":[{\"host\":\"api.openai.com\",\"methods\":[\"GET\"]},{\"host\":\"api.anthropic.com\",\"methods\":[\"GET\"]}]},\"purpose\":\"Review service status\",\"secrets\":[{\"credential\":\"apikey:openai\",\"methods\":[\"GET\"],\"name\":\"fetch-key\",\"target\":{\"host\":\"api.openai.com\",\"path\":\"/v1\",\"scheme\":\"https\"}},{\"connect_ref\":\"new-key\",\"methods\":[\"GET\"],\"name\":\"anthropic\",\"provider\":\"anthropic\",\"target\":{\"host\":\"api.anthropic.com\",\"path\":\"/v1\",\"scheme\":\"https\"}}],\"trigger\":{\"schedule\":{\"interval\":\"1h\"}},\"version\":7}",
+              "manifest_json": "{\"explanation\":\"Writes the weekly report with saved OpenAI and Anthropic keys.\",\"id\":\"weekly-report\",\"net\":{\"fetch\":[{\"host\":\"api.openai.com\",\"methods\":[\"GET\"]},{\"host\":\"api.anthropic.com\",\"methods\":[\"GET\"]}]},\"purpose\":\"Review service status\",\"secrets\":[{\"credential\":\"apikey:openai\",\"methods\":[\"GET\"],\"name\":\"fetch-key\",\"target\":{\"host\":\"api.openai.com\",\"path\":\"/v1\",\"scheme\":\"https\"}},{\"methods\":[\"GET\"],\"provider\":\"anthropic\",\"target\":{\"host\":\"api.anthropic.com\",\"path\":\"/v1\",\"scheme\":\"https\"}}],\"trigger\":{\"schedule\":{\"interval\":\"1h\"}},\"version\":7}",
               "placement": null,
               "script": "return 1;",
               "secrets": [
@@ -2969,7 +2969,7 @@
                   "install_id": "install-B",
                   "version": 7
                 },
-                "manifest_json": "{\"explanation\":\"Writes the weekly report with saved OpenAI and Anthropic keys.\",\"id\":\"weekly-report\",\"net\":{\"fetch\":[{\"host\":\"api.openai.com\",\"methods\":[\"GET\"]},{\"host\":\"api.anthropic.com\",\"methods\":[\"GET\"]}]},\"purpose\":\"Review service status\",\"secrets\":[{\"credential\":\"apikey:openai\",\"methods\":[\"GET\"],\"name\":\"fetch-key\",\"target\":{\"host\":\"api.openai.com\",\"path\":\"/v1\",\"scheme\":\"https\"}},{\"connect_ref\":\"new-key\",\"methods\":[\"GET\"],\"name\":\"anthropic\",\"provider\":\"anthropic\",\"target\":{\"host\":\"api.anthropic.com\",\"path\":\"/v1\",\"scheme\":\"https\"}}],\"trigger\":{\"schedule\":{\"interval\":\"1h\"}},\"version\":7}",
+                "manifest_json": "{\"explanation\":\"Writes the weekly report with saved OpenAI and Anthropic keys.\",\"id\":\"weekly-report\",\"net\":{\"fetch\":[{\"host\":\"api.openai.com\",\"methods\":[\"GET\"]},{\"host\":\"api.anthropic.com\",\"methods\":[\"GET\"]}]},\"purpose\":\"Review service status\",\"secrets\":[{\"credential\":\"apikey:openai\",\"methods\":[\"GET\"],\"name\":\"fetch-key\",\"target\":{\"host\":\"api.openai.com\",\"path\":\"/v1\",\"scheme\":\"https\"}},{\"methods\":[\"GET\"],\"provider\":\"anthropic\",\"target\":{\"host\":\"api.anthropic.com\",\"path\":\"/v1\",\"scheme\":\"https\"}}],\"trigger\":{\"schedule\":{\"interval\":\"1h\"}},\"version\":7}",
                 "placement": null,
                 "script": "return 1;",
                 "secrets": [
@@ -3199,7 +3199,7 @@
                   "install_id": "install-B",
                   "version": 7
                 },
-                "manifest_json": "{\"explanation\":\"Writes the weekly report with saved OpenAI and Anthropic keys.\",\"id\":\"weekly-report\",\"net\":{\"fetch\":[{\"host\":\"api.openai.com\",\"methods\":[\"GET\"]},{\"host\":\"api.anthropic.com\",\"methods\":[\"GET\"]}]},\"purpose\":\"Review service status\",\"secrets\":[{\"credential\":\"apikey:openai\",\"methods\":[\"GET\"],\"name\":\"fetch-key\",\"target\":{\"host\":\"api.openai.com\",\"path\":\"/v1\",\"scheme\":\"https\"}},{\"connect_ref\":\"new-key\",\"methods\":[\"GET\"],\"name\":\"anthropic\",\"provider\":\"anthropic\",\"target\":{\"host\":\"api.anthropic.com\",\"path\":\"/v1\",\"scheme\":\"https\"}}],\"trigger\":{\"schedule\":{\"interval\":\"1h\"}},\"version\":7}",
+                "manifest_json": "{\"explanation\":\"Writes the weekly report with saved OpenAI and Anthropic keys.\",\"id\":\"weekly-report\",\"net\":{\"fetch\":[{\"host\":\"api.openai.com\",\"methods\":[\"GET\"]},{\"host\":\"api.anthropic.com\",\"methods\":[\"GET\"]}]},\"purpose\":\"Review service status\",\"secrets\":[{\"credential\":\"apikey:openai\",\"methods\":[\"GET\"],\"name\":\"fetch-key\",\"target\":{\"host\":\"api.openai.com\",\"path\":\"/v1\",\"scheme\":\"https\"}},{\"methods\":[\"GET\"],\"provider\":\"anthropic\",\"target\":{\"host\":\"api.anthropic.com\",\"path\":\"/v1\",\"scheme\":\"https\"}}],\"trigger\":{\"schedule\":{\"interval\":\"1h\"}},\"version\":7}",
                 "placement": null,
                 "script": "return 1;",
                 "secrets": [
@@ -3420,7 +3420,7 @@
                     "install_id": "install-B",
                     "version": 7
                   },
-                  "manifest_json": "{\"explanation\":\"Writes the weekly report with saved OpenAI and Anthropic keys.\",\"id\":\"weekly-report\",\"net\":{\"fetch\":[{\"host\":\"api.openai.com\",\"methods\":[\"GET\"]},{\"host\":\"api.anthropic.com\",\"methods\":[\"GET\"]}]},\"purpose\":\"Review service status\",\"secrets\":[{\"credential\":\"apikey:openai\",\"methods\":[\"GET\"],\"name\":\"fetch-key\",\"target\":{\"host\":\"api.openai.com\",\"path\":\"/v1\",\"scheme\":\"https\"}},{\"connect_ref\":\"new-key\",\"methods\":[\"GET\"],\"name\":\"anthropic\",\"provider\":\"anthropic\",\"target\":{\"host\":\"api.anthropic.com\",\"path\":\"/v1\",\"scheme\":\"https\"}}],\"trigger\":{\"schedule\":{\"interval\":\"1h\"}},\"version\":7}",
+                  "manifest_json": "{\"explanation\":\"Writes the weekly report with saved OpenAI and Anthropic keys.\",\"id\":\"weekly-report\",\"net\":{\"fetch\":[{\"host\":\"api.openai.com\",\"methods\":[\"GET\"]},{\"host\":\"api.anthropic.com\",\"methods\":[\"GET\"]}]},\"purpose\":\"Review service status\",\"secrets\":[{\"credential\":\"apikey:openai\",\"methods\":[\"GET\"],\"name\":\"fetch-key\",\"target\":{\"host\":\"api.openai.com\",\"path\":\"/v1\",\"scheme\":\"https\"}},{\"methods\":[\"GET\"],\"provider\":\"anthropic\",\"target\":{\"host\":\"api.anthropic.com\",\"path\":\"/v1\",\"scheme\":\"https\"}}],\"trigger\":{\"schedule\":{\"interval\":\"1h\"}},\"version\":7}",
                   "placement": null,
                   "script": "return 1;",
                   "secrets": [
@@ -3636,7 +3636,7 @@
                   "install_id": "install-B",
                   "version": 7
                 },
-                "manifest_json": "{\"explanation\":\"Writes the weekly report with saved OpenAI and Anthropic keys.\",\"id\":\"weekly-report\",\"net\":{\"fetch\":[{\"host\":\"api.openai.com\",\"methods\":[\"GET\"]},{\"host\":\"api.anthropic.com\",\"methods\":[\"GET\"]}]},\"purpose\":\"Review service status\",\"secrets\":[{\"credential\":\"apikey:openai\",\"methods\":[\"GET\"],\"name\":\"fetch-key\",\"target\":{\"host\":\"api.openai.com\",\"path\":\"/v1\",\"scheme\":\"https\"}},{\"connect_ref\":\"new-key\",\"methods\":[\"GET\"],\"name\":\"anthropic\",\"provider\":\"anthropic\",\"target\":{\"host\":\"api.anthropic.com\",\"path\":\"/v1\",\"scheme\":\"https\"}}],\"trigger\":{\"schedule\":{\"interval\":\"1h\"}},\"version\":7}",
+                "manifest_json": "{\"explanation\":\"Writes the weekly report with saved OpenAI and Anthropic keys.\",\"id\":\"weekly-report\",\"net\":{\"fetch\":[{\"host\":\"api.openai.com\",\"methods\":[\"GET\"]},{\"host\":\"api.anthropic.com\",\"methods\":[\"GET\"]}]},\"purpose\":\"Review service status\",\"secrets\":[{\"credential\":\"apikey:openai\",\"methods\":[\"GET\"],\"name\":\"fetch-key\",\"target\":{\"host\":\"api.openai.com\",\"path\":\"/v1\",\"scheme\":\"https\"}},{\"methods\":[\"GET\"],\"provider\":\"anthropic\",\"target\":{\"host\":\"api.anthropic.com\",\"path\":\"/v1\",\"scheme\":\"https\"}}],\"trigger\":{\"schedule\":{\"interval\":\"1h\"}},\"version\":7}",
                 "placement": null,
                 "script": "return 1;",
                 "secrets": [
@@ -3796,7 +3796,7 @@
               "install_id": "install-B",
               "version": 7
             },
-            "manifest_json": "{\"explanation\":\"Writes the weekly report with saved OpenAI and Anthropic keys.\",\"id\":\"weekly-report\",\"net\":{\"fetch\":[{\"host\":\"api.openai.com\",\"methods\":[\"GET\"]},{\"host\":\"api.anthropic.com\",\"methods\":[\"GET\"]}]},\"purpose\":\"Review service status\",\"secrets\":[{\"credential\":\"apikey:openai\",\"methods\":[\"GET\"],\"name\":\"fetch-key\",\"target\":{\"host\":\"api.openai.com\",\"path\":\"/v1\",\"scheme\":\"https\"}},{\"connect_ref\":\"new-key\",\"methods\":[\"GET\"],\"name\":\"anthropic\",\"provider\":\"anthropic\",\"target\":{\"host\":\"api.anthropic.com\",\"path\":\"/v1\",\"scheme\":\"https\"}}],\"trigger\":{\"schedule\":{\"interval\":\"1h\"}},\"version\":7}",
+            "manifest_json": "{\"explanation\":\"Writes the weekly report with saved OpenAI and Anthropic keys.\",\"id\":\"weekly-report\",\"net\":{\"fetch\":[{\"host\":\"api.openai.com\",\"methods\":[\"GET\"]},{\"host\":\"api.anthropic.com\",\"methods\":[\"GET\"]}]},\"purpose\":\"Review service status\",\"secrets\":[{\"credential\":\"apikey:openai\",\"methods\":[\"GET\"],\"name\":\"fetch-key\",\"target\":{\"host\":\"api.openai.com\",\"path\":\"/v1\",\"scheme\":\"https\"}},{\"methods\":[\"GET\"],\"provider\":\"anthropic\",\"target\":{\"host\":\"api.anthropic.com\",\"path\":\"/v1\",\"scheme\":\"https\"}}],\"trigger\":{\"schedule\":{\"interval\":\"1h\"}},\"version\":7}",
             "placement": null,
             "script": "return 1;",
             "secrets": [
@@ -3951,7 +3951,7 @@
                 "install_id": "install-B",
                 "version": 7
               },
-              "manifest_json": "{\"explanation\":\"Writes the weekly report with saved OpenAI and Anthropic keys.\",\"id\":\"weekly-report\",\"net\":{\"fetch\":[{\"host\":\"api.openai.com\",\"methods\":[\"GET\"]},{\"host\":\"api.anthropic.com\",\"methods\":[\"GET\"]}]},\"purpose\":\"Review service status\",\"secrets\":[{\"credential\":\"apikey:openai\",\"methods\":[\"GET\"],\"name\":\"fetch-key\",\"target\":{\"host\":\"api.openai.com\",\"path\":\"/v1\",\"scheme\":\"https\"}},{\"connect_ref\":\"new-key\",\"methods\":[\"GET\"],\"name\":\"anthropic\",\"provider\":\"anthropic\",\"target\":{\"host\":\"api.anthropic.com\",\"path\":\"/v1\",\"scheme\":\"https\"}}],\"trigger\":{\"schedule\":{\"interval\":\"1h\"}},\"version\":7}",
+              "manifest_json": "{\"explanation\":\"Writes the weekly report with saved OpenAI and Anthropic keys.\",\"id\":\"weekly-report\",\"net\":{\"fetch\":[{\"host\":\"api.openai.com\",\"methods\":[\"GET\"]},{\"host\":\"api.anthropic.com\",\"methods\":[\"GET\"]}]},\"purpose\":\"Review service status\",\"secrets\":[{\"credential\":\"apikey:openai\",\"methods\":[\"GET\"],\"name\":\"fetch-key\",\"target\":{\"host\":\"api.openai.com\",\"path\":\"/v1\",\"scheme\":\"https\"}},{\"methods\":[\"GET\"],\"provider\":\"anthropic\",\"target\":{\"host\":\"api.anthropic.com\",\"path\":\"/v1\",\"scheme\":\"https\"}}],\"trigger\":{\"schedule\":{\"interval\":\"1h\"}},\"version\":7}",
               "placement": null,
               "script": "return 1;",
               "secrets": [
@@ -4153,7 +4153,7 @@
                     "install_id": "install-B",
                     "version": 7
                   },
-                  "manifest_json": "{\"explanation\":\"Writes the weekly report with saved OpenAI and Anthropic keys.\",\"id\":\"weekly-report\",\"net\":{\"fetch\":[{\"host\":\"api.openai.com\",\"methods\":[\"GET\"]},{\"host\":\"api.anthropic.com\",\"methods\":[\"GET\"]}]},\"purpose\":\"Review service status\",\"secrets\":[{\"credential\":\"apikey:openai\",\"methods\":[\"GET\"],\"name\":\"fetch-key\",\"target\":{\"host\":\"api.openai.com\",\"path\":\"/v1\",\"scheme\":\"https\"}},{\"connect_ref\":\"new-key\",\"methods\":[\"GET\"],\"name\":\"anthropic\",\"provider\":\"anthropic\",\"target\":{\"host\":\"api.anthropic.com\",\"path\":\"/v1\",\"scheme\":\"https\"}}],\"trigger\":{\"schedule\":{\"interval\":\"1h\"}},\"version\":7}",
+                  "manifest_json": "{\"explanation\":\"Writes the weekly report with saved OpenAI and Anthropic keys.\",\"id\":\"weekly-report\",\"net\":{\"fetch\":[{\"host\":\"api.openai.com\",\"methods\":[\"GET\"]},{\"host\":\"api.anthropic.com\",\"methods\":[\"GET\"]}]},\"purpose\":\"Review service status\",\"secrets\":[{\"credential\":\"apikey:openai\",\"methods\":[\"GET\"],\"name\":\"fetch-key\",\"target\":{\"host\":\"api.openai.com\",\"path\":\"/v1\",\"scheme\":\"https\"}},{\"methods\":[\"GET\"],\"provider\":\"anthropic\",\"target\":{\"host\":\"api.anthropic.com\",\"path\":\"/v1\",\"scheme\":\"https\"}}],\"trigger\":{\"schedule\":{\"interval\":\"1h\"}},\"version\":7}",
                   "placement": null,
                   "script": "return 1;",
                   "secrets": [
@@ -4361,7 +4361,7 @@
                 "install_id": "install-B",
                 "version": 7
               },
-              "manifest_json": "{\"explanation\":\"Writes the weekly report with saved OpenAI and Anthropic keys.\",\"id\":\"weekly-report\",\"net\":{\"fetch\":[{\"host\":\"api.openai.com\",\"methods\":[\"GET\"]},{\"host\":\"api.anthropic.com\",\"methods\":[\"GET\"]}]},\"purpose\":\"Review service status\",\"secrets\":[{\"credential\":\"apikey:openai\",\"methods\":[\"GET\"],\"name\":\"fetch-key\",\"target\":{\"host\":\"api.openai.com\",\"path\":\"/v1\",\"scheme\":\"https\"}},{\"connect_ref\":\"new-key\",\"methods\":[\"GET\"],\"name\":\"anthropic\",\"provider\":\"anthropic\",\"target\":{\"host\":\"api.anthropic.com\",\"path\":\"/v1\",\"scheme\":\"https\"}}],\"trigger\":{\"schedule\":{\"interval\":\"1h\"}},\"version\":7}",
+              "manifest_json": "{\"explanation\":\"Writes the weekly report with saved OpenAI and Anthropic keys.\",\"id\":\"weekly-report\",\"net\":{\"fetch\":[{\"host\":\"api.openai.com\",\"methods\":[\"GET\"]},{\"host\":\"api.anthropic.com\",\"methods\":[\"GET\"]}]},\"purpose\":\"Review service status\",\"secrets\":[{\"credential\":\"apikey:openai\",\"methods\":[\"GET\"],\"name\":\"fetch-key\",\"target\":{\"host\":\"api.openai.com\",\"path\":\"/v1\",\"scheme\":\"https\"}},{\"methods\":[\"GET\"],\"provider\":\"anthropic\",\"target\":{\"host\":\"api.anthropic.com\",\"path\":\"/v1\",\"scheme\":\"https\"}}],\"trigger\":{\"schedule\":{\"interval\":\"1h\"}},\"version\":7}",
               "placement": null,
               "script": "return 1;",
               "secrets": [
@@ -4533,7 +4533,7 @@
                   "install_id": "install-B",
                   "version": 7
                 },
-                "manifest_json": "{\"explanation\":\"Writes the weekly report with saved OpenAI and Anthropic keys.\",\"id\":\"weekly-report\",\"net\":{\"fetch\":[{\"host\":\"api.openai.com\",\"methods\":[\"GET\"]},{\"host\":\"api.anthropic.com\",\"methods\":[\"GET\"]}]},\"purpose\":\"Review service status\",\"secrets\":[{\"credential\":\"apikey:openai\",\"methods\":[\"GET\"],\"name\":\"fetch-key\",\"target\":{\"host\":\"api.openai.com\",\"path\":\"/v1\",\"scheme\":\"https\"}},{\"connect_ref\":\"new-key\",\"methods\":[\"GET\"],\"name\":\"anthropic\",\"provider\":\"anthropic\",\"target\":{\"host\":\"api.anthropic.com\",\"path\":\"/v1\",\"scheme\":\"https\"}}],\"trigger\":{\"schedule\":{\"interval\":\"1h\"}},\"version\":7}",
+                "manifest_json": "{\"explanation\":\"Writes the weekly report with saved OpenAI and Anthropic keys.\",\"id\":\"weekly-report\",\"net\":{\"fetch\":[{\"host\":\"api.openai.com\",\"methods\":[\"GET\"]},{\"host\":\"api.anthropic.com\",\"methods\":[\"GET\"]}]},\"purpose\":\"Review service status\",\"secrets\":[{\"credential\":\"apikey:openai\",\"methods\":[\"GET\"],\"name\":\"fetch-key\",\"target\":{\"host\":\"api.openai.com\",\"path\":\"/v1\",\"scheme\":\"https\"}},{\"methods\":[\"GET\"],\"provider\":\"anthropic\",\"target\":{\"host\":\"api.anthropic.com\",\"path\":\"/v1\",\"scheme\":\"https\"}}],\"trigger\":{\"schedule\":{\"interval\":\"1h\"}},\"version\":7}",
                 "placement": null,
                 "script": "return 1;",
                 "secrets": [

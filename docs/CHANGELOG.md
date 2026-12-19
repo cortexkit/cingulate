@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Correct `flow-install-grants-v1.3` to match Automations' real filings: the
+  declared vault case includes its network and secret capability rows and its
+  title-free prompt, and the mixed case keeps catalog connection fields out of
+  `manifest_json` while preserving the vault's grant and statement bytes.
 - Note in `permissions-deny-revoke-v1.1` that its two all-computers cases use a
   synthetic shared denial: no provider lists one.
 - Add `flow-install-grants-v1.2`: automation install cards whose grant entries

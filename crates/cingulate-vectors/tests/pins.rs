@@ -175,7 +175,7 @@ fn flow_install_grants_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "flow-install-grants-v1";
     pin(
         name,
-        "970c0087bb81de75c5ba15ec570c358517c353f6e58629b39448eb56d8caa6eb",
+        "63f8c850ddecd19d2de4b038d5904a99c22655c02a8ad0b61f0d97235e65437f",
     );
     coverage(name, 10);
 }
