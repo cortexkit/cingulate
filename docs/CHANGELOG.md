@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.58.0 (ck-cingulate), 0.19.30 (cingulate-vectors)
 
 - Move Approvals' `doctor/v1` checks to `cortexkit-doctor` and
   `cortexkit-doctor-conformance` 0.6.0. A doctor fix is now confirmed only
