@@ -17,14 +17,13 @@ fn version_reports_package_version_without_daemon() {
         .strip_prefix(&format!("ck-cingulate {}", env!("CARGO_PKG_VERSION")))
         .expect("the line starts with the package version");
     if !rest.is_empty() {
-        let short = rest
-            .strip_prefix(" (")
+        let sha = rest
+            .strip_prefix(" (commit ")
             .and_then(|rest| rest.strip_suffix(')'))
-            .expect("a commit suffix is ` (<sha>)`");
-        assert_eq!(short.len(), 12, "{line}");
+            .expect("a commit suffix is ` (commit <sha>)`");
+        assert_eq!(sha.len(), 40, "{line}");
         assert!(
-            short
-                .bytes()
+            sha.bytes()
                 .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f')),
             "{line}"
         );

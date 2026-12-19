@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `ck-cingulate --version` prints the full build commit, as
+  `ck-cingulate <version> (commit <40 hex>)`, so placement tooling can record
+  which source a staged binary came from. 0.60.0 printed only its first 12 hex.
+
 ## 0.60.0 (ck-cingulate)
 
 - `ck-cingulate --version` now names the commit it was built from, as

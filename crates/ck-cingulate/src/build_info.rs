@@ -6,9 +6,6 @@ use subc_protocol::manifest::{
     build_provenance_from_source, BuildGitShaSource, GitTreeState, ManifestProvenance,
 };
 
-/// How many leading hex digits of the commit `--version` shows.
-const SHORT_SHA_LEN: usize = 12;
-
 /// Provenance for this build: the commit when the tree was clean, otherwise
 /// the reason there is none.
 pub fn build_provenance() -> ManifestProvenance {
@@ -18,8 +15,10 @@ pub fn build_provenance() -> ManifestProvenance {
     ))
 }
 
-/// `ck-cingulate <version> (<first 12 hex of the commit>)`, or just
-/// `ck-cingulate <version>` when the build declares no commit.
+/// `ck-cingulate <version> (commit <full commit>)`, or just
+/// `ck-cingulate <version>` when the build declares no commit. The commit is
+/// printed in full because placement tooling reads it from this line to record
+/// which source a staged binary came from, and a short prefix can't name one.
 pub fn version_line() -> String {
     version_line_for(env!("CARGO_PKG_VERSION"), &build_provenance())
 }
@@ -54,12 +53,8 @@ fn provenance_for(source: BuildGitShaSource<'_>) -> ManifestProvenance {
 /// The version line names the commit only when the manifest declares it, so
 /// the two never disagree.
 fn version_line_for(version: &str, provenance: &ManifestProvenance) -> String {
-    match provenance
-        .build_git_sha
-        .as_deref()
-        .and_then(|sha| sha.get(..SHORT_SHA_LEN))
-    {
-        Some(short) => format!("ck-cingulate {version} ({short})"),
+    match provenance.build_git_sha.as_deref() {
+        Some(sha) => format!("ck-cingulate {version} (commit {sha})"),
         None => format!("ck-cingulate {version}"),
     }
 }
@@ -72,11 +67,11 @@ mod tests {
     const SHA: &str = "0123456789abcdef0123456789abcdef01234567";
 
     #[test]
-    fn version_line_shows_twelve_hex_of_a_clean_commit() {
+    fn version_line_shows_the_full_clean_commit() {
         let provenance = provenance_for(source_from(Some("clean"), Some(SHA)));
         assert_eq!(
             version_line_for("1.2.3", &provenance),
-            "ck-cingulate 1.2.3 (0123456789ab)"
+            "ck-cingulate 1.2.3 (commit 0123456789abcdef0123456789abcdef01234567)"
         );
     }
 
