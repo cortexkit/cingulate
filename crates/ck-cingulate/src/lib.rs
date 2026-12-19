@@ -2534,7 +2534,7 @@ impl Handler {
                 if !confirm_sandbox_escape(ctx, always).await {
                     return Err(Refusal::new(
                         "elicitation_sandbox_escape_approval_required",
-                        "The computer's check didn't confirm; the command didn't run",
+                        "The command didn't run. Verifying it's you didn't complete.",
                     )
                     .reason("operator_confirmation_not_confirmed"));
                 }

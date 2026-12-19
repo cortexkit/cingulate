@@ -249,7 +249,7 @@ async fn refused_desktop_confirmation_does_not_grant_and_can_be_retried() {
         assert_eq!(body["code"], "elicitation_sandbox_escape_approval_required");
         assert_eq!(
             body["message"],
-            "The computer's check didn't confirm; the command didn't run"
+            "The command didn't run. Verifying it's you didn't complete."
         );
         assert_eq!(fixture.daemon.confirm_requests().count(), attempt);
         let record = fixture.requester_record().await;

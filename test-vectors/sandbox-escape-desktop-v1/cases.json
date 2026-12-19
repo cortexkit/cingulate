@@ -618,7 +618,7 @@
       "reply": {
         "body": {
           "code": "elicitation_sandbox_escape_approval_required",
-          "message": "The computer's check didn't confirm; the command didn't run"
+          "message": "The command didn't run. Verifying it's you didn't complete."
         },
         "frame_type": "error"
       }
@@ -697,7 +697,7 @@
       "reply": {
         "body": {
           "code": "elicitation_sandbox_escape_approval_required",
-          "message": "The computer's check didn't confirm; the command didn't run"
+          "message": "The command didn't run. Verifying it's you didn't complete."
         },
         "frame_type": "error"
       }

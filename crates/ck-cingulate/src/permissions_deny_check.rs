@@ -145,8 +145,8 @@ pub(super) fn batch_summary(count: usize, scope: &str, checked: &[NeedsCheck]) -
     ) {
         (true, 1) => "\"Don't allow\" rule",
         (true, _) => "\"Don't allow\" rules",
-        (false, 1) => "permission that needs the device check",
-        (false, _) => "permissions that need the device check",
+        (false, 1) => "permission that needs \"Verify it's you\"",
+        (false, _) => "permissions that need \"Verify it's you\"",
     };
     let mut modules: Vec<&str> = Vec::new();
     for target in checked {
@@ -320,5 +320,36 @@ mod tests {
             batch_summary(5, "all computers", &many),
             "Revoke 5 permissions on all computers, including 4 \"Don't allow\" rules in Service Connections"
         );
+
+        // When the rows aren't all denials, the counted summary names the step
+        // as the person knows it, because the OS prompt shows this text.
+        let rows: Vec<_> = (0..4)
+            .map(|i| json!({"id":i.to_string(),"effect":"quarantine","scope_label":"z".repeat(40)}))
+            .collect();
+        let unknown: Vec<_> = (0..4)
+            .map(|i| classify_in(&rows, &i.to_string(), "Service Connections").unwrap())
+            .collect();
+        assert_eq!(
+            batch_summary(5, "all computers", &unknown),
+            "Revoke 5 permissions on all computers, including 4 permissions that need \"Verify it's you\" in Service Connections"
+        );
+
+        let mut mixed = checked(&["z".repeat(40)]);
+        mixed.extend(unknown[..3].iter().cloned());
+        let summary = batch_summary(4, "all computers", &mixed);
+        assert_eq!(
+            summary,
+            "Revoke 4 permissions on all computers, including 4 permissions that need \"Verify it's you\" in Service Connections"
+        );
+
+        // A very long module name pushes even one shortened row past the limit;
+        // the counted summary is then cut to 200 characters.
+        let single = [classify_in(&rows, "0", &"m".repeat(140)).unwrap()];
+        let counted = batch_summary(2, "this computer", &single);
+        assert!(
+            counted.starts_with("Revoke 2 permissions on this computer, including 1 permission that needs \"Verify it's you\" in m"),
+            "{counted}"
+        );
+        assert_eq!(chars(&counted), SUMMARY_MAX, "{counted}");
     }
 }
