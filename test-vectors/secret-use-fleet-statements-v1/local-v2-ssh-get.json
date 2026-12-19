@@ -10,6 +10,7 @@
   "reply": {
     "result": {
       "createdAtMs": 1700000000000,
+      "dedupKey": "01HF7YAT000000000000000102",
       "default": "decline",
       "elicitationId": "el_1",
       "expiresAtMs": 1700000600000,
@@ -31,8 +32,8 @@
         }
       ],
       "prompt": "Review the vault's requested access.",
-      "requesterLabel": "reserved:aft",
-      "requesterName": "Agent Foundational Toolkit",
+      "requesterLabel": "reserved:claustrum",
+      "requesterName": "Credential Vault",
       "scope": {},
       "secretUse": {
         "computer": {
@@ -51,7 +52,7 @@
       },
       "state": "pending",
       "subject": {
-        "label": "reserved:aft"
+        "label": "Credential Vault"
       },
       "target": {
         "kind": "secret_use",

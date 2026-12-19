@@ -1574,6 +1574,12 @@ impl Handler {
         if let Some(body) = &request.secret_use {
             let scope = stamp.scope.as_ref().ok_or_else(|| stamp.refuse())?;
             let statements = body.statements()?;
+            if let Some(index) = statements.iter().position(|s| s.is_fleet()) {
+                return Err(Refusal::new(
+                    "elicitation_requester_refused",
+                    format!("secret_use.items[{index}].statement_b64url: only {VAULT} may file fleet statements"),
+                ));
+            }
             if statements.iter().any(|s| s.is_local()) && stamp.label() != "reserved:aft" {
                 return Err(stamp.refuse());
             }

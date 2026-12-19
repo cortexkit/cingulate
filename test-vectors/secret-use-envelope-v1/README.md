@@ -22,7 +22,8 @@ bindings, never the signature. Its acceptance is not the vault's acceptance.
 ## Files
 
 - `filing.json` and `accepted-answer.json`: a signed fleet `once` answer with
-  a 64-hex consent-key fingerprint and expiry 600,000 ms from issuance.
+  a 64-hex consent-key fingerprint and expiry 600,000 ms from issuance. The
+  card is filed by `reserved:claustrum` with the request ID as `dedup_key`.
 - `requester-get.json`, `requester-await.json` and `requester-answers.json`:
   the three requester read forms of that answer.
 - `legacy-envelope-only-answer.json`: the pre-existing route remains unchanged
@@ -64,3 +65,12 @@ Tagged `secret-use-envelope-v1.1`. The fixture's `ck-secret-use-statement/v4`
 statement now offers only `once` and `session`, because the next release refuses
 any other duration in a fleet statement at filing. The answers, refusals and
 requester reads are otherwise unchanged.
+
+## Changes since the `secret-use-envelope-v1.1` tag
+
+To be tagged `secret-use-envelope-v1.2`. Only `reserved:claustrum` may file
+fleet statements. Re-recorded `filing.json`, `accepted-answer.json`,
+`requester-get.json`, `requester-await.json`, `requester-answers.json` and
+`fleet-answer-refusals.json` using the vault's route and request ID as
+`dedup_key`. The envelope and signature bytes and refusal codes are unchanged.
+`SHA256SUMS` records the new bytes and this README.

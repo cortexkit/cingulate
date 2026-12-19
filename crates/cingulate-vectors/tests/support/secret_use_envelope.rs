@@ -12,7 +12,10 @@ use sha2::{Digest, Sha256};
 use subc_client_rs::consumer::CatalogList;
 
 use crate::{
-    secret_use::{body, decoded, encoded, filer, filer_with_scope, fixture, phone, DEVICE, NOW},
+    secret_use::{
+        body, decoded, encoded, filer, filer_with_scope, fixture, phone, production_phone, DEVICE,
+        NOW,
+    },
     support::{self, Fixture},
 };
 
@@ -250,9 +253,9 @@ async fn envelope_refusal(case: &str, params: impl FnOnce(&str, &Value) -> Value
 pub async fn fleet_answer_refusals() -> Value {
     // File only durations the fleet statement rule accepts. Hour and permanent
     // envelopes remain invalid answers even when they name this filed card.
-    let filing = fleet_body();
+    let filing = vault_filing(&fleet_statement());
     let f = fixture().await;
-    let id = f.request(&requester(), filing.clone()).await;
+    let id = f.request(&vault(), filing.clone()).await;
     let mut cases = vec![];
     for (name, duration, field, value, message) in [
         (
@@ -321,9 +324,9 @@ pub async fn fleet_answer_refusals() -> Value {
 
 pub async fn generate_envelope() -> std::collections::BTreeMap<String, Vec<u8>> {
     let mut files = std::collections::BTreeMap::new();
-    let f = named_fixture().await;
-    let sender = requester();
-    let filing = fleet_body();
+    let f = vault_fixture().await;
+    let sender = vault();
+    let filing = vault_filing(&fleet_statement());
     let filed = capture(&f, &sender, "consent.request", filing.clone()).await;
     let id = filed["reply"]["result"]["elicitation_id"]
         .as_str()
@@ -519,9 +522,9 @@ pub fn flat_fleet_statements() -> [(&'static str, Value, &'static str); 3] {
 /// in a flat host.
 async fn flat_fleet_samples(files: &mut std::collections::BTreeMap<String, Vec<u8>>) {
     for (prefix, statement, duration) in flat_fleet_statements() {
-        let f = named_fixture().await;
-        let sender = requester();
-        let filing = statement_filing(&statement);
+        let f = vault_fixture().await;
+        let sender = vault();
+        let filing = vault_filing(&statement);
         let filed = capture(&f, &sender, "consent.request", filing.clone()).await;
         let id = filed["reply"]["result"]["elicitation_id"]
             .as_str()
@@ -760,13 +763,9 @@ pub async fn generate_fleet() -> std::collections::BTreeMap<String, Vec<u8>> {
         }),
         ("local-v2-ssh", local_ssh_fleet_statement()),
     ] {
-        let f = named_fixture().await;
-        let sender = if statement["agent_id"].is_null() {
-            filer("aft", None)
-        } else {
-            requester()
-        };
-        let filing = statement_filing(&statement);
+        let f = vault_fixture().await;
+        let sender = vault();
+        let filing = vault_filing(&statement);
         let filed = capture(&f, &sender, "consent.request", filing.clone()).await;
         let id = filed["reply"]["result"]["elicitation_id"]
             .as_str()
@@ -827,7 +826,7 @@ pub async fn generate_fleet() -> std::collections::BTreeMap<String, Vec<u8>> {
         for (case, refused) in fleet_refusal_values(&statement) {
             let f = fixture().await;
             let filing = statement_filing(&refused);
-            let recorded = capture(&f, &sender, "consent.request", filing).await;
+            let recorded = capture(&f, &requester(), "consent.request", filing).await;
             assert_eq!(
                 recorded["reply"]["error"]["code"], "elicitation_invalid_request",
                 "{prefix}/{case}: {recorded}"
@@ -846,11 +845,12 @@ pub async fn generate_fleet() -> std::collections::BTreeMap<String, Vec<u8>> {
     vault_filed_samples(&mut files).await;
     unsigned_fleet_answer_samples(&mut files).await;
     local_desktop_samples(&mut files).await;
+    paired_v4_answer_samples(&mut files).await;
+    non_vault_filing_refusal_samples(&mut files).await;
 
-    let f = named_fixture().await;
-    let sender = requester();
-    let filing = fleet_body();
-    let id = f.request(&sender, filing.clone()).await;
+    let f = vault_fixture().await;
+    let filing = vault_filing(&fleet_statement());
+    let id = f.request(&vault(), filing.clone()).await;
     let list = capture(
         &f,
         &operator(),
@@ -885,9 +885,9 @@ pub async fn generate_fleet() -> std::collections::BTreeMap<String, Vec<u8>> {
 /// vault grants nothing without a verified device signature, so Approvals
 /// refuses the answer and the card stays pending for a signed retry.
 async fn unsigned_fleet_answer_samples(files: &mut std::collections::BTreeMap<String, Vec<u8>>) {
-    let f = named_fixture().await;
-    let filing = fleet_body();
-    let id = f.request(&requester(), filing.clone()).await;
+    let f = vault_fixture().await;
+    let filing = vault_filing(&fleet_statement());
+    let id = f.request(&vault(), filing.clone()).await;
     let mut params = answer_for_duration(&id, &filing, "session", true);
     params.as_object_mut().unwrap().remove("signature_b64url");
     let refused = capture(&f, &operator(), "consent.answer", params).await;
@@ -911,6 +911,89 @@ async fn unsigned_fleet_answer_samples(files: &mut std::collections::BTreeMap<St
     .await;
     assert_eq!(get["reply"]["result"]["state"], "pending", "{get}");
     insert(files, "v4-unsigned-get.json", &get);
+}
+
+async fn paired_v4_answer_samples(files: &mut std::collections::BTreeMap<String, Vec<u8>>) {
+    let desktop_device = "55555555555555555555555555555555";
+    let desktop = paired_desktop(desktop_device);
+    let filing = vault_filing(&fleet_statement());
+    for (name, operator, device) in [
+        (
+            "paired-phone-v4-decline.json",
+            &production_phone(DEVICE),
+            DEVICE,
+        ),
+        ("paired-desktop-v4-decline.json", &desktop, desktop_device),
+    ] {
+        let f = vault_fixture().await;
+        let id = f.request(&vault(), filing.clone()).await;
+        let answered = capture(
+            &f,
+            operator,
+            "consent.answer",
+            json!({"elicitationId":id,"choiceId":"decline","clientFeatures":["secret-use-approval",FEATURE]}),
+        )
+        .await;
+        let result = &answered["reply"]["result"];
+        assert_eq!(result["ok"], true, "{name}: {answered}");
+        assert_eq!(
+            result["elicitation"]["requesterLabel"],
+            "reserved:claustrum"
+        );
+        assert_eq!(result["elicitation"]["answeredDevice"], device);
+        assert_eq!(result["elicitation"]["answeredChoiceId"], "decline");
+
+        let read = capture(&f, &vault(), "consent.get", json!({"elicitation_id":id})).await;
+        let result = &read["reply"]["result"];
+        assert_eq!(result["state"], "answered", "{name}: {read}");
+        assert_eq!(result["answered_choice_id"], "decline");
+        assert_eq!(result["answered_device"], device);
+        assert!(result.get("secret_use_envelope_b64url").is_none());
+        assert!(result.get("secret_use_signature_b64url").is_none());
+        insert(
+            files,
+            name,
+            &json!({"answer":answered,"requester_get":read}),
+        );
+    }
+
+    let f = vault_fixture().await;
+    let id = f.request(&vault(), filing.clone()).await;
+    let params = answer_for_duration(&id, &filing, "session", true);
+    let answered = capture(&f, &desktop, "consent.answer", params.clone()).await;
+    let result = &answered["reply"]["result"];
+    assert_eq!(result["ok"], true, "{answered}");
+    let card = &result["elicitation"];
+    assert_eq!(card["requesterLabel"], "reserved:claustrum");
+    assert_eq!(card["answeredChoiceId"], "allow");
+    assert_eq!(card["answeredDevice"], desktop_device);
+    assert_eq!(
+        card["secretUseAnswer"]["envelope_b64url"],
+        params["envelope_b64url"]
+    );
+    assert_eq!(
+        card["secretUseAnswer"]["signature_b64url"],
+        params["signature_b64url"]
+    );
+    insert(files, "paired-desktop-v4-allow.json", &answered);
+}
+
+async fn non_vault_filing_refusal_samples(files: &mut std::collections::BTreeMap<String, Vec<u8>>) {
+    for module in ["aft", "cerebellum"] {
+        let f = fixture().await;
+        let stamp = filer(module, Some("agent-A"));
+        let recorded = capture(&f, &stamp, "consent.request", fleet_body()).await;
+        assert_eq!(
+            recorded["reply"]["error"]["code"],
+            "elicitation_requester_refused"
+        );
+        assert!(f.rows()[0].is_empty(), "{module}: {recorded}");
+        insert(
+            files,
+            &format!("{module}-fleet-filing-refusal.json"),
+            &json!({"requester_label":format!("reserved:{module}"),"request":recorded}),
+        );
+    }
 }
 
 /// This computer's trusted Desktop: an unscoped, non-federated route that the
@@ -1111,8 +1194,8 @@ pub fn finish_corpus(
     );
 }
 
-pub fn paired_desktop() -> Stamp {
+pub fn paired_desktop(device: &str) -> Stamp {
     let mut stamp = operator();
-    stamp.harness = format!("fed-app:{DEVICE}");
+    stamp.harness = format!("fed-app:{device}");
     stamp
 }

@@ -1,6 +1,7 @@
 {
   "method": "consent.request",
   "params": {
+    "dedup_key": "01HF7YAT000000000000000102",
     "kind": "secret_use",
     "secret_use": {
       "items": [

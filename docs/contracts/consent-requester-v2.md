@@ -1623,8 +1623,10 @@ with the local v1 shape. Local v2 accepts SSH signing just like local v1:
 `fed-computer:` followed by the issuing vault's 32 lowercase hex Connected
 Devices machine id. Cingulate accepts these tags only from the release
 advertising `secret-use-statement-fleet/v1`; a vault files them only to a
-Cingulate that advertises it. The vault separately checks that `member_id` is
-itself and that the mode matches.
+Cingulate that advertises it. Only `reserved:claustrum` may file fleet
+statements; a fleet filing from another requester is refused with
+`elicitation_requester_refused`. The vault separately checks that `member_id`
+is itself and that the mode matches.
 
 (0.56.0) A fleet statement may list only `once` and `session` in `durations`. Any other
 duration refuses filing as `statement_invalid`, like other statement shape

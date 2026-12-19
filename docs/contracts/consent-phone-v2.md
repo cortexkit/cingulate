@@ -1143,7 +1143,9 @@ Local v2 accepts SSH signing just like local v1: decode `program: "ssh"`,
 `undoable` or `purpose`. Both fleet versions require `mode: "fleet"`, omit
 `asking_member_id`, and set `member_id` to `fed-computer:` plus the issuing
 vault's 32 lowercase hex machine id. The vault files these only when Cingulate
-advertises `secret-use-statement-fleet/v1`.
+advertises `secret-use-statement-fleet/v1`. Only `reserved:claustrum` may file
+fleet statements; a fleet filing from another requester is refused with
+`elicitation_requester_refused`.
 
 (0.56.0) A fleet statement may list only `once` and `session` in `durations`; Cingulate
 refuses any other duration at filing. Legacy statement versions keep their

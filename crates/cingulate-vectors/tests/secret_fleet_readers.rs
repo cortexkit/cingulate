@@ -109,11 +109,8 @@ fn phone() -> Stamp {
     Stamp::from_bind(&bind(&format!("fed-phone:{PHONE}"), "callosum"))
 }
 
-/// An AFT route carrying the daemon-attested scope the statement names. Unlike
-/// the vault's route, it may file forwarded-mode statements too, so the
-/// envelope replay can file every recorded statement, including the mixed and
-/// mode-changed cases.
-fn statement_filer(statement: &Value) -> Stamp {
+/// AFT files forwarded-mode statements with the daemon-attested scope.
+fn forwarded_filer(statement: &Value) -> Stamp {
     let scope = &statement["scope"];
     let agent = statement["agent_id"].as_str().map(str::to_owned);
     let (kind, attributes) = if scope["kind"] == "worker" {
@@ -692,12 +689,11 @@ async fn approve_envelopes_agree_with_the_fleet_envelope_checks() {
         };
 
         // The envelope checks themselves, which need no filed card.
-        let checked = SecretUse {
-            items: items.clone(),
-        }
-        .answer_with_signature("allow", Some(PHONE), Some(envelope), Some(signature))
-        .map(|_| ())
-        .map_err(|refusal| (refusal.code.to_owned(), refusal.message));
+        let body = SecretUse { items };
+        let checked = body
+            .answer_with_signature("allow", Some(PHONE), Some(envelope), Some(signature))
+            .map(|_| ())
+            .map_err(|refusal| (refusal.code.to_owned(), refusal.message));
         table.row(
             format!("{name}: envelope checks"),
             expected.clone(),
@@ -709,20 +705,44 @@ async fn approve_envelopes_agree_with_the_fleet_envelope_checks() {
         // `secret_use` card, then answered on the phone's route.
         let issued = decoded(&json!(envelope))["issued_at_ms"].as_i64().unwrap();
         let f = fixture(issued).await;
-        let filing = json!({"kind":"secret_use","secret_use":{"items":items.iter().map(|item| json!({
-            "request_id":item.request_id,"statement_b64url":item.statement_b64url
-        })).collect::<Vec<_>>()}});
-        let filed = f
-            .call(&statement_filer(&statements[0]), "consent.request", filing)
-            .await;
+        let parsed = body
+            .statements()
+            .unwrap_or_else(|error| panic!("{name}: {error}"));
+        let fleet = parsed.iter().any(|statement| statement.is_fleet());
+        let mut filing = json!({"kind":"secret_use","secret_use":body});
+        let sender = if fleet {
+            filing["dedup_key"] = statements[0]["request_id"].clone();
+            vault()
+        } else {
+            forwarded_filer(&statements[0])
+        };
+        let filed = f.call(&sender, "consent.request", filing).await;
+        // A mixed card can't be filed: the vault rejects the forwarded item,
+        // and no other requester may file the fleet item.
+        if let Some(index) = parsed
+            .iter()
+            .position(|statement| !statement.is_fleet())
+            .filter(|_| fleet)
+        {
+            let message = format!("secret_use.items[{index}].statement_b64url: requester reserved:claustrum may file only fleet statements");
+            let refused = filed.as_ref().is_err_and(|error| {
+                error["code"] == "elicitation_requester_refused" && error["message"] == message
+            });
+            let actual = outcome(&filed);
+            table.row(
+                format!("{name}: consent.request"),
+                "mixed card: refuse `elicitation_requester_refused`",
+                &actual,
+                (!refused).then(|| format!("filing {actual}")),
+            );
+            continue;
+        }
         let Ok(filed) = filed else {
             table.row(
                 format!("{name}: consent.request + phone consent.answer"),
                 expected,
                 format!("filing {}", outcome(&filed)),
-                // The vault filed these statements itself before judging the
-                // envelope, so Approvals refusing the filing is a mismatch even
-                // where the vault later refuses the envelope.
+                // This case can be filed, even when the envelope cannot be accepted.
                 Some(format!("filing {}", outcome(&filed))),
             );
             continue;

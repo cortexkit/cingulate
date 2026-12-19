@@ -7,8 +7,8 @@ number is not yet assigned.
 
 These files record synthetic fleet statements through Cingulate's real filing,
 operator-read and answer handlers. The signatures use a synthetic P-256 key
-that no real vault trusts. Each filing refusal uses a fresh scratch store and
-leaves no card.
+that no real vault trusts. Every fleet card's sender is `reserved:claustrum`.
+Each filing refusal uses a fresh scratch store and leaves no card.
 
 The accepted agent-secret statement is `ck-secret-use-statement/v4`. Its `use` is
 exactly the `use` a v2 or v3 statement would carry for the same saved secret:
@@ -37,7 +37,7 @@ machine id and falls back to `Unknown computer ‹33333333›`.
 - `local-v2-ssh-filing.json` and `local-v2-ssh-get.json`: an SSH signing statement
   with `durations: ["once"]`, rendered like the v1 SSH card plus
   `secretUse.computer`.
-- `v4-answer.json` and `local-v2-answer.json`: paired answers for agent-secret
+- `v4-answer.json` and `local-v2-answer.json`: paired phone answers for agent-secret
   `session` and local sudo `once`; both use the consent-key fingerprint and
   exact duration-based expiry. The corresponding `*-requester-get.json` files
   return the signed bytes.
@@ -73,6 +73,15 @@ machine id and falls back to `Unknown computer ‹33333333›`.
   `envelope_b64url` and no `signature_b64url` refuses
   `elicitation_invalid_answer`, and the operator's follow-up read shows the
   card still `pending`.
+- `paired-phone-v4-decline.json` and `paired-desktop-v4-decline.json`: the
+  production phone (`fed-phone:`) and paired Desktop (`fed-app:`) each answer
+  with only `elicitationId`, `choiceId: "decline"` and the two reader features.
+  Each file contains the answer and the vault's subsequent requester read.
+- `paired-desktop-v4-allow.json`: the paired Desktop answers `allow` with a
+  signed envelope, like the paired phone in `v4-answer.json`.
+- `aft-fleet-filing-refusal.json` and `cerebellum-fleet-filing-refusal.json`:
+  a v4 fleet filing from each requester refuses `elicitation_requester_refused`
+  without storing a card.
 - `local-desktop-v4-*` and `local-desktop-local-v2-*`: fleet cards that this
   computer's vault files from `reserved:claustrum` (a v4 agent-secret statement
   and a local v2 sudo statement with `durations: ["once"]`), answered on this
@@ -140,6 +149,33 @@ unchanged.
   envelope, is refused `elicitation_invalid_answer`. Add the
   `local-desktop-v4-*` and `local-desktop-local-v2-*` samples.
 - `SHA256SUMS` records the new files and this README.
+
+## Changes since the `secret-use-fleet-statements-v1.4` tag
+
+To be tagged `secret-use-fleet-statements-v1.5`. Every fleet card's sender is
+`reserved:claustrum`, with the statement's request ID as `dedup_key` and the
+subject resolved from the statement's agent. Approvals refuses fleet filings
+from AFT and Cerebellum, which still file forwarded-mode statements.
+
+Re-recorded with the vault's route:
+
+- `v4-filing.json`, `v4-get.json`, `v4-answer.json`, `v4-requester-get.json`
+- `local-v2-filing.json`, `local-v2-get.json`, `local-v2-answer.json`,
+  `local-v2-requester-get.json`
+- `local-v2-ssh-filing.json`, `local-v2-ssh-get.json`, `local-v2-ssh-answer.json`,
+  `local-v2-ssh-requester-get.json`
+- `v4-flat-host-filing.json`, `v4-flat-host-get.json`, `v4-flat-host-answer.json`,
+  `v4-flat-host-requester-get.json`
+- `v4-flat-prefix-filing.json`, `v4-flat-prefix-get.json`,
+  `v4-flat-prefix-answer.json`, `v4-flat-prefix-requester-get.json`
+- `v4-flat-login-filing.json`, `v4-flat-login-get.json`,
+  `v4-flat-login-answer.json`, `v4-flat-login-requester-get.json`
+- `v4-unsigned-get.json`
+
+Added `paired-phone-v4-decline.json`, `paired-desktop-v4-decline.json`,
+`paired-desktop-v4-allow.json`, `aft-fleet-filing-refusal.json` and
+`cerebellum-fleet-filing-refusal.json`. Updated `README.md` and `SHA256SUMS`.
+Existing refusals retain their codes.
 
 Regenerate all JSON files, or append `--check` to compare without writing:
 

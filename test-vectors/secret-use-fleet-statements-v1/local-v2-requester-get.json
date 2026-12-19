@@ -9,6 +9,7 @@
       "answered_choice_id": "allow",
       "answered_device": "11111111111111111111111111111111",
       "created_at_ms": 1700000000000,
+      "dedup_key": "01HF7YAT000000000000000100",
       "default": "decline",
       "elicitation_id": "el_1",
       "expires_at_ms": 1700000600000,
@@ -30,7 +31,7 @@
         }
       ],
       "prompt": "Review the vault's requested access.",
-      "requester_label": "reserved:aft",
+      "requester_label": "reserved:claustrum",
       "scope": {},
       "secret_use": {
         "items": [
@@ -57,7 +58,7 @@
       "subject": {
         "agent_id": "agent-A",
         "head_agent_id": "agent-A",
-        "label": "agent-A"
+        "label": "Cedar"
       },
       "target": {
         "kind": "secret_use",

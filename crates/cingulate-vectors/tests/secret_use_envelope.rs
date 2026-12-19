@@ -12,7 +12,7 @@ mod watch_pending;
 
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use cingulate_decode::ConsentRequest;
-use secret_use::{body, decoded, encoded, fixture};
+use secret_use::{body, decoded, encoded, filer, fixture};
 use secret_use_envelope::*;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -207,13 +207,67 @@ fn fleet_refusals(statement: &Value) -> Vec<Value> {
 }
 
 #[tokio::test]
+async fn non_vault_fleet_filing_from_aft_is_refused_at_the_first_fleet_item() {
+    let f = fixture().await;
+    let mut statement = fleet_statement();
+    statement["v"] = json!("ck-secret-use-statement/v3");
+    statement.as_object_mut().unwrap().remove("mode");
+    let mut filing = statement_filing(&statement);
+    let mut fleet = fleet_statement();
+    fleet["request_id"] = json!("01HF7YAT000000000000000002");
+    filing["secret_use"]["items"]
+        .as_array_mut()
+        .unwrap()
+        .push(statement_filing(&fleet)["secret_use"]["items"][0].clone());
+
+    let error = f
+        .call(&requester(), "consent.request", filing)
+        .await
+        .unwrap_err();
+    assert_eq!(error["code"], "elicitation_requester_refused");
+    assert_eq!(
+        error["message"],
+        "secret_use.items[1].statement_b64url: only reserved:claustrum may file fleet statements"
+    );
+    assert!(f.rows()[0].is_empty());
+}
+
+#[tokio::test]
+async fn non_vault_fleet_filing_from_cerebellum_is_refused() {
+    let f = fixture().await;
+    let stamp = filer("cerebellum", Some("agent-A"));
+    let error = f
+        .call(&stamp, "consent.request", fleet_body())
+        .await
+        .unwrap_err();
+    assert_eq!(error["code"], "elicitation_requester_refused");
+    assert_eq!(
+        error["message"],
+        "secret_use.items[0].statement_b64url: only reserved:claustrum may file fleet statements"
+    );
+    assert!(f.rows()[0].is_empty());
+}
+
+#[tokio::test]
+async fn aft_can_still_file_a_forwarded_statement() {
+    let f = fixture().await;
+    let mut statement = decoded(&body("approval")["secret_use"]["items"][0]["statement_b64url"]);
+    statement["v"] = json!("ck-secret-use-statement/v2");
+    statement["asking_member_id"] = json!(member(&"44".repeat(16)));
+    let id = f.request(&requester(), statement_filing(&statement)).await;
+    let card = f.stored_record(&id);
+    assert_eq!(card.requester, "reserved:aft");
+    assert_eq!(card.state, cingulate_store::State::Pending);
+}
+
+#[tokio::test]
 async fn fleet_statement_versions_check_mode_asking_and_member() {
     for statement in [fleet_statement(), local_fleet_statement()] {
         let f = named_fixture().await;
         let filing = json!({"kind":"secret_use","secret_use":{"items":[{
             "request_id":statement["request_id"],"statement_b64url":encoded(&statement)
         }]}});
-        let id = f.request(&requester(), filing).await;
+        let id = f.request(&vault(), filing).await;
         let card = f
             .ok(
                 &operator(),
@@ -317,7 +371,7 @@ async fn fleet_unknown_computer_uses_the_grant_fallback() {
     let filing = json!({"kind":"secret_use","secret_use":{"items":[{
         "request_id":statement["request_id"],"statement_b64url":encoded(&statement)
     }]}});
-    let id = f.request(&requester(), filing).await;
+    let id = f.request(&vault(), filing).await;
     let card = f
         .ok(
             &operator(),
@@ -342,7 +396,7 @@ async fn older_reader_cannot_see_or_answer_fleet_cards_even_after_pruning() {
     use watch_pending::{Watch, INSTANCE};
     let f = named_fixture().await;
     f.pin_store_instance(INSTANCE);
-    let filing = fleet_body();
+    let filing = vault_filing(&fleet_statement());
     let mut visible = Watch::open(
         &f.handler,
         &operator(),
@@ -355,7 +409,7 @@ async fn older_reader_cannot_see_or_answer_fleet_cards_even_after_pruning() {
     );
     visible.next_value().await;
     older.next_value().await;
-    let id = f.request(&requester(), filing.clone()).await;
+    let id = f.request(&vault(), filing.clone()).await;
     assert_eq!(visible.next_value().await["card"]["elicitationId"], id);
     older.quiet().await;
     assert_eq!(
@@ -451,7 +505,7 @@ async fn paired_desktop_uses_the_same_signed_answer_route() {
     let id = f.request(&sender, filing.clone()).await;
     let reply = f
         .ok(
-            &paired_desktop(),
+            &paired_desktop(secret_use::DEVICE),
             "consent.answer",
             answer(&id, &filing, true),
         )

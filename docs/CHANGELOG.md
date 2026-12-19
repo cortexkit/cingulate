@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Only `reserved:claustrum` may file fleet secret-use cards. Other requesters
+  are refused with `elicitation_requester_refused`; forwarded-mode filings are
+  unchanged. `secret-use-fleet-statements-v1.5` records the vault as the sender
+  and adds paired phone and Desktop answers and non-vault filing refusals.
+
 - `ck-cingulate --version` prints the full build commit, as
   `ck-cingulate <version> (commit <40 hex>)`, so placement tooling can record
   which source a staged binary came from. 0.60.0 printed only its first 12 hex.

@@ -103,18 +103,29 @@ pub fn filer_with_scope(module: &str, kind: ScopeKind, attributes: ScopeAttribut
 }
 
 pub fn phone(device: &str) -> Stamp {
+    Stamp::from_bind(&phone_bind(device))
+}
+
+pub fn production_phone(device: &str) -> Stamp {
     Stamp::from_bind(
-        &RouteBindRequest::new(
-            RouteHandle::detached(1, 1),
-            RouteTarget::ManagementSurface {
-                module_id: "cingulate".into(),
-            },
-            BindIdentity::new(format!("fed-phone:{device}"), "ignored"),
-        )
-        .with_principal(Principal::Reserved {
-            module_id: "callosum".into(),
-        }),
+        &phone_bind(device).with_peer(
+            subc_protocol::peer::RouteBindPeer::new()
+                .with_peer_build(Some(subc_protocol::BUILD_CLASS_PRODUCTION.into())),
+        ),
     )
+}
+
+fn phone_bind(device: &str) -> RouteBindRequest {
+    RouteBindRequest::new(
+        RouteHandle::detached(1, 1),
+        RouteTarget::ManagementSurface {
+            module_id: "cingulate".into(),
+        },
+        BindIdentity::new(format!("fed-phone:{device}"), "ignored"),
+    )
+    .with_principal(Principal::Reserved {
+        module_id: "callosum".into(),
+    })
 }
 
 pub fn answer(id: &str, case: &str) -> Value {
