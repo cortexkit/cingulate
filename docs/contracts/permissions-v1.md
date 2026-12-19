@@ -406,9 +406,9 @@ above apply to every holder kind:
 Removing a denial can widen access: the holder asks again, or a broader allow
 that the denial was overriding now applies. For example, with an email rule
 "anyone may receive" and a "Don't allow example.test" rule, removing the
-second lets mail to example.test go out under the first. So Approvals asks for
-the [device check](#removing-a-denial-needs-the-device-check-0550) before it
-removes one.
+second lets mail to example.test go out under the first. So Approvals asks the
+person to ["Verify it's you"](#removing-a-denial-needs-verify-its-you-0550)
+before it removes one.
 
 ### Holder kinds a reader does not know
 
@@ -574,7 +574,7 @@ uses the route stamp, like `consent.answer`:
 **(0.45.0)** Starting with Cingulate 0.45.0, the call asks the person
 once before queueing a revoke or calling the provider. The daemon confirms
 silently from the trusted desktop and the paired phone, and prompts other
-direct callers for Touch ID or a password.
+direct callers to "Verify it's you" (Touch ID or a password).
 Without confirmation, the call answers
 `{"outcome":"refused","code":"operator_confirmation_declined"}` and does not
 revoke anything (see [`served-revoke-confirmation-declined`](../../test-vectors/permissions-v1/served-revoke-confirmation-declined.json)).
@@ -588,7 +588,9 @@ flag. Neither `fed-computer:`
 admits either permissions operation; the prefixes grant nothing
 under a principal other than `reserved:callosum`.
 
-### Removing a denial needs the device check (0.55.0)
+<a id="removing-a-denial-needs-the-device-check-0550"></a>
+
+### Removing a denial needs "Verify it's you" (0.55.0)
 
 Before it confirms, `permissions.revoke` reads the holder's current rows: for
 `{module, id}` that module's rows, and for `targets` the rows of each target's
@@ -597,24 +599,26 @@ module. The target row decides the confirmation:
 | Target row | Confirmation |
 |---|---|
 | No `effect` (an allow) | Unchanged: the declared `permissions.revoke` confirmation, silent from the trusted Desktop and the paired phone. |
-| `effect: "deny"`, any other `effect` value, an id missing from the read, or a holder that couldn't be read | The device check. |
+| `effect: "deny"`, any other `effect` value, an id missing from the read, or a holder that couldn't be read | "Verify it's you". |
 
-The device check is `operator.confirm` with `kind: "operation"` and
+"Verify it's you" is `operator.confirm` with `kind: "operation"` and
 `operation: "permissions.unblock"`. Approvals does not list that operation in
 its manifest's `confirm_operations`, so the daemon never confirms it without
 asking the person, whatever the trusted-route shortcut would allow:
 
-- This computer's routes, the local Alfonso Desktop included, get the local
-  prompt (Touch ID or the password). From a plain terminal the daemon refuses
-  before any prompt when it refuses dangerous terminal requests.
+- This computer's routes, the local Alfonso Desktop included, get "Verify it's
+  you" as the local prompt (Touch ID or the password). From a plain terminal
+  the daemon refuses before any prompt when it refuses dangerous terminal
+  requests.
 - A route counts as a device route when its principal is `reserved:callosum`
   and its harness is `fed-phone:<fingerprint>` from a production phone build,
   or `fed-app:<fingerprint>` from any Alfonso Desktop build. The daemon sends
-  the check to that device: Face ID, Touch ID or the passcode on the phone, or
-  the system check on the paired Desktop, through Connected Devices.
+  "Verify it's you" to that device: Face ID, Touch ID or the passcode on the
+  phone, or Touch ID or Windows Hello on the paired Desktop, through Connected
+  Devices.
 - A development phone build's `fed-phone:` route is not a device route, so it
-  gets no presence path for this check. Remove a denial from a production phone
-  build, a Desktop or this computer.
+  gets no way to "Verify it's you" for this removal. Remove a denial from a
+  production phone build, a Desktop or this computer.
 
 The summary names the module's display name (its id when it has none) and the
 row, so the check is bound to that one removal:
@@ -634,16 +638,22 @@ naming each target that needs the check, separated by `; `. A summary never
 passes the daemon's limit of 200 characters: a single row's label is
 shortened with `…`; in a batch, every label is shortened evenly, and when
 labels of about 12 characters still don't fit, the summary counts those rows
-and names their modules instead. Summaries are for the person; readers never
-parse them.
+and names their modules instead: `Revoke <n> permission(s) on <scope>,
+including <k> "Don't allow" rule(s) in <modules>` when every counted row is a
+denial, and `Revoke <n> permission(s) on <scope>, including <k> permissions
+that need "Verify it's you" in <modules>` otherwise (`permission that needs`
+when <k> is 1), with modules joined by ` and `. Summaries are for the person;
+readers never parse them.
 
 A declined check and a failed one both answer
 `{"outcome":"refused","code":"operator_confirmation_declined"}`, and nothing
-is called, published or queued. Apps therefore say "Not removed. The device
-check didn't complete.", not "You declined.".
+is called, published or queued. Apps therefore say "Not removed. Verifying
+it’s you didn’t complete.", not "You declined.". Both apps use the same
+pattern, "<what didn’t happen>. Verifying it’s you didn’t complete.", for a
+failed or cancelled "Verify it's you".
 
 A failed read no longer refuses `module_unreachable` before the check.
-Approvals asks for the device check first and then proceeds as before: a
+Approvals asks for "Verify it's you" first and then proceeds as before: a
 `{module, id}` revoke to a holder that declares `grant-revoke/v1` is queued and
 answers `pending`, and a `targets` revoke reads again after the check and
 answers `module_unreachable` if that read fails. A holder that is neither ready
@@ -652,11 +662,11 @@ because no revoke could reach it.
 
 The durable revoke event and a removal on all computers are sent only after the
 check, and the event says so with `check: "device"`
-([grant-revoke/v1](grant-revoke-v1.md#device-check-for-denials-0550)).
+([grant-revoke/v1](grant-revoke-v1.md#verify-its-you-for-denials-0550)).
 
 Approvals waits up to 290 seconds for the person, so allow about 300 seconds
 for the reply. A guard that offers its own revoke (for example Service
-Connections' Rules dialog on the Desktop) asks for the same device check for a
+Connections' Rules dialog on the Desktop) asks for the same "Verify it's you" for a
 denial before it changes anything, and uses the same confirmation deadline (up
 to about 290 seconds), not a short call deadline. A revoke that comes from
 Approvals (the `reserved:cingulate` route, or a revoke event that carries
@@ -666,7 +676,7 @@ person sees one prompt.
 Readers:
 
 - Apps show a denial as "Not allowed". Where they offer Remove, they show the
-  device check hint for a denial or an unknown effect. An app may keep Remove
+  "Verify it's you" hint for a denial or an unknown effect. An app may keep Remove
   unavailable for rows it can't read.
 - Apps clear their own pending state from a fresh read of the row, never from
   a version change, and read once without `since_version` after a revoke

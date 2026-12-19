@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Call the step before an approval "Verify it's you" wherever the person sees
+  it: a counted `permissions.unblock` summary now says `permission that needs
+  "Verify it's you"` (or `permissions that need`), the local Desktop
+  sandbox-escape refusal message is now "The command didn't run. Verifying it's
+  you didn't complete." (`sandbox-escape-desktop-v1.2`), and the contracts use
+  the name. Wire names are unchanged, and renamed sections keep their old
+  anchors.
+
 ## 0.58.0 (ck-cingulate), 0.19.30 (cingulate-vectors)
 
 - Move Approvals' `doctor/v1` checks to `cortexkit-doctor` and

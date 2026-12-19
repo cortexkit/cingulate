@@ -261,12 +261,14 @@ spell the new member `answeredSurface`; neither field takes identity from the
 request body. The [outcomes samples](../../test-vectors/consent-outcomes-refs-v1/README.md)
 include a desktop answer.
 
-## Card picks and the person's check (0.34.0)
+<a id="card-picks-and-the-persons-check-0340"></a>
+
+## Card picks and "Verify it's you" (0.34.0)
 
 A generic `kind: "consent"` card can ask the person to pick from lists before
 approving (for example which calendars a package may read). Since 0.34.0,
 `consent-card-picks/v1` in `catalog.list` advertises both picks and the option to
-require the person's check on generic consent. Check for it before sending those
+require "Verify it's you" on generic consent. Check for it before sending those
 fields on a `consent` card. Before 0.35.0, `require_presence` was exclusive to
 `consent`, just like the pick fields.
 
@@ -317,8 +319,9 @@ A refusal records no settlement; the card stays pending and can be answered agai
    card order and the first failing one is named (a missing key fails its
    section). When every card section passes but `selections` has keys the card
    doesn't, the lexicographically first extra key is named.
-4. On a `require_presence` card, check the person's presence for approval, as
-   described below. The check is last so nobody is prompted for an invalid answer.
+4. On a `require_presence` card, ask the person to "Verify it's you" for
+   approval, as described below. This step is last so nobody is prompted for an
+   invalid answer.
 
 An accepted pick answer records `selections` exactly as answered (option ids in
 the order the app sent them). Requester reads, `consent.answers` and the core
@@ -329,7 +332,9 @@ No separate answered digest is recorded: an accepted answer's echoed digest alwa
 equals it, because a mismatch is refused and a settled card cannot be refreshed.
 A decline, an expiry or a withdrawal records no `selections`.
 
-## The person's check on any card (0.35.0)
+<a id="the-persons-check-on-any-card-0350"></a>
+
+## "Verify it's you" on any card (0.35.0)
 
 Every kind admitted from a requester accepts the optional top-level boolean
 `require_presence`, even in filing bodies that are otherwise closed. Absence
@@ -338,7 +343,7 @@ means false; `null` and other non-boolean values refuse
 requesters must check for `card-presence/v1` in `catalog.list`. This does not
 change which requesters may file or which surfaces may answer each kind.
 
-| Kind | Approval needs the check | No check |
+| Kind | Approval needs "Verify it's you" | No "Verify it's you" |
 |---|---|---|
 | `consent` | Every non-`decline` effect, including `grant`, as before | `decline` effect |
 | `flow_install`, `package` | `grant` effect | `decline` effect |
@@ -350,8 +355,8 @@ change which requesters may file or which surfaces may answer each kind.
 | `tool_permission` | `allow_once`, `allow_scope` (`grant`) | `deny`; `escalate` only hands the question from the head to the person |
 | `macos_permission` | None: informational, with no answers | None |
 
-From the trusted Alfonso desktop app, Cingulate asks the daemon for the OS check
-(Touch ID or system password, Windows Hello, or polkit) on the answering route.
+From the trusted Alfonso desktop app, Cingulate asks the daemon for "Verify it's
+you" (Touch ID or system password, Windows Hello, or polkit) on the answering route.
 The system summary is "Approve the request shown in Alfonso". For
 `sandbox_escape`, the [command-specific OS prompt](#local-desktop-sandbox-escape-answers-0510)
 satisfies the flag; there is no second prompt. The desktop app does not supply a
@@ -968,8 +973,8 @@ recorded separately.
 Since 0.30.0, the Alfonso desktop app may answer on an unscoped, non-federated
 `direct` route the daemon stamped `operator_app: alfonso-desktop`. When the
 serving module advertises `sandbox-escape-card-presence/v1` in
-`capabilities.provides`, `run_once` and `always_programs` need the computer's
-check only if the stored card was filed with `require_presence: true`
+`capabilities.provides`, `run_once` and `always_programs` need "Verify it's
+you" only if the stored card was filed with `require_presence: true`
 (17 Dec 2026 ruling `ask_ffe8b6013de317b3`). Cingulate reads the flag from the
 stored card at answer time. Repeating the `call_key` returns the original card
 unchanged. Older services without this capability prompt for every local
@@ -982,7 +987,7 @@ content. A failed or refused check returns
 `elicitation_sandbox_escape_approval_required` and leaves the live card pending,
 so the operator may try again. A settled local Desktop answer records
 `answered_surface: "operator_app"`. A Desktop `decline` does not prompt, and
-phone approvals do not use the computer's check. Desktop callers should allow
+phone approvals do not use this computer's "Verify it's you". Desktop callers should allow
 at least 300 seconds for the answer RPC; confirmation can wait up to 290 seconds.
 
 ### Worker attribution (0.44.0)

@@ -40,7 +40,7 @@ for the phone or `fed-app:` for Alfonso Desktop. Under a federated scope, the
 stamped peer class (`phone` or `app`) takes the place of the harness prefix.
 See [v2 operator admission](consent-phone-v2.md#identity-and-visibility) for
 the trusted local desktop, statement-card features and the paired desktop's
-presence check. Clients must not supply identity in `params`; a session, agent,
+"Verify it's you". Clients must not supply identity in `params`; a session, agent,
 device or machine identifier in the body does not establish authority. These operations
 have no subject, agent or device filter.
 

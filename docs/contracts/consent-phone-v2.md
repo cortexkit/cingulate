@@ -278,10 +278,12 @@ computers a card applies to from `scope`. The field is omitted when absent
 and changes no default, settlement, expiry or presence rule. See the
 [served samples](../../test-vectors/consent-card-applies-to-v1/README.md).
 
-### Card picks and the person's check (0.34.0)
+<a id="card-picks-and-the-persons-check-0340"></a>
 
-Only generic consent cards may carry [picks](consent-requester-v2.md#card-picks-and-the-persons-check-0340).
-Since 0.35.0, [every kind can require the person's check](consent-requester-v2.md#the-persons-check-on-any-card-0350)
+### Card picks and "Verify it's you" (0.34.0)
+
+Only generic consent cards may carry [picks](consent-requester-v2.md#card-picks-and-verify-its-you-0340).
+Since 0.35.0, [every kind can require "Verify it's you"](consent-requester-v2.md#verify-its-you-on-any-card-0350)
 on approval. Phone and desktop reads add, only when the card has them:
 
 - `requirePresence: true`;
@@ -292,7 +294,7 @@ Draw every label as plain text. Pick nothing in advance, and keep Approve disabl
 until every section holds between `min` and `max` picks. When a section needs a
 choice, use its `itemNoun` (added in 0.39.0) for `Choose at least one <itemNoun>
 first` or fall back to the section label if the noun is absent. Decline needs no
-picks and no check.
+picks and no "Verify it's you".
 
 An answer that picks a non-decline option (on generic consent, effect `grant`)
 adds, on a card with picks:
@@ -300,24 +302,24 @@ adds, on a card with picks:
 - `selections`: `{<section key>: [<option id>, ...]}`, one entry for every section;
 - `picksDigest`: the served value, echoed exactly as received. Never compute it.
 
-The person's check on a `requirePresence` card:
+"Verify it's you" on a `requirePresence` card:
 
 - **Trusted local desktop.** Send the answer only; the app runs no check of its own. Cingulate
-  asks the daemon's operator check (Touch ID or the password, Windows Hello,
+  asks the daemon for "Verify it's you" (Touch ID or the password, Windows Hello,
   polkit) while the answer call is open, so the call waits for the person.
-  **(0.51.0)** See the [local Desktop sandbox-escape rule](#local-desktop-sandbox-escape-check-0510)
-  for capability detection and when to show the Touch ID hint (17 Dec 2026 ruling
+  **(0.51.0)** See the [local Desktop sandbox-escape rule](#local-desktop-sandbox-escape-verify-its-you-0510)
+  for capability detection and when to show the "Verify it's you" hint (17 Dec 2026 ruling
   `ask_ffe8b6013de317b3`).
-- **Phone.** Run the owner check (Face ID or the device passcode) before sending,
+- **Phone.** Run "Verify it's you" (Face ID or the device passcode) before sending,
   then add `userPresence: "verified"`. Only a route the daemon stamps
   `peer_build: "production"` counts, so simulator and development builds cannot
   approve these cards. Omit `userPresence` on other cards.
 - **Paired desktop.** Send the answer without `userPresence`; a self-reported
   `"verified"` does not count. Cingulate asks the daemon for `operator.confirm`
   on the answering route, using the card title as the summary. Connected
-  Devices requests and verifies Touch ID or Windows Hello presence on that
+  Devices asks for "Verify it's you" (Touch ID or Windows Hello) on that
   desktop. Only `confirmed` permits approval. A decline, a timeout or an
-  unavailable check (including a desktop with no proven key) leaves the card
+  unavailable "Verify it's you" (including a desktop with no proven key) leaves the card
   pending while it is still live. The user can retry or decline the card.
 
 These refusals record nothing and return the current card, which stays pending:
@@ -326,7 +328,7 @@ These refusals record nothing and return the current card, which stays pending:
 |---|---|
 | `elicitation_card_changed` | The echoed digest isn't the card's. The requester refreshed the picks; draw the returned card again and keep the picks that still exist. |
 | `elicitation_pick_invalid` | A section's picks are wrong (an unknown id, a duplicate, or a count outside `min`–`max`). The message is `{"section": "<key>"}`. |
-| `elicitation_presence_required` | The check was declined, timed out, or was unavailable or missing, or the phone build is not a release build. |
+| `elicitation_presence_required` | "Verify it's you" was declined, timed out, or was unavailable or missing, or the phone build is not a release build. |
 
 A settled card keeps its `picksDigest` and adds the recorded `selections` and
 `presence: "verified"` when they were recorded.
@@ -616,7 +618,7 @@ only on a route with `peer_build: "production"` on the daemon's stamp; a card
 with `requirePresence: true` also needs `userPresence: "verified"`. The build
 stamp verifies the current connection, not just the device's roster entry.
 A paired desktop must pass `operator.confirm` on the answering route for
-`run_once`, even when `requirePresence` is absent. If the check does not confirm,
+`run_once`, even when `requirePresence` is absent. If "Verify it's you" does not confirm,
 the answer returns `elicitation_presence_required` and the live card stays open.
 Decline never prompts.
 
@@ -627,17 +629,19 @@ An otherwise authorized answer at or after the deadline refuses
 `elicitation_expired`. A missed card is `expired`, not an answer. Notices carry
 only card metadata, never the command, folder, shell or reason.
 
-### Local Desktop sandbox-escape check (0.51.0)
+<a id="local-desktop-sandbox-escape-check-0510"></a>
+
+### Local Desktop sandbox escape: "Verify it's you" (0.51.0)
 
 When the serving module lists `sandbox-escape-card-presence/v1` in
 `capabilities.provides`, Run once and Always allow on the daemon-stamped local
-`operator_app: alfonso-desktop` route ask for the computer's check only when the
+`operator_app: alfonso-desktop` route ask for "Verify it's you" only when the
 card has `requirePresence: true` (17 Dec 2026 ruling `ask_ffe8b6013de317b3`). Show
-a Touch ID hint exactly when that field is true. The sandbox guard (AFT) files the flag
+the "Verify it's you" hint exactly when that field is true. The sandbox guard (AFT) files the flag
 at the Careful and Locked safety levels. At Open and Balanced, the flag is
 absent and the verified Desktop press is enough. Cingulate decides at answer
 time from the flag on the stored card, not from anything the reader sends. A
-failed or refused check returns
+failed or refused "Verify it's you" returns
 `elicitation_sandbox_escape_approval_required` and leaves the live card pending.
 
 Without the capability, older services prompt for every local Desktop
@@ -672,9 +676,9 @@ to surfaces declaring the feature. Requester readbacks spell the field
 `include_worktrees`.
 
 The same approval rules as `run_once` apply, including the verified
-production phone connection and paired desktop presence check. On a local,
+production phone connection and paired desktop "Verify it's you". On a local,
 unscoped, non-federated `direct` route stamped `operator_app: alfonso-desktop`
-by the daemon, the [local Desktop check rule](#local-desktop-sandbox-escape-check-0510)
+by the daemon, the [local Desktop "Verify it's you" rule](#local-desktop-sandbox-escape-verify-its-you-0510)
 determines whether to prompt. The fixed summary when it prompts is “Always allow
 the programs shown in Alfonso for this project, outside the sandbox”. Follow the
 [fixed card text](consent-card-text-v1.md#always-allow-these-programs-0430) for
@@ -748,7 +752,7 @@ set to the elicitation id, or `manifest.approve` with only `envelope_b64url`
 (its envelope binds the proposal, and it takes no `card_ref`). Only the vault
 can grant the approval. It checks that this computer is the vault's home, that
 `desktop_approval.mode` is `confirm`, and that the daemon confirmed the person
-with Touch ID or the system password. If the desktop cannot get approval from
+with "Verify it's you" (Touch ID or the system password). If the desktop cannot get approval from
 the vault, do not send Allow to Cingulate; direct the person to the vault's
 home computer or the phone instead. Decline needs no vault call.
 
@@ -794,8 +798,8 @@ After the vault succeeds, send `consent.answer` with `elicitationId`,
 `choiceId: "allow"` and the renderer feature. An allow record alone grants
 nothing, whether it came from the desktop or the phone. For Decline, call only
 Cingulate, with `choiceId: "decline"`. If the card has `requirePresence: true`,
-follow the [presence check for the answering route](#card-picks-and-the-persons-check-0340).
-The check governs Cingulate's answer record; it does not change the vault's
+follow the ["Verify it's you" rule for the answering route](#card-picks-and-verify-its-you-0340).
+That step governs Cingulate's answer record; it does not change the vault's
 authorization flow.
 No envelope, signature or other answer fields are accepted. Answers at or after expiry refuse `elicitation_expired`;
 an unanswered expired card is not an allow. See the
@@ -821,7 +825,7 @@ daemon. Before recording Allow, it makes the recovery file through the vault's
 `recovery.passkey_seal_phone` call; only a successful vault seal is followed by
 the choice-only `consent.answer`. An Allow record alone makes no file. The
 ordinary `requirePresence` rule is unchanged, including the local Desktop's
-operator check when that flag is present.
+"Verify it's you" when that flag is present.
 
 An Allow at or after the deadline refuses `elicitation_expired`, even if the
 vault already sealed the file. Approvals cannot tell that sealed-but-late answer
@@ -841,7 +845,7 @@ statement's expiry.
 The paired device makes the recovery file outside Cingulate before recording Allow.
 `consent.answer` takes `elicitationId`, `choiceId` (`allow` or `decline`), and the
 renderer feature. If the card has `requirePresence: true`, follow the
-[presence check for the answering route](#card-picks-and-the-persons-check-0340).
+["Verify it's you" rule for the answering route](#card-picks-and-verify-its-you-0340).
 Do not send the file or an envelope to Cingulate. Answers at or after the
 deadline refuse `elicitation_expired`;
 an unanswered expired card is not an Allow.
@@ -882,7 +886,7 @@ RFC 8785 envelope `{kind: "fleet-signature/v1", record_digest, signer}` from
 `cortexkit-fleet-records` 0.2's `signing_input(record, signer)` with the device
 signer, not the record bytes directly. Send the signature as unpadded base64url
 (DER P-256 ECDSA up to 72 bytes, or raw 256-byte RSA-2048). The device
-authenticates the person locally (for example with biometrics or a password) before
+asks the person to "Verify it's you" (for example with biometrics or a password) before
 signing; Cingulate does not call `operator.confirm`. A malformed `grantSignature`
 returns `elicitation_invalid_answer` and leaves the card pending. Cingulate checks
 only the shape; the enforcing guard verifies the container.
@@ -932,8 +936,8 @@ bind by ID, not array order. Sign the individual records with the same signing
 input and formats as for a single grant card. Decline carries no signatures,
 not even an empty array. A missing, extra, malformed or wrongly bound entry
 refuses `elicitation_invalid_answer`, leaving the card pending. Cingulate does
-not verify the signature. The device asks for one check per record. If any
-check is cancelled, send no answer; never send a partial set of signatures.
+not verify the signature. The device asks for "Verify it's you" once per record. If any
+of them is cancelled, send no answer; never send a partial set of signatures.
 
 For `once` or `session`, paired devices sign the canonical
 `ck-secret-use-envelope/v1` for the one unchanged `ck-secret-use-statement/v4`
@@ -967,8 +971,8 @@ even to decline. List/get/watch and pruned watch-removal ids are filtered
 identically. Plain `flow_install` cards are unchanged.
 
 On a paired route, for an install/grant choice, sign one `ck-secret-use-envelope/v1`
-and submit it to the vault as for `secret_use`. The phone still uses its
-user-presence check (biometric or device passcode). Then answer the card with the same
+and submit it to the vault as for `secret_use`. The phone still asks for
+"Verify it's you" (biometric or device passcode). Then answer the card with the same
 `envelope_b64url`. Use the card's grant option id as `choiceId`; it need not be
 `allow`. The envelope must have `decision: "allow"`, `duration: "version"`,
 `grant_expires_at_ms: 0`, and the answering device's fingerprint. All existing
@@ -1047,7 +1051,7 @@ To approve, choose the card's grant option and send `grantSignatures:
 [{grant_id, signer, signature_b64url}]` with exactly one signature for every
 grant entry, in any order. Make each like a grant card's `grantSignature`: sign
 `signing_input(record, signer)` for the device signer, as P-256 low-S DER or
-RSA-2048, after the person's local check. Statement entries keep their existing
+RSA-2048, after the person passes "Verify it's you" on the device. Statement entries keep their existing
 answer: on a paired route the envelope covers exactly the statement entries; the
 local desktop sends only its choice and the signatures. A missing, extra,
 repeated or malformed signature refuses `elicitation_invalid_answer`, and the
@@ -1274,7 +1278,7 @@ Pending list records use the same projection. Phone list/get/answer readbacks
 fixed: approve (`choose`) or decline (`decline`, default); expiry is denial.
 The paired client must check the plan digest of what it rendered before asking
 the person to approve, then sign the config-consent statement with its consent
-key. On the phone, the check is biometric or device passcode.
+key. On the phone, that is "Verify it's you" (biometric or device passcode).
 Callosum owns that statement's grammar, key registration and verification.
 Cingulate does not parse or verify it. The following intentionally fake bytes
 show only Cingulate's transport shape, not a valid consent statement/signature:

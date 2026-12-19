@@ -80,8 +80,8 @@ again. A holder MUST ack the bus message only after its confirmation is publishe
 
 `outcome` is `revoked`, `not_found` or `kept_regranted`. Cingulate treats any outcome, including one
 it does not know, as a confirmation: it clears "Revoke pending". (0.55.0) A guard that keeps a denial
-because the event carries no device check confirms `check_required`; see
-[device check for denials](#device-check-for-denials-0550).
+because the event doesn't carry `check: "device"` confirms `check_required`; see
+["Verify it's you" for denials](#verify-its-you-for-denials-0550).
 
 ## Cingulate
 
@@ -170,12 +170,14 @@ Browser and Computer Use (`cerebellum`), AFT (`aft`), Service Connections (`plex
 (`broca`), Agents and Projects (`entorhinal`). A new holder needs a row in the event-consumer table
 for its reader and a literal filter on `m_cingulate_revokes` before it declares `grant-revoke/v1`.
 
-## Device check for denials (0.55.0)
+<a id="device-check-for-denials-0550"></a>
+
+## "Verify it's you" for denials (0.55.0)
 
 Removing a standing
-denial (`effect: "deny"`) can widen access, so Approvals asks for the device check before it
+denial (`effect: "deny"`) can widen access, so Approvals asks the person to "Verify it's you" before it
 accepts the revoke of a denial, of a row with an `effect` it doesn't know, or of a row it couldn't
-read ([permissions/v1](permissions-v1.md#removing-a-denial-needs-the-device-check-0550)). Approvals
+read ([permissions/v1](permissions-v1.md#removing-a-denial-needs-verify-its-you-0550)). Approvals
 declares `deny-revoke-check/v1` in `capabilities.provides` when it sends the member below.
 
 ```json
@@ -185,7 +187,7 @@ declares `deny-revoke-check/v1` in `capabilities.provides` when it sends the mem
 
 | Field | Meaning |
 |---|---|
-| `check?` | `"device"` when the person passed the device check before Cingulate accepted this revoke. Absent for the revoke of an allow, which keeps its single silent confirmation. |
+| `check?` | `"device"` when the person passed "Verify it's you" before Cingulate accepted this revoke. Absent for the revoke of an allow, which keeps its single silent confirmation. |
 
 - The member is stored with the pending revoke, so every republish of the same `revoke_id` carries
   it. If a revoke of the same row was already pending without it, a checked request adds it and
