@@ -478,6 +478,122 @@ fn fleet_refusal_values(statement: &Value) -> Vec<(&'static str, Value)> {
     values
 }
 
+/// A v4 statement carrying the `use` that a v2 statement would carry for the same
+/// saved secret: the vault builds `use` the same way for every version, so a
+/// single-destination API key or a single login origin keeps the flat form.
+fn flat_fleet_statement(kind: &str, flat_use: Value) -> Value {
+    let mut statement = fleet_statement();
+    statement["secret"]["kind"] = json!(kind);
+    statement["use"] = flat_use;
+    statement
+}
+
+pub fn flat_fleet_statements() -> [(&'static str, Value, &'static str); 3] {
+    [
+        (
+            "v4-flat-host",
+            flat_fleet_statement(
+                "agent_api_key",
+                json!({"host":"api.example.test","path_prefix":"","location":"authorization_bearer"}),
+            ),
+            "session",
+        ),
+        (
+            "v4-flat-prefix",
+            flat_fleet_statement(
+                "agent_api_key",
+                json!({"host":"api.example.test","path_prefix":"/repos/a","location":"header:X-Api-Key"}),
+            ),
+            "once",
+        ),
+        (
+            "v4-flat-login",
+            flat_fleet_statement("site_login", json!({"origin":"https://login.example.test"})),
+            "once",
+        ),
+    ]
+}
+
+/// Flat-`use` v4 filings, reads and signed answers, plus the flat shapes v4
+/// still refuses: a form that does not match the secret kind, and a wildcard
+/// in a flat host.
+async fn flat_fleet_samples(files: &mut std::collections::BTreeMap<String, Vec<u8>>) {
+    for (prefix, statement, duration) in flat_fleet_statements() {
+        let f = named_fixture().await;
+        let sender = requester();
+        let filing = statement_filing(&statement);
+        let filed = capture(&f, &sender, "consent.request", filing.clone()).await;
+        let id = filed["reply"]["result"]["elicitation_id"]
+            .as_str()
+            .unwrap_or_else(|| panic!("{prefix}: {filed}"))
+            .to_owned();
+        insert(files, &format!("{prefix}-filing.json"), &filed);
+        let get = capture(
+            &f,
+            &operator(),
+            "consent.get",
+            json!({"elicitationId":id,"clientFeatures":["secret-use-approval",FEATURE]}),
+        )
+        .await;
+        assert_eq!(
+            get["reply"]["result"]["secretUse"]["computer"]["name"], "Study computer",
+            "{prefix}: {get}"
+        );
+        insert(files, &format!("{prefix}-get.json"), &get);
+        let params = answer_for_duration(&id, &filing, duration, true);
+        let answered = capture(&f, &operator(), "consent.answer", params.clone()).await;
+        assert_eq!(
+            answered["reply"]["result"]["ok"], true,
+            "{prefix}: {answered}"
+        );
+        let read = capture(&f, &sender, "consent.get", json!({"elicitation_id":id})).await;
+        assert_eq!(
+            read["reply"]["result"]["secret_use_envelope_b64url"],
+            params["envelope_b64url"]
+        );
+        assert_eq!(
+            read["reply"]["result"]["secret_use_signature_b64url"],
+            params["signature_b64url"]
+        );
+        insert(files, &format!("{prefix}-answer.json"), &answered);
+        insert(files, &format!("{prefix}-requester-get.json"), &read);
+    }
+
+    let [(_, host, _), _, (_, login, _)] = flat_fleet_statements();
+    let mut login_kind_api_key = host.clone();
+    login_kind_api_key["secret"]["kind"] = json!("site_login");
+    let mut api_key_kind_login = login.clone();
+    api_key_kind_login["secret"]["kind"] = json!("agent_api_key");
+    let mut wildcard_host = host;
+    wildcard_host["use"]["host"] = json!("*.example.test");
+    let mut refusals = Vec::new();
+    for (case, refused) in [
+        ("flat-api-key-for-a-login", login_kind_api_key),
+        ("flat-login-for-an-api-key", api_key_kind_login),
+        ("flat-wildcard-host", wildcard_host),
+    ] {
+        let f = fixture().await;
+        let recorded = capture(
+            &f,
+            &requester(),
+            "consent.request",
+            statement_filing(&refused),
+        )
+        .await;
+        assert_eq!(
+            recorded["reply"]["error"]["code"], "elicitation_invalid_request",
+            "{case}: {recorded}"
+        );
+        assert!(f.rows()[0].is_empty());
+        refusals.push(json!({"case":case,"statement":refused,"request":recorded}));
+    }
+    insert(
+        files,
+        "v4-flat-filing-refusals.json",
+        &json!({"cases":refusals}),
+    );
+}
+
 pub async fn generate_fleet() -> std::collections::BTreeMap<String, Vec<u8>> {
     let mut files = std::collections::BTreeMap::new();
     for (prefix, statement) in [
@@ -570,6 +686,8 @@ pub async fn generate_fleet() -> std::collections::BTreeMap<String, Vec<u8>> {
             &json!({"cases":refusals}),
         );
     }
+
+    flat_fleet_samples(&mut files).await;
 
     let f = named_fixture().await;
     let sender = requester();

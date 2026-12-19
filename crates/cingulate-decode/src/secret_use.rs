@@ -310,13 +310,34 @@ pub enum StatementUse {
     },
 }
 
+/// Which `use` shapes a statement version admits.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum UseForms {
+    /// v1 and v2: only the flat `{host, path_prefix, location}` and `{origin}`.
+    Flat,
+    /// v3: only `{rules, location}` and `{origins}`.
+    Extended,
+    /// Fleet v4: the vault writes the same `use` a v2 or v3 statement would
+    /// carry for the saved secret, so either family is accepted. The flat forms
+    /// must then also match the secret kind, as the extended forms always do.
+    Either,
+}
+
 impl StatementUse {
-    fn shape_ok(&self, v3: bool, kind: &str) -> bool {
-        match self {
-            Self::Local(_) => false,
-            Self::ApiKey { .. } | Self::Login { .. } => !v3,
-            Self::ExtendedApiKey { .. } => v3 && kind == "agent_api_key",
-            Self::ExtendedLogin { .. } => v3 && kind == "site_login",
+    fn shape_ok(&self, forms: UseForms, kind: &str) -> bool {
+        match (self, forms) {
+            (Self::Local(_), _) => false,
+            (Self::ApiKey { .. } | Self::Login { .. }, UseForms::Flat) => true,
+            (Self::ApiKey { .. }, UseForms::Either) => kind == "agent_api_key",
+            (Self::Login { .. }, UseForms::Either) => kind == "site_login",
+            (Self::ApiKey { .. } | Self::Login { .. }, UseForms::Extended) => false,
+            (Self::ExtendedApiKey { .. }, UseForms::Extended | UseForms::Either) => {
+                kind == "agent_api_key"
+            }
+            (Self::ExtendedLogin { .. }, UseForms::Extended | UseForms::Either) => {
+                kind == "site_login"
+            }
+            (Self::ExtendedApiKey { .. } | Self::ExtendedLogin { .. }, UseForms::Flat) => false,
         }
     }
 
@@ -387,13 +408,12 @@ impl UseStatement {
                 self.asking_member_id.as_deref(),
                 &self.member_id,
             ) && self.secret.as_ref().is_some_and(|secret| {
-                self.r#use.shape_ok(
-                    matches!(
-                        self.v.as_str(),
-                        "ck-secret-use-statement/v3" | "ck-secret-use-statement/v4"
-                    ),
-                    &secret.kind,
-                )
+                let forms = match self.v.as_str() {
+                    "ck-secret-use-statement/v3" => UseForms::Extended,
+                    "ck-secret-use-statement/v4" => UseForms::Either,
+                    _ => UseForms::Flat,
+                };
+                self.r#use.shape_ok(forms, &secret.kind)
             }) && LOCAL_FIELDS.iter().all(|field| value.get(field).is_none());
         }
 

@@ -10,8 +10,11 @@ operator-read and answer handlers. The signatures use a synthetic P-256 key
 that no real vault trusts. Each filing refusal uses a fresh scratch store and
 leaves no card.
 
-The accepted agent-secret statement is `ck-secret-use-statement/v4`, with the v3
-extended API-key shape. The accepted local-program statement is
+The accepted agent-secret statement is `ck-secret-use-statement/v4`. Its `use` is
+exactly the `use` a v2 or v3 statement would carry for the same saved secret:
+the flat `{host, path_prefix, location}` for a single-destination API key
+(`path_prefix` is `""` when absent), `{origin}` for a single login origin, or
+the extended `{rules, location}` and `{origins}` forms. The accepted local-program statement is
 `ck-secret-local-use-statement/v2`, with the local v1 shape. Local v2 accepts
 both sudo and SSH signing; the SSH sample keeps v1's `program: "ssh"`,
 `use: "ssh_sign"`, `target`, `key`, `command` and `workdir`, and has no `secret`,
@@ -51,6 +54,13 @@ machine id and falls back to `Unknown computer ‹33333333›`.
   empty list, `elicitation_not_found`, and
   `elicitation_secret_use_envelope_required`, respectively. Its answer does not
   settle the card.
+- `v4-flat-host-*`, `v4-flat-prefix-*` and `v4-flat-login-*` (`filing`, `get`,
+  `answer` and `requester-get`): v4 statements with the flat `use` of an exact
+  host with `path_prefix: ""`, an exact host with a prefix and a header
+  location, and a single login origin, answered `session`, `once` and `once`.
+- `v4-flat-filing-refusals.json`: flat forms v4 still refuses, a flat API key
+  on a `site_login` secret, `{origin}` on an `agent_api_key` secret, and a
+  wildcard in a flat host.
 
 ## Changes since the `secret-use-fleet-statements-v1` tag
 
@@ -63,6 +73,17 @@ and signed-answer samples.
   offer only those two values, `v4-filing-refusals.json` adds `permanent`, and
   the SSH refusals add `hour`; legacy v1 SSH still accepts `hour`.
 - `SHA256SUMS` records the new and changed vector and README digests.
+
+## Changes since the `secret-use-fleet-statements-v1.1` tag
+
+To be tagged `secret-use-fleet-statements-v1.2`. Every v1.1 JSON file is
+unchanged.
+
+- v4 accepts the flat `use` forms the vault writes for a single-destination
+  secret, not only the extended forms. Add the `v4-flat-host-*`,
+  `v4-flat-prefix-*` and `v4-flat-login-*` samples and
+  `v4-flat-filing-refusals.json`.
+- `SHA256SUMS` records the new files and this README.
 
 Regenerate all JSON files, or append `--check` to compare without writing:
 

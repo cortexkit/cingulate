@@ -242,6 +242,33 @@ async fn fleet_statement_versions_check_mode_asking_and_member() {
 }
 
 #[test]
+fn v4_accepts_either_use_family_and_older_versions_keep_theirs() {
+    let extended = fleet_statement();
+    let [(_, flat, _), (_, prefixed, _), (_, login, _)] = flat_fleet_statements();
+    for statement in [&extended, &flat, &prefixed, &login] {
+        ConsentRequest::decode(statement_filing(statement))
+            .unwrap_or_else(|error| panic!("{statement}: {error:?}"));
+    }
+    for (version, statement, accepted) in [
+        ("ck-secret-use-statement/v3", &extended, true),
+        ("ck-secret-use-statement/v3", &flat, false),
+        ("ck-secret-use-statement/v3", &login, false),
+        ("ck-secret-use-statement/v1", &flat, true),
+        ("ck-secret-use-statement/v1", &login, true),
+        ("ck-secret-use-statement/v1", &extended, false),
+    ] {
+        let mut older = statement.clone();
+        older["v"] = json!(version);
+        older.as_object_mut().unwrap().remove("mode");
+        assert_eq!(
+            ConsentRequest::decode(statement_filing(&older)).is_ok(),
+            accepted,
+            "{version}: {older}"
+        );
+    }
+}
+
+#[test]
 fn fleet_statements_refuse_grant_durations_at_filing() {
     for (mut statement, duration) in [
         (fleet_statement(), "permanent"),

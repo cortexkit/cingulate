@@ -197,7 +197,7 @@ impl Table {
         });
     }
 
-    /// Print the table and fail on the first mismatch.
+    /// Print the table and fail if any row is a mismatch, naming every one.
     fn finish(self, file: &str) {
         println!("\n### {file}\n");
         println!("| case | expected per the recording | Approvals | verdict |");
@@ -214,13 +214,20 @@ impl Table {
             );
         }
         assert!(!self.0.is_empty(), "{file}: no cases replayed");
-        if let Some(row) = self.0.iter().find(|row| row.problem.is_some()) {
-            panic!(
-                "{file} {}: {}",
-                row.case,
-                row.problem.as_deref().unwrap_or_default()
-            );
-        }
+        let mismatches: Vec<String> = self
+            .0
+            .iter()
+            .filter_map(|row| {
+                row.problem
+                    .as_ref()
+                    .map(|problem| format!("{}: {problem}", row.case))
+            })
+            .collect();
+        assert!(
+            mismatches.is_empty(),
+            "{file} mismatches:\n{}",
+            mismatches.join("\n")
+        );
     }
 }
 
@@ -502,32 +509,67 @@ async fn card_answers_replay_through_the_phone_route() {
             "reserved:claustrum"
         };
         let filed = f.call(&filer, "consent.request", card.clone()).await;
+        // Open contract questions for a worker's local-only `secret_use` card:
+        // the samples say the vault filed it, but the requester contract admits
+        // only AFT and Cerebellum for `secret_use`; and the recorded body carries
+        // a `dedup_key`, which Approvals' closed `{kind, secret_use}` body
+        // refuses. Both are reported until the vault owner settles them.
+        let mut causes = vec![];
         if card["kind"] == "secret_use" {
-            // The samples say the vault filed this card; the requester contract
-            // admits only AFT and Cerebellum for `secret_use`, so record both routes.
             let from_vault = fixture(card_filed_at(card, recorded))
                 .await
                 .call(&vault(), "consent.request", card.clone())
                 .await;
+            if from_vault.as_ref().err().map(|e| &e["code"])
+                == Some(&json!("elicitation_requester_refused"))
+            {
+                causes.push(
+                    "the recording says the vault filed it, but Approvals refuses `secret_use` \
+                     from reserved:claustrum with `elicitation_requester_refused` (AFT or \
+                     Cerebellum only)"
+                        .to_owned(),
+                );
+            }
             table.row(
                 format!("{name}: consent.request from reserved:claustrum"),
-                "refused `elicitation_requester_refused` (secret_use is AFT or Cerebellum only)",
+                "accepted (the recording says the vault filed it)",
                 outcome(&from_vault),
                 from_vault
-                    .as_ref()
-                    .err()
-                    .filter(|e| e["code"] == "elicitation_requester_refused")
-                    .is_none()
+                    .is_err()
                     .then(|| format!("vault route {}", outcome(&from_vault))),
             );
+            let extras: Vec<String> = card
+                .as_object()
+                .unwrap()
+                .keys()
+                .filter(|key| !matches!(key.as_str(), "kind" | "secret_use"))
+                .cloned()
+                .collect();
+            if filed.is_err() && !extras.is_empty() {
+                let closed = json!({"kind":card["kind"],"secret_use":card["secret_use"]});
+                let without = fixture(card_filed_at(card, recorded))
+                    .await
+                    .call(&filer, "consent.request", closed)
+                    .await;
+                causes.push(format!(
+                    "the recorded body carries {extras:?}, which Approvals' closed \
+                     `{{kind, secret_use}}` body refuses; without them the card is {}",
+                    outcome(&without)
+                ));
+            }
         }
         table.row(
             format!("{name}: consent.request from {route}"),
             "accepted",
             outcome(&filed),
-            filed
-                .is_err()
-                .then(|| format!("filing {}", outcome(&filed))),
+            filed.is_err().then(|| {
+                let mut problem = format!("filing {}", outcome(&filed));
+                for cause in &causes {
+                    problem.push_str("; ");
+                    problem.push_str(cause);
+                }
+                problem
+            }),
         );
         let Ok(filed) = filed else { continue };
         let id = filed["elicitation_id"].as_str().unwrap();

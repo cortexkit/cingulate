@@ -5,6 +5,12 @@
 - Document shared secret permissions in `permissions-v1.md`: the vault lists
   its fleet secret grants as `fleet:<row_key>` rows, and agent holders carry
   `workers`.
+- Accept a fleet `ck-secret-use-statement/v4` whose `use` keeps the flat
+  `{host, path_prefix, location}` or `{origin}` form of a single-destination
+  secret, as the vault writes it, alongside the extended `rules`/`origins`
+  forms; v1–v3 keep their shapes. New flat-use samples in
+  `secret-use-fleet-statements-v1.2`.
+
 - Limit fleet statement durations to `once` and `session` at filing, and record
   fleet local v2 SSH signing samples (`secret-use-fleet-statements-v1.1`); the
   `secret-use-envelope-v1.1` fixtures offer only those durations.

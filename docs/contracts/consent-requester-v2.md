@@ -1591,8 +1591,8 @@ reads the answer. A device answers only for a computer with which it is paired.
 Connected Devices does not relay through another computer, so a phone must be
 paired with the filing computer itself.
 
-Fleet agent-secret statements use `ck-secret-use-statement/v4` with the v3
-shape. Fleet local-program statements use `ck-secret-local-use-statement/v2`
+Fleet agent-secret statements use `ck-secret-use-statement/v4`. Fleet
+local-program statements use `ck-secret-local-use-statement/v2`
 with the local v1 shape. Local v2 accepts SSH signing just like local v1:
 `program: "ssh"`, `use: "ssh_sign"`, `target` and `key`, with no `secret`,
 `expects`, `undoable` or `purpose`. Each fleet version adds required
@@ -1607,6 +1607,18 @@ itself and that the mode matches.
 duration refuses filing as `statement_invalid`, like other statement shape
 failures. Legacy statement versions keep their existing duration rules,
 including `hour` for v1 SSH.
+
+(next) A v4 statement's `use` is exactly the `use` a v2 or v3 statement would
+carry for the same saved secret: the vault builds it the same way and changes
+only `v`, adds `mode: "fleet"` and adds `durations`. A single-destination API
+key gives the flat `{host, path_prefix, location}` (`path_prefix` is `""` when
+absent) and a single login origin gives `{origin}`. A key saved with rules gives
+`{rules: [{host, path_prefix}, ...], location}` and a multi-origin login gives
+`{origins}`, both sorted. Cingulate accepts either family on v4 and applies the
+same scope checks as for the version that uses that form; the flat API-key form
+requires `secret.kind: "agent_api_key"` and `{origin}` requires `"site_login"`.
+v1 and v2 still accept only the flat forms and v3 only the extended forms.
+Local-program statements are unchanged.
 
 An envelope for either fleet statement names the device consent key by its SHA-256
 fingerprint (64 lowercase hex characters, as for a `grantSignatures` signer).

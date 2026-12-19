@@ -1132,8 +1132,8 @@ through another computer. The trusted local Desktop keeps its existing unsigned
 path and supplies no envelope or signature. Legacy envelope-only phone and
 paired-Desktop answers also remain unchanged and expose no raw answer members.
 
-Fleet versions are `ck-secret-use-statement/v4` for agent secrets (the v3 shape)
-and `ck-secret-local-use-statement/v2` for local programs (the local v1 shape).
+Fleet versions are `ck-secret-use-statement/v4` for agent secrets and
+`ck-secret-local-use-statement/v2` for local programs (the local v1 shape).
 Local v2 accepts SSH signing just like local v1: decode `program: "ssh"`,
 `use: "ssh_sign"`, `target` and `key` the same way, with no `secret`, `expects`,
 `undoable` or `purpose`. Both fleet versions require `mode: "fleet"`, omit
@@ -1144,6 +1144,14 @@ advertises `secret-use-statement-fleet/v1`.
 (next) A fleet statement may list only `once` and `session` in `durations`; Cingulate
 refuses any other duration at filing. Legacy statement versions keep their
 existing duration rules, including `hour` for v1 SSH.
+
+(next) A v4 statement's `use` is exactly the `use` a v2 or v3 statement would
+carry for the same saved secret; only `v`, `mode` and `durations` differ. A
+single-destination API key has the flat `{host, path_prefix, location}`, with
+`path_prefix: ""` when the key has no prefix, and a single login origin has
+`{origin}`. A key saved with rules has `{rules: [{host, path_prefix}, ...],
+location}` and a multi-origin login has `{origins}`, both sorted. Render both
+families on a v4 card as for the older version that uses that form.
 
 For either fleet statement version, set the envelope's `device_fingerprint` to
 the 64 lowercase hex SHA-256 of the device's consent public key, the same
