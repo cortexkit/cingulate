@@ -1165,7 +1165,7 @@ that violates these rules refuses `elicitation_invalid_answer`. Cingulate checks
 the fingerprint's shape, not whether the vault trusts that key. Legacy envelope
 rules and the unsigned Desktop path do not change.
 
-(next) On a fleet card, `allow` requires both `envelope_b64url` and
+(0.57.0) On a fleet card, `allow` requires both `envelope_b64url` and
 `signature_b64url`. The filing vault grants a fleet statement only after
 verifying the device's signature, so an `allow` whose envelope covers any fleet
 statement but carries no `signature_b64url` refuses

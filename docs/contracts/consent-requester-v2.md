@@ -1648,7 +1648,7 @@ offers only `once`; `hour` and `permanent` are never fleet envelope durations.
 The same rules apply to signed local choices on grant cards. An invalid fleet
 fingerprint, duration or expiry refuses `elicitation_invalid_answer`.
 
-(next) On a fleet card, `allow` requires both `envelope_b64url` and
+(0.57.0) On a fleet card, `allow` requires both `envelope_b64url` and
 `signature_b64url`. An `allow` whose envelope covers any fleet statement but
 carries no `signature_b64url` refuses `elicitation_invalid_answer` and leaves
 the card pending, because the filing vault cannot verify it and would grant

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.57.0 (ck-cingulate), 0.37.0 (cingulate-decode), 0.19.29 (cingulate-vectors)
 
 - Refuse an `allow` on a fleet `secret_use` card that carries
   `envelope_b64url` but no `signature_b64url` with `elicitation_invalid_answer`;
