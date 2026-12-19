@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.59.0 (ck-cingulate), 0.19.31 (cingulate-vectors)
 
 - Call the step before an approval "Verify it's you" wherever the person sees
   it: a counted `permissions.unblock` summary now says `permission that needs
