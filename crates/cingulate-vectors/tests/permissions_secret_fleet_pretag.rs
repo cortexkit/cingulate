@@ -1,5 +1,5 @@
-//! Replays the Credential Vault's pre-tag Permissions-page samples for fleet
-//! secret permissions (`permissions-secret-fleet-v1`) through Approvals' real
+//! Replays the Credential Vault's pre-tag Permissions-page samples for fleet and
+//! local secret permissions (`permissions-secret-fleet-v1`) through Approvals' real
 //! `permissions.list_all` and `permissions.revoke` handlers, together with the
 //! parts of `secret-fleet-readers-v1`'s `removals.json` that reach Approvals.
 //!
@@ -42,13 +42,17 @@ const VAULT: &str = "0000000000000000000000000000000a";
 const COMPUTER_NAME: &str = "My Computer";
 const CASES: &str = "permissions-secret-fleet-v1-pretag";
 const READERS: &str = "secret-fleet-readers-v1-pretag";
-const SERVED_FRAME_FILES: [&str; 6] = [
+const CASES_SHA256: &str = "c43311f15f125632a63a6eea1eede10076900637c5300e01a746e15c2f35680b";
+const CASES_SUMS_SHA256: &str = "8640ddc581ef91f16c39a0bfacad9caa75b06c124c82fa10e10001369664393c";
+const SERVED_FRAME_FILES: [&str; 8] = [
     "list-all.json",
     "list-all-agent.json",
     "revoke-targets-this-computer.json",
+    "revoke-local.json",
     "revoke-legacy.json",
     "revoke-repeated.json",
     "non-home-list-and-revoke.json",
+    "non-home-revoke-legacy.json",
 ];
 /// Serializes emit-mode writes when Cargo runs this integration test's cases in
 /// parallel. The last case to finish then includes every frame in SHA256SUMS.
@@ -147,14 +151,20 @@ fn emit_served_frame(name: &str, frame: Value) {
     fs::write(dir.join("SHA256SUMS"), sums).unwrap();
 }
 
-/// `cases.json`, after it matches its `SHA256SUMS`, or `None` when the samples
-/// are not on this machine.
+/// `cases.json` and its `SHA256SUMS`, after both match the pinned re-recorded
+/// hashes, or `None` when the samples are not on this machine.
 fn cases() -> Option<Value> {
     let dir = sample_dir("CK_PERMISSIONS_SECRET_FLEET_DIR", CASES);
-    let Ok(sums) = fs::read_to_string(dir.join("SHA256SUMS")) else {
+    let Ok(sums) = fs::read(dir.join("SHA256SUMS")) else {
         eprintln!("skipped: no {CASES} samples at {}", dir.display());
         return None;
     };
+    assert_eq!(
+        format!("{:x}", Sha256::digest(&sums)),
+        CASES_SUMS_SHA256,
+        "SHA256SUMS is not the re-recorded file"
+    );
+    let sums = String::from_utf8(sums).expect("SHA256SUMS is UTF-8");
     let mut checked = 0;
     for line in sums.lines().filter(|line| !line.trim().is_empty()) {
         let (sum, name) = line.split_once("  ").expect("SHA256SUMS line");
@@ -168,7 +178,13 @@ fn cases() -> Option<Value> {
     }
     assert_eq!(checked, 1, "SHA256SUMS lists cases.json alone");
     let path = dir.join("cases.json");
-    Some(parse(&path, &fs::read(&path).unwrap()))
+    let bytes = fs::read(&path).unwrap();
+    assert_eq!(
+        format!("{:x}", Sha256::digest(&bytes)),
+        CASES_SHA256,
+        "cases.json is not the re-recorded file"
+    );
+    Some(parse(&path, &bytes))
 }
 
 /// `removals.json`, after it matches the pinned checksum, or `None` when the
@@ -324,10 +340,14 @@ impl PermissionsRuntime for Vault {
     }
 }
 
-/// A recorded vault row as Approvals must serve it: unchanged except that each
-/// machine id in `fleet.computers` becomes Connected Devices' status for it.
+/// A recorded vault row as Approvals must serve it. A local row stays unchanged;
+/// in a fleet row, each machine id in `fleet.computers` becomes Connected Devices'
+/// status for it.
 fn joined(row: &Value) -> Value {
     let mut row = row.clone();
+    if row.get("fleet").is_none() {
+        return row;
+    }
     let computers: Vec<Value> = row["fleet"]["computers"]
         .as_array()
         .expect("recorded fleet computers")
@@ -508,7 +528,7 @@ async fn check_list(
     table.row(
         format!("{case}: permissions.list_all {request}"),
         format!(
-            "one ok `{MODULE}` module with the {} recorded rows in order, fleet joined `applied` on this computer",
+            "one ok `{MODULE}` module with the {} recorded rows in order, local rows unchanged and fleet rows joined `applied` on this computer",
             recorded.len()
         ),
         format!("ids {}", json!(ids)),
@@ -525,26 +545,41 @@ async fn check_list(
     for want in &expected {
         let id = want["id"].as_str().unwrap_or_default();
         let got = served.iter().find(|row| row["id"] == want["id"]);
-        table.row(
-            format!("{case}: row `{id}`"),
+        let expected_row = if let Some(fleet) = want.get("fleet") {
             format!(
                 "{}, subject `{}`, scope `{}`, grant {}, unchanged",
                 holder_text(want),
                 want["subject_label"].as_str().unwrap_or("?"),
                 want["scope"].as_str().unwrap_or("?"),
-                want["fleet"]["grant_id"].as_str().unwrap_or("?")
-            ),
-            got.map_or_else(
-                || "not served".to_owned(),
-                |row| {
+                fleet["grant_id"].as_str().unwrap_or("?")
+            )
+        } else {
+            format!(
+                "{}, subject `{}`, scope `{}`, no `fleet`, unchanged",
+                holder_text(want),
+                want["subject_label"].as_str().unwrap_or("?"),
+                want["scope"].as_str().unwrap_or("?")
+            )
+        };
+        let actual_row = got.map_or_else(
+            || "not served".to_owned(),
+            |row| {
+                if let Some(fleet) = row.get("fleet") {
                     format!(
                         "{}, fleet.computers[0] {} {}",
                         holder_text(row),
-                        row["fleet"]["computers"][0]["state"],
-                        row["fleet"]["computers"][0]["name"]
+                        fleet["computers"][0]["state"],
+                        fleet["computers"][0]["name"]
                     )
-                },
-            ),
+                } else {
+                    format!("{}, no `fleet` member", holder_text(row))
+                }
+            },
+        );
+        table.row(
+            format!("{case}: row `{id}`"),
+            expected_row,
+            actual_row,
             match got {
                 Some(row) => first_difference("row", want, row),
                 None => Some("row not served".into()),
@@ -797,6 +832,99 @@ async fn vault_fleet_secret_revokes_through_approvals_map_the_recorded_replies()
 }
 
 #[tokio::test]
+async fn vault_local_secret_revoke_through_approvals_maps_the_recorded_reply() {
+    let Some(cases) = cases() else { return };
+    let list = recorded_list(&cases["list"], json!({}));
+    let after = recorded_list(&cases["list_after_revoke"], json!({}));
+    let revoke = recorded_revoke(&cases["revoke_local"]);
+    let id = revoke.0["id"].clone();
+    let sudo = grants(&list)
+        .into_iter()
+        .find(|row| row["id"] == id)
+        .expect("the revoked local row is listed");
+    assert_eq!(sudo["scope"], "local_sudo");
+    assert!(sudo.get("fleet").is_none(), "the sudo row is local");
+    let legacy = json!({"module":MODULE,"id":id});
+    let targets = json!({"scope":"this_computer","targets":[{
+        "module":MODULE,"id":id
+    }]});
+    assert!(targets["targets"][0].get("grant_id").is_none());
+    let now = recorded_now(&list);
+    let mut table = Table::default();
+    for (declared, capabilities) in DECLARATIONS {
+        let vault = Vault::new(
+            capabilities,
+            list.clone(),
+            vec![],
+            Some(after.clone()),
+            vec![revoke.clone()],
+        );
+        let fixture = DurableFixture::open_with_machine(vault.clone(), false, Some(VAULT)).await;
+        fixture.set_now(now);
+        let result = permissions::confirmed_phone_revoke(&fixture.handler, targets.clone()).await;
+        check_revoke(
+            &mut table,
+            format!("[{declared}] revoke_local: targets `this_computer` without grant_id"),
+            &result,
+            &json!({"results":[{"module":MODULE,"id":id,
+                "outcome":revoke.1["outcome"]}]}),
+            &sent_since(&vault, 0),
+            std::slice::from_ref(&revoke.0),
+        );
+        let served_after = check_list(
+            &mut table,
+            &format!("[{declared}] list_after_revoke (local targets form)"),
+            &fixture.handler,
+            json!({}),
+            &after,
+        )
+        .await;
+        let mut served = served_frame("permissions.revoke", targets.clone(), now, result.clone());
+        served["list_after"] =
+            served_frame("permissions.list_all", json!({}), now, Ok(served_after));
+        emit_served_frame("revoke-local.json", served);
+        unrecorded_row(
+            &mut table,
+            &format!("[{declared}] local targets form"),
+            &vault,
+        );
+
+        let vault = Vault::new(
+            capabilities,
+            list.clone(),
+            vec![],
+            Some(after.clone()),
+            vec![revoke.clone()],
+        );
+        let fixture = DurableFixture::open_with_machine(vault.clone(), false, Some(VAULT)).await;
+        fixture.set_now(now);
+        let result = permissions::confirmed_phone_revoke(&fixture.handler, legacy.clone()).await;
+        check_revoke(
+            &mut table,
+            format!("[{declared}] revoke_local: legacy `{{module, id}}`"),
+            &result,
+            &json!({"outcome":revoke.1["outcome"]}),
+            &sent_since(&vault, 0),
+            std::slice::from_ref(&revoke.0),
+        );
+        check_list(
+            &mut table,
+            &format!("[{declared}] list_after_revoke (local legacy form)"),
+            &fixture.handler,
+            json!({}),
+            &after,
+        )
+        .await;
+        unrecorded_row(
+            &mut table,
+            &format!("[{declared}] local legacy form"),
+            &vault,
+        );
+    }
+    table.finish("permissions-secret-fleet-v1-pretag/cases.json: revoke_local, list_after_revoke");
+}
+
+#[tokio::test]
 async fn fleet_not_home_vault_row_and_revoke_through_approvals() {
     let Some(removals) = removals() else { return };
     let vault_case = removals
@@ -831,6 +959,8 @@ async fn fleet_not_home_vault_row_and_revoke_through_approvals() {
     let targets = json!({"scope":"this_computer","targets":[{
         "module":MODULE,"id":row["id"],"row_key":fleet["row_key"],"grant_id":fleet["grant_id"]
     }]});
+    let legacy = json!({"module":MODULE,"id":row["id"]});
+    let after = json!({"grants":[]});
     let now = recorded_now(&listing);
     let mut table = Table::default();
     for (declared, capabilities) in DECLARATIONS {
@@ -838,7 +968,7 @@ async fn fleet_not_home_vault_row_and_revoke_through_approvals() {
             capabilities,
             listing.clone(),
             vec![],
-            Some(json!({"grants":[]})),
+            Some(after.clone()),
             vec![(forwarded.clone(), reply.clone())],
         );
         let fixture = DurableFixture::open_with_machine(vault.clone(), false, Some(VAULT)).await;
@@ -865,6 +995,42 @@ async fn fleet_not_home_vault_row_and_revoke_through_approvals() {
         served["revoke"] = served_frame("permissions.revoke", targets.clone(), now, result.clone());
         emit_served_frame("non-home-list-and-revoke.json", served);
         unrecorded_row(&mut table, &format!("[{declared}] fleet-not-home"), &vault);
+
+        let vault = Vault::new(
+            capabilities,
+            listing.clone(),
+            vec![],
+            Some(after.clone()),
+            vec![(forwarded.clone(), reply.clone())],
+        );
+        let fixture = DurableFixture::open_with_machine(vault.clone(), false, Some(VAULT)).await;
+        fixture.set_now(now);
+        let result = permissions::confirmed_phone_revoke(&fixture.handler, legacy.clone()).await;
+        check_revoke(
+            &mut table,
+            format!("[{declared}] fleet-not-home permissions.revoke: legacy `{{module, id}}`"),
+            &result,
+            &json!({"outcome":reply["outcome"]}),
+            &sent_since(&vault, 0),
+            std::slice::from_ref(&forwarded),
+        );
+        let served_after = check_list(
+            &mut table,
+            &format!("[{declared}] fleet-not-home list after legacy revoke"),
+            &fixture.handler,
+            json!({}),
+            &after,
+        )
+        .await;
+        let mut served = served_frame("permissions.revoke", legacy.clone(), now, result.clone());
+        served["list_after"] =
+            served_frame("permissions.list_all", json!({}), now, Ok(served_after));
+        emit_served_frame("non-home-revoke-legacy.json", served);
+        unrecorded_row(
+            &mut table,
+            &format!("[{declared}] fleet-not-home legacy form"),
+            &vault,
+        );
     }
     table.finish("secret-fleet-readers-v1-pretag/removals.json: fleet-not-home");
 }
