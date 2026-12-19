@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Document shared secret permissions in `permissions-v1.md`: the vault lists
+  its fleet secret grants as `fleet:<row_key>` rows, and agent holders carry
+  `workers`.
 - Limit fleet statement durations to `once` and `session` at filing, and record
   fleet local v2 SSH signing samples (`secret-use-fleet-statements-v1.1`); the
   `secret-use-envelope-v1.1` fixtures offer only those durations.

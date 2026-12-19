@@ -775,6 +775,40 @@ with fake catalog entries and providers. Regenerate or check both sets with
 `cargo run -p cingulate-vectors --example generate_vectors --locked` (add
 `-- --check` to check without writing).
 
+### Shared secret permissions (next)
+
+Here `(next)` marks the approved contract for a coming release. After a
+computer switches to fleet permissions, the Credential Vault lists the fleet
+secret grants that serve on this computer as shared rows, the same way it lists
+shared bot grants: one row per `row_key`, `id: "fleet:<row_key>"`, with the
+`fleet` member above. It lists only its own grants. A copy that serves on
+another computer is that computer's row, and this computer's page shows the
+other computers' state through `fleet.computers`. A local `once` or `session`
+approval keeps its existing secret-grant row shape.
+
+A row held by an agent adds the coverage the person approved to its holder:
+
+```json
+{"holder":{"kind":"agent","agent_id":"<head>","workers":false}}
+```
+
+- `workers` is present on every agent-held secret row: `false` covers only that
+  Fonso, and `true` covers the Fonso and all its workers. A row without
+  `workers` keeps its existing meaning. The top-level `agent_id` stays the
+  head, so `permissions.list {agent_id}` finds both coverages.
+- The two coverages have different row keys (`agent:` and `agent+workers:`),
+  so they are separate rows with separate `fleet:` ids, and a revoke removes
+  exactly the coverage shown.
+- Readers show "Covers only this Fonso, not its workers." or "Covers the Fonso
+  and all its workers.", as on the grant card.
+- An automation-held row keeps the flow holder.
+
+Cingulate reads shared rows only through their `fleet` member and passes the
+holder and subject through unchanged, so secret rows join, revoke and keep
+exactly as shared bot rows do. `permissions.revoke {id: "fleet:<row_key>"}`
+with `scope: "this_computer"` takes the vault's signed removal on this computer.
+`all_computers` takes the durable path above.
+
 ### Ambiguous drops
 
 `permissions.revoke` is a `mutate` operation, so a phone call crossing Callosum
