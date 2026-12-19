@@ -845,6 +845,7 @@ pub async fn generate_fleet() -> std::collections::BTreeMap<String, Vec<u8>> {
     flat_fleet_samples(&mut files).await;
     vault_filed_samples(&mut files).await;
     unsigned_fleet_answer_samples(&mut files).await;
+    local_desktop_samples(&mut files).await;
 
     let f = named_fixture().await;
     let sender = requester();
@@ -910,6 +911,166 @@ async fn unsigned_fleet_answer_samples(files: &mut std::collections::BTreeMap<St
     .await;
     assert_eq!(get["reply"]["result"]["state"], "pending", "{get}");
     insert(files, "v4-unsigned-get.json", &get);
+}
+
+/// This computer's trusted Desktop: an unscoped, non-federated route that the
+/// daemon stamped as the `alfonso-desktop` operator app.
+pub fn local_desktop() -> Stamp {
+    Stamp::from_bind(
+        &subc_client_rs::RouteBindRequest::new(
+            subc_client_rs::RouteHandle::detached(1, 1),
+            subc_protocol::RouteTarget::ManagementSurface {
+                module_id: "cingulate".into(),
+            },
+            subc_protocol::BindIdentity::new("desktop", "ignored"),
+        )
+        .with_principal(subc_protocol::Principal::Direct)
+        .with_peer(
+            subc_protocol::peer::RouteBindPeer::new().with_operator_app(Some(
+                subc_protocol::peer::OperatorApp::new("alfonso-desktop", 1),
+            )),
+        ),
+    )
+}
+
+/// The same statement under another request id, so the vault files a second card.
+fn second_request(statement: &Value) -> Value {
+    let mut second = statement.clone();
+    let id = statement["request_id"].as_str().unwrap();
+    second["request_id"] = json!(format!("{}Z", &id[..id.len() - 1]));
+    second
+}
+
+/// Fleet cards that this computer's vault filed and this computer's trusted
+/// Desktop answers. The Desktop asks the vault to authorize an Allow first, so
+/// Approvals records only the choice: no envelope, no signature and no
+/// answering device. An envelope on this route is refused as an extra member,
+/// a signature because only a paired phone or Desktop signs; neither changes
+/// either card.
+async fn local_desktop_samples(files: &mut std::collections::BTreeMap<String, Vec<u8>>) {
+    let features = json!(["secret-use-approval", FEATURE]);
+    for (prefix, statement) in [
+        ("local-desktop-v4", fleet_statement()),
+        ("local-desktop-local-v2", local_fleet_statement()),
+    ] {
+        let f = vault_fixture().await;
+        let desktop = local_desktop();
+        let filing = vault_filing(&statement);
+        let allowed = f.request(&vault(), filing.clone()).await;
+        let declined = f
+            .request(&vault(), vault_filing(&second_request(&statement)))
+            .await;
+
+        let list = capture(
+            &f,
+            &desktop,
+            "consent.list_pending",
+            json!({"clientFeatures":features}),
+        )
+        .await;
+        let records = &list["reply"]["result"]["records"];
+        assert_eq!(records.as_array().unwrap().len(), 2, "{prefix}: {list}");
+        assert_eq!(records[0]["elicitationId"], allowed, "{prefix}: {list}");
+        assert_eq!(records[1]["elicitationId"], declined, "{prefix}: {list}");
+        insert(files, &format!("{prefix}-list.json"), &list);
+        let get = capture(
+            &f,
+            &desktop,
+            "consent.get",
+            json!({"elicitationId":allowed,"clientFeatures":features}),
+        )
+        .await;
+        let card = &get["reply"]["result"];
+        assert_eq!(card["requesterLabel"], "reserved:claustrum", "{get}");
+        assert_eq!(card["secretUse"]["computer"]["name"], "Study computer");
+        insert(files, &format!("{prefix}-get.json"), &get);
+
+        let before = f.rows();
+        let signed = answer_for_duration(&allowed, &filing, "once", true);
+        let with_members = |members: &[&str]| {
+            let mut params =
+                json!({"elicitationId":allowed,"choiceId":"allow","clientFeatures":features});
+            for member in members {
+                params[*member] = signed[*member].clone();
+            }
+            params
+        };
+        // An envelope alone is an extra member on a choice-only answer. Any
+        // signature is refused earlier: only a paired phone or Desktop signs.
+        let refused = capture(
+            &f,
+            &desktop,
+            "consent.answer",
+            with_members(&["envelope_b64url"]),
+        )
+        .await;
+        assert_eq!(
+            refused["reply"]["error"]["code"], "invalid_params",
+            "{prefix}: {refused}"
+        );
+        insert(files, &format!("{prefix}-envelope-refusal.json"), &refused);
+        let unsigned_desktop = "only a paired phone or Desktop can sign a secret-use answer";
+        let alone = f
+            .call(
+                &desktop,
+                "consent.answer",
+                with_members(&["signature_b64url"]),
+            )
+            .await
+            .unwrap_err();
+        assert_eq!(alone["code"], "elicitation_invalid_answer", "{alone}");
+        assert_eq!(alone["message"], unsigned_desktop, "{alone}");
+        let refused = capture(
+            &f,
+            &desktop,
+            "consent.answer",
+            with_members(&["envelope_b64url", "signature_b64url"]),
+        )
+        .await;
+        let error = &refused["reply"]["error"];
+        assert_eq!(error["code"], "elicitation_invalid_answer", "{refused}");
+        assert_eq!(error["message"], unsigned_desktop, "{refused}");
+        insert(files, &format!("{prefix}-signature-refusal.json"), &refused);
+        assert_eq!(f.rows(), before, "{prefix}: refusals leave both cards");
+
+        for (name, id, choice) in [
+            ("allow", &allowed, "allow"),
+            ("decline", &declined, "decline"),
+        ] {
+            let answered = capture(
+                &f,
+                &desktop,
+                "consent.answer",
+                json!({"elicitationId":id,"choiceId":choice,"clientFeatures":features}),
+            )
+            .await;
+            let reply = &answered["reply"]["result"];
+            assert_eq!(reply["ok"], true, "{prefix}/{name}: {answered}");
+            let card = &reply["elicitation"];
+            assert_eq!(card["state"], "answered", "{prefix}/{name}");
+            assert_eq!(card["answeredChoiceId"], choice, "{prefix}/{name}");
+            assert_eq!(card["answeredSurface"], "operator_app", "{prefix}/{name}");
+            assert!(card.get("answeredDevice").is_none(), "{prefix}/{name}");
+            assert!(
+                f.stored_record(id).secret_use_answer.is_none(),
+                "{prefix}/{name}"
+            );
+            insert(files, &format!("{prefix}-{name}.json"), &answered);
+
+            let read = capture(&f, &vault(), "consent.get", json!({"elicitation_id":id})).await;
+            let result = &read["reply"]["result"];
+            assert_eq!(result["state"], "answered", "{prefix}/{name}: {read}");
+            assert_eq!(result["answered_choice_id"], choice, "{read}");
+            assert!(result.get("answered_device").is_none(), "{read}");
+            assert!(result.get("secret_use_answer").is_none(), "{read}");
+            assert!(result.get("secret_use_envelope_b64url").is_none(), "{read}");
+            assert!(
+                result.get("secret_use_signature_b64url").is_none(),
+                "{read}"
+            );
+            insert(files, &format!("{prefix}-{name}-requester-get.json"), &read);
+        }
+    }
 }
 
 pub fn finish_corpus(

@@ -17,6 +17,13 @@
   `test-vectors/secret-fleet-readers-v1/`, so their replays always run, and
   commit the Permissions frames Approvals serves for them as
   `permissions-secret-fleet-served-v1`, compared byte for byte on every run.
+- Add `secret-use-fleet-statements-v1.4` samples of vault-filed fleet
+  `secret_use` cards (v4 and local v2 sudo) answered on this computer's trusted
+  Desktop route: choice-only `allow` and `decline` recorded with
+  `answeredSurface: "operator_app"` and no envelope, the vault's reads, and the
+  refusals for an envelope (`invalid_params`) or a signature
+  (`elicitation_invalid_answer`) on that route. Approvals' behaviour is
+  unchanged.
 
 ## 0.57.0 (ck-cingulate), 0.37.0 (cingulate-decode), 0.19.29 (cingulate-vectors)
 
