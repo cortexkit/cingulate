@@ -12,7 +12,8 @@ with `cingulate-grant`'s encoder in the shape the vault will send: issuer
 `claustrum` on record and payload, decision `use`, one row held by the
 automation `daily-fetch` (install `install-A`, version 7) on this computer
 (`1000…0000`), issued at `1799999999000` and deliverable until `1800000600000`.
-A later set will record the vault's real replies instead.
+A later set will record the vault's real replies instead; v1.2 adds them, see
+below.
 
 The handler runs with its clock at `1800000000000`. The filer is a
 `reserved:basal` route. Connected Devices (`callosum.computers_read`) is
@@ -54,6 +55,49 @@ a decline refuses `elicitation_flow_install_grants_required`.
   `subject.destination` and `subject.destination_line`. Its grant ID, row key
   and methods are unchanged; its payload digest and signatures are new.
 - `SHA256SUMS` records the new vector and README digests.
+
+## Changes since the `flow-install-grants-v1.1` tag
+
+This is v1.2. It adds two files whose grant entries are the Credential Vault's
+own bytes, not records built here. Both come from `flow-requests.json`,
+recorded under provider tag `secret-fleet-readers-v1` and kept in
+[`secret-fleet-readers-v1`](../secret-fleet-readers-v1/):
+
+| File | Source case |
+|---|---|
+| `vault-declared.json` | `declared`: a fleet vault, asked by a reader that declares `flow-install-grants`, answers one saved key's request (`release-key` for `daily-fetch`, install `install-A`) with a prepared grant. |
+| `vault-mixed-flow-and-connection-batch.json` | `mixed-flow-and-connection-batch`: one install (`weekly-report`, install `install-B`) asks for a saved key (`credential` `apikey:openai`), answered with a prepared grant, and for a new `anthropic` connection, answered with a connect statement. |
+
+Each grant entry is the reply's `request_id` with its `grant.record_b64url` and
+`grant.payload_b64url`, unchanged. The connection entry is that reply's
+`request_id` and `statement_b64url`, unchanged. The replies' `binding` and
+`deliver_until_ms` are not filed: a grant entry carries only `request_id` and
+`grant`, and the record already carries its delivery deadline
+(`1800086400000`), which the card serves as `expiresAtMs`.
+
+The rest of each filing follows Automations' served flow install sample,
+[`flow-secrets-request.json`](../basal-flow-install-cards-served-v1.2/flow-secrets-request.json),
+with the automation's identity, binding, dedup key, facts, prompt, target
+label, explanation and `manifest_json` rewritten for the automation the vault
+requests name. The manifest's secrets are those requests' members other than
+`flow` and `client_features`. The card's options are `approve` and `decline`.
+Each file's `source` names the provider tag, file and case it was built from.
+
+The vault's grant rows are held on computer
+`deadbeef100000000000000000000000`, so for these two files Connected Devices
+names that machine "Study computer" as `self`. Each file records the same
+calls on the same three routes as the first three files, and the approval signs
+each vault record with the same fixed test keys.
+`vault-mixed-flow-and-connection-batch.json` also declares
+`flow-install-entry-statements`, which a card with a statement entry next to a
+grant entry requires. On the paired phone and paired desktop its approval adds
+an `envelope_b64url` over the connect statement, made by the paired computer
+`2000…0000`; the local desktop approves without one. The vault's own
+`secret.approve` of that statement is a call to the vault, not to Approvals,
+and is not replayed here.
+
+- `SHA256SUMS` adds the two new files and the new README digest. Every other
+  file is byte-identical to the `flow-install-grants-v1.1` tag.
 
 Regenerate with:
 
