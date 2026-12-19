@@ -680,6 +680,19 @@ impl SecretUse {
         if signed {
             answer.envelope_b64url = encoded.map(str::to_owned);
             answer.signature_b64url = signature.map(str::to_owned);
+        } else if answer
+            .items
+            .iter()
+            .zip(&statements)
+            .any(|(item, statement)| item.decision == "allow" && statement.is_fleet())
+        {
+            // The filing vault grants a fleet statement only after verifying the
+            // device's signature over the envelope. Without one it grants
+            // nothing, so storing the allow would mark the card answered for no
+            // effect. Refuse it and leave the card pending.
+            return Err(invalid_answer(
+                "a fleet secret-use answer requires signature_b64url",
+            ));
         }
         Ok(answer)
     }

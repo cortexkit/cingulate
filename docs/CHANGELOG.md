@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Refuse an `allow` on a fleet `secret_use` card that carries
+  `envelope_b64url` but no `signature_b64url` with `elicitation_invalid_answer`;
+  the card stays pending. The filing vault grants a fleet statement only after
+  verifying the device signature, so such an answer could never take effect.
+  Decline, forwarded-mode envelope-only answers, the trusted local Desktop's
+  choice and flow-install answers are unchanged. Sample in
+  `secret-use-fleet-statements-v1.3`.
+
 ## 0.56.0 (ck-cingulate), 0.36.0 (cingulate-decode), 0.19.28 (cingulate-vectors)
 
 - Document shared secret permissions in `permissions-v1.md`: the vault lists

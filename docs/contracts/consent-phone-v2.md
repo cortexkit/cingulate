@@ -1165,6 +1165,15 @@ that violates these rules refuses `elicitation_invalid_answer`. Cingulate checks
 the fingerprint's shape, not whether the vault trusts that key. Legacy envelope
 rules and the unsigned Desktop path do not change.
 
+(next) On a fleet card, `allow` requires both `envelope_b64url` and
+`signature_b64url`. The filing vault grants a fleet statement only after
+verifying the device's signature, so an `allow` whose envelope covers any fleet
+statement but carries no `signature_b64url` refuses
+`elicitation_invalid_answer` ("a fleet secret-use answer requires
+signature_b64url") and leaves the card pending; sign the envelope and answer
+again. `decline` still needs neither member, and forwarded-mode statements keep
+the envelope-only route.
+
 Without `secret-use-envelope`, list and watch hide fleet cards, get refuses
 `elicitation_not_found`, and answer refuses
 `elicitation_secret_use_envelope_required`; older statement versions remain

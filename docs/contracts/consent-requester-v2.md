@@ -1648,6 +1648,14 @@ offers only `once`; `hour` and `permanent` are never fleet envelope durations.
 The same rules apply to signed local choices on grant cards. An invalid fleet
 fingerprint, duration or expiry refuses `elicitation_invalid_answer`.
 
+(next) On a fleet card, `allow` requires both `envelope_b64url` and
+`signature_b64url`. An `allow` whose envelope covers any fleet statement but
+carries no `signature_b64url` refuses `elicitation_invalid_answer` and leaves
+the card pending, because the filing vault cannot verify it and would grant
+nothing. Such an answer is therefore never stored or read back. `decline`
+still needs neither member, and forwarded-mode statements keep their legacy
+envelope-only answers.
+
 Fleet cards are visible only to readers declaring both `secret-use-approval`
 and `secret-use-envelope`: list and watch omit them for other readers, get
 refuses `elicitation_not_found`, and answer refuses

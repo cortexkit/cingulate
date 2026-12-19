@@ -844,6 +844,7 @@ pub async fn generate_fleet() -> std::collections::BTreeMap<String, Vec<u8>> {
 
     flat_fleet_samples(&mut files).await;
     vault_filed_samples(&mut files).await;
+    unsigned_fleet_answer_samples(&mut files).await;
 
     let f = named_fixture().await;
     let sender = requester();
@@ -877,6 +878,38 @@ pub async fn generate_fleet() -> std::collections::BTreeMap<String, Vec<u8>> {
     assert_eq!(f.stored_record(&id).state, cingulate_store::State::Pending);
     insert(&mut files, "older-reader-answer.json", &refused);
     files
+}
+
+/// A fleet v4 `allow` that carries the envelope but no signature. The filing
+/// vault grants nothing without a verified device signature, so Approvals
+/// refuses the answer and the card stays pending for a signed retry.
+async fn unsigned_fleet_answer_samples(files: &mut std::collections::BTreeMap<String, Vec<u8>>) {
+    let f = named_fixture().await;
+    let filing = fleet_body();
+    let id = f.request(&requester(), filing.clone()).await;
+    let mut params = answer_for_duration(&id, &filing, "session", true);
+    params.as_object_mut().unwrap().remove("signature_b64url");
+    let refused = capture(&f, &operator(), "consent.answer", params).await;
+    let error = &refused["reply"]["error"];
+    assert_eq!(error["code"], "elicitation_invalid_answer", "{refused}");
+    assert!(
+        error["message"]
+            .as_str()
+            .unwrap()
+            .contains("a fleet secret-use answer requires signature_b64url"),
+        "{refused}"
+    );
+    assert_eq!(f.stored_record(&id).state, cingulate_store::State::Pending);
+    insert(files, "v4-unsigned-answer.json", &refused);
+    let get = capture(
+        &f,
+        &operator(),
+        "consent.get",
+        json!({"elicitationId":id,"clientFeatures":["secret-use-approval",FEATURE]}),
+    )
+    .await;
+    assert_eq!(get["reply"]["result"]["state"], "pending", "{get}");
+    insert(files, "v4-unsigned-get.json", &get);
 }
 
 pub fn finish_corpus(
