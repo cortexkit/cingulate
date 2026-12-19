@@ -44,11 +44,12 @@ const CASES: &str = "permissions-secret-fleet-v1-pretag";
 const READERS: &str = "secret-fleet-readers-v1-pretag";
 const CASES_SHA256: &str = "c43311f15f125632a63a6eea1eede10076900637c5300e01a746e15c2f35680b";
 const CASES_SUMS_SHA256: &str = "8640ddc581ef91f16c39a0bfacad9caa75b06c124c82fa10e10001369664393c";
-const SERVED_FRAME_FILES: [&str; 8] = [
+const SERVED_FRAME_FILES: [&str; 9] = [
     "list-all.json",
     "list-all-agent.json",
     "revoke-targets-this-computer.json",
     "revoke-local.json",
+    "revoke-local-legacy.json",
     "revoke-legacy.json",
     "revoke-repeated.json",
     "non-home-list-and-revoke.json",
@@ -907,7 +908,7 @@ async fn vault_local_secret_revoke_through_approvals_maps_the_recorded_reply() {
             &sent_since(&vault, 0),
             std::slice::from_ref(&revoke.0),
         );
-        check_list(
+        let served_after = check_list(
             &mut table,
             &format!("[{declared}] list_after_revoke (local legacy form)"),
             &fixture.handler,
@@ -915,6 +916,10 @@ async fn vault_local_secret_revoke_through_approvals_maps_the_recorded_reply() {
             &after,
         )
         .await;
+        let mut served = served_frame("permissions.revoke", legacy.clone(), now, result.clone());
+        served["list_after"] =
+            served_frame("permissions.list_all", json!({}), now, Ok(served_after));
+        emit_served_frame("revoke-local-legacy.json", served);
         unrecorded_row(
             &mut table,
             &format!("[{declared}] local legacy form"),
