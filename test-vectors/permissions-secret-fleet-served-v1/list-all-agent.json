@@ -1,0 +1,119 @@
+{
+  "method": "permissions.list_all",
+  "now_ms": 4102444802000,
+  "reply": {
+    "fleet_status_read_at_ms": 4102444802000,
+    "modules": [
+      {
+        "grants": [
+          {
+            "agent_id": "agent_example_a",
+            "card_ref": "sudo-card",
+            "expires_at_ms": 4102445400000,
+            "granted_at_ms": 4102444801000,
+            "holder": {
+              "agent_id": "agent_example_a",
+              "kind": "agent",
+              "scope_ref": "head-scope"
+            },
+            "id": "03QCPC7PZ80000000000000001",
+            "module": "claustrum",
+            "scope": "local_sudo",
+            "scope_label": "run sudo as root on this computer, once",
+            "subject_label": "sudo"
+          },
+          {
+            "agent_id": "agent_example_a",
+            "card_ref": "ssh-card",
+            "expires_at_ms": 4102445400000,
+            "granted_at_ms": 4102444801000,
+            "holder": {
+              "agent_id": "agent_example_a",
+              "kind": "agent",
+              "scope_ref": "head-scope"
+            },
+            "id": "03QCPC7PZ80000000000000002",
+            "module": "claustrum",
+            "scope": "local_ssh_sign",
+            "scope_label": "sign SSH logins to alice@127.0.0.1, port 22, with key SHA256:ACp7het+5at0PuMIyNhhqe8OXAJ9oehORSHEyzwQYcg, once",
+            "subject_label": "signing:local-use-vector"
+          },
+          {
+            "agent_id": "agent_example_a",
+            "fleet": {
+              "computers": [
+                {
+                  "machine_id": "0000000000000000000000000000000a",
+                  "name": "My Computer",
+                  "name_source": "paired",
+                  "reason": null,
+                  "result_at_ms": null,
+                  "revision": 1,
+                  "state": "applied",
+                  "this_computer": true
+                }
+              ],
+              "grant_id": "00000000000000000000000000000020",
+              "record_digest": "c56f48ae128b7b4d0a2bc3fc54b3794bb91b96b6540346d097e2dd1f09303bd2",
+              "row_key": "agent+workers:agent_example_a|secret:search-key|*"
+            },
+            "granted_at_ms": 1700000001000,
+            "holder": {
+              "agent_id": "agent_example_a",
+              "kind": "agent",
+              "workers": true
+            },
+            "id": "fleet:agent+workers:agent_example_a|secret:search-key|*",
+            "module": "claustrum",
+            "scope": "api_key",
+            "scope_label": "use search-key on api.search.test/v1",
+            "subject_label": "search-key"
+          },
+          {
+            "agent_id": "agent_example_a",
+            "fleet": {
+              "computers": [
+                {
+                  "machine_id": "0000000000000000000000000000000a",
+                  "name": "My Computer",
+                  "name_source": "paired",
+                  "reason": null,
+                  "result_at_ms": null,
+                  "revision": 1,
+                  "state": "applied",
+                  "this_computer": true
+                }
+              ],
+              "grant_id": "00000000000000000000000000000010",
+              "record_digest": "a93d52f90ed6a3001b6d0c28797ec458ff3a721738d20291af50fd269b41ea4d",
+              "row_key": "agent:agent_example_a|secret:search-key|*"
+            },
+            "granted_at_ms": 1700000001000,
+            "holder": {
+              "agent_id": "agent_example_a",
+              "kind": "agent",
+              "workers": false
+            },
+            "id": "fleet:agent:agent_example_a|secret:search-key|*",
+            "module": "claustrum",
+            "scope": "api_key",
+            "scope_label": "use search-key on api.search.test/v1",
+            "subject_label": "search-key"
+          }
+        ],
+        "module": "claustrum",
+        "status": "ok"
+      }
+    ],
+    "version": "5eec6801340cbd22e733fc57569d7d2b4aac2d90cb19167c97c6394c5a9044f5"
+  },
+  "request": {
+    "agent_id": "agent_example_a"
+  },
+  "route": {
+    "operator_surface": true,
+    "principal": "reserved:callosum",
+    "sim_surface": false
+  },
+  "tag": "permissions-fleet-v1"
+}

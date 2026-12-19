@@ -1,0 +1,17 @@
+{
+  "method": "permissions.revoke",
+  "now_ms": 4102444802000,
+  "reply": {
+    "outcome": "revoked"
+  },
+  "request": {
+    "id": "fleet:agent:agent_example_a|secret:search-key|*",
+    "module": "claustrum"
+  },
+  "route": {
+    "operator_surface": true,
+    "principal": "reserved:callosum",
+    "sim_surface": false
+  },
+  "tag": "permissions-fleet-v1"
+}

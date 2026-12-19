@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Vendor the Credential Vault's tagged fleet secret recordings (provider tags
+  `permissions-secret-fleet-v1` and `secret-fleet-readers-v1`) into
+  `test-vectors/permissions-secret-fleet-served-v1/inputs/` and
+  `test-vectors/secret-fleet-readers-v1/`, so their replays always run, and
+  commit the Permissions frames Approvals serves for them as
+  `permissions-secret-fleet-served-v1`, compared byte for byte on every run.
+
 ## 0.57.0 (ck-cingulate), 0.37.0 (cingulate-decode), 0.19.29 (cingulate-vectors)
 
 - Refuse an `allow` on a fleet `secret_use` card that carries

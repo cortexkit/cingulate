@@ -22,6 +22,12 @@ fn pin(name: &str, expected: &str) {
 }
 
 fn coverage(name: &str, count: usize) {
+    coverage_beside(name, count, &[]);
+}
+
+/// `coverage` for a corpus that also holds the named subfolders, which the
+/// manifest leaves out because each has a manifest of its own.
+fn coverage_beside(name: &str, count: usize, subfolders: &[&str]) {
     let manifest = fs::read_to_string(corpus(name).join("SHA256SUMS")).unwrap();
     let mut listed = BTreeSet::new();
     for line in manifest.lines().filter(|line| !line.is_empty()) {
@@ -36,15 +42,27 @@ fn coverage(name: &str, count: usize) {
             "{name}/{path}"
         );
     }
+    let mut folders = BTreeSet::new();
     let actual: BTreeSet<String> = fs::read_dir(corpus(name))
         .unwrap()
-        .map(|entry| {
+        .filter_map(|entry| {
             let entry = entry.unwrap();
+            let path = entry.file_name().into_string().unwrap();
+            if entry.file_type().unwrap().is_dir() {
+                assert!(subfolders.contains(&path.as_str()), "{name}/{path}");
+                folders.insert(path);
+                return None;
+            }
             assert!(entry.file_type().unwrap().is_file());
-            entry.file_name().into_string().unwrap()
+            Some(path)
         })
         .filter(|path| path != "SHA256SUMS")
         .collect();
+    assert_eq!(
+        folders.len(),
+        subfolders.len(),
+        "{name} subfolders {folders:?}"
+    );
     assert_eq!(listed.len(), count, "{name}");
     assert_eq!(
         actual, listed,
@@ -170,6 +188,32 @@ fn bot_grants_served_manifest_is_pinned_and_covers_exact_bytes() {
         "9cec07dd98a741641baff94f0849163a43e29eb6558ae499ab56804bb5be8729",
     );
     coverage(name, 14);
+}
+
+#[test]
+fn permissions_secret_fleet_served_manifest_is_pinned_and_covers_exact_bytes() {
+    let name = "permissions-secret-fleet-served-v1";
+    pin(
+        name,
+        "800d4b48486ab79f59eac0f448e060cb65b7bc5173080ec742222c149da8f593",
+    );
+    coverage_beside(name, 10, &["inputs"]);
+    let inputs = "permissions-secret-fleet-served-v1/inputs";
+    pin(
+        inputs,
+        "8750a0d7b84c2b715b1b2179daeb4ab7610b4a6f4257b4e63684f1b4efce3aef",
+    );
+    coverage(inputs, 3);
+}
+
+#[test]
+fn secret_fleet_readers_manifest_is_pinned_and_covers_exact_bytes() {
+    let name = "secret-fleet-readers-v1";
+    pin(
+        name,
+        "3f4ffb1b5ddcba649e6d2eeb5194bb33b584bb4b768917072f8620525ed55b35",
+    );
+    coverage(name, 6);
 }
 
 #[test]

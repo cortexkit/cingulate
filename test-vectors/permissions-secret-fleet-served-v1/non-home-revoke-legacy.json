@@ -1,0 +1,38 @@
+{
+  "list_after": {
+    "method": "permissions.list_all",
+    "now_ms": 1797641011738,
+    "reply": {
+      "modules": [
+        {
+          "grants": [],
+          "module": "claustrum",
+          "status": "ok"
+        }
+      ],
+      "version": "d69233b2c3bb0094270efd4a43ffdd45479d87bee253cc91a74bcc89f2746864"
+    },
+    "request": {},
+    "route": {
+      "operator_surface": true,
+      "principal": "reserved:callosum",
+      "sim_surface": false
+    },
+    "tag": "permissions-fleet-v1"
+  },
+  "method": "permissions.revoke",
+  "now_ms": 1797641011738,
+  "reply": {
+    "outcome": "revoked"
+  },
+  "request": {
+    "id": "fleet:agent:agent-three|secret:review-key|*",
+    "module": "claustrum"
+  },
+  "route": {
+    "operator_surface": true,
+    "principal": "reserved:callosum",
+    "sim_surface": false
+  },
+  "tag": "permissions-fleet-v1"
+}

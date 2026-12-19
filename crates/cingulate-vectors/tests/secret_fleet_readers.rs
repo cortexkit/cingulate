@@ -1,13 +1,8 @@
-//! Replays the vault's pre-tag fleet secret permission samples
-//! (`secret-fleet-readers-v1`) through Approvals' real handlers.
-//!
-//! The samples are not vendored into `test-vectors/` until the vault tags them.
-//! They are read from the git-ignored
-//! `.cortexkit/internal-docs/contract-ref/secret-fleet-readers-v1-pretag/`
-//! directory, or from the directory named by `CK_SECRET_FLEET_READERS_DIR`, and
-//! every test here passes without checking anything when they are absent. Each
-//! test prints a table of case, what the recording expects, what Approvals did
-//! and the verdict; run with `--nocapture` to see it.
+//! Replays the vault's fleet secret permission recordings from provider tag
+//! `secret-fleet-readers-v1`, vendored in `test-vectors/secret-fleet-readers-v1/`,
+//! through Approvals' real handlers. Each test prints a table of case, what the
+//! recording expects, what Approvals did and the verdict; run with `--nocapture`
+//! to see it.
 
 mod support;
 
@@ -30,7 +25,30 @@ const VAULT: &str = "0000000000000000000000000000000a";
 const FLEET: &str = "0000000000000000000000000000000f";
 /// The paired phone whose consent key signs every answer in the samples.
 const PHONE: &str = "00000000000000000000000000000009";
-const SAMPLES: &str = "secret-fleet-readers-v1-pretag";
+const SAMPLES: &str = "secret-fleet-readers-v1";
+/// SHA-256 of each sample as the provider tag ships it.
+const SAMPLE_SHA256: [(&str, &str); 5] = [
+    (
+        "approve-envelopes.json",
+        "3d0976c45747a2eb545aaf6fd8ad068ba323005de101bb7edd98b54f95835042",
+    ),
+    (
+        "card-answers.json",
+        "8143724d8f9f9b0f629f6db2e27bd33820ba97519ca881eba24fdffd5b3b7b06",
+    ),
+    (
+        "flow-requests.json",
+        "4bcdd8d407e6af22ff794a6623079c5e5fc697c2239a6961cd6e902750e25179",
+    ),
+    (
+        "removals.json",
+        "22d19cd146e3f33d1d950da1ca60fea2685cb8e24eb5eb6d7bfe92de6913e3dc",
+    ),
+    (
+        "switch-cards.json",
+        "3741bfff40612a38288bb3dcb7b37eb3ba0b057b09f93f0f4d75387fdf41f8f4",
+    ),
+];
 /// Every feature a current phone declares when it reads and answers these cards.
 const FEATURES: [&str; 7] = [
     "secret-use-approval",
@@ -42,36 +60,18 @@ const FEATURES: [&str; 7] = [
     "grant-card-batch",
 ];
 
-/// The sample directory, after its files match `SUMS.pretag`, or `None` when the
-/// samples are not on this machine.
-fn samples() -> Option<PathBuf> {
-    let dir = std::env::var_os("CK_SECRET_FLEET_READERS_DIR")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| {
-            PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-                .join("../../.cortexkit/internal-docs/contract-ref")
-                .join(SAMPLES)
-        });
-    let Ok(sums) = fs::read_to_string(dir.join("SUMS.pretag")) else {
-        eprintln!("skipped: no {SAMPLES} samples at {}", dir.display());
-        return None;
-    };
-    let mut checked = 0;
-    for line in sums.lines().filter(|line| !line.trim().is_empty()) {
-        let (sum, name) = line.split_once("  ").expect("SUMS.pretag line");
+/// The sample directory, after each sample matches the provider tag's checksum.
+fn samples() -> PathBuf {
+    let dir = support::corpus(SAMPLES);
+    for (name, sum) in SAMPLE_SHA256 {
         let bytes = fs::read(dir.join(name)).unwrap_or_else(|e| panic!("{name}: {e}"));
         assert_eq!(
             format!("{:x}", Sha256::digest(&bytes)),
             sum,
-            "{name} does not match SUMS.pretag"
+            "{name} is not the provider tag's file"
         );
-        checked += 1;
     }
-    assert_eq!(
-        checked, 6,
-        "SUMS.pretag lists the five samples and the README"
-    );
-    Some(dir)
+    dir
 }
 
 fn sample(dir: &std::path::Path, name: &str) -> Value {
@@ -295,7 +295,7 @@ fn render_problems(card: &Value, entry: &Value) -> Vec<String> {
 
 #[tokio::test]
 async fn switch_cards_file_from_the_vault_and_render_every_record() {
-    let Some(dir) = samples() else { return };
+    let dir = samples();
     let mut table = Table::default();
     for case in sample(&dir, "switch-cards.json").as_array().unwrap() {
         let name = case["case"].as_str().unwrap();
@@ -486,7 +486,7 @@ fn feed_problems(recorded: &Value, feed: &Value, read: &Value) -> Vec<String> {
 
 #[tokio::test]
 async fn card_answers_replay_through_the_phone_route() {
-    let Some(dir) = samples() else { return };
+    let dir = samples();
     let mut table = Table::default();
     for case in sample(&dir, "card-answers.json").as_array().unwrap() {
         let name = case["case"].as_str().unwrap();
@@ -642,7 +642,7 @@ fn vault_verdict(reply: &Value) -> VaultVerdict {
 
 #[tokio::test]
 async fn approve_envelopes_agree_with_the_fleet_envelope_checks() {
-    let Some(dir) = samples() else { return };
+    let dir = samples();
     let mut table = Table::default();
     for case in sample(&dir, "approve-envelopes.json").as_array().unwrap() {
         let name = case["case"].as_str().unwrap();
@@ -777,7 +777,7 @@ fn methods(value: &Value, found: &mut Vec<String>) {
 /// an Approvals call fails here, so it gets a replay.
 #[test]
 fn flow_requests_and_removals_record_no_approvals_call() {
-    let Some(dir) = samples() else { return };
+    let dir = samples();
     let mut table = Table::default();
     for (file, allowed) in [
         (
