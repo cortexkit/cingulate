@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Move Approvals' `doctor/v1` checks to `cortexkit-doctor` and
+  `cortexkit-doctor-conformance` 0.6.0. A doctor fix is now confirmed only
+  through the OS prompt and is refused `no_presence_prompt` when the computer
+  can't show one; Approvals offers no fixes, so its findings and wording are
+  unchanged. The README's manifest generator is now `cortexkit-log-manifest`
+  0.3.4.
+
 - Correct `flow-install-grants-v1.4`: the mixed vault-derived install filing now
   includes Automations' network and secret capability rows and its title-free
   prompt, while preserving the vault's grant and statement bytes.

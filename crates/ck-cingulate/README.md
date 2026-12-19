@@ -24,7 +24,7 @@ glob matches no Approvals log files until doctor supports the daemon's capture
 directory. Regenerate the embedded manifest from the repository root:
 
 ```sh
-cargo install cortexkit-log-manifest --version 0.3.1 --locked
+cargo install cortexkit-log-manifest --version 0.3.4 --locked
 cortexkit-log-manifest --crate crates/ck-cingulate --module-id cingulate \
   --repository https://github.com/cortexkit/cingulate --log-glob 'logs/*.log'
 ```
