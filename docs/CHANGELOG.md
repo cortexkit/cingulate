@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- `ck-cingulate --version` now names the commit it was built from, as
+  `ck-cingulate <version> (<first 12 hex of the commit>)`, and the module
+  manifest declares the full commit as `provenance.build_git_sha`. A build from
+  a tree with uncommitted changes names no commit and declares
+  `build_git_sha_absence_reason: "declined_dirty"`; a build outside a git
+  checkout declares `"no_git_dir"`. In CI, `GITHUB_SHA` names the commit.
+
 ## 0.59.0 (ck-cingulate), 0.19.31 (cingulate-vectors)
 
 - Call the step before an approval "Verify it's you" wherever the person sees

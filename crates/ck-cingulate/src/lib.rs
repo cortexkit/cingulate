@@ -31,7 +31,7 @@ use subc_client_rs::{
 use subc_protocol::{
     manifest::{
         CapabilityDeclarations, Concurrency, ManagementOperation, ManagementOperationKind,
-        ModuleManifest, OperationDelivery, ProviderRole,
+        ManifestProvenance, ModuleManifest, OperationDelivery, ProviderRole,
     },
     provider_declarations::ProviderDeclarations,
     session::{HealthReport, HealthStatus},
@@ -40,6 +40,7 @@ use subc_protocol::{
 use tokio::sync::{watch, Mutex};
 
 mod access;
+pub mod build_info;
 pub mod card_settled;
 mod grant_card;
 mod secret_use;
@@ -290,7 +291,12 @@ fn provider_declarations() -> ProviderDeclarations {
 }
 
 pub fn manifest() -> ModuleManifest {
+    manifest_with_provenance(build_info::build_provenance())
+}
+
+fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
     ModuleManifest::builder(MODULE_ID, env!("CARGO_PKG_VERSION"))
+        .provenance(Some(provenance))
         .module_name(Some("Cingulate".into()))
         .expect("valid module name")
         .display_name(Some(DISPLAY_NAME.into()))

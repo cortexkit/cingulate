@@ -20,7 +20,7 @@ fn main() -> ExitCode {
         return doctor::run(&args.collect::<Vec<_>>());
     }
     if command.as_deref() == Some(OsStr::new("--version")) {
-        println!("ck-cingulate {}", env!("CARGO_PKG_VERSION"));
+        println!("{}", ck_cingulate::build_info::version_line());
         return ExitCode::SUCCESS;
     }
     if let Err(error) = serve() {
