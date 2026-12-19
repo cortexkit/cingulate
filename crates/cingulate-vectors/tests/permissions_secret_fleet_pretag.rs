@@ -13,6 +13,10 @@
 //! anything when they are absent. Each test prints a table of case, what the
 //! recording expects, what Approvals did and the verdict; run with
 //! `--nocapture` to see it.
+//!
+//! Setting `CK_EMIT_SERVED_FRAMES` to a directory also writes the actual operator
+//! requests and replies, a README naming the source hashes, and `SHA256SUMS`.
+//! Without that variable the replay has no output files.
 
 #[path = "support/permissions.rs"]
 mod permissions;
@@ -38,6 +42,17 @@ const VAULT: &str = "0000000000000000000000000000000a";
 const COMPUTER_NAME: &str = "My Computer";
 const CASES: &str = "permissions-secret-fleet-v1-pretag";
 const READERS: &str = "secret-fleet-readers-v1-pretag";
+const SERVED_FRAME_FILES: [&str; 6] = [
+    "list-all.json",
+    "list-all-agent.json",
+    "revoke-targets-this-computer.json",
+    "revoke-legacy.json",
+    "revoke-repeated.json",
+    "non-home-list-and-revoke.json",
+];
+/// Serializes emit-mode writes when Cargo runs this integration test's cases in
+/// parallel. The last case to finish then includes every frame in SHA256SUMS.
+static SERVED_FRAME_LOCK: Mutex<()> = Mutex::new(());
 /// `removals.json` was recorded again after its directory's `SUMS.pretag` was
 /// written, so that file's checksum disagrees with `SUMS.pretag` and the
 /// re-recorded file is pinned here instead.
@@ -65,6 +80,71 @@ fn sample_dir(variable: &str, name: &str) -> PathBuf {
 
 fn parse(path: &Path, bytes: &[u8]) -> Value {
     serde_json::from_slice(bytes).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+}
+
+/// A served sample in the same shape as the `permissions-fleet-v1` vectors.
+fn served_frame(method: &str, request: Value, now_ms: i64, result: Result<Value, Value>) -> Value {
+    let stamp = permissions::phone();
+    let mut frame = json!({"tag":"permissions-fleet-v1","method":method,"now_ms":now_ms,
+        "request":request,
+        "route":{"principal":stamp.principal,"operator_surface":stamp.operator_surface,
+            "sim_surface":stamp.sim_surface}});
+    match result {
+        Ok(reply) => frame["reply"] = reply,
+        Err(error) => frame["error"] = error,
+    }
+    frame
+}
+
+fn source_sha256(variable: &str, directory: &str, file: &str) -> String {
+    let path = sample_dir(variable, directory).join(file);
+    let bytes = fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    format!("{:x}", Sha256::digest(bytes))
+}
+
+/// Write one opt-in served sample. Replays with different provider capabilities
+/// must produce identical bytes, so a repeated name checks rather than replaces
+/// a different frame.
+fn emit_served_frame(name: &str, frame: Value) {
+    let Some(dir) = std::env::var_os("CK_EMIT_SERVED_FRAMES").map(PathBuf::from) else {
+        return;
+    };
+    assert!(SERVED_FRAME_FILES.contains(&name), "unknown frame {name}");
+    let bytes = (serde_json::to_string_pretty(&frame).unwrap() + "\n").into_bytes();
+    let _guard = SERVED_FRAME_LOCK.lock().unwrap();
+    fs::create_dir_all(&dir).unwrap_or_else(|e| panic!("{}: {e}", dir.display()));
+    let path = dir.join(name);
+    if let Ok(existing) = fs::read(&path) {
+        assert_eq!(existing, bytes, "{name} differs between replay variants");
+    } else {
+        fs::write(&path, bytes).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    }
+
+    let cases_sum = source_sha256("CK_PERMISSIONS_SECRET_FLEET_DIR", CASES, "cases.json");
+    let removals_sum = source_sha256("CK_SECRET_FLEET_READERS_DIR", READERS, "removals.json");
+    let readme = format!(
+        "# Vault fleet secret Permissions served frames\n\n\
+         Approvals' real `permissions.list_all` and `permissions.revoke` handlers produced\n\
+         these frames from the Credential Vault's untagged recordings:\n\n\
+         - `permissions-secret-fleet-v1-pretag/cases.json`\n  \
+         SHA-256 `{cases_sum}`\n\
+         - `secret-fleet-readers-v1-pretag/removals.json`\n  \
+         SHA-256 `{removals_sum}`\n\n\
+         The requests and replies use the `permissions-fleet-v1` served-vector shape.\n"
+    );
+    fs::write(dir.join("README.md"), readme).unwrap();
+
+    let mut names = SERVED_FRAME_FILES.to_vec();
+    names.push("README.md");
+    names.sort_unstable();
+    let mut sums = String::new();
+    for name in names {
+        // Other test cases may not have emitted their frames yet.
+        if let Ok(bytes) = fs::read(dir.join(name)) {
+            sums.push_str(&format!("{:x}  {name}\n", Sha256::digest(bytes)));
+        }
+    }
+    fs::write(dir.join("SHA256SUMS"), sums).unwrap();
 }
 
 /// `cases.json`, after it matches its `SHA256SUMS`, or `None` when the samples
@@ -392,13 +472,14 @@ fn holder_text(row: &Value) -> String {
 
 /// Read `permissions.list_all` on the paired phone's route and add one table
 /// row for the whole Claustrum listing and one for each recorded vault row.
+/// Return the actual reply so emit mode can record the same bytes that were checked.
 async fn check_list(
     table: &mut Table,
     case: &str,
     handler: &Handler,
     request: Value,
     listing: &Value,
-) {
+) -> Value {
     let recorded = grants(listing);
     let expected: Vec<Value> = recorded.iter().map(joined).collect();
     let reply = permissions::call(
@@ -417,7 +498,7 @@ async fn check_list(
                 format!("refused {error}"),
                 Some(format!("refused {error}")),
             );
-            return;
+            return Value::Null;
         }
     };
     let ids: Vec<&Value> = reply["modules"][0]["grants"]
@@ -470,6 +551,7 @@ async fn check_list(
             },
         );
     }
+    reply
 }
 
 fn result_text(result: &Result<Value, Value>) -> String {
@@ -553,16 +635,25 @@ async fn vault_fleet_secret_rows_list_through_approvals_unchanged() {
         vec![],
     );
     let fixture = DurableFixture::open_with_machine(vault.clone(), false, Some(VAULT)).await;
-    fixture.set_now(recorded_now(&list));
-    check_list(&mut table, "list", &fixture.handler, json!({}), &list).await;
-    check_list(
+    let now = recorded_now(&list);
+    fixture.set_now(now);
+    let served = check_list(&mut table, "list", &fixture.handler, json!({}), &list).await;
+    emit_served_frame(
+        "list-all.json",
+        served_frame("permissions.list_all", json!({}), now, Ok(served)),
+    );
+    let served = check_list(
         &mut table,
         "list_agent",
         &fixture.handler,
-        agent,
+        agent.clone(),
         &list_agent,
     )
     .await;
+    emit_served_frame(
+        "list-all-agent.json",
+        served_frame("permissions.list_all", agent, now, Ok(served)),
+    );
     unrecorded_row(&mut table, "list and list_agent", &vault);
     table.finish("permissions-secret-fleet-v1-pretag/cases.json: list, list_agent");
 }
@@ -585,6 +676,7 @@ async fn vault_fleet_secret_revokes_through_approvals_map_the_recorded_replies()
         "module":MODULE,"id":id,"row_key":fleet["row_key"],"grant_id":fleet["grant_id"]
     }]});
     let legacy = json!({"module":MODULE,"id":id});
+    let now = recorded_now(&list);
     let mut table = Table::default();
     for (declared, capabilities) in DECLARATIONS {
         // The targets form, then both repeats.
@@ -596,7 +688,7 @@ async fn vault_fleet_secret_revokes_through_approvals_map_the_recorded_replies()
             vec![revoke.clone(), repeated.clone()],
         );
         let fixture = DurableFixture::open_with_machine(vault.clone(), false, Some(VAULT)).await;
-        fixture.set_now(recorded_now(&list));
+        fixture.set_now(now);
         let result = permissions::confirmed_phone_revoke(&fixture.handler, targets.clone()).await;
         check_revoke(
             &mut table,
@@ -607,7 +699,7 @@ async fn vault_fleet_secret_revokes_through_approvals_map_the_recorded_replies()
             &sent_since(&vault, 0),
             std::slice::from_ref(&revoke.0),
         );
-        check_list(
+        let served_after = check_list(
             &mut table,
             &format!("[{declared}] list_after_revoke (targets form)"),
             &fixture.handler,
@@ -615,6 +707,10 @@ async fn vault_fleet_secret_revokes_through_approvals_map_the_recorded_replies()
             &after,
         )
         .await;
+        let mut served = served_frame("permissions.revoke", targets.clone(), now, result.clone());
+        served["list_after"] =
+            served_frame("permissions.list_all", json!({}), now, Ok(served_after));
+        emit_served_frame("revoke-targets-this-computer.json", served);
         // Approvals checks a reviewed fleet identity against the vault's
         // listing before it sends anything, so a repeat of the targets form
         // never reaches the vault once the row is gone. The refusal names the
@@ -657,7 +753,7 @@ async fn vault_fleet_secret_revokes_through_approvals_map_the_recorded_replies()
             vec![revoke.clone(), repeated.clone()],
         );
         let fixture = DurableFixture::open_with_machine(vault.clone(), false, Some(VAULT)).await;
-        fixture.set_now(recorded_now(&list));
+        fixture.set_now(now);
         let result = permissions::confirmed_phone_revoke(&fixture.handler, legacy.clone()).await;
         check_revoke(
             &mut table,
@@ -666,6 +762,10 @@ async fn vault_fleet_secret_revokes_through_approvals_map_the_recorded_replies()
             &json!({"outcome":revoke.1["outcome"]}),
             &sent_since(&vault, 0),
             std::slice::from_ref(&revoke.0),
+        );
+        emit_served_frame(
+            "revoke-legacy.json",
+            served_frame("permissions.revoke", legacy.clone(), now, result.clone()),
         );
         check_list(
             &mut table,
@@ -684,6 +784,10 @@ async fn vault_fleet_secret_revokes_through_approvals_map_the_recorded_replies()
             &json!({"outcome":"already_gone"}),
             &sent_since(&vault, before),
             std::slice::from_ref(&repeated.0),
+        );
+        emit_served_frame(
+            "revoke-repeated.json",
+            served_frame("permissions.revoke", legacy.clone(), now, result.clone()),
         );
         unrecorded_row(&mut table, &format!("[{declared}] legacy form"), &vault);
     }
@@ -727,6 +831,7 @@ async fn fleet_not_home_vault_row_and_revoke_through_approvals() {
     let targets = json!({"scope":"this_computer","targets":[{
         "module":MODULE,"id":row["id"],"row_key":fleet["row_key"],"grant_id":fleet["grant_id"]
     }]});
+    let now = recorded_now(&listing);
     let mut table = Table::default();
     for (declared, capabilities) in DECLARATIONS {
         let vault = Vault::new(
@@ -737,8 +842,8 @@ async fn fleet_not_home_vault_row_and_revoke_through_approvals() {
             vec![(forwarded.clone(), reply.clone())],
         );
         let fixture = DurableFixture::open_with_machine(vault.clone(), false, Some(VAULT)).await;
-        fixture.set_now(recorded_now(&listing));
-        check_list(
+        fixture.set_now(now);
+        let served_list = check_list(
             &mut table,
             &format!("[{declared}] fleet-not-home permissions.list"),
             &fixture.handler,
@@ -756,6 +861,9 @@ async fn fleet_not_home_vault_row_and_revoke_through_approvals() {
             &sent_since(&vault, 0),
             std::slice::from_ref(&forwarded),
         );
+        let mut served = served_frame("permissions.list_all", json!({}), now, Ok(served_list));
+        served["revoke"] = served_frame("permissions.revoke", targets.clone(), now, result.clone());
+        emit_served_frame("non-home-list-and-revoke.json", served);
         unrecorded_row(&mut table, &format!("[{declared}] fleet-not-home"), &vault);
     }
     table.finish("secret-fleet-readers-v1-pretag/removals.json: fleet-not-home");
