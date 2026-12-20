@@ -1,0 +1,308 @@
+{
+  "local-desktop": {
+    "daemon_answer": "confirmed",
+    "now_ms": 1800000001000,
+    "provider_calls": [
+      {
+        "method": "permissions.list",
+        "params": {}
+      },
+      {
+        "method": "permissions.list",
+        "params": {}
+      },
+      {
+        "method": "permissions.revoke",
+        "params": {
+          "id": "01MCC5RM000000000000000001"
+        }
+      },
+      {
+        "method": "permissions.list",
+        "params": {}
+      },
+      {
+        "method": "permissions.list",
+        "params": {}
+      },
+      {
+        "method": "permissions.revoke",
+        "params": {
+          "id": "01MCC5RM000000000000000001"
+        }
+      }
+    ],
+    "route": {
+      "harness": "local-desktop",
+      "operator_app": "alfonso-desktop",
+      "operator_surface": true,
+      "principal": "direct"
+    },
+    "steps": [
+      {
+        "method": "permissions.list_all",
+        "params": {},
+        "reply": {
+          "modules": [
+            {
+              "grants": [
+                {
+                  "agent_id": "review-agent",
+                  "granted_at_ms": 1,
+                  "holder": {
+                    "agent_id": "review-agent",
+                    "kind": "agent",
+                    "scope_ref": "scope"
+                  },
+                  "id": "01MCC5RM000000000000000002",
+                  "module": "claustrum",
+                  "scope": "api_key",
+                  "scope_label": "use review-key on api.openai.com/v1",
+                  "subject_label": "review-key"
+                },
+                {
+                  "granted_at_ms": 1800000000000,
+                  "holder": {
+                    "flow_id": "daily-fetch",
+                    "flow_install_id": "install-A",
+                    "flow_version": 7,
+                    "kind": "flow"
+                  },
+                  "id": "01MCC5RM000000000000000001",
+                  "methods": [
+                    "GET"
+                  ],
+                  "module": "claustrum",
+                  "scope": "api_key",
+                  "scope_label": "use Anthropic (API Key) key connected on this card on api.anthropic.com/v1",
+                  "subject_label": "Anthropic (API Key) key connected on this card"
+                }
+              ],
+              "module": "claustrum",
+              "status": "ok"
+            }
+          ],
+          "version": "9700aaff7146997ea02a4d8d86805f4a73ed906932e4db1a689d2e3bd22cdf2a"
+        }
+      },
+      {
+        "method": "permissions.revoke",
+        "operator_confirm": {
+          "kind": "operation",
+          "op": "operator.confirm",
+          "operation": "permissions.revoke",
+          "route_channel": 7,
+          "route_epoch": 11,
+          "summary": "Revoke this permission"
+        },
+        "params": {
+          "id": "01MCC5RM000000000000000001",
+          "module": "claustrum"
+        },
+        "reply": {
+          "outcome": "revoked"
+        }
+      },
+      {
+        "method": "permissions.list_all",
+        "params": {},
+        "reply": {
+          "modules": [
+            {
+              "grants": [
+                {
+                  "agent_id": "review-agent",
+                  "granted_at_ms": 1,
+                  "holder": {
+                    "agent_id": "review-agent",
+                    "kind": "agent",
+                    "scope_ref": "scope"
+                  },
+                  "id": "01MCC5RM000000000000000002",
+                  "module": "claustrum",
+                  "scope": "api_key",
+                  "scope_label": "use review-key on api.openai.com/v1",
+                  "subject_label": "review-key"
+                }
+              ],
+              "module": "claustrum",
+              "status": "ok"
+            }
+          ],
+          "version": "ce3ef13a030067eeb6e22cc13bdeb894ab18b94594a045c546be4013d61d5701"
+        }
+      },
+      {
+        "method": "permissions.revoke",
+        "operator_confirm": {
+          "kind": "operation",
+          "op": "operator.confirm",
+          "operation": "permissions.unblock",
+          "route_channel": 7,
+          "route_epoch": 11,
+          "summary": "Remove a permission Approvals couldn't read in claustrum"
+        },
+        "params": {
+          "id": "01MCC5RM000000000000000001",
+          "module": "claustrum"
+        },
+        "reply": {
+          "outcome": "already_gone"
+        }
+      }
+    ]
+  },
+  "paired-desktop": {
+    "daemon_answer": "confirmed",
+    "now_ms": 1800000001000,
+    "provider_calls": [
+      {
+        "method": "permissions.list",
+        "params": {}
+      },
+      {
+        "method": "permissions.list",
+        "params": {}
+      },
+      {
+        "method": "permissions.revoke",
+        "params": {
+          "id": "01MCC5RM000000000000000001"
+        }
+      },
+      {
+        "method": "permissions.list",
+        "params": {}
+      },
+      {
+        "method": "permissions.list",
+        "params": {}
+      },
+      {
+        "method": "permissions.revoke",
+        "params": {
+          "id": "01MCC5RM000000000000000001"
+        }
+      }
+    ],
+    "route": {
+      "harness": "fed-app:fedcba9876543210fedcba9876543210",
+      "operator_app": null,
+      "operator_surface": true,
+      "principal": "reserved:callosum"
+    },
+    "steps": [
+      {
+        "method": "permissions.list_all",
+        "params": {},
+        "reply": {
+          "modules": [
+            {
+              "grants": [
+                {
+                  "agent_id": "review-agent",
+                  "granted_at_ms": 1,
+                  "holder": {
+                    "agent_id": "review-agent",
+                    "kind": "agent",
+                    "scope_ref": "scope"
+                  },
+                  "id": "01MCC5RM000000000000000002",
+                  "module": "claustrum",
+                  "scope": "api_key",
+                  "scope_label": "use review-key on api.openai.com/v1",
+                  "subject_label": "review-key"
+                },
+                {
+                  "granted_at_ms": 1800000000000,
+                  "holder": {
+                    "flow_id": "daily-fetch",
+                    "flow_install_id": "install-A",
+                    "flow_version": 7,
+                    "kind": "flow"
+                  },
+                  "id": "01MCC5RM000000000000000001",
+                  "methods": [
+                    "GET"
+                  ],
+                  "module": "claustrum",
+                  "scope": "api_key",
+                  "scope_label": "use Anthropic (API Key) key connected on this card on api.anthropic.com/v1",
+                  "subject_label": "Anthropic (API Key) key connected on this card"
+                }
+              ],
+              "module": "claustrum",
+              "status": "ok"
+            }
+          ],
+          "version": "9700aaff7146997ea02a4d8d86805f4a73ed906932e4db1a689d2e3bd22cdf2a"
+        }
+      },
+      {
+        "method": "permissions.revoke",
+        "operator_confirm": {
+          "kind": "operation",
+          "op": "operator.confirm",
+          "operation": "permissions.revoke",
+          "route_channel": 7,
+          "route_epoch": 11,
+          "summary": "Revoke this permission"
+        },
+        "params": {
+          "id": "01MCC5RM000000000000000001",
+          "module": "claustrum"
+        },
+        "reply": {
+          "outcome": "revoked"
+        }
+      },
+      {
+        "method": "permissions.list_all",
+        "params": {},
+        "reply": {
+          "modules": [
+            {
+              "grants": [
+                {
+                  "agent_id": "review-agent",
+                  "granted_at_ms": 1,
+                  "holder": {
+                    "agent_id": "review-agent",
+                    "kind": "agent",
+                    "scope_ref": "scope"
+                  },
+                  "id": "01MCC5RM000000000000000002",
+                  "module": "claustrum",
+                  "scope": "api_key",
+                  "scope_label": "use review-key on api.openai.com/v1",
+                  "subject_label": "review-key"
+                }
+              ],
+              "module": "claustrum",
+              "status": "ok"
+            }
+          ],
+          "version": "ce3ef13a030067eeb6e22cc13bdeb894ab18b94594a045c546be4013d61d5701"
+        }
+      },
+      {
+        "method": "permissions.revoke",
+        "operator_confirm": {
+          "kind": "operation",
+          "op": "operator.confirm",
+          "operation": "permissions.unblock",
+          "route_channel": 7,
+          "route_epoch": 11,
+          "summary": "Remove a permission Approvals couldn't read in claustrum"
+        },
+        "params": {
+          "id": "01MCC5RM000000000000000001",
+          "module": "claustrum"
+        },
+        "reply": {
+          "outcome": "already_gone"
+        }
+      }
+    ]
+  }
+}

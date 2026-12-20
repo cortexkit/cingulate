@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `permissions-entry-row-v1` records existing Permissions-page listings and
+  revokes for a vault flow connection entry on local and paired Desktop routes.
+
 ## 0.62.0 (ck-cingulate), 0.19.33 (cingulate-vectors)
 
 - Approvals reads fleet flow install statements for opted-in clients. Card

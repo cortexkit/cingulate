@@ -191,6 +191,30 @@ fn bot_grants_served_manifest_is_pinned_and_covers_exact_bytes() {
 }
 
 #[test]
+fn permissions_entry_row_manifest_is_pinned_and_covers_exact_bytes() {
+    let name = "permissions-entry-row-v1";
+    pin(
+        name,
+        "ad950b5bf6272a15f129fd5052b8774ad116a6d480f57c53682199387ea65fd6",
+    );
+    coverage_beside(name, 2, &["inputs"]);
+    let input = corpus(name).join("inputs");
+    assert_eq!(
+        sha256(&fs::read(input.join("SHA256SUMS")).unwrap()),
+        "81a6c3bdc26f098ae12923c200667a045d3715876f1c9267dca8f868716cc521"
+    );
+    assert_eq!(
+        sha256(&fs::read(input.join("cases.json")).unwrap()),
+        "f9c24e3f9fa14ec6a536769a2e587a5bfff36dd68630a4cb56067548bcb66fe3"
+    );
+    assert_eq!(
+        sha256(&fs::read(input.join("README.md")).unwrap()),
+        "9ca511450eb9893f2a718ff70883f6b259d9378db61abf14ec181126e7bb969b"
+    );
+    assert_eq!(fs::read_dir(input).unwrap().count(), 3);
+}
+
+#[test]
 fn permissions_secret_fleet_served_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "permissions-secret-fleet-served-v1";
     pin(
