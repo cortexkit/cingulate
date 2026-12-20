@@ -14,10 +14,15 @@ fn sha256(bytes: &[u8]) -> String {
 }
 
 fn pin(name: &str, expected: &str) {
+    pin_at(&corpus(name), expected);
+}
+
+fn pin_at(root: &Path, expected: &str) {
     assert_eq!(
-        sha256(&fs::read(corpus(name).join("SHA256SUMS")).unwrap()),
+        sha256(&fs::read(root.join("SHA256SUMS")).unwrap()),
         expected,
-        "{name} manifest pin"
+        "{} manifest pin",
+        root.display()
     );
 }
 
@@ -28,7 +33,12 @@ fn coverage(name: &str, count: usize) {
 /// `coverage` for a corpus that also holds the named subfolders, which the
 /// manifest leaves out because each has a manifest of its own.
 fn coverage_beside(name: &str, count: usize, subfolders: &[&str]) {
-    let manifest = fs::read_to_string(corpus(name).join("SHA256SUMS")).unwrap();
+    coverage_at(&corpus(name), count, subfolders);
+}
+
+fn coverage_at(root: &Path, count: usize, subfolders: &[&str]) {
+    let name = root.display();
+    let manifest = fs::read_to_string(root.join("SHA256SUMS")).unwrap();
     let mut listed = BTreeSet::new();
     for line in manifest.lines().filter(|line| !line.is_empty()) {
         let (digest, path) = line.split_once("  ").unwrap();
@@ -37,13 +47,13 @@ fn coverage_beside(name: &str, count: usize, subfolders: &[&str]) {
         assert!(!path.contains('/') && path != "SHA256SUMS");
         assert!(listed.insert(path.to_owned()), "duplicate path {path}");
         assert_eq!(
-            sha256(&fs::read(corpus(name).join(path)).unwrap()),
+            sha256(&fs::read(root.join(path)).unwrap()),
             digest,
             "{name}/{path}"
         );
     }
     let mut folders = BTreeSet::new();
-    let actual: BTreeSet<String> = fs::read_dir(corpus(name))
+    let actual: BTreeSet<String> = fs::read_dir(root)
         .unwrap()
         .filter_map(|entry| {
             let entry = entry.unwrap();
@@ -254,6 +264,23 @@ fn secret_fleet_readers_manifest_is_pinned_and_covers_exact_bytes() {
         "3f4ffb1b5ddcba649e6d2eeb5194bb33b584bb4b768917072f8620525ed55b35",
     );
     coverage(name, 6);
+}
+
+#[test]
+fn tagged_vault_input_manifests_are_pinned_and_cover_exact_bytes() {
+    let connect = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/inputs/connect-flow-v2.1");
+    pin_at(
+        &connect,
+        "81aa4e1f0ea3e628dfbc6b756bc9f06aff800374fa0ab20619a311702062a22e",
+    );
+    coverage_at(&connect, 1, &[]);
+
+    let readers = "secret-fleet-readers-v1.1";
+    pin(
+        readers,
+        "87a527bae0521610329b343ace96e218f419e1ab38b03923db4d9277e91d149d",
+    );
+    coverage(readers, 5);
 }
 
 #[test]

@@ -1,5 +1,5 @@
-//! Replays the vault's fleet secret permission recordings from provider tag
-//! `secret-fleet-readers-v1`, vendored in `test-vectors/secret-fleet-readers-v1/`,
+//! Replays the vault's fleet secret permission recordings from provider tags
+//! `secret-fleet-readers-v1` and `secret-fleet-readers-v1.1`, vendored in `test-vectors/`,
 //! through Approvals' real handlers. Each test prints a table of case, what the
 //! recording expects, what Approvals did and the verdict; run with `--nocapture`
 //! to see it.
@@ -22,6 +22,7 @@ use support::Fixture;
 
 /// The vault's computer, which is also the computer Approvals runs on.
 const VAULT: &str = "0000000000000000000000000000000a";
+const TAGGED_MACHINE: &str = "0000000000000000000000000000000b";
 const FLEET: &str = "0000000000000000000000000000000f";
 /// The paired phone whose consent key signs every answer in the samples.
 const PHONE: &str = "00000000000000000000000000000009";
@@ -60,8 +61,11 @@ const FEATURES: [&str; 7] = [
     "grant-card-batch",
 ];
 
-/// The sample directory, after each sample matches the provider tag's checksum.
-fn samples() -> PathBuf {
+fn samples(tagged: bool) -> PathBuf {
+    if tagged {
+        // The pins test checks the provider manifest and every file it lists.
+        return support::corpus("secret-fleet-readers-v1.1");
+    }
     let dir = support::corpus(SAMPLES);
     for (name, sum) in SAMPLE_SHA256 {
         let bytes = fs::read(dir.join(name)).unwrap_or_else(|e| panic!("{name}: {e}"));
@@ -142,9 +146,9 @@ fn forwarded_filer(statement: &Value) -> Stamp {
 }
 
 /// A fresh store on the vault's computer, with the clock at the recording's time.
-async fn fixture(now_ms: i64) -> Fixture {
+async fn fixture(now_ms: i64, tagged: bool) -> Fixture {
     let f = Fixture::open_with_resolver(
-        Some(VAULT),
+        Some(if tagged { TAGGED_MACHINE } else { VAULT }),
         cingulate_store::CHANGE_LOG_ROWS,
         Arc::new(UnavailableResolver),
     )
@@ -292,7 +296,16 @@ fn render_problems(card: &Value, entry: &Value) -> Vec<String> {
 
 #[tokio::test]
 async fn switch_cards_file_from_the_vault_and_render_every_record() {
-    let dir = samples();
+    check_switch_cards(false).await;
+}
+
+#[tokio::test]
+async fn tagged_switch_cards_file_from_the_vault_and_render_every_record() {
+    check_switch_cards(true).await;
+}
+
+async fn check_switch_cards(tagged: bool) {
+    let dir = samples(tagged);
     let mut table = Table::default();
     for case in sample(&dir, "switch-cards.json").as_array().unwrap() {
         let name = case["case"].as_str().unwrap();
@@ -308,7 +321,7 @@ async fn switch_cards_file_from_the_vault_and_render_every_record() {
             })
             .max()
             .unwrap();
-        let f = fixture(filed_at).await;
+        let f = fixture(filed_at, tagged).await;
         let filed = f.call(&vault(), "consent.request", params.clone()).await;
         let accepted = filed.is_ok();
         table.row(
@@ -483,7 +496,16 @@ fn feed_problems(recorded: &Value, feed: &Value, read: &Value) -> Vec<String> {
 
 #[tokio::test]
 async fn card_answers_replay_through_the_phone_route() {
-    let dir = samples();
+    check_card_answers(false).await;
+}
+
+#[tokio::test]
+async fn tagged_card_answers_replay_through_the_phone_route() {
+    check_card_answers(true).await;
+}
+
+async fn check_card_answers(tagged: bool) {
+    let dir = samples(tagged);
     let mut table = Table::default();
     for case in sample(&dir, "card-answers.json").as_array().unwrap() {
         let name = case["case"].as_str().unwrap();
@@ -493,7 +515,7 @@ async fn card_answers_replay_through_the_phone_route() {
         // The vault treats a feed answer as void when it files a fresh card for
         // the same request; otherwise the answer stands.
         let vault_answer = after["fresh_card"] == false;
-        let f = fixture(card_filed_at(card, recorded)).await;
+        let f = fixture(card_filed_at(card, recorded), tagged).await;
         // In fleet mode the issuing vault files every agent secret card itself,
         // `secret_use` and grant cards alike.
         let filer = vault();
@@ -639,7 +661,16 @@ fn vault_verdict(reply: &Value) -> VaultVerdict {
 
 #[tokio::test]
 async fn approve_envelopes_agree_with_the_fleet_envelope_checks() {
-    let dir = samples();
+    check_approve_envelopes(false).await;
+}
+
+#[tokio::test]
+async fn tagged_approve_envelopes_agree_with_the_fleet_envelope_checks() {
+    check_approve_envelopes(true).await;
+}
+
+async fn check_approve_envelopes(tagged: bool) {
+    let dir = samples(tagged);
     let mut table = Table::default();
     for case in sample(&dir, "approve-envelopes.json").as_array().unwrap() {
         let name = case["case"].as_str().unwrap();
@@ -704,7 +735,7 @@ async fn approve_envelopes_agree_with_the_fleet_envelope_checks() {
         // The same envelope through the real handlers: the statements filed as a
         // `secret_use` card, then answered on the phone's route.
         let issued = decoded(&json!(envelope))["issued_at_ms"].as_i64().unwrap();
-        let f = fixture(issued).await;
+        let f = fixture(issued, tagged).await;
         let parsed = body
             .statements()
             .unwrap_or_else(|error| panic!("{name}: {error}"));
@@ -797,7 +828,16 @@ fn methods(value: &Value, found: &mut Vec<String>) {
 /// an Approvals call fails here, so it gets a replay.
 #[test]
 fn flow_requests_and_removals_record_no_approvals_call() {
-    let dir = samples();
+    check_vault_only_calls(false);
+}
+
+#[test]
+fn tagged_flow_requests_and_removals_record_no_approvals_call() {
+    check_vault_only_calls(true);
+}
+
+fn check_vault_only_calls(tagged: bool) {
+    let dir = samples(tagged);
     let mut table = Table::default();
     for (file, allowed) in [
         (

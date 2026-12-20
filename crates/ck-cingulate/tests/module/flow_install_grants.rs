@@ -181,12 +181,11 @@ fn statement_entry() -> Value {
     filing["params"]["flow_install"]["secrets"][0].clone()
 }
 
-fn fleet_entry(case: &str) -> Value {
-    let source: Value = serde_json::from_str(include_str!(
-        "../../../cingulate-vectors/tests/inputs/connect-flow-v2-pretag/cases.json"
-    ))
-    .unwrap();
-    let reply = &source[case][0]["reply"];
+#[path = "../../../cingulate-vectors/tests/support/connect_flow_samples.rs"]
+mod connect_flow_samples;
+
+fn fleet_entry(source: &Value, case: &str) -> Value {
+    let reply = &connect_flow_samples::requests(source, case)[0]["reply"];
     json!({"request_id":reply["request_id"],"statement_b64url":reply["statement_b64url"]})
 }
 
@@ -389,6 +388,16 @@ async fn filing_waits_for_connected_devices_to_name_this_computer() {
 
 #[tokio::test]
 async fn card_deadline_is_clamped_to_the_earliest_grant_delivery() {
+    check_card_deadline(false).await;
+}
+
+#[tokio::test]
+async fn tagged_card_deadline_is_clamped_to_the_earliest_grant_delivery() {
+    check_card_deadline(true).await;
+}
+
+async fn check_card_deadline(tagged: bool) {
+    let source = connect_flow_samples::source(tagged);
     let f = grant_fixture().await;
     let early = Spec {
         id: 0x32,
@@ -401,7 +410,7 @@ async fn card_deadline_is_clamped_to_the_earliest_grant_delivery() {
             &basal(),
             filing(vec![
                 entry(11, Spec::default()),
-                fleet_entry("connection-item"),
+                fleet_entry(&source, "connection-item"),
                 entry(12, early),
             ]),
         )
@@ -425,6 +434,16 @@ async fn card_deadline_is_clamped_to_the_earliest_grant_delivery() {
 
 #[tokio::test]
 async fn readers_without_the_grant_feature_do_not_see_the_card() {
+    check_readers_without_the_grant_feature(false).await;
+}
+
+#[tokio::test]
+async fn tagged_readers_without_the_grant_feature_do_not_see_the_card() {
+    check_readers_without_the_grant_feature(true).await;
+}
+
+async fn check_readers_without_the_grant_feature(tagged: bool) {
+    let source = connect_flow_samples::source(tagged);
     let f = grant_fixture().await;
     let grants = f.request(&basal(), two_grants()).await;
     let mixed = f
@@ -438,7 +457,7 @@ async fn readers_without_the_grant_feature_do_not_see_the_card() {
                         ..Spec::default()
                     },
                 ),
-                fleet_entry("connection-item"),
+                fleet_entry(&source, "connection-item"),
             ]),
         )
         .await;
@@ -754,9 +773,19 @@ async fn home_statement_approvals_keep_their_paired_envelope() {
 
 #[tokio::test]
 async fn fleet_flow_statement_shapes_are_closed() {
+    check_fleet_flow_statement_shapes(false).await;
+}
+
+#[tokio::test]
+async fn tagged_fleet_flow_statement_shapes_are_closed() {
+    check_fleet_flow_statement_shapes(true).await;
+}
+
+async fn check_fleet_flow_statement_shapes(tagged: bool) {
+    let source = connect_flow_samples::source(tagged);
     let f = grant_fixture().await;
-    let connect = fleet_entry("connection-item");
-    let bound = fleet_entry("fleet-bound-credential-v2-granted");
+    let connect = fleet_entry(&source, "connection-item");
+    let bound = fleet_entry(&source, "fleet-bound-credential-v2-granted");
     for entry in [&connect, &bound] {
         let statement: Value = serde_json::from_slice(
             &URL_SAFE_NO_PAD

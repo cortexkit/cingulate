@@ -25,6 +25,9 @@ use crate::{
     watch_pending::{Watch, INSTANCE},
 };
 
+#[path = "connect_flow_samples.rs"]
+mod connect_flow_samples;
+
 pub const CORPUS: &str = "flow-install-grants-v1";
 /// Automations' served flow install filing, whose shape the `vault-*` cases follow.
 const AUTOMATIONS_CORPUS: &str = "basal-flow-install-cards-served-v1.2";
@@ -489,8 +492,8 @@ fn sample_manifest(sample: &Value) -> Value {
 
 /// A fleet install with no statement entry; the pre-tag vault set records
 /// this saved-key grant as part of the mixed case rather than on its own.
-fn vault_declared(source: &Value) -> Card {
-    let call = &source["mixed-flow-and-connection-batch"][0];
+fn vault_declared(source: &Value, machine: &'static str) -> Card {
+    let call = connect_flow_samples::requests(source, "mixed-flow-and-connection-batch")[0];
     let grant = Prepared::from_vault(&call["reply"]);
     assert_eq!(grant.entry()["grant"], call["reply"]["grant"]);
     Card {
@@ -504,12 +507,8 @@ fn vault_declared(source: &Value) -> Card {
         approve: "approve",
         expires_at_ms: call["reply"]["deliver_until_ms"].as_u64().unwrap(),
         features: FEATURES.to_vec(),
-        this_computer: FLEET_LOCAL,
+        this_computer: machine,
     }
-}
-
-fn fleet_source() -> Value {
-    serde_json::from_str(include_str!("../inputs/connect-flow-v2-pretag/cases.json")).unwrap()
 }
 
 fn fleet_statement(reply: &Value) -> Value {
@@ -517,7 +516,7 @@ fn fleet_statement(reply: &Value) -> Value {
     json!({"request_id":reply["request_id"],"statement_b64url":reply["statement_b64url"]})
 }
 
-fn fleet_cases(source: &Value) -> [(&'static str, &'static str, Card); 3] {
+fn fleet_cases(source: &Value, machine: &'static str) -> [(&'static str, &'static str, Card); 3] {
     [
         ("fleet-connect-only", "connection-item"),
         (
@@ -530,7 +529,7 @@ fn fleet_cases(source: &Value) -> [(&'static str, &'static str, Card); 3] {
         ),
     ]
     .map(|(name, case)| {
-        let calls = source[case].as_array().unwrap();
+        let calls = connect_flow_samples::requests(source, case);
         let mut grants = Vec::new();
         let mut entries = Vec::new();
         let mut secrets = Vec::new();
@@ -568,7 +567,7 @@ fn fleet_cases(source: &Value) -> [(&'static str, &'static str, Card); 3] {
                 approve: "approve",
                 expires_at_ms: deadline,
                 features,
-                this_computer: FLEET_LOCAL,
+                this_computer: machine,
             },
         )
     })
@@ -670,6 +669,17 @@ async fn served(card: &Card, operator: &Stamp, scalar: u8, envelope_device: Opti
         served["flowInstall"]["secrets"].as_array().unwrap().len(),
         body["flow_install"]["secrets"].as_array().unwrap().len()
     );
+    for (filed, served) in body["flow_install"]["secrets"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .zip(served["flowInstall"]["secrets"].as_array().unwrap())
+    {
+        if let Some(statement) = filed.get("statement_b64url") {
+            assert_eq!(served["request_id"], filed["request_id"]);
+            assert_eq!(&served["statement_b64url"], statement);
+        }
+    }
     for (index, grant) in &card.grants {
         let entry = &served["flowInstall"]["secrets"][index];
         assert_eq!(entry["request_id"], grant.request_id);
@@ -1045,7 +1055,7 @@ async fn routes(card: &Card) -> serde_json::Map<String, Value> {
 }
 
 async fn fleet_refusals(connect: &Card, mixed: &Card, source: &Value) -> Value {
-    let f = fixture_on(true, FLEET_LOCAL).await;
+    let f = fixture_on(true, connect.this_computer).await;
     let phone = grant_card::phone();
     let old = [SECRET, GRANTS, ENTRIES];
     let mut watch = Watch::open(&f.handler, &phone, features(&old));
@@ -1100,7 +1110,7 @@ async fn fleet_refusals(connect: &Card, mixed: &Card, source: &Value) -> Value {
     );
     assert_eq!(f.stored_record(&id).state, cingulate_store::State::Pending);
 
-    let mixed_fixture = fixture_on(true, FLEET_LOCAL).await;
+    let mixed_fixture = fixture_on(true, mixed.this_computer).await;
     let mixed_id = mixed_fixture.request(&basal(), mixed.body.clone()).await;
     let missing = capture(
         &mixed_fixture,
@@ -1120,7 +1130,9 @@ async fn fleet_refusals(connect: &Card, mixed: &Card, source: &Value) -> Value {
     );
     assert!(outbox(&mixed_fixture).is_empty());
 
-    let home = fleet_statement(&source["home-v1-registered-key-granted"][0]["reply"]);
+    let home = fleet_statement(
+        &connect_flow_samples::requests(source, "home-v1-registered-key-granted")[0]["reply"],
+    );
     let mut home_with_grant = mixed.body.clone();
     home_with_grant["flow_install"]["secrets"][1] = home.clone();
     let grant_and_home =
@@ -1191,11 +1203,11 @@ pub async fn generate() -> BTreeMap<String, Vec<u8>> {
             json!({"case":name,"requester":"reserved:basal","routes":routes}),
         );
     }
-    let source = fleet_source();
+    let source = connect_flow_samples::source(false);
     values.insert("vault-declared.json".into(), json!({"case":"vault-declared","requester":"reserved:basal",
         "source":{"provider_snapshot":FLEET_CORPUS,"file":"cases.json","case":"mixed-flow-and-connection-batch"},
-        "routes":routes(&vault_declared(&source)).await}));
-    let fleet = fleet_cases(&source);
+        "routes":routes(&vault_declared(&source, FLEET_LOCAL)).await}));
+    let fleet = fleet_cases(&source, FLEET_LOCAL);
     for (name, case, card) in &fleet {
         let routes = routes(card).await;
         values.insert(
@@ -1257,4 +1269,21 @@ pub fn check(files: &BTreeMap<String, Vec<u8>>) {
             "{CORPUS}/{name} differs from the handler's output"
         );
     }
+}
+
+#[cfg(test)]
+#[tokio::test]
+async fn tagged_connect_flow_replays_through_approvals() {
+    const MACHINE: &str = "0000000000000000000000000000000b";
+    let source = connect_flow_samples::source(true);
+    assert_eq!(source["at_ms"], NOW);
+    println!("connect-flow-v2.1: mixed-flow-and-connection-batch (saved-key only)");
+    routes(&vault_declared(&source, MACHINE)).await;
+    let fleet = fleet_cases(&source, MACHINE);
+    for (_, case, card) in &fleet {
+        println!("connect-flow-v2.1: {case}");
+        routes(card).await;
+    }
+    println!("connect-flow-v2.1: fleet refusals, including home-v1-registered-key-granted");
+    fleet_refusals(&fleet[0].2, &fleet[2].2, &source).await;
 }

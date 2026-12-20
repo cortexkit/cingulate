@@ -148,8 +148,15 @@ fn cases() -> Value {
     input("cases.json", CASES_SHA256)
 }
 
-fn removals() -> Value {
-    input("removals.json", REMOVALS_SHA256)
+fn removals(tagged: bool) -> Value {
+    if tagged {
+        serde_json::from_str(include_str!(
+            "../../../test-vectors/secret-fleet-readers-v1.1/removals.json"
+        ))
+        .unwrap()
+    } else {
+        input("removals.json", REMOVALS_SHA256)
+    }
 }
 
 /// The grants of a recorded `permissions.list` reply.
@@ -160,6 +167,7 @@ fn grants(reply: &Value) -> Vec<Value> {
 /// A fake Credential Vault that answers with recorded bytes, and a fake
 /// Connected Devices that reports each listed grant `applied` on this computer.
 struct Vault {
+    machine: &'static str,
     catalog: Runtime,
     /// The current reply to `permissions.list {}`.
     list: Mutex<Value>,
@@ -178,6 +186,7 @@ struct Vault {
 
 impl Vault {
     fn new(
+        machine: &'static str,
         extra_capabilities: &[&str],
         list: Value,
         filtered: Vec<(Value, Value)>,
@@ -196,6 +205,7 @@ impl Vault {
             known.extend(grants(reply));
         }
         Arc::new(Self {
+            machine,
             catalog: Runtime::new(vec![provider]),
             list: Mutex::new(list),
             filtered,
@@ -274,14 +284,14 @@ impl PermissionsRuntime for Vault {
                     });
                     if listed {
                         json!({"id":reference["id"],"digest":reference["digest"],"known":true,
-                            "targets":[{"machine_id":VAULT,"state":"applied","revision":1}]})
+                            "targets":[{"machine_id":self.machine,"state":"applied","revision":1}]})
                     } else {
                         json!({"id":reference["id"],"digest":reference["digest"],"known":false})
                     }
                 }).collect::<Vec<_>>()}))
             }
             ("callosum", "callosum.computers_read") => Ok(json!({
-                "self":{"machine_id":VAULT,"fingerprint":VAULT,"name":COMPUTER_NAME},
+                "self":{"machine_id":self.machine,"fingerprint":VAULT,"name":COMPUTER_NAME},
                 "computers":[]
             })),
             _ => self.unrecorded(format!("{module} {method} {params}")),
@@ -302,8 +312,7 @@ fn joined(row: &Value) -> Value {
         .expect("recorded fleet computers")
         .iter()
         .map(|id| {
-            assert_eq!(id, VAULT, "the recordings list only the vault's computer");
-            json!({"machine_id":VAULT,"name":COMPUTER_NAME,"name_source":"paired",
+            json!({"machine_id":id,"name":COMPUTER_NAME,"name_source":"paired",
                 "state":"applied","reason":null,"result_at_ms":null,"revision":1,
                 "this_computer":true})
         })
@@ -612,6 +621,7 @@ async fn vault_fleet_secret_rows_list_through_approvals_unchanged() {
     let list_agent = recorded_list(&cases["list_agent"], agent.clone());
     let mut table = Table::default();
     let vault = Vault::new(
+        VAULT,
         &[],
         list.clone(),
         vec![(agent.clone(), list_agent.clone())],
@@ -665,6 +675,7 @@ async fn vault_fleet_secret_revokes_through_approvals_map_the_recorded_replies()
     for (declared, capabilities) in DECLARATIONS {
         // The targets form, then both repeats.
         let vault = Vault::new(
+            VAULT,
             capabilities,
             list.clone(),
             vec![],
@@ -730,6 +741,7 @@ async fn vault_fleet_secret_revokes_through_approvals_map_the_recorded_replies()
 
         // The legacy form, then its repeat.
         let vault = Vault::new(
+            VAULT,
             capabilities,
             list.clone(),
             vec![],
@@ -802,6 +814,7 @@ async fn vault_local_secret_revoke_through_approvals_maps_the_recorded_reply() {
     let mut table = Table::default();
     for (declared, capabilities) in DECLARATIONS {
         let vault = Vault::new(
+            VAULT,
             capabilities,
             list.clone(),
             vec![],
@@ -839,6 +852,7 @@ async fn vault_local_secret_revoke_through_approvals_maps_the_recorded_reply() {
         );
 
         let vault = Vault::new(
+            VAULT,
             capabilities,
             list.clone(),
             vec![],
@@ -879,7 +893,21 @@ async fn vault_local_secret_revoke_through_approvals_maps_the_recorded_reply() {
 
 #[tokio::test]
 async fn fleet_not_home_vault_row_and_revoke_through_approvals() {
-    let removals = removals();
+    check_fleet_not_home(false).await;
+}
+
+#[tokio::test]
+async fn tagged_fleet_not_home_vault_row_and_revoke_through_approvals() {
+    check_fleet_not_home(true).await;
+}
+
+async fn check_fleet_not_home(tagged: bool) {
+    let machine = if tagged {
+        "0000000000000000000000000000000b"
+    } else {
+        VAULT
+    };
+    let removals = removals(tagged);
     let vault_case = removals
         .as_array()
         .expect("removals cases")
@@ -918,13 +946,14 @@ async fn fleet_not_home_vault_row_and_revoke_through_approvals() {
     let mut table = Table::default();
     for (declared, capabilities) in DECLARATIONS {
         let vault = Vault::new(
+            machine,
             capabilities,
             listing.clone(),
             vec![],
             Some(after.clone()),
             vec![(forwarded.clone(), reply.clone())],
         );
-        let fixture = DurableFixture::open_with_machine(vault.clone(), false, Some(VAULT)).await;
+        let fixture = DurableFixture::open_with_machine(vault.clone(), false, Some(machine)).await;
         fixture.set_now(now);
         let served_list = check_list(
             &mut table,
@@ -944,19 +973,22 @@ async fn fleet_not_home_vault_row_and_revoke_through_approvals() {
             &sent_since(&vault, 0),
             std::slice::from_ref(&forwarded),
         );
-        let mut served = served_frame("permissions.list_all", json!({}), now, Ok(served_list));
-        served["revoke"] = served_frame("permissions.revoke", targets.clone(), now, result.clone());
-        check_served_frame("non-home-list-and-revoke.json", served);
+        if !tagged {
+            let mut served = served_frame("permissions.list_all", json!({}), now, Ok(served_list));
+            served["revoke"] = served_frame("permissions.revoke", targets.clone(), now, result);
+            check_served_frame("non-home-list-and-revoke.json", served);
+        }
         unrecorded_row(&mut table, &format!("[{declared}] fleet-not-home"), &vault);
 
         let vault = Vault::new(
+            machine,
             capabilities,
             listing.clone(),
             vec![],
             Some(after.clone()),
             vec![(forwarded.clone(), reply.clone())],
         );
-        let fixture = DurableFixture::open_with_machine(vault.clone(), false, Some(VAULT)).await;
+        let fixture = DurableFixture::open_with_machine(vault.clone(), false, Some(machine)).await;
         fixture.set_now(now);
         let result = permissions::confirmed_phone_revoke(&fixture.handler, legacy.clone()).await;
         check_revoke(
@@ -975,15 +1007,21 @@ async fn fleet_not_home_vault_row_and_revoke_through_approvals() {
             &after,
         )
         .await;
-        let mut served = served_frame("permissions.revoke", legacy.clone(), now, result.clone());
-        served["list_after"] =
-            served_frame("permissions.list_all", json!({}), now, Ok(served_after));
-        check_served_frame("non-home-revoke-legacy.json", served);
+        if !tagged {
+            let mut served = served_frame("permissions.revoke", legacy.clone(), now, result);
+            served["list_after"] =
+                served_frame("permissions.list_all", json!({}), now, Ok(served_after));
+            check_served_frame("non-home-revoke-legacy.json", served);
+        }
         unrecorded_row(
             &mut table,
             &format!("[{declared}] fleet-not-home legacy form"),
             &vault,
         );
     }
-    table.finish("secret-fleet-readers-v1 removals.json: fleet-not-home");
+    table.finish(if tagged {
+        "secret-fleet-readers-v1.1 removals.json: fleet-not-home"
+    } else {
+        "secret-fleet-readers-v1 removals.json: fleet-not-home"
+    });
 }

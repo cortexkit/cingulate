@@ -654,6 +654,10 @@ impl FlowInstallSecrets {
 }
 
 #[cfg(test)]
+#[path = "../../cingulate-vectors/tests/support/connect_flow_samples.rs"]
+mod connect_flow_samples;
+
+#[cfg(test)]
 mod tests {
     use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
     use cingulate_grant::{
@@ -733,19 +737,25 @@ mod tests {
         .clone()
     }
 
-    fn statement() -> Value {
-        let source: Value = serde_json::from_str(include_str!(
-            "../../cingulate-vectors/tests/inputs/connect-flow-v2-pretag/cases.json"
-        ))
-        .unwrap();
-        let reply = &source["connection-item"][0]["reply"];
+    fn statement(tagged: bool) -> Value {
+        let source = connect_flow_samples::source(tagged);
+        let reply = &connect_flow_samples::requests(&source, "connection-item")[0]["reply"];
         json!({"request_id":reply["request_id"],"statement_b64url":reply["statement_b64url"]})
     }
 
     #[test]
     fn grant_entries_keep_their_position_beside_statement_entries() {
+        check_grant_entry_positions(false);
+    }
+
+    #[test]
+    fn grant_entries_keep_their_position_beside_tagged_statement_entries() {
+        check_grant_entry_positions(true);
+    }
+
+    fn check_grant_entry_positions(tagged: bool) {
         let decoded = FlowInstallSecrets::decode(&body(json!([
-            statement(),
+            statement(tagged),
             {"request_id":"01HF7YAT000000000000000011","grant":grant(0x31, 10_000)},
         ])))
         .unwrap()
