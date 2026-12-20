@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.63.0 (ck-cingulate), 0.19.34 (cingulate-vectors)
 
 - Fleet secret-use cards resolve the issuing computer by federation member
   fingerprint, not machine ID. `secretUse.computer` exposes `member_id` and
