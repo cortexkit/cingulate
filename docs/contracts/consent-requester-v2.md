@@ -1386,8 +1386,9 @@ In addition to existing secret-approval requirements, an operator needs
 `clientFeatures` containing `flow-install-entry-statements` to read or answer
 such a card. List and watch omit it (including pruned removal ids), get returns
 `elicitation_not_found`, and answer refuses with
-`elicitation_secret_use_approval_required`. Answers and recorded hashes are
-unchanged. Cingulate relays the statements unchanged; the operator shows the
+`elicitation_secret_use_approval_required`. Home answers and recorded hashes are
+unchanged; see [fleet statements](#fleet-flow-install-statements) for the v2
+rules. Cingulate relays the statements unchanged; the operator shows the
 entry's name with “Saved key” or “Connection” (and the provider for a connection),
 as specified in [Consent card text](consent-card-text-v1.md#flow-install-secret-entry-text).
 See the [served samples](../../test-vectors/flow-install-entry-statements-v1/README.md).
@@ -1405,9 +1406,8 @@ these entries to an Approvals that doesn't advertise the capability.
 
 Each entry carries its `request_id` (a ULID, the vault's pending row) and either
 `statement_b64url` or `grant`, never both. `grant` is closed and holds the
-vault's bytes unchanged. A card may mix statement and grant entries; it still
-has 1–16 entries with distinct request ids, and its statement entries keep the
-rules above.
+vault's bytes unchanged. A card may mix grant entries with fleet statements
+only; it still has 1–16 entries with distinct request ids.
 
 Approvals checks each grant exactly as it checks a
 [grant card](#grant-cards-0450): the canonical record and payload, the payload
@@ -1417,7 +1417,9 @@ deadline. In addition:
 - `issuer` is `claustrum` on both the record and the payload;
 - the payload's `decision` is `use` and it holds exactly one row, which follows
   the [grant-payload/v2](grant-payload-v2.md) rules for its subject,
-  `destination` and `methods`;
+  `destination` and `methods`; the vault uses `subject.kind: "credential"` and
+  `subject.id: "credential:<id>"` for a saved key, not `subject.kind: "secret"`
+  (used for a flow's own named secret and for agent secrets);
 - the row's holder is a `flow` holder whose `flow_id`, `install_id`, `version`
   and `code_hash` equal the card's `flow_identity`;
 - the holder's `machine_id` is this computer's Connected Devices machine id: the
@@ -1461,8 +1463,33 @@ approved card add, in entry order:
 Each `container_b64url` is the unpadded base64url `cortexkit-fleet-records`
 container with the stored record and payload and the answering device's
 signer and signature. Declined, expired and withdrawn cards have no
-`grant_containers`. Statement entries are answered as before. See the
+`grant_containers`. Home statement entries are answered as before; fleet
+statements are approved separately at the vault. See the
 [served samples](../../test-vectors/flow-install-grants-v1/README.md).
+
+#### Fleet flow install statements
+
+When `catalog.list` advertises `flow-install-fleet-statements/v1`, a requester
+can relay `ck-secret-flow-connect-statement/v2` and
+`ck-secret-flow-credential-statement/v2` in `flow_install.secrets`. Each has the
+same closed shape as its v1 counterpart, plus the required `"mode": "fleet"`;
+its `durations` is still `["version"]`. A card may mix the two fleet statement
+kinds and carry grant rows too. A new filing that mixes home statements with
+fleet statements or grant rows refuses `elicitation_invalid_request` and names
+the first conflicting entry.
+
+Operator readers must also declare `flow-install-fleet-statements` in
+`clientFeatures`. Without it, list and watch omit the card, operator get returns
+`elicitation_not_found`, and answer refuses
+`elicitation_flow_install_fleet_statements_required`. Requester reads are unchanged.
+
+The device calls `secret.approve` on the vault itself before allowing the card.
+Paired devices authenticate that call with their consent key; a trusted local
+Desktop can use the vault's unsigned local confirmation path. The vault, not
+Approvals, grants the connection or bound credential. On every route an
+Approvals answer to a fleet card carries no envelope (`invalid_params` if
+supplied), and it records no statement answer. An approval still needs one
+`grantSignatures` signature for each grant row, if any.
 
 ## Forwarded secret statements v2 (0.13.1)
 

@@ -21,6 +21,8 @@ const USE_V3: &str = "ck-secret-use-statement/v3";
 const FLOW_V3: &str = "ck-secret-flow-statement/v3";
 const CREDENTIAL_V1: &str = "ck-secret-flow-credential-statement/v1";
 const CONNECT_V1: &str = "ck-secret-flow-connect-statement/v1";
+const CREDENTIAL_V2: &str = "ck-secret-flow-credential-statement/v2";
+const CONNECT_V2: &str = "ck-secret-flow-connect-statement/v2";
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
@@ -62,6 +64,8 @@ fn invalid() -> Refusal {
 #[serde(deny_unknown_fields)]
 struct FlowStatement {
     v: String,
+    #[serde(default, deserialize_with = "present_string")]
+    mode: Option<String>,
     request_id: String,
     member_id: String,
     /// The paired computer the flow runs on; present exactly for forwarded
@@ -110,10 +114,21 @@ struct StatementConnect {
 }
 
 impl FlowStatement {
+    fn is_fleet_entry(&self) -> bool {
+        matches!(self.v.as_str(), CREDENTIAL_V2 | CONNECT_V2)
+    }
+
     fn validate_shape(&self) -> Result<bool, Refusal> {
+        if self.mode.as_deref() != self.is_fleet_entry().then_some("fleet") {
+            return Err(invalid());
+        }
         match (&self.secret, &self.credential, &self.connect) {
-            (None, Some(_), None) if self.v == CREDENTIAL_V1 => self.validate_entry_shape(),
-            (None, None, Some(_)) if self.v == CONNECT_V1 => self.validate_entry_shape(),
+            (None, Some(_), None) if matches!(self.v.as_str(), CREDENTIAL_V1 | CREDENTIAL_V2) => {
+                self.validate_entry_shape()
+            }
+            (None, None, Some(_)) if matches!(self.v.as_str(), CONNECT_V1 | CONNECT_V2) => {
+                self.validate_entry_shape()
+            }
             (Some(secret), None, None)
                 if statement_version_ok(
                     &self.v,
@@ -228,6 +243,7 @@ pub struct FlowInstallSecrets {
     /// has a saved-key or connection statement, or has statement entries next
     /// to grant entries.
     pub requires_entry_statements: bool,
+    pub requires_fleet_statements: bool,
     /// The `flow_install.secrets` position of each statement in
     /// `approvals.items`, so refusals name the entry the filer sent.
     statement_indices: Vec<usize>,
@@ -428,9 +444,33 @@ impl FlowInstallSecrets {
             approvals: SecretUse { items },
             grants: Vec::new(),
             requires_entry_statements: false,
+            requires_fleet_statements: false,
             statement_indices,
         };
-        result.requires_entry_statements = result.validate_statements(validation)?.1;
+        (
+            _,
+            result.requires_entry_statements,
+            result.requires_fleet_statements,
+        ) = result.validate_statements(validation)?;
+        // A home vault files statements, never grant rows. Keep previously
+        // filed cards readable and answerable under their original rules.
+        if let (Some(&statement), Some(&(grant, _, _)), StatementValidation::Filing, false) = (
+            result.statement_indices.first(),
+            grant_entries.first(),
+            validation,
+            result.requires_fleet_statements,
+        ) {
+            let (index, field) = if statement < grant {
+                (grant, "grant")
+            } else {
+                (statement, "statement_b64url")
+            };
+            return Err(entry_field(
+                index,
+                field,
+                "grant entries cannot appear with home statements",
+            ));
+        }
         let mut grant_ids = HashSet::new();
         for (index, request_id, body) in grant_entries {
             let grant = grant_entry(&result.identity, index, request_id, body)?;
@@ -464,7 +504,10 @@ impl FlowInstallSecrets {
         Ok(Some(result))
     }
 
-    fn validate_statements(&self, validation: StatementValidation) -> Result<(i64, bool), Refusal> {
+    fn validate_statements(
+        &self,
+        validation: StatementValidation,
+    ) -> Result<(i64, bool, bool), Refusal> {
         let mut seen = HashSet::new();
         // The asking computer of the first statement; every later statement
         // must name the same one, or all must omit it.
@@ -472,6 +515,7 @@ impl FlowInstallSecrets {
         // One home vault holds the account's flow grants and agent secrets.
         let mut member: Option<String> = None;
         let mut requires_entry_statements = false;
+        let mut fleet = None;
         self.approvals
             .items
             .iter()
@@ -488,6 +532,14 @@ impl FlowInstallSecrets {
                 let (statement, _): (FlowStatement, _) =
                     parse_statement(&item.statement_b64url, invalid, refusal)?;
                 requires_entry_statements |= statement.validate_shape()?;
+                let is_fleet = statement.is_fleet_entry();
+                if *fleet.get_or_insert(is_fleet) != is_fleet {
+                    return Err(entry_field(
+                        index,
+                        "statement_b64url",
+                        "fleet and home statements cannot appear on the same card",
+                    ));
+                }
                 if *member.get_or_insert_with(|| statement.member_id.clone()) != statement.member_id
                 {
                     return Err(refusal("member_id must match the first statement"));
@@ -533,14 +585,14 @@ impl FlowInstallSecrets {
                     .map_err(|_| invalid().reason("expiry_invalid"))
             })
             .try_fold(i64::MAX, |earliest, expiry| Ok(earliest.min(expiry?)))
-            .map(|earliest| (earliest, requires_entry_statements))
+            .map(|earliest| (earliest, requires_entry_statements, fleet == Some(true)))
     }
 
     /// The earliest statement deadline, or `i64::MAX` when the card has only
     /// grant entries; see `grant_delivery` for those.
     pub fn expires_at_ms(&self) -> Result<i64, Refusal> {
         self.validate_statements(StatementValidation::Filing)
-            .map(|(expiry, _)| expiry)
+            .map(|(expiry, _, _)| expiry)
     }
 
     /// The earliest grant delivery deadline, which bounds the card as a grant
@@ -564,14 +616,21 @@ impl FlowInstallSecrets {
         Ok(earliest)
     }
 
-    /// Record the statement entries' answer. A card with only grant entries
-    /// has no statement answer; its approval is the grant signatures.
+    /// Record the home statements' answer. Fleet statements are approved
+    /// separately at the vault, so this answer carries no statement binding.
     pub fn answer(
         &self,
         choice: &str,
         device: Option<&str>,
         encoded: Option<&str>,
     ) -> Result<Option<SecretUseAnswer>, Refusal> {
+        if self.requires_fleet_statements {
+            return if encoded.is_some() {
+                Err(Self::fleet_envelope_refusal())
+            } else {
+                Ok(None)
+            };
+        }
         if self.approvals.items.is_empty() {
             return match encoded {
                 None => Ok(None),
@@ -584,6 +643,13 @@ impl FlowInstallSecrets {
         self.approvals
             .answer_items(choice, device, encoded, EnvelopeScope::Flow)
             .map(Some)
+    }
+
+    pub fn fleet_envelope_refusal() -> Refusal {
+        Refusal::new(
+            "invalid_params",
+            "envelope_b64url is not accepted for fleet flow install statements",
+        )
     }
 }
 
@@ -668,11 +734,12 @@ mod tests {
     }
 
     fn statement() -> Value {
-        let filing: Value = serde_json::from_str(include_str!(
-            "../../../test-vectors/flow-install-secrets-v1/filing.json"
+        let source: Value = serde_json::from_str(include_str!(
+            "../../cingulate-vectors/tests/inputs/connect-flow-v2-pretag/cases.json"
         ))
         .unwrap();
-        filing["params"]["flow_install"]["secrets"][0].clone()
+        let reply = &source["connection-item"][0]["reply"];
+        json!({"request_id":reply["request_id"],"statement_b64url":reply["statement_b64url"]})
     }
 
     #[test]

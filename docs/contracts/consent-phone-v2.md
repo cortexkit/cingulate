@@ -1011,8 +1011,9 @@ Declare `flow-install-entry-statements` **and** `secret-use-approval` in
 hidden from readers without the new feature, including pruned watch-removal ids.
 Get returns `elicitation_not_found`; even a decline refuses with
 `elicitation_secret_use_approval_required`. Cards with only existing entries
-are unchanged. Paired and trusted local desktop rules, the envelope, its
-`version` duration and recorded hashes are unchanged.
+are unchanged. For home statements, paired and trusted local desktop rules,
+the envelope, its `version` duration and recorded hashes are unchanged. See
+[fleet statements](#fleet-flow-install-statements) for the v2 rules.
 
 Show each entry's name with “Saved key” or “Connection”; show the provider for
 a connection. Use the existing API-key layout for host, path and methods. See
@@ -1051,14 +1052,38 @@ To approve, choose the card's grant option and send `grantSignatures:
 [{grant_id, signer, signature_b64url}]` with exactly one signature for every
 grant entry, in any order. Make each like a grant card's `grantSignature`: sign
 `signing_input(record, signer)` for the device signer, as P-256 low-S DER or
-RSA-2048, after the person passes "Verify it's you" on the device. Statement entries keep their existing
-answer: on a paired route the envelope covers exactly the statement entries; the
-local desktop sends only its choice and the signatures. A missing, extra,
+RSA-2048, after the person passes "Verify it's you" on the device. New cards
+with grant rows cannot carry home statements. A missing, extra,
 repeated or malformed signature refuses `elicitation_invalid_answer`, and the
 card stays pending. A decline carries no signature. Approvals checks only the
 signatures' shape and queues one signed container per grant for the fleet
 records publisher; the guard that applies a container verifies it. See the
 [served samples](../../test-vectors/flow-install-grants-v1/README.md).
+
+#### Fleet flow install statements
+
+`catalog.list` advertises `flow-install-fleet-statements/v1` for cards whose
+`flowInstall.secrets` may contain `ck-secret-flow-connect-statement/v2` or
+`ck-secret-flow-credential-statement/v2`. Render these like their v1 counterparts;
+they add only `"mode": "fleet"` and keep `durations: ["version"]`. A card cannot
+mix home statements with fleet statements or grant rows in a new filing.
+
+Include `flow-install-fleet-statements` with `secret-use-approval`,
+`flow-install-entry-statements` and, for cards with grant rows,
+`flow-install-grants` on list, get, watch and answer. Without the fleet feature,
+list and watch omit the card (including removal ids), get returns
+`elicitation_not_found`, and any answer refuses
+`elicitation_flow_install_fleet_statements_required`.
+
+Before allowing the card, call `secret.approve` directly on the vault for the
+fleet statements. A paired phone or Desktop signs that call with its consent
+key. A trusted local Desktop can use the vault's unsigned local confirmation
+path. It is the vault, not Approvals, that decides whether to grant the
+connection or credential. Do not copy the vault approval into `consent.answer`:
+on every route, Allow and Decline both omit `envelope_b64url` (`invalid_params`
+if present). Allow still carries one signature per grant row in
+`grantSignatures`; a card with only fleet statements needs neither signatures
+nor an envelope. Decline carries no signatures.
 
 ## Forwarded secret statements v2 (0.13.1)
 

@@ -351,6 +351,7 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 "consent-config-plan/v1".into(),
                 "flow-install-secrets/v1".into(),
                 "flow-install-entry-statements/v1".into(),
+                "flow-install-fleet-statements/v1".into(),
                 "flow-install-grants/v1".into(),
                 "transient-preview/v1".into(),
                 "transient-preview-once/v1".into(),
@@ -586,6 +587,7 @@ impl Stamp {
             params,
         ) && flow_entry_statements_visible(&record.request, params)
             && flow_install_grants_visible(&record.request, params)
+            && !flow_install_fleet_reader_missing(&record.request, params)
             && transient_preview_visible(&record.request, params)
     }
 
@@ -1058,12 +1060,23 @@ fn feature_declared(params: &Value, feature: &str) -> bool {
 }
 
 const FLOW_ENTRY_STATEMENTS: &str = "flow-install-entry-statements";
+const FLOW_INSTALL_FLEET_STATEMENTS: &str = "flow-install-fleet-statements";
 
 fn flow_entry_statements_visible(request: &ConsentRequest, params: &Value) -> bool {
     feature_declared(params, FLOW_ENTRY_STATEMENTS)
         || request
             .retained_flow_install_secrets()
             .is_ok_and(|body| body.is_none_or(|body| !body.requires_entry_statements))
+}
+
+fn flow_install_fleet_reader_missing(request: &ConsentRequest, params: &Value) -> bool {
+    !feature_declared(params, FLOW_INSTALL_FLEET_STATEMENTS) && has_fleet_flow_statements(request)
+}
+
+fn has_fleet_flow_statements(request: &ConsentRequest) -> bool {
+    request
+        .retained_flow_install_secrets()
+        .is_ok_and(|body| body.is_some_and(|body| body.requires_fleet_statements))
 }
 
 const FLOW_INSTALL_GRANTS: &str = "flow-install-grants";
@@ -2283,6 +2296,8 @@ impl Handler {
                         if method == "consent.answer" {
                             if !transient_preview_visible(&record.request, &params) {
                                 "elicitation_transient_preview_required"
+                            } else if flow_install_fleet_reader_missing(&record.request, &params) {
+                                "elicitation_flow_install_fleet_statements_required"
                             } else if flow_install_grants_reader_missing(&record.request, &params) {
                                 "elicitation_flow_install_grants_required"
                             } else if record.request.kind == "config_plan" {
@@ -2314,6 +2329,10 @@ impl Handler {
                             && !transient_preview_visible(&record.request, &params)
                         {
                             "cards with a temporary preview require clientFeatures transient-preview"
+                        } else if method == "consent.answer"
+                            && flow_install_fleet_reader_missing(&record.request, &params)
+                        {
+                            "fleet flow install statements require clientFeatures flow-install-fleet-statements"
                         } else if method == "consent.answer"
                             && flow_install_grants_reader_missing(&record.request, &params)
                         {
@@ -2352,6 +2371,12 @@ impl Handler {
                             "elicitation not found"
                         },
                     ));
+                }
+                if method == "consent.answer"
+                    && params.get("envelope_b64url").is_some()
+                    && has_fleet_flow_statements(&record.request)
+                {
+                    return Err(cingulate_decode::FlowInstallSecrets::fleet_envelope_refusal());
                 }
                 if method == "consent.answer"
                     && record.request.secret_use.is_some()
@@ -2733,6 +2758,9 @@ impl Handler {
                         }
                         if feature_declared(&params, FLOW_ENTRY_STATEMENTS) {
                             revision.push_str(":flow-install-entry-statements");
+                        }
+                        if feature_declared(&params, FLOW_INSTALL_FLEET_STATEMENTS) {
+                            revision.push_str(":flow-install-fleet-statements");
                         }
                         // Served grant rows carry computer names, so a name
                         // change must change the revision too.

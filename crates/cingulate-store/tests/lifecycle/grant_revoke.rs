@@ -168,12 +168,22 @@ fn revoke_check_migration_keeps_pending_revokes_as_unchecked() {
     drop(scratch.open(100));
     let conn = scratch.sql();
     conn.execute_batch(
-        "ALTER TABLE grant_revokes DROP COLUMN device_check;
-         DELETE FROM cortexkit_schema_version WHERE namespace='cingulate' AND version=33;
+        "DROP TRIGGER cingulate_change_card_insert;
+         DROP TRIGGER cingulate_change_card_update;
+         DROP TRIGGER cingulate_change_card_delete;
+         ALTER TABLE elicitation_records DROP COLUMN flow_install_fleet_statements;
+         ALTER TABLE cingulate_changes DROP COLUMN flow_install_fleet_statements;
+         ALTER TABLE grant_revokes DROP COLUMN device_check;
+         DELETE FROM cortexkit_schema_version WHERE namespace='cingulate' AND version>=33;
          INSERT INTO grant_revokes(revoke_id,module,grant_id,granted_at_ms,requested_at_ms,last_published_at_ms)
              VALUES ('rvk_7','plexus','deny',80,90,95);",
     )
     .unwrap();
+    let migration = include_str!("../../migrations/032_grant_card_variants.sql");
+    let triggers = migration
+        .find("CREATE TRIGGER cingulate_change_card_insert")
+        .unwrap();
+    conn.execute_batch(&migration[triggers..]).unwrap();
     drop(conn);
 
     let (store, _) = scratch.open(100);
@@ -191,7 +201,7 @@ fn revoke_check_migration_keeps_pending_revokes_as_unchecked() {
                 |row| row.get::<_, i64>(0)
             )
             .unwrap(),
-        33
+        34
     );
 }
 

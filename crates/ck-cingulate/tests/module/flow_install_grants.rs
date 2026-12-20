@@ -16,10 +16,12 @@ const OTHER: &str = "20000000000000000000000000000000";
 const ISSUED: u64 = 500;
 const DELIVERY: u64 = 601_000;
 const FEATURES: [&str; 2] = ["secret-use-approval", "flow-install-grants"];
-const MIXED_FEATURES: [&str; 3] = [
+const HOME_FEATURES: [&str; 2] = ["secret-use-approval", "flow-install-entry-statements"];
+const FLEET_FEATURES: [&str; 4] = [
     "secret-use-approval",
     "flow-install-grants",
     "flow-install-entry-statements",
+    "flow-install-fleet-statements",
 ];
 const SIGNER: &str = "5656565656565656565656565656565656565656565656565656565656565656";
 const PHONE_DEVICE: &str = "0123456789abcdef0123456789abcdef";
@@ -177,6 +179,15 @@ fn statement_entry() -> Value {
     ))
     .unwrap();
     filing["params"]["flow_install"]["secrets"][0].clone()
+}
+
+fn fleet_entry(case: &str) -> Value {
+    let source: Value = serde_json::from_str(include_str!(
+        "../../../cingulate-vectors/tests/inputs/connect-flow-v2-pretag/cases.json"
+    ))
+    .unwrap();
+    let reply = &source[case][0]["reply"];
+    json!({"request_id":reply["request_id"],"statement_b64url":reply["statement_b64url"]})
 }
 
 fn filing(entries: Vec<Value>) -> Value {
@@ -384,13 +395,13 @@ async fn card_deadline_is_clamped_to_the_earliest_grant_delivery() {
         delivery: 300_000,
         ..Spec::default()
     };
-    // The statement entry expires at 1700000600000, long after either delivery.
+    // The fleet statement lasts longer than either grant's delivery deadline.
     let id = f
         .request(
             &basal(),
             filing(vec![
                 entry(11, Spec::default()),
-                statement_entry(),
+                fleet_entry("connection-item"),
                 entry(12, early),
             ]),
         )
@@ -399,7 +410,7 @@ async fn card_deadline_is_clamped_to_the_earliest_grant_delivery() {
         &f.handler,
         &paired_phone(),
         "consent.get",
-        json!({"elicitationId":id,"clientFeatures":MIXED_FEATURES}),
+        json!({"elicitationId":id,"clientFeatures":FLEET_FEATURES}),
     )
     .await;
     assert_eq!(card["expiresAtMs"], 300_000);
@@ -427,7 +438,7 @@ async fn readers_without_the_grant_feature_do_not_see_the_card() {
                         ..Spec::default()
                     },
                 ),
-                statement_entry(),
+                fleet_entry("connection-item"),
             ]),
         )
         .await;
@@ -435,7 +446,7 @@ async fn readers_without_the_grant_feature_do_not_see_the_card() {
         (json!(["secret-use-approval"]), vec![]),
         (json!(["flow-install-grants"]), vec![]),
         (json!(FEATURES), vec![grants.clone()]),
-        (json!(MIXED_FEATURES), vec![grants.clone(), mixed.clone()]),
+        (json!(FLEET_FEATURES), vec![grants.clone(), mixed.clone()]),
     ] {
         let list = ok(
             &f.handler,
@@ -454,7 +465,10 @@ async fn readers_without_the_grant_feature_do_not_see_the_card() {
     }
     for (id, features) in [
         (&grants, json!(["secret-use-approval"])),
-        (&mixed, json!(FEATURES)),
+        (
+            &mixed,
+            json!(["secret-use-approval", "flow-install-fleet-statements"]),
+        ),
     ] {
         f.unchanged_error(
             &paired_phone(),
@@ -704,15 +718,10 @@ async fn decline_carries_no_signature_and_reads_no_containers() {
 }
 
 #[tokio::test]
-async fn statement_entries_keep_their_envelope_beside_the_signatures() {
+async fn home_statement_approvals_keep_their_paired_envelope() {
     let f = grant_fixture().await;
     let statement = statement_entry();
-    let id = f
-        .request(
-            &basal(),
-            filing(vec![entry(11, Spec::default()), statement.clone()]),
-        )
-        .await;
+    let id = f.request(&basal(), filing(vec![statement.clone()])).await;
     let bytes = URL_SAFE_NO_PAD
         .decode(statement["statement_b64url"].as_str().unwrap())
         .unwrap();
@@ -723,16 +732,15 @@ async fn statement_entries_keep_their_envelope_beside_the_signatures() {
             "statement_sha256":format!("{:x}", Sha256::digest(&bytes))}]
     }))
     .unwrap();
-    let signatures = json!([signature(&grant_id(0x31), 1)]);
     // Without the envelope the statement entry is not approved.
     f.unchanged_error(
         &paired_phone(),
         "consent.answer",
-        answer_params(&id, "install", &MIXED_FEATURES, Some(signatures.clone())),
+        answer_params(&id, "install", &HOME_FEATURES, None),
         "elicitation_invalid_request",
     )
     .await;
-    let mut params = answer_params(&id, "install", &MIXED_FEATURES, Some(signatures));
+    let mut params = answer_params(&id, "install", &HOME_FEATURES, None);
     params["envelope_b64url"] = json!(URL_SAFE_NO_PAD.encode(&envelope));
     let reply = ok(&f.handler, &paired_phone(), "consent.answer", params).await;
     assert_eq!(reply["ok"], true, "{reply}");
@@ -741,9 +749,77 @@ async fn statement_entries_keep_their_envelope_beside_the_signatures() {
         binding["items"],
         json!([{"request_id":statement["request_id"],"decision":"allow"}])
     );
-    assert_eq!(outbox(&f).len(), 1);
-    assert_eq!(
-        requester_card(&f, &basal(), &id).await["grant_containers"][0]["request_id"],
-        request_id(11)
-    );
+    assert!(outbox(&f).is_empty());
+}
+
+#[tokio::test]
+async fn fleet_flow_statement_shapes_are_closed() {
+    let f = grant_fixture().await;
+    let connect = fleet_entry("connection-item");
+    let bound = fleet_entry("fleet-bound-credential-v2-granted");
+    for entry in [&connect, &bound] {
+        let statement: Value = serde_json::from_slice(
+            &URL_SAFE_NO_PAD
+                .decode(entry["statement_b64url"].as_str().unwrap())
+                .unwrap(),
+        )
+        .unwrap();
+        for (field, value) in [
+            ("mode", None),
+            ("mode", Some(Value::Null)),
+            ("mode", Some(json!("home"))),
+            (
+                "asking_member_id",
+                Some(json!("fed-computer:10000000000000000000000000000000")),
+            ),
+            ("extra", Some(json!(false))),
+        ] {
+            let mut changed = statement.clone();
+            if let Some(value) = value {
+                changed[field] = value;
+            } else {
+                changed.as_object_mut().unwrap().remove(field);
+            }
+            let mut entry = entry.clone();
+            entry["statement_b64url"] =
+                json!(URL_SAFE_NO_PAD.encode(serde_jcs::to_vec(&changed).unwrap()));
+            f.unchanged_error(
+                &basal(),
+                "consent.request",
+                filing(vec![entry]),
+                "elicitation_invalid_flow_secrets",
+            )
+            .await;
+        }
+        let mut changed = statement;
+        changed["durations"] = json!(["once"]);
+        let mut entry = entry.clone();
+        entry["statement_b64url"] =
+            json!(URL_SAFE_NO_PAD.encode(serde_jcs::to_vec(&changed).unwrap()));
+        f.unchanged_error(
+            &basal(),
+            "consent.request",
+            filing(vec![entry]),
+            "elicitation_invalid_flow_durations",
+        )
+        .await;
+    }
+    f.request(&basal(), filing(vec![connect, bound])).await;
+}
+
+#[tokio::test]
+async fn home_flow_statements_cannot_be_filed_with_grant_rows() {
+    let f = grant_fixture().await;
+    for entries in [
+        vec![entry(11, Spec::default()), statement_entry()],
+        vec![statement_entry(), entry(11, Spec::default())],
+    ] {
+        f.unchanged_error(
+            &basal(),
+            "consent.request",
+            filing(entries),
+            "elicitation_invalid_request",
+        )
+        .await;
+    }
 }

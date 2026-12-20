@@ -134,6 +134,45 @@ from Automations' real `flow.install` request:
 - `SHA256SUMS` records the corrected vector and README digests. Every other file
   is byte-identical to the `flow-install-grants-v1.3` tag.
 
+## Changes since the flow-install-grants-v1.4 tag
+
+To be tagged `flow-install-grants-v1.5`. These samples use unchanged statement
+and grant bytes from the vault's **pre-tag** `connect-flow-v2` set (`cases.json`):
+
+| File | Vault source case |
+|---|---|
+| `fleet-connect-only.json` | `connection-item`: a new connection. |
+| `fleet-bound-credential.json` | `fleet-bound-credential-v2-granted`: an already-bound credential. |
+| `fleet-mixed-flow-and-connection-batch.json` | `mixed-flow-and-connection-batch`: a saved-key grant row alongside a new connection. |
+| `vault-declared.json` | Re-recorded from the saved-key grant in `mixed-flow-and-connection-batch`. The pre-tag set has no grant-only case. |
+| `fleet-refusals.json` | The connection-only and mixed cases above, plus `home-v1-registered-key-granted` for the rejected home/fleet mix. |
+
+The saved-key grant's subject is `kind: "credential"`, `id: "credential:<id>"`,
+as the vault writes it. `secret` is for a flow's own named secret or for an
+agent secret. `fleet-mixed-flow-and-connection-batch.json` supersedes
+`vault-mixed-flow-and-connection-batch.json`: a grant row beside a v1 home
+statement is not a shape the vault files. The old file remains in the v1.4 tag.
+
+The three fleet cards record filing, operator list, get and watch, Allow and
+Decline, and the requester's read for the local Desktop, paired Desktop and
+paired phone. Readers opt in with `flow-install-fleet-statements` alongside
+their existing features. There is no envelope on any card answer, but Allow
+still signs each grant row. The device grants a connection or bound credential
+by calling `secret.approve` directly on the vault before allowing the card. A
+paired phone or Desktop signs that vault call with its consent key; the trusted
+local Desktop uses the vault's unsigned confirmation path (see the vault's
+`trusted-desktop-unsigned-granted` case). The vault decides whether to grant;
+the calls to it are not replayed here.
+
+`fleet-refusals.json` shows that an envelope on any route is refused with
+`invalid_params`, missing grant signatures with `elicitation_invalid_answer`,
+and a filing that mixes home statements with fleet statements or grant rows
+with `elicitation_invalid_request`. An older
+reader's list and watch omit the card, get returns `elicitation_not_found`, and
+answer refuses `elicitation_flow_install_fleet_statements_required`.
+`SHA256SUMS` records the four additions, the re-recorded `vault-declared.json`,
+the removal and the new README digest. All other vectors are byte-identical.
+
 Regenerate with:
 
 ```sh

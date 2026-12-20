@@ -1699,9 +1699,10 @@ fn pending_revision_migrates_existing_cards_without_rewriting_them() {
           ALTER TABLE elicitation_records DROP COLUMN grant_card_alternatives;
           ALTER TABLE elicitation_records DROP COLUMN grant_card_batch;
           ALTER TABLE elicitation_records DROP COLUMN flow_install_grants;
-          ALTER TABLE elicitation_records DROP COLUMN secret_use_envelope;
-          ALTER TABLE elicitation_records DROP COLUMN flow_entry_statements;
-          ALTER TABLE elicitation_records DROP COLUMN transient_preview;
+           ALTER TABLE elicitation_records DROP COLUMN secret_use_envelope;
+           ALTER TABLE elicitation_records DROP COLUMN flow_entry_statements;
+           ALTER TABLE elicitation_records DROP COLUMN flow_install_fleet_statements;
+           ALTER TABLE elicitation_records DROP COLUMN transient_preview;
           ALTER TABLE elicitation_records DROP COLUMN vault_recovery_passkey;
          ALTER TABLE elicitation_records DROP COLUMN vault_access;
          DROP TABLE sandbox_escape_requests;
@@ -1762,7 +1763,9 @@ fn revert_grant_card_groups_migration(conn: &Connection) {
          ALTER TABLE elicitation_records DROP COLUMN flow_install_grants;
           ALTER TABLE elicitation_records DROP COLUMN secret_use_envelope;
          ALTER TABLE cingulate_changes DROP COLUMN flow_install_grants;
-          ALTER TABLE cingulate_changes DROP COLUMN secret_use_envelope;
+           ALTER TABLE cingulate_changes DROP COLUMN secret_use_envelope;
+         ALTER TABLE elicitation_records DROP COLUMN flow_install_fleet_statements;
+         ALTER TABLE cingulate_changes DROP COLUMN flow_install_fleet_statements;
          ALTER TABLE grant_revokes DROP COLUMN device_check;
          DELETE FROM cortexkit_schema_version WHERE namespace='cingulate' AND version>=26;",
     )
@@ -1810,6 +1813,7 @@ fn grant_card_group_visibility_migrates_existing_grant_journal_entries() {
     assert!(!change.grant_card_alternatives);
     assert!(!change.grant_card_batch);
     assert!(!change.flow_entry_statements);
+    assert!(!change.flow_install_fleet_statements);
     assert!(!change.transient_preview);
     store
         .answer(&record.elicitation_id, "allow_once", 101)
@@ -1921,7 +1925,7 @@ fn access_migration_applies_to_version_three_without_changing_existing_cards() {
     let mut before = rows(&scratch.sql(), "elicitation_records");
     for row in &mut before {
         // The later kind-visibility columns default to false for consent.
-        row.extend((0..16).map(|_| json!(0)));
+        row.extend((0..17).map(|_| json!(0)));
     }
     let (store, settlements) = scratch.open(100);
     assert!(settlements.is_empty());
@@ -2137,7 +2141,7 @@ fn optional_expiry_migration_preserves_all_existing_rows_and_cursors() {
         row.push(Value::Null);
     }
     for row in &mut before.records {
-        row.extend((0..16).map(|_| json!(0)));
+        row.extend((0..17).map(|_| json!(0)));
     }
     let notices = rows(&scratch.sql(), "access_notices");
     let (store, events) = scratch.open(102);

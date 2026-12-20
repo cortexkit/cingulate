@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Approvals reads fleet flow install statements for opted-in clients. Card
+  answers carry no vault envelope and still require signatures for grant rows;
+  `flow-install-grants-v1.5` records the fleet cases from the vault's bytes.
+
 - Fleet local-program filings offer only `once`; `secret-use-fleet-statements-v1.7`
   corrects the null-agent SSH samples and records session-duration refusals.
 

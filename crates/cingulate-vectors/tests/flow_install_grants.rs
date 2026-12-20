@@ -23,5 +23,9 @@ async fn flow_install_grants_vectors_match_real_handler() {
         .as_array()
         .unwrap()
         .contains(&json!("flow-install-grants/v1")));
+    assert!(manifest["capabilities"]["provides"]
+        .as_array()
+        .unwrap()
+        .contains(&json!("flow-install-fleet-statements/v1")));
     flow_install_grants::check(&flow_install_grants::generate().await);
 }
