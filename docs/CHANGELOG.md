@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- docs: module page
+
 ## 0.64.0 (ck-cingulate), 0.19.35 (cingulate-vectors)
 
 - Approvals accepts Credential Vault's durable revoke confirmations.
