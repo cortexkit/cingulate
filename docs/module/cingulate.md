@@ -88,15 +88,17 @@ loosens a restriction, so it asks you to **Verify it's you**.
 - **The daemon identifies the requester.** The CortexKit daemon tells Approvals
   who filed the request and which Fonso, if any, the requester represents.
   Text submitted with a request can't set either identity.
-- **Only a recognized Alfonso app can send your answer.** The app needs a
-  connection the daemon recognizes as a paired phone, paired desktop or
-  trusted local desktop. An ordinary local program can't answer a card.
+- **Only a recognized Alfonso app can send your answer.** On this computer,
+  the CortexKit daemon vouches that the connection comes from the Alfonso
+  desktop app it trusts. From another device, Connected Devices verifies that
+  the phone or desktop is one you paired, and the daemon passes that on. An
+  ordinary local program can't answer a card.
 - **Some approvals are signed.** Your device signs an approval for a shared
   permission. Some other cards, such as a plan to change settings, also need
   a signed answer. The module that will enforce the decision verifies the
   signature. Recording an answer is not the same as applying the permission.
-- **Silence gives no permission.** An unanswered card defaults to a decline.
-  A timeout or failed check never counts as approval.
+- **Silence gives no permission.** Until you answer, the request has no
+  approval. A timeout or failed check never counts as approval.
 
 **What it stores.** Approvals keeps cards, decisions and pending permission
 removals in a local SQLite database. It also keeps signed shared permissions
