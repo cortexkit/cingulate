@@ -22,6 +22,18 @@ use std::{
 };
 
 #[tokio::test]
+async fn fleet_ssh_sample_names_the_calling_agent() {
+    let files = generate_fleet().await;
+    let filing: Value = serde_json::from_slice(&files["local-v2-ssh-filing.json"]).unwrap();
+    let statement = decoded(&filing["params"]["secret_use"]["items"][0]["statement_b64url"]);
+    assert_eq!(statement["agent_id"], "agent-A");
+    assert_eq!(statement["durations"], json!(["once"]));
+    let get: Value = serde_json::from_slice(&files["local-v2-ssh-get.json"]).unwrap();
+    assert_eq!(get["reply"]["result"]["subject"]["agentId"], "agent-A");
+    assert_eq!(get["reply"]["result"]["subject"]["label"], "Cedar");
+}
+
+#[tokio::test]
 async fn signed_answer_retains_exact_bytes_and_requester_fields() {
     let f = named_fixture().await;
     let sender = requester();

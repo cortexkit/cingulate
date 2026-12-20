@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `secret-use-fleet-statements-v1.8` corrects the six normal fleet SSH samples
+  to name the calling Fonso instead of using a null agent.
+
 - The contracts state the trusted local Desktop's order for vault-filed fleet
   secret cards: the Desktop commits to its own vault first, and the choice-only
   answer to Approvals then only closes the card.

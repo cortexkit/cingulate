@@ -97,6 +97,7 @@ pub fn local_fleet_statement() -> Value {
 
 pub fn local_ssh_fleet_statement() -> Value {
     let mut statement = local_fleet_statement_for("ssh_sign-local");
+    statement["agent_id"] = json!("agent-A");
     statement["durations"] = json!(["once"]);
     statement
 }
