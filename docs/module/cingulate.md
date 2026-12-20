@@ -22,13 +22,13 @@ These modules can file cards:
 | Module | What it can ask about |
 | --- | --- |
 | Browser and Computer Use | Browser or computer actions, use of a saved secret, and standing access. |
-| Code Tools | Reading or changing files, running commands (including outside the sandbox), using a saved secret, and one-time actions through a service. It can also show instructions when macOS blocks a folder. |
+| Code Tools | Reading or changing files, running commands (including outside the sandbox) and using a saved secret. It can also show instructions when macOS blocks a folder. |
 | Service Connections | Actions through a connected service, changes to a GitHub bot's repository access, and standing access. |
 | Credential Vault | Access to the vault, making a recovery passkey file, and permission to use saved keys or other secrets. |
 | Connected Devices | Changes to a computer's CortexKit settings. |
 | Automations | Installing an automation or package, and what to do when an automation needs a decision. |
 | Agent Coordination | Installing an automation or package. |
-| Agents and Projects | Requests about project roots. |
+| Agents and Projects | Installing plugins and packages from the catalog. |
 | Spending Tracker | Spending requests, such as going over a limit or paying for media work. |
 | Model Runner | General approval requests on behalf of a Fonso. |
 | Voice and Media | General approval requests on behalf of a Fonso. |
@@ -101,8 +101,7 @@ loosens a restriction, so it asks you to **Verify it's you**.
 **What it stores.** Approvals keeps cards, decisions and pending permission
 removals in a local SQLite database. It also keeps signed shared permissions
 waiting to be sent. It removes the contents of ordinary settled cards after
-24 hours. Code Tools permission asks and their audit records are kept for
-recovery. The modules that hold standing permissions keep and enforce their own
+24 hours. The modules that hold standing permissions keep and enforce their own
 rules. The temporary preview text is never in the database.
 
 **Where it stores it.** The daemon tells Approvals where to open its database.
@@ -113,8 +112,7 @@ In the standard layout, look under the CortexKit data home:
   `~/.local/share`.
 - **Windows:** `cortexkit\cingulate\store.db` under the daemon's data home.
 
-On macOS and Linux, Approvals creates its data folder for the owner only. It
-creates its backup catalog with mode `0600` (read and write for the owner).
+On macOS and Linux, Approvals creates its data folder for the owner only.
 Doctor checks the folder and the database for group or other read or write
 access on those systems. It does not check Windows file permissions.
 
@@ -134,6 +132,7 @@ page. A module's own rules still decide what it asks you about.
 Approvals has no `ck` commands of its own. Use these CortexKit commands:
 
 - `ck health cingulate` shows whether Approvals is ready.
+- `ck module logs cingulate` shows its log.
 - `ck doctor` checks the standard Approvals store without starting the module
   or changing the database. It checks for a missing or busy store, a database
   from a newer build, loose file permissions on macOS and Linux, stale
@@ -165,6 +164,5 @@ Approvals has no `ck` commands of its own. Use these CortexKit commands:
   removals that have gone unconfirmed for more than six days. Start the modules
   it names with `ck module start`. If a shared permission expired before it
   could be sent, bring the computers online and approve again when asked.
-- **Logs.** Look in the CortexKit daemon's capture of Approvals' standard
-  error stream. Approvals doesn't write its own log files into the module
-  data folder, and `ck doctor` can't collect the daemon's capture.
+- **Logs.** Run `ck module logs cingulate`. Approvals writes no log files of
+  its own; the CortexKit daemon keeps its log.
