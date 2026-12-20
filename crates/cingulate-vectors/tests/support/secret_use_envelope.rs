@@ -842,6 +842,7 @@ pub async fn generate_fleet() -> std::collections::BTreeMap<String, Vec<u8>> {
     }
 
     flat_fleet_samples(&mut files).await;
+    local_ssh_duration_refusals(&mut files).await;
     vault_filed_samples(&mut files).await;
     null_agent_samples(&mut files).await;
     unsigned_fleet_answer_samples(&mut files).await;
@@ -882,6 +883,30 @@ pub async fn generate_fleet() -> std::collections::BTreeMap<String, Vec<u8>> {
     files
 }
 
+async fn local_ssh_duration_refusals(files: &mut std::collections::BTreeMap<String, Vec<u8>>) {
+    let mut cases = Vec::new();
+    for (name, durations) in [
+        ("once-and-session", json!(["once", "session"])),
+        ("session-only", json!(["session"])),
+    ] {
+        let f = vault_fixture().await;
+        let mut statement = local_ssh_fleet_statement();
+        statement["durations"] = durations;
+        let recorded = capture(&f, &vault(), "consent.request", vault_filing(&statement)).await;
+        assert_eq!(
+            recorded["reply"]["error"]["code"],
+            "elicitation_invalid_request"
+        );
+        assert!(f.rows()[0].is_empty());
+        cases.push(json!({"case":name,"statement":statement,"request":recorded}));
+    }
+    insert(
+        files,
+        "local-v2-ssh-fleet-durations-refusal.json",
+        &json!({"cases":cases}),
+    );
+}
+
 fn assert_null_agent_card(card: &Value) {
     assert_eq!(card["subject"]["label"], "Credential Vault", "{card}");
     assert!(card["subject"].get("agentId").is_none(), "{card}");
@@ -903,16 +928,11 @@ async fn null_agent_samples(files: &mut std::collections::BTreeMap<String, Vec<u
         (
             "null-agent-local-v2-ssh",
             local_ssh_fleet_statement(),
-            "session",
+            "once",
             false,
         ),
     ] {
         statement["agent_id"] = Value::Null;
-        statement["durations"] = if prefix == "null-agent-local-v2-sudo" {
-            json!(["once"])
-        } else {
-            json!(["once", "session"])
-        };
         let f = vault_fixture().await;
         let filing = vault_filing(&statement);
         let filed = capture(&f, &vault(), "consent.request", filing.clone()).await;

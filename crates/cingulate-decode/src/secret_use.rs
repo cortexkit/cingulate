@@ -398,6 +398,10 @@ impl UseStatement {
                     .durations
                     .iter()
                     .any(|duration| !["once", "session"].contains(&duration.as_str())))
+            || (validation == StatementValidation::Filing
+                && self.is_fleet()
+                && self.is_local()
+                && self.durations != ["once"])
         {
             return false;
         }

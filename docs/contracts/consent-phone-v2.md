@@ -1147,9 +1147,10 @@ advertises `secret-use-statement-fleet/v1`. Only `reserved:claustrum` may file
 fleet statements; a fleet filing from another requester is refused with
 `elicitation_requester_refused`.
 
-(0.56.0) A fleet statement may list only `once` and `session` in `durations`; Cingulate
-refuses any other duration at filing. Legacy statement versions keep their
-existing duration rules, including `hour` for v1 SSH.
+A fleet v4 statement may list only `once` and `session` in `durations`. A fleet
+local v2 statement (sudo or SSH) must offer exactly `["once"]`; Cingulate refuses
+other durations at filing. Legacy statement versions keep their existing duration
+rules, including `hour` for v1 SSH.
 
 (0.56.0) A v4 statement's `use` is exactly the `use` a v2 or v3 statement would
 carry for the same saved secret; only `v`, `mode` and `durations` differ. A
@@ -1165,7 +1166,7 @@ fingerprint used for a `grantSignatures` signer. It is not the answering
 route's 32-hex pairing fingerprint. Only `once` and `session` are valid fleet
 envelope durations: `grant_expires_at_ms` must equal `issued_at_ms` plus 600,000
 ms for `once` or 86,400,000 ms for `session`. The duration must still be offered
-by the statement (a local v2 sudo statement offers only `once`). `hour` and
+by the statement (a local v2 sudo or SSH statement offers only `once`). `hour` and
 `permanent` use grant alternatives, not fleet envelopes. A fingerprint or expiry
 that violates these rules refuses `elicitation_invalid_answer`. Cingulate checks
 the fingerprint's shape, not whether the vault trusts that key. Legacy envelope

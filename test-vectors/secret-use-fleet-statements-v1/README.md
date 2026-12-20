@@ -21,8 +21,9 @@ both sudo and SSH signing; the SSH sample keeps v1's `program: "ssh"`,
 `expects`, `undoable` or `purpose`. All fleet versions add `mode: "fleet"`, omit
 `asking_member_id`, and name the issuing vault as
 `member_id: "fed-computer:<32 lowercase hex>"`. Fleet statements may list only
-`once` and `session` in `durations`; other durations are filing refusals. Legacy
-versions keep their existing duration rules, including `hour` for v1 SSH.
+`once` and `session` in v4 `durations`; local v2 sudo and SSH offer exactly
+`["once"]`. Other durations are filing refusals. Legacy versions keep their
+existing duration rules, including `hour` for v1 SSH.
 
 Readers declare `clientFeatures: ["secret-use-approval",
 "secret-use-envelope"]`. The served `secretUse.computer` is resolved through
@@ -45,6 +46,8 @@ machine id and falls back to `Unknown computer ‹33333333›`.
   phone's signed `once` answer, with a 64-hex consent-key fingerprint and
   `grant_expires_at_ms` exactly 600,000 ms after issuance, and the requester's
   subsequent read of the exact envelope and signature.
+- `local-v2-ssh-fleet-durations-refusal.json`: vault-filed SSH statements with
+  `["once", "session"]` and `["session"]` are refused without storing a card.
 - `v4-filing-refusals.json`, `local-v2-filing-refusals.json` and
   `local-v2-ssh-filing-refusals.json`: missing `mode`, present
   `asking_member_id`, and malformed `member_id` cases for each version. The v4
@@ -174,11 +177,27 @@ Added:
 - `null-agent-local-v2-ssh-filing.json`, `null-agent-local-v2-ssh-get.json`,
   `null-agent-local-v2-ssh-allow.json`, and
   `null-agent-local-v2-ssh-requester-get.json`: an SSH signing request and a
-  signed paired-phone `session` allow.
+  signed paired-phone `once` allow (corrected since v1.6).
 - `null-agent-mixed-filing-refusal.json`: a two-item card mixing null and named
   agents is refused with `elicitation_invalid_request`.
 
 Updated `README.md` and `SHA256SUMS`; existing JSON files are unchanged.
+
+## Changes since the `secret-use-fleet-statements-v1.6` tag
+
+To be tagged `secret-use-fleet-statements-v1.7`. The v1.6 SSH null-agent
+samples were wrong: they offered `session`, which the vault never files. Fleet
+local-program statements, both sudo and SSH, offer only `once`.
+
+Re-recorded with `durations: ["once"]` and a signed paired-phone `once` allow:
+
+- `null-agent-local-v2-ssh-filing.json`
+- `null-agent-local-v2-ssh-get.json`
+- `null-agent-local-v2-ssh-allow.json`
+- `null-agent-local-v2-ssh-requester-get.json`
+
+Added `local-v2-ssh-fleet-durations-refusal.json`. Updated `README.md` and
+`SHA256SUMS`.
 
 ## Changes since the `secret-use-fleet-statements-v1.4` tag
 

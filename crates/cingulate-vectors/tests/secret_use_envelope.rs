@@ -360,6 +360,24 @@ fn v4_accepts_either_use_family_and_older_versions_keep_theirs() {
 }
 
 #[test]
+fn fleet_local_program_filing_offers_once_only() {
+    for mut statement in [local_fleet_statement(), local_ssh_fleet_statement()] {
+        ConsentRequest::decode(statement_filing(&statement)).unwrap();
+        for durations in [json!(["once", "session"]), json!(["session"]), json!([])] {
+            statement["durations"] = durations;
+            let error = ConsentRequest::decode(statement_filing(&statement)).unwrap_err();
+            assert_eq!(error.code, "elicitation_invalid_request");
+            assert_eq!(error.reason, Some("statement_invalid"));
+        }
+    }
+    let mut v4 = fleet_statement();
+    for durations in [json!(["once", "session"]), json!(["session"])] {
+        v4["durations"] = durations;
+        ConsentRequest::decode(statement_filing(&v4)).unwrap();
+    }
+}
+
+#[test]
 fn fleet_statements_refuse_grant_durations_at_filing() {
     for (mut statement, duration) in [
         (fleet_statement(), "permanent"),

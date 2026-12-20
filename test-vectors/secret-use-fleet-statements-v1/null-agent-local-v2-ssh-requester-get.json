@@ -37,14 +37,14 @@
         "items": [
           {
             "request_id": "01HF7YAT000000000000000102",
-            "statement_b64url": "eyJhZ2VudF9pZCI6bnVsbCwiY29tbWFuZCI6InNzaCBhbGljZUAxMjcuMC4wLjEiLCJjb3ZlcmFnZSI6InNjb3BlIiwiZHVyYXRpb25zIjpbIm9uY2UiLCJzZXNzaW9uIl0sImtleSI6eyJjcmVkZW50aWFsX2lkIjoic2lnbmluZzpsb2NhbC11c2UtdmVjdG9yIiwiZmluZ2VycHJpbnQiOiJTSEEyNTY6QUNwN2hldCs1YXQwUHVNSXlOaGhxZThPWEFKOW9laE9SU0hFeXp3UVljZyIsImluY2FybmF0aW9uIjoiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwY2QifSwibWVtYmVyX2lkIjoiZmVkLWNvbXB1dGVyOjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyIiwibW9kZSI6ImZsZWV0IiwicHJvZ3JhbSI6InNzaCIsInJlcXVlc3RfZXhwaXJlc19hdF9tcyI6MTcwMDAwMDYwMDAwMCwicmVxdWVzdF9pZCI6IjAxSEY3WUFUMDAwMDAwMDAwMDAwMDAwMTAyIiwic2NvcGUiOnsiZXBvY2giOjcsImtpbmQiOiJoZWFkIiwib3duZXIiOiJyZXNlcnZlZDpwcmVmcm9udGFsLWNvcmUiLCJyZWYiOiJIIn0sInRhcmdldCI6eyJob3N0IjoiMTI3LjAuMC4xIiwicG9ydCI6MjIsInVzZXIiOiJhbGljZSJ9LCJ1c2UiOiJzc2hfc2lnbiIsInYiOiJjay1zZWNyZXQtbG9jYWwtdXNlLXN0YXRlbWVudC92MiIsIndvcmtkaXIiOiIvaG9tZS9hbGljZSJ9"
+            "statement_b64url": "eyJhZ2VudF9pZCI6bnVsbCwiY29tbWFuZCI6InNzaCBhbGljZUAxMjcuMC4wLjEiLCJjb3ZlcmFnZSI6InNjb3BlIiwiZHVyYXRpb25zIjpbIm9uY2UiXSwia2V5Ijp7ImNyZWRlbnRpYWxfaWQiOiJzaWduaW5nOmxvY2FsLXVzZS12ZWN0b3IiLCJmaW5nZXJwcmludCI6IlNIQTI1NjpBQ3A3aGV0KzVhdDBQdU1JeU5oaHFlOE9YQUo5b2VoT1JTSEV5endRWWNnIiwiaW5jYXJuYXRpb24iOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDBjZCJ9LCJtZW1iZXJfaWQiOiJmZWQtY29tcHV0ZXI6MjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIiLCJtb2RlIjoiZmxlZXQiLCJwcm9ncmFtIjoic3NoIiwicmVxdWVzdF9leHBpcmVzX2F0X21zIjoxNzAwMDAwNjAwMDAwLCJyZXF1ZXN0X2lkIjoiMDFIRjdZQVQwMDAwMDAwMDAwMDAwMDAxMDIiLCJzY29wZSI6eyJlcG9jaCI6Nywia2luZCI6ImhlYWQiLCJvd25lciI6InJlc2VydmVkOnByZWZyb250YWwtY29yZSIsInJlZiI6IkgifSwidGFyZ2V0Ijp7Imhvc3QiOiIxMjcuMC4wLjEiLCJwb3J0IjoyMiwidXNlciI6ImFsaWNlIn0sInVzZSI6InNzaF9zaWduIiwidiI6ImNrLXNlY3JldC1sb2NhbC11c2Utc3RhdGVtZW50L3YyIiwid29ya2RpciI6Ii9ob21lL2FsaWNlIn0"
           }
         ]
       },
       "secret_use_answer": {
         "decision": "allow",
-        "duration": "session",
-        "envelope_sha256": "cb3e8953ba503d5ad969cbfeb282f2d2559388ca636c2ceb045fd902c8de4aaa",
+        "duration": "once",
+        "envelope_sha256": "c18d4e97eba63803d1017645205824a740563d67c8071b24de02091fc0a6fe3e",
         "items": [
           {
             "decision": "allow",
@@ -52,8 +52,8 @@
           }
         ]
       },
-      "secret_use_envelope_b64url": "eyJkZWNpc2lvbiI6ImFsbG93IiwiZGV2aWNlX2ZpbmdlcnByaW50IjoiYzhmMTkzZTY3OGU3NjJmOWM0YjI4ZmM5ZTExYTZlNDNkNWNkNzkyZDJlMWUzNzZlNTZiODBhNzZmMjI3NDRhYyIsImR1cmF0aW9uIjoic2Vzc2lvbiIsImdyYW50X2V4cGlyZXNfYXRfbXMiOjE3MDAwODY0MDAwMDAsImlzc3VlZF9hdF9tcyI6MTcwMDAwMDAwMDAwMCwiaXRlbXMiOlt7InJlcXVlc3RfaWQiOiIwMUhGN1lBVDAwMDAwMDAwMDAwMDAwMDEwMiIsInN0YXRlbWVudF9zaGEyNTYiOiJmZTE2MjViMmY3MzRkZDZjMWM3NjFiYjlkNDEwYTkxODUzNmE5Yjc5YzRkOTU5ZWE1NWYwNzUzODIzYTA1MmM5In1dLCJ2IjoiY2stc2VjcmV0LXVzZS1lbnZlbG9wZS92MSJ9",
-      "secret_use_signature_b64url": "MEYCIQC4e7RBwnPuYWRn8tj2Vyx3cqqmQUVZWEiCjo9gGayipQIhAJRTrP1ta5fmszOzHSw5vvWEIvd-XdXgR4bYO_owINm6",
+      "secret_use_envelope_b64url": "eyJkZWNpc2lvbiI6ImFsbG93IiwiZGV2aWNlX2ZpbmdlcnByaW50IjoiYzhmMTkzZTY3OGU3NjJmOWM0YjI4ZmM5ZTExYTZlNDNkNWNkNzkyZDJlMWUzNzZlNTZiODBhNzZmMjI3NDRhYyIsImR1cmF0aW9uIjoib25jZSIsImdyYW50X2V4cGlyZXNfYXRfbXMiOjE3MDAwMDA2MDAwMDAsImlzc3VlZF9hdF9tcyI6MTcwMDAwMDAwMDAwMCwiaXRlbXMiOlt7InJlcXVlc3RfaWQiOiIwMUhGN1lBVDAwMDAwMDAwMDAwMDAwMDEwMiIsInN0YXRlbWVudF9zaGEyNTYiOiIyMmZlYjk1ZmY2MDNjZWJhZTc4YWJiNWEzNmQzZTVkOThlMTBhMWJmMzU5NzZmYjcyNDA5YzkwYThlMTA3ZmExIn1dLCJ2IjoiY2stc2VjcmV0LXVzZS1lbnZlbG9wZS92MSJ9",
+      "secret_use_signature_b64url": "MEUCIQCAvjZikMFEp6ioFPAzcf8zNZBxspA2flJ9PnzFgvAVggIgIMdvWbLnoDa_pPUS0c_El1xEnwct8d_x-3pstKqgdhE",
       "state": "answered",
       "subject": {
         "label": "Credential Vault"

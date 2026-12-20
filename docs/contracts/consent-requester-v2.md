@@ -1628,10 +1628,10 @@ statements; a fleet filing from another requester is refused with
 `elicitation_requester_refused`. The vault separately checks that `member_id`
 is itself and that the mode matches.
 
-(0.56.0) A fleet statement may list only `once` and `session` in `durations`. Any other
-duration refuses filing as `statement_invalid`, like other statement shape
-failures. Legacy statement versions keep their existing duration rules,
-including `hour` for v1 SSH.
+A fleet v4 statement may list only `once` and `session` in `durations`. A fleet
+local v2 statement (sudo or SSH) must offer exactly `["once"]`. Other durations
+refuse filing as `statement_invalid`, like other statement shape failures. Legacy
+statement versions keep their existing duration rules, including `hour` for v1 SSH.
 
 (0.56.0) A v4 statement's `use` is exactly the `use` a v2 or v3 statement would
 carry for the same saved secret: the vault builds it the same way and changes
@@ -1650,7 +1650,7 @@ fingerprint (64 lowercase hex characters, as for a `grantSignatures` signer).
 Cingulate does not compare this value with the route's 32-hex pairing fingerprint;
 the vault looks up and verifies the key. `grant_expires_at_ms` must equal
 `issued_at_ms + 600000` for `once` or `issued_at_ms + 86400000` for `session`.
-The requested duration must appear in the statement. A local v2 sudo statement
+The requested duration must appear in the statement. A local v2 sudo or SSH statement
 offers only `once`; `hour` and `permanent` are never fleet envelope durations.
 The same rules apply to signed local choices on grant cards. An invalid fleet
 fingerprint, duration or expiry refuses `elicitation_invalid_answer`.

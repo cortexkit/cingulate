@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Fleet local-program filings offer only `once`; `secret-use-fleet-statements-v1.7`
+  corrects the null-agent SSH samples and records session-duration refusals.
+
 ## 0.61.0 (ck-cingulate), 0.19.32 (cingulate-vectors)
 
 - `secret-use-fleet-statements-v1.6` records vault-filed fleet cards without a
