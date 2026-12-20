@@ -1,0 +1,65 @@
+{
+  "method": "consent.get",
+  "params": {
+    "clientFeatures": [
+      "secret-use-approval",
+      "secret-use-envelope"
+    ],
+    "elicitationId": "el_1"
+  },
+  "reply": {
+    "result": {
+      "createdAtMs": 1700000000000,
+      "dedupKey": "01HF7YAT000000000000000102",
+      "default": "decline",
+      "elicitationId": "el_1",
+      "expiresAtMs": 1700000600000,
+      "facts": [],
+      "kind": "secret_use",
+      "lateExecution": "notify_only",
+      "materialDamage": false,
+      "onExpiry": "deny",
+      "options": [
+        {
+          "effect": "grant",
+          "id": "allow",
+          "label": "Allow"
+        },
+        {
+          "effect": "decline",
+          "id": "decline",
+          "label": "Decline"
+        }
+      ],
+      "prompt": "Review the vault's requested access.",
+      "requesterLabel": "reserved:claustrum",
+      "requesterName": "Credential Vault",
+      "scope": {},
+      "secretUse": {
+        "computer": {
+          "clash": false,
+          "machine_id": "22222222222222222222222222222222",
+          "name": "Study computer",
+          "name_source": "paired",
+          "short_id": "22222222"
+        },
+        "items": [
+          {
+            "request_id": "01HF7YAT000000000000000102",
+            "statement_b64url": "eyJhZ2VudF9pZCI6bnVsbCwiY29tbWFuZCI6InNzaCBhbGljZUAxMjcuMC4wLjEiLCJjb3ZlcmFnZSI6InNjb3BlIiwiZHVyYXRpb25zIjpbIm9uY2UiLCJzZXNzaW9uIl0sImtleSI6eyJjcmVkZW50aWFsX2lkIjoic2lnbmluZzpsb2NhbC11c2UtdmVjdG9yIiwiZmluZ2VycHJpbnQiOiJTSEEyNTY6QUNwN2hldCs1YXQwUHVNSXlOaGhxZThPWEFKOW9laE9SU0hFeXp3UVljZyIsImluY2FybmF0aW9uIjoiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwY2QifSwibWVtYmVyX2lkIjoiZmVkLWNvbXB1dGVyOjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyIiwibW9kZSI6ImZsZWV0IiwicHJvZ3JhbSI6InNzaCIsInJlcXVlc3RfZXhwaXJlc19hdF9tcyI6MTcwMDAwMDYwMDAwMCwicmVxdWVzdF9pZCI6IjAxSEY3WUFUMDAwMDAwMDAwMDAwMDAwMTAyIiwic2NvcGUiOnsiZXBvY2giOjcsImtpbmQiOiJoZWFkIiwib3duZXIiOiJyZXNlcnZlZDpwcmVmcm9udGFsLWNvcmUiLCJyZWYiOiJIIn0sInRhcmdldCI6eyJob3N0IjoiMTI3LjAuMC4xIiwicG9ydCI6MjIsInVzZXIiOiJhbGljZSJ9LCJ1c2UiOiJzc2hfc2lnbiIsInYiOiJjay1zZWNyZXQtbG9jYWwtdXNlLXN0YXRlbWVudC92MiIsIndvcmtkaXIiOiIvaG9tZS9hbGljZSJ9"
+          }
+        ]
+      },
+      "state": "pending",
+      "subject": {
+        "label": "Credential Vault"
+      },
+      "target": {
+        "kind": "secret_use",
+        "label": "Vault access"
+      },
+      "title": "Secret use approval",
+      "urgency": "normal"
+    }
+  }
+}

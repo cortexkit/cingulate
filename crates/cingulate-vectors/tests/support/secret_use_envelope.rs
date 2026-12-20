@@ -843,6 +843,7 @@ pub async fn generate_fleet() -> std::collections::BTreeMap<String, Vec<u8>> {
 
     flat_fleet_samples(&mut files).await;
     vault_filed_samples(&mut files).await;
+    null_agent_samples(&mut files).await;
     unsigned_fleet_answer_samples(&mut files).await;
     local_desktop_samples(&mut files).await;
     paired_v4_answer_samples(&mut files).await;
@@ -879,6 +880,121 @@ pub async fn generate_fleet() -> std::collections::BTreeMap<String, Vec<u8>> {
     assert_eq!(f.stored_record(&id).state, cingulate_store::State::Pending);
     insert(&mut files, "older-reader-answer.json", &refused);
     files
+}
+
+fn assert_null_agent_card(card: &Value) {
+    assert_eq!(card["subject"]["label"], "Credential Vault", "{card}");
+    assert!(card["subject"].get("agentId").is_none(), "{card}");
+    for item in card["secretUse"]["items"].as_array().unwrap() {
+        let statement = decoded(&item["statement_b64url"]);
+        assert_eq!(statement.get("agent_id"), Some(&Value::Null), "{statement}");
+    }
+}
+
+async fn null_agent_samples(files: &mut std::collections::BTreeMap<String, Vec<u8>>) {
+    for (prefix, mut statement, duration, local) in [
+        ("null-agent-v4", fleet_statement(), "once", false),
+        (
+            "null-agent-local-v2-sudo",
+            local_fleet_statement(),
+            "once",
+            true,
+        ),
+        (
+            "null-agent-local-v2-ssh",
+            local_ssh_fleet_statement(),
+            "session",
+            false,
+        ),
+    ] {
+        statement["agent_id"] = Value::Null;
+        statement["durations"] = if prefix == "null-agent-local-v2-sudo" {
+            json!(["once"])
+        } else {
+            json!(["once", "session"])
+        };
+        let f = vault_fixture().await;
+        let filing = vault_filing(&statement);
+        let filed = capture(&f, &vault(), "consent.request", filing.clone()).await;
+        let id = filed["reply"]["result"]["elicitation_id"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        insert(files, &format!("{prefix}-filing.json"), &filed);
+        let get = capture(
+            &f,
+            &operator(),
+            "consent.get",
+            json!({
+                "elicitationId":id,"clientFeatures":["secret-use-approval",FEATURE]
+            }),
+        )
+        .await;
+        assert_null_agent_card(&get["reply"]["result"]);
+        insert(files, &format!("{prefix}-get.json"), &get);
+        let params = if local {
+            json!({"elicitationId":id,"choiceId":"allow","clientFeatures":["secret-use-approval",FEATURE]})
+        } else {
+            answer_for_duration(&id, &filing, duration, true)
+        };
+        let answering_operator = if local {
+            local_desktop()
+        } else {
+            production_phone(DEVICE)
+        };
+        let answered = capture(&f, &answering_operator, "consent.answer", params.clone()).await;
+        assert_eq!(answered["reply"]["result"]["ok"], true, "{answered}");
+        assert_null_agent_card(&answered["reply"]["result"]["elicitation"]);
+        insert(files, &format!("{prefix}-allow.json"), &answered);
+        let read = capture(&f, &vault(), "consent.get", json!({"elicitation_id":id})).await;
+        let result = &read["reply"]["result"];
+        assert_eq!(result["answered_choice_id"], "allow", "{read}");
+        if local {
+            assert!(result.get("secret_use_envelope_b64url").is_none(), "{read}");
+        } else {
+            assert_eq!(decoded(&params["envelope_b64url"])["duration"], duration);
+            assert_eq!(
+                result["secret_use_envelope_b64url"],
+                params["envelope_b64url"]
+            );
+            assert_eq!(
+                result["secret_use_signature_b64url"],
+                params["signature_b64url"]
+            );
+        }
+        insert(files, &format!("{prefix}-requester-get.json"), &read);
+
+        if prefix == "null-agent-v4" {
+            let id = f
+                .request(&vault(), vault_filing(&second_request(&statement)))
+                .await;
+            let declined = capture(&f, &local_desktop(), "consent.answer", json!({
+                "elicitationId":id,"choiceId":"decline","clientFeatures":["secret-use-approval",FEATURE]
+            })).await;
+            assert_eq!(declined["reply"]["result"]["ok"], true, "{declined}");
+            assert_null_agent_card(&declined["reply"]["result"]["elicitation"]);
+            insert(files, "null-agent-v4-decline.json", &declined);
+        }
+    }
+
+    let f = vault_fixture().await;
+    let mut statement = fleet_statement();
+    statement["agent_id"] = Value::Null;
+    let mut filing = vault_filing(&statement);
+    let named = second_request(&fleet_statement());
+    filing["secret_use"]["items"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({
+            "request_id":named["request_id"], "statement_b64url":encoded(&named)
+        }));
+    let refused = capture(&f, &vault(), "consent.request", filing).await;
+    assert_eq!(
+        refused["reply"]["error"]["code"], "elicitation_invalid_request",
+        "{refused}"
+    );
+    assert!(f.rows()[0].is_empty(), "{refused}");
+    insert(files, "null-agent-mixed-filing-refusal.json", &refused);
 }
 
 /// A fleet v4 `allow` that carries the envelope but no signature. The filing

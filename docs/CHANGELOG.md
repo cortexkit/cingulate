@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `secret-use-fleet-statements-v1.6` records vault-filed fleet cards without a
+  Fonso agent, including local Desktop and paired-phone answers and a mixed-agent refusal.
+
 - Only `reserved:claustrum` may file fleet secret-use cards. Other requesters
   are refused with `elicitation_requester_refused`; forwarded-mode filings are
   unchanged. `secret-use-fleet-statements-v1.5` records the vault as the sender

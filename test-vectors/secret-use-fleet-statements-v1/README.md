@@ -153,6 +153,33 @@ unchanged.
   `local-desktop-v4-*` and `local-desktop-local-v2-*` samples.
 - `SHA256SUMS` records the new files and this README.
 
+## Changes since the `secret-use-fleet-statements-v1.5` tag
+
+To be tagged `secret-use-fleet-statements-v1.6`. A present `agent_id: null`
+means there is no Fonso agent to name (for example, an AFT call proxied from a
+shell without an agent id). The vault files the card and the subject is shown as
+Credential Vault without `subject.agentId`. An absent `agent_id` remains
+unreadable; it is not equivalent to null.
+
+Added:
+
+- `null-agent-v4-filing.json`, `null-agent-v4-get.json`,
+  `null-agent-v4-allow.json`, `null-agent-v4-requester-get.json`, and
+  `null-agent-v4-decline.json`: a v4 API-key request, a signed paired-phone
+  `once` allow and a separate local Desktop choice-only decline.
+- `null-agent-local-v2-sudo-filing.json`, `null-agent-local-v2-sudo-get.json`,
+  `null-agent-local-v2-sudo-allow.json`, and
+  `null-agent-local-v2-sudo-requester-get.json`: a local sudo request and a
+  local Desktop choice-only allow.
+- `null-agent-local-v2-ssh-filing.json`, `null-agent-local-v2-ssh-get.json`,
+  `null-agent-local-v2-ssh-allow.json`, and
+  `null-agent-local-v2-ssh-requester-get.json`: an SSH signing request and a
+  signed paired-phone `session` allow.
+- `null-agent-mixed-filing-refusal.json`: a two-item card mixing null and named
+  agents is refused with `elicitation_invalid_request`.
+
+Updated `README.md` and `SHA256SUMS`; existing JSON files are unchanged.
+
 ## Changes since the `secret-use-fleet-statements-v1.4` tag
 
 To be tagged `secret-use-fleet-statements-v1.5`. Every fleet card's sender is
