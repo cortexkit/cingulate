@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.61.0 (ck-cingulate), 0.19.32 (cingulate-vectors)
 
 - `secret-use-fleet-statements-v1.6` records vault-filed fleet cards without a
   Fonso agent, including local Desktop and paired-phone answers and a mixed-agent refusal.
