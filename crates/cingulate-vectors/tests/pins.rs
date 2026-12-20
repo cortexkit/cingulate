@@ -185,7 +185,7 @@ fn flow_install_grants_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "flow-install-grants-v1";
     pin(
         name,
-        "b206a7ad8924943b8ab2f1fd8c05e7cb926961f2872aa984b6fd499cee6f491b",
+        "976a4a5b506d24b35d1e074775e5c1ccec69ca77cfa82769a046c9a4e19486d2",
     );
     coverage(name, 13);
 }
@@ -245,15 +245,20 @@ fn permissions_secret_fleet_served_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "permissions-secret-fleet-served-v1";
     pin(
         name,
-        "800d4b48486ab79f59eac0f448e060cb65b7bc5173080ec742222c149da8f593",
+        "8da26f486394542a5de1ce2f6e38b97cef962ba9d3496cd8079acd77ef4bd0a5",
     );
     coverage_beside(name, 10, &["inputs"]);
     let inputs = "permissions-secret-fleet-served-v1/inputs";
     pin(
         inputs,
-        "8750a0d7b84c2b715b1b2179daeb4ab7610b4a6f4257b4e63684f1b4efce3aef",
+        "243c57bfe1d486d86ccb54e80923689ce4f2bb2aba7ce411c54651e2a4d02461",
     );
     coverage(inputs, 3);
+    assert_eq!(
+        fs::read(corpus(inputs).join("removals.json")).unwrap(),
+        fs::read(corpus("secret-fleet-readers-v1.1").join("removals.json")).unwrap(),
+        "the served frames use the tagged Vault input unchanged"
+    );
 }
 
 #[test]

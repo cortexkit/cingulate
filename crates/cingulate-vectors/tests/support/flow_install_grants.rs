@@ -2,7 +2,7 @@
 //! recorded from the real handler. The first cases' grant records are
 //! synthetic: built with `cingulate-grant`'s encoder in the shape the vault
 //! sends. The `vault-declared` and `fleet-*` cases carry grant and statement
-//! bytes from the vault's pre-tag `connect-flow-v2` replies.
+//! bytes from the vault's tagged `connect-flow-v2.1` replies.
 
 use std::{collections::BTreeMap, fs, sync::Arc};
 
@@ -40,8 +40,8 @@ const FEATURES: [&str; 2] = [SECRET, GRANTS];
 // A card with statement entries next to grant entries also needs this feature.
 const ENTRIES: &str = "flow-install-entry-statements";
 const FLEET: &str = "flow-install-fleet-statements";
-const FLEET_CORPUS: &str = "connect-flow-v2-pretag";
-const FLEET_LOCAL: &str = "0000000000000000000000000000000a";
+const FLEET_CORPUS: &str = "connect-flow-v2.1";
+const FLEET_LOCAL: &str = "0000000000000000000000000000000b";
 // An app that reads saved-key and connection statements but not grant entries.
 const OLD_FEATURES: [&str; 2] = [SECRET, "flow-install-entry-statements"];
 
@@ -490,8 +490,8 @@ fn sample_manifest(sample: &Value) -> Value {
     .unwrap()
 }
 
-/// A fleet install with no statement entry; the pre-tag vault set records
-/// this saved-key grant as part of the mixed case rather than on its own.
+/// A fleet install with no statement entry, using the saved-key grant from
+/// the mixed case.
 fn vault_declared(source: &Value, machine: &'static str) -> Card {
     let call = connect_flow_samples::requests(source, "mixed-flow-and-connection-batch")[0];
     let grant = Prepared::from_vault(&call["reply"]);
@@ -1203,7 +1203,8 @@ pub async fn generate() -> BTreeMap<String, Vec<u8>> {
             json!({"case":name,"requester":"reserved:basal","routes":routes}),
         );
     }
-    let source = connect_flow_samples::source(false);
+    let source = connect_flow_samples::source(true);
+    assert_eq!(source["at_ms"], NOW);
     values.insert("vault-declared.json".into(), json!({"case":"vault-declared","requester":"reserved:basal",
         "source":{"provider_snapshot":FLEET_CORPUS,"file":"cases.json","case":"mixed-flow-and-connection-batch"},
         "routes":routes(&vault_declared(&source, FLEET_LOCAL)).await}));
@@ -1273,17 +1274,13 @@ pub fn check(files: &BTreeMap<String, Vec<u8>>) {
 
 #[cfg(test)]
 #[tokio::test]
-async fn tagged_connect_flow_replays_through_approvals() {
-    const MACHINE: &str = "0000000000000000000000000000000b";
-    let source = connect_flow_samples::source(true);
-    assert_eq!(source["at_ms"], NOW);
-    println!("connect-flow-v2.1: mixed-flow-and-connection-batch (saved-key only)");
+async fn pretag_connect_flow_still_replays_through_approvals() {
+    const MACHINE: &str = "0000000000000000000000000000000a";
+    let source = connect_flow_samples::source(false);
     routes(&vault_declared(&source, MACHINE)).await;
     let fleet = fleet_cases(&source, MACHINE);
-    for (_, case, card) in &fleet {
-        println!("connect-flow-v2.1: {case}");
+    for (_, _, card) in &fleet {
         routes(card).await;
     }
-    println!("connect-flow-v2.1: fleet refusals, including home-v1-registered-key-granted");
     fleet_refusals(&fleet[0].2, &fleet[2].2, &source).await;
 }

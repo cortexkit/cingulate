@@ -1,18 +1,18 @@
 {
   "method": "permissions.list_all",
-  "now_ms": 1797641011738,
+  "now_ms": 1797767856724,
   "reply": {
-    "fleet_status_read_at_ms": 1797641011738,
+    "fleet_status_read_at_ms": 1797767856724,
     "modules": [
       {
         "grants": [
           {
             "agent_id": "agent-three",
-            "expires_at_ms": 1797644610738,
+            "expires_at_ms": 1797771455724,
             "fleet": {
               "computers": [
                 {
-                  "machine_id": "0000000000000000000000000000000a",
+                  "machine_id": "0000000000000000000000000000000b",
                   "name": "My Computer",
                   "name_source": "paired",
                   "reason": null,
@@ -22,11 +22,11 @@
                   "this_computer": true
                 }
               ],
-              "grant_id": "83884a940b80f013ed476e0e3b1c3738",
-              "record_digest": "bc7554f76a02b742f246a75d47530d4d92009e9727844deb527c4e018ae2956b",
+              "grant_id": "33eacbdcd902d52a258195f8b6625e4a",
+              "record_digest": "8694e21a262f569a666728bba44c9de098c4cf72f46f67c9bb2dfa87511c8c99",
               "row_key": "agent:agent-three|secret:review-key|*"
             },
-            "granted_at_ms": 1797641010738,
+            "granted_at_ms": 1797767855724,
             "holder": {
               "agent_id": "agent-three",
               "kind": "agent",
@@ -43,12 +43,12 @@
         "status": "ok"
       }
     ],
-    "version": "2b3814b19cf16d2385bf37f24cb8664cf5dc31d0318b8c00fa5fd423e5837c25"
+    "version": "11a119d55235ae0d4d8dbfdcdf7b2bb728d7d675d772e527f6f570cc60b975c3"
   },
   "request": {},
   "revoke": {
     "method": "permissions.revoke",
-    "now_ms": 1797641011738,
+    "now_ms": 1797767856724,
     "reply": {
       "results": [
         {
@@ -63,7 +63,7 @@
       "scope": "this_computer",
       "targets": [
         {
-          "grant_id": "83884a940b80f013ed476e0e3b1c3738",
+          "grant_id": "33eacbdcd902d52a258195f8b6625e4a",
           "id": "fleet:agent:agent-three|secret:review-key|*",
           "module": "claustrum",
           "row_key": "agent:agent-three|secret:review-key|*"

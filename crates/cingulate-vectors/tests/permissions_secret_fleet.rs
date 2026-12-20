@@ -3,7 +3,7 @@
 //! `permissions.revoke` handlers. The inputs are vendored in
 //! `test-vectors/permissions-secret-fleet-served-v1/inputs/`: `cases.json` from
 //! provider tag `permissions-secret-fleet-v1`, and `removals.json` from provider
-//! tag `secret-fleet-readers-v1`, of which only the parts that reach Approvals
+//! tag `secret-fleet-readers-v1.1`, of which only the parts that reach Approvals
 //! are replayed.
 //!
 //! The vault's recorded `permissions.list` and `permissions.revoke` bytes answer
@@ -42,8 +42,8 @@ const COMPUTER_NAME: &str = "My Computer";
 const CORPUS: &str = "permissions-secret-fleet-served-v1";
 /// SHA-256 of `cases.json` as provider tag `permissions-secret-fleet-v1` ships it.
 const CASES_SHA256: &str = "c43311f15f125632a63a6eea1eede10076900637c5300e01a746e15c2f35680b";
-/// SHA-256 of `removals.json` as provider tag `secret-fleet-readers-v1` ships it.
-const REMOVALS_SHA256: &str = "22d19cd146e3f33d1d950da1ca60fea2685cb8e24eb5eb6d7bfe92de6913e3dc";
+/// SHA-256 of `removals.json` as provider tag `secret-fleet-readers-v1.1` ships it.
+const REMOVALS_SHA256: &str = "c797093e3bbc352487d2355c1817770a5cb18f4462b9f1cd8153b71a432b9bea";
 const SERVED_FRAME_FILES: [&str; 9] = [
     "list-all.json",
     "list-all-agent.json",
@@ -150,12 +150,12 @@ fn cases() -> Value {
 
 fn removals(tagged: bool) -> Value {
     if tagged {
+        input("removals.json", REMOVALS_SHA256)
+    } else {
         serde_json::from_str(include_str!(
-            "../../../test-vectors/secret-fleet-readers-v1.1/removals.json"
+            "../../../test-vectors/secret-fleet-readers-v1/removals.json"
         ))
         .unwrap()
-    } else {
-        input("removals.json", REMOVALS_SHA256)
     }
 }
 
@@ -893,12 +893,12 @@ async fn vault_local_secret_revoke_through_approvals_maps_the_recorded_reply() {
 
 #[tokio::test]
 async fn fleet_not_home_vault_row_and_revoke_through_approvals() {
-    check_fleet_not_home(false).await;
+    check_fleet_not_home(true).await;
 }
 
 #[tokio::test]
-async fn tagged_fleet_not_home_vault_row_and_revoke_through_approvals() {
-    check_fleet_not_home(true).await;
+async fn v1_fleet_not_home_vault_row_and_revoke_still_replays_through_approvals() {
+    check_fleet_not_home(false).await;
 }
 
 async fn check_fleet_not_home(tagged: bool) {
@@ -973,7 +973,7 @@ async fn check_fleet_not_home(tagged: bool) {
             &sent_since(&vault, 0),
             std::slice::from_ref(&forwarded),
         );
-        if !tagged {
+        if tagged {
             let mut served = served_frame("permissions.list_all", json!({}), now, Ok(served_list));
             served["revoke"] = served_frame("permissions.revoke", targets.clone(), now, result);
             check_served_frame("non-home-list-and-revoke.json", served);
@@ -1007,7 +1007,7 @@ async fn check_fleet_not_home(tagged: bool) {
             &after,
         )
         .await;
-        if !tagged {
+        if tagged {
             let mut served = served_frame("permissions.revoke", legacy.clone(), now, result);
             served["list_after"] =
                 served_frame("permissions.list_all", json!({}), now, Ok(served_after));
