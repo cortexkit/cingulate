@@ -67,8 +67,10 @@ impl PermissionsRuntime for Vault {
 }
 
 async fn run_route(name: &str, bind: subc_client_rs::RouteBindRequest, cases: &[Value]) -> Value {
+    let mut provider = Provider::new("claustrum", json!([]));
+    provider.display_name = Some("Credential Vault".into());
     let vault = Arc::new(Vault {
-        catalog: Runtime::new(vec![Provider::new("claustrum", json!([]))]),
+        catalog: Runtime::new(vec![provider]),
         cases: cases.to_vec(),
         revoked: Mutex::new(false),
         calls: Mutex::new(vec![]),

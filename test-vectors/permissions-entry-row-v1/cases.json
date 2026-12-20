@@ -93,7 +93,7 @@
           "operation": "permissions.revoke",
           "route_channel": 7,
           "route_epoch": 11,
-          "summary": "Revoke this permission"
+          "summary": "Revoke this permission in Credential Vault"
         },
         "params": {
           "id": "01MCC5RM000000000000000001",
@@ -140,7 +140,7 @@
           "operation": "permissions.unblock",
           "route_channel": 7,
           "route_epoch": 11,
-          "summary": "Remove a permission Approvals couldn't read in claustrum"
+          "summary": "Remove a permission Approvals couldn't read in Credential Vault"
         },
         "params": {
           "id": "01MCC5RM000000000000000001",
@@ -246,7 +246,7 @@
           "operation": "permissions.revoke",
           "route_channel": 7,
           "route_epoch": 11,
-          "summary": "Revoke this permission"
+          "summary": "Revoke this permission in Credential Vault"
         },
         "params": {
           "id": "01MCC5RM000000000000000001",
@@ -293,7 +293,7 @@
           "operation": "permissions.unblock",
           "route_channel": 7,
           "route_epoch": 11,
-          "summary": "Remove a permission Approvals couldn't read in claustrum"
+          "summary": "Remove a permission Approvals couldn't read in Credential Vault"
         },
         "params": {
           "id": "01MCC5RM000000000000000001",

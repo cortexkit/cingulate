@@ -11,8 +11,11 @@ the listing after revocation, and the repeated revoke (`already_gone`). The
 fake vault returns the recorded replies in `inputs/cases.json`: respectively
 `list-with-entry-row`, `revoke-entry-row`, `list-after-revoke`, and
 `revoke-again`. Approvals also re-reads the appropriate unfiltered list to
-classify each revoke. The unchanged input files are the vault's pre-tag
-`permissions-entry-row-v1` set, whose SHA256SUMS digest starts `81a6c3bd`.
+classify each revoke. The repeated revoke asks for "Verify it's you" before
+answering `already_gone`: a row Approvals cannot find might be a denial.
+The inputs are the vault's recorded replies with their original manifest from
+the pre-tag `permissions-entry-row-v1` set, whose SHA256SUMS digest starts
+`81a6c3bd`.
 
 Generate with `cargo run -p cingulate-vectors --locked --example generate_permissions_entry_row_vectors`;
 append `-- --check` to compare instead of writing. The vectors test runs the
