@@ -155,10 +155,22 @@ their scope or group. Not gated:
 On start, a holder reads its durable until nothing is waiting, and applies and confirms each revoke.
 Until that first drain completes, it does not use its gated grants. A request that a gated grant would
 cover MAY wait up to 2 seconds for the first drain. If the drain has not completed by then, the holder
-asks with a card, exactly as if no grant existed. It never refuses for this reason. So the bus is not a
-start dependency: the holder starts and serves at once, and a healthy bus raises no burst of cards
-after a restart. While the bus is unreachable, the holder retries with backoff and keeps serving with
-cards.
+asks with a card, exactly as if no grant existed. It never refuses for this reason, except as the next
+paragraph says. So the bus is not a start dependency: the holder starts and serves at once, and a
+healthy bus raises no burst of cards after a restart. While the bus is unreachable, the holder retries
+with backoff and keeps serving with cards.
+
+Some gated grants have no card to fall back on, because the caller runs unattended. Examples are an
+automation's saved approval and a plugin enrolled from a person's card. These grants stay gated. A
+request that only such a grant would cover waits the same 2 seconds. If the drain has not completed,
+the holder answers with a retryable refusal that names this state, never a final one, and it neither
+uses nor changes the grant. The holder defines the refusal code and records a sample of it. Callers
+treat it as "try again later" and retry with bounded backoff. A holder declares `grant-revoke/v1` only
+after its unattended callers handle that code.
+
+A holder that can't tell whether an older grant came from a person's card treats it as gated. The
+cost of that mistake is a short wait after a restart. The cost of the opposite mistake is using a grant
+the person removed.
 
 After the first drain, a later bus outage does not suspend gated grants. Revokes sent meanwhile wait in
 the stream, Cingulate's direct call still reaches a running holder, and the page shows

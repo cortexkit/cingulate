@@ -4,6 +4,9 @@
 
 - docs: module page
 
+- `grant-revoke/v1`: the holder start rule covers gated grants with no card to fall back on, such as
+  an automation's saved approval. Before the first drain they get a retryable refusal, not a card.
+
 - Re-recorded `flow-install-grants-v1.6` and `permissions-secret-fleet-served-v1.1` from tagged Credential Vault samples that distinguish the federation member from the grant's machine ID.
 
 ## 0.64.0 (ck-cingulate), 0.19.35 (cingulate-vectors)
