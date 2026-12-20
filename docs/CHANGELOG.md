@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The contracts state the trusted local Desktop's order for vault-filed fleet
+  secret cards: the Desktop commits to its own vault first, and the choice-only
+  answer to Approvals then only closes the card.
+
 - `permissions-entry-row-v1` records existing Permissions-page listings and
   revokes for a vault flow connection entry on local and paired Desktop routes.
 

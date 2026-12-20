@@ -1157,8 +1157,12 @@ key, fingerprint, pairing and current mode. A refusal grants nothing and
 produces a fresh pending card while the old card remains answered;
 `secret.use` still answers `approval_required`. A phone or paired Desktop must
 be paired directly with the filing computer; Connected Devices relays nothing
-through another computer. The trusted local Desktop keeps its existing unsigned
-path and supplies no envelope or signature. Legacy envelope-only phone and
+through another computer. The trusted local Desktop supplies no envelope or
+signature, and its `consent.answer` grants nothing by itself. It first commits to
+its own vault with an unsigned `secret.approve` after "Verify it's you", which
+writes the grant and closes the vault's card. Then it sends the choice-only
+answer, which closes the card here. The vault voids a choice-only allow that
+arrives without that commit and files a fresh card. Legacy envelope-only phone and
 paired-Desktop answers also remain unchanged and expose no raw answer members.
 
 Fleet versions are `ck-secret-use-statement/v4` for agent secrets and

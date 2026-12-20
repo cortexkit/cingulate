@@ -1623,7 +1623,14 @@ instead expose top-level `secret_use_envelope_b64url` and
 `secret_use_signature_b64url`; the nested requester `secret_use_answer` keeps its
 existing fields. Legacy envelope-only answers retain only `envelope_sha256` and
 have none of these raw-value members. The trusted local Desktop's unsigned path
-is unchanged and carries no envelope or signature.
+carries no envelope or signature, and its answer to Cingulate grants nothing by
+itself. On that route the Desktop first commits to its own vault: an unsigned
+`secret.approve` after "Verify it's you", which writes the grant and closes the
+vault's card. Only then does it send the choice-only `consent.answer`, which
+closes the card in Cingulate. The vault voids a choice-only allow that arrives
+without that commit and files a fresh card. The
+[served samples](../../test-vectors/secret-use-fleet-statements-v1/README.md)
+record only the Cingulate step.
 
 The vault decides the actual grant. **Cingulate's acceptance is not the vault's
 acceptance.** The filing vault reads the signed answer from its own computer's
