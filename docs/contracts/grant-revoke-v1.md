@@ -167,7 +167,7 @@ the stream, Cingulate's direct call still reaches a running holder, and the page
 ## Holders
 
 Browser and Computer Use (`cerebellum`), AFT (`aft`), Service Connections (`plexus`), Model Runner
-(`broca`), Agents and Projects (`entorhinal`). A new holder needs a row in the event-consumer table
+(`broca`), Agents and Projects (`entorhinal`), Credential Vault (`claustrum`). A new holder needs a row in the event-consumer table
 for its reader and a literal filter on `m_cingulate_revokes` before it declares `grant-revoke/v1`.
 
 <a id="device-check-for-denials-0550"></a>

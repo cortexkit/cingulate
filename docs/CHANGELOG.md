@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Approvals accepts Credential Vault's durable revoke confirmations.
+
 ## 0.63.0 (ck-cingulate), 0.19.34 (cingulate-vectors)
 
 - Fleet secret-use cards resolve the issuing computer by federation member

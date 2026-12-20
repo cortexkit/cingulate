@@ -13,8 +13,15 @@ const REVOKE_EVENT: &str = "grant_revoke";
 const CONFIRMATION_EVENT: &str = "grant_revoke_applied";
 const EVENT_VERSION: u32 = 1;
 const CONFIRMATION_DURABLE: &str = "m_cingulate_revokes";
-// Match the five literal publisher filters the daemon provisions for this reader.
-const CONFIRMATION_HOLDERS: [&str; 5] = ["cerebellum", "aft", "plexus", "broca", "entorhinal"];
+// Match the six literal publisher filters the daemon provisions for this reader.
+const CONFIRMATION_HOLDERS: [&str; 6] = [
+    "cerebellum",
+    "aft",
+    "plexus",
+    "broca",
+    "entorhinal",
+    "claustrum",
+];
 const REPUBLISH_MS: i64 = 24 * 60 * 60 * 1000;
 const PUBLISH_TIMEOUT: Duration = Duration::from_secs(5);
 const RETRY_INTERVAL: Duration = Duration::from_secs(30);
@@ -343,6 +350,21 @@ impl Handler {
         self.record_grant_revoke_confirmation(module, body).await
     }
 
+    async fn record_confirmation_from_holder(
+        &self,
+        module: &str,
+        body: &[u8],
+    ) -> Result<(), Refusal> {
+        if !CONFIRMATION_HOLDERS.contains(&module) {
+            tracing::warn!(
+                module,
+                "dropping unexpected grant revoke confirmation subject"
+            );
+            return Ok(());
+        }
+        self.record_grant_revoke_confirmation(module, body).await
+    }
+
     async fn record_grant_revoke_confirmation(
         &self,
         module: &str,
@@ -388,7 +410,6 @@ async fn read_confirmations(
                 if subject.event != CONFIRMATION_EVENT
                     || subject.version != EVENT_VERSION
                     || subject.reader.as_deref() != Some(MODULE_ID)
-                    || !CONFIRMATION_HOLDERS.contains(&subject.module.as_str())
                 {
                     tracing::warn!(
                         ?subject,
@@ -399,7 +420,7 @@ async fn read_confirmations(
                         return Ok(());
                     };
                     if let Err(error) = (Handler { inner })
-                        .record_grant_revoke_confirmation(&subject.module, &delivery.body)
+                        .record_confirmation_from_holder(&subject.module, &delivery.body)
                         .await
                     {
                         tracing::warn!(%error, "could not record grant revoke confirmation; will retry");

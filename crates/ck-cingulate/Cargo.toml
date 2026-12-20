@@ -8,7 +8,7 @@ repository = "https://github.com/cortexkit/cingulate"
 [dependencies]
 async-trait = "0.1"
 cortexkit-bus-client = "=0.6.0"
-cortexkit-bus-naming = "=0.5.22"
+cortexkit-bus-naming = "=0.5.26"
 cortexkit-doctor = "=0.6.0"
 cortexkit-fleet-records = "0.2"
 base64 = "0.22"

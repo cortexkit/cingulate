@@ -88,6 +88,84 @@ async fn wrong_module_confirmation_is_dropped_and_unknown_outcome_confirms() {
 }
 
 #[tokio::test]
+async fn claustrum_confirmation_clears_pending_revoke() {
+    let (_dir, handler, _, publisher) = setup().await;
+    handler
+        .queue_grant_revoke("claustrum", "grt", None, false)
+        .await
+        .unwrap();
+    let event = publisher.calls.lock().unwrap()[0].clone();
+    let body = serde_json::to_vec(&json!({"revoke_id":event.revoke_id, "grant_id":"grt",
+        "outcome":"revoked", "applied_at_ms":101}))
+    .unwrap();
+    assert_eq!(
+        handler
+            .with_store(ConsentStore::pending_grant_revokes)
+            .await
+            .unwrap()["claustrum"]["grt"],
+        100
+    );
+    handler
+        .record_confirmation_from_holder("claustrum", &body)
+        .await
+        .unwrap();
+    assert!(handler
+        .with_store(ConsentStore::pending_grant_revokes)
+        .await
+        .unwrap()
+        .is_empty());
+}
+
+#[tokio::test]
+async fn unlisted_holder_confirmation_is_dropped() {
+    let (_dir, handler, _, publisher) = setup().await;
+    handler
+        .queue_grant_revoke("basal", "grt", None, false)
+        .await
+        .unwrap();
+    let event = publisher.calls.lock().unwrap()[0].clone();
+    let body = serde_json::to_vec(&json!({"revoke_id":event.revoke_id, "grant_id":"grt",
+        "outcome":"revoked", "applied_at_ms":101}))
+    .unwrap();
+    handler
+        .record_confirmation_from_holder("basal", &body)
+        .await
+        .unwrap();
+    assert_eq!(
+        handler
+            .with_store(ConsentStore::pending_grant_revokes)
+            .await
+            .unwrap()["basal"]["grt"],
+        100
+    );
+}
+
+#[test]
+fn confirmation_holders_match_bus_consumer_filters() {
+    use std::collections::BTreeSet;
+    let consumer = cortexkit_bus_naming::EVENT_CONSUMERS
+        .iter()
+        .find(|consumer| {
+            consumer.durable == CONFIRMATION_DURABLE && consumer.module_id == MODULE_ID
+        })
+        .expect("confirmation consumer must exist");
+    let publishers: BTreeSet<_> = consumer
+        .filter_subjects
+        .iter()
+        .map(|filter| {
+            let token = filter
+                .strip_prefix("event.")
+                .and_then(|s| s.strip_suffix(".grant_revoke_applied.v1.cingulate"))
+                .expect("confirmation filter must be literal and addressed to cingulate");
+            assert!(!token.is_empty() && !token.contains(['.', '*', '>']));
+            token
+        })
+        .collect();
+    assert_eq!(publishers.len(), consumer.filter_subjects.len());
+    assert_eq!(publishers, CONFIRMATION_HOLDERS.into_iter().collect());
+}
+
+#[tokio::test]
 async fn fleet_confirmation_binds_signed_removal_to_its_snapshot() {
     let (_dir, handler, _, publisher) = setup().await;
     let snapshot = FleetRevokeRow {
