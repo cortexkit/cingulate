@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.62.0 (ck-cingulate), 0.19.33 (cingulate-vectors)
 
 - Approvals reads fleet flow install statements for opted-in clients. Card
   answers carry no vault envelope and still require signatures for grant rows;
