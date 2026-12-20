@@ -23,6 +23,18 @@ fn main() -> ExitCode {
         println!("{}", ck_cingulate::build_info::version_line());
         return ExitCode::SUCCESS;
     }
+    if command.as_deref() == Some(OsStr::new("--manifest")) {
+        return match serde_json::to_string(&ck_cingulate::manifest()) {
+            Ok(manifest) => {
+                println!("{manifest}");
+                ExitCode::SUCCESS
+            }
+            Err(error) => {
+                eprintln!("Error serializing manifest: {error}");
+                ExitCode::FAILURE
+            }
+        };
+    }
     if let Err(error) = serve() {
         eprintln!("Error: {error:?}");
         return ExitCode::FAILURE;
