@@ -27,12 +27,20 @@ pub fn machine_id() -> String {
     "22".repeat(16)
 }
 
-pub fn unknown_machine_id() -> String {
+pub fn computer_fingerprint() -> String {
+    "11".repeat(16)
+}
+
+pub fn unmatched_fingerprint() -> String {
     "33".repeat(16)
 }
 
-pub fn member(machine_id: &str) -> String {
-    format!("fed-computer:{machine_id}")
+pub fn paired_fingerprint() -> String {
+    "44".repeat(16)
+}
+
+pub fn member(fingerprint: &str) -> String {
+    format!("fed-computer:{fingerprint}")
 }
 
 pub fn signature() -> String {
@@ -55,7 +63,7 @@ pub fn fleet_statement() -> Value {
     let original = body("approval");
     let mut statement = decoded(&original["secret_use"]["items"][0]["statement_b64url"]);
     statement["v"] = json!("ck-secret-use-statement/v4");
-    statement["member_id"] = json!(member(&machine_id()));
+    statement["member_id"] = json!(member(&computer_fingerprint()));
     statement["mode"] = json!("fleet");
     statement["durations"] = json!(["once", "session"]);
     statement["use"] = json!({
@@ -86,7 +94,7 @@ fn local_v1_statement(case_name: &str) -> Value {
 fn local_fleet_statement_for(case_name: &str) -> Value {
     let mut statement = local_v1_statement(case_name);
     statement["v"] = json!("ck-secret-local-use-statement/v2");
-    statement["member_id"] = json!(member(&machine_id()));
+    statement["member_id"] = json!(member(&computer_fingerprint()));
     statement["mode"] = json!("fleet");
     statement
 }
@@ -192,11 +200,28 @@ impl PermissionsRuntime for ComputerNames {
     ) -> Result<Value, PermissionsCallError> {
         assert_eq!(module, "callosum");
         assert_eq!(method, "callosum.computers_read");
-        let requested = params["machine_ids"].as_array().unwrap();
-        assert!(!requested.is_empty());
+        // The paired computer's machine ID is also the fingerprint of an
+        // unlisted member. That member must not resolve to the paired computer.
+        let paired = json!({
+            "machine_id":unmatched_fingerprint(),"fingerprint":paired_fingerprint(),"name":"Guest computer"
+        });
+        let computers = if let Some(requested) = params.get("machine_ids") {
+            if requested
+                .as_array()
+                .unwrap()
+                .contains(&paired["machine_id"])
+            {
+                vec![paired]
+            } else {
+                vec![]
+            }
+        } else {
+            assert_eq!(params, json!({}));
+            vec![paired]
+        };
         Ok(json!({
-            "self":{"machine_id":machine_id(),"fingerprint":"11".repeat(32),"name":"Study computer"},
-            "computers":[]
+            "self":{"machine_id":machine_id(),"fingerprint":computer_fingerprint(),"name":"Study computer"},
+            "computers":computers
         }))
     }
 }
@@ -757,11 +782,7 @@ pub async fn generate_fleet() -> std::collections::BTreeMap<String, Vec<u8>> {
     let mut files = std::collections::BTreeMap::new();
     for (prefix, statement) in [
         ("v4", fleet_statement()),
-        ("local-v2", {
-            let mut statement = local_fleet_statement();
-            statement["member_id"] = json!(member(&unknown_machine_id()));
-            statement
-        }),
+        ("local-v2", local_fleet_statement()),
         ("local-v2-ssh", local_ssh_fleet_statement()),
     ] {
         let f = vault_fixture().await;
@@ -782,11 +803,7 @@ pub async fn generate_fleet() -> std::collections::BTreeMap<String, Vec<u8>> {
         .await;
         assert_eq!(
             get["reply"]["result"]["secretUse"]["computer"]["name"],
-            if prefix == "local-v2" {
-                json!("Unknown computer ‹33333333›")
-            } else {
-                json!("Study computer")
-            }
+            "Study computer"
         );
         insert(&mut files, &format!("{prefix}-get.json"), &get);
         let duration = if prefix == "v4" { "session" } else { "once" };
@@ -842,6 +859,7 @@ pub async fn generate_fleet() -> std::collections::BTreeMap<String, Vec<u8>> {
         );
     }
 
+    unmatched_member_sample(&mut files).await;
     flat_fleet_samples(&mut files).await;
     local_ssh_duration_refusals(&mut files).await;
     vault_filed_samples(&mut files).await;
@@ -882,6 +900,28 @@ pub async fn generate_fleet() -> std::collections::BTreeMap<String, Vec<u8>> {
     assert_eq!(f.stored_record(&id).state, cingulate_store::State::Pending);
     insert(&mut files, "older-reader-answer.json", &refused);
     files
+}
+
+async fn unmatched_member_sample(files: &mut std::collections::BTreeMap<String, Vec<u8>>) {
+    let f = vault_fixture().await;
+    let mut statement = local_fleet_statement();
+    statement["member_id"] = json!(member(&unmatched_fingerprint()));
+    let id = f.request(&vault(), vault_filing(&statement)).await;
+    let get = capture(
+        &f,
+        &operator(),
+        "consent.get",
+        json!({"elicitationId":id,"clientFeatures":["secret-use-approval",FEATURE]}),
+    )
+    .await;
+    assert_eq!(
+        get["reply"]["result"]["secretUse"]["computer"],
+        json!({
+            "member_id":statement["member_id"],"short_id":"33333333",
+            "name":"Unknown computer ‹33333333›","name_source":"unknown","clash":false
+        }),
+    );
+    insert(files, "unmatched-member-get.json", &get);
 }
 
 async fn local_ssh_duration_refusals(files: &mut std::collections::BTreeMap<String, Vec<u8>>) {

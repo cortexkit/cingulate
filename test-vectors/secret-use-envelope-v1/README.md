@@ -74,3 +74,11 @@ fleet statements. Re-recorded `filing.json`, `accepted-answer.json`,
 `fleet-answer-refusals.json` using the vault's route and request ID as
 `dedup_key`. The envelope and signature bytes and refusal codes are unchanged.
 `SHA256SUMS` records the new bytes and this README.
+
+## Changes since the `secret-use-envelope-v1.2` tag
+
+To be tagged `secret-use-envelope-v1.3`. Re-recorded the fleet filing, signed
+answer, requester readbacks, and fleet answer refusals with a federation member
+whose fingerprint is distinct from its machine ID. The accepted answer's
+`secretUse.computer` now exposes both identities. Envelope validation and the
+legacy forwarded-mode samples are unchanged. Regenerated `SHA256SUMS`.

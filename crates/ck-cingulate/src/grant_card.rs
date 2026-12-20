@@ -11,18 +11,17 @@ use crate::Handler;
 const NAME_TIMEOUT: Duration = Duration::from_millis(500);
 
 #[derive(Deserialize)]
-struct Computer {
-    machine_id: String,
-    #[serde(rename = "fingerprint")]
-    _fingerprint: String,
-    name: Option<String>,
+pub(super) struct Computer {
+    pub machine_id: String,
+    pub fingerprint: String,
+    pub name: Option<String>,
 }
 
 #[derive(Deserialize)]
-struct ComputersRead {
+pub(super) struct ComputersRead {
     #[serde(rename = "self")]
-    local: Computer,
-    computers: Vec<Computer>,
+    pub local: Computer,
+    pub computers: Vec<Computer>,
 }
 
 /// Which grants a reader may see, so names are looked up only for those.
@@ -155,22 +154,12 @@ impl Handler {
         if machine_ids.is_empty() {
             return (Names::default(), None);
         }
-        let runtime = self.permissions_runtime();
-        let reply = tokio::time::timeout(
-            NAME_TIMEOUT,
-            runtime.call(
-                "callosum",
-                "callosum.computers_read",
-                json!({"machine_ids":machine_ids}),
-            ),
-        )
-        .await
-        .ok()
-        .and_then(Result::ok)
-        .and_then(|value| serde_json::from_value::<ComputersRead>(value).ok());
         let mut names = Names::default();
         let mut local = None;
-        if let Some(reply) = reply {
+        if let Some(reply) = self
+            .read_connected_computers(json!({"machine_ids":machine_ids}))
+            .await
+        {
             local = Some(reply.local.machine_id.clone());
             for computer in std::iter::once(reply.local).chain(reply.computers) {
                 if machine_ids.contains(&computer.machine_id) {
@@ -184,6 +173,18 @@ impl Handler {
             }
         }
         (names, local)
+    }
+
+    pub(super) async fn read_connected_computers(&self, params: Value) -> Option<ComputersRead> {
+        let runtime = self.permissions_runtime();
+        tokio::time::timeout(
+            NAME_TIMEOUT,
+            runtime.call("callosum", "callosum.computers_read", params),
+        )
+        .await
+        .ok()
+        .and_then(Result::ok)
+        .and_then(|value| serde_json::from_value(value).ok())
     }
 }
 

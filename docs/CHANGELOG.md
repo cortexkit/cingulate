@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Fleet secret-use cards resolve the issuing computer by federation member
+  fingerprint, not machine ID. `secretUse.computer` exposes `member_id` and
+  supplies `machine_id` only for a matching device. Re-recorded in
+  `secret-use-fleet-statements-v1.9` and `secret-use-envelope-v1.3`.
+
 - `secret-use-fleet-statements-v1.8` corrects the six normal fleet SSH samples
   to name the calling Fonso instead of using a null agent.
 

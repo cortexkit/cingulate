@@ -1171,7 +1171,9 @@ Local v2 accepts SSH signing just like local v1: decode `program: "ssh"`,
 `use: "ssh_sign"`, `target` and `key` the same way, with no `secret`, `expects`,
 `undoable` or `purpose`. Both fleet versions require `mode: "fleet"`, omit
 `asking_member_id`, and set `member_id` to `fed-computer:` plus the issuing
-vault's 32 lowercase hex machine id. The vault files these only when Cingulate
+computer's 32 lowercase hex Connected Devices static-key fingerprint (the first
+16 bytes of SHA-256 of its X25519 public key). This identifies a federation
+member, not a machine ID. The vault files these only when Cingulate
 advertises `secret-use-statement-fleet/v1`. Only `reserved:claustrum` may file
 fleet statements; a fleet filing from another requester is refused with
 `elicitation_requester_refused`.
@@ -1215,11 +1217,18 @@ Without `secret-use-envelope`, list and watch hide fleet cards, get refuses
 `elicitation_secret_use_envelope_required`; older statement versions remain
 visible under their existing rules.
 
-Render the fleet statement's issuing computer from `secretUse.computer`, whose
-`machine_id`, `short_id`, `name`, `name_source` and `clash` have the same meaning
-as grant-card computer entries. It normally names the computer serving the
-card, and may be checked against that computer. If Connected Devices does not
-list it, the name is `Unknown computer ‹short id›`. Continue to render every
+Render the fleet statement's issuing computer from `secretUse.computer`:
+`{member_id, machine_id?, short_id, name, name_source, clash}`. `member_id` is
+the full federation member from the statement, not a machine ID. Cingulate
+matches its fingerprint against the local and paired Connected Devices rows.
+Only a matching row supplies `machine_id`; a reader may compare that field to
+the machine ID of the computer serving the card. `short_id` is the shortest
+unique fingerprint prefix on the card, at least eight characters. A fleet
+secret-use card has one issuing computer, so `clash` is `false`. A listed name
+has `name_source: "paired"`. If no row matches, `machine_id` is omitted and the
+name is `Unknown computer ‹short_id›` with `name_source: "unknown"`. A matching
+row with no name also uses the unknown name but still supplies `machine_id`.
+Continue to render every
 statement's signed scope; the computer name supplements rather than replaces
 that rendering. See the
 [fleet statement samples](../../test-vectors/secret-use-fleet-statements-v1/README.md)

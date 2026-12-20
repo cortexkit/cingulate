@@ -627,7 +627,7 @@ impl ConsentStore {
         let secret_use_envelope = request
             .secret_use
             .as_ref()
-            .map(|body| body.fleet_machine_id())
+            .map(|body| body.fleet_member_id())
             .transpose()
             .map_err(Error::Refused)?
             .is_some_and(|machine_id| machine_id.is_some());

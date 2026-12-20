@@ -1655,7 +1655,9 @@ with the local v1 shape. Local v2 accepts SSH signing just like local v1:
 `expects`, `undoable` or `purpose`. Each fleet version adds required
 `mode: "fleet"`, forbids `asking_member_id`, and requires `member_id` to be
 `fed-computer:` followed by the issuing vault's 32 lowercase hex Connected
-Devices machine id. Cingulate accepts these tags only from the release
+Devices static-key fingerprint (the first 16 bytes of SHA-256 of the issuing
+computer's X25519 public key). This identifies a federation member, not a
+machine ID. Cingulate accepts these tags only from the release
 advertising `secret-use-statement-fleet/v1`; a vault files them only to a
 Cingulate that advertises it. Only `reserved:claustrum` may file fleet
 statements; a fleet filing from another requester is refused with
@@ -1704,14 +1706,19 @@ refuses `elicitation_not_found`, and answer refuses
 legacy answers are unchanged. A fleet card adds `secretUse.computer`:
 
 ```json
-{"machine_id":"22222222222222222222222222222222","short_id":"22222222","name":"Study computer","name_source":"paired","clash":false}
+{"member_id":"fed-computer:11111111111111111111111111111111","machine_id":"22222222222222222222222222222222","short_id":"11111111","name":"Study computer","name_source":"paired","clash":false}
 ```
 
-It names the issuing vault, normally the computer serving the card, using the
-same Connected Devices lookup and shortest unique prefix as grant cards. An
-unlisted machine uses `name_source: "unknown"` and
-`Unknown computer ‹short id›`. A reader may check that this machine id matches
-the computer whose Cingulate served the card. The
+It names the issuing vault, normally the computer serving the card. `member_id`
+is the full federation member from the statement, not a machine ID. Cingulate
+matches its fingerprint against the local and paired Connected Devices rows.
+Only a matching row supplies `machine_id`, which a reader may compare to the
+serving computer's machine ID. `short_id` is the shortest unique fingerprint
+prefix on the card, at least eight characters. A fleet secret-use card shows
+only one issuing computer, so `clash` is `false`. A listed name has
+`name_source: "paired"`; an unmatched member omits `machine_id` and shows
+`Unknown computer ‹short_id›` with `name_source: "unknown"`. If a matching row
+has no name, it uses the same unknown name but still supplies `machine_id`. The
 [fleet statement samples](../../test-vectors/secret-use-fleet-statements-v1/README.md)
 and [signed-answer samples](../../test-vectors/secret-use-envelope-v1/README.md)
 are generated through the real handlers.

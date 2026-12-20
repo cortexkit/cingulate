@@ -1,17 +1,56 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use cingulate_decode::{Refusal, SecretUse};
-use cingulate_grant::{render_computers, Names};
 use cingulate_store::{ElicitationRecord, RequestIdentity, Subject};
+use serde::Serialize;
 use serde_json::{json, Value};
 
-use crate::{feature_declared, requester_name, Handler, Stamp};
+use crate::{feature_declared, grant_card::Computer, requester_name, Handler, Stamp};
 
 pub const FEATURE: &str = "secret-use-envelope";
 
 /// The issuing vault's route. In fleet mode it files every agent secret card
 /// with its own computer's Approvals.
 pub(super) const VAULT: &str = "reserved:claustrum";
+
+pub(super) type MemberComputers = BTreeMap<String, IssuingComputer>;
+
+#[derive(Serialize)]
+pub(super) struct IssuingComputer {
+    member_id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    machine_id: Option<String>,
+    short_id: String,
+    name: String,
+    name_source: &'static str,
+    clash: bool,
+}
+
+impl IssuingComputer {
+    fn new(member_id: String, matched: Option<Computer>) -> Self {
+        let fingerprint = member_id
+            .strip_prefix("fed-computer:")
+            .expect("validated fleet member");
+        // All statements on a card have the same member, so eight characters
+        // are enough to distinguish it and no name on the card can clash.
+        let short_id = fingerprint[..8].to_owned();
+        let (machine_id, name) = matched.map_or((None, None), |computer| {
+            (Some(computer.machine_id), computer.name)
+        });
+        let (name, name_source) = name.filter(|name| !name.trim().is_empty()).map_or_else(
+            || (format!("Unknown computer ‹{short_id}›"), "unknown"),
+            |name| (name, "paired"),
+        );
+        Self {
+            member_id,
+            machine_id,
+            short_id,
+            name,
+            name_source,
+            clash: false,
+        }
+    }
+}
 
 impl Handler {
     /// The requester and owner of a vault-filed `secret_use` card come from the
@@ -84,8 +123,8 @@ impl Handler {
         })
     }
 
-    /// Resolve fleet issuing-vault names with the same Connected Devices lookup
-    /// used by grant cards, outside the store lock.
+    /// Resolve fleet issuing computers by their Connected Devices fingerprints,
+    /// outside the store lock. The provider only supports filtering by machine ID.
     pub(super) async fn secret_use_names(
         &self,
         stamp: &Stamp,
@@ -93,9 +132,9 @@ impl Handler {
         operator_surface: bool,
         id: Option<&str>,
         params: &Value,
-    ) -> Result<Names, Refusal> {
+    ) -> Result<MemberComputers, Refusal> {
         if !stamp.is_vault_statement_approver() || !feature_declared(params, FEATURE) {
-            return Ok(Names::default());
+            return Ok(MemberComputers::default());
         }
         let now = self.inner.options.clock.now_ms();
         let records = match method {
@@ -108,31 +147,51 @@ impl Handler {
                 .await?
                 .into_iter()
                 .collect(),
-            _ => return Ok(Names::default()),
+            _ => return Ok(MemberComputers::default()),
         };
-        let mut machine_ids = BTreeSet::new();
+        let mut members = BTreeSet::new();
         for record in records {
             if let Some(body) = &record.request.secret_use {
-                machine_ids.extend(body.fleet_machine_id()?);
+                members.extend(body.fleet_member_id()?);
             }
         }
-        Ok(self.lookup_grant_computers(machine_ids).await.0)
+        let mut names = MemberComputers::default();
+        if members.is_empty() {
+            return Ok(names);
+        }
+        if let Some(reply) = self.read_connected_computers(json!({})).await {
+            for computer in std::iter::once(reply.local).chain(reply.computers) {
+                let member_id = format!("fed-computer:{}", computer.fingerprint);
+                if members.remove(&member_id) {
+                    names.insert(
+                        member_id.clone(),
+                        IssuingComputer::new(member_id, Some(computer)),
+                    );
+                }
+            }
+        }
+        Ok(names)
     }
 }
 
 /// Add the issuing computer only to fleet statements. Older statement versions
 /// keep their existing served shape byte for byte.
-pub(super) fn project(mut value: Value, record: &ElicitationRecord, names: &Names) -> Value {
-    let Some(machine_id) = record
+pub(super) fn project(
+    mut value: Value,
+    record: &ElicitationRecord,
+    names: &MemberComputers,
+) -> Value {
+    let Some(member_id) = record
         .request
         .secret_use
         .as_ref()
-        .and_then(|body| body.fleet_machine_id().ok().flatten())
+        .and_then(|body| body.fleet_member_id().ok().flatten())
     else {
         return value;
     };
-    if let Some(computer) = render_computers(&[machine_id], names).pop() {
-        value["secretUse"]["computer"] = json!(computer);
-    }
+    value["secretUse"]["computer"] = match names.get(&member_id) {
+        Some(computer) => json!(computer),
+        None => json!(IssuingComputer::new(member_id, None)),
+    };
     value
 }

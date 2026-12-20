@@ -599,18 +599,12 @@ impl SecretUse {
         Ok(statements)
     }
 
-    pub fn fleet_machine_id(&self) -> Result<Option<String>, Refusal> {
+    pub fn fleet_member_id(&self) -> Result<Option<String>, Refusal> {
         let statements = self.parse_statements(StatementValidation::Retained)?;
         Ok(statements
-            .iter()
+            .into_iter()
             .find(|statement| statement.is_fleet())
-            .map(|statement| {
-                statement
-                    .member_id
-                    .strip_prefix("fed-computer:")
-                    .expect("fleet statement member shape")
-                    .to_owned()
-            }))
+            .map(|statement| statement.member_id))
     }
 
     pub fn expires_at_ms(&self) -> Result<i64, Refusal> {

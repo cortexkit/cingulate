@@ -20,21 +20,25 @@ both sudo and SSH signing; the SSH sample keeps v1's `program: "ssh"`,
 `use: "ssh_sign"`, `target`, `key`, `command` and `workdir`, and has no `secret`,
 `expects`, `undoable` or `purpose`. All fleet versions add `mode: "fleet"`, omit
 `asking_member_id`, and name the issuing vault as
-`member_id: "fed-computer:<32 lowercase hex>"`. Fleet statements may list only
+`member_id: "fed-computer:<32 lowercase hex>"`. The suffix is the issuing
+computer's Connected Devices static-key fingerprint, not its machine ID. Fleet statements may list only
 `once` and `session` in v4 `durations`; local v2 sudo and SSH offer exactly
 `["once"]`. Other durations are filing refusals. Legacy versions keep their
 existing duration rules, including `hour` for v1 SSH.
 
 Readers declare `clientFeatures: ["secret-use-approval",
-"secret-use-envelope"]`. The served `secretUse.computer` is resolved through
-Connected Devices exactly like grant-card computer names. The v4 and local v2
-SSH examples name `Study computer`; the local v2 sudo example uses an unlisted
-machine id and falls back to `Unknown computer ‹33333333›`.
+"secret-use-envelope"]`. The served `secretUse.computer` names the issuing
+computer by matching its fingerprint against the Connected Devices local and
+paired rows. The normal v4 and local v2 examples name `Study computer`; the
+unmatched example falls back to `Unknown computer ‹33333333›`.
 
 ## Files
 
 - `v4-filing.json`, `v4-get.json`, `local-v2-filing.json` and
   `local-v2-get.json`: accepted filings and their served computer names.
+- `unmatched-member-get.json`: a member's fingerprint is absent from the
+  Connected Devices rows, even though a paired row has those digits as its
+  machine ID. The card displays the unknown name and omits `machine_id`.
 - `local-v2-ssh-filing.json` and `local-v2-ssh-get.json`: an SSH signing statement
   with `durations: ["once"]`, naming Fonso agent `Cedar` and rendered like the
   v1 SSH card plus `secretUse.computer`.
@@ -206,6 +210,16 @@ files now name the calling Fonso, the normal case for vault-filed fleet cards.
 Only `null-agent-*` files carry a null statement agent; they are defensive
 samples, Decline-only in the apps, and no live route files them. Updated
 `SHA256SUMS`.
+
+## Changes since the `secret-use-fleet-statements-v1.8` tag
+
+To be tagged `secret-use-fleet-statements-v1.9`. Re-recorded the fleet samples
+with distinct Connected Devices fingerprints and machine IDs. The statement's
+`member_id` is the federation member, not the machine ID; Approvals looks it up
+by fingerprint. `secretUse.computer` now contains the full `member_id`, optional
+`machine_id` from the matched row, fingerprint `short_id`, `name`, `name_source`
+and `clash`. Added `unmatched-member-get.json`, where the unknown computer has
+`name_source: "unknown"` and no `machine_id`. Regenerated `SHA256SUMS`.
 
 ## Changes since the `secret-use-fleet-statements-v1.4` tag
 

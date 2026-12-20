@@ -573,7 +573,7 @@ impl Stamp {
             .request
             .secret_use
             .as_ref()
-            .is_some_and(|body| body.fleet_machine_id().ok().flatten().is_some())
+            .is_some_and(|body| body.fleet_member_id().ok().flatten().is_some())
             && !feature_declared(params, secret_use::FEATURE)
         {
             return false;
@@ -1418,11 +1418,7 @@ impl Handler {
     fn project(&self, record: &ElicitationRecord, phone: bool) -> Value {
         let block = self.block_until(&record.elicitation_id);
         if phone {
-            secret_use::project(
-                self.project_phone(record, block, false),
-                record,
-                &cingulate_grant::Names::default(),
-            )
+            self.project_phone(record, block, false)
         } else {
             record.requester_wire(block)
         }
@@ -1444,13 +1440,14 @@ impl Handler {
         &self,
         record: &ElicitationRecord,
         refusal: cingulate_store::CardAnswerRefusal,
+        secret_use_names: &secret_use::MemberComputers,
         option_group: bool,
         sandbox_escape_always: bool,
     ) -> Value {
         let mut reply = json!({
             "ok": false,
             "code": refusal.code(),
-            "elicitation": surface_options(self.project(record, true), option_group, sandbox_escape_always),
+            "elicitation": surface_options(secret_use::project(self.project(record, true), record, secret_use_names), option_group, sandbox_escape_always),
         });
         if let cingulate_store::CardAnswerRefusal::PickInvalid { section } = refusal {
             reply["message"] = json!({"section": section});
@@ -2312,9 +2309,12 @@ impl Handler {
                                 "elicitation_vault_access_approval_required"
                             } else if record.request.kind == "vault_recovery_passkey" {
                                 "elicitation_vault_recovery_passkey_required"
-                            } else if record.request.secret_use.as_ref().is_some_and(|body| {
-                                body.fleet_machine_id().ok().flatten().is_some()
-                            }) && !feature_declared(&params, secret_use::FEATURE)
+                            } else if record
+                                .request
+                                .secret_use
+                                .as_ref()
+                                .is_some_and(|body| body.fleet_member_id().ok().flatten().is_some())
+                                && !feature_declared(&params, secret_use::FEATURE)
                             {
                                 "elicitation_secret_use_envelope_required"
                             } else if record.request.kind == "grant" {
@@ -2357,9 +2357,12 @@ impl Handler {
                                 "vault access requires the verified desktop or a production phone with clientFeatures vault-access-approval"
                             } else if record.request.kind == "vault_recovery_passkey" {
                                 "vault recovery passkey requires an authorized device with clientFeatures vault-recovery-passkey"
-                            } else if record.request.secret_use.as_ref().is_some_and(|body| {
-                                body.fleet_machine_id().ok().flatten().is_some()
-                            }) && !feature_declared(&params, secret_use::FEATURE)
+                            } else if record
+                                .request
+                                .secret_use
+                                .as_ref()
+                                .is_some_and(|body| body.fleet_member_id().ok().flatten().is_some())
+                                && !feature_declared(&params, secret_use::FEATURE)
                             {
                                 "fleet secret-use statements require clientFeatures secret-use-envelope"
                             } else if record.request.kind == "grant" {
@@ -2437,6 +2440,7 @@ impl Handler {
                         return Ok(self.card_answer_refused(
                             &record,
                             cingulate_store::CardAnswerRefusal::ChoiceNotOffered,
+                            &secret_use_names,
                             option_group,
                             sandbox_escape_always,
                         ));
@@ -2449,6 +2453,7 @@ impl Handler {
                         return Ok(self.card_answer_refused(
                             &record,
                             refusal,
+                            &secret_use_names,
                             option_group,
                             sandbox_escape_always,
                         ));
@@ -2461,6 +2466,7 @@ impl Handler {
                             return Ok(self.card_answer_refused(
                                 &record,
                                 refusal,
+                                &secret_use_names,
                                 option_group,
                                 sandbox_escape_always,
                             ))
@@ -2919,6 +2925,7 @@ impl Handler {
                         return Ok(self.card_answer_refused(
                             card,
                             refusal,
+                            &secret_use_names,
                             option_group,
                             sandbox_escape_always,
                         ));
@@ -3112,6 +3119,7 @@ impl Handler {
                             self.card_answer_refused(
                                 &record,
                                 refusal,
+                                &secret_use_names,
                                 option_group,
                                 sandbox_escape_always,
                             )

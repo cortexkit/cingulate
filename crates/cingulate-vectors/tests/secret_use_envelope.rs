@@ -302,10 +302,13 @@ async fn fleet_statement_versions_check_mode_asking_and_member() {
                 json!({"elicitationId":id,"clientFeatures":["secret-use-approval",FEATURE]}),
             )
             .await;
-        assert_eq!(card["secretUse"]["computer"]["name"], "Study computer");
-        assert_eq!(card["secretUse"]["computer"]["machine_id"], machine_id());
-        assert_eq!(card["secretUse"]["computer"]["short_id"], "22222222");
-        assert_eq!(card["secretUse"]["computer"]["clash"], false);
+        assert_eq!(
+            card["secretUse"]["computer"],
+            json!({
+                "member_id":member(&computer_fingerprint()),"machine_id":machine_id(),
+                "short_id":"11111111","name":"Study computer","name_source":"paired","clash":false
+            })
+        );
         for refused in fleet_refusals(&statement) {
             let f = fixture().await;
             let filing = json!({"kind":"secret_use","secret_use":{"items":[{
@@ -409,31 +412,36 @@ fn fleet_statements_refuse_grant_durations_at_filing() {
 }
 
 #[tokio::test]
-async fn fleet_unknown_computer_uses_the_grant_fallback() {
-    let f = named_fixture().await;
-    let mut statement = local_fleet_statement();
-    statement["member_id"] = json!(member(&unknown_machine_id()));
-    let filing = json!({"kind":"secret_use","secret_use":{"items":[{
-        "request_id":statement["request_id"],"statement_b64url":encoded(&statement)
-    }]}});
-    let id = f.request(&vault(), filing).await;
-    let card = f
-        .ok(
-            &operator(),
-            "consent.get",
-            json!({"elicitationId":id,"clientFeatures":["secret-use-approval",FEATURE]}),
-        )
-        .await;
-    assert_eq!(
-        card["secretUse"]["computer"],
-        json!({
-            "machine_id":unknown_machine_id(),
-            "short_id":"33333333",
-            "name":"Unknown computer ‹33333333›",
-            "name_source":"unknown",
-            "clash":false
-        })
-    );
+async fn fleet_member_matches_paired_fingerprint_not_machine_id() {
+    for (fingerprint, expected) in [
+        (
+            unmatched_fingerprint(),
+            json!({
+                "member_id":member(&unmatched_fingerprint()),"short_id":"33333333",
+                "name":"Unknown computer ‹33333333›","name_source":"unknown","clash":false
+            }),
+        ),
+        (
+            paired_fingerprint(),
+            json!({
+                "member_id":member(&paired_fingerprint()),"machine_id":unmatched_fingerprint(),
+                "short_id":"44444444","name":"Guest computer","name_source":"paired","clash":false
+            }),
+        ),
+    ] {
+        let f = named_fixture().await;
+        let mut statement = local_fleet_statement();
+        statement["member_id"] = json!(member(&fingerprint));
+        let id = f.request(&vault(), vault_filing(&statement)).await;
+        let card = f
+            .ok(
+                &operator(),
+                "consent.get",
+                json!({"elicitationId":id,"clientFeatures":["secret-use-approval",FEATURE]}),
+            )
+            .await;
+        assert_eq!(card["secretUse"]["computer"], expected);
+    }
 }
 
 #[tokio::test]

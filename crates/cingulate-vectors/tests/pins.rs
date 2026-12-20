@@ -181,6 +181,26 @@ fn flow_install_grants_manifest_is_pinned_and_covers_exact_bytes() {
 }
 
 #[test]
+fn secret_use_fleet_statements_manifest_is_pinned_and_covers_exact_bytes() {
+    let name = "secret-use-fleet-statements-v1";
+    pin(
+        name,
+        "6aedebca41f6bc7d327cd52a10a0a9479ff4be599e7b2a1456a78d5f014a0e78",
+    );
+    coverage(name, 76);
+}
+
+#[test]
+fn secret_use_envelope_manifest_is_pinned_and_covers_exact_bytes() {
+    let name = "secret-use-envelope-v1";
+    pin(
+        name,
+        "9c7924dfcf3120f2f36943b8295d7721bd76444395b6fed9e9332f682d53ab31",
+    );
+    coverage(name, 15);
+}
+
+#[test]
 fn bot_grants_served_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "bot-grants-served-v1";
     pin(
