@@ -323,6 +323,7 @@ impl Fixture {
     ) -> Handler {
         Handler::new(Options {
             clock: clock.clone(),
+            revoke_id_source: None,
             uptime_clock: Some(Arc::new({
                 let uptime_ms = uptime_ms.clone();
                 move || Duration::from_millis(uptime_ms.load(Ordering::SeqCst))

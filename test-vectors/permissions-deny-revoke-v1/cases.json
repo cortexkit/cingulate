@@ -22,7 +22,7 @@
         "requested_at_ms": 1059000,
         "revoke_id": "rvk_older"
       },
-      "kept_row_revoke_id": "rvk_1",
+      "kept_row_revoke_id": "rvk_1_063cded681f5f7b2",
       "operator_confirm": {
         "kind": "operation",
         "op": "operator.confirm",
@@ -55,7 +55,7 @@
           "granted_at_ms": 1000000,
           "module": "plexus",
           "requested_at_ms": 1060000,
-          "revoke_id": "rvk_1"
+          "revoke_id": "rvk_1_063cded681f5f7b2"
         }
       ],
       "reply": {
@@ -373,7 +373,7 @@
           "grant_id": "plxr_allow",
           "module": "plexus",
           "requested_at_ms": 1060000,
-          "revoke_id": "rvk_1"
+          "revoke_id": "rvk_1_063cded681f5f7b2"
         }
       ],
       "reply": {
@@ -420,7 +420,7 @@
           "grant_id": "plxr_allow",
           "module": "plexus",
           "requested_at_ms": 1060000,
-          "revoke_id": "rvk_1"
+          "revoke_id": "rvk_1_063cded681f5f7b2"
         }
       ],
       "reply": {
@@ -468,7 +468,7 @@
           "grant_id": "plxr_allow",
           "module": "plexus",
           "requested_at_ms": 1060000,
-          "revoke_id": "rvk_1"
+          "revoke_id": "rvk_1_063cded681f5f7b2"
         }
       ],
       "reply": {
@@ -515,7 +515,7 @@
           "grant_id": "plxr_allow",
           "module": "plexus",
           "requested_at_ms": 1060000,
-          "revoke_id": "rvk_1"
+          "revoke_id": "rvk_1_063cded681f5f7b2"
         }
       ],
       "reply": {
@@ -633,7 +633,7 @@
           "grant_id": "plxr_deny",
           "module": "plexus",
           "requested_at_ms": 1060000,
-          "revoke_id": "rvk_1"
+          "revoke_id": "rvk_1_063cded681f5f7b2"
         }
       ],
       "reply": {
@@ -681,7 +681,7 @@
           "grant_id": "plxr_deny",
           "module": "plexus",
           "requested_at_ms": 1060000,
-          "revoke_id": "rvk_1"
+          "revoke_id": "rvk_1_063cded681f5f7b2"
         }
       ],
       "reply": {
@@ -730,7 +730,7 @@
           "grant_id": "plxr_deny",
           "module": "plexus",
           "requested_at_ms": 1060000,
-          "revoke_id": "rvk_1"
+          "revoke_id": "rvk_1_063cded681f5f7b2"
         }
       ],
       "reply": {
@@ -778,7 +778,7 @@
           "grant_id": "plxr_deny",
           "module": "plexus",
           "requested_at_ms": 1060000,
-          "revoke_id": "rvk_1"
+          "revoke_id": "rvk_1_063cded681f5f7b2"
         }
       ],
       "reply": {
@@ -827,7 +827,7 @@
           "grant_id": "plxr_deny",
           "module": "plexus",
           "requested_at_ms": 1060000,
-          "revoke_id": "rvk_1"
+          "revoke_id": "rvk_1_063cded681f5f7b2"
         }
       ],
       "reply": {
@@ -876,7 +876,7 @@
           "grant_id": "plxr_hold",
           "module": "plexus",
           "requested_at_ms": 1060000,
-          "revoke_id": "rvk_1"
+          "revoke_id": "rvk_1_063cded681f5f7b2"
         }
       ],
       "reply": {
@@ -924,7 +924,7 @@
           "grant_id": "plxr_hold",
           "module": "plexus",
           "requested_at_ms": 1060000,
-          "revoke_id": "rvk_1"
+          "revoke_id": "rvk_1_063cded681f5f7b2"
         }
       ],
       "reply": {
@@ -973,7 +973,7 @@
           "grant_id": "plxr_hold",
           "module": "plexus",
           "requested_at_ms": 1060000,
-          "revoke_id": "rvk_1"
+          "revoke_id": "rvk_1_063cded681f5f7b2"
         }
       ],
       "reply": {
@@ -1021,7 +1021,7 @@
           "grant_id": "plxr_hold",
           "module": "plexus",
           "requested_at_ms": 1060000,
-          "revoke_id": "rvk_1"
+          "revoke_id": "rvk_1_063cded681f5f7b2"
         }
       ],
       "reply": {
@@ -1081,14 +1081,14 @@
           "grant_id": "plxr_allow",
           "module": "plexus",
           "requested_at_ms": 1060000,
-          "revoke_id": "rvk_1"
+          "revoke_id": "rvk_1_063cded681f5f7b2"
         },
         {
           "check": "device",
           "grant_id": "plxr_deny",
           "module": "plexus",
           "requested_at_ms": 1060000,
-          "revoke_id": "rvk_2"
+          "revoke_id": "rvk_2_fb65827e6efd22a8"
         }
       ],
       "reply": {
@@ -1175,21 +1175,21 @@
           "grant_id": "plxr_allow",
           "module": "plexus",
           "requested_at_ms": 1060000,
-          "revoke_id": "rvk_1"
+          "revoke_id": "rvk_1_063cded681f5f7b2"
         },
         {
           "check": "device",
           "grant_id": "plxr_deny_long_1",
           "module": "plexus",
           "requested_at_ms": 1060000,
-          "revoke_id": "rvk_2"
+          "revoke_id": "rvk_2_fb65827e6efd22a8"
         },
         {
           "check": "device",
           "grant_id": "plxr_deny_long_2",
           "module": "plexus",
           "requested_at_ms": 1060000,
-          "revoke_id": "rvk_3"
+          "revoke_id": "rvk_3_dc5b6a6901840fc0"
         }
       ],
       "reply": {
@@ -1299,35 +1299,35 @@
           "grant_id": "plxr_allow",
           "module": "plexus",
           "requested_at_ms": 1060000,
-          "revoke_id": "rvk_1"
+          "revoke_id": "rvk_1_063cded681f5f7b2"
         },
         {
           "check": "device",
           "grant_id": "plxr_deny_long_1",
           "module": "plexus",
           "requested_at_ms": 1060000,
-          "revoke_id": "rvk_2"
+          "revoke_id": "rvk_2_fb65827e6efd22a8"
         },
         {
           "check": "device",
           "grant_id": "plxr_deny_long_2",
           "module": "plexus",
           "requested_at_ms": 1060000,
-          "revoke_id": "rvk_3"
+          "revoke_id": "rvk_3_dc5b6a6901840fc0"
         },
         {
           "check": "device",
           "grant_id": "plxr_deny_long_3",
           "module": "plexus",
           "requested_at_ms": 1060000,
-          "revoke_id": "rvk_4"
+          "revoke_id": "rvk_4_2f923fffd2a6f534"
         },
         {
           "check": "device",
           "grant_id": "plxr_deny_long_4",
           "module": "plexus",
           "requested_at_ms": 1060000,
-          "revoke_id": "rvk_5"
+          "revoke_id": "rvk_5_e5716b57188ca258"
         }
       ],
       "reply": {

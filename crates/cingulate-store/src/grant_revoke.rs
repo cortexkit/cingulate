@@ -4,7 +4,7 @@ use rusqlite::{params, Connection, OptionalExtension, Row};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::{ConsentStore, Result};
+use crate::{ConsentStore, Error, Result, RevokeIdSource};
 
 const CONFIRMED_RETENTION_MS: i64 = 30 * crate::RETENTION_MS;
 
@@ -170,6 +170,7 @@ impl ConsentStore {
         self.transaction(|tx| {
             enqueue(
                 tx,
+                &self.revoke_id_source,
                 module,
                 grant_id,
                 granted_at_ms,
@@ -231,6 +232,7 @@ impl ConsentStore {
             }
             enqueue(
                 tx,
+                &self.revoke_id_source,
                 &snapshot.module,
                 &snapshot.row_id,
                 granted_at_ms,
@@ -423,8 +425,16 @@ impl ConsentStore {
 /// removed a denial: the denial is kept.
 const CHECK_REQUIRED: &str = "check_required";
 
+pub(crate) fn random_id_suffix() -> Result<u64> {
+    let mut bytes = [0; 8];
+    getrandom::getrandom(&mut bytes).map_err(Error::Random)?;
+    Ok(u64::from_be_bytes(bytes))
+}
+
+#[allow(clippy::too_many_arguments)]
 fn enqueue(
     tx: &Connection,
+    id_source: &RevokeIdSource,
     module: &str,
     grant_id: &str,
     granted_at_ms: Option<i64>,
@@ -465,7 +475,10 @@ fn enqueue(
         [],
         |row| row.get(0),
     )?;
-    let revoke_id = format!("rvk_{seq}");
+    // A restored store can allocate the same sequence again. The suffix is
+    // sampled outside the database so a late confirmation cannot match on it.
+    let suffix = id_source()?;
+    let revoke_id = format!("rvk_{seq}_{suffix:016x}");
     let row = tx.query_row(
         "INSERT INTO grant_revokes(revoke_id,module,grant_id,granted_at_ms,requested_at_ms,fleet,device_check) \
          VALUES (?1,?2,?3,?4,?5,?6,?7) RETURNING revoke_id,module,grant_id,granted_at_ms,requested_at_ms,last_published_at_ms,fleet,device_check",

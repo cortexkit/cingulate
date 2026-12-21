@@ -9,7 +9,7 @@
     "granted_at_ms": 1000000,
     "module": "plexus",
     "requested_at_ms": 1060000,
-    "revoke_id": "rvk_2"
+    "revoke_id": "rvk_2_fb65827e6efd22a8"
   },
   "method": "permissions.revoke",
   "now_ms": 1060000,

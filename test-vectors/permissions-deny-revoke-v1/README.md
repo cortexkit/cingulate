@@ -5,7 +5,7 @@ and a fake Service Connections holder (`plexus`) that declares
 `permissions/v1` and `grant-revoke/v1`. The daemon records the exact
 `operator.confirm` request Approvals sends and answers it as each case
 scripts. All ids, labels, fingerprints and domains are invented. Each case
-starts from a fresh store, so its first published event is `rvk_1`.
+starts from a fresh store and uses a seeded source for new revoke ID suffixes.
 
 The contract is in
 [permissions/v1](../../docs/contracts/permissions-v1.md#removing-a-denial-needs-the-device-check-next)
@@ -72,6 +72,12 @@ for the device check.
 `permissions-deny-revoke-v1.1` changes only this README: the note above on the
 `all-computers-…` cases, and the title, which named the set `(next)` before it
 shipped in 0.55.0. `cases.json` is unchanged.
+
+## Changes since the `permissions-deny-revoke-v1.1` tag
+
+`permissions-deny-revoke-v1.2` records newly minted revoke IDs with the same
+shape as production. The legacy `rvk_older` samples still show a stored ID
+that Approvals preserves on republish.
 
 Regenerate `cases.json` and `SHA256SUMS` from the repository root:
 

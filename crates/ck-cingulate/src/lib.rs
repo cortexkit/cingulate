@@ -773,6 +773,8 @@ pub trait AwaitHook: Send + Sync {
 
 pub struct Options {
     pub clock: Arc<dyn Clock>,
+    /// Override revoke ID randomness for tests and sample generators.
+    pub revoke_id_source: Option<cingulate_store::RevokeIdSource>,
     /// Override this computer's suspend-inclusive uptime source.
     pub uptime_clock: Option<cingulate_store::UptimeClock>,
     pub resolver: Arc<dyn Resolver>,
@@ -790,6 +792,7 @@ impl Default for Options {
         });
         Self {
             clock: Arc::new(SystemClock),
+            revoke_id_source: None,
             uptime_clock: None,
             resolver: Arc::new(UnavailableResolver),
             notifier: Arc::new(NoopNotifier),
@@ -1297,6 +1300,9 @@ impl Handler {
             ConsentStore::open(descriptor, self.inner.options.clock.now_ms())?;
         if let Some(clock) = &self.inner.options.uptime_clock {
             store.set_uptime_clock(clock.clone());
+        }
+        if let Some(source) = &self.inner.options.revoke_id_source {
+            store.set_revoke_id_source(source.clone());
         }
         store.set_change_log_rows(self.inner.options.change_log_rows);
         // Preview text lives only in memory, so a card filed before this

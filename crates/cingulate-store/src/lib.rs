@@ -206,6 +206,7 @@ pub enum Error {
     Store(StoreError),
     Sqlite(rusqlite::Error),
     Json(serde_json::Error),
+    Random(getrandom::Error),
     Refused(Refusal),
 }
 
@@ -232,6 +233,7 @@ impl fmt::Display for Error {
             Self::Store(e) => e.fmt(f),
             Self::Sqlite(e) => e.fmt(f),
             Self::Json(e) => e.fmt(f),
+            Self::Random(e) => write!(f, "could not generate a revoke ID: {e}"),
             Self::Refused(e) => e.fmt(f),
         }
     }
@@ -343,9 +345,13 @@ pub struct ConsentStore {
     db: SqliteStore,
     change_log_rows: i64,
     uptime_clock: UptimeClock,
+    revoke_id_source: RevokeIdSource,
 }
 
 pub type UptimeClock = Arc<dyn Fn() -> std::time::Duration + Send + Sync>;
+
+/// Supplies a fresh 64-bit suffix for each newly queued revoke ID.
+pub type RevokeIdSource = Arc<dyn Fn() -> Result<u64> + Send + Sync>;
 
 /// One card that changed after a watch position: its id and the version of its
 /// latest change. Earlier changes to the same card are folded into this one,
@@ -478,6 +484,7 @@ impl ConsentStore {
             db,
             change_log_rows: CHANGE_LOG_ROWS,
             uptime_clock: Arc::new(subc_uptime::suspend_inclusive_now),
+            revoke_id_source: Arc::new(grant_revoke::random_id_suffix),
         };
         let settlements = store.sweep(now_ms)?;
         store.backfill_person_notices()?;
@@ -492,6 +499,11 @@ impl ConsentStore {
 
     pub fn set_uptime_clock(&mut self, clock: UptimeClock) {
         self.uptime_clock = clock;
+    }
+
+    /// Use a deterministic revoke ID source in tests and sample generators.
+    pub fn set_revoke_id_source(&mut self, source: RevokeIdSource) {
+        self.revoke_id_source = source;
     }
 
     fn answer_uptime_ms(&self) -> u64 {

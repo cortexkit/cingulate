@@ -28,6 +28,12 @@ Each sample gives the route, request parameters, and reply. Scoped revoke
 samples also include the durable event where one was sent. Other computers'
 outcomes appear on later list reads, not in the revoke reply.
 
+## Changes since the `permissions-fleet-v1.2` tag
+
+`permissions-fleet-v1.3` records newly minted revoke IDs in
+`served-revoke-this-computer.json` and `served-revoke-all-computers.json` with
+seeded suffixes in the production shape.
+
 Regenerate with `cargo run -p cingulate-vectors --example generate_vectors --locked`.
 Add `-- --check` to compare the generated corpus without rewriting it.
 

@@ -4,6 +4,79 @@ use cingulate_store::{
 };
 
 #[test]
+fn delayed_confirmation_after_restore_does_not_clear_new_revoke() {
+    let scratch = Scratch::new();
+    let (store, _) = scratch.open(100);
+    let sequence_before: i64 = scratch
+        .sql()
+        .query_row(
+            "SELECT value FROM cingulate_id_seq WHERE singleton=1",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    let first = store
+        .enqueue_grant_revoke("plexus", "grant", Some(80), 100)
+        .unwrap();
+    store
+        .grant_revoke_published(&first.event.revoke_id, 101)
+        .unwrap();
+    drop(store);
+
+    // Restore the two tables to their state before the first revoke was queued.
+    let conn = scratch.sql();
+    conn.execute("DELETE FROM grant_revokes", []).unwrap();
+    conn.execute(
+        "UPDATE cingulate_id_seq SET value=?1 WHERE singleton=1",
+        [sequence_before],
+    )
+    .unwrap();
+    drop(conn);
+
+    let (store, _) = scratch.open(200);
+    let second = store
+        .enqueue_grant_revoke("plexus", "grant", Some(180), 200)
+        .unwrap();
+    let delayed = RevokeConfirmation {
+        revoke_id: first.event.revoke_id.clone(),
+        grant_id: first.event.grant_id.clone(),
+        outcome: "revoked".into(),
+        applied_at_ms: 102,
+        fleet_revoke: None,
+    };
+    let confirmation = store.confirm_grant_revoke("plexus", &delayed, 201).unwrap();
+
+    let pending = store.pending_permission_revokes().unwrap();
+    assert_eq!(
+        pending.len(),
+        1,
+        "the regranted row's revoke must stay pending"
+    );
+    assert_eq!(pending[0].requested_at_ms, second.event.requested_at_ms);
+    assert_ne!(first.event.revoke_id, second.event.revoke_id);
+    assert_eq!(store.grant_revokes_due(201).unwrap(), [second]);
+    assert_eq!(confirmation, Confirmation::UnknownRevoke);
+}
+
+#[test]
+fn production_revoke_id_is_bounded_ascii_with_a_lowercase_hex_suffix() {
+    let scratch = Scratch::new();
+    let (store, _) = scratch.open(100);
+    let revoke = store
+        .enqueue_grant_revoke("plexus", "grant", None, 100)
+        .unwrap();
+    let id = revoke.event.revoke_id;
+
+    assert!(id.is_ascii() && id.len() <= 64, "{id}");
+    let (sequence, suffix) = id.strip_prefix("rvk_").unwrap().split_once('_').unwrap();
+    assert!(!sequence.is_empty() && sequence.bytes().all(|b| b.is_ascii_digit()));
+    assert_eq!(suffix.len(), 16, "{id}");
+    assert!(suffix
+        .bytes()
+        .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)));
+}
+
+#[test]
 fn checked_revoke_is_kept_across_reopen_and_upgrades_an_unchecked_pending_revoke() {
     let scratch = Scratch::new();
     let (store, _) = scratch.open(100);

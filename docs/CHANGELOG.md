@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Approvals gives durable revokes a random ID suffix so a delayed confirmation cannot clear a
+  different revoke after a store restore. No migration runs and holders still treat the ID as opaque.
+  Re-recorded in `permissions-deny-revoke-v1.2` and `permissions-fleet-v1.3`.
+
 - docs: module page
 
 - `grant-revoke/v1`: the holder start rule covers gated grants with no card to fall back on, such as

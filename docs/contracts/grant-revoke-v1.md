@@ -38,13 +38,13 @@ subject module differs from the pending revoke's `module`.
 ## Revoke event
 
 ```json
-{"revoke_id": "rvk_42", "module": "cerebellum", "grant_id": "grt_02",
+{"revoke_id": "rvk_42_d823d2414c853b97", "module": "cerebellum", "grant_id": "grt_02",
  "granted_at_ms": 1000000, "requested_at_ms": 1500000}
 ```
 
 | Field | Meaning |
 |---|---|
-| `revoke_id` | Opaque, unique per pending revoke. A republish reuses it. |
+| `revoke_id` | Opaque ASCII string of at most 64 bytes. Never reused for a different revoke, even after the Approvals store is restored from backup. A republish uses the original ID. Holders MUST NOT parse it. |
 | `module` | The holder, the same id as the `permissions/v1` row's `module`. |
 | `grant_id` | The `permissions/v1` row `id` the operator revoked. |
 | `granted_at_ms?` | The row's `granted_at_ms` from Cingulate's last read of the holder, when it has one. Informational only. Absent when Cingulate has not read the row since it started, so a revoke to a holder that is down is never blocked on it. |
@@ -75,7 +75,7 @@ again. A holder MUST ack the bus message only after its confirmation is publishe
 ## Confirmation event
 
 ```json
-{"revoke_id": "rvk_42", "grant_id": "grt_02", "outcome": "revoked", "applied_at_ms": 1500200}
+{"revoke_id": "rvk_42_d823d2414c853b97", "grant_id": "grt_02", "outcome": "revoked", "applied_at_ms": 1500200}
 ```
 
 `outcome` is `revoked`, `not_found` or `kept_regranted`. Cingulate treats any outcome, including one
@@ -193,7 +193,7 @@ read ([permissions/v1](permissions-v1.md#removing-a-denial-needs-verify-its-you-
 declares `deny-revoke-check/v1` in `capabilities.provides` when it sends the member below.
 
 ```json
-{"revoke_id": "rvk_43", "module": "plexus", "grant_id": "plxr_07",
+{"revoke_id": "rvk_43_5fe454b7f0931cc0", "module": "plexus", "grant_id": "plxr_07",
  "granted_at_ms": 1000000, "requested_at_ms": 1500000, "check": "device"}
 ```
 

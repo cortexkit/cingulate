@@ -4,6 +4,10 @@ use async_trait::async_trait;
 use ck_cingulate::{
     Clock, GrantRevokePublisher, Handler, Options, PermissionsCallError, PermissionsRuntime, Stamp,
 };
+use rand_chacha::{
+    rand_core::{RngCore, SeedableRng},
+    ChaCha20Rng,
+};
 use serde_json::{json, Value};
 use std::{
     collections::BTreeMap,
@@ -354,9 +358,13 @@ impl DurableFixture {
             panic!("expected a scratch SQLite store");
         };
         let clock = Arc::new(FixtureClock(AtomicI64::new(NOW_MS)));
+        let revoke_suffixes = Mutex::new(ChaCha20Rng::seed_from_u64(0));
         let handler = Handler::new(Options {
             data_home: data_home.into(),
             clock: clock.clone(),
+            revoke_id_source: Some(Arc::new(move || {
+                Ok(revoke_suffixes.lock().unwrap().next_u64())
+            })),
             sweep_timer: false,
             ..Options::default()
         });
