@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.65.0 (ck-cingulate), 0.19.36 (cingulate-vectors)
 
 - `grant-revoke/v1`: a `fleet_error` is kept only beside outcome `revoked` or `not_found`, so a stored
   failure always means the guard's own computer no longer has the grant.
