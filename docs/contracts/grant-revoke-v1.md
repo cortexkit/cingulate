@@ -148,10 +148,11 @@ publishing the confirmation, as before.
 
 The guard MUST NOT send `fleet_error` together with `fleet_revoke`. If both are
 present, Cingulate drops both members and keeps the plain confirmation. It drops
-`fleet_error` if the code is malformed or the event did not request
-`all_computers`. A stored removal reference always takes precedence, regardless
+`fleet_error` if the code is malformed, if the event did not request
+`all_computers`, or if `outcome` is anything other than `revoked` or `not_found`.
+So a stored failure always means the guard's own computer no longer has the
+reviewed grant. A stored removal reference always takes precedence, regardless
 of which confirmation arrived first.
-
 An old reader ignores the optional member and would perform only a local
 revoke. Guards MUST advertise `grant-revoke-fleet/v1` alongside `grant-revoke/v1`
 only after they understand the new fields and can request fleet signing.

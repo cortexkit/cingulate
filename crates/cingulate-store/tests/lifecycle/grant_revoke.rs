@@ -451,6 +451,29 @@ fn fleet_error_is_ignored_on_a_this_computer_revoke() {
     assert_plain_fleet_confirmation(false, json!({"fleet_error":{"code":"signer_removed"}}));
 }
 
+#[test]
+fn fleet_error_is_kept_only_after_a_local_removal() {
+    for outcome in ["kept_regranted", "check_required", "some_future_outcome"] {
+        assert_plain_fleet_confirmation(
+            true,
+            json!({"outcome":outcome,"fleet_error":{"code":"signer_removed"}}),
+        );
+    }
+    let scratch = Scratch::new();
+    let (store, _) = scratch.open(100);
+    let revoke_id = enqueue_fleet_removal(&store, true);
+    assert_eq!(
+        confirm_fleet_removal(
+            &store,
+            &revoke_id,
+            json!({"outcome":"not_found","fleet_error":{"code":"signer_removed"}}),
+        ),
+        Confirmation::Recorded
+    );
+    let row = store.fleet_revoke_rows().unwrap().pop().unwrap();
+    assert_eq!(row.fleet_error_code.as_deref(), Some("signer_removed"));
+}
+
 fn assert_plain_fleet_confirmation(all_computers: bool, fields: Value) {
     let scratch = Scratch::new();
     let (store, _) = scratch.open(100);

@@ -358,7 +358,13 @@ impl ConsentStore {
                                 params![event.revoke_id, record.id, record.digest],
                             )?;
                         }
-                        (None, Some(code)) if all_computers && valid_fleet_error_code(code) => {
+                        // A failure is only meaningful once the local removal
+                        // happened, so it is kept only beside those outcomes.
+                        (None, Some(code))
+                            if all_computers
+                                && valid_fleet_error_code(code)
+                                && matches!(event.outcome.as_str(), "revoked" | "not_found") =>
+                        {
                             tx.execute(
                                 "UPDATE fleet_revoke_rows SET fleet_error_code=?2 \
                                  WHERE revoke_id=?1 AND record_id IS NULL",

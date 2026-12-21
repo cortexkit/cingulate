@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `grant-revoke/v1`: a `fleet_error` is kept only beside outcome `revoked` or `not_found`, so a stored
+  failure always means the guard's own computer no longer has the grant.
+
 - Approvals shows when an all-computers revoke removed a grant on the source computer but
   couldn't confirm removal elsewhere. Recorded in `permissions-fleet-v1.4`.
 
