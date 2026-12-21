@@ -12,6 +12,8 @@
   different revoke after a store restore. No migration runs and holders still treat the ID as opaque.
   Re-recorded in `permissions-deny-revoke-v1.2` and `permissions-fleet-v1.3`.
 
+- Windows x64 and Arm64 releases of `ck-cingulate` run without the Visual C++ Redistributable.
+
 - docs: module page
 
 - `grant-revoke/v1`: the holder start rule covers gated grants with no card to fall back on, such as

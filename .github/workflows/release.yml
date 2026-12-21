@@ -379,6 +379,11 @@ jobs:
           PY
           fi
 
+      - name: Refuse Visual C++ runtime imports in the packaged binary
+        if: matrix.asset_os == 'windows'
+        shell: bash
+        run: python3 scripts/check-windows-imports.py "$RUNNER_TEMP/verify/ck-cingulate.exe"
+
       - name: Upload to the release
         if: github.event_name != 'workflow_dispatch' || !inputs.rehearsal
         shell: bash
