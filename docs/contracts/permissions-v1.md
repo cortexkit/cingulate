@@ -775,9 +775,28 @@ grant `removed`, `expired`, or `superseded` or reports the removal `applied`,
 the row drops without a completion marker. For a local revoke, only the other
 computers count. An unanswered grant and a pending removal are independent facts.
 
+**(0.65.0)** A kept `all_computers` row can carry `revoke.failed: {code}` when the
+guard confirmed the local removal but could not confirm a removal reference and
+will not retry. The record takes precedence in either arrival order: `failed`
+never appears with `record` or `complete`. A valid `failed` is terminal for that
+grant. The row offers no removal action and follows the same drop rule. Readers
+show the known per-computer grant states from `fleet.computers`;
+`revoke.computers` remains `unconfirmed` without a removal record. Neither app
+shows the raw code. This field is not gated on a client feature.
+
+Name the source computer from the route that served the row: the local computer
+for the local Desktop, and the computer the route reads from for the paired
+Desktop and phone. `this_computer: true` still marks the source when it is listed,
+but the grant may not list it. Recommended text:
+
+> Removed on ‹computer name›. Its removal elsewhere couldn't be confirmed. Remove it on any computer below where it's still active.
+
+The local Desktop may say “this computer” instead of using the computer's name.
+
 Ship Cingulate's fleet-row reader before providers send `fleet` metadata, and
-ship the phone and desktop readers before enabling multi-computer revokes in
-those apps. See the [served shared-permission vectors](../../test-vectors/permissions-fleet-v1/README.md).
+keep multi-computer revokes off until the complete phone and desktop readers
+are shipped and installed on both apps. See the
+[served shared-permission vectors](../../test-vectors/permissions-fleet-v1/README.md).
 
 The original contract-authored vectors remain byte-for-byte unchanged. Additive
 `served-*` vectors in the same corpus are captured from Cingulate's real handler

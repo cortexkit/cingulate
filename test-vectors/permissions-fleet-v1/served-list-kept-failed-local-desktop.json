@@ -1,0 +1,113 @@
+{
+  "confirmations": [
+    {
+      "applied_at_ms": 1060000,
+      "fleet_error": {
+        "code": "signer_removed"
+      },
+      "grant_id": "provider-row",
+      "outcome": "revoked",
+      "revoke_id": "rvk_1_063cded681f5f7b2"
+    }
+  ],
+  "durable_event": {
+    "fleet": {
+      "grant_id": "00000000000000000000000000000002",
+      "row_key": "computer|connection:example|*",
+      "scope": "all_computers"
+    },
+    "grant_id": "provider-row",
+    "granted_at_ms": 1000000,
+    "module": "plexus",
+    "requested_at_ms": 1060000,
+    "revoke_id": "rvk_1_063cded681f5f7b2"
+  },
+  "method": "permissions.list_all",
+  "now_ms": 1060000,
+  "reply": {
+    "fleet_status_read_at_ms": 1060000,
+    "modules": [
+      {
+        "grants": [
+          {
+            "agent_id": "agent-alf",
+            "fleet": {
+              "computers": [
+                {
+                  "machine_id": "0000000000000000000000000000000a",
+                  "name": "Cedar",
+                  "name_source": "paired",
+                  "reason": null,
+                  "result_at_ms": null,
+                  "revision": null,
+                  "state": "pending",
+                  "this_computer": true
+                },
+                {
+                  "machine_id": "0000000000000000000000000000000b",
+                  "name": "Juniper",
+                  "name_source": "paired",
+                  "reason": null,
+                  "result_at_ms": 1700000000012,
+                  "revision": 7,
+                  "state": "applied"
+                }
+              ],
+              "grant_id": "00000000000000000000000000000002",
+              "record_digest": "e52972b1e32512dee2762015727bed85737863b01f1f50a54f2fb7a03c321963",
+              "row_key": "computer|connection:example|*"
+            },
+            "granted_at_ms": 1000000,
+            "holder": {
+              "agent_id": "agent-alf",
+              "kind": "agent"
+            },
+            "id": "provider-row",
+            "module": "plexus",
+            "revoke": {
+              "computers": [
+                {
+                  "machine_id": "0000000000000000000000000000000a",
+                  "name": "Cedar",
+                  "name_source": "paired",
+                  "reason": null,
+                  "result_at_ms": null,
+                  "revision": null,
+                  "state": "unconfirmed",
+                  "this_computer": true
+                },
+                {
+                  "machine_id": "0000000000000000000000000000000b",
+                  "name": "Juniper",
+                  "name_source": "paired",
+                  "reason": null,
+                  "result_at_ms": null,
+                  "revision": null,
+                  "state": "unconfirmed"
+                }
+              ],
+              "failed": {
+                "code": "signer_removed"
+              },
+              "scope": "all_computers"
+            },
+            "scope": "agent_hires",
+            "scope_label": "hire helpers without asking again",
+            "subject_label": "Hire helpers"
+          }
+        ],
+        "module": "plexus",
+        "status": "ok"
+      }
+    ],
+    "version": "2138a33a3e6758f894e23e3e138d19a9c692c0a97fa04d51074211c469306f49"
+  },
+  "request": {},
+  "route": {
+    "harness": "local-desktop",
+    "operator_surface": true,
+    "principal": "direct",
+    "sim_surface": false
+  },
+  "tag": "permissions-fleet-v1"
+}

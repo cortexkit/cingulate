@@ -135,6 +135,23 @@ whether the other computers applied the removal. The confirmation alone does
 not establish what happened on another computer. An identical delivery of
 the revoke should confirm with the same removal reference, if one was issued.
 
+**(0.65.0)** For an event with `fleet.scope: "all_computers"`, the guard may
+confirm with `"fleet_error":{"code":"signer_removed"}`. The guard defines the
+code; it must match `[a-z0-9_]{1,64}`, and Cingulate passes it through unchanged.
+It means the local removal was applied (`outcome: "revoked"`, or `"not_found"`
+when the row was already gone), no confirmed removal reference is available,
+and the guard will not retry the submission. It is terminal. A lost signer reply
+can lead to this confirmation if the guard can no longer prove whether a record
+was issued. An ordinary lost reply that the guard can still retry does not use
+`fleet_error`; the guard keeps retrying. It acknowledges the revoke only after
+publishing the confirmation, as before.
+
+The guard MUST NOT send `fleet_error` together with `fleet_revoke`. If both are
+present, Cingulate drops both members and keeps the plain confirmation. It drops
+`fleet_error` if the code is malformed or the event did not request
+`all_computers`. A stored removal reference always takes precedence, regardless
+of which confirmation arrived first.
+
 An old reader ignores the optional member and would perform only a local
 revoke. Guards MUST advertise `grant-revoke-fleet/v1` alongside `grant-revoke/v1`
 only after they understand the new fields and can request fleet signing.

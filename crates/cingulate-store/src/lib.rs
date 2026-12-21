@@ -62,7 +62,7 @@ pub const MIGRATION_NAMESPACE: &str = "cingulate";
 /// How many change-log rows the store keeps for consent.watch_pending. A watch
 /// cursor older than the retained rows cannot be replayed and gets a reread.
 pub const CHANGE_LOG_ROWS: i64 = 4096;
-pub const MIGRATIONS: [Migration; 34] = [
+pub const MIGRATIONS: [Migration; 35] = [
     Migration {
         version: 1,
         statements: include_str!("../migrations/001_elicitation.sql"),
@@ -198,6 +198,10 @@ pub const MIGRATIONS: [Migration; 34] = [
     Migration {
         version: 34,
         statements: include_str!("../migrations/034_flow_install_fleet_statements.sql"),
+    },
+    Migration {
+        version: 35,
+        statements: include_str!("../migrations/035_fleet_revoke_error.sql"),
     },
 ];
 

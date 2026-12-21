@@ -129,6 +129,7 @@ impl Fleet {
             revoke_id: None,
             record: None,
             completion: None,
+            fleet_error_code: None,
         }
     }
 }
@@ -452,6 +453,8 @@ impl Handler {
                         if removal.is_none() {
                             row["fleet_status_unavailable"] = json!(true);
                         }
+                    } else if let (None, Some(code)) = (saved, snapshot.fleet_error_code) {
+                        row["revoke"]["failed"] = json!({"code": code});
                     }
                 } else {
                     row["revoke"] = json!({"scope":"this_computer"});

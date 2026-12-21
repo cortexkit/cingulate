@@ -1,7 +1,9 @@
 use super::{revert_grant_card_groups_migration, Scratch};
 use cingulate_store::{
-    Confirmation, FleetRevokeRow, FleetStatusTarget, RevokeCheck, RevokeConfirmation, RETENTION_MS,
+    Confirmation, ConsentStore, FleetRevokeRow, FleetStatusTarget, RevokeCheck, RevokeConfirmation,
+    RETENTION_MS,
 };
+use serde_json::{json, Value};
 
 #[test]
 fn delayed_confirmation_after_restore_does_not_clear_new_revoke() {
@@ -43,6 +45,7 @@ fn delayed_confirmation_after_restore_does_not_clear_new_revoke() {
         outcome: "revoked".into(),
         applied_at_ms: 102,
         fleet_revoke: None,
+        fleet_error_code: None,
     };
     let confirmation = store.confirm_grant_revoke("plexus", &delayed, 201).unwrap();
 
@@ -144,6 +147,7 @@ fn checked_all_computers_removal_upgrades_or_replaces_an_unchecked_revoke() {
         revoke_id: None,
         record: None,
         completion: None,
+        fleet_error_code: None,
     };
     let kept_revoke = || {
         store.fleet_revoke_rows().unwrap()[0]
@@ -198,6 +202,7 @@ fn checked_all_computers_removal_upgrades_or_replaces_an_unchecked_revoke() {
     let confirm = |revoke_id: &str, outcome: &str| {
         let confirmation = RevokeConfirmation {
             fleet_revoke: None,
+            fleet_error_code: None,
             revoke_id: revoke_id.into(),
             grant_id: "deny".into(),
             outcome: outcome.into(),
@@ -246,7 +251,8 @@ fn revoke_check_migration_keeps_pending_revokes_as_unchecked() {
          DROP TRIGGER cingulate_change_card_delete;
          ALTER TABLE elicitation_records DROP COLUMN flow_install_fleet_statements;
          ALTER TABLE cingulate_changes DROP COLUMN flow_install_fleet_statements;
-         ALTER TABLE grant_revokes DROP COLUMN device_check;
+          ALTER TABLE grant_revokes DROP COLUMN device_check;
+          ALTER TABLE fleet_revoke_rows DROP COLUMN fleet_error_code;
          DELETE FROM cortexkit_schema_version WHERE namespace='cingulate' AND version>=33;
          INSERT INTO grant_revokes(revoke_id,module,grant_id,granted_at_ms,requested_at_ms,last_published_at_ms)
              VALUES ('rvk_7','plexus','deny',80,90,95);",
@@ -274,7 +280,7 @@ fn revoke_check_migration_keeps_pending_revokes_as_unchecked() {
                 |row| row.get::<_, i64>(0)
             )
             .unwrap(),
-        34
+        35
     );
 }
 
@@ -310,6 +316,7 @@ fn grant_revoke_outbox_survives_reopen_and_dedupes_until_confirmation() {
 
     let mut confirmation = RevokeConfirmation {
         fleet_revoke: None,
+        fleet_error_code: None,
         revoke_id: first.event.revoke_id.clone(),
         grant_id: "grt".into(),
         outcome: "future_outcome".into(),
@@ -357,6 +364,146 @@ fn grant_revoke_outbox_survives_reopen_and_dedupes_until_confirmation() {
 }
 
 #[test]
+fn fleet_record_wins_over_a_later_fleet_error() {
+    let scratch = Scratch::new();
+    let (store, _) = scratch.open(100);
+    let revoke_id = enqueue_fleet_removal(&store, true);
+    let record = json!({"id":"b".repeat(32),"digest":"c".repeat(64)});
+    assert_eq!(
+        confirm_fleet_removal(&store, &revoke_id, json!({"fleet_revoke":record})),
+        Confirmation::Recorded
+    );
+    assert_eq!(
+        confirm_fleet_removal(
+            &store,
+            &revoke_id,
+            json!({"fleet_error":{"code":"signer_removed"}}),
+        ),
+        Confirmation::AlreadyConfirmed
+    );
+    let row = store.fleet_revoke_rows().unwrap().pop().unwrap();
+    assert_eq!(json!(row.record), record);
+    assert_eq!(row.fleet_error_code, None);
+}
+
+#[test]
+fn fleet_record_replaces_an_earlier_fleet_error() {
+    let scratch = Scratch::new();
+    let (store, _) = scratch.open(100);
+    let revoke_id = enqueue_fleet_removal(&store, true);
+    let code = format!("{}1_", "a".repeat(62));
+    assert_eq!(
+        confirm_fleet_removal(&store, &revoke_id, json!({"fleet_error":{"code":code}})),
+        Confirmation::Recorded
+    );
+    assert!(store.pending_permission_revokes().unwrap().is_empty());
+    drop(store);
+
+    let (store, _) = scratch.open(110);
+    let row = store.fleet_revoke_rows().unwrap().pop().unwrap();
+    assert_eq!(row.fleet_error_code.as_deref(), Some(code.as_str()));
+    assert!(row.record.is_none());
+
+    let record = json!({"id":"b".repeat(32),"digest":"c".repeat(64)});
+    assert_eq!(
+        confirm_fleet_removal(&store, &revoke_id, json!({"fleet_revoke":record})),
+        Confirmation::AlreadyConfirmed
+    );
+    let row = store.fleet_revoke_rows().unwrap().pop().unwrap();
+    assert_eq!(json!(row.record), record);
+    assert_eq!(row.fleet_error_code, None);
+}
+
+#[test]
+fn fleet_confirmation_with_both_members_confirms_without_either() {
+    for fields in [
+        json!({"fleet_error":{"code":"signer_removed"},
+               "fleet_revoke":{"id":"b".repeat(32),"digest":"c".repeat(64)}}),
+        json!({"fleet_error":{"code":"signer_removed"}, "fleet_revoke":null}),
+        json!({"fleet_error":null,
+               "fleet_revoke":{"id":"b".repeat(32),"digest":"c".repeat(64)}}),
+        json!({"fleet_error":{"code":"signer_removed"}, "fleet_revoke":false}),
+    ] {
+        assert_plain_fleet_confirmation(true, fields);
+    }
+}
+
+#[test]
+fn fleet_confirmation_with_malformed_error_keeps_plain_confirmation() {
+    for error in [
+        json!(null),
+        json!("signer_removed"),
+        json!(["signer_removed"]),
+        json!({}),
+        json!({"code":42}),
+        json!({"code":""}),
+        json!({"code":"A"}),
+        json!({"code":"x-y"}),
+        json!({"code":"é"}),
+        json!({"code":"a".repeat(65)}),
+    ] {
+        assert_plain_fleet_confirmation(true, json!({"fleet_error":error}));
+    }
+}
+
+#[test]
+fn fleet_error_is_ignored_on_a_this_computer_revoke() {
+    assert_plain_fleet_confirmation(false, json!({"fleet_error":{"code":"signer_removed"}}));
+}
+
+fn assert_plain_fleet_confirmation(all_computers: bool, fields: Value) {
+    let scratch = Scratch::new();
+    let (store, _) = scratch.open(100);
+    let revoke_id = enqueue_fleet_removal(&store, all_computers);
+    assert_eq!(
+        confirm_fleet_removal(&store, &revoke_id, fields),
+        Confirmation::Recorded
+    );
+    assert!(store.pending_permission_revokes().unwrap().is_empty());
+    let row = store.fleet_revoke_rows().unwrap().pop().unwrap();
+    assert_eq!(row.fleet_error_code, None);
+    assert!(row.record.is_none());
+}
+
+fn enqueue_fleet_removal(store: &ConsentStore, all_computers: bool) -> String {
+    let snapshot = FleetRevokeRow {
+        module: "plexus".into(),
+        row_id: "provider-row".into(),
+        grant_id: "a".repeat(32),
+        row_key: "computer|connection:example|*".into(),
+        row: json!({"id":"provider-row"}),
+        revoke_id: None,
+        record: None,
+        completion: None,
+        fleet_error_code: None,
+    };
+    let event = store
+        .enqueue_revoke(
+            "plexus",
+            "provider-row",
+            Some(80),
+            100,
+            Some((&snapshot, all_computers)),
+            None,
+        )
+        .unwrap()
+        .event;
+    assert_eq!(event.fleet.is_some(), all_computers);
+    event.revoke_id
+}
+
+fn confirm_fleet_removal(store: &ConsentStore, revoke_id: &str, fields: Value) -> Confirmation {
+    let mut body = json!({
+        "revoke_id":revoke_id, "grant_id":"provider-row", "outcome":"revoked", "applied_at_ms":101
+    });
+    body.as_object_mut()
+        .unwrap()
+        .extend(fields.as_object().unwrap().clone());
+    let event = serde_json::from_value(body).unwrap();
+    store.confirm_grant_revoke("plexus", &event, 102).unwrap()
+}
+
+#[test]
 fn fleet_revoke_completion_keeps_the_first_answers_across_reopen_until_expiry() {
     let scratch = Scratch::new();
     drop(scratch.open(100));
@@ -375,6 +522,7 @@ fn fleet_revoke_completion_keeps_the_first_answers_across_reopen_until_expiry() 
     let row = store.fleet_revoke_rows().unwrap().pop().unwrap();
     assert_eq!(row.record.as_ref().unwrap().id, "record");
     assert!(row.completion.is_none());
+    assert!(row.fleet_error_code.is_none());
     let mut target = FleetStatusTarget {
         machine_id: "target".into(),
         state: "applied".into(),

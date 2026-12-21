@@ -34,6 +34,17 @@ outcomes appear on later list reads, not in the revoke reply.
 `served-revoke-this-computer.json` and `served-revoke-all-computers.json` with
 seeded suffixes in the production shape.
 
+## Changes since the permissions-fleet-v1.3 tag
+
+To be tagged `permissions-fleet-v1.4`. New `served-list-kept-*` samples show
+what local Desktop, paired Desktop, and paired phone routes read from Cedar.
+Each sample includes the durable event and the guard confirmations in arrival
+order. In the pending samples the guard hasn't confirmed yet. The failure
+samples cover `revoked`, `not_found`, and mixed grant states in `fleet.computers`
+while `revoke.computers` stays `unconfirmed`. The malformed confirmation leaves
+neither a record nor a failure. The completed and precedence samples show
+`record` and `complete` without `failed`, including both arrival orders.
+
 Regenerate with `cargo run -p cingulate-vectors --example generate_vectors --locked`.
 Add `-- --check` to compare the generated corpus without rewriting it.
 

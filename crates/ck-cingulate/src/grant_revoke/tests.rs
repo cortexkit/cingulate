@@ -177,6 +177,7 @@ async fn fleet_confirmation_binds_signed_removal_to_its_snapshot() {
         revoke_id: None,
         record: None,
         completion: None,
+        fleet_error_code: None,
     };
     handler
         .queue_grant_revoke("plexus", "provider-row", Some((&snapshot, true)), false)

@@ -1767,6 +1767,7 @@ fn revert_grant_card_groups_migration(conn: &Connection) {
          ALTER TABLE elicitation_records DROP COLUMN flow_install_fleet_statements;
          ALTER TABLE cingulate_changes DROP COLUMN flow_install_fleet_statements;
          ALTER TABLE grant_revokes DROP COLUMN device_check;
+         ALTER TABLE fleet_revoke_rows DROP COLUMN fleet_error_code;
          DELETE FROM cortexkit_schema_version WHERE namespace='cingulate' AND version>=26;",
     )
     .unwrap();

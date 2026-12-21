@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use rusqlite::{params, Connection, OptionalExtension, Row};
-use serde::{Deserialize, Serialize};
+use serde::{de, Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 
 use crate::{ConsentStore, Error, Result, RevokeIdSource};
@@ -78,6 +78,7 @@ pub struct FleetRevokeRow {
     pub revoke_id: Option<String>,
     pub record: Option<FleetRecordRef>,
     pub completion: Option<FleetRevokeCompletion>,
+    pub fleet_error_code: Option<String>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -86,13 +87,76 @@ pub struct PendingRevoke {
     pub last_published_at_ms: Option<i64>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug)]
 pub struct RevokeConfirmation {
     pub revoke_id: String,
     pub grant_id: String,
     pub outcome: String,
     pub applied_at_ms: i64,
     pub fleet_revoke: Option<FleetRecordRef>,
+    pub fleet_error_code: Option<String>,
+}
+
+impl<'de> Deserialize<'de> for RevokeConfirmation {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> std::result::Result<Self, D::Error> {
+        #[derive(Deserialize)]
+        struct Wire {
+            revoke_id: String,
+            grant_id: String,
+            outcome: String,
+            applied_at_ms: i64,
+            #[serde(default, deserialize_with = "present_member")]
+            fleet_revoke: Option<WireMember<FleetRecordRef>>,
+            #[serde(default, deserialize_with = "present_member")]
+            fleet_error: Option<Value>,
+        }
+
+        let wire = Wire::deserialize(deserializer)?;
+        let (fleet_revoke, fleet_error_code) = match (wire.fleet_revoke, wire.fleet_error) {
+            (Some(WireMember::Parsed(record)), None) => (record, None),
+            (Some(WireMember::Malformed(_)), None) => {
+                return Err(de::Error::custom("malformed fleet removal reference"));
+            }
+            (None, Some(error)) => (
+                None,
+                error
+                    .get("code")
+                    .and_then(Value::as_str)
+                    .filter(|code| valid_fleet_error_code(code))
+                    .map(str::to_owned),
+            ),
+            _ => (None, None),
+        };
+        Ok(Self {
+            revoke_id: wire.revoke_id,
+            grant_id: wire.grant_id,
+            outcome: wire.outcome,
+            applied_at_ms: wire.applied_at_ms,
+            fleet_revoke,
+            fleet_error_code,
+        })
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum WireMember<T> {
+    Parsed(Option<T>),
+    Malformed(de::IgnoredAny),
+}
+
+// Even null counts as present when checking whether both members were sent.
+fn present_member<'de, D: Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> std::result::Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+
+fn valid_fleet_error_code(code: &str) -> bool {
+    (1..=64).contains(&code.len())
+        && code
+            .bytes()
+            .all(|byte| matches!(byte, b'a'..=b'z' | b'0'..=b'9' | b'_'))
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -277,21 +341,31 @@ impl ConsentStore {
     ) -> Result<Confirmation> {
         self.transaction(|tx| {
             let row = tx.query_row(
-                "SELECT module,grant_id,confirmed_at_ms FROM grant_revokes WHERE revoke_id=?1",
+                "SELECT module,grant_id,confirmed_at_ms,fleet IS NOT NULL FROM grant_revokes WHERE revoke_id=?1",
                 [&event.revoke_id],
-                |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?, row.get::<_, Option<i64>>(2)?)),
+                |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?, row.get::<_, Option<i64>>(2)?, row.get::<_, bool>(3)?)),
             ).optional()?;
             match row {
                 None => Ok(Confirmation::UnknownRevoke),
-                Some((expected, _, _)) if expected != module => Ok(Confirmation::WrongModule),
-                Some((_, grant_id, _)) if grant_id != event.grant_id => Ok(Confirmation::WrongGrant),
-                Some((_, _, confirmed)) => {
-                    if let Some(record) = &event.fleet_revoke {
-                        tx.execute(
-                            "UPDATE fleet_revoke_rows SET record_id=?2,record_digest=?3 \
-                             WHERE revoke_id=?1 AND record_id IS NULL",
-                            params![event.revoke_id, record.id, record.digest],
-                        )?;
+                Some((expected, _, _, _)) if expected != module => Ok(Confirmation::WrongModule),
+                Some((_, grant_id, _, _)) if grant_id != event.grant_id => Ok(Confirmation::WrongGrant),
+                Some((_, _, confirmed, all_computers)) => {
+                    match (&event.fleet_revoke, &event.fleet_error_code) {
+                        (Some(record), None) => {
+                            tx.execute(
+                                "UPDATE fleet_revoke_rows SET record_id=?2,record_digest=?3,fleet_error_code=NULL \
+                                 WHERE revoke_id=?1 AND record_id IS NULL",
+                                params![event.revoke_id, record.id, record.digest],
+                            )?;
+                        }
+                        (None, Some(code)) if all_computers && valid_fleet_error_code(code) => {
+                            tx.execute(
+                                "UPDATE fleet_revoke_rows SET fleet_error_code=?2 \
+                                 WHERE revoke_id=?1 AND record_id IS NULL",
+                                params![event.revoke_id, code],
+                            )?;
+                        }
+                        _ => {}
                     }
                     if confirmed.is_some() {
                         return Ok(Confirmation::AlreadyConfirmed);
@@ -314,7 +388,7 @@ impl ConsentStore {
         self.read(|conn| {
             let mut stmt = conn.prepare(
                 "SELECT module,row_id,grant_id,row_key,row_json,revoke_id,record_id,record_digest, \
-                        completed_at_ms,completed_targets_json \
+                        completed_at_ms,completed_targets_json,fleet_error_code \
                  FROM fleet_revoke_rows ORDER BY module,row_id,grant_id,row_key",
             )?;
             let rows = stmt.query_map([], |row| {
@@ -338,6 +412,7 @@ impl ConsentStore {
                         .get::<_, Option<i64>>(8)?
                         .map(|_| read_fleet_completion(row, 8))
                         .transpose()?,
+                    fleet_error_code: row.get(10)?,
                 })
             })?;
             Ok(rows.collect::<rusqlite::Result<_>>()?)
@@ -500,7 +575,7 @@ fn save_fleet_row(
         "INSERT INTO fleet_revoke_rows(module,row_id,grant_id,row_key,row_json,revoke_id) \
          VALUES (?1,?2,?3,?4,?5,?6) \
          ON CONFLICT(module,row_id,grant_id,row_key) DO UPDATE SET \
-         row_json=excluded.row_json,revoke_id=excluded.revoke_id,record_id=NULL,record_digest=NULL \
+         row_json=excluded.row_json,revoke_id=excluded.revoke_id,record_id=NULL,record_digest=NULL,fleet_error_code=NULL \
          WHERE (excluded.revoke_id IS NOT NULL AND fleet_revoke_rows.revoke_id IS NULL)",
         params![
             row.module,

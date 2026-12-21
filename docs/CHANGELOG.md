@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Approvals shows when an all-computers revoke removed a grant on the source computer but
+  couldn't confirm removal elsewhere. Recorded in `permissions-fleet-v1.4`.
+
 - Approvals gives durable revokes a random ID suffix so a delayed confirmation cannot clear a
   different revoke after a store restore. No migration runs and holders still treat the ID as opaque.
   Re-recorded in `permissions-deny-revoke-v1.2` and `permissions-fleet-v1.3`.

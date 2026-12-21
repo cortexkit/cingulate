@@ -5,13 +5,17 @@ use std::{
 
 use async_trait::async_trait;
 use cingulate_grant::Holder;
-use ck_cingulate::{Handler, PermissionsCallError, PermissionsRuntime};
+use ck_cingulate::{Handler, PermissionsCallError, PermissionsRuntime, Stamp};
 use cortexkit_fleet_records::Record;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use subc_client_rs::{
     consumer::CatalogList,
     test_support::{OperatorAnswer, OperatorRefusal},
+};
+use subc_protocol::{
+    peer::{OperatorApp, RouteBindPeer},
+    Principal,
 };
 
 use super::served_permissions::{self as permissions, DurableFixture, Provider, Runtime, NOW_MS};
@@ -723,6 +727,184 @@ pub async fn served_cases() -> Vec<(&'static str, Value)> {
         approved_grant_list_case().await,
     ));
     cases.extend(revoke_cases().await);
+    cases.extend(kept_removal_cases().await);
+    cases
+}
+
+async fn kept_removal_cases() -> Vec<(&'static str, Value)> {
+    const MAPLE: &str = "0000000000000000000000000000000d";
+    const ALDER: &str = "0000000000000000000000000000000e";
+
+    #[derive(PartialEq, Eq)]
+    enum Kept {
+        Unconfirmed,
+        Complete,
+        Failed,
+    }
+
+    macro_rules! names {
+        ($scenario:literal) => {
+            [
+                concat!("served-list-kept-", $scenario, "-local-desktop"),
+                concat!("served-list-kept-", $scenario, "-paired-desktop"),
+                concat!("served-list-kept-", $scenario, "-paired-phone"),
+            ]
+        };
+    }
+    let local_desktop = permissions::bind(Principal::Direct, "local-desktop").with_peer(
+        RouteBindPeer::new().with_operator_app(Some(OperatorApp::new("alfonso-desktop", 5))),
+    );
+    let routes = [
+        Stamp::from_bind(&local_desktop),
+        permissions::bound("callosum", "fed-app:fedcba9876543210fedcba9876543210"),
+        permissions::phone(),
+    ];
+    let carrier = fixture();
+    let mut removal = carrier["queued_revoke"].clone();
+    apply_removal(&mut removal);
+    let error = json!({"code":"signer_removed"});
+    let record = json!({"id":removal["id"],"digest":removal["digest"]});
+    let failed = json!({"fleet_error":error});
+    let failed_not_found = json!({"outcome":"not_found","fleet_error":error});
+    let recorded = json!({"fleet_revoke":record});
+    let both = json!({"fleet_error":error,"fleet_revoke":record});
+    let scenarios = [
+        (names!("pending"), vec![], false, Kept::Unconfirmed),
+        (names!("complete"), vec![&recorded], false, Kept::Complete),
+        (names!("failed"), vec![&failed], false, Kept::Failed),
+        (
+            names!("failed-not-found"),
+            vec![&failed_not_found],
+            false,
+            Kept::Failed,
+        ),
+        (names!("failed-mixed"), vec![&failed], true, Kept::Failed),
+        (
+            names!("malformed-confirmation"),
+            vec![&both],
+            false,
+            Kept::Unconfirmed,
+        ),
+        (
+            names!("error-then-record"),
+            vec![&failed, &recorded],
+            false,
+            Kept::Complete,
+        ),
+        (
+            names!("record-then-error"),
+            vec![&recorded, &failed],
+            false,
+            Kept::Complete,
+        ),
+    ];
+    let mut cases = Vec::new();
+    for (names, bodies, mixed, expected) in scenarios {
+        let mut grant_status = carrier["verified_applied"].clone();
+        let mut computers = vec![LOCAL, PEER];
+        if mixed {
+            computers.extend([OTHER, MAPLE, ALDER]);
+            grant_status["targets"] = json!([
+                {"machine_id":LOCAL,"state":"removed","result_at_ms":NOW_MS - 4,"revision":1},
+                {"machine_id":PEER,"state":"expired","result_at_ms":NOW_MS - 3,"revision":2},
+                {"machine_id":OTHER,"state":"superseded","result_at_ms":NOW_MS - 2,"revision":3},
+                {"machine_id":MAPLE,"state":"applied","result_at_ms":NOW_MS - 1,"revision":4}
+            ]);
+        }
+        let runtime = FleetRuntime::new(
+            vec![provider_row(&grant_status, &computers)],
+            Some(vec![grant_status.clone(), removal.clone()]),
+            true,
+        );
+        *runtime.computers_read.lock().unwrap() = json!({
+            "self":{"machine_id":LOCAL,"fingerprint":LOCAL,"name":"Cedar"},
+            "computers":[
+                {"machine_id":PEER,"fingerprint":PEER,"name":"Juniper"},
+                {"machine_id":OTHER,"fingerprint":OTHER,"name":"Birch"},
+                {"machine_id":MAPLE,"fingerprint":MAPLE,"name":"Maple"},
+                {"machine_id":ALDER,"fingerprint":ALDER,"name":"Alder"}
+            ]
+        });
+        let fixture = DurableFixture::open_with_machine(runtime.clone(), false, Some(LOCAL)).await;
+        let request = scoped("all_computers", vec![target(&grant_status["id"])]);
+        let accepted = permissions::confirmed_phone_revoke(&fixture.handler, request)
+            .await
+            .unwrap();
+        assert_eq!(accepted["results"][0]["outcome"], "pending");
+        let event = serde_json::to_value(&fixture.publisher.calls.lock().unwrap()[0]).unwrap();
+        runtime.rows.lock().unwrap().clear();
+        let mut confirmations = Vec::new();
+        for body in bodies {
+            let mut confirmation = json!({
+                "revoke_id":event["revoke_id"],"grant_id":event["grant_id"],"outcome":"revoked",
+                "applied_at_ms":NOW_MS
+            });
+            confirmation
+                .as_object_mut()
+                .unwrap()
+                .extend(body.as_object().unwrap().clone());
+            fixture
+                .handler
+                .ingest_grant_revoke_confirmation(
+                    "plexus",
+                    &serde_json::to_vec(&confirmation).unwrap(),
+                )
+                .await
+                .unwrap();
+            confirmations.push(confirmation);
+        }
+        for (name, stamp) in names.into_iter().zip(&routes) {
+            let reply = permissions::call(&fixture.handler, stamp, LIST, json!({}))
+                .await
+                .unwrap();
+            let grant = grant(&reply);
+            let revoke = &grant["revoke"];
+            assert_eq!(revoke["scope"], "all_computers", "{name}");
+            assert_eq!(revoke["computers"][0]["this_computer"], true, "{name}");
+            if expected == Kept::Complete {
+                assert_eq!(revoke["record"], record, "{name}");
+                assert_eq!(revoke["complete"], true, "{name}");
+            } else {
+                assert!(revoke.get("record").is_none(), "{name}");
+                assert!(revoke.get("complete").is_none(), "{name}");
+                assert!(
+                    revoke["computers"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .all(|c| c["state"] == "unconfirmed"),
+                    "{name}"
+                );
+            }
+            if expected == Kept::Failed {
+                assert_eq!(revoke["failed"], json!({"code":"signer_removed"}), "{name}");
+            } else {
+                assert!(revoke.get("failed").is_none(), "{name}");
+            }
+            if mixed {
+                let states: Vec<_> = grant["fleet"]["computers"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|c| c["state"].as_str().unwrap())
+                    .collect();
+                assert_eq!(
+                    states,
+                    ["removed", "expired", "superseded", "applied", "unconfirmed"],
+                    "{name}"
+                );
+            }
+            cases.push((
+                name,
+                json!({
+                    "tag":"permissions-fleet-v1","method":LIST,"now_ms":NOW_MS,"request":{},
+                    "route":{"principal":stamp.principal,"harness":stamp.harness,
+                        "operator_surface":stamp.operator_surface,"sim_surface":stamp.sim_surface},
+                    "durable_event":event,"confirmations":confirmations,"reply":reply
+                }),
+            ));
+        }
+    }
     cases
 }
 
