@@ -183,7 +183,7 @@ head's own card. The stamped worker scope, not the head scope, is recorded as
 `asker`: a detached card's later `consent_answered` notice targets the worker's
 session. Body fields cannot supply either identity. Requester reads and the core
 outcome feed include `subject.via_worker: true` for these cards; phone reads use
-`subject.viaWorker: true`. The flag is omitted, not false, on every other card.
+`subject.viaWorker: true`. The flag is omitted, not false, when not set.
 Generic worker cards retain the ordinary generic-consent state machine and
 fail-closed expiry when a lifetime is supplied. They ask the user directly; they do not first require an
 answer from the head, unlike worker permission asks.
@@ -1118,8 +1118,14 @@ Nested closed shapes are `scope: {owner, kind, ref, epoch}`,
 API keys or `{origin}` for logins, as defined by Claustrum's Agent secrets
 contract. Integers are nonnegative and at most 2^53 − 1; floats are refused.
 Each canonical 26-character uppercase ULID `request_id` must equal its item's.
-`agent_id` equals the stamp's `attributes.agent_id`, including null. Every item
-shares one agent and one member, and request ids never repeat.
+`agent_id` equals the stamp's `attributes.agent_id`, including null, except on a
+worker route, where it may be null or equal the stamped `on_behalf_of_agent`.
+Every item shares one agent and one member, and request ids never repeat.
+
+(0.68.0) AFT- and Cerebellum-filed worker cards name the agent from the stamp's
+`on_behalf_of_agent`, not the statement, and mark the subject as via a worker,
+including the worker title when available. Without a stamped agent, a worker
+card shows the requester's display name instead.
 
 The card expires at the earliest statement `request_expires_at_ms`. Already
 expired statements and answers at or after expiry refuse `elicitation_expired`.

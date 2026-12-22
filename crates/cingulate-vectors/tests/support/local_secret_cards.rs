@@ -1,4 +1,4 @@
-use std::{collections::BTreeMap, fs, time::Duration};
+use std::{collections::BTreeMap, fs, sync::Arc, time::Duration};
 
 use ck_cingulate::{ScopeLife, Stamp};
 use serde_json::{json, Value};
@@ -6,7 +6,7 @@ use sha2::{Digest, Sha256};
 use subc_client_rs::{HandlerOutcome, RouteBindRequest, RouteHandle};
 use subc_protocol::{
     peer::{OperatorApp, RouteBindPeer},
-    scope::{ScopeKind, ScopeParent, ScopeStamp},
+    scope::{ScopeAttributes, ScopeKind, ScopeParent, ScopeStamp},
     BindIdentity, Principal, RouteTarget,
 };
 
@@ -21,6 +21,7 @@ mod secret_use;
 pub const CORPUS: &str = "local-secret-cards-served-v1";
 pub const CORPUS_V1_1: &str = "local-secret-cards-served-v1.1";
 pub const CORPUS_V1_2: &str = "local-secret-cards-served-v1.2";
+pub const WORKER_SUDO: &str = "sudo-vault-worker";
 pub const CARDS: [&str; 7] = [
     "sudo-typed",
     "sudo-vault",
@@ -75,7 +76,7 @@ fn phone_stamp() -> Stamp {
     )
 }
 
-fn desktop_stamp() -> Stamp {
+fn desktop_stamp(app_id: &str) -> Stamp {
     Stamp::from_bind(
         &RouteBindRequest::new(
             RouteHandle::detached(1, 1),
@@ -85,9 +86,7 @@ fn desktop_stamp() -> Stamp {
             BindIdentity::new("local-desktop", "ignored-session"),
         )
         .with_principal(Principal::Direct)
-        .with_peer(
-            RouteBindPeer::new().with_operator_app(Some(OperatorApp::new("sample-desktop", 5))),
-        ),
+        .with_peer(RouteBindPeer::new().with_operator_app(Some(OperatorApp::new(app_id, 5)))),
     )
 }
 
@@ -110,11 +109,56 @@ pub async fn generate(corpus_name: &str) -> BTreeMap<String, Vec<u8>> {
     generate_cards(corpus_name, &CARDS).await
 }
 
+async fn worker_sudo(head_request: &[u8]) -> BTreeMap<String, Vec<u8>> {
+    let mut stamp = secret_use::filer_with_scope(
+        "aft",
+        ScopeKind::Worker,
+        ScopeAttributes::new().with_on_behalf_of_agent(Some("agent-A".into())),
+    );
+    stamp.scope.as_mut().unwrap().scope_ref = "W".into();
+    let fixture =
+        secret_use::fixture_with_resolver(Arc::new(secret_use::AgentResolver { retired: false }))
+            .await;
+    secret_use::WorkerDescribe::install(&fixture, &stamp, Some(json!({"title":"Update packages"})));
+
+    // Keep the published head filing intact. The separate sample uses a fake
+    // worker statement with no agent so the route supplies the attribution.
+    let mut request: Value = serde_json::from_slice(head_request).unwrap();
+    let item = &mut request["secret_use"]["items"][0];
+    let mut statement = secret_use::decoded(&item["statement_b64url"]);
+    statement["agent_id"] = Value::Null;
+    statement["scope"]["kind"] = json!("worker");
+    statement["scope"]["ref"] = json!("W");
+    item["statement_b64url"] = secret_use::encoded(&statement);
+    let mut input = serde_json::to_vec_pretty(&request).unwrap();
+    input.push(b'\n');
+
+    let id = fixture.request(&stamp, request).await;
+    let params = json!({"elicitationId":id,"clientFeatures":["secret-use-approval"]});
+    let phone = served(&fixture, &phone_stamp(), "consent.get", params.clone()).await;
+    let desktop = served(
+        &fixture,
+        &desktop_stamp("alfonso-desktop"),
+        "consent.get",
+        params,
+    )
+    .await;
+    assert_eq!(
+        phone, desktop,
+        "both operator surfaces show the worker subject"
+    );
+    BTreeMap::from([
+        (format!("{WORKER_SUDO}-request.json"), input),
+        (format!("{WORKER_SUDO}-get-pending.json"), phone),
+        (format!("{WORKER_SUDO}-desktop-get-pending.json"), desktop),
+    ])
+}
+
 pub async fn generate_cards(corpus_name: &str, cards: &[&str]) -> BTreeMap<String, Vec<u8>> {
     assert!(matches!(corpus_name, CORPUS | CORPUS_V1_1 | CORPUS_V1_2));
     let root = corpus(corpus_name);
     let mut files = BTreeMap::new();
-    let desktop = desktop_stamp();
+    let desktop = desktop_stamp("sample-desktop");
     let phone = phone_stamp();
     let features = json!({"clientFeatures":["secret-use-approval"]});
     for &card in cards {
@@ -216,6 +260,9 @@ pub async fn generate_cards(corpus_name: &str, cards: &[&str]) -> BTreeMap<Strin
             phone_watch.outcome().await,
             HandlerOutcome::Streamed
         ));
+    }
+    if corpus_name == CORPUS_V1_2 && cards.contains(&"sudo-vault") {
+        files.extend(worker_sudo(&files["sudo-vault-request.json"]).await);
     }
     files.insert(
         "README.md".into(),

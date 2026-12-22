@@ -17,7 +17,7 @@ use sha2::{Digest, Sha256};
 use support::corpus;
 
 #[tokio::test]
-async fn local_secret_cards_served_vectors_regenerate_byte_for_byte() {
+async fn local_secret_cards_served_v1_vectors_regenerate_with_current_sudo_subject() {
     assert_regenerates(local_secret_cards::CORPUS).await;
 }
 
@@ -30,7 +30,7 @@ async fn local_secret_cards_served_v1_1_vectors_regenerate_byte_for_byte() {
 async fn local_secret_cards_served_v1_2_vectors_regenerate_byte_for_byte() {
     let root = corpus(local_secret_cards::CORPUS_V1_2);
     let generated = local_secret_cards::generate(local_secret_cards::CORPUS_V1_2).await;
-    assert_eq!(generated.len(), 40);
+    assert_eq!(generated.len(), 43);
     let actual: BTreeSet<_> = fs::read_dir(&root)
         .unwrap()
         .map(|entry| entry.unwrap().file_name().into_string().unwrap())
@@ -96,7 +96,7 @@ fn local_secret_cards_served_v1_2_vault_statements_match_local_use_v1_2() {
 }
 
 #[test]
-fn local_secret_cards_served_v1_2_only_ssh_files_differ_from_v1_1() {
+fn local_secret_cards_served_v1_2_only_ssh_files_differ_among_shared_cases() {
     let old_root = corpus(local_secret_cards::CORPUS_V1_1);
     let new_root = corpus(local_secret_cards::CORPUS_V1_2);
     let json_files = |root: &std::path::Path| -> BTreeSet<String> {
@@ -106,7 +106,10 @@ fn local_secret_cards_served_v1_2_only_ssh_files_differ_from_v1_1() {
             .filter(|name| name.ends_with(".json"))
             .collect()
     };
-    let names = json_files(&new_root);
+    let names: BTreeSet<_> = json_files(&new_root)
+        .into_iter()
+        .filter(|name| !name.starts_with(local_secret_cards::WORKER_SUDO))
+        .collect();
     assert_eq!(names.len(), 38);
     assert_eq!(names, json_files(&old_root));
     for name in names {
@@ -139,11 +142,25 @@ async fn assert_regenerates(corpus_name: &str) {
         "{corpus_name} file coverage"
     );
     for (name, bytes) in generated {
-        assert_eq!(
-            fs::read(root.join(&name)).unwrap(),
-            bytes,
-            "{corpus_name} served vector differs: {name}"
-        );
+        let mut pinned = fs::read(root.join(&name)).unwrap();
+        if corpus_name == local_secret_cards::CORPUS
+            && name.starts_with("sudo-vault-")
+            && name != "sudo-vault-request.json"
+        {
+            // The historical worker stamp names no agent. Only the displayed
+            // subject changes when those requests are served today.
+            let old = r#""subject":{"label":"reserved:aft"}"#;
+            let historical = String::from_utf8(pinned).unwrap();
+            assert_eq!(historical.matches(old).count(), 1, "{name}");
+            pinned = historical
+                .replacen(
+                    old,
+                    r#""subject":{"label":"Agent Foundational Toolkit"}"#,
+                    1,
+                )
+                .into_bytes();
+        }
+        assert_eq!(pinned, bytes, "{corpus_name} served vector differs: {name}");
     }
 }
 
@@ -198,7 +215,7 @@ fn local_secret_cards_served_v1_1_manifest_is_pinned_and_covers_exact_bytes() {
 fn local_secret_cards_served_v1_2_manifest_is_pinned_and_covers_exact_bytes() {
     assert_manifest(
         local_secret_cards::CORPUS_V1_2,
-        "e66a01564f9bf9a6a68ce70fdde98f15e18753ba7efbd6c27f91c7ca8babe064",
+        "95feba074fd5011369549d5bbf87c8e58c2220d0fac101d3b0841dea28bc64a8",
     );
 }
 

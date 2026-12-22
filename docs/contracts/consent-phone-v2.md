@@ -133,7 +133,7 @@ operator form with `elicitationId` is refused.
 
 Generic `kind: "consent"` cards raised by a daemon-stamped worker without its own
 agent id have the live parent head's agent as `subject`. Phone projections add
-`subject.viaWorker: true`; it is omitted, not false, on all other cards. The
+`subject.viaWorker: true`; the flag is omitted, not false, when not set. The
 phone shows the lead agent's name from `subject.label` and indicates that a
 worker asked. Cingulate only serves card data; the phone client renders the
 consent UI. The stamped worker remains the requesting session; answering a
@@ -702,9 +702,13 @@ The flat phone record carries `secretUse: {items: [{request_id,
 statement_b64url}]}`. Nested fields keep the vault's snake_case spelling. Decode
 each canonical statement and render its agent, secret, scope, coverage, use,
 offered durations and request deadline. The subject label comes from Cingulate's
-route-stamped agent resolution. Generic title, prompt and allow/decline labels
-are fixed by Cingulate, never supplied by the filer. The statement's `duration`
-token is rendered with the words in [Secret-use card text](consent-card-text-v1.md#secret-use-card-text).
+route-stamped agent resolution for AFT and Cerebellum filers. (0.68.0) If the
+route is a worker acting for a stamped agent, `subject.viaWorker` is `true`
+and `subject.workerTitle` is included when available; without a stamped agent,
+the worker card shows the requester's display name. Generic title, prompt and
+allow/decline labels are fixed by Cingulate, never supplied by the filer. The
+statement's `duration` token is rendered with the words in
+[Secret-use card text](consent-card-text-v1.md#secret-use-card-text).
 The default is decline and
 `onExpiry` is deny; the earliest `request_expires_at_ms` is `expiresAtMs`.
 
