@@ -1,7 +1,11 @@
 #[path = "permissions.rs"]
 mod permissions;
 
-use std::{fs, path::Path, sync::Arc};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+    sync::Arc,
+};
 
 use async_trait::async_trait;
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
@@ -23,10 +27,14 @@ const PERMISSIONS: [&str; 4] = [
     "permissions-v1-only.json",
 ];
 
-fn sample_bytes(name: &str) -> Vec<u8> {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+fn sample_path(name: &str) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../ck-cingulate/tests/fixtures/claustrum-bot-grants-switch-v1")
-        .join(name);
+        .join(name)
+}
+
+fn sample_bytes(name: &str) -> Vec<u8> {
+    let path = sample_path(name);
     fs::read(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()))
 }
 
@@ -58,8 +66,32 @@ async fn vault_proposal_consent_replays_through_phone_approval() {
     replay_consent(PROPOSAL, fixture, 1).await;
 }
 
+/// Older Fonsos have ids with 8 digits after the prefix, newer ones 16.
+#[tokio::test]
+async fn a_card_with_a_short_fonso_id_is_filed_shown_signed_and_delivered() {
+    let mut filing = sample(MIGRATION);
+    let decode = |value: &Value| {
+        serde_json::from_slice::<Value>(&URL_SAFE_NO_PAD.decode(value.as_str().unwrap()).unwrap())
+            .unwrap()
+    };
+    let mut payload = decode(&filing["grant"]["payload_b64url"]);
+    // The last row, because rows are ordered by their keys.
+    payload["rows"][36]["holder"]["agent_id"] = json!("agent_0a1b2c3d");
+    let payload = serde_jcs::to_vec(&payload).unwrap();
+    let mut record = decode(&filing["grant"]["record_b64url"]);
+    record["payload_digest"] = json!(format!("{:x}", Sha256::digest(&payload)));
+    filing["grant"] = json!({
+        "payload_b64url": URL_SAFE_NO_PAD.encode(payload),
+        "record_b64url": URL_SAFE_NO_PAD.encode(serde_jcs::to_vec(&record).unwrap()),
+    });
+    replay_filing("short id", filing, grant_card::fixture().await, 37).await;
+}
+
 async fn replay_consent(name: &str, fixture: Fixture, row_count: usize) {
-    let filing = sample(name);
+    replay_filing(name, sample(name), fixture, row_count).await;
+}
+
+async fn replay_filing(name: &str, filing: Value, fixture: Fixture, row_count: usize) {
     let requester = grant_card::filer(MODULE);
     let phone = grant_card::phone();
     let features = json!([grant_card::FEATURE, grant_card_v2::GROUPS_FEATURE]);
@@ -223,8 +255,14 @@ impl PermissionsRuntime for VaultInventory {
 
 #[tokio::test]
 async fn vault_permissions_rows_join_without_loss() {
-    for name in PERMISSIONS {
-        let row = sample(name);
+    let short_id = fs::read_to_string(sample_path("permissions-migrated.json"))
+        .unwrap()
+        .replace("agent_example_a", "agent_0a1b2c3d");
+    let samples = PERMISSIONS.map(|name| (name, sample(name)));
+    for (name, row) in samples
+        .into_iter()
+        .chain([("short id", serde_json::from_str(&short_id).unwrap())])
+    {
         let vault = Arc::new(VaultInventory {
             catalog: Runtime::new(vec![Provider::new(MODULE, json!([]))]),
             row: row.clone(),
