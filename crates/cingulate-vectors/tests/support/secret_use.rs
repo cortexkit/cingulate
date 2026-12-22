@@ -1,11 +1,20 @@
 #![allow(dead_code)]
 
-use std::collections::BTreeMap;
+use std::{
+    collections::BTreeMap,
+    sync::{
+        atomic::{AtomicUsize, Ordering},
+        Arc,
+    },
+};
 
+use async_trait::async_trait;
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
-use ck_cingulate::{Stamp, UnavailableResolver};
+use ck_cingulate::{
+    PermissionsCallError, PermissionsRuntime, ResolvedAgent, Resolver, Stamp, UnavailableResolver,
+};
 use serde_json::{json, Value};
-use subc_client_rs::{HandlerOutcome, RouteBindRequest, RouteHandle};
+use subc_client_rs::{consumer::CatalogList, HandlerOutcome, RouteBindRequest, RouteHandle};
 use subc_protocol::{
     scope::{ScopeAttributes, ScopeKind, ScopeStamp},
     BindIdentity, Principal, RouteTarget,
@@ -141,14 +150,72 @@ pub fn encoded(value: &Value) -> Value {
 }
 
 pub async fn fixture() -> Fixture {
-    let f = Fixture::open_with_resolver(
-        None,
-        cingulate_store::CHANGE_LOG_ROWS,
-        std::sync::Arc::new(UnavailableResolver),
-    )
-    .await;
+    fixture_with_resolver(Arc::new(UnavailableResolver)).await
+}
+
+pub async fn fixture_with_resolver(resolver: Arc<dyn Resolver>) -> Fixture {
+    let f = Fixture::open_with_resolver(None, cingulate_store::CHANGE_LOG_ROWS, resolver).await;
     f.clock.set(NOW);
     f
+}
+
+pub struct AgentResolver {
+    pub retired: bool,
+}
+
+#[async_trait]
+impl Resolver for AgentResolver {
+    async fn resolve(&self, agent_id: &str) -> Result<Option<ResolvedAgent>, String> {
+        assert_eq!(agent_id, "agent-A");
+        Ok(Some(ResolvedAgent {
+            name: Some("Build coordinator".into()),
+            retired: self.retired,
+        }))
+    }
+}
+
+pub struct WorkerDescribe {
+    scope_ref: String,
+    reply: Option<Value>,
+    calls: AtomicUsize,
+}
+
+impl WorkerDescribe {
+    pub fn install(f: &Fixture, stamp: &Stamp, reply: Option<Value>) -> Arc<Self> {
+        let stub = Arc::new(Self {
+            scope_ref: stamp.scope.as_ref().unwrap().scope_ref.clone(),
+            reply,
+            calls: AtomicUsize::new(0),
+        });
+        f.handler.set_permissions_runtime(stub.clone());
+        stub
+    }
+
+    pub fn calls(&self) -> usize {
+        self.calls.load(Ordering::Relaxed)
+    }
+}
+
+#[async_trait]
+impl PermissionsRuntime for WorkerDescribe {
+    async fn catalog(&self) -> Result<CatalogList, String> {
+        panic!("a worker title lookup should not read the catalog")
+    }
+
+    async fn call(
+        &self,
+        module: &str,
+        method: &str,
+        params: Value,
+    ) -> Result<Value, PermissionsCallError> {
+        assert_eq!((module, method), ("prefrontal", "worker.describe"));
+        assert_eq!(params, json!({"scope_ref":self.scope_ref}));
+        self.calls.fetch_add(1, Ordering::Relaxed);
+        match &self.reply {
+            Some(reply) => Ok(reply.clone()),
+            None => std::future::pending().await,
+        }
+    }
 }
 
 pub async fn generate() -> BTreeMap<String, Vec<u8>> {

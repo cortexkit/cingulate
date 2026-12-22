@@ -12,7 +12,7 @@ use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use secret_use::*;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
-use std::{collections::BTreeSet, fs};
+use std::{collections::BTreeSet, fs, sync::Arc, time::Duration};
 use subc_protocol::scope::{ScopeAttributes, ScopeKind};
 
 #[tokio::test]
@@ -126,6 +126,130 @@ async fn secret_use_worker_agent_binding_accepts_on_behalf_or_null() {
             );
         }
     }
+}
+
+fn worker_filer(module: &str, agent_id: Option<&str>) -> ck_cingulate::Stamp {
+    filer_with_scope(
+        module,
+        ScopeKind::Worker,
+        ScopeAttributes::new().with_on_behalf_of_agent(agent_id.map(str::to_owned)),
+    )
+}
+
+fn agentless_statement() -> Value {
+    let mut request = body("approval");
+    let item = &mut request["secret_use"]["items"][0];
+    let mut statement = decoded(&item["statement_b64url"]);
+    statement["agent_id"] = Value::Null;
+    item["statement_b64url"] = encoded(&statement);
+    request
+}
+
+async fn phone_subject(f: &support::Fixture, id: &str) -> Value {
+    f.ok(
+        &phone(DEVICE),
+        "consent.get",
+        json!({"elicitationId":id,"clientFeatures":["secret-use-approval"]}),
+    )
+    .await["subject"]
+        .clone()
+}
+
+#[tokio::test]
+async fn secret_use_worker_subject_comes_from_stamp_when_statement_omits_agent() {
+    for (module, title) in [("aft", Some("Update packages")), ("cerebellum", None)] {
+        let f = fixture_with_resolver(Arc::new(AgentResolver { retired: false })).await;
+        let mut stamp = worker_filer(module, Some("agent-A"));
+        stamp.scope.as_mut().unwrap().project_id = Some("Sample project".into());
+        let reply = title.map_or_else(|| json!({}), |title| json!({"title":title}));
+        let describe = WorkerDescribe::install(&f, &stamp, Some(reply));
+        let id = f.request(&stamp, agentless_statement()).await;
+        let mut expected = json!({
+            "agentId":"agent-A", "headAgentId":"agent-A",
+            "label":"Build coordinator in project Sample project", "viaWorker":true
+        });
+        if let Some(title) = title {
+            expected["workerTitle"] = json!(title);
+        }
+        assert_eq!(phone_subject(&f, &id).await, expected, "{module}");
+        assert_eq!(describe.calls(), 1);
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn secret_use_worker_title_lookup_times_out_without_refusing_the_card() {
+    let f = fixture().await;
+    let stamp = worker_filer("aft", Some("agent-A"));
+    let describe = WorkerDescribe::install(&f, &stamp, None);
+    let bytes =
+        serde_json::to_vec(&json!({"method":"consent.request","params":body("approval")})).unwrap();
+    let started = tokio::time::Instant::now();
+    let outcome = tokio::time::timeout(
+        Duration::from_secs(3),
+        f.handler.handle_stamped(&stamp, &bytes),
+    )
+    .await
+    .expect("a stalled title lookup must not keep the filing waiting");
+    assert!((Duration::from_secs(2)..=Duration::from_millis(2001)).contains(&started.elapsed()));
+    assert_eq!(describe.calls(), 1);
+    let subc_client_rs::HandlerOutcome::Response(bytes) = outcome else {
+        panic!("the filing should succeed after timing out: {outcome:?}");
+    };
+    let reply: Value = serde_json::from_slice(&bytes).unwrap();
+    let id = reply["result"]["elicitation_id"].as_str().unwrap();
+    assert_eq!(
+        phone_subject(&f, id).await,
+        json!({"agentId":"agent-A","headAgentId":"agent-A","label":"agent-A","viaWorker":true})
+    );
+}
+
+#[tokio::test]
+async fn secret_use_worker_without_on_behalf_shows_requester_name() {
+    let f = fixture().await;
+    let stamp = worker_filer("aft", None);
+    let describe = WorkerDescribe::install(&f, &stamp, Some(json!({"title":"Update packages"})));
+    let id = f.request(&stamp, agentless_statement()).await;
+    assert_eq!(
+        phone_subject(&f, &id).await,
+        json!({"label":"Agent Foundational Toolkit"})
+    );
+    assert_eq!(describe.calls(), 0);
+}
+
+#[tokio::test]
+async fn secret_use_worker_acting_for_retired_agent_is_refused() {
+    let f = fixture_with_resolver(Arc::new(AgentResolver { retired: true })).await;
+    let stamp = worker_filer("cerebellum", Some("agent-A"));
+    let describe = WorkerDescribe::install(&f, &stamp, Some(json!({})));
+    let before = f.rows();
+    assert_eq!(
+        f.call(&stamp, "consent.request", agentless_statement())
+            .await
+            .unwrap_err()["code"],
+        "consent_retired"
+    );
+    assert_eq!(f.rows(), before);
+    assert_eq!(describe.calls(), 0);
+}
+
+#[tokio::test]
+async fn secret_use_head_and_quick_session_subjects_are_unchanged() {
+    let f = fixture_with_resolver(Arc::new(AgentResolver { retired: false })).await;
+    let mut head = filer("aft", Some("agent-A"));
+    head.scope.as_mut().unwrap().project_id = Some("Sample project".into());
+    let describe = WorkerDescribe::install(&f, &head, Some(json!({"title":"Not a worker"})));
+    let id = f.request(&head, body("approval")).await;
+    assert_eq!(
+        phone_subject(&f, &id).await,
+        json!({"agentId":"agent-A","headAgentId":"agent-A","label":"Build coordinator in project Sample project"})
+    );
+    let f = fixture().await;
+    let id = f.request(&filer("aft", None), agentless_statement()).await;
+    assert_eq!(
+        phone_subject(&f, &id).await,
+        json!({"label":"reserved:aft"})
+    );
+    assert_eq!(describe.calls(), 0);
 }
 
 #[tokio::test]

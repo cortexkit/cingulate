@@ -1688,11 +1688,23 @@ impl Handler {
         } else {
             None
         };
-        let stamped_secret_agent = stamp
-            .scope
-            .as_ref()
-            .and_then(|s| s.attributes.agent_id.as_deref())
-            .unwrap_or_default();
+        let secret_worker_scope = stamp.scope.as_ref().filter(|scope| {
+            request.secret_use.is_some() && scope.kind == subc_protocol::scope::ScopeKind::Worker
+        });
+        // The statement is checked above, but can omit the agent for a worker.
+        // Use the daemon's attribution even when the statement names no agent.
+        let stamped_agent = if let Some(scope) = secret_worker_scope {
+            scope
+                .attributes
+                .on_behalf_of_agent
+                .as_deref()
+                .filter(|id| !id.trim().is_empty())
+        } else {
+            stamp
+                .scope
+                .as_ref()
+                .and_then(|scope| scope.attributes.agent_id.as_deref())
+        };
         let agent_id = match (&worker_head, sandbox_agent) {
             (Some(head), _) => head
                 .agent_id
@@ -1704,11 +1716,13 @@ impl Handler {
             (None, Some((agent, _))) => agent,
             (None, _) if sandbox_escape && stamp.quick_session() => "",
             (None, _) if sandbox_escape => return Err(stamp.refuse()),
-            (None, _) if broker_action || request.kind == "secret_use" => stamped_secret_agent,
+            (None, _) if broker_action || request.kind == "secret_use" => {
+                stamped_agent.unwrap_or_default()
+            }
             (None, _)
                 if request.kind == "manifest_binding" && stamp.carried_agent_id.is_empty() =>
             {
-                stamped_secret_agent
+                stamped_agent.unwrap_or_default()
             }
             (None, _) => &stamp.carried_agent_id,
         };
@@ -1718,11 +1732,7 @@ impl Handler {
         let has_agent = carrier
             || worker_head.is_some()
             || (from_scope && !agent_id.trim().is_empty())
-            || (request.kind == "secret_use"
-                && stamp
-                    .scope
-                    .as_ref()
-                    .is_some_and(|s| s.attributes.agent_id.is_some()));
+            || (request.kind == "secret_use" && stamped_agent.is_some());
         // Resolve both display names together so project reads add no serial timeout.
         let (agent, project) = tokio::join!(
             async {
@@ -1764,8 +1774,13 @@ impl Handler {
                 head_agent_id: agent_id.to_owned(),
                 label: resolved_name.clone().unwrap_or_else(|| agent_id.to_owned()),
                 via_worker: worker_head.is_some()
-                    || sandbox_agent.is_some_and(|(_, worker)| worker),
-                worker_title: None,
+                    || sandbox_agent.is_some_and(|(_, worker)| worker)
+                    || secret_worker_scope.is_some(),
+                worker_title: if let Some(scope) = secret_worker_scope {
+                    self.worker_title(&scope.scope_ref).await
+                } else {
+                    None
+                },
             }
         } else {
             Subject {
@@ -1777,6 +1792,9 @@ impl Handler {
                 label: match stamp.label() {
                     "direct" => "an unverified local process",
                     "reserved:basal" if request.kind == "flow_decision" => "operator decision",
+                    label if secret_worker_scope.is_some() => {
+                        requester_name(label).unwrap_or(label)
+                    }
                     label => label,
                 }
                 .into(),
