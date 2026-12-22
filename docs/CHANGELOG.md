@@ -10,8 +10,8 @@
   services without the member keep their existing behavior. This takes
   effect once the client library carries the member.
 - Approval cards now say “Fonso” for the AI partner and “Fonsos and Projects” for the module.
-- Record local and paired-computer Gmail send cards in `gmail-send-card-served-v1`.
-- Worker secret-use cards identify the agent the worker acts for and show the worker's title when available.
+- A secret-use card raised by a worker names the Fonso that the worker acts for, and shows the
+  worker's title when available. `local-secret-cards-served-v1.2` gains a worker's sudo card.
 
 ## 0.67.0 (ck-cingulate), 0.19.38 (cingulate-vectors)
 
