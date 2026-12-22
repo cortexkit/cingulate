@@ -3,5 +3,6 @@ members = ["crates/*"]
 resolver = "2"
 
 [workspace.metadata.release]
-# peer-build/v1 requires daemon 0.49.0, first shipped in subc-core 0.21.16.
-requires_core = "0.21.16"
+# The oldest core that every module of the first public release names. Approvals
+# itself needs at least 0.21.16, the first core with peer-build/v1.
+requires_core = "0.25.12"
