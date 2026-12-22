@@ -698,7 +698,8 @@ async fn live_daemon_catalog_contains_consent_manifest() {
             "scope-workdir/v1",
             "scope-federated/v1",
             "deny-revoke-check/v1",
-            "grant-revoke-without-bus/v1"
+            "grant-revoke-without-bus/v1",
+            "permissions-last-read/v1"
         ]
     );
     assert!(capabilities.requires.is_empty() && capabilities.must_never_reach.is_empty());

@@ -162,6 +162,27 @@ a bus is installed again or the person removes the permission once more.
 
 Samples: [`permissions-no-bus-v1`](../../test-vectors/permissions-no-bus-v1/README.md).
 
+### Removing a last-read permission (0.70.0)
+
+If the holder cannot be read and durable delivery is available, Approvals uses
+the row from its most recent full read in either `permissions.revoke` form,
+regardless of the requesting reader's features. The request keeps its existing
+confirmation and validation: in `targets`, the reviewed `grant_id` and any
+`row_key` must still match, including for `scope: "all_computers"`. A mismatch
+refuses with `row_changed`. An accepted removal is stored and answers `pending`.
+If the holder stops between the two `targets` reads, the first successful full
+read can supply the row for the second check.
+
+A remembered allow uses the ordinary revoke confirmation. A “Don't allow” row
+or a row with an unknown effect still needs “Verify it's you”. A holder never
+changes an effect under the same id. If there is no remembered row, the single
+`{module, id}` request still needs the device check and can queue the removal;
+the `targets` form still answers `module_unreachable` if the row cannot be read
+after the check.
+
+See the [last-read listing](permissions-v1.md#permissions-last-read-0700) and
+[samples](../../test-vectors/permissions-last-read-v1/README.md).
+
 ## Fleet removal (0.45.0)
 
 Starting with the next Cingulate release, the version 1 wire can describe a

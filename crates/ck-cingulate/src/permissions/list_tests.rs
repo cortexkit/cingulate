@@ -27,6 +27,14 @@ enum Answer {
     Refusal(ErrorBody),
     Unreachable,
     Hang,
+    Delayed(Arc<tokio::sync::Notify>, Arc<tokio::sync::Notify>, Value),
+}
+
+#[derive(Default)]
+struct CatalogShape {
+    complete: Option<bool>,
+    omit_holder: bool,
+    bus_listed: bool,
 }
 
 struct Runtime {
@@ -34,6 +42,8 @@ struct Runtime {
     state: StdMutex<Option<&'static str>>,
     answer: StdMutex<Answer>,
     list_calls: AtomicUsize,
+    catalog_shape: StdMutex<CatalogShape>,
+    revoke_outcome: StdMutex<Option<&'static str>>,
 }
 
 #[async_trait]
@@ -52,15 +62,28 @@ impl PermissionsRuntime for Runtime {
             identity_scope: vec![],
             concurrency: Concurrency::ModuleManaged,
         };
-        let list = serde_json::from_value(json!({"generation":1,"modules":[{
+        let mut capabilities = vec!["permissions/v1"];
+        if provider.durable {
+            capabilities.push(grant_revoke::CAPABILITY);
+        }
+        let mut modules = vec![
+            json!({"module_id":"indexer","ready":true,"roles":[],"control_ops":[],"display_name":"Indexer"}),
+        ];
+        let shape = self.catalog_shape.lock().unwrap();
+        if !shape.omit_holder {
+            modules.push(json!({
             "module_id":MODULE,"ready":provider.ready,"state":*self.state.lock().unwrap(),"roles":[role],"control_ops":[],
             "display_name":"private provider label",
-            "capabilities":{"provides":["permissions/v1"],"requires":[],"must_never_reach":[]}
-        }]}))
-        .unwrap();
+            "capabilities":{"provides":capabilities,"requires":[],"must_never_reach":[]}
+            }));
+        }
+        if shape.bus_listed {
+            modules.push(json!({"module_id":"ckbus","ready":false,"roles":[],"control_ops":[]}));
+        }
+        let list = serde_json::from_value(json!({"generation":1,"modules":modules})).unwrap();
         Ok(PermissionsCatalog {
             list,
-            complete: None,
+            complete: shape.complete,
         })
     }
 
@@ -68,16 +91,33 @@ impl PermissionsRuntime for Runtime {
         &self,
         module: &str,
         method: &str,
-        _: Value,
+        params: Value,
     ) -> Result<Value, PermissionsCallError> {
+        if (module, method) == (MODULE, REVOKE) {
+            return Ok(
+                json!({"outcome":self.revoke_outcome.lock().unwrap().expect("scripted revoke")}),
+            );
+        }
         assert_eq!((module, method), (MODULE, "permissions.list"));
         self.list_calls.fetch_add(1, Ordering::SeqCst);
         let answer = self.answer.lock().unwrap().clone();
         match answer {
-            Answer::Reply(value) => Ok(value),
+            Answer::Reply(mut value) => {
+                if let Some(agent_id) = params.get("agent_id") {
+                    if let Some(rows) = value["grants"].as_array_mut() {
+                        rows.retain(|row| row.get("agent_id") == Some(agent_id));
+                    }
+                }
+                Ok(value)
+            }
             Answer::Refusal(body) => Err(request_error(CallError::Module(body))),
             Answer::Unreachable => Err(PermissionsCallError::Unreachable),
             Answer::Hang => std::future::pending().await,
+            Answer::Delayed(started, resume, value) => {
+                started.notify_one();
+                resume.notified().await;
+                Ok(value)
+            }
         }
     }
 }
@@ -135,6 +175,8 @@ impl Fixture {
             state: StdMutex::new(None),
             answer: StdMutex::new(Answer::Reply(json!({"grants":[]}))),
             list_calls: AtomicUsize::new(0),
+            catalog_shape: StdMutex::new(CatalogShape::default()),
+            revoke_outcome: StdMutex::new(None),
         });
         handler.set_permissions_runtime(runtime.clone());
         Self {
@@ -146,6 +188,48 @@ impl Fixture {
 
     fn answer(&self, answer: Answer) {
         *self.runtime.answer.lock().unwrap() = answer;
+    }
+
+    async fn durable() -> (tempfile::TempDir, Self) {
+        let dir = tempfile::tempdir().unwrap();
+        let fixture = Self::new();
+        fixture.runtime.provider.lock().unwrap().durable = true;
+        fixture
+            .handler
+            .try_open(&storage_descriptor(None, dir.path().to_str().unwrap()))
+            .await
+            .unwrap();
+        (dir, fixture)
+    }
+
+    async fn list(&self, params: Value) -> Value {
+        self.handler
+            .permissions(&self.stamp, "permissions.list_all", &params, None)
+            .await
+            .unwrap()
+    }
+
+    fn ready(&self, ready: bool) {
+        self.runtime.provider.lock().unwrap().ready = ready;
+    }
+
+    fn rows(&self, rows: Value) {
+        self.answer(Answer::Reply(json!({"grants":rows})));
+    }
+
+    async fn confirmation(&self, id: &str, outcome: &str, applied_at_ms: i64) {
+        let event = self
+            .handler
+            .with_store(|store| store.grant_revokes_due(i64::MAX))
+            .await
+            .unwrap()
+            .into_iter()
+            .find(|row| row.event.grant_id == id)
+            .unwrap()
+            .event;
+        self.handler.ingest_grant_revoke_confirmation(MODULE, &serde_json::to_vec(&json!({
+            "revoke_id":event.revoke_id,"grant_id":id,"outcome":outcome,"applied_at_ms":applied_at_ms,
+        })).unwrap()).await.unwrap();
     }
 
     async fn assert_status(&self, status: &str) {
@@ -165,6 +249,350 @@ impl Fixture {
         }
         assert_eq!(reply["modules"], json!([module]));
     }
+}
+
+fn last_read_params() -> Value {
+    json!({"clientFeatures":[LAST_READ_FEATURE]})
+}
+
+fn remembered(reply: &Value) -> &Value {
+    &reply["modules"][0]["last_read"]
+}
+
+#[tokio::test(start_paused = true)]
+async fn last_read_requires_a_current_durable_path_and_a_successful_full_read() {
+    let (_dir, fixture) = Fixture::durable().await;
+    fixture.ready(false);
+    assert!(remembered(&fixture.list(last_read_params()).await).is_null());
+    fixture.ready(true);
+    fixture.list(json!({})).await;
+    fixture.ready(false);
+    let stopped = fixture.list(last_read_params()).await;
+    assert_eq!(stopped["modules"][0]["status"], "unreachable");
+    assert!(stopped["modules"][0].get("grants").is_none());
+    assert_eq!(remembered(&stopped), &json!({"read_at_ms":0,"grants":[]}));
+
+    for complete in [Some(true), Some(false)] {
+        fixture.runtime.catalog_shape.lock().unwrap().complete = complete;
+        assert!(remembered(&fixture.list(last_read_params()).await).is_null());
+    }
+    fixture.runtime.catalog_shape.lock().unwrap().bus_listed = true;
+    assert_eq!(
+        remembered(&fixture.list(last_read_params()).await)["grants"],
+        json!([])
+    );
+    fixture.runtime.provider.lock().unwrap().durable = false;
+    assert!(remembered(&fixture.list(last_read_params()).await).is_null());
+    fixture.runtime.provider.lock().unwrap().durable = true;
+    fixture.ready(true);
+    fixture.answer(Answer::Unreachable);
+    assert_eq!(
+        remembered(&fixture.list(last_read_params()).await)["grants"],
+        json!([])
+    );
+    fixture.runtime.provider.lock().unwrap().supports_list = false;
+    let unsupported = fixture.list(last_read_params()).await;
+    assert_eq!(unsupported["modules"][0]["status"], "unsupported");
+    assert!(remembered(&unsupported).is_null());
+}
+
+#[tokio::test(start_paused = true)]
+async fn last_read_projects_each_clients_rows_and_preserves_old_versions() {
+    let (_dir, fixture) = Fixture::durable().await;
+    fixture.ready(false);
+    let old_bytes = serde_json::to_vec(&fixture.list(json!({})).await).unwrap();
+    fixture.ready(true);
+    fixture.rows(json!([{"id":"filtered-only","agent_id":"river"}]));
+    fixture.list(json!({"agent_id":"river"})).await;
+    fixture.ready(false);
+    assert!(remembered(&fixture.list(last_read_params()).await).is_null());
+    fixture.ready(true);
+    let email = json!({"method":"apple_mail","computer":"1".repeat(32),
+        "account":{"address":"invented@example.test","mail_account_id":"test-mail"},
+        "from":["invented@example.test"],"recipients":{"kind":"anyone"}});
+    fixture.rows(json!([
+        {"id":"a","agent_id":"river","scope":"email_send","email_scope":email,
+         "holder":{"kind":"module","module_id":"indexer"}},
+        {"id":"b","agent_id":"dune","holder":{"kind":"agent","agent_id":"river"}},
+    ]));
+    let live = fixture.list(json!({})).await;
+    assert!(live["modules"][0]["grants"][0].get("email_scope").is_none());
+    fixture
+        .handler
+        .queue_grant_revoke(MODULE, "a", None, false)
+        .await
+        .unwrap();
+    fixture.rows(json!([{"id":"not-the-full-read","agent_id":"river"}]));
+    advance(Duration::from_millis(1)).await;
+    fixture.list(json!({"agent_id":"river"})).await;
+    fixture.ready(false);
+
+    let without_email = fixture.list(last_read_params()).await;
+    let with_email = fixture
+        .list(json!({"clientFeatures":[LAST_READ_FEATURE,email_scope::FEATURE]}))
+        .await;
+    let read = remembered(&with_email);
+    assert_eq!(read["read_at_ms"], 0);
+    assert_eq!(read["grants"][0]["id"], "a");
+    assert_eq!(read["grants"][0]["holder"]["label"], "Indexer");
+    assert_eq!(
+        read["grants"][0]["revoke_pending"],
+        json!({"requested_at_ms":0})
+    );
+    assert_eq!(read["grants"][0]["email_scope"], email);
+    assert!(remembered(&without_email)["grants"][0]
+        .get("email_scope")
+        .is_none());
+    assert_ne!(without_email["version"], with_email["version"]);
+    assert_eq!(
+        serde_json::to_vec(&fixture.list(json!({})).await).unwrap(),
+        old_bytes
+    );
+
+    let filtered = fixture
+        .list(json!({"agent_id":"river","clientFeatures":[LAST_READ_FEATURE]}))
+        .await;
+    let grants = remembered(&filtered)["grants"].as_array().unwrap();
+    assert_eq!(grants.len(), 1);
+    assert_eq!(grants[0]["id"], "a");
+}
+
+#[tokio::test(start_paused = true)]
+async fn last_read_drops_expired_and_successfully_removed_rows() {
+    let (_dir, fixture) = Fixture::durable().await;
+    fixture.rows(json!([
+        {"id":"expired","expires_at_ms":5}, {"id":"direct"}, {"id":"gone"},
+        {"id":"durable"}, {"id":"kept"}, {"id":"unknown"}
+    ]));
+    fixture.list(json!({})).await;
+    fixture.ready(false);
+    assert_eq!(
+        remembered(&fixture.list(last_read_params()).await)["grants"]
+            .as_array()
+            .unwrap()
+            .len(),
+        6
+    );
+    advance(Duration::from_millis(5)).await;
+
+    for (id, reply) in [("direct", "revoked"), ("gone", "not_found")] {
+        *fixture.runtime.revoke_outcome.lock().unwrap() = Some(reply);
+        let provider = Provider {
+            ready: true,
+            ..*fixture.runtime.provider.lock().unwrap()
+        };
+        revoke_here(
+            fixture.runtime.as_ref(),
+            &fixture.handler.inner,
+            provider,
+            MODULE,
+            id,
+            false,
+            false,
+        )
+        .await;
+    }
+    for id in ["durable", "kept", "unknown"] {
+        fixture
+            .handler
+            .queue_grant_revoke(MODULE, id, None, false)
+            .await
+            .unwrap();
+    }
+    fixture.confirmation("durable", "revoked", 5).await;
+    fixture.confirmation("kept", "kept_regranted", 5).await;
+    let removed = fixture.list(last_read_params()).await;
+    let ids: Vec<_> = remembered(&removed)["grants"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| row["id"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        ids,
+        ["kept", "unknown"],
+        "a confirmed removal must not remain in last_read"
+    );
+
+    // A delayed confirmation for a removal applied before the newer successful
+    // read must not hide a row that was granted again.
+    fixture.ready(true);
+    advance(Duration::from_millis(5)).await;
+    fixture.rows(json!([{"id":"direct","granted_at_ms":9},{"id":"unknown","granted_at_ms":9}]));
+    fixture.list(json!({})).await;
+    fixture.confirmation("unknown", "not_found", 5).await;
+    fixture.ready(false);
+    let fresh = fixture.list(last_read_params()).await;
+    let ids: Vec<_> = remembered(&fresh)["grants"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| row["id"].as_str().unwrap())
+        .collect();
+    assert_eq!(ids, ["direct", "unknown"]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn last_read_is_in_memory_only_and_a_complete_catalog_can_forget_it() {
+    let (log, _guard) = Log::capture();
+    let (dir, fixture) = Fixture::durable().await;
+    fixture.rows(json!([{"id":"private@example.test","scope_label":"Private sentence"}]));
+    fixture.list(last_read_params()).await;
+    fixture.ready(false);
+    {
+        let mut shape = fixture.runtime.catalog_shape.lock().unwrap();
+        shape.omit_holder = true;
+        shape.complete = Some(false);
+        shape.bus_listed = true;
+    }
+    assert_eq!(fixture.list(last_read_params()).await["modules"], json!([]));
+    fixture.runtime.catalog_shape.lock().unwrap().omit_holder = false;
+    assert_eq!(
+        remembered(&fixture.list(last_read_params()).await)["grants"][0]["id"],
+        "private@example.test"
+    );
+    {
+        let mut shape = fixture.runtime.catalog_shape.lock().unwrap();
+        shape.omit_holder = true;
+        shape.complete = Some(true);
+    }
+    assert_eq!(fixture.list(last_read_params()).await["modules"], json!([]));
+    fixture.runtime.catalog_shape.lock().unwrap().omit_holder = false;
+    assert!(remembered(&fixture.list(last_read_params()).await).is_null());
+
+    fixture.ready(true);
+    fixture.list(last_read_params()).await;
+    fixture.ready(false);
+    advance(Duration::from_secs(60)).await;
+    assert_eq!(
+        remembered(&fixture.list(last_read_params()).await)["grants"][0]["id"],
+        "private@example.test"
+    );
+    let text = log.text();
+    assert!(!text.contains("private@example.test"));
+    assert!(!text.contains("Private sentence"));
+
+    let runtime = fixture.runtime.clone();
+    drop(fixture);
+    tokio::task::yield_now().await;
+    let mut restarted = Fixture::new();
+    restarted.runtime = runtime.clone();
+    restarted.handler.set_permissions_runtime(runtime);
+    restarted
+        .handler
+        .try_open(&storage_descriptor(None, dir.path().to_str().unwrap()))
+        .await
+        .unwrap();
+    assert!(remembered(&restarted.list(last_read_params()).await).is_null());
+}
+
+#[tokio::test(start_paused = true)]
+async fn last_read_version_changes_for_rows_but_not_for_read_time() {
+    let (_dir, fixture) = Fixture::durable().await;
+    let rows = json!([{"id":"same"}]);
+    fixture.rows(rows.clone());
+    fixture.list(json!({})).await;
+    fixture.ready(false);
+    let old = fixture.list(last_read_params()).await;
+    advance(Duration::from_millis(100)).await;
+    assert_eq!(fixture.list(last_read_params()).await, old);
+    fixture.ready(true);
+    fixture.list(json!({})).await;
+    fixture.ready(false);
+    let fresh = fixture.list(last_read_params()).await;
+    assert_eq!(remembered(&fresh)["read_at_ms"], 100);
+    assert_eq!(fresh["version"], old["version"]);
+    let mut conditional = last_read_params();
+    conditional["since_version"] = old["version"].clone();
+    assert_eq!(
+        fixture.list(conditional).await,
+        json!({"version":old["version"],"unchanged":true})
+    );
+    fixture.ready(true);
+    fixture.rows(json!([{"id":"different"}]));
+    fixture.list(json!({})).await;
+    fixture.ready(false);
+    assert_ne!(
+        fixture.list(last_read_params()).await["version"],
+        old["version"]
+    );
+}
+
+#[tokio::test(start_paused = true)]
+async fn slow_old_provider_reply_cannot_replace_the_newer_successful_read() {
+    let (_dir, fixture) = Fixture::durable().await;
+    let started = Arc::new(tokio::sync::Notify::new());
+    let resume = Arc::new(tokio::sync::Notify::new());
+    fixture.answer(Answer::Delayed(
+        started.clone(),
+        resume.clone(),
+        json!({"grants":[{"id":"old"}]}),
+    ));
+    let handler = fixture.handler.clone();
+    let old = tokio::spawn(async move {
+        handler
+            .permissions(
+                &Stamp::from_principal(Some(&Principal::Direct)),
+                "permissions.list_all",
+                &json!({}),
+                None,
+            )
+            .await
+            .unwrap()
+    });
+    started.notified().await;
+    advance(Duration::from_millis(1)).await;
+    fixture.rows(json!([{"id":"new"}]));
+    fixture.list(json!({})).await;
+    advance(Duration::from_millis(1)).await;
+    resume.notify_one();
+    assert_eq!(old.await.unwrap()["modules"][0]["grants"][0]["id"], "old");
+    fixture.ready(false);
+    let reply = fixture.list(last_read_params()).await;
+    assert_eq!(remembered(&reply)["grants"][0]["id"], "new");
+    assert_eq!(remembered(&reply)["read_at_ms"], 1);
+}
+
+#[tokio::test(start_paused = true)]
+async fn scoped_recheck_can_use_its_own_first_read_when_the_holder_stops() {
+    let (_dir, fixture) = Fixture::durable().await;
+    let grant_id = "1".repeat(32);
+    let row_key = "computer|connection:example|*";
+    fixture.rows(
+        json!([{"id":"shared","fleet":{"grant_id":grant_id,"row_key":row_key,
+        "record_digest":"2".repeat(64),"computers":["3".repeat(32)]}}]),
+    );
+    let params = json!({"scope":"all_computers","targets":[
+        {"module":MODULE,"id":"shared","grant_id":grant_id,"row_key":row_key}
+    ]});
+    let scoped = ScopedRevoke::parse(&params).unwrap();
+    let provider = Provider {
+        fleet: true,
+        ..*fixture.runtime.provider.lock().unwrap()
+    };
+    let providers = BTreeMap::from([(MODULE.into(), provider)]);
+    let names = BTreeMap::new();
+    let order = fixture.handler.inner.grant_revokes.inventory_order();
+    let check = |before| {
+        preflight(
+            fixture.runtime.as_ref(),
+            &fixture.handler.inner,
+            &providers,
+            &names,
+            &scoped,
+            &[],
+            before,
+            false,
+            order,
+        )
+    };
+    let first = check(true).await.unwrap();
+    assert!(!first[0].remembered);
+    assert!(first[0].check.is_none());
+    fixture.answer(Answer::Unreachable);
+    let second = check(false).await.unwrap();
+    assert!(second[0].remembered);
+    assert_eq!(second[0].snapshot.as_ref().unwrap().grant_id, grant_id);
 }
 
 #[tokio::test(start_paused = true)]

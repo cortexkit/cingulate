@@ -110,6 +110,7 @@ jobs:
             generate_no_expiry_vectors \
             generate_option_presence_vectors \
             generate_permissions_deny_revoke_vectors \
+            generate_permissions_last_read_vectors \
             generate_permissions_no_bus_vectors \
             generate_permissions_save_unconfirmed_vectors \
             generate_session_ended_vectors \

@@ -6,7 +6,7 @@ use serde::Deserialize;
 use std::collections::{BTreeSet, HashSet};
 use std::sync::Mutex;
 
-use crate::permissions::{PermissionsRuntime, PROVIDER_TIMEOUT};
+use crate::permissions::{inventory_grants_mut, PermissionsRuntime, PROVIDER_TIMEOUT};
 
 pub(super) const CAPABILITY: &str = "grant-revoke-fleet/v1";
 const STATUS_BATCH: usize = 64;
@@ -297,13 +297,24 @@ impl Handler {
         }
         let mut additions = BTreeMap::<_, Vec<_>>::new();
         for module in modules.iter() {
-            let Some(grants) = module["grants"].as_array() else {
+            let live = module["status"] == "ok";
+            let grants = if live {
+                &module["grants"]
+            } else {
+                &module["last_read"]["grants"]
+            };
+            let Some(grants) = grants.as_array() else {
                 continue;
             };
             let module_id = module["module"].as_str().expect("inventory module id");
             for fleet in grants.iter().filter_map(Fleet::from_row) {
                 records.insert(fleet.record());
                 machines.extend(fleet.computers);
+            }
+            // A kept revoke row describes fleet state, not what the stopped
+            // holder listed. It cannot add rows to that holder's last read.
+            if !live {
+                continue;
             }
             for snapshot in kept_by_module.remove(module_id).unwrap_or_default() {
                 if grants.iter().any(|row| live_row_matches(row, &snapshot)) {
@@ -366,7 +377,8 @@ impl Handler {
                 .as_str()
                 .expect("inventory module id")
                 .to_owned();
-            let Some(grants) = module.get_mut("grants").and_then(Value::as_array_mut) else {
+            let live = module["status"] == "ok";
+            let Some(grants) = inventory_grants_mut(module) else {
                 continue;
             };
             for row in grants.iter_mut() {
@@ -376,7 +388,7 @@ impl Handler {
                         &fleet,
                         &names,
                         &statuses,
-                        local,
+                        local.filter(|_| live),
                         stamped_local.as_deref(),
                     );
                 }

@@ -19,6 +19,10 @@
   module can't be reached; it no longer waits for a bus that isn't installed. While the service is
   still starting modules, such a removal asks to be tried again. Needs a service that sends
   `catalog_complete`; with an older one nothing changes. Declares `grant-revoke-without-bus/v1`.
+- Apps can keep showing the permissions of a stopped module, as Approvals last read them, and remove
+  them. The module applies such a removal at its next start. Removing a "Don't allow" still asks for
+  "Verify it's you", an allow doesn't. Declares `permissions-last-read/v1`; samples in
+  `permissions-last-read-v1`.
 - A permission card whose delivery window is longer than 7 days is refused at filing instead of
   being unreadable for every app. So is a batch card with a decision other than `keep_existing`.
 - Approvals writes its log in the shared CortexKit format to daily files in `logs/` inside its data

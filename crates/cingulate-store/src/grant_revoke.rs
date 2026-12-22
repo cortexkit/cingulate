@@ -339,6 +339,20 @@ impl ConsentStore {
         })
     }
 
+    /// The reviewed fleet identity, if the stored revoke targets all computers.
+    pub fn grant_revoke_fleet(&self, revoke_id: &str) -> Result<Option<FleetRevoke>> {
+        self.read(|conn| {
+            conn.query_row(
+                "SELECT fleet FROM grant_revokes WHERE revoke_id=?1",
+                [revoke_id],
+                |row| decode_json(row.get::<_, Option<String>>(0)?, 0),
+            )
+            .optional()
+            .map(Option::flatten)
+            .map_err(Into::into)
+        })
+    }
+
     pub fn confirm_grant_revoke(
         &self,
         module: &str,

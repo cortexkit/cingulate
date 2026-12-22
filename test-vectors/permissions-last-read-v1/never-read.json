@@ -1,0 +1,119 @@
+{
+  "provider_rows": [
+    {
+      "agent_id": "agent-river",
+      "granted_at_ms": 1000000,
+      "holder": {
+        "agent_id": "agent-river",
+        "kind": "agent"
+      },
+      "id": "mail-allow",
+      "module": "plexus",
+      "scope": "target_rule",
+      "scope_label": "Send email to mail.example.test",
+      "subject_label": "Send email"
+    },
+    {
+      "agent_id": "agent-dune",
+      "effect": "deny",
+      "granted_at_ms": 1000000,
+      "holder": {
+        "agent_id": "agent-dune",
+        "kind": "agent"
+      },
+      "id": "mail-deny",
+      "module": "plexus",
+      "scope": "target_rule",
+      "scope_label": "Send email to mail.example.test",
+      "subject_label": "Send email"
+    },
+    {
+      "agent_id": "agent-dune",
+      "granted_at_ms": 1000000,
+      "holder": {
+        "agent_id": "agent-dune",
+        "kind": "agent"
+      },
+      "id": "mail-pending",
+      "module": "plexus",
+      "scope": "target_rule",
+      "scope_label": "Send email to mail.example.test",
+      "subject_label": "Send email"
+    },
+    {
+      "agent_id": "agent-river",
+      "fleet": {
+        "computers": [
+          "0000000000000000000000000000000a",
+          "0000000000000000000000000000000b"
+        ],
+        "grant_id": "11111111111111111111111111111111",
+        "record_digest": "2222222222222222222222222222222222222222222222222222222222222222",
+        "row_key": "computer|connection:example|*"
+      },
+      "granted_at_ms": 1000000,
+      "holder": {
+        "agent_id": "agent-river",
+        "kind": "agent"
+      },
+      "id": "mail-shared",
+      "module": "plexus",
+      "scope": "target_rule",
+      "scope_label": "Send email to mail.example.test",
+      "subject_label": "Send email"
+    }
+  ],
+  "published": [],
+  "queued_before_list": null,
+  "read": null,
+  "stopped": {
+    "daemon_answer": null,
+    "method": "permissions.list_all",
+    "operator_confirm": null,
+    "reply": {
+      "modules": [
+        {
+          "module": "plexus",
+          "status": "unreachable"
+        }
+      ],
+      "version": "f43b6f1a01ffd8cb120737dd43223bd4eb794f340b418163c19cfe746a16e720"
+    },
+    "request": {
+      "clientFeatures": [
+        "last-read-permissions"
+      ]
+    },
+    "route": {
+      "harness": "fed-phone:0123456789abcdef0123456789abcdef",
+      "operator_app": null,
+      "operator_surface": true,
+      "principal": "reserved:callosum",
+      "production_peer_build": true
+    }
+  },
+  "stopped_filtered": null,
+  "stopped_without_feature": {
+    "daemon_answer": null,
+    "method": "permissions.list_all",
+    "operator_confirm": null,
+    "reply": {
+      "modules": [
+        {
+          "module": "plexus",
+          "status": "unreachable"
+        }
+      ],
+      "version": "f43b6f1a01ffd8cb120737dd43223bd4eb794f340b418163c19cfe746a16e720"
+    },
+    "request": {},
+    "route": {
+      "harness": "fed-phone:0123456789abcdef0123456789abcdef",
+      "operator_app": null,
+      "operator_surface": true,
+      "principal": "reserved:callosum",
+      "production_peer_build": true
+    }
+  },
+  "tag": "permissions-last-read-v1"
+}

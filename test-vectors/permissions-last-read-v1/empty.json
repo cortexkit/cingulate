@@ -1,0 +1,82 @@
+{
+  "provider_rows": [],
+  "published": [],
+  "queued_before_list": null,
+  "read": {
+    "daemon_answer": null,
+    "method": "permissions.list_all",
+    "operator_confirm": null,
+    "reply": {
+      "modules": [
+        {
+          "grants": [],
+          "module": "plexus",
+          "status": "ok"
+        }
+      ],
+      "version": "006502d57c4523d92a26887849d99154a25c63e2f8c841c454ff1ef5677c1cf7"
+    },
+    "request": {},
+    "route": {
+      "harness": "fed-phone:0123456789abcdef0123456789abcdef",
+      "operator_app": null,
+      "operator_surface": true,
+      "principal": "reserved:callosum",
+      "production_peer_build": true
+    }
+  },
+  "stopped": {
+    "daemon_answer": null,
+    "method": "permissions.list_all",
+    "operator_confirm": null,
+    "reply": {
+      "modules": [
+        {
+          "last_read": {
+            "grants": [],
+            "read_at_ms": 1060000
+          },
+          "module": "plexus",
+          "status": "unreachable"
+        }
+      ],
+      "version": "238f0cd91104335d8cfb12eccabcfef91a4ab3bd47cc95342bde76085c931502"
+    },
+    "request": {
+      "clientFeatures": [
+        "last-read-permissions"
+      ]
+    },
+    "route": {
+      "harness": "fed-phone:0123456789abcdef0123456789abcdef",
+      "operator_app": null,
+      "operator_surface": true,
+      "principal": "reserved:callosum",
+      "production_peer_build": true
+    }
+  },
+  "stopped_filtered": null,
+  "stopped_without_feature": {
+    "daemon_answer": null,
+    "method": "permissions.list_all",
+    "operator_confirm": null,
+    "reply": {
+      "modules": [
+        {
+          "module": "plexus",
+          "status": "unreachable"
+        }
+      ],
+      "version": "f43b6f1a01ffd8cb120737dd43223bd4eb794f340b418163c19cfe746a16e720"
+    },
+    "request": {},
+    "route": {
+      "harness": "fed-phone:0123456789abcdef0123456789abcdef",
+      "operator_app": null,
+      "operator_surface": true,
+      "principal": "reserved:callosum",
+      "production_peer_build": true
+    }
+  },
+  "tag": "permissions-last-read-v1"
+}

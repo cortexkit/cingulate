@@ -698,7 +698,8 @@ async fn manifest_envelope_health_and_unknown_ops() {
             "scope-workdir/v1",
             "scope-federated/v1",
             "deny-revoke-check/v1",
-            "grant-revoke-without-bus/v1"
+            "grant-revoke-without-bus/v1",
+            "permissions-last-read/v1"
         ]
     );
     assert!(capabilities.requires.is_empty() && capabilities.must_never_reach.is_empty());
@@ -917,7 +918,8 @@ fn route_bind_decodes_flow_attribute_without_declaring_flow_capability() {
             "scope-workdir/v1",
             "scope-federated/v1",
             "deny-revoke-check/v1",
-            "grant-revoke-without-bus/v1"
+            "grant-revoke-without-bus/v1",
+            "permissions-last-read/v1"
         ]
     );
 }

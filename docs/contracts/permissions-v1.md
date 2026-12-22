@@ -524,7 +524,7 @@ Cingulate calls `permissions.list {agent_id?}` on every module that provides
 - `status` is `ok` (with `grants`), `unreachable` (the call failed, timed out or
   faulted) or `unsupported` (the module declares the capability but does not
   serve `permissions.list`). A module that could not be read is named by its
-  status and carries no `grants`; it is never returned as an empty list.
+  status and carries no top-level `grants`; it is never returned as an empty live list.
 - For a row whose holder kind is `module` and that carries no `holder.label`,
   Cingulate fills `holder.label` from that module's `display_name` in the
   daemon's `catalog.list`, when the module is registered and declares one. A
@@ -539,6 +539,43 @@ Vectors: [`list-all-ok`](../../test-vectors/permissions-v1/list-all-ok.json),
 [`list-all-unreachable`](../../test-vectors/permissions-v1/list-all-unreachable.json),
 [`list-all-unsupported`](../../test-vectors/permissions-v1/list-all-unsupported.json),
 [`list-all-unchanged`](../../test-vectors/permissions-v1/list-all-unchanged.json).
+
+### Permissions last read (0.70.0)
+
+Approvals declares `permissions-last-read/v1`. A reader that sends
+`"clientFeatures": ["last-read-permissions"]` can get this additional member:
+
+```json
+{"module":"plexus","status":"unreachable",
+ "last_read":{"read_at_ms":1797962400000,"grants":[ ... ]}}
+```
+
+- `last_read` is present only when Approvals has successfully read the full list
+  since it started and can accept and keep a removal for the holder now. The
+  holder must declare `grant-revoke/v1`, and the same catalog reply must neither
+  prove the bus is absent nor trigger the incomplete-catalog refusal in
+  [grant-revoke/v1](grant-revoke-v1.md#a-computer-without-the-message-bus-0700).
+  A ready holder that fails to answer can be `unreachable`. An `unsupported`
+  entry never carries the member.
+- The entry still has no top-level `grants`. `last_read.grants` uses the live
+  row shape, with the same labels, email-scope feature projection, named fleet
+  computers and states, and `revoke_pending`. An empty array records a successful
+  read with no rows to show; it is not a live answer from the holder.
+- Rows at or past `expires_at_ms` are omitted, as are rows removed since the
+  read: a direct `revoked` or `not_found` reply, or a confirmed stored removal.
+  A removal that predates the read does not hide a row in the newer listing.
+  A change by another path may not be known yet; removing an already-gone row
+  is harmless, and the holder confirms `not_found`.
+- With `agent_id`, only rows with that top-level `agent_id` are shown. Only an
+  unfiltered successful read refreshes the remembered rows.
+- `read_at_ms` is the computer's wall clock at that read; it doesn't advance
+  during an outage. The snapshot lives only in memory. An Approvals restart
+  or a complete catalog that no longer lists the module discards it.
+- `version` covers the projected `last_read` member, but not its `read_at_ms`.
+  Without the feature, the listing and its version keep the previous wire
+  format byte for byte.
+
+See the [last-read vectors](../../test-vectors/permissions-last-read-v1/README.md).
 
 ### Serving email rule scope (0.51.0)
 
@@ -648,12 +685,14 @@ under a principal other than `reserved:callosum`.
 
 Before it confirms, `permissions.revoke` reads the holder's current rows: for
 `{module, id}` that module's rows, and for `targets` the rows of each target's
-module. The target row decides the confirmation:
+module. (0.70.0) If a holder cannot be read, a
+[last-read row](#permissions-last-read-0700) can stand in for the live row.
+The target row decides the confirmation:
 
 | Target row | Confirmation |
 |---|---|
 | No `effect` (an allow) | Unchanged: the declared `permissions.revoke` confirmation, silent from the trusted Desktop and the paired phone. |
-| `effect: "deny"`, any other `effect` value, an id missing from the read, or a holder that couldn't be read | "Verify it's you". |
+| `effect: "deny"`, any other `effect` value, or no live or remembered row for the target | "Verify it's you". |
 
 "Verify it's you" is `operator.confirm` with `kind: "operation"` and
 `operation: "permissions.unblock"`. Approvals does not list that operation in

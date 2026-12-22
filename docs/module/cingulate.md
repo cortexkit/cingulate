@@ -134,7 +134,8 @@ owner only. Doctor checks the data folder and the database for group or other
 read or write access on those systems. It does not check Windows file permissions.
 
 **Known limits.** The Permissions page can only list rules from modules that
-report them. An unreachable module is not the same as a module with no rules.
+report them. For a stopped module that accepts queued removals, the page can
+show and revoke rules from its last read since Approvals started.
 A local program running as you can read the permissions inventory without
 proving that you asked. That doesn't let it answer a card. Some cards need an
 app that supports their specific approval type.

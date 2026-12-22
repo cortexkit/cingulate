@@ -1,0 +1,429 @@
+{
+  "provider_rows": [
+    {
+      "agent_id": "agent-river",
+      "granted_at_ms": 1000000,
+      "holder": {
+        "agent_id": "agent-river",
+        "kind": "agent"
+      },
+      "id": "mail-allow",
+      "module": "plexus",
+      "scope": "target_rule",
+      "scope_label": "Send email to mail.example.test",
+      "subject_label": "Send email"
+    },
+    {
+      "agent_id": "agent-dune",
+      "effect": "deny",
+      "granted_at_ms": 1000000,
+      "holder": {
+        "agent_id": "agent-dune",
+        "kind": "agent"
+      },
+      "id": "mail-deny",
+      "module": "plexus",
+      "scope": "target_rule",
+      "scope_label": "Send email to mail.example.test",
+      "subject_label": "Send email"
+    },
+    {
+      "agent_id": "agent-dune",
+      "granted_at_ms": 1000000,
+      "holder": {
+        "agent_id": "agent-dune",
+        "kind": "agent"
+      },
+      "id": "mail-pending",
+      "module": "plexus",
+      "scope": "target_rule",
+      "scope_label": "Send email to mail.example.test",
+      "subject_label": "Send email"
+    },
+    {
+      "agent_id": "agent-river",
+      "fleet": {
+        "computers": [
+          "0000000000000000000000000000000a",
+          "0000000000000000000000000000000b"
+        ],
+        "grant_id": "11111111111111111111111111111111",
+        "record_digest": "2222222222222222222222222222222222222222222222222222222222222222",
+        "row_key": "computer|connection:example|*"
+      },
+      "granted_at_ms": 1000000,
+      "holder": {
+        "agent_id": "agent-river",
+        "kind": "agent"
+      },
+      "id": "mail-shared",
+      "module": "plexus",
+      "scope": "target_rule",
+      "scope_label": "Send email to mail.example.test",
+      "subject_label": "Send email"
+    }
+  ],
+  "published": [
+    {
+      "grant_id": "mail-pending",
+      "granted_at_ms": 1000000,
+      "module": "plexus",
+      "requested_at_ms": 1060001,
+      "revoke_id": "rvk_1_063cded681f5f7b2"
+    }
+  ],
+  "queued_before_list": {
+    "daemon_answer": {
+      "result": "confirmed"
+    },
+    "method": "permissions.revoke",
+    "operator_confirm": {
+      "kind": "operation",
+      "op": "operator.confirm",
+      "operation": "permissions.revoke",
+      "route_channel": 7,
+      "route_epoch": 11,
+      "summary": "Revoke this permission in Service Connections"
+    },
+    "reply": {
+      "outcome": "pending"
+    },
+    "request": {
+      "id": "mail-pending",
+      "module": "plexus"
+    },
+    "route": {
+      "harness": "local-desktop",
+      "operator_app": "alfonso-desktop",
+      "operator_surface": true,
+      "principal": "direct",
+      "production_peer_build": false
+    }
+  },
+  "read": {
+    "daemon_answer": null,
+    "method": "permissions.list_all",
+    "operator_confirm": null,
+    "reply": {
+      "fleet_status_read_at_ms": 1060000,
+      "modules": [
+        {
+          "grants": [
+            {
+              "agent_id": "agent-river",
+              "granted_at_ms": 1000000,
+              "holder": {
+                "agent_id": "agent-river",
+                "kind": "agent"
+              },
+              "id": "mail-allow",
+              "module": "plexus",
+              "scope": "target_rule",
+              "scope_label": "Send email to mail.example.test",
+              "subject_label": "Send email"
+            },
+            {
+              "agent_id": "agent-dune",
+              "effect": "deny",
+              "granted_at_ms": 1000000,
+              "holder": {
+                "agent_id": "agent-dune",
+                "kind": "agent"
+              },
+              "id": "mail-deny",
+              "module": "plexus",
+              "scope": "target_rule",
+              "scope_label": "Send email to mail.example.test",
+              "subject_label": "Send email"
+            },
+            {
+              "agent_id": "agent-dune",
+              "granted_at_ms": 1000000,
+              "holder": {
+                "agent_id": "agent-dune",
+                "kind": "agent"
+              },
+              "id": "mail-pending",
+              "module": "plexus",
+              "scope": "target_rule",
+              "scope_label": "Send email to mail.example.test",
+              "subject_label": "Send email"
+            },
+            {
+              "agent_id": "agent-river",
+              "fleet": {
+                "computers": [
+                  {
+                    "machine_id": "0000000000000000000000000000000a",
+                    "name": "Birch Desktop",
+                    "name_source": "paired",
+                    "reason": null,
+                    "result_at_ms": 1059999,
+                    "revision": 1,
+                    "state": "applied",
+                    "this_computer": true
+                  },
+                  {
+                    "machine_id": "0000000000000000000000000000000b",
+                    "name": "Cedar Notebook",
+                    "name_source": "paired",
+                    "reason": null,
+                    "result_at_ms": null,
+                    "revision": null,
+                    "state": "queued"
+                  }
+                ],
+                "grant_id": "11111111111111111111111111111111",
+                "record_digest": "2222222222222222222222222222222222222222222222222222222222222222",
+                "row_key": "computer|connection:example|*"
+              },
+              "granted_at_ms": 1000000,
+              "holder": {
+                "agent_id": "agent-river",
+                "kind": "agent"
+              },
+              "id": "mail-shared",
+              "module": "plexus",
+              "scope": "target_rule",
+              "scope_label": "Send email to mail.example.test",
+              "subject_label": "Send email"
+            }
+          ],
+          "module": "plexus",
+          "status": "ok"
+        }
+      ],
+      "version": "300cc8b0a159b60514036224acef7281717fc323c9d881427be3daaebcd8b064"
+    },
+    "request": {},
+    "route": {
+      "harness": "local-desktop",
+      "operator_app": "alfonso-desktop",
+      "operator_surface": true,
+      "principal": "direct",
+      "production_peer_build": false
+    }
+  },
+  "stopped": {
+    "daemon_answer": null,
+    "method": "permissions.list_all",
+    "operator_confirm": null,
+    "reply": {
+      "fleet_status_read_at_ms": 1060001,
+      "modules": [
+        {
+          "last_read": {
+            "grants": [
+              {
+                "agent_id": "agent-river",
+                "granted_at_ms": 1000000,
+                "holder": {
+                  "agent_id": "agent-river",
+                  "kind": "agent"
+                },
+                "id": "mail-allow",
+                "module": "plexus",
+                "scope": "target_rule",
+                "scope_label": "Send email to mail.example.test",
+                "subject_label": "Send email"
+              },
+              {
+                "agent_id": "agent-dune",
+                "effect": "deny",
+                "granted_at_ms": 1000000,
+                "holder": {
+                  "agent_id": "agent-dune",
+                  "kind": "agent"
+                },
+                "id": "mail-deny",
+                "module": "plexus",
+                "scope": "target_rule",
+                "scope_label": "Send email to mail.example.test",
+                "subject_label": "Send email"
+              },
+              {
+                "agent_id": "agent-dune",
+                "granted_at_ms": 1000000,
+                "holder": {
+                  "agent_id": "agent-dune",
+                  "kind": "agent"
+                },
+                "id": "mail-pending",
+                "module": "plexus",
+                "revoke_pending": {
+                  "requested_at_ms": 1060001
+                },
+                "scope": "target_rule",
+                "scope_label": "Send email to mail.example.test",
+                "subject_label": "Send email"
+              },
+              {
+                "agent_id": "agent-river",
+                "fleet": {
+                  "computers": [
+                    {
+                      "machine_id": "0000000000000000000000000000000a",
+                      "name": "Birch Desktop",
+                      "name_source": "paired",
+                      "reason": null,
+                      "result_at_ms": 1059999,
+                      "revision": 1,
+                      "state": "applied",
+                      "this_computer": true
+                    },
+                    {
+                      "machine_id": "0000000000000000000000000000000b",
+                      "name": "Cedar Notebook",
+                      "name_source": "paired",
+                      "reason": null,
+                      "result_at_ms": null,
+                      "revision": null,
+                      "state": "queued"
+                    }
+                  ],
+                  "grant_id": "11111111111111111111111111111111",
+                  "record_digest": "2222222222222222222222222222222222222222222222222222222222222222",
+                  "row_key": "computer|connection:example|*"
+                },
+                "granted_at_ms": 1000000,
+                "holder": {
+                  "agent_id": "agent-river",
+                  "kind": "agent"
+                },
+                "id": "mail-shared",
+                "module": "plexus",
+                "scope": "target_rule",
+                "scope_label": "Send email to mail.example.test",
+                "subject_label": "Send email"
+              }
+            ],
+            "read_at_ms": 1060000
+          },
+          "module": "plexus",
+          "status": "unreachable"
+        }
+      ],
+      "version": "0df98036b2095837fc9ed18982f8679a1525fef823f77b23b22bd0068954314c"
+    },
+    "request": {
+      "clientFeatures": [
+        "last-read-permissions"
+      ]
+    },
+    "route": {
+      "harness": "local-desktop",
+      "operator_app": "alfonso-desktop",
+      "operator_surface": true,
+      "principal": "direct",
+      "production_peer_build": false
+    }
+  },
+  "stopped_filtered": {
+    "daemon_answer": null,
+    "method": "permissions.list_all",
+    "operator_confirm": null,
+    "reply": {
+      "fleet_status_read_at_ms": 1060001,
+      "modules": [
+        {
+          "last_read": {
+            "grants": [
+              {
+                "agent_id": "agent-river",
+                "granted_at_ms": 1000000,
+                "holder": {
+                  "agent_id": "agent-river",
+                  "kind": "agent"
+                },
+                "id": "mail-allow",
+                "module": "plexus",
+                "scope": "target_rule",
+                "scope_label": "Send email to mail.example.test",
+                "subject_label": "Send email"
+              },
+              {
+                "agent_id": "agent-river",
+                "fleet": {
+                  "computers": [
+                    {
+                      "machine_id": "0000000000000000000000000000000a",
+                      "name": "Birch Desktop",
+                      "name_source": "paired",
+                      "reason": null,
+                      "result_at_ms": 1059999,
+                      "revision": 1,
+                      "state": "applied",
+                      "this_computer": true
+                    },
+                    {
+                      "machine_id": "0000000000000000000000000000000b",
+                      "name": "Cedar Notebook",
+                      "name_source": "paired",
+                      "reason": null,
+                      "result_at_ms": null,
+                      "revision": null,
+                      "state": "queued"
+                    }
+                  ],
+                  "grant_id": "11111111111111111111111111111111",
+                  "record_digest": "2222222222222222222222222222222222222222222222222222222222222222",
+                  "row_key": "computer|connection:example|*"
+                },
+                "granted_at_ms": 1000000,
+                "holder": {
+                  "agent_id": "agent-river",
+                  "kind": "agent"
+                },
+                "id": "mail-shared",
+                "module": "plexus",
+                "scope": "target_rule",
+                "scope_label": "Send email to mail.example.test",
+                "subject_label": "Send email"
+              }
+            ],
+            "read_at_ms": 1060000
+          },
+          "module": "plexus",
+          "status": "unreachable"
+        }
+      ],
+      "version": "63d1e77e524dcca906b0c4d855e7ce7bb75efc72eb4ac7a169054d3732f1d2b3"
+    },
+    "request": {
+      "agent_id": "agent-river",
+      "clientFeatures": [
+        "last-read-permissions"
+      ]
+    },
+    "route": {
+      "harness": "local-desktop",
+      "operator_app": "alfonso-desktop",
+      "operator_surface": true,
+      "principal": "direct",
+      "production_peer_build": false
+    }
+  },
+  "stopped_without_feature": {
+    "daemon_answer": null,
+    "method": "permissions.list_all",
+    "operator_confirm": null,
+    "reply": {
+      "modules": [
+        {
+          "module": "plexus",
+          "status": "unreachable"
+        }
+      ],
+      "version": "f43b6f1a01ffd8cb120737dd43223bd4eb794f340b418163c19cfe746a16e720"
+    },
+    "request": {},
+    "route": {
+      "harness": "local-desktop",
+      "operator_app": "alfonso-desktop",
+      "operator_surface": true,
+      "principal": "direct",
+      "production_peer_build": false
+    }
+  },
+  "tag": "permissions-last-read-v1"
+}

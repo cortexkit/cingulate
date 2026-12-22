@@ -1,9 +1,11 @@
 //! Durable revokes share the module's bus connection with the card outbox.
 use super::*;
 use cingulate_store::{
-    Confirmation, FleetRevokeRow, GrantRevoke, PendingRevoke, RevokeCheck, RevokeConfirmation,
+    Confirmation, FleetRevoke, FleetRevokeRow, GrantRevoke, PendingRevoke, RevokeCheck,
+    RevokeConfirmation,
 };
 use cortexkit_bus_client::{BusClient, EventItem, EventReader};
+use std::{collections::BTreeSet, sync::atomic::AtomicU64};
 
 #[cfg(test)]
 mod tests;
@@ -56,52 +58,172 @@ impl GrantRevokePublisher for BusClient {
 pub(super) struct State {
     pub(super) bus: watch::Sender<Option<Arc<BusClient>>>,
     publisher: StdMutex<Option<Arc<dyn GrantRevokePublisher>>>,
-    observed: StdMutex<BTreeMap<String, BTreeMap<String, i64>>>,
-    observed_fleet: StdMutex<BTreeMap<String, BTreeMap<String, FleetRevokeRow>>>,
+    inventory_order: AtomicU64,
+    inventory: StdMutex<Inventory>,
+}
+
+#[derive(Default)]
+struct Inventory {
+    last_complete_catalog: Option<(u64, BTreeSet<String>)>,
+    reads: BTreeMap<String, LastRead>,
+    // The live legacy path used only page reads for these revoke details.
+    // Preflight reads populate last_read without changing that path's wire.
+    page_observed: BTreeMap<String, BTreeMap<String, PageGrant>>,
+}
+
+struct PageGrant {
+    granted_at_ms: Option<i64>,
+    fleet: Option<FleetRevokeRow>,
+}
+
+#[derive(Clone)]
+pub(super) struct LastRead {
+    catalog_order: u64,
+    order: u64,
+    pub(super) read_at_ms: i64,
+    pub(super) rows: Vec<Value>,
 }
 
 impl State {
-    pub(super) fn observe(&self, module: &str, rows: &[Value], filtered: bool) {
-        let mut inventory = self.observed.lock().expect("grant inventory lock");
-        let grants = inventory.entry(module.to_owned()).or_default();
-        let mut fleet_inventory = self.observed_fleet.lock().expect("fleet inventory lock");
-        let fleet_grants = fleet_inventory.entry(module.to_owned()).or_default();
+    pub(super) fn inventory_order(&self) -> u64 {
+        self.inventory_order.fetch_add(1, Ordering::Relaxed)
+    }
+
+    pub(super) fn observe_catalog(&self, order: u64, modules: BTreeSet<String>) {
+        let mut inventory = self.inventory.lock().expect("grant inventory lock");
+        if inventory
+            .last_complete_catalog
+            .as_ref()
+            .is_some_and(|(previous, _)| *previous > order)
+        {
+            return;
+        }
+        inventory
+            .reads
+            .retain(|module, read| read.catalog_order > order || modules.contains(module));
+        inventory
+            .page_observed
+            .retain(|module, _| modules.contains(module));
+        inventory.last_complete_catalog = Some((order, modules));
+    }
+
+    pub(super) fn remember(
+        &self,
+        module: &str,
+        catalog_order: u64,
+        order: u64,
+        read_at_ms: i64,
+        rows: &[Value],
+    ) {
+        let mut inventory = self.inventory.lock().expect("grant inventory lock");
+        if inventory.excludes(catalog_order, module)
+            || inventory
+                .reads
+                .get(module)
+                .is_some_and(|read| read.order > order)
+        {
+            return;
+        }
+        inventory.reads.insert(
+            module.into(),
+            LastRead {
+                catalog_order,
+                order,
+                read_at_ms,
+                rows: rows.to_vec(),
+            },
+        );
+    }
+
+    pub(super) fn last_read(&self, module: &str) -> Option<LastRead> {
+        self.inventory
+            .lock()
+            .expect("grant inventory lock")
+            .reads
+            .get(module)
+            .cloned()
+    }
+
+    pub(super) fn forget_removed_row(
+        &self,
+        module: &str,
+        id: &str,
+        applied_at_ms: Option<i64>,
+        fleet: Option<&FleetRevoke>,
+    ) {
+        let mut inventory = self.inventory.lock().expect("grant inventory lock");
+        if let Some(read) = inventory.reads.get_mut(module) {
+            // Bus delivery can lag behind a more recent, authoritative read.
+            if applied_at_ms.is_some_and(|applied| applied < read.read_at_ms) {
+                return;
+            }
+            read.rows.retain(|row| {
+                row["id"] != id
+                    || fleet.is_some_and(|fleet| {
+                        row["fleet"]["grant_id"] != fleet.grant_id
+                            || row["fleet"]["row_key"] != fleet.row_key
+                    })
+            });
+        }
+    }
+
+    pub(super) fn observe_page(
+        &self,
+        module: &str,
+        catalog_order: u64,
+        rows: &[Value],
+        filtered: bool,
+    ) {
+        let mut inventory = self.inventory.lock().expect("grant inventory lock");
+        if inventory.excludes(catalog_order, module) {
+            return;
+        }
+        let grants = inventory
+            .page_observed
+            .entry(module.to_owned())
+            .or_default();
         if !filtered {
             grants.clear();
-            fleet_grants.clear();
         }
         for row in rows {
             if let Some(id) = row["id"].as_str() {
-                if let Some(at) = row["granted_at_ms"].as_i64() {
-                    grants.insert(id.to_owned(), at);
+                let granted_at_ms = row["granted_at_ms"].as_i64();
+                let fleet = permissions_fleet::Fleet::from_row(row)
+                    .map(|fleet| fleet.snapshot(module, id, row.clone()));
+                if granted_at_ms.is_some() || fleet.is_some() {
+                    grants.insert(
+                        id.to_owned(),
+                        PageGrant {
+                            granted_at_ms,
+                            fleet,
+                        },
+                    );
                 } else {
                     grants.remove(id);
-                }
-                if let Some(fleet) = permissions_fleet::Fleet::from_row(row) {
-                    fleet_grants.insert(id.to_owned(), fleet.snapshot(module, id, row.clone()));
-                } else {
-                    fleet_grants.remove(id);
                 }
             }
         }
     }
 
-    pub(super) fn fleet_row(&self, module: &str, id: &str) -> Option<FleetRevokeRow> {
-        self.observed_fleet
-            .lock()
-            .expect("fleet inventory lock")
-            .get(module)?
-            .get(id)
-            .cloned()
-    }
-
     fn granted_at_ms(&self, module: &str, grant_id: &str) -> Option<i64> {
-        self.observed
+        self.inventory
             .lock()
             .expect("grant inventory lock")
+            .page_observed
             .get(module)?
             .get(grant_id)
-            .copied()
+            .and_then(|row| row.granted_at_ms)
+    }
+
+    pub(super) fn page_fleet_row(&self, module: &str, grant_id: &str) -> Option<FleetRevokeRow> {
+        self.inventory
+            .lock()
+            .expect("grant inventory lock")
+            .page_observed
+            .get(module)?
+            .get(grant_id)?
+            .fleet
+            .clone()
     }
 
     fn publisher(&self) -> Option<Arc<dyn GrantRevokePublisher>> {
@@ -115,6 +237,14 @@ impl State {
                     .clone()
                     .map(|bus| bus as Arc<dyn GrantRevokePublisher>)
             })
+    }
+}
+
+impl Inventory {
+    fn excludes(&self, catalog_order: u64, module: &str) -> bool {
+        self.last_complete_catalog
+            .as_ref()
+            .is_some_and(|(order, modules)| *order > catalog_order && !modules.contains(module))
     }
 }
 
@@ -397,7 +527,31 @@ impl Handler {
         }
         let disposition = self
             .with_store(|store| {
-                store.confirm_grant_revoke(module, &event, self.inner.options.clock.now_ms())
+                let removed = matches!(event.outcome.as_str(), "revoked" | "not_found");
+                let fleet = if removed {
+                    store.grant_revoke_fleet(&event.revoke_id)?
+                } else {
+                    None
+                };
+                let disposition = store.confirm_grant_revoke(
+                    module,
+                    &event,
+                    self.inner.options.clock.now_ms(),
+                )?;
+                if removed
+                    && matches!(
+                        &disposition,
+                        Confirmation::Recorded | Confirmation::ReplacementQueued(_)
+                    )
+                {
+                    self.inner.grant_revokes.forget_removed_row(
+                        module,
+                        &event.grant_id,
+                        Some(event.applied_at_ms),
+                        fleet.as_ref(),
+                    );
+                }
+                Ok(disposition)
             })
             .await?;
         match disposition {

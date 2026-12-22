@@ -17,6 +17,8 @@ mod list_tests;
 
 pub(super) const PROVIDER_TIMEOUT: Duration = Duration::from_secs(5);
 pub(super) const REVOKE: &str = "permissions.revoke";
+pub(super) const LAST_READ_CAPABILITY: &str = "permissions-last-read/v1";
+const LAST_READ_FEATURE: &str = "last-read-permissions";
 const MESSAGE_BUS_MODULE: &str = "ckbus";
 static NEXT_ROUTE: AtomicU64 = AtomicU64::new(1);
 
@@ -195,6 +197,18 @@ fn optional_text<'a>(params: &'a Value, key: &str) -> Result<Option<&'a str>, Re
     params.get(key).map(|_| text(params, key)).transpose()
 }
 
+pub(super) fn inventory_grants_mut(module: &mut Value) -> Option<&mut Vec<Value>> {
+    let fields = module.as_object_mut()?;
+    if fields.contains_key("last_read") {
+        fields
+            .get_mut("last_read")?
+            .get_mut("grants")?
+            .as_array_mut()
+    } else {
+        fields.get_mut("grants")?.as_array_mut()
+    }
+}
+
 #[derive(Clone, Copy)]
 struct Provider {
     ready: bool,
@@ -209,9 +223,14 @@ async fn provider_list(
     module: &str,
     provider: Provider,
     params: Value,
+    catalog_order: u64,
 ) -> Result<Vec<Value>, &'static str> {
     let clock = &inner.options.clock;
     let started_ms = clock.now_ms();
+    let order = params
+        .get("agent_id")
+        .is_none()
+        .then(|| inner.grant_revokes.inventory_order());
     let result = if !provider.ready {
         Err(ListFailure::NotReady)
     } else if !provider.supports_list {
@@ -244,6 +263,11 @@ async fn provider_list(
                 inner.email_scope_warnings.sanitize(module, row);
                 inner.module_warnings.bind(module, row);
             }
+            if let Some(order) = order {
+                inner
+                    .grant_revokes
+                    .remember(module, catalog_order, order, now_ms, &rows);
+            }
             Ok(rows)
         }
         Err(cause) => {
@@ -256,13 +280,21 @@ async fn provider_list(
     }
 }
 
-async fn direct_revoke(
+async fn revoke_here(
     runtime: &dyn PermissionsRuntime,
+    inner: &Inner,
     provider: Provider,
     module: &str,
     id: &str,
     no_bus: bool,
+    remembered: bool,
 ) -> Value {
+    if remembered {
+        // A shared row id may now name a newer grant the person never saw.
+        // Keep the queued removal, which retains the reviewed fleet identity
+        // and gives the holder a request time. A direct {id} has neither.
+        return json!({"outcome":"pending"});
+    }
     let durable_delivery = provider.durable && !no_bus;
     let unreachable = if durable_delivery {
         "pending"
@@ -281,9 +313,17 @@ async fn direct_revoke(
     .await
     {
         Ok(Ok(reply)) => match reply["outcome"].as_str() {
-            Some("revoked") if reply["stopping"] == true => json!({"outcome":"stopping"}),
-            Some("revoked") => json!({"outcome":"revoked"}),
-            Some("not_found") => json!({"outcome":"already_gone"}),
+            Some(outcome @ ("revoked" | "not_found")) => {
+                inner
+                    .grant_revokes
+                    .forget_removed_row(module, id, None, None);
+                let outcome = match outcome {
+                    "not_found" => "already_gone",
+                    _ if reply["stopping"] == true => "stopping",
+                    _ => "revoked",
+                };
+                json!({"outcome":outcome})
+            }
             Some("save_unconfirmed") if provider.durable => match pending_message(&reply) {
                 Ok(message) => json!({"outcome":"pending","message":message}),
                 Err(cause) => {
@@ -387,11 +427,11 @@ struct PreparedRevoke {
     /// with the row until the removal completes.
     queued: Option<String>,
     check: Option<NeedsCheck>,
+    remembered: bool,
 }
 
-/// `before_check` is the read that decides which confirmation to ask for. A
-/// holder it can't read gets the device check instead of an immediate
-/// `module_unreachable`; the read after the check then decides as before.
+/// A target missing from an unreadable holder gets the device check first. If
+/// it still cannot be read after the check, the request cannot validate it.
 #[allow(clippy::too_many_arguments)]
 async fn preflight(
     runtime: &dyn PermissionsRuntime,
@@ -402,6 +442,7 @@ async fn preflight(
     kept: &[FleetRevokeRow],
     before_check: bool,
     no_bus: bool,
+    catalog_order: u64,
 ) -> Result<Vec<PreparedRevoke>, Value> {
     let mut inventories = BTreeMap::new();
     let mut prepared = Vec::new();
@@ -416,26 +457,47 @@ async fn preflight(
             return Err(json!({"outcome":"module_unreachable"}));
         }
         if let std::collections::btree_map::Entry::Vacant(slot) = inventories.entry(target.module) {
-            let rows = match provider_list(runtime, inner, target.module, provider, json!({})).await
+            let rows = match provider_list(
+                runtime,
+                inner,
+                target.module,
+                provider,
+                json!({}),
+                catalog_order,
+            )
+            .await
             {
-                Ok(rows) => Some(rows),
-                Err(_) if before_check => None,
-                Err(_) => return Err(json!({"outcome":"module_unreachable"})),
+                Ok(rows) => (Some(rows), false),
+                Err(_) if provider.durable && !no_bus => (
+                    inner
+                        .grant_revokes
+                        .last_read(target.module)
+                        .map(|read| read.rows),
+                    true,
+                ),
+                Err(_) => (None, false),
             };
             slot.insert(rows);
         }
         let name = names
             .get(target.module)
             .map_or(target.module, String::as_str);
-        let Some(rows) = &inventories[target.module] else {
+        let (rows, remembered) = &inventories[target.module];
+        let matching = rows
+            .as_ref()
+            .and_then(|rows| rows.iter().find(|row| row["id"] == target.id));
+        let Some(rows) = rows.as_ref().filter(|_| !remembered || matching.is_some()) else {
+            if !before_check {
+                return Err(json!({"outcome":"module_unreachable"}));
+            }
             prepared.push(PreparedRevoke {
                 snapshot: None,
                 queued: None,
                 check: deny_check::classify(deny_check::TargetRow::Unreadable, name),
+                remembered: false,
             });
             continue;
         };
-        let matching = rows.iter().find(|row| row["id"] == target.id);
         let kept_row = kept.iter().find(|row| {
             row.module == target.module
                 && row.row_id == target.id
@@ -466,6 +528,7 @@ async fn preflight(
                 snapshot: Some(fleet.snapshot(target.module, target.id, row.clone())),
                 queued,
                 check,
+                remembered: *remembered,
             });
         } else {
             if target.grant_id.is_some() {
@@ -478,6 +541,7 @@ async fn preflight(
                 snapshot: None,
                 queued: None,
                 check,
+                remembered: *remembered,
             });
         }
     }
@@ -500,6 +564,7 @@ impl Handler {
             })
     }
 
+    #[allow(clippy::too_many_arguments)]
     async fn revoke_scoped(
         &self,
         runtime: &dyn PermissionsRuntime,
@@ -508,6 +573,7 @@ impl Handler {
         scoped: ScopedRevoke<'_>,
         ctx: Option<&RequestCtx>,
         no_bus: bool,
+        catalog_order: u64,
     ) -> Reply {
         let kept = self.scoped_kept_rows().await?;
         let reviewed = match preflight(
@@ -519,6 +585,7 @@ impl Handler {
             &kept,
             true,
             no_bus,
+            catalog_order,
         )
         .await
         {
@@ -590,6 +657,7 @@ impl Handler {
             &kept,
             false,
             no_bus,
+            catalog_order,
         )
         .await
         {
@@ -636,7 +704,16 @@ impl Handler {
                     self.with_store(|store| store.save_local_fleet_revoke(row))
                         .await?;
                 }
-                direct_revoke(runtime, provider, target.module, target.id, no_bus).await
+                revoke_here(
+                    runtime,
+                    &self.inner,
+                    provider,
+                    target.module,
+                    target.id,
+                    no_bus,
+                    prepared.remembered,
+                )
+                .await
             };
             results.push(target.result(outcome, row.map(|row| row.row_key.as_str())));
         }
@@ -708,6 +785,8 @@ impl Handler {
             && checked_feature_declared(params, email_scope::FEATURE)?;
         let show_email_replies = method == "permissions.list_all"
             && checked_feature_declared(params, email_scope::REPLIES_FEATURE)?;
+        let show_last_read = method == "permissions.list_all"
+            && checked_feature_declared(params, LAST_READ_FEATURE)?;
         let scoped = if method == REVOKE && params.get("targets").is_some() {
             Some(ScopedRevoke::parse(params)?)
         } else {
@@ -719,6 +798,7 @@ impl Handler {
             None
         };
         let runtime = self.permissions_runtime();
+        let catalog_order = self.inner.grant_revokes.inventory_order();
         let catalog = tokio::time::timeout(PROVIDER_TIMEOUT, runtime.catalog())
             .await
             .map_err(|_| unavailable())?
@@ -733,6 +813,17 @@ impl Handler {
             .any(|entry| entry.module_id == MESSAGE_BUS_MODULE);
         let no_bus = !bus_listed && catalog.complete == Some(true);
         let bus_list_incomplete = !bus_listed && catalog.complete == Some(false);
+        if catalog.complete == Some(true) {
+            self.inner.grant_revokes.observe_catalog(
+                catalog_order,
+                catalog
+                    .list
+                    .modules
+                    .iter()
+                    .map(|entry| entry.module_id.clone())
+                    .collect(),
+            );
+        }
         let catalog = catalog.list;
         let mut providers = BTreeMap::new();
         let mut display_names = BTreeMap::new();
@@ -787,6 +878,7 @@ impl Handler {
                     scoped,
                     ctx,
                     no_bus,
+                    catalog_order,
                 )
                 .await;
         }
@@ -802,17 +894,32 @@ impl Handler {
             }
             // Read the row first: removing a denial, a row with an unknown
             // effect, or a row that can't be read needs the device check.
-            let rows = provider_list(runtime.as_ref(), &self.inner, module, provider, json!({}))
-                .await
-                .ok();
-            let row = match &rows {
-                Some(rows) => {
-                    deny_check::TargetRow::Listed(rows.iter().find(|row| row["id"] == id))
-                }
-                None => deny_check::TargetRow::Unreadable,
+            let rows = provider_list(
+                runtime.as_ref(),
+                &self.inner,
+                module,
+                provider,
+                json!({}),
+                catalog_order,
+            )
+            .await;
+            let remembered = (rows.is_err() && provider.durable && !no_bus)
+                .then(|| self.inner.grant_revokes.last_read(module))
+                .flatten();
+            let remembered_row = remembered
+                .as_ref()
+                .and_then(|read| read.rows.iter().find(|row| row["id"] == id));
+            let current_row = rows
+                .as_ref()
+                .ok()
+                .and_then(|rows| rows.iter().find(|row| row["id"] == id));
+            let target_row = if rows.is_ok() || remembered_row.is_some() {
+                deny_check::TargetRow::Listed(current_row.or(remembered_row))
+            } else {
+                deny_check::TargetRow::Unreadable
             };
             let check = deny_check::classify(
-                row,
+                target_row,
                 display_names.get(module).map_or(module, String::as_str),
             );
             let confirmed = match &check {
@@ -835,7 +942,12 @@ impl Handler {
             if !confirmed {
                 return Ok(json!({"outcome":"refused","code":"operator_confirmation_declined"}));
             }
-            let fleet = self.inner.grant_revokes.fleet_row(module, id);
+            let fleet = if rows.is_ok() {
+                self.inner.grant_revokes.page_fleet_row(module, id)
+            } else {
+                remembered_row
+                    .and_then(|row| Some(Fleet::from_row(row)?.snapshot(module, id, row.clone())))
+            };
             if provider.durable && !no_bus {
                 self.queue_grant_revoke(
                     module,
@@ -853,18 +965,36 @@ impl Handler {
                     tracing::warn!(%error, module, "could not keep legacy fleet revoke row");
                 }
             }
-            return Ok(direct_revoke(runtime.as_ref(), provider, module, id, no_bus).await);
+            return Ok(revoke_here(
+                runtime.as_ref(),
+                &self.inner,
+                provider,
+                module,
+                id,
+                no_bus,
+                remembered_row.is_some(),
+            )
+            .await);
         }
 
         let list_params = agent_id.map_or_else(|| json!({}), |id| json!({"agent_id":id}));
         let mut calls = Vec::new();
-        for (module, provider) in providers {
+        for (module, &provider) in &providers {
             let runtime = runtime.clone();
             let inner = self.inner.clone();
             let params = list_params.clone();
             let name = module.clone();
             let call = tokio::spawn(async move {
-                match provider_list(runtime.as_ref(), &inner, &name, provider, params).await {
+                match provider_list(
+                    runtime.as_ref(),
+                    &inner,
+                    &name,
+                    provider,
+                    params,
+                    catalog_order,
+                )
+                .await
+                {
                     Ok(grants) => json!({"module":name,"status":"ok","grants":grants}),
                     Err(status) => json!({"module":name,"status":status}),
                 }
@@ -878,8 +1008,8 @@ impl Handler {
                     .unwrap_or_else(|_| json!({"module":module,"status":"unreachable"})),
             );
         }
-        let (pending, kept) = self.inner.store.lock().await.as_ref()
-            .map(|store| Ok::<_, cingulate_store::Error>((store.pending_permission_revokes()?, store.fleet_revoke_rows()?)))
+        let (pending, kept, has_store) = self.inner.store.lock().await.as_ref()
+            .map(|store| Ok::<_, cingulate_store::Error>((store.pending_permission_revokes()?, store.fleet_revoke_rows()?, true)))
             .transpose()
             .map_err(|error| {
                 tracing::warn!(%error, "could not read pending grant revokes for permissions inventory");
@@ -894,20 +1024,38 @@ impl Handler {
                 .push(event);
         }
         for module in &mut modules {
-            if module["status"] != "ok" {
-                continue;
-            }
-            let module = module.as_object_mut().expect("inventory module object");
             let module_id = module["module"]
                 .as_str()
                 .expect("inventory module id")
                 .to_owned();
-            let Some(grants) = module.get_mut("grants").and_then(Value::as_array_mut) else {
+            if show_last_read
+                && has_store
+                && !no_bus
+                && !bus_list_incomplete
+                && module["status"] == "unreachable"
+                && providers[&module_id].durable
+            {
+                if let Some(mut read) = self.inner.grant_revokes.last_read(&module_id) {
+                    let now = self.inner.options.clock.now_ms();
+                    read.rows.retain(|row| {
+                        agent_id.is_none_or(|id| row["agent_id"] == id)
+                            && row["expires_at_ms"].as_i64().is_none_or(|at| now < at)
+                    });
+                    module["last_read"] = json!({"read_at_ms":read.read_at_ms,"grants":read.rows});
+                }
+            }
+            let live = module["status"] == "ok";
+            let Some(grants) = inventory_grants_mut(module) else {
                 continue;
             };
-            self.inner
-                .grant_revokes
-                .observe(&module_id, grants, agent_id.is_some());
+            if live {
+                self.inner.grant_revokes.observe_page(
+                    &module_id,
+                    catalog_order,
+                    grants,
+                    agent_id.is_some(),
+                );
+            }
             let pending = pending_by_module.get(module_id.as_str());
             for grant in grants {
                 if let Some(fields) = grant.as_object_mut() {
@@ -956,7 +1104,7 @@ impl Handler {
             .join_fleet_permissions(runtime.as_ref(), &mut modules, kept, agent_id)
             .await?;
         for module in &mut modules {
-            if let Some(grants) = module.get_mut("grants").and_then(Value::as_array_mut) {
+            if let Some(grants) = inventory_grants_mut(module) {
                 for fields in grants.iter_mut().filter_map(Value::as_object_mut) {
                     let replies = fields
                         .get(email_scope::MEMBER)
@@ -970,13 +1118,29 @@ impl Handler {
                 }
             }
         }
-        // Hash the joined modules, including computer names and status, but not
-        // the read timestamp: another identical read is not an inventory change.
+        // A fresh read of identical rows is not an inventory change. Exclude
+        // the timestamps while hashing, then restore them for the full reply.
+        let read_times: Vec<_> = modules
+            .iter_mut()
+            .enumerate()
+            .filter_map(|(index, module)| {
+                Some((
+                    index,
+                    module
+                        .get_mut("last_read")?
+                        .as_object_mut()?
+                        .remove("read_at_ms")?,
+                ))
+            })
+            .collect();
         let canonical = serde_jcs::to_vec(&modules).map_err(|_| unavailable())?;
         let version = format!("{:x}", Sha256::digest(canonical));
         let mut reply = if since_version == Some(&version) {
             json!({"version":version,"unchanged":true})
         } else {
+            for (index, time) in read_times {
+                modules[index]["last_read"]["read_at_ms"] = time;
+            }
             json!({"version":version,"modules":modules})
         };
         if let Some(read_at) = read_at {

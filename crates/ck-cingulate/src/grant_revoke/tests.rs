@@ -146,7 +146,7 @@ async fn vault_recorded_requests_and_confirmations_settle_each_removal() {
         handler
             .inner
             .grant_revokes
-            .observe("claustrum", std::slice::from_ref(&row), false);
+            .observe_page("claustrum", 0, std::slice::from_ref(&row), false);
         handler
             .queue_grant_revoke(
                 "claustrum",
