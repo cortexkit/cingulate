@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Record local and paired-computer Gmail send cards in `gmail-send-card-served-v1`.
+- Admit Backup and Restore (`reserved:engram`) for presence-checked generic consent cards, with `card-requester-engram/v1` and handler-generated samples.
 
 ## 0.67.0 (ck-cingulate), 0.19.38 (cingulate-vectors)
 

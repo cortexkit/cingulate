@@ -30,6 +30,7 @@ These modules can file cards:
 | Agent Coordination | Installing an automation or package. |
 | Agents and Projects | Installing plugins and packages from the catalog. |
 | Spending Tracker | Spending requests, such as going over a limit or paying for media work. |
+| Backup and Restore | Letting another computer join and read your backups. |
 | Model Runner | General approval requests on behalf of a Fonso. |
 | Voice and Media | General approval requests on behalf of a Fonso. |
 

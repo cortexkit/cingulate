@@ -146,23 +146,26 @@ under [permissions/v1](permissions-v1.md#federated-grants).
 
 To preserve v1 behavior, the generic-consent rule admits `direct` and
 `reserved:cerebellum`, `reserved:plexus`, `reserved:broca`,
-`reserved:entorhinal`, `reserved:colliculus` and `reserved:astrocyte` for
+`reserved:entorhinal`, `reserved:colliculus`, `reserved:astrocyte` and
+`reserved:engram` for
 `kind: "consent"` only. These requesters use the generic consent body; none can
 request `flow_install`, `flow_decision`, `package`, `tool_permission` or
 `macos_permission`. Separately, Cerebellum may file `secret_use` and Plexus may
 file `manifest_binding` under the dedicated vault-card rules below. A disallowed
 kind refuses `elicitation_requester_refused`. Voice and Media files as
 `reserved:colliculus` only when the serving Cingulate advertises
-`card-requester-colliculus/v1` in `catalog.list`, and the Spending Tracker files
-as `reserved:astrocyte` only when it advertises `card-requester-astrocyte/v1`;
-check the matching capability before filing.
+`card-requester-colliculus/v1` in `catalog.list`, the Spending Tracker files
+as `reserved:astrocyte` only when it advertises `card-requester-astrocyte/v1`,
+and Backup and Restore files as `reserved:engram` only when it advertises
+`card-requester-engram/v1`; check the matching capability before filing.
 Requester and subject identity come only from the daemon's route stamp, never
 from body fields. A nonblank carried agent id is required for reserved requesters
 except for the worker admission rule below, `manifest_binding` as described
-in its dedicated section, and `reserved:astrocyte`, whose cards carry no subject
-agent. A `reserved:colliculus` card names the daemon-stamped carried agent, like
-the other Carried requesters; a `reserved:astrocyte` card names the spender in
-its card text instead.
+in its dedicated section, `reserved:astrocyte` and `reserved:engram`, whose
+cards carry no subject agent. A `reserved:colliculus` card names the
+daemon-stamped carried agent, like the other Carried requesters; a
+`reserved:astrocyte` card names the spender and a `reserved:engram` card names
+the computers in its card text instead.
 
 For `kind: "consent"` from any requester already admitted for that kind, a stamp
 without an agent id may be a `worker` owned by `reserved:prefrontal`.
@@ -202,8 +205,8 @@ exists and the stamped asker scope has definitely ended; requester reports alway
 replace earlier reports, including the backstop, as specified in v1.
 
 `reserved:cerebellum`, `reserved:plexus`, `reserved:broca`,
-`reserved:entorhinal`, `reserved:colliculus`, `reserved:astrocyte`
-and `reserved:aft` may call `consent.request`,
+`reserved:entorhinal`, `reserved:colliculus`, `reserved:astrocyte`,
+`reserved:engram` and `reserved:aft` may call `consent.request`,
 `consent.await`, `consent.get`, `consent.answers`, `consent.ack`,
 `consent.withdraw`, `consent.report_execution`, `consent.detach` and
 `consent.release_inputs`. Get, await, release_inputs,
@@ -260,6 +263,63 @@ omitted for phone answers, development-local answers, and historical records.
 spell the new member `answeredSurface`; neither field takes identity from the
 request body. The [outcomes samples](../../test-vectors/consent-outcomes-refs-v1/README.md)
 include a desktop answer.
+
+## Backup and Restore requester (0.68.0)
+
+Backup and Restore files as `reserved:engram` only after checking that the
+serving Cingulate advertises `card-requester-engram/v1` in `catalog.list`. It
+may file generic `kind: "consent"` cards only. Its cards name no subject agent;
+the computers appear in card text instead. The private `binding` is returned on
+requester reads but omitted from phone and Desktop cards, which show
+`requesterName: "Backup and Restore"`.
+
+A second computer joining the backup uses this filing:
+
+```json
+{
+  "kind": "consent",
+  "title": "Use your backups on another computer",
+  "prompt": "Let Laptop use your backups?",
+  "target": {"kind": "computer", "label": "Laptop"},
+  "facts": [
+    {"label": "Computer", "value": "Laptop"},
+    {"label": "What it can read", "value": "Everything in all your backups, from all your computers"},
+    {"label": "This computer", "value": "Studio keeps backing up as before"}
+  ],
+  "options": [
+    {
+      "id": "allow",
+      "label": "Let it use my backups",
+      "effect": "grant",
+      "detail": "Laptop starts backing up too, and your storage limit then counts for both"
+    },
+    {"id": "deny", "label": "Don't allow", "effect": "decline"}
+  ],
+  "default": "deny",
+  "urgency": "normal",
+  "on_expiry": "deny",
+  "late_execution": "execute",
+  "material_damage": true,
+  "require_presence": true,
+  "expires_in_ms": 86400000,
+  "no_answer": "Laptop can't use your backups. You can ask again.",
+  "scope": {"operation": "backup.join"},
+  "dedup_key": "0123456789abcdef0123456789abcdef",
+  "binding": {
+    "request": "0123456789abcdef0123456789abcdef",
+    "computer": "fedcba9876543210fedcba9876543210"
+  }
+}
+```
+
+The requester must accept an approval only when the answer has choice `allow`,
+`presence: "verified"`, and its own unchanged `binding`, including the matching
+`request` and `computer` values. A missing or changed presence mark or binding
+is not approval to join the computer. A decline, withdrawal or expiry grants
+nothing. In particular, a card without an answer after 24 hours is a no: its
+requester read settles as `expired` with no answered choice or presence mark.
+The [handler-generated samples](../../test-vectors/consent-requester-engram-v1/README.md)
+record these filings, reads, answers, deadline and withdrawals.
 
 <a id="card-picks-and-the-persons-check-0340"></a>
 

@@ -427,6 +427,16 @@ fn astrocyte_requester_manifest_covers_exact_bytes() {
 }
 
 #[test]
+fn engram_requester_manifest_covers_exact_bytes() {
+    let name = "consent-requester-engram-v1";
+    pin(
+        name,
+        "509aebe9bac308322c6f4319813b2f4464feadc2b919233b3ba285cd313112b7",
+    );
+    coverage(name, 62);
+}
+
+#[test]
 fn astrocyte_media_requester_manifest_covers_exact_bytes() {
     let name = "consent-requester-astrocyte-media-v1";
     pin(
