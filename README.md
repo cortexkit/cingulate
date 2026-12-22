@@ -112,7 +112,7 @@ ck setup cingulate
 
 Linux release binaries require **glibc 2.28 or newer**.
 
-Version 0.67.0 requires **subc-core 0.25.12 or newer** to install. `ck setup` checks the
+Approvals requires **subc-core 0.25.12 or newer** to install. `ck setup` checks the
 release manifest and refuses a Core version below that minimum.
 
 Each release's notes and `release-manifest.json` name the minimum core. `ck-cingulate` is not

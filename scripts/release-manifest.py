@@ -1,12 +1,21 @@
 #!/usr/bin/env python3
-"""Read and validate the minimum subc-core version for release assets."""
+"""Build `release-manifest.json`: the minimum subc-core and the store format.
 
+`ck upgrade` copies a store before it starts a release that names a different
+format for it, so that `ck upgrade --undo` can put the old one back. Without the
+format in the manifest it copies nothing, and a store that has migrated forward
+can't be opened by the previous release.
+"""
+
+import json
 from pathlib import Path
 import re
 import sys
 
 
 VERSION = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+$")
+MIGRATION = re.compile(r"^([0-9]{3})_[a-z0-9_]+\.sql$")
+MIGRATIONS = Path("crates/cingulate-store/migrations")
 
 
 def read_required_core(path: Path) -> str:
@@ -39,13 +48,34 @@ def read_required_core(path: Path) -> str:
     return version
 
 
+def read_store_format(migrations: Path) -> int:
+    """Return the store's schema version: the number of its last migration."""
+    numbers = []
+    for path in sorted(migrations.glob("*.sql")):
+        match = MIGRATION.fullmatch(path.name)
+        if match is None:
+            raise ValueError(f"{path} is not named like a migration")
+        numbers.append(int(match.group(1)))
+    if not numbers or numbers != list(range(1, len(numbers) + 1)):
+        raise ValueError(f"migrations in {migrations} must be numbered 001, 002, … without a gap")
+    return numbers[-1]
+
+
+def manifest(root: Path) -> str:
+    """Return the text of `release-manifest.json` for the checkout at `root`."""
+    return json.dumps({
+        "requires_core": read_required_core(root / "Cargo.toml"),
+        "stores": {"store.db": read_store_format(root / MIGRATIONS)},
+    })
+
+
 def main() -> int:
-    if len(sys.argv) > 2:
-        print(f"usage: {sys.argv[0]} [Cargo.toml]", file=sys.stderr)
+    arguments = sys.argv[1:]
+    if arguments not in ([], ["--requires-core"]):
+        print(f"usage: {sys.argv[0]} [--requires-core]", file=sys.stderr)
         return 2
-    cargo_toml = Path(sys.argv[1]) if len(sys.argv) == 2 else Path("Cargo.toml")
     try:
-        print(read_required_core(cargo_toml))
+        print(read_required_core(Path("Cargo.toml")) if arguments else manifest(Path()))
     except ValueError as error:
         print(f"REFUSING: {error}", file=sys.stderr)
         return 1

@@ -1,5 +1,7 @@
 import importlib.util
+import json
 from pathlib import Path
+import re
 import tempfile
 import unittest
 
@@ -29,6 +31,26 @@ class ReleaseManifestTests(unittest.TestCase):
             path = Path(directory) / "Cargo.toml"
             path.write_text('[workspace.metadata.release]\nrequires_core = "9.8.7"\n', encoding="utf-8")
             self.assertEqual(MANIFEST.read_required_core(path), "9.8.7")
+
+    def test_manifest_names_the_schema_the_module_migrates_to(self):
+        # The store applies the migrations its source includes, so the manifest
+        # must name the last of those, not just the last file in the folder.
+        source = (ROOT / "crates/cingulate-store/src/lib.rs").read_text(encoding="utf-8")
+        applied = re.findall(r'include_str!\("\.\./migrations/(\d{3})_', source)
+        self.assertEqual(json.loads(MANIFEST.manifest(ROOT)), {
+            "requires_core": "0.25.12",
+            "stores": {"store.db": int(applied[-1])},
+        })
+        self.assertEqual(len(applied), int(applied[-1]))
+
+    def test_unusual_migration_folders_refuse(self):
+        for names in [[], ["002_b.sql"], ["001_a.sql", "003_c.sql"],
+                      ["001_a.sql", "001_b.sql"], ["001_a.sql", "notes.sql"]]:
+            with self.subTest(names=names), tempfile.TemporaryDirectory() as directory:
+                for name in names:
+                    (Path(directory) / name).touch()
+                with self.assertRaises(ValueError):
+                    MANIFEST.read_store_format(Path(directory))
 
 
 if __name__ == "__main__":

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `release-manifest.json` names the store's format, so `ck upgrade` copies the store before a
+  release that changes it and `ck upgrade --undo` can put it back.
+- Release notes come from `.cortexkit/release-notes/v<version>.md`.
+
 ## 0.68.0 (ck-cingulate), 0.19.39 (cingulate-vectors)
 
 - Approvals logs when a module's permissions listing starts failing, why it failed, and when it recovers.

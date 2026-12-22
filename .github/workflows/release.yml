@@ -10,10 +10,13 @@ name: Release
 #
 # The signed `ck` release index reads this repository's latest non-draft release:
 # each `ck-cingulate-<os>-<arch>.zip` with its `.zip.sha256` sidecar, plus
-# `release-manifest.json` naming the minimum subc-core. It derives the expected
-# version from the tag (`v0.23.0` -> `0.23.0`), and `ck setup` refuses a binary
-# whose `--version` does not print it. Nothing here signs the index; the index
-# service does that when it next rebuilds.
+# `release-manifest.json` naming the minimum subc-core and the format of our
+# store. It derives the expected version from the tag (`v0.23.0` -> `0.23.0`),
+# and `ck setup` refuses a binary whose `--version` does not print it. Nothing
+# here signs the index; the index service does that when it next rebuilds.
+#
+# NOTES: the text people read on the release page is
+# `.cortexkit/release-notes/v<version>.md`. A release without it is refused.
 on:
   push:
     tags:
@@ -142,15 +145,41 @@ jobs:
           echo "version=$have" >> "$GITHUB_OUTPUT"
 
       # The minimum supervisor version lives in the root Cargo.toml under
-      # [workspace.metadata.release] requires_core; the script refuses when it
-      # is missing or malformed rather than publishing without it.
-      - name: Resolve minimum core version
-        if: github.event_name != 'workflow_dispatch' || !inputs.rehearsal
-        id: core
+      # [workspace.metadata.release] requires_core, and the store format is the
+      # last migration. The script refuses when either is missing or malformed.
+      - name: Write the release manifest
         run: |
           set -euo pipefail
-          requires_core=$(python3 scripts/release-manifest.py)
-          printf 'requires_core=%s\n' "$requires_core" >> "$GITHUB_OUTPUT"
+          python3 scripts/release-manifest.py > release-manifest.json
+          cat release-manifest.json
+
+      - name: Write the release notes
+        env:
+          VERSION: ${{ steps.version.outputs.version || steps.rehearsal.outputs.version }}
+          REHEARSAL: ${{ github.event_name == 'workflow_dispatch' && inputs.rehearsal }}
+        run: |
+          set -euo pipefail
+          written=".cortexkit/release-notes/v$VERSION.md"
+          if [ ! -s "$written" ]; then
+            if [ "$REHEARSAL" = "true" ]; then
+              echo "::warning::$written is missing; the release itself would be refused"
+              exit 0
+            fi
+            echo "REFUSING: write $written first; it is the text people read on the release page." >&2
+            exit 1
+          fi
+          requires_core=$(python3 scripts/release-manifest.py --requires-core)
+          {
+            cat "$written"
+            printf '\n## Install\n\n'
+            printf 'Run `ck setup cingulate`. It needs CortexKit core %s or newer; ' "$requires_core"
+            printf '`ck setup` refuses an older one. If Approvals is already installed, `ck upgrade` '
+            printf 'updates the core first and copies the store.\n\n'
+            printf 'Every ZIP has a SHA-256 file beside it and contains the license texts of the '
+            printf 'code built into it. The macOS program is signed with our Developer ID and '
+            printf 'notarized by Apple.\n'
+          } > release-notes.txt
+          cat release-notes.txt
 
       - name: Create the draft release if it does not exist
         if: github.event_name != 'workflow_dispatch' || !inputs.rehearsal
@@ -158,23 +187,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ inputs.tag || github.ref_name }}
           REPLACE_PUBLISHED: ${{ inputs.replace_published || false }}
-          REQUIRES_CORE: ${{ steps.core.outputs.requires_core }}
         run: |
           set -euo pipefail
-          [[ "$REQUIRES_CORE" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'REFUSING: invalid REQUIRES_CORE' >&2; exit 1; }
-          cat > release-notes.txt <<NOTES
-          Install with \`ck setup cingulate\`. Assets are built on the platform they
-          run on, except windows-arm64, which is cross-built on the x64 Windows runner.
-          Each zip has a SHA-256 sidecar holding the digest of the zip bytes.
-
-          The macOS binary is Developer ID signed and notarized by Apple, so
-          Gatekeeper can verify it after a browser download.
-
-          REQUIRES subc-core ${REQUIRES_CORE} OR NEWER. Upgrade the supervisor
-          before installing this release. Public installation must wait until a
-          public subc-core ${REQUIRES_CORE} or newer is available; ck setup refuses
-          an older core rather than installing an incompatible component.
-          NOTES
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             draft=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft')
             if [ "$draft" != "true" ] && [ "$REPLACE_PUBLISHED" != "true" ]; then
@@ -194,13 +208,18 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ inputs.tag || github.ref_name }}
-          REQUIRES_CORE: ${{ steps.core.outputs.requires_core }}
         run: |
-          set -euo pipefail
-          [[ "$REQUIRES_CORE" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'REFUSING: invalid REQUIRES_CORE' >&2; exit 1; }
-          printf '{"requires_core":"%s"}\n' "$REQUIRES_CORE" > release-manifest.json
           gh release upload "$TAG" release-manifest.json \
             --repo "$GITHUB_REPOSITORY" --clobber
+
+      - name: Upload the rehearsal manifest
+        if: github.event_name == 'workflow_dispatch' && inputs.rehearsal
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ck-cingulate-rehearsal-manifest
+          path: release-manifest.json
+          if-no-files-found: error
+          retention-days: 7
 
   # The full CI gate (all three platforms, with and without the development
   # feature) on exactly the commit being built. Publication waits for it.
