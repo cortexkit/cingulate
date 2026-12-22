@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.66.0 (ck-cingulate), 0.19.37 (cingulate-vectors)
 
 - Approvals passes through a durable holder's valid `save_unconfirmed` message
   when the removal is pending and work already allowed by the rule may still finish.
