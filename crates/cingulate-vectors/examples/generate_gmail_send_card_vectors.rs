@@ -1,3 +1,4 @@
+#[allow(dead_code)]
 #[path = "../tests/support/gmail_send_card.rs"]
 mod gmail_send_card;
 #[path = "../tests/support/mail_send_card.rs"]
@@ -25,8 +26,9 @@ async fn main() {
         "usage: generate_gmail_send_card_vectors [--check]"
     );
     let check = !args.is_empty();
-    let root = support::corpus(gmail_send_card::CORPUS);
-    let mut files = gmail_send_card::generate().await;
+    let version = gmail_send_card::V1;
+    let root = support::corpus(version.corpus);
+    let mut files = version.generate().await;
     files.insert(
         "README.md".into(),
         fs::read(root.join("README.md")).unwrap(),
@@ -64,6 +66,6 @@ async fn main() {
         "{} {} {} files from the consent handler",
         if check { "Checked" } else { "Generated" },
         files.len(),
-        gmail_send_card::CORPUS
+        version.corpus
     );
 }

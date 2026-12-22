@@ -1,0 +1,72 @@
+{
+  "method": "consent.get",
+  "params": {
+    "elicitation_id": "el_1"
+  },
+  "reply": {
+    "result": {
+      "answered_at_ms": 10000,
+      "answered_choice_id": "always_exact",
+      "answered_device": "11111111111111111111111111111111",
+      "answered_uptime_ms": 0,
+      "args_digest": "sha256:1ad00f0d682528463d63fe8a8f7b84c1a1968c282fdb3163a13dfede8b2c7db2",
+      "created_at_ms": 10000,
+      "dedup_key": "req_mail_fixture",
+      "default": "deny",
+      "elicitation_id": "el_1",
+      "expires_at_ms": 70000,
+      "expires_in_ms": 60000,
+      "facts": [
+        {
+          "label": "Signature",
+          "value": "None added"
+        }
+      ],
+      "kind": "consent",
+      "late_execution": "notify_only",
+      "material_damage": true,
+      "on_expiry": "deny",
+      "options": [
+        {
+          "effect": "grant",
+          "id": "approve",
+          "label": "Send"
+        },
+        {
+          "effect": "grant",
+          "id": "always_exact",
+          "label": "Always allow emails to zoe@example.com",
+          "require_presence": true
+        },
+        {
+          "effect": "decline",
+          "id": "deny",
+          "label": "Don't send"
+        }
+      ],
+      "presence": "verified",
+      "preview_digest": "d1c668c9ad491444896a0ad92819246502a6dcef733f846e0478e01abda66ed8",
+      "prompt": "Send this email with Gmail?",
+      "requester_label": "reserved:plexus",
+      "requester_ref": "req_mail_fixture",
+      "scope": {
+        "computer": "0123456789abcdef0123456789abcdef",
+        "connection_id": "gmail-work",
+        "operation": "gmail.send"
+      },
+      "state": "answered",
+      "subject": {
+        "agent_id": "agent-alf",
+        "head_agent_id": "agent-alf",
+        "label": "Cedar"
+      },
+      "target": {
+        "kind": "service",
+        "label": "Gmail"
+      },
+      "title": "Send email with Gmail",
+      "urgency": "normal"
+    }
+  },
+  "route": "requester"
+}

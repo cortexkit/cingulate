@@ -6,7 +6,8 @@
   guard files the latter as `grant.subject_names`; declares `grant-subject-names/v1`.
 - One choice on a card can ask for "Verify it's you" by itself (`options[].require_presence`), so a
   card can offer a lasting permission beside a choice that stays one press. Apps that don't know it
-  get the card without that choice. Declares `option-presence/v1`; samples in `option-presence-v1`.
+  get the card without that choice. Declares `option-presence/v1`; samples in `option-presence-v1`,
+  and for a real Gmail card in `gmail-send-card-served-v2`.
 - A settings card can show the settings files of a project or a workspace that it accepts, the safety
   level before and after, and that it replaces settings that couldn't be read. Such a change can now
   be approved instead of only declined. The requester sends `files`, `safety_level` and

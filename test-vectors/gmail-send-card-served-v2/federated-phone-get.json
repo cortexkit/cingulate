@@ -1,0 +1,85 @@
+{
+  "method": "consent.get",
+  "params": {
+    "clientFeatures": [
+      "transient-preview",
+      "transient-preview-once"
+    ],
+    "elicitationId": "el_1"
+  },
+  "reply": {
+    "result": {
+      "argsDigest": "sha256:86a94d5eec32a6d93cafc016c5230592dbf272da986af97b6c5572fdb5fabe62",
+      "createdAtMs": 10000,
+      "dedupKey": "sha256:e4d820998ee2ef96ccd883af3dbd7b19fcad040a777fe899e990d66956387a34",
+      "default": "deny",
+      "elicitationId": "el_1",
+      "expiresAtMs": 70000,
+      "expiresInMs": 60000,
+      "facts": [
+        {
+          "label": "Paired computer",
+          "value": "“Juniper” is paired with this computer."
+        },
+        {
+          "label": "Action",
+          "value": "Send message"
+        },
+        {
+          "label": "Effect",
+          "value": "Changes data"
+        },
+        {
+          "label": "Signature",
+          "value": "None added"
+        }
+      ],
+      "kind": "consent",
+      "lateExecution": "notify_only",
+      "materialDamage": true,
+      "onExpiry": "deny",
+      "options": [
+        {
+          "effect": "grant",
+          "id": "approve",
+          "label": "Send",
+          "once": true
+        },
+        {
+          "effect": "decline",
+          "id": "deny",
+          "label": "Don't send"
+        }
+      ],
+      "prompt": "“Juniper” says Fonso Sage wants to make changes in Gmail (Send message)",
+      "requesterLabel": "reserved:plexus",
+      "requesterName": "Service Connections",
+      "state": "pending",
+      "subject": {
+        "federated": {
+          "pairing_id": "pairing-invented-1",
+          "peer_class": "computer",
+          "peer_fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "peer_name": "Juniper",
+          "remote_claim": {
+            "agent_id": "Sage",
+            "kind": "agent"
+          }
+        },
+        "label": "Juniper · Sage"
+      },
+      "target": {
+        "kind": "service",
+        "label": "Gmail"
+      },
+      "title": "Send message on Gmail",
+      "transientPreview": {
+        "bytes": 129,
+        "complete": true,
+        "label": "Email"
+      },
+      "urgency": "normal"
+    }
+  },
+  "route": "phone"
+}

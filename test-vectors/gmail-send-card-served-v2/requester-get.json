@@ -1,0 +1,65 @@
+{
+  "method": "consent.get",
+  "params": {
+    "elicitation_id": "el_1"
+  },
+  "reply": {
+    "result": {
+      "answered_at_ms": 10000,
+      "answered_choice_id": "approve",
+      "answered_device": "11111111111111111111111111111111",
+      "answered_uptime_ms": 0,
+      "args_digest": "sha256:86a94d5eec32a6d93cafc016c5230592dbf272da986af97b6c5572fdb5fabe62",
+      "created_at_ms": 10000,
+      "dedup_key": "req_mail_fixture",
+      "default": "deny",
+      "elicitation_id": "el_1",
+      "expires_at_ms": 70000,
+      "expires_in_ms": 60000,
+      "facts": [
+        {
+          "label": "Signature",
+          "value": "None added"
+        }
+      ],
+      "kind": "consent",
+      "late_execution": "notify_only",
+      "material_damage": true,
+      "on_expiry": "deny",
+      "options": [
+        {
+          "effect": "grant",
+          "id": "approve",
+          "label": "Send"
+        },
+        {
+          "effect": "decline",
+          "id": "deny",
+          "label": "Don't send"
+        }
+      ],
+      "preview_digest": "5c3beb1c48dfe349f8ab1833de1b060e558e68e29c3fe9dbab558bc8d03d56c8",
+      "prompt": "Send this email with Gmail?",
+      "requester_label": "reserved:plexus",
+      "requester_ref": "req_mail_fixture",
+      "scope": {
+        "computer": "0123456789abcdef0123456789abcdef",
+        "connection_id": "gmail-work",
+        "operation": "gmail.send"
+      },
+      "state": "answered",
+      "subject": {
+        "agent_id": "agent-alf",
+        "head_agent_id": "agent-alf",
+        "label": "Cedar"
+      },
+      "target": {
+        "kind": "service",
+        "label": "Gmail"
+      },
+      "title": "Send email with Gmail",
+      "urgency": "normal"
+    }
+  },
+  "route": "requester"
+}

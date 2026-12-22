@@ -1,0 +1,53 @@
+{
+  "method": "consent.request",
+  "params": {
+    "args_digest": "sha256:86a94d5eec32a6d93cafc016c5230592dbf272da986af97b6c5572fdb5fabe62",
+    "dedup_key": "sha256:e4d820998ee2ef96ccd883af3dbd7b19fcad040a777fe899e990d66956387a34",
+    "default": "deny",
+    "expires_in_ms": 60000,
+    "facts": [
+      {
+        "label": "Action",
+        "value": "Send message"
+      },
+      {
+        "label": "Effect",
+        "value": "Changes data"
+      },
+      {
+        "label": "Signature",
+        "value": "None added"
+      }
+    ],
+    "kind": "consent",
+    "late_execution": "notify_only",
+    "material_damage": true,
+    "on_expiry": "deny",
+    "options": [
+      {
+        "effect": "grant",
+        "id": "approve",
+        "label": "Send",
+        "once": true
+      },
+      {
+        "effect": "decline",
+        "id": "deny",
+        "label": "Don't send"
+      }
+    ],
+    "prompt": "make changes in Gmail (Send message)",
+    "requester_ref": "fedcard_mail_fixture",
+    "target": {
+      "kind": "service",
+      "label": "Gmail"
+    },
+    "title": "Send message on Gmail",
+    "transient_preview": {
+      "complete": true,
+      "label": "Email",
+      "text": "From: fixture@example.test\nTo: zoe@example.com\nCc: sam@example.com\nBcc: lee@example.com\nSubject: Status\n\nFirst line.\nSecond line."
+    },
+    "urgency": "normal"
+  }
+}

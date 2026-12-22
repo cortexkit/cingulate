@@ -1,0 +1,50 @@
+{
+  "method": "consent.request",
+  "params": {
+    "args_digest": "sha256:86a94d5eec32a6d93cafc016c5230592dbf272da986af97b6c5572fdb5fabe62",
+    "dedup_key": "req_mail_fixture",
+    "default": "deny",
+    "expires_in_ms": 60000,
+    "facts": [
+      {
+        "label": "Signature",
+        "value": "None added"
+      }
+    ],
+    "kind": "consent",
+    "late_execution": "notify_only",
+    "material_damage": true,
+    "on_expiry": "deny",
+    "options": [
+      {
+        "effect": "grant",
+        "id": "approve",
+        "label": "Send",
+        "once": true
+      },
+      {
+        "effect": "decline",
+        "id": "deny",
+        "label": "Don't send"
+      }
+    ],
+    "prompt": "Send this email with Gmail?",
+    "requester_ref": "req_mail_fixture",
+    "scope": {
+      "computer": "0123456789abcdef0123456789abcdef",
+      "connection_id": "gmail-work",
+      "operation": "gmail.send"
+    },
+    "target": {
+      "kind": "service",
+      "label": "Gmail"
+    },
+    "title": "Send email with Gmail",
+    "transient_preview": {
+      "complete": true,
+      "label": "Email",
+      "text": "From: fixture@example.test\nTo: zoe@example.com\nCc: sam@example.com\nBcc: lee@example.com\nSubject: Status\n\nFirst line.\nSecond line."
+    },
+    "urgency": "normal"
+  }
+}

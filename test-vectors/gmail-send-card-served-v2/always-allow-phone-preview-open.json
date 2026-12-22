@@ -1,0 +1,19 @@
+{
+  "method": "consent.preview_open",
+  "params": {
+    "clientFeatures": [
+      "transient-preview",
+      "transient-preview-once",
+      "option-presence"
+    ],
+    "elicitationId": "el_1"
+  },
+  "reply": {
+    "result": {
+      "challenge": "e50b5893f50a11604973ded81107326df49ac16a3f5731450b05dbcbacd784b5",
+      "label": "Email",
+      "text": "From: fixture@example.test\nTo: zoe@example.com\nSubject: Status\n\nFirst line.\nSecond line."
+    }
+  },
+  "route": "phone"
+}
