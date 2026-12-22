@@ -8,6 +8,10 @@
   that was reported as saved.
 - On Windows, Approvals no longer gives itself access that a person denied on an existing folder, and
   its private files also work under long paths.
+- Publishing a fleet setting checks that the hub's bucket is still the one that was read. After a
+  rebuilt bucket or a move to another hub, Approvals reads the setting again before it writes. If the
+  hub's answer to the write is lost, it checks whether the setting was stored and writes it again if
+  it wasn't. With a message bus too old to name its hub, the reply is `hub_unavailable`.
 - `release-manifest.json` names the store's format, so `ck upgrade` copies the store before a
   release that changes it and `ck upgrade --undo` can put it back.
 - Release notes come from `.cortexkit/release-notes/v<version>.md`.

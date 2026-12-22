@@ -41,7 +41,8 @@ The `fleet-records` bucket key is `setting.<subject_key>`, where
 `subject_key`. The value is exactly the encoded signed container with the
 payload embedded. A generation 1 record has no predecessor (`supersedes: null`)
 and creates an absent key. A record with `supersedes` replaces only an entry
-with that record ID, using a compare-and-set on the revision read from the hub.
+with that record ID. Each write is tied to the hub, the bucket and the entry's
+revision that Cingulate read just before.
 
 | Reply (`result`) | Meaning |
 | --- | --- |
@@ -50,10 +51,14 @@ with that record ID, using a compare-and-set on the revision read from the hub.
 | `{"outcome":"refused","code":"record_conflict"}` | The key holds this record ID with different bytes. Cingulate does not overwrite it. |
 | `{"outcome":"hub_unavailable"}` | The hub operation could not complete. Nothing is queued. An acknowledgement might have been lost; retrying the original bytes is safe. |
 
-The compare-and-set guarantee assumes the same hub and bucket throughout one
-request. Moving fleets or rebuilding the bucket can reuse revision numbers;
-the client does not pin the hub or bucket identity for a request. Each
-computer's daemon still checks `supersedes` and `generation` and refuses a
+If the bucket was rebuilt or the computer moved to another hub after the read,
+Cingulate doesn't write: it reads the key again and decides again. The hub can't
+check the bucket and store the value in one step, so a replacement within that
+one round trip can still be written to, and so can a hub that was restored from
+a backup and has passed the entry's revision again. If the bucket can't be
+identified, for example because the message bus module is too old to name the
+hub, the reply is `hub_unavailable` and nothing is written. Each computer's
+daemon still checks `supersedes` and `generation` and refuses a
 record that does not advance its chain. A `published` reply does not mean any
 computer has accepted or applied the setting.
 

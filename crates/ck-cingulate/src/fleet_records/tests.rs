@@ -22,24 +22,58 @@ struct FakeBucket(StdMutex<FakeState>);
 
 #[derive(Default)]
 struct FakeState {
+    /// Which creation of the bucket this is. Revisions start again in the next one.
+    creation: u64,
     values: BTreeMap<String, (u64, Vec<u8>)>,
     down: bool,
+    no_identity: bool,
     grant_writes: usize,
     setting_writes: usize,
     racing_write: Option<Vec<u8>>,
+    /// Replace the bucket after the next read; the new one holds this value.
+    replacement: Option<(u64, Vec<u8>)>,
+    lost_answer: Option<LostAnswer>,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum LostAnswer {
+    Stored,
+    NotStored,
+}
+
+struct FakePosition {
+    creation: u64,
+    key: String,
+    revision: Option<u64>,
 }
 
 #[async_trait]
 impl RecordsBucket for FakeBucket {
-    async fn get(&self, key: &str) -> Result<Option<RecordsEntry>, Error> {
-        let state = self.0.lock().unwrap();
+    async fn read(&self, key: &str) -> Result<RecordsRead, Error> {
+        let mut state = self.0.lock().unwrap();
         if state.down {
             return Err(Error::Nats("offline".into()));
         }
-        Ok(state.values.get(key).map(|(revision, value)| RecordsEntry {
-            value: value.clone(),
-            revision: *revision,
-        }))
+        if state.no_identity {
+            return Err(Error::NoBucketIdentity {
+                bucket: FLEET_RECORDS_BUCKET.into(),
+                reason: "the hub is not named",
+            });
+        }
+        let entry = state.values.get(key);
+        let read = RecordsRead {
+            value: entry.map(|(_, value)| value.clone()),
+            position: RecordsPosition::new(FakePosition {
+                creation: state.creation,
+                key: key.to_owned(),
+                revision: entry.map(|(revision, _)| *revision),
+            }),
+        };
+        if let Some(entry) = state.replacement.take() {
+            state.creation += 1;
+            state.values = BTreeMap::from([(key.to_owned(), entry)]);
+        }
+        Ok(read)
     }
 
     async fn create_or_same(&self, key: &str, value: &[u8]) -> Result<CreateOutcome, Error> {
@@ -62,31 +96,37 @@ impl RecordsBucket for FakeBucket {
         })
     }
 
-    async fn compare_and_set(
-        &self,
-        key: &str,
-        value: &[u8],
-        revision: Option<u64>,
-    ) -> Result<(), Error> {
+    async fn update_at(&self, position: &RecordsPosition, value: &[u8]) -> Result<(), Error> {
+        let FakePosition {
+            creation,
+            key,
+            revision,
+        } = position.get().expect("a position from this bucket");
         let mut state = self.0.lock().unwrap();
         state.setting_writes += 1;
+        let next = revision.unwrap_or(0) + 1;
         if let Some(other) = state.racing_write.take() {
-            state
-                .values
-                .insert(key.to_owned(), (revision.unwrap_or(0) + 1, other));
+            state.values.insert(key.clone(), (next, other));
         }
-        let current = state.values.get(key).map(|(revision, _)| *revision);
-        if current != revision {
-            return Err(if revision.is_none() {
-                Error::KeyExists
-            } else {
-                Error::WrongLastRevision
+        if state.creation != *creation {
+            return Err(Error::BucketReplaced {
+                bucket: FLEET_RECORDS_BUCKET.into(),
             });
         }
-        state
-            .values
-            .insert(key.to_owned(), (revision.unwrap_or(0) + 1, value.to_vec()));
-        Ok(())
+        if state.values.get(key).map(|(revision, _)| *revision) != *revision {
+            return Err(Error::WrongLastRevision);
+        }
+        let lost = state.lost_answer.take();
+        if lost != Some(LostAnswer::NotStored) {
+            state.values.insert(key.clone(), (next, value.to_vec()));
+        }
+        match lost {
+            Some(_) => Err(Error::WriteOutcomeUnknown {
+                bucket: FLEET_RECORDS_BUCKET.into(),
+                key: key.clone(),
+            }),
+            None => Ok(()),
+        }
     }
 }
 
@@ -668,12 +708,127 @@ async fn setting_checks_route_and_request_before_touching_hub_and_never_queues()
     );
     hub.0.lock().unwrap().down = false;
     let key = bucket_key(&record).unwrap();
-    assert!(hub.get(&key).await.unwrap().is_none());
+    assert!(hub.read(&key).await.unwrap().value.is_none());
     assert_eq!(
         handler
             .dispatch(&desktop(), SETTING_PUBLISH, valid)
             .await
             .unwrap(),
         json!({"outcome":"published","record_id":"a".repeat(32)})
+    );
+}
+
+fn setting_container(record: &Record, payload: &[u8]) -> Vec<u8> {
+    let signer = Signer::Device {
+        fingerprint: "ab".repeat(32),
+    };
+    encode_container(record, &signer, &[1; 256], Some(payload)).unwrap()
+}
+
+/// A hub that holds setting `a`, and the request that replaces it with `b`.
+async fn publish_successor(prepare: impl FnOnce(&mut FakeState)) -> (Value, Arc<FakeBucket>) {
+    let payload = br#"{"set":1}"#;
+    let first = setting("a", None, payload);
+    let second = setting("b", Some("a"), payload);
+    let hub = Arc::new(FakeBucket::default());
+    {
+        let mut state = hub.0.lock().unwrap();
+        state.values.insert(
+            bucket_key(&first).unwrap(),
+            (1, setting_container(&first, payload)),
+        );
+        prepare(&mut state);
+    }
+    let handler = Handler::new(Options::default());
+    handler.start_records_publisher(hub.clone());
+    let reply = handler
+        .dispatch(
+            &desktop(),
+            SETTING_PUBLISH,
+            request(&second, payload, &[1; 256]),
+        )
+        .await
+        .unwrap();
+    (reply, hub)
+}
+
+#[tokio::test]
+async fn a_bucket_replaced_after_the_read_is_not_overwritten_and_is_decided_again() {
+    let payload = br#"{"set":1}"#;
+    let key = bucket_key(&setting("a", None, payload)).unwrap();
+    let predecessor = setting_container(&setting("a", None, payload), payload);
+    let unseen = setting_container(&setting("c", None, payload), payload);
+    let ours = setting_container(&setting("b", Some("a"), payload), payload);
+    let published = json!({"outcome":"published","record_id":"b".repeat(32)});
+    // The new bucket has the key at the revision that was read, so the revision
+    // alone can't tell the two buckets apart. If it also holds the predecessor,
+    // the setting still advances.
+    for (new_value, expected, stored, writes) in [
+        (
+            unseen.clone(),
+            json!({"outcome":"stale"}),
+            (1, unseen.clone()),
+            1,
+        ),
+        (predecessor, published, (2, ours), 2),
+    ] {
+        let (reply, hub) =
+            publish_successor(|state| state.replacement = Some((1, new_value))).await;
+        assert_eq!(reply, expected);
+        let state = hub.0.lock().unwrap();
+        assert_eq!(state.values[&key], stored);
+        assert_eq!(state.setting_writes, writes);
+    }
+}
+
+#[tokio::test]
+async fn a_lost_answer_is_settled_by_reading_the_key_again() {
+    let payload = br#"{"set":1}"#;
+    let record = setting("b", Some("a"), payload);
+    let key = bucket_key(&record).unwrap();
+    for (lost, writes) in [(LostAnswer::Stored, 1), (LostAnswer::NotStored, 2)] {
+        let (reply, hub) = publish_successor(|state| state.lost_answer = Some(lost)).await;
+        assert_eq!(
+            reply,
+            json!({"outcome":"published","record_id":"b".repeat(32)})
+        );
+        let state = hub.0.lock().unwrap();
+        assert_eq!(state.setting_writes, writes);
+        // Revision 2 shows that the value was stored exactly once.
+        assert_eq!(state.values[&key], (2, setting_container(&record, payload)));
+    }
+}
+
+#[derive(Clone, Default)]
+struct Log(Arc<StdMutex<Vec<u8>>>);
+
+impl std::io::Write for Log {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        self.0.lock().unwrap().write(bytes)
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+#[tokio::test]
+async fn a_bucket_without_an_identity_is_never_written_and_warns_once() {
+    let log = Log::default();
+    let writer = log.clone();
+    let _guard = tracing::subscriber::set_default(
+        tracing_subscriber::fmt()
+            .with_ansi(false)
+            .with_writer(move || writer.clone())
+            .finish(),
+    );
+    let (reply, hub) = publish_successor(|state| state.no_identity = true).await;
+    assert_eq!(reply, json!({"outcome":"hub_unavailable"}));
+    assert_eq!(hub.0.lock().unwrap().setting_writes, 0);
+    let text = String::from_utf8(log.0.lock().unwrap().clone()).unwrap();
+    assert_eq!(text.matches("WARN").count(), 1, "{text}");
+    assert!(
+        text.contains(FLEET_RECORDS_BUCKET) && text.contains("the hub is not named"),
+        "{text}"
     );
 }

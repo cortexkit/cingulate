@@ -8,7 +8,7 @@ use std::{
 use async_trait::async_trait;
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
 use ck_cingulate::{
-    fleet_records::{RecordsBucket, RecordsEntry},
+    fleet_records::{RecordsBucket, RecordsPosition, RecordsRead},
     Handler, Options, Stamp,
 };
 use cortexkit_bus_client::{CreateOutcome, Error};
@@ -33,46 +33,65 @@ struct Hub(Mutex<State>);
 
 #[derive(Default)]
 struct State {
-    entry: Option<(String, RecordsEntry)>,
+    /// Which creation of the bucket this is. Revisions start again in the next one.
+    creation: u64,
+    entry: Option<(String, Entry)>,
     offline: bool,
+}
+
+struct Entry {
+    value: Vec<u8>,
+    revision: u64,
+}
+
+struct Position {
+    creation: u64,
+    key: String,
+    revision: Option<u64>,
 }
 
 #[async_trait]
 impl RecordsBucket for Hub {
-    async fn get(&self, key: &str) -> Result<Option<RecordsEntry>, Error> {
+    async fn read(&self, key: &str) -> Result<RecordsRead, Error> {
         let state = self.0.lock().unwrap();
         if state.offline {
             return Err(Error::Nats("offline".into()));
         }
-        Ok(state.entry.as_ref().map(|(stored_key, entry)| {
+        let entry = state.entry.as_ref().map(|(stored_key, entry)| {
             assert_eq!(stored_key, key);
-            RecordsEntry {
-                value: entry.value.clone(),
-                revision: entry.revision,
-            }
-        }))
+            entry
+        });
+        Ok(RecordsRead {
+            value: entry.map(|entry| entry.value.clone()),
+            position: RecordsPosition::new(Position {
+                creation: state.creation,
+                key: key.into(),
+                revision: entry.map(|entry| entry.revision),
+            }),
+        })
     }
 
     async fn create_or_same(&self, _: &str, _: &[u8]) -> Result<CreateOutcome, Error> {
         panic!("a setting publish cannot use the grant outbox")
     }
 
-    async fn compare_and_set(
-        &self,
-        key: &str,
-        value: &[u8],
-        revision: Option<u64>,
-    ) -> Result<(), Error> {
+    async fn update_at(&self, position: &RecordsPosition, value: &[u8]) -> Result<(), Error> {
+        let position: &Position = position.get().expect("a position from this hub");
         let mut state = self.0.lock().unwrap();
+        if state.creation != position.creation {
+            return Err(Error::BucketReplaced {
+                bucket: "fleet-records".into(),
+            });
+        }
         assert_eq!(
             state.entry.as_ref().map(|(_, entry)| entry.revision),
-            revision
+            position.revision
         );
         state.entry = Some((
-            key.into(),
-            RecordsEntry {
+            position.key.clone(),
+            Entry {
                 value: value.to_vec(),
-                revision: revision.unwrap_or(0) + 1,
+                revision: position.revision.unwrap_or(0) + 1,
             },
         ));
         Ok(())
@@ -440,7 +459,7 @@ pub async fn generate_daemon(
     handler.start_records_publisher(hub.clone());
     hub.0.lock().unwrap().entry = Some((
         key.clone(),
-        RecordsEntry {
+        Entry {
             value: previous_bytes,
             revision: 1,
         },
@@ -516,7 +535,7 @@ pub async fn generate_daemon(
     stale_handler.start_records_publisher(stale_hub.clone());
     stale_hub.0.lock().unwrap().entry = Some((
         key.clone(),
-        RecordsEntry {
+        Entry {
             value: other_bytes,
             revision: 1,
         },

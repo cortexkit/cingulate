@@ -1,4 +1,5 @@
 use std::{
+    any::Any,
     future::pending,
     sync::{Arc, OnceLock},
     time::Duration,
@@ -8,7 +9,9 @@ use async_trait::async_trait;
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
 use cingulate_decode::{GrantSignature, Refusal};
 use cingulate_store::{GrantOutboxResult, PendingGrant};
-use cortexkit_bus_client::{BusClientOptions, CreateOutcome, Error, HubBucket, HubClient};
+use cortexkit_bus_client::{
+    BucketPosition, BusClientOptions, CreateOutcome, Error, HubBucket, HubClient,
+};
 use cortexkit_bus_naming::federation::FLEET_RECORDS_BUCKET;
 use cortexkit_fleet_records::{bucket_key, Record, Setting};
 use serde::Deserialize;
@@ -45,23 +48,35 @@ impl BucketValue {
     }
 }
 
-pub struct RecordsEntry {
-    pub value: Vec<u8>,
-    pub revision: u64,
+/// Where a key was read: in which bucket, and which state of the key there. Only
+/// the bucket that returned a position can interpret it.
+pub struct RecordsPosition(Box<dyn Any + Send + Sync>);
+
+impl RecordsPosition {
+    pub fn new(position: impl Any + Send + Sync) -> Self {
+        Self(Box::new(position))
+    }
+
+    pub fn get<T: Any>(&self) -> Option<&T> {
+        self.0.downcast_ref()
+    }
+}
+
+pub struct RecordsRead {
+    /// None if the key is absent.
+    pub value: Option<Vec<u8>>,
+    /// An absent key has a position too, tied to the bucket that was read.
+    pub position: RecordsPosition,
 }
 
 /// A fleet records bucket. Conditional writes must never replace a value on a failed comparison.
 #[async_trait]
 pub trait RecordsBucket: Send + Sync {
-    async fn get(&self, key: &str) -> Result<Option<RecordsEntry>, Error>;
+    async fn read(&self, key: &str) -> Result<RecordsRead, Error>;
     async fn create_or_same(&self, key: &str, value: &[u8]) -> Result<CreateOutcome, Error>;
-    /// With no revision, create only if absent. Otherwise update only at that revision.
-    async fn compare_and_set(
-        &self,
-        key: &str,
-        value: &[u8],
-        revision: Option<u64>,
-    ) -> Result<(), Error>;
+    /// Write the key that `position` was read from, only if the bucket is still
+    /// the one that was read and the key hasn't changed there.
+    async fn update_at(&self, position: &RecordsPosition, value: &[u8]) -> Result<(), Error>;
 }
 
 struct Hub {
@@ -97,12 +112,13 @@ impl Hub {
 
 #[async_trait]
 impl RecordsBucket for Hub {
-    async fn get(&self, key: &str) -> Result<Option<RecordsEntry>, Error> {
+    async fn read(&self, key: &str) -> Result<RecordsRead, Error> {
         let (bucket, _client) = self.bucket().await?;
-        Ok(bucket.get(key).await?.map(|entry| RecordsEntry {
-            value: entry.value.to_vec(),
-            revision: entry.revision,
-        }))
+        let read = bucket.read(key).await?;
+        Ok(RecordsRead {
+            value: read.entry.map(|entry| entry.value.to_vec()),
+            position: RecordsPosition::new(read.position),
+        })
     }
 
     async fn create_or_same(&self, key: &str, value: &[u8]) -> Result<CreateOutcome, Error> {
@@ -110,18 +126,12 @@ impl RecordsBucket for Hub {
         bucket.create_or_same(key, value.to_vec()).await
     }
 
-    async fn compare_and_set(
-        &self,
-        key: &str,
-        value: &[u8],
-        revision: Option<u64>,
-    ) -> Result<(), Error> {
+    async fn update_at(&self, position: &RecordsPosition, value: &[u8]) -> Result<(), Error> {
+        let position = position
+            .get::<BucketPosition>()
+            .ok_or(Error::Reply("position is not from the hub"))?;
         let (bucket, _client) = self.bucket().await?;
-        match revision {
-            Some(revision) => bucket.update(key, value.to_vec(), revision).await,
-            None => bucket.create(key, value.to_vec()).await,
-        }
-        .map(|_| ())
+        bucket.update_at(position, value.to_vec()).await.map(|_| ())
     }
 }
 
@@ -243,6 +253,10 @@ impl Handler {
         Ok(
             match tokio::time::timeout(HUB_TIMEOUT, setting.publish(bucket.as_ref())).await {
                 Ok(Ok(reply)) => reply,
+                Ok(Err(Error::NoBucketIdentity { bucket, reason })) => {
+                    tracing::warn!(%bucket, reason, "could not publish a fleet setting: the hub bucket cannot be identified");
+                    json!({"outcome": "hub_unavailable"})
+                }
                 _ => json!({"outcome": "hub_unavailable"}),
             },
         )
@@ -338,39 +352,38 @@ impl SettingPublish {
 
     async fn publish(&self, bucket: &dyn RecordsBucket) -> Result<Value, Error> {
         loop {
-            let current = bucket.get(&self.key).await?;
-            if current
-                .as_ref()
-                .is_some_and(|entry| entry.value == self.value.0)
-            {
-                return Ok(self.published());
-            }
-            let revision = match current {
-                Some(entry) => match BucketValue(entry.value).record() {
+            let current = bucket.read(&self.key).await?;
+            match current.value {
+                Some(value) if value == self.value.0 => return Ok(self.published()),
+                Some(value) => match BucketValue(value).record() {
                     Some(Record::Setting(record)) if record.id == self.record.id => {
                         return Ok(json!({"outcome": "refused", "code": "record_conflict"}));
                     }
                     Some(Record::Setting(record))
-                        if Some(&record.id) == self.record.supersedes.as_ref() =>
-                    {
-                        Some(entry.revision)
-                    }
+                        if Some(&record.id) == self.record.supersedes.as_ref() => {}
                     _ => return Ok(json!({"outcome": "stale"})),
                 },
-                None if self.record.supersedes.is_none() => None,
+                None if self.record.supersedes.is_none() => {}
                 None => return Ok(json!({"outcome": "stale"})),
-            };
-            // JetStream revisions are only comparable within the same bucket on
-            // the same hub. A hub move or bucket rebuild between get and update
-            // is not covered; receivers still check supersedes and generation.
-            match bucket
-                .compare_and_set(&self.key, &self.value.0, revision)
-                .await
-            {
+            }
+            // A bucket that was recreated, or is on another hub, refuses this
+            // position even if the key has the same revision there. The hub can't
+            // check the bucket and store the value in one step, so a replacement
+            // during that one round trip, or a hub restored from a backup that has
+            // passed the revision again, can still be written to; receivers check
+            // supersedes and generation too.
+            match bucket.update_at(&current.position, &self.value.0).await {
                 Ok(()) => return Ok(self.published()),
-                // Reread a racing write to distinguish stale from an identical
-                // retry or same-ID conflict. The caller bounds the entire loop.
-                Err(Error::KeyExists | Error::WrongLastRevision) => continue,
+                // Read again and decide again. After a lost answer, the read shows
+                // whether the write was stored. If it wasn't, writing again is safe
+                // because the signed bytes are the same. The caller bounds the
+                // entire loop.
+                Err(
+                    Error::KeyExists
+                    | Error::WrongLastRevision
+                    | Error::BucketReplaced { .. }
+                    | Error::WriteOutcomeUnknown { .. },
+                ) => continue,
                 Err(error) => return Err(error),
             }
         }
