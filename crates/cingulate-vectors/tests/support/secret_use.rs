@@ -11,10 +11,11 @@ use std::{
 use async_trait::async_trait;
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use ck_cingulate::{
-    PermissionsCallError, PermissionsRuntime, ResolvedAgent, Resolver, Stamp, UnavailableResolver,
+    PermissionsCallError, PermissionsCatalog, PermissionsRuntime, ResolvedAgent, Resolver, Stamp,
+    UnavailableResolver,
 };
 use serde_json::{json, Value};
-use subc_client_rs::{consumer::CatalogList, HandlerOutcome, RouteBindRequest, RouteHandle};
+use subc_client_rs::{HandlerOutcome, RouteBindRequest, RouteHandle};
 use subc_protocol::{
     scope::{ScopeAttributes, ScopeKind, ScopeStamp},
     BindIdentity, Principal, RouteTarget,
@@ -198,7 +199,7 @@ impl WorkerDescribe {
 
 #[async_trait]
 impl PermissionsRuntime for WorkerDescribe {
-    async fn catalog(&self) -> Result<CatalogList, String> {
+    async fn catalog(&self) -> Result<PermissionsCatalog, String> {
         panic!("a worker title lookup should not read the catalog")
     }
 
