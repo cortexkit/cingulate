@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Every download starts with Approvals' own license.
+
 ## 0.70.0 (ck-cingulate), 0.19.41 (cingulate-vectors)
 
 - Permission cards show the names of Fonsos and of bots or saved keys instead of their ids. The
