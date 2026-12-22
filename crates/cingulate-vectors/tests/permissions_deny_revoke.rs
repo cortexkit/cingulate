@@ -80,6 +80,13 @@ async fn unreadable_holder_and_mixed_batch_get_one_device_check() {
     assert_eq!(unreadable["reply"], json!({"outcome":"pending"}));
     assert_eq!(unreadable["published"][0]["check"], "device");
 
+    let unreadable = &cases["targets-inventory-read-failed"];
+    assert_eq!(operation(unreadable), deny_revoke::UNBLOCK);
+    assert_eq!(
+        unreadable["operator_confirm"]["summary"],
+        "Revoke 1 permission on this computer, including a permission Approvals couldn't read in Service Connections"
+    );
+
     let batch = &cases["targets-allow-and-deny"];
     assert_eq!(operation(batch), deny_revoke::UNBLOCK);
     let published = batch["published"].as_array().unwrap();

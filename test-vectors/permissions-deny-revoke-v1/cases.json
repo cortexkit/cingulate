@@ -1274,6 +1274,56 @@
         "production_peer_build": true
       }
     },
+    "targets-inventory-read-failed": {
+      "daemon_answer": {
+        "result": "confirmed"
+      },
+      "operator_confirm": {
+        "kind": "operation",
+        "op": "operator.confirm",
+        "operation": "permissions.unblock",
+        "route_channel": 7,
+        "route_epoch": 11,
+        "summary": "Revoke 1 permission on this computer, including a permission Approvals couldn't read in Service Connections"
+      },
+      "provider_calls": [
+        {
+          "method": "permissions.list",
+          "module": "plexus",
+          "params": {}
+        },
+        {
+          "method": "permissions.list",
+          "module": "plexus",
+          "params": {}
+        }
+      ],
+      "published": [],
+      "reply": {
+        "results": [
+          {
+            "id": "plxr_deny",
+            "module": "plexus",
+            "outcome": "module_unreachable"
+          }
+        ]
+      },
+      "request": {
+        "scope": "this_computer",
+        "targets": [
+          {
+            "id": "plxr_deny",
+            "module": "plexus"
+          }
+        ]
+      },
+      "route": {
+        "harness": "fed-phone:0123456789abcdef0123456789abcdef",
+        "operator_surface": true,
+        "principal": "reserved:callosum",
+        "production_peer_build": true
+      }
+    },
     "targets-long-labels-shortened": {
       "daemon_answer": {
         "result": "confirmed"

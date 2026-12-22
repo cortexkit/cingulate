@@ -54,6 +54,7 @@ Approvals made to the holder), `published` (every `grant-revoke/v1` event) and
 | `revoke-inventory-read-failed` | The holder's listing couldn't be read: the device check is asked first, then the revoke is queued as before and answers `pending`; the event carries `check: "device"`. |
 | `revoke-id-not-listed` | The listing was read but no longer contains the id: the same device check says `Remove a permission that Service Connections no longer lists`, and the event carries `check: "device"`. |
 | `revoke-id-not-listed-check-declined` | Declining that check leaves the missing row untouched and returns `operator_confirmation_declined` without publishing. |
+| `targets-inventory-read-failed` | The `targets` form when the holder's listing couldn't be read: one device check that says so. The listing still can't be read after the check, so nothing is sent or published and the target answers `module_unreachable`. |
 | `targets-id-not-listed` | The `targets` form reaches the same check for an id absent from a readable this-computer listing and uses the same wording. |
 | `targets-allow-and-deny` | One device check covers a batch with an allow and a denial; only the denial's event carries `check`. |
 | `targets-long-labels-shortened` | Long row labels are shortened evenly with `…` so the summary stays within 200 characters. |

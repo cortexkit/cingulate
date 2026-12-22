@@ -426,15 +426,28 @@ pub async fn cases() -> BTreeMap<String, Value> {
         )
         .await,
     );
-    let mut unreadable = provider(rows());
-    unreadable.list = Answer::Lost;
-    unreadable.revoke = Answer::Lost;
+    let unreadable = || {
+        let mut unreadable = provider(rows());
+        unreadable.list = Answer::Lost;
+        unreadable.revoke = Answer::Lost;
+        unreadable
+    };
     cases.insert(
         "revoke-inventory-read-failed".into(),
         record(
-            Runtime::new(vec![unreadable]),
+            Runtime::new(vec![unreadable()]),
             phone.clone(),
             single("plxr_deny"),
+            OperatorAnswer::Confirmed,
+        )
+        .await,
+    );
+    cases.insert(
+        "targets-inventory-read-failed".into(),
+        record(
+            Runtime::new(vec![unreadable()]),
+            phone.clone(),
+            json!({"scope":"this_computer","targets":[{"module":MODULE,"id":"plxr_deny"}]}),
             OperatorAnswer::Confirmed,
         )
         .await,
