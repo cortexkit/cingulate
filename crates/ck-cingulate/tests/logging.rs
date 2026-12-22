@@ -153,7 +153,12 @@ impl TestDaemon {
                         connections.spawn(handle_connection(stream, router.clone(), auth.clone()));
                     }
                     Some(result) = connections.join_next() => {
-                        result.unwrap().unwrap();
+                        // Windows resets the connection of a killed program,
+                        // where other systems report its end.
+                        if let Err(error) = result.unwrap() {
+                            let text = format!("{error:?}");
+                            assert!(text.contains("ConnectionReset"), "{text}");
+                        }
                     }
                 }
             }

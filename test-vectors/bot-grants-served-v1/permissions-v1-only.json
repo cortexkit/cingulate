@@ -34,14 +34,14 @@
             "module": "claustrum",
             "scope": "fleet-grant",
             "scope_label": "Remove a pull request from the merge queue, Convert a pull request to a draft, Add a pull request to the merge queue, Resolve a review thread, Add pull requests to a stack, Stack existing pull requests, Unstack pull requests, Reopen a review thread",
-            "subject_label": "example-org/sibling"
+            "subject_label": "demo in example-org/sibling"
           }
         ],
         "module": "claustrum",
         "status": "ok"
       }
     ],
-    "version": "6a2285ba9b8090ee6f5d2945c342d60d7c379c63eb97dd88f939deef082f243a"
+    "version": "7c5a381599e880d4ae8d63e9128a4b93b82cf5e34459d172d687c1c291e76715"
   },
   "request": {},
   "route": {

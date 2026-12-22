@@ -1,10 +1,10 @@
 # Credential Vault bot-grant switch reader fixtures
 
 The six JSON files are copied byte for byte from Claustrum's
-`bot-grants-switch-v1` tag (commit `a47810a1ba23f509c89c32fb83f46d405973ec8e`),
+`bot-grants-switch-v1.1` tag (commit `860c5fe3aece9192a618c10e0cb7fa0e8b5cb9e0`),
 under `crates/credentials-module/tests/fixtures/bot-grants-switch-v1/`.
 The producer's full `SHA256SUMS` has SHA-256
-`52edc31c1ecdb6a4d67a5c218e3ea1599fa4ba677642a7e2be0068a56e849af4`.
+`87762ffbe88c23bba54f4d0f1d5a07639fe46d614505f537ad93c4ce3196fb5b`.
 The local `SHA256SUMS` contains the producer's entries for the six replayed files.
 
 The `cingulate-vectors` `grant_card` tests file the migration and proposal

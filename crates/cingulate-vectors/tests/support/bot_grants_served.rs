@@ -5,7 +5,9 @@ use std::{fs, path::Path, sync::Arc};
 
 use async_trait::async_trait;
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
-use ck_cingulate::{PermissionsCallError, PermissionsCatalog, PermissionsRuntime, Stamp};
+use ck_cingulate::{
+    PermissionsCallError, PermissionsCatalog, PermissionsRuntime, ResolvedAgent, Resolver, Stamp,
+};
 use cortexkit_fleet_records::Record;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -334,6 +336,64 @@ pub async fn generate_cases() -> Value {
     let proposal = vault_case("proposal", PROPOSAL, 1).await;
     let migration = vault_case("migration", MIGRATION, 37).await;
     json!({"kind": CORPUS, "cases": [proposal, migration]})
+}
+
+struct Directory;
+
+#[async_trait]
+impl Resolver for Directory {
+    async fn resolve(&self, agent: &str) -> Result<Option<ResolvedAgent>, String> {
+        let name = match agent {
+            "agent_example_a" => "Cedar",
+            "agent_example_b" => "Birch",
+            // An agent missing from the directory keeps its id on the card.
+            _ => return Ok(None),
+        };
+        Ok(Some(ResolvedAgent {
+            name: Some(name.into()),
+            retired: false,
+        }))
+    }
+}
+
+/// The cards that the vault files with display names beside the signed records.
+pub async fn named_cards() -> Value {
+    let mut cases = vec![];
+    for name in ["migration", "proposal", "secrets-switch"] {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../ck-cingulate/tests/fixtures/claustrum-grant-subject-names-v1")
+            .join(format!("{name}-consent-request.json"));
+        let filing: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        let f = Fixture::open_with_resolver(
+            Some(PROPOSAL_MACHINE),
+            cingulate_store::CHANGE_LOG_ROWS,
+            Arc::new(Directory),
+        )
+        .await;
+        f.clock.set(PROPOSAL_NOW);
+        f.pin_store_instance(crate::watch_pending::INSTANCE);
+        let file = grant_card::capture(
+            &f,
+            &grant_card::filer(MODULE),
+            "consent.request",
+            filing.clone(),
+        )
+        .await;
+        let id = &file["reply"]["result"]["elicitation_id"];
+        assert!(id.is_string(), "{name}: {file}");
+        let read = json!({"elicitationId":id,"clientFeatures":[
+            grant_card::FEATURE, GROUPS_FEATURE, "grant-card-secrets", "grant-card-batch"
+        ]});
+        let get = grant_card::capture(&f, &grant_card::phone(), "consent.get", read.clone()).await;
+        let card = &get["reply"]["result"];
+        assert!(card["grant"].get("subject_names").is_none(), "{name}");
+        for operator in [grant_card::paired_desktop(), grant_card::desktop()] {
+            let same = grant_card::capture(&f, &operator, "consent.get", read.clone()).await;
+            assert_eq!(same["reply"]["result"], *card, "{name}");
+        }
+        cases.push(json!({"case":name,"file":file,"get":get}));
+    }
+    json!({"kind":CORPUS,"cases":cases})
 }
 
 fn permissions_vector(method: &str, request: Value, reply: Value) -> Value {

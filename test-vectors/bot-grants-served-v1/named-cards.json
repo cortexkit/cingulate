@@ -1,0 +1,1144 @@
+{
+  "cases": [
+    {
+      "case": "migration",
+      "file": {
+        "method": "consent.request",
+        "params": {
+          "dedup_key": "00000000000000000000000000000001",
+          "grant": {
+            "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiXSwiZGVjaXNpb24iOiJrZWVwX2V4aXN0aW5nIiwiZXhwaXJlc19hdF9tcyI6bnVsbCwiZ3JhbnRfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMSIsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJncmFudC1wYXlsb2FkL3YyIiwicmVwbGFjZXMiOltdLCJyb3dzIjpbeyJncm91cHMiOlt7ImRpZ2VzdCI6IjFiMGZiNDQxZDM5N2I5YjkzZGYxMThiYzA4YmU0NDQyMWRhZTMxNGQ4OTRkMDViM2M5NGQxZDYyZTIzN2RkNTIiLCJlZmZlY3QiOiJjaGFuZ2UiLCJpZCI6ImdpdGh1Yi5ncm91cC5jaGFuZ2UiLCJsYWJlbCI6IkNoYW5nZSJ9LHsiZGlnZXN0IjoiMGE0MjEwNGFkZmJlODljZmFhZGI1ZDc2OWJkOGExMjBmYzgxNzM5ZjBlMTRkODE2OTQzMjc0MTM3ZmNiM2RjYyIsImVmZmVjdCI6InJlYWQiLCJpZCI6ImdpdGh1Yi5ncm91cC5yZWFkIiwibGFiZWwiOiJSZWFkIn0seyJkaWdlc3QiOiJhZWRjYTg0OTk1YzZjYzkzOGQ2YjE2YjZiYzczNzM2MjE5ZWQ4NjYyZTBjZGY4NjBhOWZiMmVjM2EwOGNkYjIxIiwiZWZmZWN0Ijoic2VuZCIsImlkIjoiZ2l0aHViLmdyb3VwLnNlbmQiLCJsYWJlbCI6IlNlbmQifV0sImhvbGRlciI6eyJhZ2VudF9pZCI6ImFnZW50X2V4YW1wbGVfYSIsImtpbmQiOiJhZ2VudCJ9LCJyZXNvdXJjZSI6eyJrZXkiOiJnaXRodWI6ZXhhbXBsZS1vcmcvZGVtbyIsImtpbmQiOiJyZXBvc2l0b3J5IiwibGFiZWwiOiJleGFtcGxlLW9yZy9kZW1vIn0sInN1YmplY3QiOnsiaWQiOiJnaXRodWJfYXBwOjIwNDE4Iiwia2luZCI6ImJvdCJ9fSx7Imdyb3VwcyI6W3siZGlnZXN0IjoiMWIwZmI0NDFkMzk3YjliOTNkZjExOGJjMDhiZTQ0NDIxZGFlMzE0ZDg5NGQwNWIzYzk0ZDFkNjJlMjM3ZGQ1MiIsImVmZmVjdCI6ImNoYW5nZSIsImlkIjoiZ2l0aHViLmdyb3VwLmNoYW5nZSIsImxhYmVsIjoiQ2hhbmdlIn0seyJkaWdlc3QiOiIwYTQyMTA0YWRmYmU4OWNmYWFkYjVkNzY5YmQ4YTEyMGZjODE3MzlmMGUxNGQ4MTY5NDMyNzQxMzdmY2IzZGNjIiwiZWZmZWN0IjoicmVhZCIsImlkIjoiZ2l0aHViLmdyb3VwLnJlYWQiLCJsYWJlbCI6IlJlYWQifSx7ImRpZ2VzdCI6ImFlZGNhODQ5OTVjNmNjOTM4ZDZiMTZiNmJjNzM3MzYyMTllZDg2NjJlMGNkZjg2MGE5ZmIyZWMzYTA4Y2RiMjEiLCJlZmZlY3QiOiJzZW5kIiwiaWQiOiJnaXRodWIuZ3JvdXAuc2VuZCIsImxhYmVsIjoiU2VuZCJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnRfZXhhbXBsZV9hIiwia2luZCI6ImFnZW50In0sInJlc291cmNlIjp7ImtleSI6ImdpdGh1YjpleGFtcGxlLW9yZy9zaXRlIiwia2luZCI6InJlcG9zaXRvcnkiLCJsYWJlbCI6ImV4YW1wbGUtb3JnL3NpdGUifSwic3ViamVjdCI6eyJpZCI6ImdpdGh1Yl9hcHA6MjA0MTgiLCJraW5kIjoiYm90In19LHsiZ3JvdXBzIjpbeyJkaWdlc3QiOiIxYjBmYjQ0MWQzOTdiOWI5M2RmMTE4YmMwOGJlNDQ0MjFkYWUzMTRkODk0ZDA1YjNjOTRkMWQ2MmUyMzdkZDUyIiwiZWZmZWN0IjoiY2hhbmdlIiwiaWQiOiJnaXRodWIuZ3JvdXAuY2hhbmdlIiwibGFiZWwiOiJDaGFuZ2UifSx7ImRpZ2VzdCI6IjBhNDIxMDRhZGZiZTg5Y2ZhYWRiNWQ3NjliZDhhMTIwZmM4MTczOWYwZTE0ZDgxNjk0MzI3NDEzN2ZjYjNkY2MiLCJlZmZlY3QiOiJyZWFkIiwiaWQiOiJnaXRodWIuZ3JvdXAucmVhZCIsImxhYmVsIjoiUmVhZCJ9LHsiZGlnZXN0IjoiYWVkY2E4NDk5NWM2Y2M5MzhkNmIxNmI2YmM3MzczNjIxOWVkODY2MmUwY2RmODYwYTlmYjJlYzNhMDhjZGIyMSIsImVmZmVjdCI6InNlbmQiLCJpZCI6ImdpdGh1Yi5ncm91cC5zZW5kIiwibGFiZWwiOiJTZW5kIn1dLCJob2xkZXIiOnsiYWdlbnRfaWQiOiJhZ2VudF9leGFtcGxlX2IiLCJraW5kIjoiYWdlbnQifSwicmVzb3VyY2UiOnsia2V5IjoiZ2l0aHViOmV4YW1wbGUtb3JnL3Rvb2xzIiwia2luZCI6InJlcG9zaXRvcnkiLCJsYWJlbCI6ImV4YW1wbGUtb3JnL3Rvb2xzIn0sInN1YmplY3QiOnsiaWQiOiJnaXRodWJfYXBwOjIwNDE5Iiwia2luZCI6ImJvdCJ9fSx7Imdyb3VwcyI6W3siZGlnZXN0IjoiMWIwZmI0NDFkMzk3YjliOTNkZjExOGJjMDhiZTQ0NDIxZGFlMzE0ZDg5NGQwNWIzYzk0ZDFkNjJlMjM3ZGQ1MiIsImVmZmVjdCI6ImNoYW5nZSIsImlkIjoiZ2l0aHViLmdyb3VwLmNoYW5nZSIsImxhYmVsIjoiQ2hhbmdlIn0seyJkaWdlc3QiOiIwYTQyMTA0YWRmYmU4OWNmYWFkYjVkNzY5YmQ4YTEyMGZjODE3MzlmMGUxNGQ4MTY5NDMyNzQxMzdmY2IzZGNjIiwiZWZmZWN0IjoicmVhZCIsImlkIjoiZ2l0aHViLmdyb3VwLnJlYWQiLCJsYWJlbCI6IlJlYWQifSx7ImRpZ2VzdCI6ImFlZGNhODQ5OTVjNmNjOTM4ZDZiMTZiNmJjNzM3MzYyMTllZDg2NjJlMGNkZjg2MGE5ZmIyZWMzYTA4Y2RiMjEiLCJlZmZlY3QiOiJzZW5kIiwiaWQiOiJnaXRodWIuZ3JvdXAuc2VuZCIsImxhYmVsIjoiU2VuZCJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnRfZXhhbXBsZV9jIiwia2luZCI6ImFnZW50In0sInJlc291cmNlIjp7ImtleSI6ImdpdGh1YjpleGFtcGxlLW9yZy9kb2NzIiwia2luZCI6InJlcG9zaXRvcnkiLCJsYWJlbCI6ImV4YW1wbGUtb3JnL2RvY3MifSwic3ViamVjdCI6eyJpZCI6ImdpdGh1Yl9hcHA6MjA0MjAiLCJraW5kIjoiYm90In19XX0",
+            "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTc5NDQ0MTcwMDEyMywiZmxlZXRfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwZiIsImlkIjoiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDEiLCJpc3N1ZWRfYXRfbXMiOjE3OTQzNTUzMDAxMjMsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJmbGVldC1ncmFudC92MSIsInBheWxvYWRfZGlnZXN0IjoiMTZlNGNhNjMzOGU1Y2RhMjY2OGVkMGRmZDVjNmI4OWUwMmI5ZDExN2RlZDM5YzYzYWM5N2E3Mjg4Y2Q3Y2M1OCJ9",
+            "subject_names": {
+              "github_app:20418": "example-one-alfonso",
+              "github_app:20419": "example-two-alfonso",
+              "github_app:20420": "example-three-alfonso"
+            }
+          },
+          "kind": "grant"
+        },
+        "reply": {
+          "result": {
+            "elicitation_id": "el_1"
+          }
+        }
+      },
+      "get": {
+        "method": "consent.get",
+        "params": {
+          "clientFeatures": [
+            "grant-card",
+            "grant-card-groups",
+            "grant-card-secrets",
+            "grant-card-batch"
+          ],
+          "elicitationId": "el_1"
+        },
+        "reply": {
+          "result": {
+            "createdAtMs": 1794355300123,
+            "dedupKey": "00000000000000000000000000000001",
+            "default": "decline",
+            "elicitationId": "el_1",
+            "expiresAtMs": 1794441700123,
+            "facts": [
+              {
+                "label": "Can read",
+                "value": "Read"
+              },
+              {
+                "label": "Can change",
+                "value": "Change"
+              },
+              {
+                "label": "Can send",
+                "value": "Send"
+              },
+              {
+                "label": "Can read",
+                "value": "Read"
+              },
+              {
+                "label": "Can change",
+                "value": "Change"
+              },
+              {
+                "label": "Can send",
+                "value": "Send"
+              },
+              {
+                "label": "Can read",
+                "value": "Read"
+              },
+              {
+                "label": "Can change",
+                "value": "Change"
+              },
+              {
+                "label": "Can send",
+                "value": "Send"
+              },
+              {
+                "label": "Can read",
+                "value": "Read"
+              },
+              {
+                "label": "Can change",
+                "value": "Change"
+              },
+              {
+                "label": "Can send",
+                "value": "Send"
+              }
+            ],
+            "grant": {
+              "card": {
+                "computers": [
+                  {
+                    "clash": false,
+                    "machine_id": "0000000000000000000000000000000a",
+                    "name": "Unknown computer ‹00000000›",
+                    "name_source": "unknown",
+                    "short_id": "00000000"
+                  }
+                ],
+                "decision": "keep_existing",
+                "expert": {
+                  "grant_id": "00000000000000000000000000000001",
+                  "issuer": "claustrum",
+                  "rows": [
+                    {
+                      "actions": [],
+                      "groups": [
+                        {
+                          "digest": "1b0fb441d397b9b93df118bc08be44421dae314d894d05b3c94d1d62e237dd52",
+                          "id": "github.group.change"
+                        },
+                        {
+                          "digest": "0a42104adfbe89cfaadb5d769bd8a120fc81739f0e14d816943274137fcb3dcc",
+                          "id": "github.group.read"
+                        },
+                        {
+                          "digest": "aedca84995c6cc938d6b16b6bc73736219ed8662e0cdf860a9fb2ec3a08cdb21",
+                          "id": "github.group.send"
+                        }
+                      ],
+                      "row_key": "agent:agent_example_a|bot:github_app:20418|repository:github:example-org/demo"
+                    },
+                    {
+                      "actions": [],
+                      "groups": [
+                        {
+                          "digest": "1b0fb441d397b9b93df118bc08be44421dae314d894d05b3c94d1d62e237dd52",
+                          "id": "github.group.change"
+                        },
+                        {
+                          "digest": "0a42104adfbe89cfaadb5d769bd8a120fc81739f0e14d816943274137fcb3dcc",
+                          "id": "github.group.read"
+                        },
+                        {
+                          "digest": "aedca84995c6cc938d6b16b6bc73736219ed8662e0cdf860a9fb2ec3a08cdb21",
+                          "id": "github.group.send"
+                        }
+                      ],
+                      "row_key": "agent:agent_example_a|bot:github_app:20418|repository:github:example-org/site"
+                    },
+                    {
+                      "actions": [],
+                      "groups": [
+                        {
+                          "digest": "1b0fb441d397b9b93df118bc08be44421dae314d894d05b3c94d1d62e237dd52",
+                          "id": "github.group.change"
+                        },
+                        {
+                          "digest": "0a42104adfbe89cfaadb5d769bd8a120fc81739f0e14d816943274137fcb3dcc",
+                          "id": "github.group.read"
+                        },
+                        {
+                          "digest": "aedca84995c6cc938d6b16b6bc73736219ed8662e0cdf860a9fb2ec3a08cdb21",
+                          "id": "github.group.send"
+                        }
+                      ],
+                      "row_key": "agent:agent_example_b|bot:github_app:20419|repository:github:example-org/tools"
+                    },
+                    {
+                      "actions": [],
+                      "groups": [
+                        {
+                          "digest": "1b0fb441d397b9b93df118bc08be44421dae314d894d05b3c94d1d62e237dd52",
+                          "id": "github.group.change"
+                        },
+                        {
+                          "digest": "0a42104adfbe89cfaadb5d769bd8a120fc81739f0e14d816943274137fcb3dcc",
+                          "id": "github.group.read"
+                        },
+                        {
+                          "digest": "aedca84995c6cc938d6b16b6bc73736219ed8662e0cdf860a9fb2ec3a08cdb21",
+                          "id": "github.group.send"
+                        }
+                      ],
+                      "row_key": "agent:agent_example_c|bot:github_app:20420|repository:github:example-org/docs"
+                    }
+                  ]
+                },
+                "expires_at_ms": null,
+                "replaces": [],
+                "rows": [
+                  {
+                    "changes": [
+                      "Change"
+                    ],
+                    "groups": [
+                      {
+                        "effect": "change",
+                        "label": "Change"
+                      },
+                      {
+                        "effect": "read",
+                        "label": "Read"
+                      },
+                      {
+                        "effect": "send",
+                        "label": "Send"
+                      }
+                    ],
+                    "holder": {
+                      "id": "agent_example_a",
+                      "name": "Cedar",
+                      "name_source": "directory"
+                    },
+                    "reads": [
+                      "Read"
+                    ],
+                    "resource": {
+                      "key": "github:example-org/demo",
+                      "label": "example-org/demo"
+                    },
+                    "row_key": "agent:agent_example_a|bot:github_app:20418|repository:github:example-org/demo",
+                    "sends": [
+                      "Send"
+                    ],
+                    "subject": {
+                      "id": "github_app:20418",
+                      "name": "example-one-alfonso",
+                      "name_source": "guard"
+                    }
+                  },
+                  {
+                    "changes": [
+                      "Change"
+                    ],
+                    "groups": [
+                      {
+                        "effect": "change",
+                        "label": "Change"
+                      },
+                      {
+                        "effect": "read",
+                        "label": "Read"
+                      },
+                      {
+                        "effect": "send",
+                        "label": "Send"
+                      }
+                    ],
+                    "holder": {
+                      "id": "agent_example_a",
+                      "name": "Cedar",
+                      "name_source": "directory"
+                    },
+                    "reads": [
+                      "Read"
+                    ],
+                    "resource": {
+                      "key": "github:example-org/site",
+                      "label": "example-org/site"
+                    },
+                    "row_key": "agent:agent_example_a|bot:github_app:20418|repository:github:example-org/site",
+                    "sends": [
+                      "Send"
+                    ],
+                    "subject": {
+                      "id": "github_app:20418",
+                      "name": "example-one-alfonso",
+                      "name_source": "guard"
+                    }
+                  },
+                  {
+                    "changes": [
+                      "Change"
+                    ],
+                    "groups": [
+                      {
+                        "effect": "change",
+                        "label": "Change"
+                      },
+                      {
+                        "effect": "read",
+                        "label": "Read"
+                      },
+                      {
+                        "effect": "send",
+                        "label": "Send"
+                      }
+                    ],
+                    "holder": {
+                      "id": "agent_example_b",
+                      "name": "Birch",
+                      "name_source": "directory"
+                    },
+                    "reads": [
+                      "Read"
+                    ],
+                    "resource": {
+                      "key": "github:example-org/tools",
+                      "label": "example-org/tools"
+                    },
+                    "row_key": "agent:agent_example_b|bot:github_app:20419|repository:github:example-org/tools",
+                    "sends": [
+                      "Send"
+                    ],
+                    "subject": {
+                      "id": "github_app:20419",
+                      "name": "example-two-alfonso",
+                      "name_source": "guard"
+                    }
+                  },
+                  {
+                    "changes": [
+                      "Change"
+                    ],
+                    "groups": [
+                      {
+                        "effect": "change",
+                        "label": "Change"
+                      },
+                      {
+                        "effect": "read",
+                        "label": "Read"
+                      },
+                      {
+                        "effect": "send",
+                        "label": "Send"
+                      }
+                    ],
+                    "holder": {
+                      "id": "agent_example_c",
+                      "name": "agent_example_c",
+                      "name_source": "unknown"
+                    },
+                    "reads": [
+                      "Read"
+                    ],
+                    "resource": {
+                      "key": "github:example-org/docs",
+                      "label": "example-org/docs"
+                    },
+                    "row_key": "agent:agent_example_c|bot:github_app:20420|repository:github:example-org/docs",
+                    "sends": [
+                      "Send"
+                    ],
+                    "subject": {
+                      "id": "github_app:20420",
+                      "name": "example-three-alfonso",
+                      "name_source": "guard"
+                    }
+                  }
+                ],
+                "title": "Keep what your bots can do today?"
+              },
+              "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiXSwiZGVjaXNpb24iOiJrZWVwX2V4aXN0aW5nIiwiZXhwaXJlc19hdF9tcyI6bnVsbCwiZ3JhbnRfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMSIsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJncmFudC1wYXlsb2FkL3YyIiwicmVwbGFjZXMiOltdLCJyb3dzIjpbeyJncm91cHMiOlt7ImRpZ2VzdCI6IjFiMGZiNDQxZDM5N2I5YjkzZGYxMThiYzA4YmU0NDQyMWRhZTMxNGQ4OTRkMDViM2M5NGQxZDYyZTIzN2RkNTIiLCJlZmZlY3QiOiJjaGFuZ2UiLCJpZCI6ImdpdGh1Yi5ncm91cC5jaGFuZ2UiLCJsYWJlbCI6IkNoYW5nZSJ9LHsiZGlnZXN0IjoiMGE0MjEwNGFkZmJlODljZmFhZGI1ZDc2OWJkOGExMjBmYzgxNzM5ZjBlMTRkODE2OTQzMjc0MTM3ZmNiM2RjYyIsImVmZmVjdCI6InJlYWQiLCJpZCI6ImdpdGh1Yi5ncm91cC5yZWFkIiwibGFiZWwiOiJSZWFkIn0seyJkaWdlc3QiOiJhZWRjYTg0OTk1YzZjYzkzOGQ2YjE2YjZiYzczNzM2MjE5ZWQ4NjYyZTBjZGY4NjBhOWZiMmVjM2EwOGNkYjIxIiwiZWZmZWN0Ijoic2VuZCIsImlkIjoiZ2l0aHViLmdyb3VwLnNlbmQiLCJsYWJlbCI6IlNlbmQifV0sImhvbGRlciI6eyJhZ2VudF9pZCI6ImFnZW50X2V4YW1wbGVfYSIsImtpbmQiOiJhZ2VudCJ9LCJyZXNvdXJjZSI6eyJrZXkiOiJnaXRodWI6ZXhhbXBsZS1vcmcvZGVtbyIsImtpbmQiOiJyZXBvc2l0b3J5IiwibGFiZWwiOiJleGFtcGxlLW9yZy9kZW1vIn0sInN1YmplY3QiOnsiaWQiOiJnaXRodWJfYXBwOjIwNDE4Iiwia2luZCI6ImJvdCJ9fSx7Imdyb3VwcyI6W3siZGlnZXN0IjoiMWIwZmI0NDFkMzk3YjliOTNkZjExOGJjMDhiZTQ0NDIxZGFlMzE0ZDg5NGQwNWIzYzk0ZDFkNjJlMjM3ZGQ1MiIsImVmZmVjdCI6ImNoYW5nZSIsImlkIjoiZ2l0aHViLmdyb3VwLmNoYW5nZSIsImxhYmVsIjoiQ2hhbmdlIn0seyJkaWdlc3QiOiIwYTQyMTA0YWRmYmU4OWNmYWFkYjVkNzY5YmQ4YTEyMGZjODE3MzlmMGUxNGQ4MTY5NDMyNzQxMzdmY2IzZGNjIiwiZWZmZWN0IjoicmVhZCIsImlkIjoiZ2l0aHViLmdyb3VwLnJlYWQiLCJsYWJlbCI6IlJlYWQifSx7ImRpZ2VzdCI6ImFlZGNhODQ5OTVjNmNjOTM4ZDZiMTZiNmJjNzM3MzYyMTllZDg2NjJlMGNkZjg2MGE5ZmIyZWMzYTA4Y2RiMjEiLCJlZmZlY3QiOiJzZW5kIiwiaWQiOiJnaXRodWIuZ3JvdXAuc2VuZCIsImxhYmVsIjoiU2VuZCJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnRfZXhhbXBsZV9hIiwia2luZCI6ImFnZW50In0sInJlc291cmNlIjp7ImtleSI6ImdpdGh1YjpleGFtcGxlLW9yZy9zaXRlIiwia2luZCI6InJlcG9zaXRvcnkiLCJsYWJlbCI6ImV4YW1wbGUtb3JnL3NpdGUifSwic3ViamVjdCI6eyJpZCI6ImdpdGh1Yl9hcHA6MjA0MTgiLCJraW5kIjoiYm90In19LHsiZ3JvdXBzIjpbeyJkaWdlc3QiOiIxYjBmYjQ0MWQzOTdiOWI5M2RmMTE4YmMwOGJlNDQ0MjFkYWUzMTRkODk0ZDA1YjNjOTRkMWQ2MmUyMzdkZDUyIiwiZWZmZWN0IjoiY2hhbmdlIiwiaWQiOiJnaXRodWIuZ3JvdXAuY2hhbmdlIiwibGFiZWwiOiJDaGFuZ2UifSx7ImRpZ2VzdCI6IjBhNDIxMDRhZGZiZTg5Y2ZhYWRiNWQ3NjliZDhhMTIwZmM4MTczOWYwZTE0ZDgxNjk0MzI3NDEzN2ZjYjNkY2MiLCJlZmZlY3QiOiJyZWFkIiwiaWQiOiJnaXRodWIuZ3JvdXAucmVhZCIsImxhYmVsIjoiUmVhZCJ9LHsiZGlnZXN0IjoiYWVkY2E4NDk5NWM2Y2M5MzhkNmIxNmI2YmM3MzczNjIxOWVkODY2MmUwY2RmODYwYTlmYjJlYzNhMDhjZGIyMSIsImVmZmVjdCI6InNlbmQiLCJpZCI6ImdpdGh1Yi5ncm91cC5zZW5kIiwibGFiZWwiOiJTZW5kIn1dLCJob2xkZXIiOnsiYWdlbnRfaWQiOiJhZ2VudF9leGFtcGxlX2IiLCJraW5kIjoiYWdlbnQifSwicmVzb3VyY2UiOnsia2V5IjoiZ2l0aHViOmV4YW1wbGUtb3JnL3Rvb2xzIiwia2luZCI6InJlcG9zaXRvcnkiLCJsYWJlbCI6ImV4YW1wbGUtb3JnL3Rvb2xzIn0sInN1YmplY3QiOnsiaWQiOiJnaXRodWJfYXBwOjIwNDE5Iiwia2luZCI6ImJvdCJ9fSx7Imdyb3VwcyI6W3siZGlnZXN0IjoiMWIwZmI0NDFkMzk3YjliOTNkZjExOGJjMDhiZTQ0NDIxZGFlMzE0ZDg5NGQwNWIzYzk0ZDFkNjJlMjM3ZGQ1MiIsImVmZmVjdCI6ImNoYW5nZSIsImlkIjoiZ2l0aHViLmdyb3VwLmNoYW5nZSIsImxhYmVsIjoiQ2hhbmdlIn0seyJkaWdlc3QiOiIwYTQyMTA0YWRmYmU4OWNmYWFkYjVkNzY5YmQ4YTEyMGZjODE3MzlmMGUxNGQ4MTY5NDMyNzQxMzdmY2IzZGNjIiwiZWZmZWN0IjoicmVhZCIsImlkIjoiZ2l0aHViLmdyb3VwLnJlYWQiLCJsYWJlbCI6IlJlYWQifSx7ImRpZ2VzdCI6ImFlZGNhODQ5OTVjNmNjOTM4ZDZiMTZiNmJjNzM3MzYyMTllZDg2NjJlMGNkZjg2MGE5ZmIyZWMzYTA4Y2RiMjEiLCJlZmZlY3QiOiJzZW5kIiwiaWQiOiJnaXRodWIuZ3JvdXAuc2VuZCIsImxhYmVsIjoiU2VuZCJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnRfZXhhbXBsZV9jIiwia2luZCI6ImFnZW50In0sInJlc291cmNlIjp7ImtleSI6ImdpdGh1YjpleGFtcGxlLW9yZy9kb2NzIiwia2luZCI6InJlcG9zaXRvcnkiLCJsYWJlbCI6ImV4YW1wbGUtb3JnL2RvY3MifSwic3ViamVjdCI6eyJpZCI6ImdpdGh1Yl9hcHA6MjA0MjAiLCJraW5kIjoiYm90In19XX0",
+              "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTc5NDQ0MTcwMDEyMywiZmxlZXRfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwZiIsImlkIjoiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDEiLCJpc3N1ZWRfYXRfbXMiOjE3OTQzNTUzMDAxMjMsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJmbGVldC1ncmFudC92MSIsInBheWxvYWRfZGlnZXN0IjoiMTZlNGNhNjMzOGU1Y2RhMjY2OGVkMGRmZDVjNmI4OWUwMmI5ZDExN2RlZDM5YzYzYWM5N2E3Mjg4Y2Q3Y2M1OCJ9"
+            },
+            "kind": "grant",
+            "lateExecution": "notify_only",
+            "materialDamage": false,
+            "onExpiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "approve",
+                "label": "Approve"
+              },
+              {
+                "effect": "decline",
+                "id": "decline",
+                "label": "Decline"
+              }
+            ],
+            "prompt": "Review 4 access row(s) on 1 computer(s).",
+            "requesterLabel": "reserved:claustrum",
+            "requesterName": "Credential Vault",
+            "scope": {},
+            "state": "pending",
+            "subject": {
+              "label": "Credential Vault"
+            },
+            "target": {
+              "kind": "grant",
+              "label": "Grant"
+            },
+            "title": "Keep what your bots can do today?",
+            "urgency": "normal"
+          }
+        }
+      }
+    },
+    {
+      "case": "proposal",
+      "file": {
+        "method": "consent.request",
+        "params": {
+          "dedup_key": "00000000000000000000000000000000",
+          "grant": {
+            "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiXSwiZGVjaXNpb24iOiJ1c2UiLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIiwiaXNzdWVyIjoiY2xhdXN0cnVtIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjIiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7Imdyb3VwcyI6W3siZGlnZXN0IjoiMWIwZmI0NDFkMzk3YjliOTNkZjExOGJjMDhiZTQ0NDIxZGFlMzE0ZDg5NGQwNWIzYzk0ZDFkNjJlMjM3ZGQ1MiIsImVmZmVjdCI6ImNoYW5nZSIsImlkIjoiZ2l0aHViLmdyb3VwLmNoYW5nZSIsImxhYmVsIjoiQ2hhbmdlIn0seyJkaWdlc3QiOiIwYTQyMTA0YWRmYmU4OWNmYWFkYjVkNzY5YmQ4YTEyMGZjODE3MzlmMGUxNGQ4MTY5NDMyNzQxMzdmY2IzZGNjIiwiZWZmZWN0IjoicmVhZCIsImlkIjoiZ2l0aHViLmdyb3VwLnJlYWQiLCJsYWJlbCI6IlJlYWQifSx7ImRpZ2VzdCI6ImFlZGNhODQ5OTVjNmNjOTM4ZDZiMTZiNmJjNzM3MzYyMTllZDg2NjJlMGNkZjg2MGE5ZmIyZWMzYTA4Y2RiMjEiLCJlZmZlY3QiOiJzZW5kIiwiaWQiOiJnaXRodWIuZ3JvdXAuc2VuZCIsImxhYmVsIjoiU2VuZCJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnRfZXhhbXBsZV9hIiwia2luZCI6ImFnZW50In0sInJlc291cmNlIjp7ImtleSI6ImdpdGh1YjpleGFtcGxlLW9yZy9uZXctcmVwbyIsImtpbmQiOiJyZXBvc2l0b3J5IiwibGFiZWwiOiJleGFtcGxlLW9yZy9uZXctcmVwbyJ9LCJzdWJqZWN0Ijp7ImlkIjoiZ2l0aHViX2FwcDoyMDQxOCIsImtpbmQiOiJib3QifX1dfQ",
+            "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTc5NDQ0MTcwMDEyMywiZmxlZXRfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwZiIsImlkIjoiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJpc3N1ZWRfYXRfbXMiOjE3OTQzNTUzMDAxMjMsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJmbGVldC1ncmFudC92MSIsInBheWxvYWRfZGlnZXN0IjoiYTkzMTllMWMwZWI3NzM5NzdlNjAwZjkxNzExYzZkZjlhZWVkYzg3YzBjMDMxZjkyMDI1NjI4MjQwMjE5YTNiOCJ9",
+            "subject_names": {
+              "github_app:20418": "example-one-alfonso"
+            }
+          },
+          "kind": "grant"
+        },
+        "reply": {
+          "result": {
+            "elicitation_id": "el_1"
+          }
+        }
+      },
+      "get": {
+        "method": "consent.get",
+        "params": {
+          "clientFeatures": [
+            "grant-card",
+            "grant-card-groups",
+            "grant-card-secrets",
+            "grant-card-batch"
+          ],
+          "elicitationId": "el_1"
+        },
+        "reply": {
+          "result": {
+            "createdAtMs": 1794355300123,
+            "dedupKey": "00000000000000000000000000000000",
+            "default": "decline",
+            "elicitationId": "el_1",
+            "expiresAtMs": 1794441700123,
+            "facts": [
+              {
+                "label": "Can read",
+                "value": "Read"
+              },
+              {
+                "label": "Can change",
+                "value": "Change"
+              },
+              {
+                "label": "Can send",
+                "value": "Send"
+              }
+            ],
+            "grant": {
+              "card": {
+                "computers": [
+                  {
+                    "clash": false,
+                    "machine_id": "0000000000000000000000000000000a",
+                    "name": "Unknown computer ‹00000000›",
+                    "name_source": "unknown",
+                    "short_id": "00000000"
+                  }
+                ],
+                "decision": "use",
+                "expert": {
+                  "grant_id": "00000000000000000000000000000000",
+                  "issuer": "claustrum",
+                  "rows": [
+                    {
+                      "actions": [],
+                      "groups": [
+                        {
+                          "digest": "1b0fb441d397b9b93df118bc08be44421dae314d894d05b3c94d1d62e237dd52",
+                          "id": "github.group.change"
+                        },
+                        {
+                          "digest": "0a42104adfbe89cfaadb5d769bd8a120fc81739f0e14d816943274137fcb3dcc",
+                          "id": "github.group.read"
+                        },
+                        {
+                          "digest": "aedca84995c6cc938d6b16b6bc73736219ed8662e0cdf860a9fb2ec3a08cdb21",
+                          "id": "github.group.send"
+                        }
+                      ],
+                      "row_key": "agent:agent_example_a|bot:github_app:20418|repository:github:example-org/new-repo"
+                    }
+                  ]
+                },
+                "expires_at_ms": null,
+                "replaces": [],
+                "rows": [
+                  {
+                    "changes": [
+                      "Change"
+                    ],
+                    "groups": [
+                      {
+                        "effect": "change",
+                        "label": "Change"
+                      },
+                      {
+                        "effect": "read",
+                        "label": "Read"
+                      },
+                      {
+                        "effect": "send",
+                        "label": "Send"
+                      }
+                    ],
+                    "holder": {
+                      "id": "agent_example_a",
+                      "name": "Cedar",
+                      "name_source": "directory"
+                    },
+                    "reads": [
+                      "Read"
+                    ],
+                    "resource": {
+                      "key": "github:example-org/new-repo",
+                      "label": "example-org/new-repo"
+                    },
+                    "row_key": "agent:agent_example_a|bot:github_app:20418|repository:github:example-org/new-repo",
+                    "sends": [
+                      "Send"
+                    ],
+                    "subject": {
+                      "id": "github_app:20418",
+                      "name": "example-one-alfonso",
+                      "name_source": "guard"
+                    }
+                  }
+                ],
+                "title": "Allow this access?"
+              },
+              "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiXSwiZGVjaXNpb24iOiJ1c2UiLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIiwiaXNzdWVyIjoiY2xhdXN0cnVtIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjIiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7Imdyb3VwcyI6W3siZGlnZXN0IjoiMWIwZmI0NDFkMzk3YjliOTNkZjExOGJjMDhiZTQ0NDIxZGFlMzE0ZDg5NGQwNWIzYzk0ZDFkNjJlMjM3ZGQ1MiIsImVmZmVjdCI6ImNoYW5nZSIsImlkIjoiZ2l0aHViLmdyb3VwLmNoYW5nZSIsImxhYmVsIjoiQ2hhbmdlIn0seyJkaWdlc3QiOiIwYTQyMTA0YWRmYmU4OWNmYWFkYjVkNzY5YmQ4YTEyMGZjODE3MzlmMGUxNGQ4MTY5NDMyNzQxMzdmY2IzZGNjIiwiZWZmZWN0IjoicmVhZCIsImlkIjoiZ2l0aHViLmdyb3VwLnJlYWQiLCJsYWJlbCI6IlJlYWQifSx7ImRpZ2VzdCI6ImFlZGNhODQ5OTVjNmNjOTM4ZDZiMTZiNmJjNzM3MzYyMTllZDg2NjJlMGNkZjg2MGE5ZmIyZWMzYTA4Y2RiMjEiLCJlZmZlY3QiOiJzZW5kIiwiaWQiOiJnaXRodWIuZ3JvdXAuc2VuZCIsImxhYmVsIjoiU2VuZCJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnRfZXhhbXBsZV9hIiwia2luZCI6ImFnZW50In0sInJlc291cmNlIjp7ImtleSI6ImdpdGh1YjpleGFtcGxlLW9yZy9uZXctcmVwbyIsImtpbmQiOiJyZXBvc2l0b3J5IiwibGFiZWwiOiJleGFtcGxlLW9yZy9uZXctcmVwbyJ9LCJzdWJqZWN0Ijp7ImlkIjoiZ2l0aHViX2FwcDoyMDQxOCIsImtpbmQiOiJib3QifX1dfQ",
+              "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTc5NDQ0MTcwMDEyMywiZmxlZXRfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwZiIsImlkIjoiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJpc3N1ZWRfYXRfbXMiOjE3OTQzNTUzMDAxMjMsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJmbGVldC1ncmFudC92MSIsInBheWxvYWRfZGlnZXN0IjoiYTkzMTllMWMwZWI3NzM5NzdlNjAwZjkxNzExYzZkZjlhZWVkYzg3YzBjMDMxZjkyMDI1NjI4MjQwMjE5YTNiOCJ9"
+            },
+            "kind": "grant",
+            "lateExecution": "notify_only",
+            "materialDamage": false,
+            "onExpiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "approve",
+                "label": "Approve"
+              },
+              {
+                "effect": "decline",
+                "id": "decline",
+                "label": "Decline"
+              }
+            ],
+            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "requesterLabel": "reserved:claustrum",
+            "requesterName": "Credential Vault",
+            "scope": {},
+            "state": "pending",
+            "subject": {
+              "label": "Credential Vault"
+            },
+            "target": {
+              "kind": "grant",
+              "label": "Grant"
+            },
+            "title": "Allow this access?",
+            "urgency": "normal"
+          }
+        }
+      }
+    },
+    {
+      "case": "secrets-switch",
+      "file": {
+        "method": "consent.request",
+        "params": {
+          "dedup_key": "00000000000000000000000000000106",
+          "grant": {
+            "records": [
+              {
+                "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGIiXSwiZGVjaXNpb24iOiJrZWVwX2V4aXN0aW5nIiwiZXhwaXJlc19hdF9tcyI6bnVsbCwiZ3JhbnRfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDEwMCIsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJncmFudC1wYXlsb2FkL3YyIiwicmVwbGFjZXMiOltdLCJyb3dzIjpbeyJhY3Rpb25zIjpbeyJkZWZpbml0aW9uX2RpZ2VzdCI6IjY4ODMwMjY5ZjNkYmVhZTBmYjk1Yzg5YTM1MjJiNzAzYTlkZGU0Y2ZkNjczYzk5ZGI2Njc5NTRmM2U0ZjhiYmUiLCJlZmZlY3QiOiJzZW5kIiwiaWQiOiJ1c2UiLCJsYWJlbCI6IlVzZSB0aGlzIHNlY3JldCJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnRfZXhhbXBsZV9hIiwia2luZCI6ImFnZW50Iiwid29ya2VycyI6ZmFsc2V9LCJzdWJqZWN0Ijp7ImRlc3RpbmF0aW9uIjp7ImtpbmQiOiJhZ2VudF9hcGlfa2V5IiwidXNlIjp7Imhvc3QiOiJ4LnRlc3QiLCJsb2NhdGlvbiI6ImF1dGhvcml6YXRpb25fYmVhcmVyIiwicGF0aF9wcmVmaXgiOiIvcmVwb3MifX0sImlkIjoicmV2aWV3LWtleSIsImtpbmQiOiJzZWNyZXQifX1dfQ",
+                "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGIiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTc5NDQ0MTcwMDEyMywiZmxlZXRfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwZiIsImlkIjoiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxMDAiLCJpc3N1ZWRfYXRfbXMiOjE3OTQzNTUzMDAxMjMsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJmbGVldC1ncmFudC92MSIsInBheWxvYWRfZGlnZXN0IjoiNmU0NTBhYWU4MmJmZjAwOTBhZDQzODEwNDg1MzAzYmVjZGZiNWMwNTg1ZjEzYjNmNjhmMTZmYTYzMzY3ZGRiNiJ9"
+              },
+              {
+                "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGIiXSwiZGVjaXNpb24iOiJrZWVwX2V4aXN0aW5nIiwiZXhwaXJlc19hdF9tcyI6bnVsbCwiZ3JhbnRfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDEwMSIsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJncmFudC1wYXlsb2FkL3YyIiwicmVwbGFjZXMiOltdLCJyb3dzIjpbeyJhY3Rpb25zIjpbeyJkZWZpbml0aW9uX2RpZ2VzdCI6IjY4ODMwMjY5ZjNkYmVhZTBmYjk1Yzg5YTM1MjJiNzAzYTlkZGU0Y2ZkNjczYzk5ZGI2Njc5NTRmM2U0ZjhiYmUiLCJlZmZlY3QiOiJzZW5kIiwiaWQiOiJ1c2UiLCJsYWJlbCI6IlVzZSB0aGlzIHNlY3JldCJ9XSwiaG9sZGVyIjp7ImNvZGVfaGFzaCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJmbG93X2lkIjoiZXhhbXBsZS1mbG93LTAiLCJpbnN0YWxsX2lkIjoiaW5zdGFsbC1leGFtcGxlLTAiLCJraW5kIjoiZmxvdyIsIm1hY2hpbmVfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiIsInZlcnNpb24iOjF9LCJtZXRob2RzIjpbIkdFVCJdLCJzdWJqZWN0Ijp7ImRlc3RpbmF0aW9uIjp7ImtpbmQiOiJhZ2VudF9hcGlfa2V5IiwidXNlIjp7Imhvc3QiOiJ4LnRlc3QiLCJsb2NhdGlvbiI6ImF1dGhvcml6YXRpb25fYmVhcmVyIiwicGF0aF9wcmVmaXgiOiIvcmVwb3MifX0sImlkIjoicmV2aWV3LWtleSIsImtpbmQiOiJzZWNyZXQifX1dfQ",
+                "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGIiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTc5NDQ0MTcwMDEyMywiZmxlZXRfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwZiIsImlkIjoiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxMDEiLCJpc3N1ZWRfYXRfbXMiOjE3OTQzNTUzMDAxMjMsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJmbGVldC1ncmFudC92MSIsInBheWxvYWRfZGlnZXN0IjoiMzhhMmRjZjUzOTM4N2Y5YTlmM2FlNWQ5NmMwZTUxZGU1NDIzY2UxMWUwYzc5N2E3ZjhmZTg3OGMwZDczMzc2OCJ9"
+              },
+              {
+                "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGIiXSwiZGVjaXNpb24iOiJrZWVwX2V4aXN0aW5nIiwiZXhwaXJlc19hdF9tcyI6bnVsbCwiZ3JhbnRfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDEwMiIsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJncmFudC1wYXlsb2FkL3YyIiwicmVwbGFjZXMiOltdLCJyb3dzIjpbeyJhY3Rpb25zIjpbeyJkZWZpbml0aW9uX2RpZ2VzdCI6IjY4ODMwMjY5ZjNkYmVhZTBmYjk1Yzg5YTM1MjJiNzAzYTlkZGU0Y2ZkNjczYzk5ZGI2Njc5NTRmM2U0ZjhiYmUiLCJlZmZlY3QiOiJzZW5kIiwiaWQiOiJ1c2UiLCJsYWJlbCI6IlVzZSB0aGlzIHNlY3JldCJ9XSwiaG9sZGVyIjp7ImNvZGVfaGFzaCI6IjExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTEiLCJmbG93X2lkIjoiZXhhbXBsZS1mbG93LTEiLCJpbnN0YWxsX2lkIjoiaW5zdGFsbC1leGFtcGxlLTEiLCJraW5kIjoiZmxvdyIsIm1hY2hpbmVfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiIsInZlcnNpb24iOjF9LCJtZXRob2RzIjpbIkdFVCJdLCJzdWJqZWN0Ijp7ImRlc3RpbmF0aW9uIjp7ImtpbmQiOiJhZ2VudF9hcGlfa2V5IiwidXNlIjp7Imhvc3QiOiJ4LnRlc3QiLCJsb2NhdGlvbiI6ImF1dGhvcml6YXRpb25fYmVhcmVyIiwicGF0aF9wcmVmaXgiOiIvcmVwb3MifX0sImlkIjoicmV2aWV3LWtleSIsImtpbmQiOiJzZWNyZXQifX1dfQ",
+                "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGIiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTc5NDQ0MTcwMDEyMywiZmxlZXRfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwZiIsImlkIjoiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxMDIiLCJpc3N1ZWRfYXRfbXMiOjE3OTQzNTUzMDAxMjMsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJmbGVldC1ncmFudC92MSIsInBheWxvYWRfZGlnZXN0IjoiNzVmOGE3YmJiMzU2YTc5Y2JkYzU4YzkyZmFkNTZjYzIxY2JlZmM1NmUxNzIwMWJiMTNjY2YxZWU3ZjQ3MjFjZCJ9"
+              },
+              {
+                "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGIiXSwiZGVjaXNpb24iOiJrZWVwX2V4aXN0aW5nIiwiZXhwaXJlc19hdF9tcyI6bnVsbCwiZ3JhbnRfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDEwMyIsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJncmFudC1wYXlsb2FkL3YyIiwicmVwbGFjZXMiOltdLCJyb3dzIjpbeyJhY3Rpb25zIjpbeyJkZWZpbml0aW9uX2RpZ2VzdCI6IjY4ODMwMjY5ZjNkYmVhZTBmYjk1Yzg5YTM1MjJiNzAzYTlkZGU0Y2ZkNjczYzk5ZGI2Njc5NTRmM2U0ZjhiYmUiLCJlZmZlY3QiOiJzZW5kIiwiaWQiOiJ1c2UiLCJsYWJlbCI6IlVzZSB0aGlzIHNlY3JldCJ9XSwiaG9sZGVyIjp7ImNvZGVfaGFzaCI6IjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIiLCJmbG93X2lkIjoiZXhhbXBsZS1mbG93LTIiLCJpbnN0YWxsX2lkIjoiaW5zdGFsbC1leGFtcGxlLTIiLCJraW5kIjoiZmxvdyIsIm1hY2hpbmVfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiIsInZlcnNpb24iOjF9LCJtZXRob2RzIjpbIkdFVCIsIlBPU1QiXSwic3ViamVjdCI6eyJkZXN0aW5hdGlvbiI6eyJraW5kIjoiYWdlbnRfYXBpX2tleSIsInVzZSI6eyJob3N0IjoieC50ZXN0IiwibG9jYXRpb24iOiJhdXRob3JpemF0aW9uX2JlYXJlciIsInBhdGhfcHJlZml4IjoiL3JlcG9zIn19LCJpZCI6InJldmlldy1rZXkiLCJraW5kIjoic2VjcmV0In19XX0",
+                "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGIiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTc5NDQ0MTcwMDEyMywiZmxlZXRfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwZiIsImlkIjoiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxMDMiLCJpc3N1ZWRfYXRfbXMiOjE3OTQzNTUzMDAxMjMsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJmbGVldC1ncmFudC92MSIsInBheWxvYWRfZGlnZXN0IjoiYTdjMDgyYmU4YjNjMWY4NzAyZmIxNGEzMDZlZTllNDk3ODE1NWQxMmM1NmFhNmUzYjUyMjRhNGM5NTU4ZGE5NyJ9"
+              },
+              {
+                "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGIiXSwiZGVjaXNpb24iOiJrZWVwX2V4aXN0aW5nIiwiZXhwaXJlc19hdF9tcyI6bnVsbCwiZ3JhbnRfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDEwNCIsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJncmFudC1wYXlsb2FkL3YyIiwicmVwbGFjZXMiOltdLCJyb3dzIjpbeyJhY3Rpb25zIjpbeyJkZWZpbml0aW9uX2RpZ2VzdCI6IjY4ODMwMjY5ZjNkYmVhZTBmYjk1Yzg5YTM1MjJiNzAzYTlkZGU0Y2ZkNjczYzk5ZGI2Njc5NTRmM2U0ZjhiYmUiLCJlZmZlY3QiOiJzZW5kIiwiaWQiOiJ1c2UiLCJsYWJlbCI6IlVzZSB0aGlzIHNlY3JldCJ9XSwiaG9sZGVyIjp7ImNvZGVfaGFzaCI6IjMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMiLCJmbG93X2lkIjoiZXhhbXBsZS1mbG93LTMiLCJpbnN0YWxsX2lkIjoiaW5zdGFsbC1leGFtcGxlLTMiLCJraW5kIjoiZmxvdyIsIm1hY2hpbmVfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiIsInZlcnNpb24iOjF9LCJtZXRob2RzIjpbIlBPU1QiXSwic3ViamVjdCI6eyJkZXN0aW5hdGlvbiI6eyJraW5kIjoiYWdlbnRfYXBpX2tleSIsInVzZSI6eyJob3N0IjoieC50ZXN0IiwibG9jYXRpb24iOiJhdXRob3JpemF0aW9uX2JlYXJlciIsInBhdGhfcHJlZml4IjoiL3JlcG9zIn19LCJpZCI6InJldmlldy1rZXkiLCJraW5kIjoic2VjcmV0In19XX0",
+                "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGIiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTc5NDQ0MTcwMDEyMywiZmxlZXRfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwZiIsImlkIjoiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxMDQiLCJpc3N1ZWRfYXRfbXMiOjE3OTQzNTUzMDAxMjMsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJmbGVldC1ncmFudC92MSIsInBheWxvYWRfZGlnZXN0IjoiMjliZmFhYTFjNGE2MDVlYzJlZDNlZjU4MDM5YzdlZmUyYzcyNzU5YmEwMjI3ODkzZjFkN2RlY2FjZGJkMzRjYSJ9"
+              },
+              {
+                "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGIiXSwiZGVjaXNpb24iOiJrZWVwX2V4aXN0aW5nIiwiZXhwaXJlc19hdF9tcyI6bnVsbCwiZ3JhbnRfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDEwNSIsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJncmFudC1wYXlsb2FkL3YyIiwicmVwbGFjZXMiOltdLCJyb3dzIjpbeyJhY3Rpb25zIjpbeyJkZWZpbml0aW9uX2RpZ2VzdCI6IjY4ODMwMjY5ZjNkYmVhZTBmYjk1Yzg5YTM1MjJiNzAzYTlkZGU0Y2ZkNjczYzk5ZGI2Njc5NTRmM2U0ZjhiYmUiLCJlZmZlY3QiOiJzZW5kIiwiaWQiOiJ1c2UiLCJsYWJlbCI6IlVzZSB0aGlzIHNlY3JldCJ9XSwiaG9sZGVyIjp7ImNvZGVfaGFzaCI6IjQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQiLCJmbG93X2lkIjoiZXhhbXBsZS1mbG93LTQiLCJpbnN0YWxsX2lkIjoiaW5zdGFsbC1leGFtcGxlLTQiLCJraW5kIjoiZmxvdyIsIm1hY2hpbmVfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiIsInZlcnNpb24iOjF9LCJtZXRob2RzIjpbIlBPU1QiXSwic3ViamVjdCI6eyJkZXN0aW5hdGlvbiI6eyJraW5kIjoiYWdlbnRfYXBpX2tleSIsInVzZSI6eyJob3N0IjoiYXBpLm9wZW5haS5jb20iLCJsb2NhdGlvbiI6ImF1dGhvcml6YXRpb25fYmVhcmVyIiwicGF0aF9wcmVmaXgiOiIvdjEifX0sImlkIjoiY3JlZGVudGlhbDphcGlrZXk6b3BlbmFpOmV4YW1wbGUtdGVhbSIsImtpbmQiOiJjcmVkZW50aWFsIn19XX0",
+                "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGIiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTc5NDQ0MTcwMDEyMywiZmxlZXRfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwZiIsImlkIjoiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxMDUiLCJpc3N1ZWRfYXRfbXMiOjE3OTQzNTUzMDAxMjMsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJmbGVldC1ncmFudC92MSIsInBheWxvYWRfZGlnZXN0IjoiZTFlZjY2YTk2YzllYjA4ZjkxYTA1ZWRlZGZkMmU2YjZmMmQ4YTE5MTQyNGVmMTE4MDFiOWQ2ZmI1YWU1NWYyMiJ9"
+              }
+            ],
+            "subject_names": {
+              "credential:apikey:openai:example-team": "OpenAI (example-team)"
+            }
+          },
+          "kind": "grant"
+        },
+        "reply": {
+          "result": {
+            "elicitation_id": "el_1"
+          }
+        }
+      },
+      "get": {
+        "method": "consent.get",
+        "params": {
+          "clientFeatures": [
+            "grant-card",
+            "grant-card-groups",
+            "grant-card-secrets",
+            "grant-card-batch"
+          ],
+          "elicitationId": "el_1"
+        },
+        "reply": {
+          "result": {
+            "createdAtMs": 1794355300123,
+            "dedupKey": "00000000000000000000000000000106",
+            "default": "decline",
+            "elicitationId": "el_1",
+            "expiresAtMs": 1794441700123,
+            "facts": [
+              {
+                "label": "Can send",
+                "value": "Use this secret"
+              },
+              {
+                "label": "Can send",
+                "value": "Use this secret"
+              },
+              {
+                "label": "Can send",
+                "value": "Use this secret"
+              },
+              {
+                "label": "Can send",
+                "value": "Use this secret"
+              },
+              {
+                "label": "Can send",
+                "value": "Use this secret"
+              },
+              {
+                "label": "Can send",
+                "value": "Use this secret"
+              }
+            ],
+            "grant": {
+              "records": [
+                {
+                  "card": {
+                    "computers": [
+                      {
+                        "clash": false,
+                        "machine_id": "0000000000000000000000000000000b",
+                        "name": "Unknown computer ‹00000000›",
+                        "name_source": "unknown",
+                        "short_id": "00000000"
+                      }
+                    ],
+                    "decision": "keep_existing",
+                    "expert": {
+                      "grant_id": "00000000000000000000000000000100",
+                      "issuer": "claustrum",
+                      "rows": [
+                        {
+                          "actions": [
+                            {
+                              "definition_digest": "68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe",
+                              "id": "use"
+                            }
+                          ],
+                          "row_key": "agent:agent_example_a|secret:review-key|*"
+                        }
+                      ]
+                    },
+                    "expires_at_ms": null,
+                    "replaces": [],
+                    "rows": [
+                      {
+                        "changes": [],
+                        "holder": {
+                          "id": "agent_example_a",
+                          "name": "Cedar",
+                          "name_source": "directory",
+                          "workers": false
+                        },
+                        "reads": [],
+                        "resource": null,
+                        "row_key": "agent:agent_example_a|secret:review-key|*",
+                        "sends": [
+                          "Use this secret"
+                        ],
+                        "subject": {
+                          "destination": {
+                            "kind": "agent_api_key",
+                            "use": {
+                              "host": "x.test",
+                              "location": "authorization_bearer",
+                              "path_prefix": "/repos"
+                            }
+                          },
+                          "destination_line": "Sent only to x.test/repos",
+                          "id": "review-key",
+                          "name": "Secret review-key",
+                          "name_source": "payload"
+                        }
+                      }
+                    ],
+                    "title": "Keep these permissions?"
+                  },
+                  "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGIiXSwiZGVjaXNpb24iOiJrZWVwX2V4aXN0aW5nIiwiZXhwaXJlc19hdF9tcyI6bnVsbCwiZ3JhbnRfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDEwMCIsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJncmFudC1wYXlsb2FkL3YyIiwicmVwbGFjZXMiOltdLCJyb3dzIjpbeyJhY3Rpb25zIjpbeyJkZWZpbml0aW9uX2RpZ2VzdCI6IjY4ODMwMjY5ZjNkYmVhZTBmYjk1Yzg5YTM1MjJiNzAzYTlkZGU0Y2ZkNjczYzk5ZGI2Njc5NTRmM2U0ZjhiYmUiLCJlZmZlY3QiOiJzZW5kIiwiaWQiOiJ1c2UiLCJsYWJlbCI6IlVzZSB0aGlzIHNlY3JldCJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnRfZXhhbXBsZV9hIiwia2luZCI6ImFnZW50Iiwid29ya2VycyI6ZmFsc2V9LCJzdWJqZWN0Ijp7ImRlc3RpbmF0aW9uIjp7ImtpbmQiOiJhZ2VudF9hcGlfa2V5IiwidXNlIjp7Imhvc3QiOiJ4LnRlc3QiLCJsb2NhdGlvbiI6ImF1dGhvcml6YXRpb25fYmVhcmVyIiwicGF0aF9wcmVmaXgiOiIvcmVwb3MifX0sImlkIjoicmV2aWV3LWtleSIsImtpbmQiOiJzZWNyZXQifX1dfQ",
+                  "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGIiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTc5NDQ0MTcwMDEyMywiZmxlZXRfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwZiIsImlkIjoiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxMDAiLCJpc3N1ZWRfYXRfbXMiOjE3OTQzNTUzMDAxMjMsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJmbGVldC1ncmFudC92MSIsInBheWxvYWRfZGlnZXN0IjoiNmU0NTBhYWU4MmJmZjAwOTBhZDQzODEwNDg1MzAzYmVjZGZiNWMwNTg1ZjEzYjNmNjhmMTZmYTYzMzY3ZGRiNiJ9"
+                },
+                {
+                  "card": {
+                    "computers": [
+                      {
+                        "clash": false,
+                        "machine_id": "0000000000000000000000000000000b",
+                        "name": "Unknown computer ‹00000000›",
+                        "name_source": "unknown",
+                        "short_id": "00000000"
+                      }
+                    ],
+                    "decision": "keep_existing",
+                    "expert": {
+                      "grant_id": "00000000000000000000000000000101",
+                      "issuer": "claustrum",
+                      "rows": [
+                        {
+                          "actions": [
+                            {
+                              "definition_digest": "68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe",
+                              "id": "use"
+                            }
+                          ],
+                          "row_key": "flow:0000000000000000000000000000000b:example-flow-0:install-example-0:1:0000000000000000000000000000000000000000000000000000000000000000|secret:review-key|*"
+                        }
+                      ]
+                    },
+                    "expires_at_ms": null,
+                    "replaces": [],
+                    "rows": [
+                      {
+                        "changes": [],
+                        "holder": {
+                          "flow": {
+                            "code_hash_short": "000000000000",
+                            "computer": {
+                              "name": "Unknown computer ‹00000000›",
+                              "name_source": "unknown"
+                            },
+                            "flow_id": "example-flow-0",
+                            "install_id": "install-example-0",
+                            "machine_id": "0000000000000000000000000000000b",
+                            "version": 1
+                          },
+                          "id": "example-flow-0",
+                          "name": "example-flow-0",
+                          "name_source": "payload"
+                        },
+                        "methods": [
+                          "GET"
+                        ],
+                        "reads": [],
+                        "resource": null,
+                        "row_key": "flow:0000000000000000000000000000000b:example-flow-0:install-example-0:1:0000000000000000000000000000000000000000000000000000000000000000|secret:review-key|*",
+                        "sends": [
+                          "Use this secret"
+                        ],
+                        "subject": {
+                          "destination": {
+                            "kind": "agent_api_key",
+                            "use": {
+                              "host": "x.test",
+                              "location": "authorization_bearer",
+                              "path_prefix": "/repos"
+                            }
+                          },
+                          "destination_line": "Sent only to x.test/repos",
+                          "id": "review-key",
+                          "name": "Secret review-key",
+                          "name_source": "payload"
+                        }
+                      }
+                    ],
+                    "title": "Keep these permissions?"
+                  },
+                  "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGIiXSwiZGVjaXNpb24iOiJrZWVwX2V4aXN0aW5nIiwiZXhwaXJlc19hdF9tcyI6bnVsbCwiZ3JhbnRfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDEwMSIsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJncmFudC1wYXlsb2FkL3YyIiwicmVwbGFjZXMiOltdLCJyb3dzIjpbeyJhY3Rpb25zIjpbeyJkZWZpbml0aW9uX2RpZ2VzdCI6IjY4ODMwMjY5ZjNkYmVhZTBmYjk1Yzg5YTM1MjJiNzAzYTlkZGU0Y2ZkNjczYzk5ZGI2Njc5NTRmM2U0ZjhiYmUiLCJlZmZlY3QiOiJzZW5kIiwiaWQiOiJ1c2UiLCJsYWJlbCI6IlVzZSB0aGlzIHNlY3JldCJ9XSwiaG9sZGVyIjp7ImNvZGVfaGFzaCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJmbG93X2lkIjoiZXhhbXBsZS1mbG93LTAiLCJpbnN0YWxsX2lkIjoiaW5zdGFsbC1leGFtcGxlLTAiLCJraW5kIjoiZmxvdyIsIm1hY2hpbmVfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiIsInZlcnNpb24iOjF9LCJtZXRob2RzIjpbIkdFVCJdLCJzdWJqZWN0Ijp7ImRlc3RpbmF0aW9uIjp7ImtpbmQiOiJhZ2VudF9hcGlfa2V5IiwidXNlIjp7Imhvc3QiOiJ4LnRlc3QiLCJsb2NhdGlvbiI6ImF1dGhvcml6YXRpb25fYmVhcmVyIiwicGF0aF9wcmVmaXgiOiIvcmVwb3MifX0sImlkIjoicmV2aWV3LWtleSIsImtpbmQiOiJzZWNyZXQifX1dfQ",
+                  "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGIiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTc5NDQ0MTcwMDEyMywiZmxlZXRfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwZiIsImlkIjoiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxMDEiLCJpc3N1ZWRfYXRfbXMiOjE3OTQzNTUzMDAxMjMsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJmbGVldC1ncmFudC92MSIsInBheWxvYWRfZGlnZXN0IjoiMzhhMmRjZjUzOTM4N2Y5YTlmM2FlNWQ5NmMwZTUxZGU1NDIzY2UxMWUwYzc5N2E3ZjhmZTg3OGMwZDczMzc2OCJ9"
+                },
+                {
+                  "card": {
+                    "computers": [
+                      {
+                        "clash": false,
+                        "machine_id": "0000000000000000000000000000000b",
+                        "name": "Unknown computer ‹00000000›",
+                        "name_source": "unknown",
+                        "short_id": "00000000"
+                      }
+                    ],
+                    "decision": "keep_existing",
+                    "expert": {
+                      "grant_id": "00000000000000000000000000000102",
+                      "issuer": "claustrum",
+                      "rows": [
+                        {
+                          "actions": [
+                            {
+                              "definition_digest": "68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe",
+                              "id": "use"
+                            }
+                          ],
+                          "row_key": "flow:0000000000000000000000000000000b:example-flow-1:install-example-1:1:1111111111111111111111111111111111111111111111111111111111111111|secret:review-key|*"
+                        }
+                      ]
+                    },
+                    "expires_at_ms": null,
+                    "replaces": [],
+                    "rows": [
+                      {
+                        "changes": [],
+                        "holder": {
+                          "flow": {
+                            "code_hash_short": "111111111111",
+                            "computer": {
+                              "name": "Unknown computer ‹00000000›",
+                              "name_source": "unknown"
+                            },
+                            "flow_id": "example-flow-1",
+                            "install_id": "install-example-1",
+                            "machine_id": "0000000000000000000000000000000b",
+                            "version": 1
+                          },
+                          "id": "example-flow-1",
+                          "name": "example-flow-1",
+                          "name_source": "payload"
+                        },
+                        "methods": [
+                          "GET"
+                        ],
+                        "reads": [],
+                        "resource": null,
+                        "row_key": "flow:0000000000000000000000000000000b:example-flow-1:install-example-1:1:1111111111111111111111111111111111111111111111111111111111111111|secret:review-key|*",
+                        "sends": [
+                          "Use this secret"
+                        ],
+                        "subject": {
+                          "destination": {
+                            "kind": "agent_api_key",
+                            "use": {
+                              "host": "x.test",
+                              "location": "authorization_bearer",
+                              "path_prefix": "/repos"
+                            }
+                          },
+                          "destination_line": "Sent only to x.test/repos",
+                          "id": "review-key",
+                          "name": "Secret review-key",
+                          "name_source": "payload"
+                        }
+                      }
+                    ],
+                    "title": "Keep these permissions?"
+                  },
+                  "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGIiXSwiZGVjaXNpb24iOiJrZWVwX2V4aXN0aW5nIiwiZXhwaXJlc19hdF9tcyI6bnVsbCwiZ3JhbnRfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDEwMiIsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJncmFudC1wYXlsb2FkL3YyIiwicmVwbGFjZXMiOltdLCJyb3dzIjpbeyJhY3Rpb25zIjpbeyJkZWZpbml0aW9uX2RpZ2VzdCI6IjY4ODMwMjY5ZjNkYmVhZTBmYjk1Yzg5YTM1MjJiNzAzYTlkZGU0Y2ZkNjczYzk5ZGI2Njc5NTRmM2U0ZjhiYmUiLCJlZmZlY3QiOiJzZW5kIiwiaWQiOiJ1c2UiLCJsYWJlbCI6IlVzZSB0aGlzIHNlY3JldCJ9XSwiaG9sZGVyIjp7ImNvZGVfaGFzaCI6IjExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTEiLCJmbG93X2lkIjoiZXhhbXBsZS1mbG93LTEiLCJpbnN0YWxsX2lkIjoiaW5zdGFsbC1leGFtcGxlLTEiLCJraW5kIjoiZmxvdyIsIm1hY2hpbmVfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiIsInZlcnNpb24iOjF9LCJtZXRob2RzIjpbIkdFVCJdLCJzdWJqZWN0Ijp7ImRlc3RpbmF0aW9uIjp7ImtpbmQiOiJhZ2VudF9hcGlfa2V5IiwidXNlIjp7Imhvc3QiOiJ4LnRlc3QiLCJsb2NhdGlvbiI6ImF1dGhvcml6YXRpb25fYmVhcmVyIiwicGF0aF9wcmVmaXgiOiIvcmVwb3MifX0sImlkIjoicmV2aWV3LWtleSIsImtpbmQiOiJzZWNyZXQifX1dfQ",
+                  "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGIiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTc5NDQ0MTcwMDEyMywiZmxlZXRfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwZiIsImlkIjoiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxMDIiLCJpc3N1ZWRfYXRfbXMiOjE3OTQzNTUzMDAxMjMsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJmbGVldC1ncmFudC92MSIsInBheWxvYWRfZGlnZXN0IjoiNzVmOGE3YmJiMzU2YTc5Y2JkYzU4YzkyZmFkNTZjYzIxY2JlZmM1NmUxNzIwMWJiMTNjY2YxZWU3ZjQ3MjFjZCJ9"
+                },
+                {
+                  "card": {
+                    "computers": [
+                      {
+                        "clash": false,
+                        "machine_id": "0000000000000000000000000000000b",
+                        "name": "Unknown computer ‹00000000›",
+                        "name_source": "unknown",
+                        "short_id": "00000000"
+                      }
+                    ],
+                    "decision": "keep_existing",
+                    "expert": {
+                      "grant_id": "00000000000000000000000000000103",
+                      "issuer": "claustrum",
+                      "rows": [
+                        {
+                          "actions": [
+                            {
+                              "definition_digest": "68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe",
+                              "id": "use"
+                            }
+                          ],
+                          "row_key": "flow:0000000000000000000000000000000b:example-flow-2:install-example-2:1:2222222222222222222222222222222222222222222222222222222222222222|secret:review-key|*"
+                        }
+                      ]
+                    },
+                    "expires_at_ms": null,
+                    "replaces": [],
+                    "rows": [
+                      {
+                        "changes": [],
+                        "holder": {
+                          "flow": {
+                            "code_hash_short": "222222222222",
+                            "computer": {
+                              "name": "Unknown computer ‹00000000›",
+                              "name_source": "unknown"
+                            },
+                            "flow_id": "example-flow-2",
+                            "install_id": "install-example-2",
+                            "machine_id": "0000000000000000000000000000000b",
+                            "version": 1
+                          },
+                          "id": "example-flow-2",
+                          "name": "example-flow-2",
+                          "name_source": "payload"
+                        },
+                        "methods": [
+                          "GET",
+                          "POST"
+                        ],
+                        "reads": [],
+                        "resource": null,
+                        "row_key": "flow:0000000000000000000000000000000b:example-flow-2:install-example-2:1:2222222222222222222222222222222222222222222222222222222222222222|secret:review-key|*",
+                        "sends": [
+                          "Use this secret"
+                        ],
+                        "subject": {
+                          "destination": {
+                            "kind": "agent_api_key",
+                            "use": {
+                              "host": "x.test",
+                              "location": "authorization_bearer",
+                              "path_prefix": "/repos"
+                            }
+                          },
+                          "destination_line": "Sent only to x.test/repos",
+                          "id": "review-key",
+                          "name": "Secret review-key",
+                          "name_source": "payload"
+                        }
+                      }
+                    ],
+                    "title": "Keep these permissions?"
+                  },
+                  "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGIiXSwiZGVjaXNpb24iOiJrZWVwX2V4aXN0aW5nIiwiZXhwaXJlc19hdF9tcyI6bnVsbCwiZ3JhbnRfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDEwMyIsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJncmFudC1wYXlsb2FkL3YyIiwicmVwbGFjZXMiOltdLCJyb3dzIjpbeyJhY3Rpb25zIjpbeyJkZWZpbml0aW9uX2RpZ2VzdCI6IjY4ODMwMjY5ZjNkYmVhZTBmYjk1Yzg5YTM1MjJiNzAzYTlkZGU0Y2ZkNjczYzk5ZGI2Njc5NTRmM2U0ZjhiYmUiLCJlZmZlY3QiOiJzZW5kIiwiaWQiOiJ1c2UiLCJsYWJlbCI6IlVzZSB0aGlzIHNlY3JldCJ9XSwiaG9sZGVyIjp7ImNvZGVfaGFzaCI6IjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIiLCJmbG93X2lkIjoiZXhhbXBsZS1mbG93LTIiLCJpbnN0YWxsX2lkIjoiaW5zdGFsbC1leGFtcGxlLTIiLCJraW5kIjoiZmxvdyIsIm1hY2hpbmVfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiIsInZlcnNpb24iOjF9LCJtZXRob2RzIjpbIkdFVCIsIlBPU1QiXSwic3ViamVjdCI6eyJkZXN0aW5hdGlvbiI6eyJraW5kIjoiYWdlbnRfYXBpX2tleSIsInVzZSI6eyJob3N0IjoieC50ZXN0IiwibG9jYXRpb24iOiJhdXRob3JpemF0aW9uX2JlYXJlciIsInBhdGhfcHJlZml4IjoiL3JlcG9zIn19LCJpZCI6InJldmlldy1rZXkiLCJraW5kIjoic2VjcmV0In19XX0",
+                  "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGIiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTc5NDQ0MTcwMDEyMywiZmxlZXRfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwZiIsImlkIjoiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxMDMiLCJpc3N1ZWRfYXRfbXMiOjE3OTQzNTUzMDAxMjMsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJmbGVldC1ncmFudC92MSIsInBheWxvYWRfZGlnZXN0IjoiYTdjMDgyYmU4YjNjMWY4NzAyZmIxNGEzMDZlZTllNDk3ODE1NWQxMmM1NmFhNmUzYjUyMjRhNGM5NTU4ZGE5NyJ9"
+                },
+                {
+                  "card": {
+                    "computers": [
+                      {
+                        "clash": false,
+                        "machine_id": "0000000000000000000000000000000b",
+                        "name": "Unknown computer ‹00000000›",
+                        "name_source": "unknown",
+                        "short_id": "00000000"
+                      }
+                    ],
+                    "decision": "keep_existing",
+                    "expert": {
+                      "grant_id": "00000000000000000000000000000104",
+                      "issuer": "claustrum",
+                      "rows": [
+                        {
+                          "actions": [
+                            {
+                              "definition_digest": "68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe",
+                              "id": "use"
+                            }
+                          ],
+                          "row_key": "flow:0000000000000000000000000000000b:example-flow-3:install-example-3:1:3333333333333333333333333333333333333333333333333333333333333333|secret:review-key|*"
+                        }
+                      ]
+                    },
+                    "expires_at_ms": null,
+                    "replaces": [],
+                    "rows": [
+                      {
+                        "changes": [],
+                        "holder": {
+                          "flow": {
+                            "code_hash_short": "333333333333",
+                            "computer": {
+                              "name": "Unknown computer ‹00000000›",
+                              "name_source": "unknown"
+                            },
+                            "flow_id": "example-flow-3",
+                            "install_id": "install-example-3",
+                            "machine_id": "0000000000000000000000000000000b",
+                            "version": 1
+                          },
+                          "id": "example-flow-3",
+                          "name": "example-flow-3",
+                          "name_source": "payload"
+                        },
+                        "methods": [
+                          "POST"
+                        ],
+                        "reads": [],
+                        "resource": null,
+                        "row_key": "flow:0000000000000000000000000000000b:example-flow-3:install-example-3:1:3333333333333333333333333333333333333333333333333333333333333333|secret:review-key|*",
+                        "sends": [
+                          "Use this secret"
+                        ],
+                        "subject": {
+                          "destination": {
+                            "kind": "agent_api_key",
+                            "use": {
+                              "host": "x.test",
+                              "location": "authorization_bearer",
+                              "path_prefix": "/repos"
+                            }
+                          },
+                          "destination_line": "Sent only to x.test/repos",
+                          "id": "review-key",
+                          "name": "Secret review-key",
+                          "name_source": "payload"
+                        }
+                      }
+                    ],
+                    "title": "Keep these permissions?"
+                  },
+                  "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGIiXSwiZGVjaXNpb24iOiJrZWVwX2V4aXN0aW5nIiwiZXhwaXJlc19hdF9tcyI6bnVsbCwiZ3JhbnRfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDEwNCIsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJncmFudC1wYXlsb2FkL3YyIiwicmVwbGFjZXMiOltdLCJyb3dzIjpbeyJhY3Rpb25zIjpbeyJkZWZpbml0aW9uX2RpZ2VzdCI6IjY4ODMwMjY5ZjNkYmVhZTBmYjk1Yzg5YTM1MjJiNzAzYTlkZGU0Y2ZkNjczYzk5ZGI2Njc5NTRmM2U0ZjhiYmUiLCJlZmZlY3QiOiJzZW5kIiwiaWQiOiJ1c2UiLCJsYWJlbCI6IlVzZSB0aGlzIHNlY3JldCJ9XSwiaG9sZGVyIjp7ImNvZGVfaGFzaCI6IjMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMiLCJmbG93X2lkIjoiZXhhbXBsZS1mbG93LTMiLCJpbnN0YWxsX2lkIjoiaW5zdGFsbC1leGFtcGxlLTMiLCJraW5kIjoiZmxvdyIsIm1hY2hpbmVfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiIsInZlcnNpb24iOjF9LCJtZXRob2RzIjpbIlBPU1QiXSwic3ViamVjdCI6eyJkZXN0aW5hdGlvbiI6eyJraW5kIjoiYWdlbnRfYXBpX2tleSIsInVzZSI6eyJob3N0IjoieC50ZXN0IiwibG9jYXRpb24iOiJhdXRob3JpemF0aW9uX2JlYXJlciIsInBhdGhfcHJlZml4IjoiL3JlcG9zIn19LCJpZCI6InJldmlldy1rZXkiLCJraW5kIjoic2VjcmV0In19XX0",
+                  "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGIiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTc5NDQ0MTcwMDEyMywiZmxlZXRfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwZiIsImlkIjoiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxMDQiLCJpc3N1ZWRfYXRfbXMiOjE3OTQzNTUzMDAxMjMsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJmbGVldC1ncmFudC92MSIsInBheWxvYWRfZGlnZXN0IjoiMjliZmFhYTFjNGE2MDVlYzJlZDNlZjU4MDM5YzdlZmUyYzcyNzU5YmEwMjI3ODkzZjFkN2RlY2FjZGJkMzRjYSJ9"
+                },
+                {
+                  "card": {
+                    "computers": [
+                      {
+                        "clash": false,
+                        "machine_id": "0000000000000000000000000000000b",
+                        "name": "Unknown computer ‹00000000›",
+                        "name_source": "unknown",
+                        "short_id": "00000000"
+                      }
+                    ],
+                    "decision": "keep_existing",
+                    "expert": {
+                      "grant_id": "00000000000000000000000000000105",
+                      "issuer": "claustrum",
+                      "rows": [
+                        {
+                          "actions": [
+                            {
+                              "definition_digest": "68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe",
+                              "id": "use"
+                            }
+                          ],
+                          "row_key": "flow:0000000000000000000000000000000b:example-flow-4:install-example-4:1:4444444444444444444444444444444444444444444444444444444444444444|credential:credential:apikey:openai:example-team|*"
+                        }
+                      ]
+                    },
+                    "expires_at_ms": null,
+                    "replaces": [],
+                    "rows": [
+                      {
+                        "changes": [],
+                        "holder": {
+                          "flow": {
+                            "code_hash_short": "444444444444",
+                            "computer": {
+                              "name": "Unknown computer ‹00000000›",
+                              "name_source": "unknown"
+                            },
+                            "flow_id": "example-flow-4",
+                            "install_id": "install-example-4",
+                            "machine_id": "0000000000000000000000000000000b",
+                            "version": 1
+                          },
+                          "id": "example-flow-4",
+                          "name": "example-flow-4",
+                          "name_source": "payload"
+                        },
+                        "methods": [
+                          "POST"
+                        ],
+                        "reads": [],
+                        "resource": null,
+                        "row_key": "flow:0000000000000000000000000000000b:example-flow-4:install-example-4:1:4444444444444444444444444444444444444444444444444444444444444444|credential:credential:apikey:openai:example-team|*",
+                        "sends": [
+                          "Use this secret"
+                        ],
+                        "subject": {
+                          "destination": {
+                            "kind": "agent_api_key",
+                            "use": {
+                              "host": "api.openai.com",
+                              "location": "authorization_bearer",
+                              "path_prefix": "/v1"
+                            }
+                          },
+                          "destination_line": "Sent only to api.openai.com/v1",
+                          "id": "credential:apikey:openai:example-team",
+                          "name": "OpenAI (example-team)",
+                          "name_source": "guard"
+                        }
+                      }
+                    ],
+                    "title": "Keep these permissions?"
+                  },
+                  "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGIiXSwiZGVjaXNpb24iOiJrZWVwX2V4aXN0aW5nIiwiZXhwaXJlc19hdF9tcyI6bnVsbCwiZ3JhbnRfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDEwNSIsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJncmFudC1wYXlsb2FkL3YyIiwicmVwbGFjZXMiOltdLCJyb3dzIjpbeyJhY3Rpb25zIjpbeyJkZWZpbml0aW9uX2RpZ2VzdCI6IjY4ODMwMjY5ZjNkYmVhZTBmYjk1Yzg5YTM1MjJiNzAzYTlkZGU0Y2ZkNjczYzk5ZGI2Njc5NTRmM2U0ZjhiYmUiLCJlZmZlY3QiOiJzZW5kIiwiaWQiOiJ1c2UiLCJsYWJlbCI6IlVzZSB0aGlzIHNlY3JldCJ9XSwiaG9sZGVyIjp7ImNvZGVfaGFzaCI6IjQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQiLCJmbG93X2lkIjoiZXhhbXBsZS1mbG93LTQiLCJpbnN0YWxsX2lkIjoiaW5zdGFsbC1leGFtcGxlLTQiLCJraW5kIjoiZmxvdyIsIm1hY2hpbmVfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiIsInZlcnNpb24iOjF9LCJtZXRob2RzIjpbIlBPU1QiXSwic3ViamVjdCI6eyJkZXN0aW5hdGlvbiI6eyJraW5kIjoiYWdlbnRfYXBpX2tleSIsInVzZSI6eyJob3N0IjoiYXBpLm9wZW5haS5jb20iLCJsb2NhdGlvbiI6ImF1dGhvcml6YXRpb25fYmVhcmVyIiwicGF0aF9wcmVmaXgiOiIvdjEifX0sImlkIjoiY3JlZGVudGlhbDphcGlrZXk6b3BlbmFpOmV4YW1wbGUtdGVhbSIsImtpbmQiOiJjcmVkZW50aWFsIn19XX0",
+                  "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGIiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTc5NDQ0MTcwMDEyMywiZmxlZXRfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwZiIsImlkIjoiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxMDUiLCJpc3N1ZWRfYXRfbXMiOjE3OTQzNTUzMDAxMjMsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJmbGVldC1ncmFudC92MSIsInBheWxvYWRfZGlnZXN0IjoiZTFlZjY2YTk2YzllYjA4ZjkxYTA1ZWRlZGZkMmU2YjZmMmQ4YTE5MTQyNGVmMTE4MDFiOWQ2ZmI1YWU1NWYyMiJ9"
+                }
+              ]
+            },
+            "kind": "grant",
+            "lateExecution": "notify_only",
+            "materialDamage": false,
+            "onExpiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "approve",
+                "label": "Approve"
+              },
+              {
+                "effect": "decline",
+                "id": "decline",
+                "label": "Decline"
+              }
+            ],
+            "prompt": "Review 6 access row(s) on 1 computer(s).",
+            "requesterLabel": "reserved:claustrum",
+            "requesterName": "Credential Vault",
+            "scope": {},
+            "state": "pending",
+            "subject": {
+              "label": "Credential Vault"
+            },
+            "target": {
+              "kind": "grant",
+              "label": "Grant"
+            },
+            "title": "Keep these permissions?",
+            "urgency": "normal"
+          }
+        }
+      }
+    }
+  ],
+  "kind": "bot-grants-served-v1"
+}

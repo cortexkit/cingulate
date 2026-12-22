@@ -27,6 +27,15 @@ async fn bot_grants_served_cases_match_live_handler() {
 }
 
 #[tokio::test]
+async fn named_cards_match_live_handler() {
+    let generated = bot_grants_served::named_cards().await;
+    let mut bytes = serde_json::to_vec_pretty(&generated).unwrap();
+    bytes.push(b'\n');
+    let path = support::corpus(bot_grants_served::CORPUS).join("named-cards.json");
+    assert_eq!(fs::read(path).unwrap(), bytes);
+}
+
+#[tokio::test]
 async fn bot_grants_served_permissions_match_live_handler() {
     let root = support::corpus(bot_grants_served::CORPUS);
     for (name, actual) in bot_grants_served::permissions_cases().await {

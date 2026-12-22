@@ -252,9 +252,9 @@ fn bot_grants_served_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "bot-grants-served-v1";
     pin(
         name,
-        "9cec07dd98a741641baff94f0849163a43e29eb6558ae499ab56804bb5be8729",
+        "cbaabb17008f9d645067fb6d1ded4ac7dea1fa595cece0e95ac6386339f24b8d",
     );
-    coverage(name, 14);
+    coverage(name, 15);
 }
 
 #[test]
@@ -320,7 +320,7 @@ fn tagged_vault_input_manifests_are_pinned_and_cover_exact_bytes() {
     let readers = "secret-fleet-readers-v1.1";
     pin(
         readers,
-        "87a527bae0521610329b343ace96e218f419e1ab38b03923db4d9277e91d149d",
+        "19b1aad4fad52d68b7bf6a01c917a25c3be7bc6a1bbb25f5a16588f88991729a",
     );
     coverage(readers, 5);
 }

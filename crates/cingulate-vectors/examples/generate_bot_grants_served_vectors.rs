@@ -37,6 +37,9 @@ async fn main() {
     cases_bytes.push(b'\n');
     let mut files = std::collections::BTreeMap::new();
     files.insert("cases.json".to_owned(), cases_bytes);
+    let mut named = serde_json::to_vec_pretty(&bot_grants_served::named_cards().await).unwrap();
+    named.push(b'\n');
+    files.insert("named-cards.json".to_owned(), named);
     for (name, bytes) in bot_grants_served::served_permissions_files().await {
         files.insert(name, bytes);
     }

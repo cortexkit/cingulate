@@ -9,11 +9,11 @@ the old-reader `old_reader` and `old_watch` that prove an older reader still
 misses the v2 card and then sees a later v1 card. The permissions samples reuse
 the operator route of [`permissions-fleet-v1`](../permissions-fleet-v1/).
 
-Source: claustrum tag `bot-grants-switch-v1` (commit
-`a47810a1ba23f509c89c32fb83f46d405973ec8e`), under
+Source: claustrum tag `bot-grants-switch-v1.1` (commit
+`860c5fe3aece9192a618c10e0cb7fa0e8b5cb9e0`), under
 `crates/credentials-module/tests/fixtures/bot-grants-switch-v1/`. The
 producer's full `SHA256SUMS` has SHA-256
-`52edc31c1ecdb6a4d67a5c218e3ea1599fa4ba677642a7e2be0068a56e849af4`.
+`87762ffbe88c23bba54f4d0f1d5a07639fe46d614505f537ad93c4ce3196fb5b`.
 The local fixture `SHA256SUMS` in
 `crates/ck-cingulate/tests/fixtures/claustrum-bot-grants-switch-v1/SHA256SUMS`
 contains the producer entries for the six replayed files.
@@ -82,9 +82,19 @@ on an operator surface). Each triple records `tag`, `method`
 Each `.json` is the pretty reply, each `.jcs` is the canonical compact bytes,
 and each `.sha256` is the SHA-256 of the `.jcs` bytes.
 
+The cards in `named-cards.json` come from claustrum tag `grant-subject-names-v1`
+on the same commit. `named-cards.json` (since tag `bot-grants-served-v1.1`, served by 0.70.0 and
+later) holds three more cards whose filing names its bots and saved keys in
+`grant.subject_names`: `migration` (several bots), `proposal` (one new
+repository) and `secrets-switch` (a batch of six records). Each case has `file`
+and the paired phone's `get`; both Desktop routes get the same card. Apps
+receive the names only in the rendered rows. An agent that the directory knows
+has `name_source: "directory"`; `agent_example_c` isn't known, so its ID shows.
+
 | Files | Route and purpose |
 |---|---|
 | `cases.json` | Both vault card cases with the frames above. |
+| `named-cards.json` | The three cards with display names. |
 | `permissions-migrated.json`, `.jcs`, `.sha256` | `permissions.list_all` for the migrated vault row. |
 | `permissions-partly-removed.json`, `.jcs`, `.sha256` | `permissions.list_all` for the partly-removed vault row. |
 | `permissions-second-covering-grant.json`, `.jcs`, `.sha256` | `permissions.list_all` for the second covering-grant vault row. |

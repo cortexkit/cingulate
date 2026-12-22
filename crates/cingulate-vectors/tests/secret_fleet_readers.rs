@@ -1,5 +1,6 @@
 //! Replays the vault's fleet secret permission recordings from provider tags
-//! `secret-fleet-readers-v1` and `secret-fleet-readers-v1.1`, vendored in `test-vectors/`,
+//! `secret-fleet-readers-v1` and `secret-fleet-readers-v1.2`, vendored in `test-vectors/`
+//! (the second under its provider's folder name, `secret-fleet-readers-v1.1`),
 //! through Approvals' real handlers. Each test prints a table of case, what the
 //! recording expects, what Approvals did and the verdict; run with `--nocapture`
 //! to see it.
@@ -335,10 +336,13 @@ async fn check_switch_cards(tagged: bool) {
             .max()
             .unwrap();
         let f = fixture(filed_at, tagged).await;
-        // The recorded batches ask for new access. Since 0.70.0 a batch may only
-        // keep existing access, because apps have no page for another one. Check
-        // the refusal, then render the same rows as the vault files them now.
-        if params["grant"]["records"].is_array() {
+        // The first recording has a batch that asks for new access. Since 0.70.0
+        // a batch may only keep existing access, because apps have no page for
+        // another one. Check the refusal, then render the same rows as the vault
+        // files them now.
+        if params["grant"]["records"].is_array()
+            && decoded(&entries[0]["payload_b64url"])["decision"] != "keep_existing"
+        {
             let refused = f
                 .call(&vault(), "consent.request", params.clone())
                 .await

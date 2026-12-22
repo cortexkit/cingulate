@@ -34,14 +34,14 @@
             "module": "claustrum",
             "scope": "fleet-grant",
             "scope_label": "Read, Change, Send",
-            "subject_label": "example-org/demo"
+            "subject_label": "demo in example-org/demo"
           }
         ],
         "module": "claustrum",
         "status": "ok"
       }
     ],
-    "version": "cecb44beaa7140145ea1cbea5d8be389e4483deda427f4dc048482339e2516e1"
+    "version": "a07a1d73244079e866101614cd68f8d71932182e826a6855cc7b234740aee20f"
   },
   "request": {},
   "route": {
