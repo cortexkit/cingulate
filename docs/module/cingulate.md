@@ -145,6 +145,12 @@ Approvals has no `ck` commands of its own. Use these CortexKit commands:
 
 ## Troubleshooting
 
+- **A module's permissions can't be shown.** Check `ck module logs cingulate` for
+  `provider permissions.list failed`. It gives the module id, cause and elapsed
+  time without logging permission data or the provider's refusal message.
+  A module that isn't ready is logged only if another read finds it still not
+  ready at least a minute later. `provider permissions.list recovered` marks the
+  first successful read after a logged failure.
 - **A card never reaches your phone.** Open the Alfonso app and check for the
   card there. Make sure the app supports that type of card. An app without the
   right support won't show it, even if it shows other approvals. Update the

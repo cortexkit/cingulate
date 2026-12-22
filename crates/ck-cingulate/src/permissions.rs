@@ -2,14 +2,18 @@
 //! Catalog and provider failures must never look like an empty grant inventory.
 use super::*;
 use crate::permissions_deny_check::{self as deny_check, NeedsCheck};
-use crate::permissions_email_scope::{self as email_scope, Warnings as EmailScopeWarnings};
+use crate::permissions_email_scope as email_scope;
 use crate::permissions_fleet::{sanitize_rows, Fleet};
+use crate::permissions_list_warnings::Cause as ListFailure;
 use cingulate_store::FleetRevokeRow;
 use std::{collections::BTreeMap, sync::atomic::AtomicU64};
 use subc_client_rs::consumer::{
     CallError, CallOptions, CatalogList, CloseRouteOptions, SubcConsumer,
 };
 use subc_protocol::{BindIdentity, RouteTarget};
+
+#[cfg(test)]
+mod list_tests;
 
 pub(super) const PROVIDER_TIMEOUT: Duration = Duration::from_secs(5);
 pub(super) const REVOKE: &str = "permissions.revoke";
@@ -57,6 +61,13 @@ impl Drop for ProviderRoute {
 pub enum PermissionsCallError {
     Refused(String),
     Unreachable,
+}
+
+fn request_error(error: CallError) -> PermissionsCallError {
+    match error {
+        CallError::Module(error) => PermissionsCallError::Refused(error.code),
+        _ => PermissionsCallError::Unreachable,
+    }
 }
 
 /// The catalog entries and the daemon's completeness marker from one catalog reply.
@@ -159,10 +170,7 @@ impl PermissionsRuntime for DaemonAccessRuntime {
                     options,
                 )
                 .await
-                .map_err(|error| match error {
-                    CallError::Module(error) => PermissionsCallError::Refused(error.code),
-                    _ => PermissionsCallError::Unreachable,
-                })?;
+                .map_err(request_error)?;
             let value: Value =
                 serde_json::from_slice(&bytes).map_err(|_| PermissionsCallError::Unreachable)?;
             Ok(value.get("result").cloned().unwrap_or(value))
@@ -194,40 +202,54 @@ struct Provider {
 
 async fn provider_list(
     runtime: &dyn PermissionsRuntime,
-    warnings: &EmailScopeWarnings,
-    module_warnings: &permissions_fleet::ModuleWarnings,
+    inner: &Inner,
     module: &str,
     provider: Provider,
     params: Value,
 ) -> Result<Vec<Value>, &'static str> {
-    if !provider.ready {
-        return Err("unreachable");
-    }
-    if !provider.supports_list {
-        return Err("unsupported");
-    }
-    match tokio::time::timeout(
-        PROVIDER_TIMEOUT,
-        runtime.call(module, "permissions.list", params),
-    )
-    .await
-    {
-        Ok(Ok(mut reply)) => {
-            let rows = reply
+    let clock = &inner.options.clock;
+    let started_ms = clock.now_ms();
+    let result = if !provider.ready {
+        Err(ListFailure::NotReady)
+    } else if !provider.supports_list {
+        Err(ListFailure::MissingOperation)
+    } else {
+        match tokio::time::timeout(
+            PROVIDER_TIMEOUT,
+            runtime.call(module, "permissions.list", params),
+        )
+        .await
+        {
+            Ok(Ok(mut reply)) => reply
                 .get_mut("grants")
                 .and_then(Value::as_array_mut)
-                .ok_or("unreachable")?;
-            sanitize_rows(module, rows);
+                .map(std::mem::take)
+                .ok_or(ListFailure::MissingGrants),
+            Ok(Err(PermissionsCallError::Refused(code))) => Err(ListFailure::refused(code)),
+            Ok(Err(PermissionsCallError::Unreachable)) => Err(ListFailure::Unreachable),
+            Err(_) => Err(ListFailure::Timeout),
+        }
+    };
+    let now_ms = clock.now_ms();
+    match result {
+        Ok(mut rows) => {
+            inner
+                .permissions_list_warnings
+                .observe(module, None, started_ms, now_ms);
+            sanitize_rows(module, &mut rows);
             for row in rows.iter_mut() {
-                warnings.sanitize(module, row);
-                module_warnings.bind(module, row);
+                inner.email_scope_warnings.sanitize(module, row);
+                inner.module_warnings.bind(module, row);
             }
-            Ok(std::mem::take(rows))
+            Ok(rows)
         }
-        Ok(Err(PermissionsCallError::Refused(code))) if code == "unknown_method" => {
-            Err("unsupported")
+        Err(cause) => {
+            let status = cause.status();
+            inner
+                .permissions_list_warnings
+                .observe(module, Some(cause), started_ms, now_ms);
+            Err(status)
         }
-        _ => Err("unreachable"),
     }
 }
 
@@ -371,8 +393,7 @@ struct PreparedRevoke {
 #[allow(clippy::too_many_arguments)]
 async fn preflight(
     runtime: &dyn PermissionsRuntime,
-    warnings: &EmailScopeWarnings,
-    module_warnings: &permissions_fleet::ModuleWarnings,
+    inner: &Inner,
     providers: &BTreeMap<String, Provider>,
     names: &BTreeMap<String, String>,
     scoped: &ScopedRevoke<'_>,
@@ -393,15 +414,7 @@ async fn preflight(
             return Err(json!({"outcome":"module_unreachable"}));
         }
         if let std::collections::btree_map::Entry::Vacant(slot) = inventories.entry(target.module) {
-            let rows = match provider_list(
-                runtime,
-                warnings,
-                module_warnings,
-                target.module,
-                provider,
-                json!({}),
-            )
-            .await
+            let rows = match provider_list(runtime, inner, target.module, provider, json!({})).await
             {
                 Ok(rows) => Some(rows),
                 Err(_) if before_check => None,
@@ -495,11 +508,9 @@ impl Handler {
         no_bus: bool,
     ) -> Reply {
         let kept = self.scoped_kept_rows().await?;
-        let warnings = &self.inner.email_scope_warnings;
         let reviewed = match preflight(
             runtime,
-            warnings,
-            &self.inner.module_warnings,
+            &self.inner,
             providers,
             names,
             &scoped,
@@ -570,8 +581,7 @@ impl Handler {
         let kept = self.scoped_kept_rows().await?;
         let prepared = match preflight(
             runtime,
-            warnings,
-            &self.inner.module_warnings,
+            &self.inner,
             providers,
             names,
             &scoped,
@@ -790,16 +800,9 @@ impl Handler {
             }
             // Read the row first: removing a denial, a row with an unknown
             // effect, or a row that can't be read needs the device check.
-            let rows = provider_list(
-                runtime.as_ref(),
-                &self.inner.email_scope_warnings,
-                &self.inner.module_warnings,
-                module,
-                provider,
-                json!({}),
-            )
-            .await
-            .ok();
+            let rows = provider_list(runtime.as_ref(), &self.inner, module, provider, json!({}))
+                .await
+                .ok();
             let row = match &rows {
                 Some(rows) => {
                     deny_check::TargetRow::Listed(rows.iter().find(|row| row["id"] == id))
@@ -859,16 +862,7 @@ impl Handler {
             let params = list_params.clone();
             let name = module.clone();
             let call = tokio::spawn(async move {
-                match provider_list(
-                    runtime.as_ref(),
-                    &inner.email_scope_warnings,
-                    &inner.module_warnings,
-                    &name,
-                    provider,
-                    params,
-                )
-                .await
-                {
+                match provider_list(runtime.as_ref(), &inner, &name, provider, params).await {
                     Ok(grants) => json!({"module":name,"status":"ok","grants":grants}),
                     Err(status) => json!({"module":name,"status":status}),
                 }

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Approvals logs when a module's permissions listing starts failing, why it failed, and when it recovers.
 - Record Gmail send cards, local, with a single recipient and from a paired computer, in
   `gmail-send-card-served-v1`.
 - Admit Backup and Restore (`reserved:engram`) for presence-checked generic consent cards, with `card-requester-engram/v1` and handler-generated samples.

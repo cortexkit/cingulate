@@ -58,6 +58,7 @@ mod permissions;
 mod permissions_deny_check;
 mod permissions_email_scope;
 mod permissions_fleet;
+mod permissions_list_warnings;
 pub use permissions::{PermissionsCallError, PermissionsCatalog, PermissionsRuntime};
 #[cfg(test)]
 mod operator_app_tests;
@@ -842,6 +843,7 @@ struct Inner {
     permissions_runtime: StdMutex<Arc<dyn PermissionsRuntime>>,
     email_scope_warnings: permissions_email_scope::Warnings,
     module_warnings: permissions_fleet::ModuleWarnings,
+    permissions_list_warnings: permissions_list_warnings::Warnings,
     grant_revokes: grant_revoke::State,
     fleet_status_read_at_ms: StdMutex<Option<i64>>,
     fleet_records: fleet_records::State,
@@ -1192,6 +1194,7 @@ impl Handler {
                 grant_revokes: grant_revoke::State::default(),
                 email_scope_warnings: permissions_email_scope::Warnings::default(),
                 module_warnings: permissions_fleet::ModuleWarnings::default(),
+                permissions_list_warnings: permissions_list_warnings::Warnings::default(),
                 fleet_status_read_at_ms: StdMutex::new(None),
                 fleet_records: fleet_records::State::default(),
                 notice_delivery: Mutex::new(()),
