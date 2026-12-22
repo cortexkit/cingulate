@@ -21,6 +21,7 @@ mod secret_use;
 pub const CORPUS: &str = "local-secret-cards-served-v1";
 pub const CORPUS_V1_1: &str = "local-secret-cards-served-v1.1";
 pub const CORPUS_V1_2: &str = "local-secret-cards-served-v1.2";
+pub const CORPUS_V1_3: &str = "local-secret-cards-served-v1.3";
 pub const WORKER_SUDO: &str = "sudo-vault-worker";
 pub const CARDS: [&str; 7] = [
     "sudo-typed",
@@ -155,7 +156,11 @@ async fn worker_sudo(head_request: &[u8]) -> BTreeMap<String, Vec<u8>> {
 }
 
 pub async fn generate_cards(corpus_name: &str, cards: &[&str]) -> BTreeMap<String, Vec<u8>> {
-    assert!(matches!(corpus_name, CORPUS | CORPUS_V1_1 | CORPUS_V1_2));
+    assert!(matches!(
+        corpus_name,
+        CORPUS | CORPUS_V1_1 | CORPUS_V1_2 | CORPUS_V1_3
+    ));
+    let after_v1 = corpus_name != CORPUS;
     let root = corpus(corpus_name);
     let mut files = BTreeMap::new();
     let desktop = desktop_stamp("sample-desktop");
@@ -166,14 +171,14 @@ pub async fn generate_cards(corpus_name: &str, cards: &[&str]) -> BTreeMap<Strin
         let input = fs::read(root.join(&input_name)).unwrap();
         let params: Value = serde_json::from_slice(&input).unwrap();
         let vault = params["kind"] == "secret_use";
-        // The v1.1 and v1.2 vault statements bind a head scope, not the ordinary worker.
+        // Vault statements since v1.1 bind a head scope, not the ordinary worker.
         // Keep route identity fixed independently of the request body.
-        let requester = match (corpus_name, card) {
-            (CORPUS_V1_1 | CORPUS_V1_2, "sudo-vault") => secret_use::filer("aft", Some("agent-A")),
-            (CORPUS_V1_1 | CORPUS_V1_2, "ssh-vault") => secret_use::filer("aft", None),
+        let requester = match card {
+            "sudo-vault" if after_v1 => secret_use::filer("aft", Some("agent-A")),
+            "ssh-vault" if after_v1 => secret_use::filer("aft", None),
             _ => requester_stamp(),
         };
-        let fixture = if matches!(corpus_name, CORPUS_V1_1 | CORPUS_V1_2) && vault {
+        let fixture = if after_v1 && vault {
             secret_use::fixture().await
         } else {
             Fixture::open(None).await
@@ -181,13 +186,11 @@ pub async fn generate_cards(corpus_name: &str, cards: &[&str]) -> BTreeMap<Strin
         fixture
             .handler
             .set_access_runtime(worker::Runtime::new(Ok(ScopeLife::Live(worker::head()))));
-        fixture
-            .clock
-            .set(if matches!(corpus_name, CORPUS_V1_1 | CORPUS_V1_2) {
-                secret_use::NOW
-            } else {
-                FILED_AT_MS
-            });
+        fixture.clock.set(if after_v1 {
+            secret_use::NOW
+        } else {
+            FILED_AT_MS
+        });
         fixture.pin_store_instance(INSTANCE);
 
         let mut desktop_watch =
@@ -261,7 +264,7 @@ pub async fn generate_cards(corpus_name: &str, cards: &[&str]) -> BTreeMap<Strin
             HandlerOutcome::Streamed
         ));
     }
-    if corpus_name == CORPUS_V1_2 && cards.contains(&"sudo-vault") {
+    if corpus_name == CORPUS_V1_3 && cards.contains(&"sudo-vault") {
         files.extend(worker_sudo(&files["sudo-vault-request.json"]).await);
     }
     files.insert(

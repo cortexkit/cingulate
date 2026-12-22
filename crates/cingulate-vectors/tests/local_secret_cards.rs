@@ -28,9 +28,18 @@ async fn local_secret_cards_served_v1_1_vectors_regenerate_byte_for_byte() {
 
 #[tokio::test]
 async fn local_secret_cards_served_v1_2_vectors_regenerate_byte_for_byte() {
-    let root = corpus(local_secret_cards::CORPUS_V1_2);
-    let generated = local_secret_cards::generate(local_secret_cards::CORPUS_V1_2).await;
-    assert_eq!(generated.len(), 43);
+    assert_fully_regenerates(local_secret_cards::CORPUS_V1_2, 40).await;
+}
+
+#[tokio::test]
+async fn local_secret_cards_served_v1_3_vectors_regenerate_byte_for_byte() {
+    assert_fully_regenerates(local_secret_cards::CORPUS_V1_3, 43).await;
+}
+
+async fn assert_fully_regenerates(corpus_name: &str, files: usize) {
+    let root = corpus(corpus_name);
+    let generated = local_secret_cards::generate(corpus_name).await;
+    assert_eq!(generated.len(), files);
     let actual: BTreeSet<_> = fs::read_dir(&root)
         .unwrap()
         .map(|entry| entry.unwrap().file_name().into_string().unwrap())
@@ -46,20 +55,32 @@ async fn local_secret_cards_served_v1_2_vectors_regenerate_byte_for_byte() {
 }
 
 #[test]
-fn local_secret_cards_served_v1_2_inputs_match_aft_manifest() {
-    let root = corpus(local_secret_cards::CORPUS_V1_2);
-    // Reconstruct AFT's manifest using the original request filenames and order.
-    let manifest: String = local_secret_cards::CARDS
-        .iter()
-        .map(|card| {
-            let bytes = fs::read(root.join(format!("{card}-request.json"))).unwrap();
-            format!("{:x}  {card}.json\n", Sha256::digest(bytes))
-        })
-        .collect();
-    assert_eq!(
-        format!("{:x}", Sha256::digest(manifest.as_bytes())),
-        "a826415ddc9274000272defc69c485954214df9844783106e5b05e9dee46524e"
-    );
+fn local_secret_cards_served_inputs_match_aft_manifests() {
+    for (corpus_name, pin) in [
+        (
+            local_secret_cards::CORPUS_V1_2,
+            "a826415ddc9274000272defc69c485954214df9844783106e5b05e9dee46524e",
+        ),
+        (
+            local_secret_cards::CORPUS_V1_3,
+            "f8345c755a2e85e0160a9e4eecb2f3fb5f692464294df6789d09df060019b550",
+        ),
+    ] {
+        let root = corpus(corpus_name);
+        // Reconstruct AFT's manifest using the original request filenames and order.
+        let manifest: String = local_secret_cards::CARDS
+            .iter()
+            .map(|card| {
+                let bytes = fs::read(root.join(format!("{card}-request.json"))).unwrap();
+                format!("{:x}  {card}.json\n", Sha256::digest(bytes))
+            })
+            .collect();
+        assert_eq!(
+            format!("{:x}", Sha256::digest(manifest.as_bytes())),
+            pin,
+            "{corpus_name}"
+        );
+    }
 }
 
 #[test]
@@ -96,20 +117,10 @@ fn local_secret_cards_served_v1_2_vault_statements_match_local_use_v1_2() {
 }
 
 #[test]
-fn local_secret_cards_served_v1_2_only_ssh_files_differ_among_shared_cases() {
+fn local_secret_cards_served_v1_2_only_ssh_files_differ() {
     let old_root = corpus(local_secret_cards::CORPUS_V1_1);
     let new_root = corpus(local_secret_cards::CORPUS_V1_2);
-    let json_files = |root: &std::path::Path| -> BTreeSet<String> {
-        fs::read_dir(root)
-            .unwrap()
-            .map(|entry| entry.unwrap().file_name().into_string().unwrap())
-            .filter(|name| name.ends_with(".json"))
-            .collect()
-    };
-    let names: BTreeSet<_> = json_files(&new_root)
-        .into_iter()
-        .filter(|name| !name.starts_with(local_secret_cards::WORKER_SUDO))
-        .collect();
+    let names = json_files(&new_root);
     assert_eq!(names.len(), 38);
     assert_eq!(names, json_files(&old_root));
     for name in names {
@@ -117,6 +128,31 @@ fn local_secret_cards_served_v1_2_only_ssh_files_differ_among_shared_cases() {
         let new = fs::read(new_root.join(&name)).unwrap();
         assert_eq!(old != new, name.starts_with("ssh-"), "{name}");
     }
+}
+
+#[test]
+fn local_secret_cards_served_v1_3_keeps_the_vault_cards_of_v1_2() {
+    let old_root = corpus(local_secret_cards::CORPUS_V1_2);
+    let new_root = corpus(local_secret_cards::CORPUS_V1_3);
+    let names: BTreeSet<_> = json_files(&new_root)
+        .into_iter()
+        .filter(|name| !name.starts_with(local_secret_cards::WORKER_SUDO))
+        .collect();
+    assert_eq!(names, json_files(&old_root));
+    for name in names {
+        let old = fs::read(old_root.join(&name)).unwrap();
+        let new = fs::read(new_root.join(&name)).unwrap();
+        let vault = name.starts_with("sudo-vault-") || name.starts_with("ssh-vault-");
+        assert_eq!(old == new, vault, "{name}");
+    }
+}
+
+fn json_files(root: &std::path::Path) -> BTreeSet<String> {
+    fs::read_dir(root)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .filter(|name| name.ends_with(".json"))
+        .collect()
 }
 
 async fn assert_regenerates(corpus_name: &str) {
@@ -215,7 +251,15 @@ fn local_secret_cards_served_v1_1_manifest_is_pinned_and_covers_exact_bytes() {
 fn local_secret_cards_served_v1_2_manifest_is_pinned_and_covers_exact_bytes() {
     assert_manifest(
         local_secret_cards::CORPUS_V1_2,
-        "95feba074fd5011369549d5bbf87c8e58c2220d0fac101d3b0841dea28bc64a8",
+        "e66a01564f9bf9a6a68ce70fdde98f15e18753ba7efbd6c27f91c7ca8babe064",
+    );
+}
+
+#[test]
+fn local_secret_cards_served_v1_3_manifest_is_pinned_and_covers_exact_bytes() {
+    assert_manifest(
+        local_secret_cards::CORPUS_V1_3,
+        "3e5abe39da382681f391bc8efa6cdfc47557c3552e2638a7a0de12cd71da2411",
     );
 }
 

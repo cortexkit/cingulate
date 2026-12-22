@@ -14,7 +14,9 @@
   effect once the client library carries the member.
 - Approval cards now say “Fonso” for the AI partner and “Fonsos and Projects” for the module.
 - A secret-use card raised by a worker names the Fonso that the worker acts for, and shows the
-  worker's title when available. `local-secret-cards-served-v1.2` gains a worker's sudo card.
+  worker's title when available.
+- Add `local-secret-cards-served-v1.3`: AFT's local password and SSH key cards with their "Fonso"
+  wording, and a sudo card raised by a worker.
 
 ## 0.67.0 (ck-cingulate), 0.19.38 (cingulate-vectors)
 

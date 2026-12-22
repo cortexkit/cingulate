@@ -10,8 +10,8 @@ byte for byte. The vault cards carry the exact local statements from the vault's
 local-use samples v1.2, vendored in `test-vectors/secret-local-use-v1.2`, without
 rewriting their bytes or expiry times. SSH cards omit `purpose` and the
 `The agent says` fact; sudo retains its purpose. Only the SSH request and served
-files differ from v1.1 among the shared cases. Both historical served corpora
-and their manifest pins remain unchanged.
+files differ from v1.1. The sudo and Git files remain byte-identical, and both
+historical served corpora and their manifest pins remain unchanged.
 
 The input test reconstructs AFT's `SHA256SUMS` using the original filenames and
 card order, and pins its SHA-256:
@@ -36,12 +36,6 @@ refused, not treated as permission to use a secret. All trusted identities are
 fixed independently of request params, not obtained from their contents.
 The vault fixture uses the existing unavailable resolver, so it does not invent
 a display name for the stamped agent.
-
-The additional `sudo-vault-worker` case is generated separately from the seven
-published inputs. It uses a fake worker statement with a null `agent_id`. The
-route stamps `on_behalf_of_agent`, the resolver supplies the agent label, and
-`worker.describe` supplies the title. Its phone and trusted local Desktop
-`consent.get` responses show the same subject and are byte-identical.
 
 Each case has a fresh temporary store, card id `el_1`, a fixed filing clock of
 1700000000000 milliseconds and change-log instance
@@ -72,8 +66,6 @@ The five ordinary-card prefixes (`sudo-typed`, `ssh-agent`, `ssh-passphrase`,
 `git-push` and `git-fetch`) also have `-desktop-list-pending.json` and
 `-desktop-get-pending.json` files. These contain the exact local desktop response
 envelopes for the same operations. There are 31 served files and seven inputs.
-The worker sudo case adds an input and two get responses, for a total of 33
-served files and eight inputs.
 
 The paired-phone route uses the fixed fake fingerprint
 `11111111111111111111111111111111`. All three operations declare
@@ -83,9 +75,8 @@ For ordinary cards, the phone and desktop list rows and get responses match, but
 their list revisions differ: the phone revision has a `:secret-use` suffix.
 The generator pins each surface's list and get envelopes separately and asserts
 that their ordinary-card watch items are byte-identical.
-The two original vault cases use only the paired phone because `sample-desktop`
-does not have the trusted local Desktop app identity. The worker sudo case
-uses the `alfonso-desktop` identity and declares the same feature.
+The two vault cards are phone-only under Cingulate's existing visibility policy:
+the phone fingerprint and feature declaration are required to read them.
 The live watches start before filing; their initial `{"type":"reread"}` items
 are checked but are not card-specific samples.
 Unary responses retain their `result` envelope; watch items have their own stream
