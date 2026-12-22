@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Approvals stores its cards with SQLite 3.54.1. The version before had a bug that could, in rare
+  cases, corrupt a database while its write-ahead log was reset.
+- On a Mac, Approvals flushes the drive's cache when it saves, so a power cut can't undo an answer
+  that was reported as saved.
+- On Windows, Approvals no longer gives itself access that a person denied on an existing folder, and
+  its private files also work under long paths.
 - `release-manifest.json` names the store's format, so `ck upgrade` copies the store before a
   release that changes it and `ck upgrade --undo` can put it back.
 - Release notes come from `.cortexkit/release-notes/v<version>.md`.

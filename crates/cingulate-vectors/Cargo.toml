@@ -17,18 +17,18 @@ cingulate-decode = { path = "../cingulate-decode" }
 cingulate-grant = { version = "0.4", path = "../cingulate-grant" }
 cingulate-grant-old = { package = "cingulate-grant", version = "=0.2.0" }
 cingulate-store = { path = "../cingulate-store" }
-cortexkit-bus-client = "=0.6.0"
+cortexkit-bus-client = "=0.7.2"
 cortexkit-fleet-records = "0.2"
-cortexkit-store = { version = "=0.2.4", features = ["sqlite"] }
+cortexkit-store = { version = "=0.5.6", features = ["sqlite"] }
 ck-cingulate = { path = "../ck-cingulate", features = ["test-seams"] }
 cortexkit-presence = "0.1.0"
 p256 = { version = "0.13", default-features = false, features = ["ecdsa", "std"] }
 rsa = "0.9"
-rusqlite = { version = "0.32", features = ["bundled"] }
+rusqlite = { version = "0.43", features = ["bundled", "fallible_uint"] }
 serde_json = "1"
 serde_jcs = "0.2"
 sha2 = { version = "0.10", features = ["oid"] }
-subc-client-rs = { version = "=0.47.3", features = ["test-support"] }
-subc-protocol = "=0.39.4"
+subc-client-rs = { version = "=0.52.16", features = ["test-support"] }
+subc-protocol = "=0.40.9"
 tempfile = "3"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync", "time", "test-util"] }

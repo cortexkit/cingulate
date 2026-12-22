@@ -35,6 +35,8 @@ mod principal;
 pub use principal::{is_prefrontal_module, is_prefrontal_principal};
 mod record;
 #[cfg(test)]
+mod storage_full_tests;
+#[cfg(test)]
 mod test_support;
 pub use access::{
     AccessAnswer, AccessIdentity, AccessMutation, AccessRecord, AnswerAttempt, Notice,

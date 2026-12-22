@@ -31,6 +31,7 @@ enum Answer {
 
 struct Runtime {
     provider: StdMutex<Provider>,
+    state: StdMutex<Option<&'static str>>,
     answer: StdMutex<Answer>,
     list_calls: AtomicUsize,
 }
@@ -52,7 +53,7 @@ impl PermissionsRuntime for Runtime {
             concurrency: Concurrency::ModuleManaged,
         };
         let list = serde_json::from_value(json!({"generation":1,"modules":[{
-            "module_id":MODULE,"ready":provider.ready,"roles":[role],"control_ops":[],
+            "module_id":MODULE,"ready":provider.ready,"state":*self.state.lock().unwrap(),"roles":[role],"control_ops":[],
             "display_name":"private provider label",
             "capabilities":{"provides":["permissions/v1"],"requires":[],"must_never_reach":[]}
         }]}))
@@ -131,6 +132,7 @@ impl Fixture {
                 durable: false,
                 fleet: false,
             }),
+            state: StdMutex::new(None),
             answer: StdMutex::new(Answer::Reply(json!({"grants":[]}))),
             list_calls: AtomicUsize::new(0),
         });
@@ -299,4 +301,15 @@ async fn provider_list_waits_for_a_full_minute_of_not_ready() {
         "{text}"
     );
     assert_eq!(fixture.runtime.list_calls.load(Ordering::SeqCst), 1);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_provider_that_is_not_running_stays_listed_as_unreachable() {
+    let fixture = Fixture::new();
+    fixture.runtime.provider.lock().unwrap().ready = false;
+    for state in ["stopped", "disabled", "starting", "restarting"] {
+        *fixture.runtime.state.lock().unwrap() = Some(state);
+        fixture.assert_status("unreachable").await;
+    }
+    assert_eq!(fixture.runtime.list_calls.load(Ordering::SeqCst), 0);
 }

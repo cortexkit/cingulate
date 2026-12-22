@@ -228,21 +228,40 @@ async fn desktop_approvals_prompt_once_only_when_the_card_requires_presence() {
 
 #[tokio::test]
 async fn refused_desktop_confirmation_does_not_grant_and_can_be_retried() {
+    let refused = |refusal, reason: &str| OperatorAnswer::Refused {
+        refusal,
+        reason: reason.into(),
+    };
     let mut answers: Vec<_> = [
         OperatorRefusal::Declined,
         OperatorRefusal::PresenceUnavailable,
         OperatorRefusal::SummaryInvalid,
         OperatorRefusal::NotPermitted,
     ]
-    .map(|refusal| OperatorAnswer::Refused {
-        refusal,
-        reason: "scripted refusal".into(),
-    })
+    .map(|refusal| refused(refusal, "scripted refusal"))
     .into();
+    // The client gives each of these reasons its own error. None may count as
+    // an approval or change the reply.
+    answers.extend(
+        [
+            "timeout",
+            "timed_out",
+            "operator_prompt_setup_required",
+            "module_limit",
+            "queue_full",
+            "provider_stuck",
+            "app_only",
+            "no_key",
+            "not_connected",
+            "withdrawn",
+        ]
+        .map(|reason| refused(OperatorRefusal::PresenceUnavailable, reason)),
+    );
+    let refusals = answers.len();
     answers.push(OperatorAnswer::Confirmed);
     let mut fixture = Fixture::start(answers, true).await;
     let desktop = fixture.desktop().await;
-    for attempt in 1..=4 {
+    for attempt in 1..=refusals {
         let frame = fixture.answer(desktop, "run_once").await;
         assert_eq!(frame.header.ty, FrameType::Error);
         let body: Value = serde_json::from_slice(&frame.body).unwrap();
@@ -270,7 +289,7 @@ async fn refused_desktop_confirmation_does_not_grant_and_can_be_retried() {
         result(fixture.answer(desktop, "run_once").await)["ok"],
         true
     );
-    assert_eq!(fixture.daemon.confirm_requests().count(), 5);
+    assert_eq!(fixture.daemon.confirm_requests().count(), refusals + 1);
     fixture.daemon.shutdown().await;
 }
 

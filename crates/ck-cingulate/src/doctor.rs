@@ -209,7 +209,7 @@ fn inspect_store(
     now_ms: i64,
     findings: &mut Vec<Finding>,
 ) -> rusqlite::Result<()> {
-    let conn = Connection::open_with_flags(
+    let mut conn = Connection::open_with_flags(
         immutable_uri(path)?,
         OpenFlags::SQLITE_OPEN_READ_ONLY
             | OpenFlags::SQLITE_OPEN_URI
@@ -219,7 +219,7 @@ fn inspect_store(
         Mode::Quick => Duration::from_secs(9),
         Mode::Full => Duration::from_secs(29 * 60),
     };
-    conn.progress_handler(1_000, Some(move || started.elapsed() >= budget));
+    conn.progress_handler(1_000, Some(move || started.elapsed() >= budget))?;
     conn.busy_timeout(Duration::ZERO)?;
     // Immutable prevents database and journal writes, not temporary sort files.
     conn.execute_batch("PRAGMA temp_store = MEMORY; PRAGMA trusted_schema = OFF;")?;
