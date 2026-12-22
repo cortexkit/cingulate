@@ -51,7 +51,7 @@
           "label": "Don't send"
         }
       ],
-      "prompt": "“Juniper” says agent Sage wants to make changes in Gmail (Send message)",
+      "prompt": "“Juniper” says Fonso Sage wants to make changes in Gmail (Send message)",
       "requesterLabel": "reserved:plexus",
       "requesterName": "Service Connections",
       "state": "pending",

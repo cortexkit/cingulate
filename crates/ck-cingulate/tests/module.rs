@@ -1445,7 +1445,7 @@ async fn allowlist_table_identity_and_order() {
                 let expected_requester_name = match label {
                     "reserved:cerebellum" => Some("Browser and Computer Use"),
                     "reserved:plexus" => Some("Service Connections"),
-                    "reserved:entorhinal" => Some("Agents and Projects"),
+                    "reserved:entorhinal" => Some("Fonsos and Projects"),
                     "reserved:prefrontal-core" => Some("Agent Coordination"),
                     "reserved:basal" => Some("Automations"),
                     _ => None,

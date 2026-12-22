@@ -257,7 +257,7 @@ impl AccessRecord {
             }
             let (title, prompt, mut facts) = self.phone_description(asker_name);
             if let Some(note) = &self.escalation_note {
-                facts.push(json!({"label": "Lead agent's note", "value": note}));
+                facts.push(json!({"label": "Fonso's note", "value": note}));
             }
             object.insert("title".into(), json!(title));
             object.insert("prompt".into(), json!(prompt));
@@ -310,13 +310,13 @@ impl AccessRecord {
                 } else if self.quick_session() {
                     "Session permission"
                 } else {
-                    "Agent permission"
+                    "Fonso permission"
                 };
                 let actor = asker_name.filter(|name| !name.trim().is_empty()).unwrap_or(
                     if self.quick_session() {
                         "A quick session"
                     } else {
-                        "An agent"
+                        "A Fonso"
                     },
                 );
                 let prompt = if let Some(command) = command {
@@ -899,7 +899,7 @@ mod phone_tests {
         let phone = record.wire(true, None);
         assert_eq!(
             phone["prompt"],
-            "An agent wants to write 3 paths under /common/prefix"
+            "A Fonso wants to write 3 paths under /common/prefix"
         );
         assert_eq!(
             phone["facts"][1]["value"],
@@ -912,7 +912,7 @@ mod phone_tests {
         );
         assert_eq!(
             disjoint.wire(true, None)["prompt"],
-            "An agent wants to read 2 paths under /common"
+            "A Fonso wants to read 2 paths under /common"
         );
     }
 
@@ -921,7 +921,7 @@ mod phone_tests {
         let command = format!("printf {}", "x".repeat(580));
         let record = tool("exec", json!([]), Some(&command));
         let phone = record.wire(true, None);
-        assert_eq!(phone["prompt"], format!("An agent wants to run: {command}"));
+        assert_eq!(phone["prompt"], format!("A Fonso wants to run: {command}"));
         assert_eq!(
             phone["facts"][1],
             json!({"label":"Command", "value":command})

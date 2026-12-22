@@ -403,7 +403,7 @@ async fn paired_app_presence_is_verified_for_permission_cards() {
     let approved = result(fixture.answer(app, "allow_once").await);
     assert_eq!(approved["ok"], true, "{approved}");
     assert_eq!(approved["elicitation"]["presence"], "verified");
-    assert_paired_app_prompt(&fixture.daemon, "Agent permission", 1);
+    assert_paired_app_prompt(&fixture.daemon, "Fonso permission", 1);
     fixture.daemon.shutdown().await;
 }
 

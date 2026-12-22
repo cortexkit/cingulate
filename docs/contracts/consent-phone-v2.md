@@ -166,10 +166,12 @@ There is no `request` wrapper. Common permission fields:
 Tool cards carry `callKey`, `tool`, `operation`, `paths`, optional `command`,
 `reason`, `argsHash`, optional `schemaPin`, `pattern`, worker-only `headPolicy`.
 Display these as untrusted data. Cingulate sets the short `title` to
-"Worker permission" for a stamped worker scope and "Agent permission" otherwise.
-The `prompt` headline names the asking agent when its display name is available
-and uses "An agent" otherwise. The provider's `requesterName` is not a stand-in
-for the agent's name. Tool cards have no `target` or expiry field.
+"Worker permission" for a stamped worker scope, "Session permission" for a
+quick session, and "Fonso permission" otherwise. The `prompt` headline uses the
+asker's display name when available, otherwise "A quick session" for a quick
+session or "A Fonso" for Fonso and worker cards. The provider's `requesterName`
+is not a stand-in for the asker's name. A supplied escalation note appears under
+"Fonso's note". Tool cards have no `target` or expiry field.
 `options` are exactly `allow_once` and `allow_scope` (effect `grant`) and
 `deny` (effect `decline`); `default` is `deny`, never auto-submitted. Phone cards
 never offer `escalate`. Grants apply to `asker` only, including an escalated worker.

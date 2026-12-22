@@ -101,10 +101,10 @@ async fn stamped_names_are_stored_and_rendered_beside_ids() {
         json!({"type":"reread"})
     );
     let expected = [
-        ("“Juniper” says agent “Remote Sage” (agent-invented) wants to read your mail.", Some("Juniper · “Remote Sage” (agent-invented)")),
-        ("“Juniper” says a worker for agent “Remote Sage” (agent-invented) wants to read your mail.", Some("Juniper · worker for “Remote Sage” (agent-invented)")),
+        ("“Juniper” says Fonso “Remote Sage” (agent-invented) wants to read your mail.", Some("Juniper · “Remote Sage” (agent-invented)")),
+        ("“Juniper” says a worker for Fonso “Remote Sage” (agent-invented) wants to read your mail.", Some("Juniper · worker for “Remote Sage” (agent-invented)")),
         ("“Juniper” says flow “Remote Sage” (flow-invented) (version 3) wants to read your mail.", Some("Juniper · flow “Remote Sage” (flow-invented) v3")),
-        ("“Juniper” says a run for agent “Remote Sage” (agent-invented) wants to read your mail. (this time only)", None),
+        ("“Juniper” says a run for Fonso “Remote Sage” (agent-invented) wants to read your mail. (this time only)", None),
     ];
     for (claim, (prompt, label)) in named_claims(Some("Remote Sage")).into_iter().zip(expected) {
         let facts = facts(Some(claim));
@@ -324,7 +324,7 @@ async fn stamped_subject_and_exact_text_for_every_claim() {
     let cases = [
         (
             Some(RemoteClaim::agent("Sage")),
-            "“Juniper” says agent Sage wants to read your mail.",
+            "“Juniper” says Fonso Sage wants to read your mail.",
             Some("Juniper · Sage"),
         ),
         (
@@ -333,7 +333,7 @@ async fn stamped_subject_and_exact_text_for_every_claim() {
                 "b".repeat(64),
                 Some("Sage".into()),
             )),
-            "“Juniper” says a worker for agent Sage wants to read your mail.",
+            "“Juniper” says a worker for Fonso Sage wants to read your mail.",
             Some("Juniper · worker for Sage"),
         ),
         (
@@ -353,12 +353,12 @@ async fn stamped_subject_and_exact_text_for_every_claim() {
         ),
         (
             Some(RemoteClaim::run("Sage")),
-            "“Juniper” says a run for agent Sage wants to read your mail. (this time only)",
+            "“Juniper” says a run for Fonso Sage wants to read your mail. (this time only)",
             None,
         ),
         (
             None,
-            "A program on “Juniper” (no agent named) wants to read your mail.",
+            "A program on “Juniper” (no Fonso named) wants to read your mail.",
             Some("Juniper · any program"),
         ),
     ];

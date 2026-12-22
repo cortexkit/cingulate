@@ -8,6 +8,7 @@
   message bus is installed. An incomplete catalog refuses durable removals retryably; older
   services without the member keep their existing behavior. This takes
   effect once the client library carries the member.
+- Approval cards now say “Fonso” for the AI partner and “Fonsos and Projects” for the module.
 
 ## 0.67.0 (ck-cingulate), 0.19.38 (cingulate-vectors)
 

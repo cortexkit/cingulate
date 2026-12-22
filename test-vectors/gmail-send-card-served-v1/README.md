@@ -25,7 +25,7 @@ are projections of the filing fields, not rewritten prose:
 | Requester | No requester label is filed. The route supplies `requesterLabel: "reserved:plexus"` and Approvals adds `requesterName: "Service Connections"`. |
 | Local subject | No subject is filed. The verified local scope and resolver supply `subject.agentId` and `headAgentId` as `agent-alf` and `subject.label` as `Cedar`. |
 | Federated subject | The paired route supplies `subject.federated` and `subject.label: "Juniper · Sage"`; no local agent id is emitted. Approvals renders the filed action phrase as a sentence naming the paired computer and claimant, and adds the paired-computer fact. |
-| `title` and local `prompt` | Unchanged: `Send message on Gmail` and the filed question about sending once. The federated prompt is an action phrase, so Approvals renders it with the stamped caller identity. |
+| `title` and `prompt` | The title `Send message on Gmail` and the local question about sending once pass through unchanged. Approvals renders the federated action phrase as `“Juniper” says Fonso Sage wants to make changes in Gmail (Send message)`. |
 | Facts and option labels | The three filed facts pass through unchanged. Option IDs, effects, and the labels `Send` and `Don't send` also pass through unchanged. |
 | `once` | The grant's `once: true` is served on a pending card when `transient-preview-once` is declared. It is omitted for the preview-only reader and after settlement. |
 | Preview label | `What it sends` passes unchanged into `transientPreview.label` and `preview_open.label`. With the once feature, the pending marker reports `complete: true`; the preview-only reader does not receive `complete`. The text is served by `preview_open`, not by the card. |

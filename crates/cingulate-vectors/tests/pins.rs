@@ -561,7 +561,7 @@ fn gmail_send_card_manifest_covers_exact_bytes() {
     let name = "gmail-send-card-served-v1";
     pin(
         name,
-        "b27c0f66fdb4e1a2f272b93223d2948937e5dad6aaf83ff6a52929fa89c98b87",
+        "e41e6a83dfa617b211e416650192f44164c6a979dfadd3d9c02bc4e3bce03444",
     );
     coverage(name, 17);
 }

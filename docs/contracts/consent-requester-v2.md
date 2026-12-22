@@ -102,7 +102,7 @@ local-agent notices.
 For federated cards only, `prompt` is an **action phrase**, not a whole sentence.
 For example, the provider sends `"prompt":"read your mail."`; for roster name
 `Juniper` and stamped agent id `Sage`, Cingulate displays
-`“Juniper” says agent Sage wants to read your mail.`. Agent and flow ids are
+`“Juniper” says Fonso Sage wants to read your mail.`. Agent and flow ids are
 displayed verbatim, not resolved through this computer's local roster. The
 stored `subject.federated` contains the stamped facts, with nested protocol keys
 unchanged on both phone and requester projections. Its `subject.label` uses the
@@ -111,12 +111,12 @@ peer name for a run; no local `subject.agent_id` or `head_agent_id` is emitted.
 
 | Claim | Displayed prompt for action `read your mail.` |
 |---|---|
-| agent `Sage` | `“Juniper” says agent Sage wants to read your mail.` |
-| worker with `on_behalf_of: "Sage"` | `“Juniper” says a worker for agent Sage wants to read your mail.` |
+| agent `Sage` | `“Juniper” says Fonso Sage wants to read your mail.` |
+| worker with `on_behalf_of: "Sage"` | `“Juniper” says a worker for Fonso Sage wants to read your mail.` |
 | worker without attribution | `“Juniper” says one of its workers wants to read your mail.` |
 | flow `Morning-digest`, version 3 | `“Juniper” says flow “Morning-digest” (version 3) wants to read your mail.` |
-| run for `Sage` | `“Juniper” says a run for agent Sage wants to read your mail. (this time only)` |
-| no claim | `A program on “Juniper” (no agent named) wants to read your mail.` |
+| run for `Sage` | `“Juniper” says a run for Fonso Sage wants to read your mail. (this time only)` |
+| no claim | `A program on “Juniper” (no Fonso named) wants to read your mail.` |
 
 Every card adds the fact `“Juniper” is paired with this computer.`. “Cloud” and
 “hosted” are never added unless present in the person's roster name.

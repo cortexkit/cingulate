@@ -94,7 +94,7 @@ fn display(claim: Option<&RemoteClaim>) -> Result<(String, Option<String>), Refu
             ..
         }) => {
             let agent = named_id(agent_id, agent_name.as_deref());
-            (format!("agent {agent}"), Some(agent))
+            (format!("Fonso {agent}"), Some(agent))
         }
         Some(RemoteClaim::Worker {
             on_behalf_of: Some(agent),
@@ -103,7 +103,7 @@ fn display(claim: Option<&RemoteClaim>) -> Result<(String, Option<String>), Refu
         }) => {
             let agent = named_id(agent, agent_name.as_deref());
             (
-                format!("a worker for agent {agent}"),
+                format!("a worker for Fonso {agent}"),
                 Some(format!("worker for {agent}")),
             )
         }
@@ -129,7 +129,7 @@ fn display(claim: Option<&RemoteClaim>) -> Result<(String, Option<String>), Refu
             ..
         }) => (
             format!(
-                "a run for agent {}",
+                "a run for Fonso {}",
                 named_id(agent_id, agent_name.as_deref())
             ),
             None,
@@ -249,7 +249,7 @@ pub(crate) fn prepare(
     let name = &facts.peer_name;
     let action = request.prompt.trim();
     request.prompt = if facts.remote_claim.is_none() {
-        format!("A program on “{name}” (no agent named) wants to {action}")
+        format!("A program on “{name}” (no Fonso named) wants to {action}")
     } else {
         format!("“{name}” says {subject} wants to {action}")
     };

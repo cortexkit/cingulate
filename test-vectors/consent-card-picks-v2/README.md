@@ -11,7 +11,8 @@ contracts for the rules.
 `item_noun` and phone and desktop records return `itemNoun`. The chat section
 omits it, so apps fall back to the section label there. The digest and answer
 examples are unchanged by the display field. The capability is still named
-`consent-card-picks/v1`; the new corpus version leaves the v1 files intact.
+`consent-card-picks/v1`. Both versions show “Fonsos and Projects” as the requester
+name.
 
 Regenerate or compare both corpora from a checkout:
 

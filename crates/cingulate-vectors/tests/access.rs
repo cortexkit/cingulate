@@ -20,7 +20,7 @@ async fn permission_served_vectors_regenerate_byte_for_byte() {
 fn permission_manifest_pins_and_covers_exact_bytes() {
     check_manifest(
         &access::root(),
-        "a3df7bbc9bfc61e75f2ad3d09b1b0e508bc0d3f7f289ce3369b1d9a7590bc1e4",
+        "adc2079d721c962ed0554a8d6cc29203a9a2ecf48e52192a3556d1c05c576085",
         105,
     );
     check_manifest(
@@ -161,7 +161,7 @@ async fn access_escalated_phone_decodes_and_allow_once_settles() {
         .unwrap();
     for card in [card, listed] {
         decode_phone_card(card).expect("escalated tool permission must decode on shipped phones");
-        assert_eq!(card["prompt"], "An agent wants to read 1 path: /x/y");
+        assert_eq!(card["prompt"], "A Fonso wants to read 1 path: /x/y");
         assert_eq!(card["title"], "Worker permission");
         // Shipped phones keep only cards whose state is exactly "pending".
         assert_eq!(card["state"], "pending");
@@ -182,7 +182,7 @@ async fn access_escalated_phone_decodes_and_allow_once_settles() {
                 {"label":"Action","value":"Reads files"},
                 {"label":"Paths","value":"/x/y"},
                 {"label":"Reason","value":"Inspect the requested path"},
-                {"label":"Lead agent's note","value":"Please approve this read"}
+                {"label":"Fonso's note","value":"Please approve this read"}
             ])
         );
         assert_eq!(card["default"], "deny");
@@ -268,7 +268,7 @@ async fn access_named_head_sample_shows_the_asking_agent() {
     let reply: Value = serde_json::from_slice(&files["named-head-phone-get-reply.json"]).unwrap();
     let card = &reply["result"];
     decode_phone_card(card).unwrap();
-    assert_eq!(card["title"], "Agent permission");
+    assert_eq!(card["title"], "Fonso permission");
     assert_eq!(
         card["prompt"],
         "Navigator wants to read 1 path: /example/notes"

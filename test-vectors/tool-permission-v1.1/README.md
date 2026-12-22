@@ -12,11 +12,12 @@ All inputs are invented test data: agents, sessions, cards, devices, ids and
 times name no real person, device or deployment. Principals such as
 `reserved:callosum` are protocol identifiers, not accounts.
 
-Tool permission cards now use the stamped scope kind for the short title and the
-asking agent's display name for the headline. `named-head-*` shows a head's read
-request with a resolvable name; the resolver fixture maps the stamped
-`agent-example` id to `Navigator`. The existing worker and operator-app
-scenarios have no resolvable asker name and use the neutral headline fallback.
+Tool permission cards use the stamped scope kind for the short title. A head
+card is titled “Fonso permission.” `named-head-*` shows a read request with a
+resolvable name; the resolver fixture maps the stamped `agent-example` id to
+`Navigator`. The worker and operator-app scenarios have no resolvable asker
+name, so their headlines start with “A Fonso wants to”. When the Fonso includes
+a note on escalation, it appears under “Fonso's note”.
 
 Other scenarios cover a worker opening and head-leg get; refused phone head-leg
 answer; unheld head grant refusal; escalation with a note; phone get and pending

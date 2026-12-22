@@ -167,7 +167,7 @@ const REQUESTER_ADMISSIONS: &[RequesterAdmission] = &[
     },
     RequesterAdmission {
         principal: "reserved:entorhinal",
-        requester_name: Some("Agents and Projects"),
+        requester_name: Some("Fonsos and Projects"),
         kinds: &["consent"],
         agent: SubjectAgent::Carried,
     },
@@ -3623,6 +3623,127 @@ mod tests {
     }
 
     #[test]
+    fn card_copy_uses_fonso_not_agent() {
+        use cingulate_decode::AccessRequest;
+        use cingulate_store::AccessIdentity;
+        use subc_protocol::scope::{FederatedAttributes, FederatedPeerClass, RemoteClaim};
+
+        fn check(text: &str) {
+            assert!(
+                !text.split(|ch: char| !ch.is_alphanumeric()).any(|word| {
+                    word.eq_ignore_ascii_case("agent") || word.eq_ignore_ascii_case("agents")
+                }),
+                "outdated card wording: {text}"
+            );
+        }
+
+        let filing = ConsentRequest::decode(
+            serde_json::from_str(include_str!(
+                "../../../test-vectors/elicitation-request-v1/valid/app-grant-once.json"
+            ))
+            .unwrap(),
+        )
+        .unwrap();
+        for claim in [
+            Some(RemoteClaim::agent("Sage")),
+            Some(RemoteClaim::worker(
+                "example",
+                "b".repeat(64),
+                Some("Sage".into()),
+            )),
+            Some(RemoteClaim::worker("example", "b".repeat(64), None)),
+            Some(RemoteClaim::flow(
+                "Digest",
+                3,
+                "install-example",
+                "c".repeat(64),
+            )),
+            Some(RemoteClaim::run("Sage")),
+            None,
+        ] {
+            let facts = FederatedAttributes::new(
+                FederatedPeerClass::Computer,
+                "a".repeat(32),
+                "example-pairing".into(),
+                "Juniper".into(),
+            )
+            .with_remote_claim(claim);
+            let mut request = filing.clone();
+            request.prompt = "read your mail.".into();
+            federated::prepare(&facts, &mut request).unwrap();
+            check(&request.prompt);
+            check(&request.facts[0].label);
+            check(&request.facts[0].value);
+            if matches!(facts.remote_claim, Some(RemoteClaim::Run { .. })) {
+                check(
+                    &request
+                        .options
+                        .iter()
+                        .find(|o| o.effect == "grant")
+                        .unwrap()
+                        .label,
+                );
+            }
+        }
+
+        let dir = tempfile::tempdir().unwrap();
+        let descriptor = storage_descriptor(None, dir.path().to_str().unwrap());
+        let (store, _) = ConsentStore::open(&descriptor, 1).unwrap();
+        let head = ScopeIdentity {
+            scope_ref: "sage-head".into(),
+            scope_epoch: 1,
+            agent_id: Some("Sage".into()),
+        };
+        for (call_key, kind, agent_id) in [
+            ("head", "head", Some("Sage")),
+            ("worker", "worker", None),
+            ("quick", "head", None),
+        ] {
+            let identity = AccessIdentity {
+                principal: "reserved:aft".into(),
+                asker: ScopeIdentity {
+                    scope_ref: call_key.into(),
+                    scope_epoch: 2,
+                    agent_id: agent_id.map(str::to_owned),
+                },
+                scope_owner: None,
+                scope_kind: kind.into(),
+                harness: "test".into(),
+                head: (kind == "worker").then(|| head.clone()),
+            };
+            let request = AccessRequest::decode(json!({
+                "kind": "tool_permission", "call_key": call_key, "tool": "read",
+                "operation": "read", "paths": ["/example"], "reason": "Read a file",
+                "args_hash": "test", "pattern": "/example"
+            }))
+            .unwrap();
+            let mut record = store.access_create(identity, request, 1).unwrap().record;
+            if kind == "worker" {
+                record.escalation_note = Some("Please decide".into());
+            }
+            let card = record.phone_wire(None, None);
+            for key in ["title", "prompt"] {
+                check(card[key].as_str().unwrap());
+            }
+            for fact in card["facts"].as_array().unwrap() {
+                check(fact["label"].as_str().unwrap());
+            }
+            for option in card["options"].as_array().unwrap() {
+                check(option["label"].as_str().unwrap());
+            }
+        }
+
+        for name in REQUESTER_ADMISSIONS
+            .iter()
+            .filter_map(|row| requester_name(row.principal))
+        {
+            if !matches!(name, "Agent Coordination" | "Agent Foundational Toolkit") {
+                check(name);
+            }
+        }
+    }
+
+    #[test]
     fn every_admitted_requester_has_its_phone_display_name() {
         let admissions: Vec<_> = REQUESTER_ADMISSIONS
             .iter()
@@ -3665,7 +3786,7 @@ mod tests {
                 ("reserved:broca", Some("Model Runner"), vec!["consent"]),
                 (
                     "reserved:entorhinal",
-                    Some("Agents and Projects"),
+                    Some("Fonsos and Projects"),
                     vec!["consent"]
                 ),
                 (

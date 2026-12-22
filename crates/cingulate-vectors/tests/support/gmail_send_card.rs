@@ -202,7 +202,7 @@ async fn federated() -> BTreeMap<String, Vec<u8>> {
     assert_eq!(result(&phone_get)["subject"]["label"], "Juniper · Sage");
     assert_eq!(
         result(&phone_get)["prompt"],
-        "“Juniper” says agent Sage wants to make changes in Gmail (Send message)"
+        "“Juniper” says Fonso Sage wants to make changes in Gmail (Send message)"
     );
     let desktop = capture(
         &f,

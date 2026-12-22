@@ -14,7 +14,7 @@ use support::Fixture;
 async fn consent_card_picks_vectors_match_trusted_handler() {
     assert_vectors(
         Version::V1,
-        "ca8d2d1f0096d84451ac218d88a634f1eb2c309f874967797015bc4b85e9c817",
+        "9c91c5a365b5e584fe8b6350d86355a228987ca8be8e7fa2fc25b3d7b097ffd4",
     )
     .await;
 }
@@ -23,7 +23,7 @@ async fn consent_card_picks_vectors_match_trusted_handler() {
 async fn consent_card_picks_v2_vectors_match_trusted_handler() {
     assert_vectors(
         Version::V2,
-        "c524cb5bad24b15da2b145e9ab32167655b9eaad333836bf9edbc18eb18fd94b",
+        "689d863144ef94fdb76ece96b32ab2523cc2664c664cdf38c6dc0d2afbf2bc7e",
     )
     .await;
 }

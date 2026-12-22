@@ -601,8 +601,8 @@ async fn routes_by_stamped_kind_and_parent_not_agent_id() {
 async fn permission_title_uses_the_stamped_scope_kind() {
     for (kind, title) in [
         (ScopeKind::Worker, "Worker permission"),
-        (ScopeKind::Head, "Agent permission"),
-        (ScopeKind::Ephemeral, "Agent permission"),
+        (ScopeKind::Head, "Fonso permission"),
+        (ScopeKind::Ephemeral, "Fonso permission"),
     ] {
         let f = Fixture::new(true).await;
         let worker = kind == ScopeKind::Worker;
@@ -683,7 +683,7 @@ async fn permission_headline_is_neutral_when_asker_name_is_unresolved() {
     assert_permission_headline(
         ScopeKind::Head,
         Some("agent-unknown"),
-        "An agent wants to read 1 path: /tmp/work",
+        "A Fonso wants to read 1 path: /tmp/work",
     )
     .await;
 }
@@ -693,7 +693,7 @@ async fn permission_headline_is_neutral_when_only_provider_is_known() {
     assert_permission_headline(
         ScopeKind::Worker,
         None,
-        "An agent wants to read 1 path: /tmp/work",
+        "A Fonso wants to read 1 path: /tmp/work",
     )
     .await;
 }

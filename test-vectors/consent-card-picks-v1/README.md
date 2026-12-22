@@ -10,7 +10,8 @@ contracts for the rules.
 type. The cases show:
 
 - Filing a card with picks and a presence requirement; shape and size refusals.
-- Pending list and get on a phone and the trusted Alfonso desktop.
+- Pending list and get on a phone and the trusted local desktop. The requester
+  name shown on the card is “Fonsos and Projects”.
 - An in-place refresh followed by a stale answer; each refused answer returns
   the current card, not the version the person previously saw.
 - Invalid pick ids, counts, duplicates and extra sections; a production phone

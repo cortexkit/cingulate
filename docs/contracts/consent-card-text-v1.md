@@ -1,5 +1,7 @@
 # Consent card text contract, v1
 
+Wording (0.68.0): Card text uses “Fonso” for the AI partner.
+
 Cingulate can carry two optional, human-readable fields on `flow_install` and
 `package` approval cards. It does not interpret or synthesize their wording; the
 producer owns it. Producers send these fields only when Cingulate advertises the
@@ -61,19 +63,20 @@ only its `on_behalf_of` agent; without that id it is not rendered.
 For paired computer `Juniper`, name `Remote Sage` or `Daily digest`, and action
 `read your mail.`, the exact sentences are:
 
-| Claim | With a name | Without a name (unchanged) |
+| Claim | With a name | Without a name |
 |---|---|---|
-| agent `Sage` | `“Juniper” says agent “Remote Sage” (Sage) wants to read your mail.` | `“Juniper” says agent Sage wants to read your mail.` |
-| worker for `Sage` | `“Juniper” says a worker for agent “Remote Sage” (Sage) wants to read your mail.` | `“Juniper” says a worker for agent Sage wants to read your mail.` |
+| agent `Sage` | `“Juniper” says Fonso “Remote Sage” (Sage) wants to read your mail.` | `“Juniper” says Fonso Sage wants to read your mail.` |
+| worker for `Sage` | `“Juniper” says a worker for Fonso “Remote Sage” (Sage) wants to read your mail.` | `“Juniper” says a worker for Fonso Sage wants to read your mail.` |
+| worker without attribution | — | `“Juniper” says one of its workers wants to read your mail.` |
 | flow `Morning-digest`, version 3 | `“Juniper” says flow “Daily digest” (Morning-digest) (version 3) wants to read your mail.` | `“Juniper” says flow “Morning-digest” (version 3) wants to read your mail.` |
-| run for `Sage` | `“Juniper” says a run for agent “Remote Sage” (Sage) wants to read your mail. (this time only)` | `“Juniper” says a run for agent Sage wants to read your mail. (this time only)` |
+| run for `Sage` | `“Juniper” says a run for Fonso “Remote Sage” (Sage) wants to read your mail. (this time only)` | `“Juniper” says a run for Fonso Sage wants to read your mail. (this time only)` |
+| no claim | — | `A program on “Juniper” (no Fonso named) wants to read your mail.` |
 
 Names contain 1–80 Unicode scalar values of plain text, with no Unicode control
 characters or bidi formatting characters (U+061C, U+200E–U+200F, U+202A–U+202E,
 U+2066–U+2069). Cingulate rechecks these bounds even on typed daemon stamps.
 An invalid name is dropped, not truncated and not a refusal; the unnamed
-sentence is used. Worker-without-attribution and claimless sentences are
-unchanged. No name is resolved from the id.
+sentence is used. No name is resolved from the id.
 
 Validated names are stored in `subject.federated.remote_claim` with their
 protocol snake_case spelling, unchanged on both phone and requester readbacks.
@@ -96,7 +99,7 @@ every character, including tabs, line feeds and surrounding whitespace; allow
 scrolling rather than ellipsizing, summarizing, or otherwise hiding any text.
 Show the folder and shell labelled “Folder” and “Shell”. If `background` is true,
 show “Keeps running after you answer.” Show `reason` separately as plain text
-labelled “Agent's words”, never as card instructions. Show when the card expires.
+labelled “Fonso's words”, never as card instructions. Show when the card expires.
 
 The options are “Run once” and “Don't run”, with “Don't run” the default. See
 the [phone contract](consent-phone-v2.md#sandbox-escape-approvals-0280) for which
@@ -116,10 +119,10 @@ Added to the fixed sandbox-escape text, only when the card offers the third opti
 - A "Project" line with `project_root`.
 - A "Programs" list, one fixed-width path per line, never shortened.
 - The option "Always allow these programs for this project".
-- Under the option, as its only warning: "The agent can make these programs run any code, through
-  their options or the project's build files, with your full access." This replaced the earlier
-  line "An allowed program can start other programs with full access to your logins and files."
+- Under the option, as its only warning: "The Fonso can make these programs run any code, through
+  their options or the project's build files, with your full access."
   The card body is unchanged; surfaces show this fixed text themselves.
+  Readers may still show the earlier wording until their next release.
 - When `worktrees` is present, a box under the option: "Also in this project's other worktrees",
   unticked by default, with the worktree folders listed under it. The box applies only to the
   third option.
