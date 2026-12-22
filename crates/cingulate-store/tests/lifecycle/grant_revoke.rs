@@ -662,6 +662,10 @@ fn stale_confirmation_after_two_renewals_uses_the_newest_request_time() {
             .enqueue_grant_revoke("plexus", "grant", Some(280), 300)
             .unwrap();
         assert_eq!(newest.event, first.event);
+        // A clock that steps back must not forget the newest request.
+        store
+            .enqueue_grant_revoke("plexus", "grant", Some(280), 220)
+            .unwrap();
 
         let confirmation = renewed_confirmation(&first.event.revoke_id, "grant", outcome, 250);
         let replacement = queued_replacement(
