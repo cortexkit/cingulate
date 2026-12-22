@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Released programs no longer contain folder names of the computer that built them.
+
 ## 0.69.0 (ck-cingulate), 0.19.40 (cingulate-vectors)
 
 - Approvals stores its cards with SQLite 3.54.1. The version before had a bug that could, in rare

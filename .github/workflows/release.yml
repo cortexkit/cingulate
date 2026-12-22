@@ -325,11 +325,18 @@ jobs:
           tar -xJf "$zigbuild.tar.xz"
           printf '%s\n' "$RUNNER_TEMP/$zig" "$RUNNER_TEMP/$zigbuild" >> "$GITHUB_PATH"
 
+      - name: Rename the build folders in the program
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p target
+          python3 scripts/release-paths.py config "${{ matrix.target }}" | tee target/release-paths.toml
+
       # --locked so the artifact resolves the committed lockfile.
       - name: Build the release binary
         if: matrix.asset_os != 'linux'
         shell: bash
-        run: cargo build --locked --release -p ck-cingulate --bin ck-cingulate --target ${{ matrix.target }}
+        run: cargo build --config target/release-paths.toml --locked --release -p ck-cingulate --bin ck-cingulate --target ${{ matrix.target }}
 
       # cargo-zigbuild sets the target C compiler as well as the linker, so
       # bundled SQLite and ring use the same glibc baseline as the Rust code.
@@ -346,8 +353,14 @@ jobs:
         run: |
           set -euo pipefail
           # A manual re-cut can check out a different commit than the dispatch.
-          GITHUB_SHA="$CHECKED_SHA" cargo zigbuild --locked --release -p ck-cingulate --bin ck-cingulate --target "$RUST_TARGET.2.28"
+          GITHUB_SHA="$CHECKED_SHA" cargo zigbuild --config target/release-paths.toml --locked --release -p ck-cingulate --bin ck-cingulate --target "$RUST_TARGET.2.28"
           strip --strip-debug "target/$RUST_TARGET/release/ck-cingulate"
+
+      - name: Refuse build folders in the program
+        shell: bash
+        run: |
+          ext=""; [ "${{ matrix.asset_os }}" = "windows" ] && ext=".exe"
+          python3 scripts/release-paths.py check "target/${{ matrix.target }}/release/ck-cingulate$ext"
 
       - name: Check Linux glibc requirements
         if: matrix.asset_os == 'linux'
