@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- On a computer without the message bus, removing a permission takes effect at once or says that the
+  module can't be reached; it no longer waits for a bus that isn't installed. While the service is
+  still starting modules, such a removal asks to be tried again. Needs a service that sends
+  `catalog_complete`; with an older one nothing changes. Declares `grant-revoke-without-bus/v1`.
 - Released programs no longer contain folder names of the computer that built them.
 
 ## 0.69.0 (ck-cingulate), 0.19.40 (cingulate-vectors)

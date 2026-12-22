@@ -102,16 +102,19 @@ impl PermissionsRuntime for UnavailablePermissionsRuntime {
 #[async_trait]
 impl PermissionsRuntime for DaemonAccessRuntime {
     async fn catalog(&self) -> Result<PermissionsCatalog, String> {
-        let list = self
+        let reply = self
             .consumer()
             .await?
-            .catalog_list()
+            .catalog_snapshot(None)
             .await
             .map_err(|error| error.to_string())?;
         Ok(PermissionsCatalog {
-            list,
-            // The published client type does not carry catalog_complete yet.
-            complete: None,
+            complete: reply.catalog_complete,
+            list: CatalogList {
+                generation: reply.generation,
+                modules: reply.modules,
+                subc_ops: reply.subc_ops,
+            },
         })
     }
 

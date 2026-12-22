@@ -1,4 +1,4 @@
-# Permissions removals without the message bus, v1 (next release)
+# Permissions removals without the message bus, v1 (0.70.0)
 
 These samples use the real Approvals (Cingulate) handler with a fake daemon and
 a fake Service Connections holder (`plexus`). The holder declares
@@ -7,7 +7,7 @@ case. Every case starts with a fresh scratch store and a seeded source for new
 revoke ID suffixes. All names and ids are invented.
 
 The contract is in
-[grant-revoke/v1](../../docs/contracts/grant-revoke-v1.md#a-computer-without-the-message-bus-next-release).
+[grant-revoke/v1](../../docs/contracts/grant-revoke-v1.md#a-computer-without-the-message-bus-0700).
 A complete catalog with no `ckbus` entry proves that this computer has no
 message bus. An incomplete catalog does not prove that, and an older daemon's
 missing `catalog_complete` member keeps the established durable behavior.

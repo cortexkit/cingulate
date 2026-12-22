@@ -367,6 +367,9 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 "scope-federated/v1".into(),
                 // Revoke events carry `check: "device"` after a passed device check.
                 permissions_deny_check::CAPABILITY.into(),
+                // Without an installed message bus, no removal stays queued, so
+                // holders need not wait for queued removals after a start.
+                "grant-revoke-without-bus/v1".into(),
             ],
             requires: vec![],
             must_never_reach: vec![],

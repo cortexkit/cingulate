@@ -130,7 +130,7 @@ stream's seven-day retention never drops one. It keeps confirmed revokes for 30 
 revoke. Surfaces show "Revoke pending" in place of the Revoke action. A reader that does not know the
 member ignores it; a second revoke it sends is harmless.
 
-## A computer without the message bus (next release)
+## A computer without the message bus (0.70.0)
 
 Approvals decides from one `catalog.list` reply. A `ckbus` entry counts as installed whether it is
 ready, stopped or disabled, and keeps the behavior above. With no `ckbus` entry:
@@ -214,7 +214,7 @@ confirmations do not change.
 
 ## Holder start rule
 
-The [computer without the message bus](#a-computer-without-the-message-bus-next-release) section
+The [computer without the message bus](#a-computer-without-the-message-bus-0700) section
 defines the only start exception and the catalog evidence a holder needs for it.
 
 Every row in `permissions.list` is revoked over the bus, whatever made it. The start rule gates

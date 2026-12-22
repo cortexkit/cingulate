@@ -23,12 +23,12 @@ fn current_subc_releases_are_exactly_pinned_and_locked() {
     for (manifest, client_pin) in [
         (
             include_str!("../Cargo.toml"),
-            "subc-client-rs = \"=0.52.16\"",
+            "subc-client-rs = \"=0.52.18\"",
         ),
         // The vectors crate records served samples through the SDK's fake daemon.
         (
             include_str!("../../cingulate-vectors/Cargo.toml"),
-            "subc-client-rs = { version = \"=0.52.16\", features = [\"test-support\"] }",
+            "subc-client-rs = { version = \"=0.52.18\", features = [\"test-support\"] }",
         ),
     ] {
         for pin in [client_pin, "subc-protocol = \"=0.40.9\""] {
@@ -40,7 +40,7 @@ fn current_subc_releases_are_exactly_pinned_and_locked() {
     }
     let manifest = include_str!("../Cargo.toml");
     for pin in [
-        "subc-client-rs = { version = \"=0.52.16\", features = [\"test-support\"] }",
+        "subc-client-rs = { version = \"=0.52.18\", features = [\"test-support\"] }",
         "subc-daemon = { version = \"=0.68.27\", features = [\"test-support\"] }",
         "subc-transport = \"=0.20.0\"",
         "cortexkit-test-support = \"=0.1.18\"",
