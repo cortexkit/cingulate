@@ -547,6 +547,16 @@ fn transient_preview_once_manifest_covers_exact_bytes() {
 }
 
 #[test]
+fn option_presence_manifest_covers_exact_bytes() {
+    let name = "option-presence-v1";
+    pin(
+        name,
+        "34ccdcaaddd8cb0f2d6d2ea4b21db4f09a8915792740e6435bd2e64c3835824c",
+    );
+    coverage(name, 6);
+}
+
+#[test]
 fn email_send_v1_3_recording_matches_its_checksum() {
     let input = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/inputs/email-send-v1.3");
     pin_at(

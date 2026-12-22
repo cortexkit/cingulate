@@ -349,6 +349,7 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 "grant-card-batch/v1".into(),
                 "grant-payload-v2/v1".into(),
                 "grant-secrets/v1".into(),
+                "grant-subject-names/v1".into(),
                 "fleet-setting-publish/v1".into(),
                 "manifest-binding-approval/v1".into(),
                 "broker-action-approval/v1".into(),
@@ -363,6 +364,7 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 "flow-install-grants/v1".into(),
                 "transient-preview/v1".into(),
                 "transient-preview-once/v1".into(),
+                OPTION_PRESENCE_CAPABILITY.into(),
                 "scope-workdir/v1".into(),
                 "scope-federated/v1".into(),
                 // Revoke events carry `check: "device"` after a passed device check.
@@ -1006,10 +1008,11 @@ async fn confirm_operation_on_route(
     }
 }
 
-async fn confirm_paired_app_presence(ctx: Option<&RequestCtx>, title: &str) -> bool {
+/// Ask on the answering route with the card's or the option's own text.
+async fn confirm_card_text(ctx: Option<&RequestCtx>, text: &str) -> bool {
     // The daemon accepts at most 200 Unicode scalars in a single line. Replace
-    // controls and invisible formatting before sending the card title.
-    let summary: String = title
+    // controls and invisible formatting before sending the text.
+    let summary: String = text
         .trim()
         .chars()
         .take(200)
@@ -1132,8 +1135,31 @@ fn transient_preview_visible(request: &ConsentRequest, params: &Value) -> bool {
 
 const SANDBOX_ESCAPE_ALWAYS: &str = "sandbox-escape-always";
 
-fn surface_options(mut value: Value, option_group: bool, sandbox_escape_always: bool) -> Value {
-    let hide_always = !sandbox_escape_always && value["kind"] == "sandbox_escape";
+/// Capability and app feature for a choice that asks for "Verify it's you" by itself.
+const OPTION_PRESENCE_CAPABILITY: &str = "option-presence/v1";
+const OPTION_PRESENCE: &str = "option-presence";
+
+/// The kinds of options an app can show. An option it can't show is left out,
+/// and the rest of the card stays answerable.
+#[derive(Clone, Copy)]
+struct OptionReader {
+    group: bool,
+    sandbox_escape_always: bool,
+    presence: bool,
+}
+
+impl OptionReader {
+    fn new(params: &Value, group: bool) -> Self {
+        Self {
+            group,
+            sandbox_escape_always: feature_declared(params, SANDBOX_ESCAPE_ALWAYS),
+            presence: feature_declared(params, OPTION_PRESENCE),
+        }
+    }
+}
+
+fn surface_options(mut value: Value, reader: OptionReader) -> Value {
+    let hide_always = !reader.sandbox_escape_always && value["kind"] == "sandbox_escape";
     if hide_always {
         if let Some(body) = value
             .get_mut("sandboxEscape")
@@ -1148,8 +1174,9 @@ fn surface_options(mut value: Value, option_group: bool, sandbox_escape_always: 
     }
     if let Some(options) = value.get_mut("options").and_then(Value::as_array_mut) {
         options.retain(|option| {
-            (option_group || option["group"] != "danger")
+            (reader.group || option["group"] != "danger")
                 && (!hide_always || option["id"] != "always_programs")
+                && (reader.presence || option.get("require_presence").is_none())
         });
     }
     value
@@ -1449,6 +1476,10 @@ impl Handler {
         preview_once: bool,
     ) -> Value {
         let mut value = record.phone(block);
+        // Apps get the names in the rendered card, never the guard's own list.
+        if let Some(grant) = value.get_mut("grant").and_then(Value::as_object_mut) {
+            grant.remove("subject_names");
+        }
         if let Some(name) = requester_name(&record.requester) {
             value["requesterName"] = json!(name);
         }
@@ -1460,13 +1491,12 @@ impl Handler {
         record: &ElicitationRecord,
         refusal: cingulate_store::CardAnswerRefusal,
         secret_use_names: &secret_use::MemberComputers,
-        option_group: bool,
-        sandbox_escape_always: bool,
+        options: OptionReader,
     ) -> Value {
         let mut reply = json!({
             "ok": false,
             "code": refusal.code(),
-            "elicitation": surface_options(secret_use::project(self.project(record, true), record, secret_use_names), option_group, sandbox_escape_always),
+            "elicitation": surface_options(secret_use::project(self.project(record, true), record, secret_use_names), options,),
         });
         if let cingulate_store::CardAnswerRefusal::PickInvalid { section } = refusal {
             reply["message"] = json!({"section": section});
@@ -2296,7 +2326,7 @@ impl Handler {
             .ok_or_else(|| Refusal::new("consent_unavailable", "consent store is not open"))?;
         let now = self.inner.options.clock.now_ms();
         let secret_use = feature_declared(&params, "secret-use-approval");
-        let sandbox_escape_always = feature_declared(&params, SANDBOX_ESCAPE_ALWAYS);
+        let options = OptionReader::new(&params, option_group);
         let mut sandbox_desktop_always = None;
         let mut verified_presence = stamp.verified_phone_presence(&params);
         let paired_app = stamp.paired_app_device().is_some();
@@ -2304,7 +2334,8 @@ impl Handler {
             selections: params.get("selections"),
             digest: params.get("picksDigest"),
             include_worktrees: params.get("includeWorktrees"),
-            hide_always_programs: !sandbox_escape_always,
+            hide_always_programs: !options.sandbox_escape_always,
+            hide_option_presence: !options.presence,
             presence: if verified_presence {
                 cingulate_store::PresenceProof::ProductionPhone
             } else {
@@ -2478,8 +2509,17 @@ impl Handler {
                             &record,
                             cingulate_store::CardAnswerRefusal::ChoiceNotOffered,
                             &secret_use_names,
-                            option_group,
-                            sandbox_escape_always,
+                            options,
+                        ));
+                    }
+                    if card_answer.hide_option_presence
+                        && cingulate_store::option_requires_presence(&record.request, choice)
+                    {
+                        return Ok(self.card_answer_refused(
+                            &record,
+                            cingulate_store::CardAnswerRefusal::ChoiceNotOffered,
+                            &secret_use_names,
+                            options,
                         ));
                     }
                     // Check the preview challenge before any presence prompt;
@@ -2491,8 +2531,7 @@ impl Handler {
                             &record,
                             refusal,
                             &secret_use_names,
-                            option_group,
-                            sandbox_escape_always,
+                            options,
                         ));
                     }
                     card_answer
@@ -2504,8 +2543,7 @@ impl Handler {
                                 &record,
                                 refusal,
                                 &secret_use_names,
-                                option_group,
-                                sandbox_escape_always,
+                                options,
                             ))
                         }
                         Ok(required)
@@ -2608,8 +2646,16 @@ impl Handler {
             // while it is open, then let the normal answer path recheck state
             // and expiry against the current time before granting anything.
             drop(guard);
-            let confirmed = if paired_app {
-                confirm_paired_app_presence(ctx, &card.request.title).await
+            let own_check = card
+                .request
+                .options
+                .iter()
+                .find(|option| option.require_presence && Some(option.id.as_str()) == choice);
+            let confirmed = if let Some(option) = own_check {
+                // Name the one choice, because the card itself needs no check.
+                confirm_card_text(ctx, &option.label).await
+            } else if paired_app {
+                confirm_card_text(ctx, &card.request.title).await
             } else if let Some(always) = sandbox_desktop_always {
                 if !confirm_sandbox_escape(ctx, always).await {
                     return Err(Refusal::new(
@@ -2667,8 +2713,7 @@ impl Handler {
                             &record,
                             &secret_use_names,
                         ),
-                        option_group,
-                        sandbox_escape_always,
+                        options,
                     )
                 }
                 "consent.get" => store
@@ -2828,7 +2873,7 @@ impl Handler {
                     }
                     if feature_declared(&params, "sandbox-escape-approval") {
                         revision.push_str(":sandbox-escape");
-                        if sandbox_escape_always {
+                        if options.sandbox_escape_always {
                             revision.push_str(":always");
                         }
                     }
@@ -2863,6 +2908,9 @@ impl Handler {
                     {
                         revision.push_str(":config-plan");
                     }
+                    if options.presence {
+                        revision.push_str(":option-presence");
+                    }
                     let preview_once = transient_preview::once_declared(&params);
                     if preview_once {
                         revision.push_str(":transient-preview-once");
@@ -2895,10 +2943,7 @@ impl Handler {
                                 &record,
                                 &secret_use_names,
                             );
-                            Ok((
-                                key,
-                                surface_options(value, option_group, sandbox_escape_always),
-                            ))
+                            Ok((key, surface_options(value, options)))
                         })
                         .collect::<Result<_, Refusal>>()?;
                     for record in store.access_pending().map_err(store_error)? {
@@ -2963,8 +3008,7 @@ impl Handler {
                             card,
                             refusal,
                             &secret_use_names,
-                            option_group,
-                            sandbox_escape_always,
+                            options,
                         ));
                     }
                     let config = record
@@ -3148,18 +3192,12 @@ impl Handler {
                             json!({"ok":false,"code":"statement_reused"})
                         }
                         AnswerOutcome::Conflict(record) => {
-                            json!({"ok":false,"code":"conflict","elicitation":surface_options(secret_use::project(grant_card::project(self.project(&record, true), &record, &grant_names)?, &record, &secret_use_names), option_group, sandbox_escape_always)})
+                            json!({"ok":false,"code":"conflict","elicitation":surface_options(secret_use::project(grant_card::project(self.project(&record, true), &record, &grant_names)?, &record, &secret_use_names), options,)})
                         }
                         AnswerOutcome::CardRefused { record, refusal }
                             if stamp.card_visible(&record, &params) =>
                         {
-                            self.card_answer_refused(
-                                &record,
-                                refusal,
-                                &secret_use_names,
-                                option_group,
-                                sandbox_escape_always,
-                            )
+                            self.card_answer_refused(&record, refusal, &secret_use_names, options)
                         }
                         AnswerOutcome::CardRefused { .. } => json!({"ok":false,"code":"not_found"}),
                         AnswerOutcome::Answered(record) => {
@@ -3172,10 +3210,10 @@ impl Handler {
                             {
                                 self.inner.fleet_records.wake();
                             }
-                            json!({"ok":true,"alreadyAnswered":false,"elicitation":surface_options(secret_use::project(grant_card::project(self.project(&record, true), &record, &grant_names)?, &record, &secret_use_names), option_group, sandbox_escape_always)})
+                            json!({"ok":true,"alreadyAnswered":false,"elicitation":surface_options(secret_use::project(grant_card::project(self.project(&record, true), &record, &grant_names)?, &record, &secret_use_names), options,)})
                         }
                         AnswerOutcome::AlreadyAnswered(record) => {
-                            json!({"ok":true,"alreadyAnswered":true,"elicitation":surface_options(secret_use::project(grant_card::project(self.project(&record, true), &record, &grant_names)?, &record, &secret_use_names), option_group, sandbox_escape_always)})
+                            json!({"ok":true,"alreadyAnswered":true,"elicitation":surface_options(secret_use::project(grant_card::project(self.project(&record, true), &record, &grant_names)?, &record, &secret_use_names), options,)})
                         }
                     }
                 }

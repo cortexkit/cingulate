@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Permission cards show the names of Fonsos and of bots or saved keys instead of their ids. The
+  guard files the latter as `grant.subject_names`; declares `grant-subject-names/v1`.
+- One choice on a card can ask for "Verify it's you" by itself (`options[].require_presence`), so a
+  card can offer a lasting permission beside a choice that stays one press. Apps that don't know it
+  get the card without that choice. Declares `option-presence/v1`; samples in `option-presence-v1`.
+- A permission card whose delivery window is longer than 7 days is refused at filing instead of
+  being unreadable for every app.
 - On a computer without the message bus, removing a permission takes effect at once or says that the
   module can't be reached; it no longer waits for a bus that isn't installed. While the service is
   still starting modules, such a removal asks to be tried again. Needs a service that sends

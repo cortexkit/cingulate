@@ -205,7 +205,7 @@ fn clean(text: &str) -> Option<String> {
     (!words.is_empty()).then(|| words.join(" "))
 }
 
-fn hidden(ch: char) -> bool {
+pub(super) fn hidden(ch: char) -> bool {
     ch.is_control()
         || matches!(
             ch,

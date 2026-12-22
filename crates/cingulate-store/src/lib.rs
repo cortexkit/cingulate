@@ -42,7 +42,7 @@ pub use access::{
     AccessAnswer, AccessIdentity, AccessMutation, AccessRecord, AnswerAttempt, Notice,
     ScopeIdentity,
 };
-pub use card_picks::{CardAnswerRefusal, CardPicksAnswer, PresenceProof};
+pub use card_picks::{option_requires_presence, CardAnswerRefusal, CardPicksAnswer, PresenceProof};
 pub use config_plan::{ConfigPlanAnswer, ConfigPlanAnswerRoute};
 pub use grant_outbox::{GrantOutboxResult, PendingGrant};
 pub use grant_revoke::{

@@ -221,8 +221,8 @@ pub(super) struct AlfResolver;
 #[async_trait]
 impl Resolver for AlfResolver {
     async fn resolve(&self, agent: &str) -> Result<Option<ResolvedAgent>, String> {
-        assert_eq!(agent, "agent-alf");
-        Ok(Some(ResolvedAgent {
+        // Permission cards look up every Fonso they name; the others show their id.
+        Ok((agent == "agent-alf").then(|| ResolvedAgent {
             name: Some("ALF".into()),
             retired: false,
         }))

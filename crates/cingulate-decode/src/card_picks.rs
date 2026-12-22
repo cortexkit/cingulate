@@ -15,6 +15,36 @@ pub(crate) enum InvalidPicks {
     ItemNoun(usize),
 }
 
+/// Checked on the raw filing, because the dedicated kinds replace its options.
+fn validate_option_presence(body: &Value) -> Result<(), Refusal> {
+    for option in body
+        .get("options")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        let Some(required) = option.get("require_presence") else {
+            continue;
+        };
+        if required != &Value::Bool(true) {
+            return Err(Refusal::invalid(
+                "options[].require_presence must be true or omitted",
+            ));
+        }
+        if body.get("kind").and_then(Value::as_str) != Some("consent") {
+            return Err(Refusal::invalid(
+                "options[].require_presence requires consent kind",
+            ));
+        }
+        if option.get("effect").and_then(Value::as_str) != Some("grant") {
+            return Err(Refusal::invalid(
+                "options[].require_presence requires effect grant",
+            ));
+        }
+    }
+    Ok(())
+}
+
 pub(crate) fn validate_fields(body: &Value) -> Result<(), Refusal> {
     if body
         .get("require_presence")
@@ -22,6 +52,7 @@ pub(crate) fn validate_fields(body: &Value) -> Result<(), Refusal> {
     {
         return Err(Refusal::invalid("require_presence must be a boolean"));
     }
+    validate_option_presence(body)?;
     if body.get("kind").and_then(Value::as_str) != Some("consent") {
         for field in ["card_picks", "picks_digest"] {
             if body.get(field).is_some() {

@@ -53,6 +53,6 @@ subc-client-rs = { version = "=0.52.18", features = ["test-support"] }
 # core (`requires_core` in the workspace manifest) contains 0.68.28, which was never
 # published. This is the newest published daemon that isn't newer, so nothing the
 # minimum lacks can pass here.
-subc-daemon = { version = "=0.68.27", features = ["test-support"] }
+subc-daemon = { version = "=0.68.31", features = ["test-support"] }
 subc-transport = "=0.20.0"
 tempfile = "3"

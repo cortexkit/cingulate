@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
 use cingulate_grant::{render, CardRow, GrantPayload, Names, RecordFacts, SubjectKind};
 use cortexkit_fleet_records::{encode_container, Computers, Grant, Record, Signer};
@@ -9,11 +11,18 @@ use crate::{Fact, Refusal};
 mod choices;
 pub use choices::{GrantAlternatives, GrantBatch, GrantDuration, GrantLocalAnswer, GrantRequest};
 
+/// The longest delivery window a fleet record may have.
+const MAX_DELIVERY_WINDOW_MS: i64 = 7 * 24 * 60 * 60 * 1000;
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct GrantCardBody {
     pub record_b64url: String,
     pub payload_b64url: String,
+    /// Display names by subject id, on a card with one record. The filing
+    /// guard supplies them; they are neither signed nor part of the grant.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub subject_names: Option<BTreeMap<String, String>>,
 }
 
 pub struct GrantSignature {
@@ -191,10 +200,24 @@ impl GrantCardBody {
 
     fn deadline_at(&self, field: &str, now_ms: i64, ttl_ms: Option<i64>) -> Result<i64, Refusal> {
         let delivery_field = format!("{field}.record_b64url.deliver_until_ms");
-        let delivery = i64::try_from(self.record(field)?.deliver_until_ms)
+        let record = self.record(field)?;
+        let delivery = i64::try_from(record.deliver_until_ms)
             .map_err(|_| invalid(&delivery_field, "out of range"))?;
+        let issued = i64::try_from(record.issued_at_ms).map_err(|_| {
+            invalid(
+                &format!("{field}.record_b64url.issued_at_ms"),
+                "out of range",
+            )
+        })?;
         if delivery <= now_ms {
             return Err(invalid(&delivery_field, "has passed"));
+        }
+        // Apps and guards refuse a longer window, so nobody could approve the card.
+        if delivery > issued.saturating_add(MAX_DELIVERY_WINDOW_MS) {
+            return Err(invalid(
+                &delivery_field,
+                "is more than 7 days after issued_at_ms",
+            ));
         }
         let expiry = ttl_ms.map_or(delivery, |ttl| now_ms.saturating_add(ttl));
         if expiry > delivery {
@@ -253,6 +276,7 @@ fn decode_entry(value: &Value, path: &str) -> Result<GrantCardBody, Refusal> {
     Ok(GrantCardBody {
         record_b64url: encoded("record_b64url")?,
         payload_b64url: encoded("payload_b64url")?,
+        subject_names: None,
     })
 }
 

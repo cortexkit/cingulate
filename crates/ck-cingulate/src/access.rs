@@ -315,7 +315,7 @@ impl Handler {
             head,
         })
     }
-    async fn access_agent_name(&self, agent_id: &str) -> Option<String> {
+    pub(super) async fn access_agent_name(&self, agent_id: &str) -> Option<String> {
         self.inner
             .options
             .resolver
@@ -607,11 +607,8 @@ impl Handler {
                             // that the ask is still waiting for the person.
                             if paired_app {
                                 let card = record.phone_wire(None, None);
-                                confirm_paired_app_presence(
-                                    ctx,
-                                    card["title"].as_str().unwrap_or_default(),
-                                )
-                                .await
+                                confirm_card_text(ctx, card["title"].as_str().unwrap_or_default())
+                                    .await
                             } else {
                                 confirm_card.await
                             }

@@ -159,6 +159,7 @@ fn pinned_record(id: &str, state: State, choice: Option<&str>, at: i64) -> Elici
             workers: None,
             group: None,
             once: false,
+            require_presence: false,
         },
         ConsentOption {
             id: "deny".into(),
@@ -170,6 +171,7 @@ fn pinned_record(id: &str, state: State, choice: Option<&str>, at: i64) -> Elici
             workers: None,
             group: None,
             once: false,
+            require_presence: false,
         },
     ];
     ElicitationRecord {

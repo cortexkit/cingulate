@@ -77,6 +77,9 @@ pub struct ConsentOption {
     pub group: Option<OptionGroup>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub once: bool,
+    /// This choice asks for "Verify it's you" although the card doesn't.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub require_presence: bool,
 }
 
 fn deserialize_option_group<'de, D>(deserializer: D) -> Result<Option<OptionGroup>, D::Error>

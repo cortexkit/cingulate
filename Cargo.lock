@@ -2400,11 +2400,12 @@ dependencies = [
 
 [[package]]
 name = "subc-client-rs"
-version = "0.52.16"
+version = "0.52.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "757484314cf276a5ca43d3caa5586ea3d5b958dedf1e42bdf5f68e36b7dd74f3"
+checksum = "d425691fa9fd2f1f8bc96e720809ab8d71a5091b7f6ab22da92d3cf9ac4b7b1b"
 dependencies = [
  "async-trait",
+ "futures-util",
  "serde",
  "serde_json",
  "sha2",
@@ -2434,9 +2435,9 @@ dependencies = [
 
 [[package]]
 name = "subc-control"
-version = "0.52.7"
+version = "0.52.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a82bd27adb0dce6a06c30c0f3b8eed3b7e057557601bd1fbd79bb63103633f06"
+checksum = "b4976fce1c9f14322adebc5064793ccd3ceb274c401d82bda12e6c24306d7cf8"
 dependencies = [
  "serde",
  "serde_json",
@@ -2446,9 +2447,9 @@ dependencies = [
 
 [[package]]
 name = "subc-daemon"
-version = "0.68.27"
+version = "0.68.31"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d30dff93fea296ef714f0d53dc0c1000d05361ffa5c13e3e99c78cf54d692147"
+checksum = "63ff6ccaede51a1f3226831980e44703c55cad3c098522f5a4160679cf2d3cfc"
 dependencies = [
  "base64 0.22.1",
  "cortexkit-fleet-records",
@@ -2507,9 +2508,9 @@ dependencies = [
 
 [[package]]
 name = "subc-os"
-version = "0.1.78"
+version = "0.1.79"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5b9ff96e95c7af89a4ea36f80e6abffb81ea03dae7d2fe66cc649add65885b3f"
+checksum = "be770775694105c50f3b9f53d94d036ba83497803a08c8baca86ceee29018a6f"
 dependencies = [
  "libc",
  "plist",
@@ -2523,15 +2524,16 @@ dependencies = [
 
 [[package]]
 name = "subc-presence"
-version = "0.2.5"
+version = "0.2.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c5cdf14e02096a0afdbfffbbdccffb0d01e6f9b7fa6bd13658fb87cdabf01ccb"
+checksum = "5b5db9e8d5a62b5a93ef429459f7449bdad658e0a7fd4e937a23dba288eaf2c3"
 dependencies = [
  "block2",
  "objc2",
  "objc2-foundation",
  "objc2-local-authentication",
  "rustix",
+ "tracing",
  "windows",
  "windows-future",
  "zbus",

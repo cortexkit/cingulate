@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use cingulate_grant::{GrantPayload, Holder, Row, SubjectKind};
 use serde::{Deserialize, Serialize};
@@ -29,6 +29,9 @@ pub struct GrantAlternatives {
 #[serde(deny_unknown_fields)]
 pub struct GrantBatch {
     pub records: Vec<GrantCardBody>,
+    /// As on a card with one record, for the subjects of every record.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub subject_names: Option<BTreeMap<String, String>>,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
@@ -52,6 +55,16 @@ impl GrantRequest {
             Self::Single(entry) => std::slice::from_ref(entry),
             Self::Alternatives(grant) => &grant.alternatives,
             Self::Batch(grant) => &grant.records,
+        }
+    }
+
+    /// The guard's display names by subject id, as filed. A name may still be
+    /// unfit to show.
+    pub fn subject_names(&self) -> Option<&BTreeMap<String, String>> {
+        match self {
+            Self::Single(grant) => grant.subject_names.as_ref(),
+            Self::Alternatives(_) => None,
+            Self::Batch(grant) => grant.subject_names.as_ref(),
         }
     }
 
@@ -142,15 +155,19 @@ pub(super) fn decode(
         .as_object()
         .ok_or_else(|| invalid("grant", "expected an object"))?;
     let allowed: &[&str] = if fields.contains_key("records") {
-        &["records"]
+        &["records", "subject_names"]
     } else if fields.contains_key("alternatives") {
         &["alternatives", "local_choices", "local_statement_b64url"]
     } else {
         // Keep the original refusal for a single record's closed object.
         if !fields.contains_key("local_choices") && !fields.contains_key("local_statement_b64url") {
-            super::closed(grant, "grant", &["record_b64url", "payload_b64url"])?;
+            super::closed(
+                grant,
+                "grant",
+                &["record_b64url", "payload_b64url", "subject_names"],
+            )?;
         }
-        &["record_b64url", "payload_b64url"]
+        &["record_b64url", "payload_b64url", "subject_names"]
     };
     if let Some(key) = fields.keys().find(|key| !allowed.contains(&key.as_str())) {
         return Err(invalid(
@@ -158,9 +175,10 @@ pub(super) fn decode(
             "unknown or incompatible member",
         ));
     }
-    let request = if let Some(batch) = fields.get("records") {
+    let mut request = if let Some(batch) = fields.get("records") {
         GrantRequest::Batch(GrantBatch {
             records: entries(batch, "records", 2, 32)?,
+            subject_names: None,
         })
     } else if let Some(alternatives) = fields.get("alternatives") {
         let local_choices = choices(fields.get("local_choices"))?;
@@ -183,9 +201,17 @@ pub(super) fn decode(
             local_statement_b64url,
         })
     } else {
-        GrantRequest::Single(decode_entry(grant, "grant")?)
+        let mut entry = fields.clone();
+        entry.remove("subject_names");
+        GrantRequest::Single(decode_entry(&Value::Object(entry), "grant")?)
     };
     let mut payloads = request.payloads()?;
+    let names = subject_names(fields.get("subject_names"), &payloads)?;
+    match &mut request {
+        GrantRequest::Single(grant) => grant.subject_names = names,
+        GrantRequest::Batch(grant) => grant.subject_names = names,
+        GrantRequest::Alternatives(_) => {}
+    }
     let mut options = match &request {
         GrantRequest::Alternatives(grant) => {
             let options = alternative_options(grant, &payloads)?;
@@ -203,6 +229,36 @@ pub(super) fn decode(
     };
     options.push(json!({"id":"decline", "label":"Decline", "effect":"decline"}));
     Ok((request, payloads, options))
+}
+
+/// The shape is checked here, so a guard's mistake shows in its own tests. The
+/// text of a name is not: a card must not get lost over a name that can't be
+/// shown, and then shows the id.
+fn subject_names(
+    value: Option<&Value>,
+    payloads: &[GrantPayload],
+) -> Result<Option<BTreeMap<String, String>>, Refusal> {
+    let Some(value) = value else {
+        return Ok(None);
+    };
+    let field = "grant.subject_names";
+    let names = BTreeMap::<String, String>::deserialize(value)
+        .map_err(|_| invalid(field, "expected a map of names by subject id"))?;
+    // A secret's name is part of the signed payload, so nothing may replace it.
+    let subjects: BTreeSet<_> = payloads
+        .iter()
+        .flat_map(GrantPayload::rows)
+        .map(Row::subject)
+        .filter(|subject| subject.kind != SubjectKind::Secret)
+        .map(|subject| subject.id.as_str())
+        .collect();
+    if let Some(id) = names.keys().find(|id| !subjects.contains(id.as_str())) {
+        return Err(invalid(
+            &format!("{field}.{id}"),
+            "names no bot, saved key or other subject of this card",
+        ));
+    }
+    Ok(Some(names))
 }
 
 fn choices(value: Option<&Value>) -> Result<Vec<String>, Refusal> {

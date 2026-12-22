@@ -319,6 +319,7 @@ fn parse_entry(index: usize, entry: &Value) -> Result<Entry, Refusal> {
         body: GrantCardBody {
             record_b64url: encoded("record_b64url")?,
             payload_b64url: encoded("payload_b64url")?,
+            subject_names: None,
         },
     })
 }

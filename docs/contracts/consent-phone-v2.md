@@ -521,6 +521,30 @@ challenge. This choice does not set a standing permission.
 See the [filer contract](consent-requester-v2.md#send-once-choices-on-complete-temporary-previews-0510)
 and the [served samples](../../test-vectors/transient-preview-once-v1/README.md).
 
+## A choice with its own check (0.70.0)
+
+Cingulate advertises `option-presence/v1`. An option with `require_presence: true`
+asks for "Verify it's you" by itself, on a card that carries no
+`requirePresence`. Declare `option-presence` in `clientFeatures` on every list,
+get, watch and answer to be offered such options. Without it, the option is left
+out of pending cards and the rest stays answerable; an answer that names it
+returns `ok: false` with `elicitation_choice_not_offered`.
+
+- **Phone.** Run "Verify it's you" only when the person picks this option, then
+  send `userPresence: "verified"`. The production-build rule for `requirePresence`
+  cards applies.
+- **Local and paired Desktop.** Send the answer only. Cingulate asks for "Verify
+  it's you" while the call is open and uses the option's label as its text.
+
+Without a passed check the answer returns `elicitation_presence_required` and
+the card stays pending. An accepted one records `presence: "verified"`. A settled
+card lists all options to every app, without the member. List revisions for
+readers with the feature contain `:option-presence`. Temporary previews and
+card picks keep their own rules, whichever option is picked.
+
+See the [filer contract](consent-requester-v2.md#a-choice-with-its-own-check-0700)
+and the [served samples](../../test-vectors/option-presence-v1/README.md).
+
 ## Manifest-binding approvals (0.18.0)
 
 **Readers first.** Phone and desktop renderers must implement this kind before
@@ -878,8 +902,11 @@ addition to `grant-card`. Readers without a required feature see the same
 list, watch, get and answer behavior as readers without `grant-card`.
 Display every row, listed computer and duration. Cingulate asks Connected Devices
 for computer names; missing names, unavailable reads, and timeouts never hide a
-computer. Subjects and agent or project holders use their IDs until their names
-are available. The generic title uses the rendered title, and the short prompt
+computer. Since 0.70.0 a Fonso's row carries its name from Agents and Projects
+(`name_source: "directory"`), and a bot's or saved key's row the name its guard
+filed (`"guard"`). A missing name, or one with hidden characters, shows as the
+ID with `name_source: "unknown"`. Treat `name_source` as open text. Project
+holders still show their IDs. The generic title uses the rendered title, and the short prompt
 and facts summarize the same card. The options are `approve` (grant) and
 `decline` (decline). Decline is the default, `onExpiry` is deny, and no partial
 approval is offered.

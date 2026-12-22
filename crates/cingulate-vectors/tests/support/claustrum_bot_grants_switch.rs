@@ -9,7 +9,9 @@ use std::{
 
 use async_trait::async_trait;
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
-use ck_cingulate::{PermissionsCallError, PermissionsCatalog, PermissionsRuntime};
+use ck_cingulate::{
+    PermissionsCallError, PermissionsCatalog, PermissionsRuntime, ResolvedAgent, Resolver,
+};
 use cortexkit_fleet_records::Record;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -85,6 +87,133 @@ async fn a_card_with_a_short_fonso_id_is_filed_shown_signed_and_delivered() {
         "record_b64url": URL_SAFE_NO_PAD.encode(serde_jcs::to_vec(&record).unwrap()),
     });
     replay_filing("short id", filing, grant_card::fixture().await, 37).await;
+}
+
+struct Directory;
+
+#[async_trait]
+impl Resolver for Directory {
+    async fn resolve(&self, agent: &str) -> Result<Option<ResolvedAgent>, String> {
+        let name = match agent {
+            "agent-example" => "Cedar",
+            "agent-hidden" => "Ce\u{202e}dar",
+            _ => return Ok(None),
+        };
+        Ok(Some(ResolvedAgent {
+            name: Some(name.into()),
+            retired: false,
+        }))
+    }
+}
+
+/// A person reads names, and an app refuses a card whose names it can't show.
+#[tokio::test]
+async fn card_shows_the_names_of_fonsos_and_bots() {
+    let mut filing = sample(MIGRATION);
+    let payload: Value = serde_json::from_slice(
+        &URL_SAFE_NO_PAD
+            .decode(filing["grant"]["payload_b64url"].as_str().unwrap())
+            .unwrap(),
+    )
+    .unwrap();
+    let mut bots: Vec<_> = payload["rows"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| row["subject"]["id"].as_str().unwrap().to_owned())
+        .collect();
+    bots.dedup();
+    assert!(bots.len() > 3);
+    let long = "x".repeat(65);
+    let mut names = json!({});
+    for (bot, name) in bots
+        .iter()
+        .zip(["cedar-bot", "ced\u{202e}ar", "", long.as_str()])
+    {
+        names[bot] = json!(name);
+    }
+    filing["grant"]["subject_names"] = names;
+    let fixture = Fixture::open_with_resolver(
+        Some("00000000000000000000000000000001"),
+        cingulate_store::CHANGE_LOG_ROWS,
+        Arc::new(Directory),
+    )
+    .await;
+    fixture.clock.set(grant_card::NOW as i64);
+    let filed = fixture
+        .call(
+            &grant_card::filer(MODULE),
+            "consent.request",
+            filing.clone(),
+        )
+        .await
+        .unwrap();
+    let features = json!([grant_card::FEATURE, grant_card_v2::GROUPS_FEATURE]);
+    let get = fixture
+        .call(
+            &grant_card::phone(),
+            "consent.get",
+            json!({"elicitationId":filed["elicitation_id"],"clientFeatures":features}),
+        )
+        .await
+        .unwrap();
+    let list = fixture
+        .call(
+            &grant_card::phone(),
+            "consent.list_pending",
+            json!({"clientFeatures":features}),
+        )
+        .await
+        .unwrap();
+    assert_eq!(list["records"][0]["grant"], get["grant"]);
+    let grant = get["grant"].as_object().unwrap();
+    assert_eq!(
+        grant.keys().collect::<Vec<_>>(),
+        ["card", "payload_b64url", "record_b64url"]
+    );
+    for row in grant["card"]["rows"].as_array().unwrap() {
+        let bot = row["subject"]["id"].as_str().unwrap();
+        let expected = if bot == bots[0] {
+            json!({"id":bot,"name":"cedar-bot","name_source":"guard"})
+        } else {
+            json!({"id":bot,"name":bot,"name_source":"unknown"})
+        };
+        assert_eq!(row["subject"], expected);
+        assert_eq!(
+            row["holder"],
+            json!({"id":"agent-example","name":"Cedar","name_source":"directory"})
+        );
+    }
+    let read = fixture
+        .call(
+            &grant_card::filer(MODULE),
+            "consent.get",
+            json!({"elicitation_id":filed["elicitation_id"]}),
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        read["grant"], filing["grant"],
+        "the vault reads its filing back"
+    );
+
+    for names in [
+        json!({"github_app:999999":"stranger"}),
+        json!([]),
+        json!({bots[0].as_str():1}),
+    ] {
+        let mut filing = sample(MIGRATION);
+        filing["grant"]["subject_names"] = names.clone();
+        let refused = fixture
+            .call(&grant_card::filer(MODULE), "consent.request", filing)
+            .await
+            .unwrap_err();
+        assert_eq!(refused["code"], "elicitation_invalid_request", "{names}");
+        assert!(refused["message"]
+            .as_str()
+            .unwrap()
+            .starts_with("grant.subject_names"));
+    }
 }
 
 async fn replay_consent(name: &str, fixture: Fixture, row_count: usize) {

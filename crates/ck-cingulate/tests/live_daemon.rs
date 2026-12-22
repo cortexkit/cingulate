@@ -633,6 +633,10 @@ async fn live_daemon_catalog_contains_consent_manifest() {
         .find(|module| module.module_id == "cingulate")
         .expect("SDK registration must reach the daemon catalog");
     assert!(module.ready);
+    // Without this mark, an unlisted message bus would never count as absent.
+    let seen = bounded(fixture.runtime.catalog()).await.unwrap();
+    assert_eq!(seen.complete, Some(true));
+    assert_eq!(seen.list.modules.len(), catalog.modules.len());
     assert_eq!(
         module.module_version.as_deref(),
         Some(env!("CARGO_PKG_VERSION"))
@@ -672,6 +676,7 @@ async fn live_daemon_catalog_contains_consent_manifest() {
             "grant-card-batch/v1",
             "grant-payload-v2/v1",
             "grant-secrets/v1",
+            "grant-subject-names/v1",
             "fleet-setting-publish/v1",
             "manifest-binding-approval/v1",
             "broker-action-approval/v1",
@@ -686,6 +691,7 @@ async fn live_daemon_catalog_contains_consent_manifest() {
             "flow-install-grants/v1",
             "transient-preview/v1",
             "transient-preview-once/v1",
+            "option-presence/v1",
             "scope-workdir/v1",
             "scope-federated/v1",
             "deny-revoke-check/v1",

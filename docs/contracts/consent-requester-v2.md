@@ -581,6 +581,40 @@ Requester reads still return `preview_digest`, not the preview or either flag.
 See the [reader contract](consent-phone-v2.md#send-once-choices-on-complete-temporary-previews-0510)
 and the [served samples](../../test-vectors/transient-preview-once-v1/README.md).
 
+## A choice with its own check (0.70.0)
+
+When `catalog.list` advertises `option-presence/v1`, a generic `consent` filing
+may put `require_presence: true` on an option with `effect: "grant"`. Choosing
+it then needs "Verify it's you", while the card's other choices need it only if
+the card itself carries `require_presence: true`. Use it when one choice reaches
+further than the others. For example, an email card offers "Send" and "Always
+allow emails to zoe@example.com", and only the second saves a lasting permission.
+
+```json
+{"options":[
+  {"id":"approve","label":"Send","effect":"grant","once":true},
+  {"id":"always_exact","label":"Always allow emails to zoe@example.com","effect":"grant","require_presence":true},
+  {"id":"deny","label":"Don't send","effect":"decline"}]}
+```
+
+Before saving anything lasting, check that the record you read back has both this
+choice in `answered_choice_id` and `presence: "verified"`. An app that doesn't
+support the member gets the card without this option, so the other choices must
+make sense without it. The option's label is what the person confirms on a
+Desktop; write it so that it stands on its own.
+
+A bad member refuses `elicitation_invalid_request`:
+
+| Message | Cause |
+|---|---|
+| `options[].require_presence must be true or omitted` | The member is present and isn't `true`. |
+| `options[].require_presence requires consent kind` | An option carries it on any other kind. |
+| `options[].require_presence requires effect grant` | The option has another effect. |
+
+Changing the member on a `dedup_key` refresh replaces the card. See the
+[reader contract](consent-phone-v2.md#a-choice-with-its-own-check-0700) and the
+[served samples](../../test-vectors/option-presence-v1/README.md).
+
 ## Admission and stamped identity
 
 Only `reserved:aft` may request `tool_permission` or `macos_permission`.
@@ -1278,6 +1312,23 @@ with an automation holder or secret subject (0.50.0). These cards need the
 `grant-card-groups` if any row contains groups. The record and payload `issuer`
 are both `claustrum` for vault cards. The signed destination and, where required,
 row-level `methods` describe the permitted use; the vault enforces them.
+(0.70.0) The signed payload names a bot or a saved key only by its ID. When
+`catalog.list` advertises `grant-subject-names/v1`, a card with one record or a
+batch card may add `subject_names` to `grant`: a map from subject IDs of the
+card's rows to names, for example `{"github_app:20418":"cedar-bot"}`. On a batch
+card it covers all records. The names are unsigned and only for display. The
+card shows them as `subject.name` with `name_source: "guard"`, and apps never
+receive the map itself. A map that isn't one of strings, or an ID that no row
+has, refuses `elicitation_invalid_request`. So does the name of a secret,
+because the payload already carries it. A name that is empty, longer than 64
+characters, or has control, format or separator characters is ignored, and the
+card shows the ID. `consent.get` returns the filing's `grant` unchanged. Send the
+same names on a `dedup_key` refresh; other names replace the card.
+
+The record's `deliver_until_ms` may be at most 7 days after its `issued_at_ms`.
+Since 0.70.0 a longer window refuses `elicitation_invalid_request`, because apps
+and guards would refuse the record later.
+
 The payload's `issuer` must equal the module ID in the daemon's route stamp,
 without the `reserved:` prefix. Wrong filers or issuers refuse
 `elicitation_requester_refused`. Bad records or payloads return

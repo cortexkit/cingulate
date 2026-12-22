@@ -11,6 +11,9 @@ pub struct CardPicksAnswer<'a> {
     pub digest: Option<&'a Value>,
     pub include_worktrees: Option<&'a Value>,
     pub hide_always_programs: bool,
+    /// The reader can't ask for the check of a single option, so it wasn't
+    /// offered such an option.
+    pub hide_option_presence: bool,
     pub presence: PresenceProof<'a>,
 }
 
@@ -65,11 +68,20 @@ impl CardAnswerRefusal {
     }
 }
 
+/// Whether this choice asks for "Verify it's you" by itself.
+pub fn option_requires_presence(request: &ConsentRequest, choice: &str) -> bool {
+    request
+        .options
+        .iter()
+        .any(|option| option.id == choice && option.require_presence)
+}
+
 impl CardPicksAnswer<'_> {
     pub fn choice_visible(&self, request: &ConsentRequest, choice: &str) -> bool {
         !(self.hide_always_programs
             && request.sandbox_escape.is_some()
             && choice == "always_programs")
+            && !(self.hide_option_presence && option_requires_presence(request, choice))
     }
 
     pub fn include_worktrees(
@@ -90,7 +102,9 @@ impl CardPicksAnswer<'_> {
         use CardAnswerRefusal::{CardChanged, InvalidChoice, PickInvalid};
 
         let has_fields = self.selections.is_some() || self.digest.is_some();
-        if request.card_picks.is_none() && request.require_presence != Some(true) {
+        let requires_presence =
+            request.require_presence == Some(true) || option_requires_presence(request, choice);
+        if request.card_picks.is_none() && !requires_presence {
             return if has_fields {
                 Err(InvalidChoice)
             } else {
@@ -143,7 +157,7 @@ impl CardPicksAnswer<'_> {
         } else if has_fields {
             return Err(InvalidChoice);
         }
-        Ok(approving && request.require_presence == Some(true))
+        Ok(approving && requires_presence)
     }
 
     pub(super) fn verified(&self, required: bool) -> Result<bool, CardAnswerRefusal> {

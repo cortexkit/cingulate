@@ -1,4 +1,7 @@
-use std::{collections::BTreeSet, time::Duration};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    time::Duration,
+};
 
 use cingulate_decode::{FlowGrant, FlowInstallSecrets, GrantRequest, GrantSignature, Refusal};
 use cingulate_grant::{render, GrantPayload, Holder, Name, Names};
@@ -6,7 +9,7 @@ use cingulate_store::ElicitationRecord;
 use serde::Deserialize;
 use serde_json::{json, Value};
 
-use crate::Handler;
+use crate::{permissions_deny_check::hidden, Handler};
 
 const NAME_TIMEOUT: Duration = Duration::from_millis(500);
 
@@ -53,6 +56,21 @@ fn payload_machine_ids(payload: &GrantPayload, machine_ids: &mut BTreeSet<String
     }
 }
 
+/// Every Fonso that holds a row of a payload.
+fn payload_agent_ids(payload: &GrantPayload, agent_ids: &mut BTreeSet<String>) {
+    for row in payload.rows() {
+        if let Holder::Agent { agent_id, .. } = row.holder() {
+            agent_ids.insert(agent_id.clone());
+        }
+    }
+}
+
+/// Apps refuse a card whose names are empty or hold hidden characters, so such
+/// a name counts as missing and the card shows the id.
+fn fit_to_show(name: &str) -> bool {
+    !name.trim().is_empty() && name.chars().count() <= 64 && !name.chars().any(hidden)
+}
+
 /// The grant entries of an automation install card; empty for other cards.
 fn flow_grants(record: &ElicitationRecord) -> Vec<FlowGrant> {
     record
@@ -66,8 +84,9 @@ fn flow_grants(record: &ElicitationRecord) -> Vec<FlowGrant> {
 
 impl Handler {
     /// Resolve grant display names outside the store lock. Computers come from
-    /// Callosum; agent, project and subject authorities can be added here when
-    /// available. A missing name never changes what a card would grant.
+    /// Callosum and Fonsos from Agents and Projects; project and subject
+    /// authorities can be added here when available. A missing name never
+    /// changes what a card would grant.
     pub(super) async fn grant_card_names(
         &self,
         method: &str,
@@ -86,6 +105,7 @@ impl Handler {
             _ => return Ok(Names::default()),
         };
         let mut machine_ids = BTreeSet::new();
+        let mut agent_ids = BTreeSet::new();
         for record in records {
             if let Some(grant) = &record.request.grant {
                 if reader.grant_cards
@@ -100,6 +120,7 @@ impl Handler {
                     {
                         for payload in &payloads {
                             payload_machine_ids(payload, &mut machine_ids);
+                            payload_agent_ids(payload, &mut agent_ids);
                         }
                     }
                 }
@@ -110,7 +131,37 @@ impl Handler {
                 }
             }
         }
-        Ok(self.lookup_grant_computers(machine_ids).await.0)
+        let (computers, agents) = tokio::join!(
+            self.lookup_grant_computers(machine_ids),
+            self.lookup_grant_agents(agent_ids),
+        );
+        Ok(Names {
+            agents,
+            ..computers.0
+        })
+    }
+
+    /// Names found before the limit are kept; the rest show their id.
+    async fn lookup_grant_agents(&self, agent_ids: BTreeSet<String>) -> BTreeMap<String, Name> {
+        let mut names = BTreeMap::new();
+        let deadline = tokio::time::Instant::now() + NAME_TIMEOUT;
+        for id in agent_ids {
+            // The first lookup reads the whole roster, so the others are quick.
+            let Ok(name) = tokio::time::timeout_at(deadline, self.access_agent_name(&id)).await
+            else {
+                break;
+            };
+            if let Some(name) = name.filter(|name| fit_to_show(name)) {
+                names.insert(
+                    id,
+                    Name {
+                        name,
+                        source: "directory".into(),
+                    },
+                );
+            }
+        }
+        names
     }
 
     /// An automation install's grant rows must be held on this computer, as
@@ -194,8 +245,20 @@ pub(super) fn project(
     names: &Names,
 ) -> Result<Value, Refusal> {
     if let Some(grant) = &record.request.grant {
+        let mut names = names.clone();
+        for (id, name) in grant.subject_names().into_iter().flatten() {
+            if fit_to_show(name) {
+                names.subjects.insert(
+                    id.clone(),
+                    Name {
+                        name: name.clone(),
+                        source: "guard".into(),
+                    },
+                );
+            }
+        }
         for (index, payload) in grant.payloads()?.iter().enumerate() {
-            let card = json!(render(payload, names));
+            let card = json!(render(payload, &names));
             match grant {
                 GrantRequest::Single(_) => value["grant"]["card"] = card,
                 GrantRequest::Alternatives(_) => {

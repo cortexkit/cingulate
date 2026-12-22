@@ -210,9 +210,15 @@ impl ElicitationRecord {
                 "preview_digest" if phone => {}
                 "options" => {
                     // Only feature-aware operator reads add the send-once marker.
+                    // A settled card asks nobody for a check any more, so its
+                    // options look the same to every app.
                     let mut options = value.clone();
                     for option in options.as_array_mut().expect("card options") {
-                        option.as_object_mut().expect("card option").remove("once");
+                        let option = option.as_object_mut().expect("card option");
+                        option.remove("once");
+                        if phone && self.state != State::Pending {
+                            option.remove("require_presence");
+                        }
                     }
                     object.insert("options".into(), options);
                 }
