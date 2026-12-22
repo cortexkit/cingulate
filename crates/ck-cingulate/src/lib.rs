@@ -184,6 +184,12 @@ const REQUESTER_ADMISSIONS: &[RequesterAdmission] = &[
         agent: SubjectAgent::Never,
     },
     RequesterAdmission {
+        principal: "reserved:engram",
+        requester_name: Some("Backup and Restore"),
+        kinds: &["consent"],
+        agent: SubjectAgent::Never,
+    },
+    RequesterAdmission {
         principal: "direct",
         requester_name: None,
         kinds: &["consent"],
@@ -329,6 +335,7 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 "answer-uptime/v1".into(),
                 "card-requester-colliculus/v1".into(),
                 "card-requester-astrocyte/v1".into(),
+                "card-requester-engram/v1".into(),
                 "consent-outcomes-late/v1".into(),
                 "consent-no-expiry/v1".into(),
                 "secret-use-approval/v1".into(),
@@ -3671,6 +3678,11 @@ mod tests {
                     Some("Spending Tracker"),
                     vec!["consent"]
                 ),
+                (
+                    "reserved:engram",
+                    Some("Backup and Restore"),
+                    vec!["consent"]
+                ),
                 ("direct", None, vec!["consent"]),
                 (
                     "reserved:basal",
@@ -3740,6 +3752,7 @@ mod tests {
                 "reserved:entorhinal",
                 "reserved:colliculus",
                 "reserved:astrocyte",
+                "reserved:engram",
                 "reserved:aft"
             ]
         );
