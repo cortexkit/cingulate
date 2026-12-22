@@ -1,48 +1,19 @@
 use std::{collections::BTreeMap, sync::Arc};
 
-use async_trait::async_trait;
-use ck_cingulate::{ResolvedAgent, Resolver, ScopeLife, Stamp};
+use ck_cingulate::ScopeLife;
 use serde_json::{json, Value};
 use subc_client_rs::HandlerOutcome;
 use subc_protocol::scope::ScopeKind;
 
 use crate::{
-    support::{worker, Fixture},
+    mail_send_card::{capture, pretty, result, CedarResolver},
+    support::worker,
     transient_preview,
 };
-
-/// Display name for the stamped `agent-alf` on this corpus. The phone header is
-/// this name plus " asks"; the agent id stays the synthetic stamp id.
-struct CedarResolver;
-
-#[async_trait]
-impl Resolver for CedarResolver {
-    async fn resolve(&self, agent: &str) -> Result<Option<ResolvedAgent>, String> {
-        assert_eq!(agent, "agent-alf");
-        Ok(Some(ResolvedAgent {
-            name: Some("Cedar".into()),
-            retired: false,
-        }))
-    }
-}
 
 pub const CORPUS: &str = "apple-mail-send-card-served-v1";
 const FILING: &[u8] =
     include_bytes!("../../../../test-vectors/apple-mail-send-card-served-v1/filing.json");
-
-async fn capture(f: &Fixture, route: &str, stamp: &Stamp, method: &str, params: Value) -> Value {
-    let reply = match f.call(stamp, method, params.clone()).await {
-        Ok(result) => json!({"result": result}),
-        Err(error) => json!({"error": error}),
-    };
-    json!({"route": route, "method": method, "params": params, "reply": reply})
-}
-
-fn result(case: &Value) -> &Value {
-    case["reply"]
-        .get("result")
-        .unwrap_or_else(|| panic!("{case}"))
-}
 
 pub async fn generate() -> BTreeMap<String, Vec<u8>> {
     let f = transient_preview::fixture_with(Arc::new(CedarResolver)).await;
@@ -159,10 +130,6 @@ pub async fn generate() -> BTreeMap<String, Vec<u8>> {
     ];
     cases
         .into_iter()
-        .map(|(name, value)| {
-            let mut bytes = serde_json::to_vec_pretty(&value).unwrap();
-            bytes.push(b'\n');
-            (name.into(), bytes)
-        })
+        .map(|(name, value)| (name.into(), pretty(&value)))
         .collect()
 }

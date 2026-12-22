@@ -1,5 +1,7 @@
 #[path = "../tests/support/apple_mail_send_card.rs"]
 mod apple_mail_send_card;
+#[path = "../tests/support/mail_send_card.rs"]
+mod mail_send_card;
 #[allow(dead_code)]
 #[path = "../tests/support/phone.rs"]
 mod phone;

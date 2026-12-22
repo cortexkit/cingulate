@@ -12,6 +12,9 @@ fn filing_bytes_are_pinned() {
     );
 }
 
+#[path = "support/mail_send_card.rs"]
+mod mail_send_card;
+
 #[allow(dead_code)]
 #[path = "support/phone.rs"]
 mod phone;

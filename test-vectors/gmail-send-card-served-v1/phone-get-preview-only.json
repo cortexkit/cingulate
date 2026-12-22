@@ -1,0 +1,75 @@
+{
+  "method": "consent.get",
+  "params": {
+    "clientFeatures": [
+      "transient-preview"
+    ],
+    "elicitationId": "el_1"
+  },
+  "reply": {
+    "result": {
+      "argsDigest": "sha256:86a94d5eec32a6d93cafc016c5230592dbf272da986af97b6c5572fdb5fabe62",
+      "createdAtMs": 10000,
+      "dedupKey": "req_mail_fixture",
+      "default": "deny",
+      "elicitationId": "el_1",
+      "expiresAtMs": 70000,
+      "expiresInMs": 60000,
+      "facts": [
+        {
+          "label": "Action",
+          "value": "Send message"
+        },
+        {
+          "label": "Effect",
+          "value": "Changes data"
+        },
+        {
+          "label": "Signature",
+          "value": "None added"
+        }
+      ],
+      "kind": "consent",
+      "lateExecution": "notify_only",
+      "materialDamage": true,
+      "onExpiry": "deny",
+      "options": [
+        {
+          "effect": "grant",
+          "id": "approve",
+          "label": "Send"
+        },
+        {
+          "effect": "decline",
+          "id": "deny",
+          "label": "Don't send"
+        }
+      ],
+      "prompt": "Allow Send message to run once on Gmail with the arguments shown? It changes data in Gmail.",
+      "requesterLabel": "reserved:plexus",
+      "requesterName": "Service Connections",
+      "scope": {
+        "computer": "0123456789abcdef0123456789abcdef",
+        "connection_id": "gmail-work",
+        "operation": "gmail.send"
+      },
+      "state": "pending",
+      "subject": {
+        "agentId": "agent-alf",
+        "headAgentId": "agent-alf",
+        "label": "Cedar"
+      },
+      "target": {
+        "kind": "service",
+        "label": "Gmail"
+      },
+      "title": "Send message on Gmail",
+      "transientPreview": {
+        "bytes": 129,
+        "label": "What it sends"
+      },
+      "urgency": "normal"
+    }
+  },
+  "route": "phone"
+}

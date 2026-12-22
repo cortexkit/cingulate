@@ -527,6 +527,26 @@ fn transient_preview_once_manifest_covers_exact_bytes() {
 }
 
 #[test]
+fn email_send_v1_3_recording_matches_its_checksum() {
+    let input = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/inputs/email-send-v1.3");
+    pin_at(
+        &input,
+        "fb5e143d86404b081a2cae6b7b6e09f0da15b50c0e0a05e410e261aff025fa49",
+    );
+    coverage_at(&input, 1, &[]);
+}
+
+#[test]
+fn gmail_send_card_manifest_covers_exact_bytes() {
+    let name = "gmail-send-card-served-v1";
+    pin(
+        name,
+        "b27c0f66fdb4e1a2f272b93223d2948937e5dad6aaf83ff6a52929fa89c98b87",
+    );
+    coverage(name, 17);
+}
+
+#[test]
 fn apple_mail_send_card_manifest_covers_exact_bytes() {
     let name = "apple-mail-send-card-served-v1";
     pin(
