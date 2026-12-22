@@ -322,11 +322,14 @@ jobs:
           RUST_TARGET: ${{ matrix.target }}
           CHECKED_SHA: ${{ needs.prepare.outputs.checked_sha }}
           # Zig treats Cargo's implicit debug-only stripping as a full strip.
-          # Keep the symbol table, as with the other release linkers.
+          # Turn it off here and strip only the debug info below, so the symbol
+          # table stays, as with the other release linkers.
           CARGO_PROFILE_RELEASE_STRIP: 'none'
         run: |
+          set -euo pipefail
           # A manual re-cut can check out a different commit than the dispatch.
           GITHUB_SHA="$CHECKED_SHA" cargo zigbuild --locked --release -p ck-cingulate --bin ck-cingulate --target "$RUST_TARGET.2.28"
+          strip --strip-debug "target/$RUST_TARGET/release/ck-cingulate"
 
       - name: Check Linux glibc requirements
         if: matrix.asset_os == 'linux'
@@ -355,7 +358,7 @@ jobs:
           esac
 
       - name: Generate third-party notices
-        uses: cortexkit/commons/.github/actions/third-party-notices@f2b7e501a87a7f6d119086b331c7743406807ded
+        uses: cortexkit/commons/.github/actions/third-party-notices@b8c9cef42b81dba891102af55617177ae4618d07
         with:
           manifest-paths: crates/ck-cingulate/Cargo.toml
           target: ${{ matrix.notices_target || matrix.target }}
@@ -397,7 +400,7 @@ jobs:
           fi
 
       - name: Check third-party notices in the release ZIP
-        uses: cortexkit/commons/.github/actions/third-party-notices@f2b7e501a87a7f6d119086b331c7743406807ded
+        uses: cortexkit/commons/.github/actions/third-party-notices@b8c9cef42b81dba891102af55617177ae4618d07
         with:
           mode: check
           manifest-paths: crates/ck-cingulate/Cargo.toml
