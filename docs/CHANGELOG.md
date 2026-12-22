@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.70.0 (ck-cingulate), 0.19.41 (cingulate-vectors)
+
 - Permission cards show the names of Fonsos and of bots or saved keys instead of their ids. The
   guard files the latter as `grant.subject_names`; declares `grant-subject-names/v1`.
 - One choice on a card can ask for "Verify it's you" by itself (`options[].require_presence`), so a
