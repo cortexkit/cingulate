@@ -1,0 +1,7 @@
+{
+  "capabilities": {
+    "provides": [
+      "config-plan-files/v1"
+    ]
+  }
+}

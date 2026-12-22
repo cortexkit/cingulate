@@ -355,6 +355,16 @@ fn config_plan_local_manifest_is_pinned_and_covers_exact_bytes() {
 }
 
 #[test]
+fn config_plan_files_manifest_is_pinned_and_covers_exact_bytes() {
+    let name = "config-plan-files-v1";
+    pin(
+        name,
+        "02addee11a22380e71374d7db6ff95dcf3fcd9bb77197e8c2eebf7f1d58b5c76",
+    );
+    coverage(name, 16);
+}
+
+#[test]
 fn consent_manifest_hash_is_pinned() {
     pin(
         "consent-records-v1",
