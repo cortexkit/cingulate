@@ -162,6 +162,9 @@ fn valid_fleet_error_code(code: &str) -> bool {
 #[derive(Debug, PartialEq, Eq)]
 pub enum Confirmation {
     Recorded,
+    /// The confirmation was recorded, but a later request still needs this
+    /// replacement to reach the holder.
+    ReplacementQueued(PendingRevoke),
     AlreadyConfirmed,
     UnknownRevoke,
     WrongModule,
@@ -208,7 +211,9 @@ fn read_fleet_completion(row: &Row<'_>, at_col: usize) -> rusqlite::Result<Fleet
 }
 
 impl ConsentStore {
-    /// Reuse an unconfirmed request, including its original timestamps.
+    /// Reuse an unconfirmed request's id, event content and publish schedule.
+    /// The newest request time is stored separately so a stale confirmation
+    /// cannot settle a removal the holder has not applied.
     pub fn enqueue_grant_revoke(
         &self,
         module: &str,
@@ -219,9 +224,10 @@ impl ConsentStore {
         self.enqueue_revoke(module, grant_id, granted_at_ms, requested_at_ms, None, None)
     }
 
-    /// A request made after the device check upgrades an unconfirmed revoke of
-    /// the same row that was queued without it, and clears its publish time so
-    /// the outbox sends it again with the check. A check is never removed.
+    /// Reuse an unconfirmed revoke while remembering the newest request time.
+    /// A request made after the device check also upgrades an unchecked revoke
+    /// and clears its publish time so the outbox sends it again with the check.
+    /// The original request time stays in the event, and a check is never removed.
     pub fn enqueue_revoke(
         &self,
         module: &str,
@@ -341,15 +347,36 @@ impl ConsentStore {
     ) -> Result<Confirmation> {
         self.transaction(|tx| {
             let row = tx.query_row(
-                "SELECT module,grant_id,confirmed_at_ms,fleet IS NOT NULL FROM grant_revokes WHERE revoke_id=?1",
+                "SELECT module,grant_id,confirmed_at_ms,fleet IS NOT NULL,requested_at_ms,renewed_at_ms,device_check \
+                 FROM grant_revokes WHERE revoke_id=?1",
                 [&event.revoke_id],
-                |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?, row.get::<_, Option<i64>>(2)?, row.get::<_, bool>(3)?)),
+                |row| {
+                    Ok((
+                        row.get::<_, String>(0)?,
+                        row.get::<_, String>(1)?,
+                        row.get::<_, Option<i64>>(2)?,
+                        row.get::<_, bool>(3)?,
+                        row.get::<_, i64>(4)?,
+                        row.get::<_, Option<i64>>(5)?,
+                        row.get::<_, bool>(6)?,
+                    ))
+                },
             ).optional()?;
             match row {
                 None => Ok(Confirmation::UnknownRevoke),
-                Some((expected, _, _, _)) if expected != module => Ok(Confirmation::WrongModule),
-                Some((_, grant_id, _, _)) if grant_id != event.grant_id => Ok(Confirmation::WrongGrant),
-                Some((_, _, confirmed, all_computers)) => {
+                Some((expected, ..)) if expected != module => Ok(Confirmation::WrongModule),
+                Some((_, grant_id, ..)) if grant_id != event.grant_id => {
+                    Ok(Confirmation::WrongGrant)
+                }
+                Some((
+                    _,
+                    grant_id,
+                    confirmed,
+                    all_computers,
+                    requested_at_ms,
+                    renewed_at_ms,
+                    device_check,
+                )) => {
                     match (&event.fleet_revoke, &event.fleet_error_code) {
                         (Some(record), None) => {
                             tx.execute(
@@ -376,11 +403,36 @@ impl ConsentStore {
                     if confirmed.is_some() {
                         return Ok(Confirmation::AlreadyConfirmed);
                     }
+                    let renewed_at_ms = renewed_at_ms
+                        .filter(|renewed| *renewed > requested_at_ms && !all_computers);
+                    let needs_replacement = renewed_at_ms.is_some_and(|renewed| {
+                        matches!(event.outcome.as_str(), "kept_regranted" | CHECK_REQUIRED)
+                            || event.applied_at_ms < renewed
+                    });
                     tx.execute(
                         "UPDATE grant_revokes SET confirmed_at_ms=?2,confirmed_outcome=?3,applied_at_ms=?4 WHERE revoke_id=?1",
                         params![event.revoke_id, now_ms, event.outcome, event.applied_at_ms],
                     )?;
-                    Ok(Confirmation::Recorded)
+                    if let Some(requested_at_ms) = renewed_at_ms.filter(|_| needs_replacement) {
+                        // A grant made after the newest request is newer than
+                        // this replacement too, so the holder keeps it. Queueing
+                        // in this transaction leaves no interval without a
+                        // pending revoke, and an ID failure rolls back the
+                        // confirmation so its bus delivery can be retried.
+                        let replacement = enqueue(
+                            tx,
+                            &self.revoke_id_source,
+                            module,
+                            &grant_id,
+                            None,
+                            requested_at_ms,
+                            None,
+                            device_check.then_some(RevokeCheck::Device),
+                        )?;
+                        Ok(Confirmation::ReplacementQueued(replacement))
+                    } else {
+                        Ok(Confirmation::Recorded)
+                    }
                 }
             }
         })
@@ -537,6 +589,11 @@ fn enqueue(
         params![module, grant_id, payload],
         read_pending,
     ).optional()? {
+        tx.execute(
+            "UPDATE grant_revokes SET renewed_at_ms=max(coalesce(renewed_at_ms,requested_at_ms),?2) \
+             WHERE revoke_id=?1",
+            params![row.event.revoke_id, requested_at_ms],
+        )?;
         if check.is_some() && row.event.check.is_none() {
             row = tx.query_row(
                 "UPDATE grant_revokes SET device_check=1,last_published_at_ms=NULL WHERE revoke_id=?1 \

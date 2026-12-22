@@ -389,11 +389,20 @@ impl Handler {
                 store.confirm_grant_revoke(module, &event, self.inner.options.clock.now_ms())
             })
             .await?;
-        if !matches!(
-            disposition,
-            Confirmation::Recorded | Confirmation::AlreadyConfirmed
-        ) {
-            tracing::warn!(module, revoke_id = %event.revoke_id, ?disposition, "dropping unmatched grant revoke confirmation");
+        match disposition {
+            Confirmation::ReplacementQueued(row) => {
+                if let Some(publisher) = self.inner.grant_revokes.publisher() {
+                    self.publish_grant_revoke(publisher.as_ref(), &row).await;
+                }
+            }
+            disposition => {
+                if !matches!(
+                    &disposition,
+                    Confirmation::Recorded | Confirmation::AlreadyConfirmed
+                ) {
+                    tracing::warn!(module, revoke_id = %event.revoke_id, ?disposition, "dropping unmatched grant revoke confirmation");
+                }
+            }
         }
         Ok(())
     }

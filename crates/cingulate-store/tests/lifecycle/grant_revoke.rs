@@ -1,7 +1,7 @@
 use super::{revert_grant_card_groups_migration, Scratch};
 use cingulate_store::{
-    Confirmation, ConsentStore, FleetRevokeRow, FleetStatusTarget, RevokeCheck, RevokeConfirmation,
-    RETENTION_MS,
+    Confirmation, ConsentStore, FleetRevokeRow, FleetStatusTarget, PendingRevoke, RevokeCheck,
+    RevokeConfirmation, MIGRATIONS, MIGRATION_NAMESPACE, RETENTION_MS,
 };
 use serde_json::{json, Value};
 
@@ -252,6 +252,7 @@ fn revoke_check_migration_keeps_pending_revokes_as_unchecked() {
          ALTER TABLE elicitation_records DROP COLUMN flow_install_fleet_statements;
          ALTER TABLE cingulate_changes DROP COLUMN flow_install_fleet_statements;
           ALTER TABLE grant_revokes DROP COLUMN device_check;
+          ALTER TABLE grant_revokes DROP COLUMN renewed_at_ms;
           ALTER TABLE fleet_revoke_rows DROP COLUMN fleet_error_code;
          DELETE FROM cortexkit_schema_version WHERE namespace='cingulate' AND version>=33;
          INSERT INTO grant_revokes(revoke_id,module,grant_id,granted_at_ms,requested_at_ms,last_published_at_ms)
@@ -280,7 +281,7 @@ fn revoke_check_migration_keeps_pending_revokes_as_unchecked() {
                 |row| row.get::<_, i64>(0)
             )
             .unwrap(),
-        35
+        36
     );
 }
 
@@ -320,7 +321,7 @@ fn grant_revoke_outbox_survives_reopen_and_dedupes_until_confirmation() {
         revoke_id: first.event.revoke_id.clone(),
         grant_id: "grt".into(),
         outcome: "future_outcome".into(),
-        applied_at_ms: 106,
+        applied_at_ms: 110,
     };
     assert_eq!(
         store
@@ -340,7 +341,7 @@ fn grant_revoke_outbox_survives_reopen_and_dedupes_until_confirmation() {
         [&first.event.revoke_id],
         |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
     ).unwrap();
-    assert_eq!(confirmed, ("future_outcome".into(), 106, 110));
+    assert_eq!(confirmed, ("future_outcome".into(), 110, 110));
     let new = store.enqueue_grant_revoke("aft", "grt", None, 112).unwrap();
     assert_ne!(first.event.revoke_id, new.event.revoke_id);
     assert_eq!(store.pending_grant_revokes().unwrap()["aft"]["grt"], 112);
@@ -571,4 +572,432 @@ fn fleet_revoke_completion_keeps_the_first_answers_across_reopen_until_expiry() 
     assert_eq!(completion.targets[0].result_at_ms, Some(90));
     store.sweep(100 + RETENTION_MS).unwrap();
     assert!(store.fleet_revoke_rows().unwrap().is_empty());
+}
+
+fn renewed_confirmation(
+    revoke_id: &str,
+    grant_id: &str,
+    outcome: &str,
+    applied_at_ms: i64,
+) -> RevokeConfirmation {
+    RevokeConfirmation {
+        revoke_id: revoke_id.into(),
+        grant_id: grant_id.into(),
+        outcome: outcome.into(),
+        applied_at_ms,
+        fleet_revoke: None,
+        fleet_error_code: None,
+    }
+}
+
+fn queued_replacement(confirmation: Confirmation) -> PendingRevoke {
+    match confirmation {
+        Confirmation::ReplacementQueued(replacement) => replacement,
+        other => panic!("expected a replacement revoke, got {other:?}"),
+    }
+}
+
+#[test]
+fn kept_regranted_after_renewal_queues_a_replacement_for_the_newest_request() {
+    let scratch = Scratch::new();
+    let (store, _) = scratch.open(100);
+    let first = store
+        .enqueue_grant_revoke("plexus", "grant", Some(80), 100)
+        .unwrap();
+    store
+        .grant_revoke_published(&first.event.revoke_id, 101)
+        .unwrap();
+    let renewed = store
+        .enqueue_grant_revoke("plexus", "grant", Some(180), 200)
+        .unwrap();
+    assert_eq!(renewed.event, first.event);
+    assert_eq!(renewed.last_published_at_ms, Some(101));
+    assert_eq!(
+        scratch
+            .sql()
+            .query_row(
+                "SELECT renewed_at_ms FROM grant_revokes WHERE revoke_id=?1",
+                [&first.event.revoke_id],
+                |row| row.get::<_, i64>(0),
+            )
+            .unwrap(),
+        200
+    );
+
+    // kept_regranted never covers a later request, even when the holder's
+    // confirmation timestamp is later than that request.
+    let confirmation = renewed_confirmation(&first.event.revoke_id, "grant", "kept_regranted", 300);
+    let replacement = queued_replacement(
+        store
+            .confirm_grant_revoke("plexus", &confirmation, 301)
+            .unwrap(),
+    );
+    assert_ne!(replacement.event.revoke_id, first.event.revoke_id);
+    assert_eq!(replacement.event.module, "plexus");
+    assert_eq!(replacement.event.grant_id, "grant");
+    assert_eq!(replacement.event.requested_at_ms, 200);
+    assert_eq!(replacement.event.granted_at_ms, None);
+    assert_eq!(replacement.event.check, None);
+    assert_eq!(replacement.event.fleet, None);
+    assert_eq!(replacement.last_published_at_ms, None);
+    assert_eq!(
+        store.pending_grant_revokes().unwrap()["plexus"]["grant"],
+        200
+    );
+    assert_eq!(store.grant_revokes_due(200).unwrap(), [replacement]);
+}
+
+#[test]
+fn stale_confirmation_after_two_renewals_uses_the_newest_request_time() {
+    for outcome in ["revoked", "not_found", "future_outcome"] {
+        let scratch = Scratch::new();
+        let (store, _) = scratch.open(100);
+        let first = store
+            .enqueue_grant_revoke("plexus", "grant", Some(80), 100)
+            .unwrap();
+        store
+            .enqueue_grant_revoke("plexus", "grant", Some(180), 200)
+            .unwrap();
+        let newest = store
+            .enqueue_grant_revoke("plexus", "grant", Some(280), 300)
+            .unwrap();
+        assert_eq!(newest.event, first.event);
+
+        let confirmation = renewed_confirmation(&first.event.revoke_id, "grant", outcome, 250);
+        let replacement = queued_replacement(
+            store
+                .confirm_grant_revoke("plexus", &confirmation, 301)
+                .unwrap(),
+        );
+        assert_eq!(replacement.event.requested_at_ms, 300, "{outcome}");
+        assert_eq!(replacement.event.granted_at_ms, None, "{outcome}");
+        assert_eq!(store.grant_revokes_due(300).unwrap(), [replacement]);
+    }
+}
+
+#[test]
+fn renewed_confirmation_covers_at_or_after_the_newest_request() {
+    for outcome in ["revoked", "not_found", "future_outcome"] {
+        for applied_at_ms in [200, 201] {
+            let scratch = Scratch::new();
+            let (store, _) = scratch.open(100);
+            let first = store
+                .enqueue_grant_revoke("plexus", "grant", None, 100)
+                .unwrap();
+            store
+                .enqueue_grant_revoke("plexus", "grant", None, 200)
+                .unwrap();
+            let confirmation =
+                renewed_confirmation(&first.event.revoke_id, "grant", outcome, applied_at_ms);
+            assert_eq!(
+                store
+                    .confirm_grant_revoke("plexus", &confirmation, 202)
+                    .unwrap(),
+                Confirmation::Recorded,
+                "{outcome} at {applied_at_ms}"
+            );
+            assert!(store.pending_permission_revokes().unwrap().is_empty());
+        }
+    }
+
+    // Without a later request these outcomes keep their existing behavior,
+    // regardless of the holder's application time. A reuse at the same clock
+    // reading is not a later request either.
+    for outcome in ["kept_regranted", "check_required"] {
+        let scratch = Scratch::new();
+        let (store, _) = scratch.open(100);
+        let first = store
+            .enqueue_grant_revoke("plexus", "grant", None, 100)
+            .unwrap();
+        store
+            .enqueue_grant_revoke("plexus", "grant", None, 100)
+            .unwrap();
+        let confirmation = renewed_confirmation(&first.event.revoke_id, "grant", outcome, 1);
+        assert_eq!(
+            store
+                .confirm_grant_revoke("plexus", &confirmation, 101)
+                .unwrap(),
+            Confirmation::Recorded
+        );
+        assert!(store.pending_permission_revokes().unwrap().is_empty());
+    }
+}
+
+#[test]
+fn renewal_that_adds_the_check_replaces_check_required_with_a_checked_revoke() {
+    let scratch = Scratch::new();
+    let (store, _) = scratch.open(100);
+    let first = store
+        .enqueue_revoke("plexus", "deny", Some(80), 100, None, None)
+        .unwrap();
+    store
+        .grant_revoke_published(&first.event.revoke_id, 101)
+        .unwrap();
+    let renewed = store
+        .enqueue_revoke(
+            "plexus",
+            "deny",
+            Some(80),
+            200,
+            None,
+            Some(RevokeCheck::Device),
+        )
+        .unwrap();
+    assert_eq!(renewed.event.revoke_id, first.event.revoke_id);
+    assert_eq!(renewed.event.requested_at_ms, 100);
+    assert_eq!(renewed.event.check, Some(RevokeCheck::Device));
+    assert_eq!(renewed.last_published_at_ms, None);
+
+    let confirmation = renewed_confirmation(&first.event.revoke_id, "deny", "check_required", 200);
+    let replacement = queued_replacement(
+        store
+            .confirm_grant_revoke("plexus", &confirmation, 201)
+            .unwrap(),
+    );
+    assert_eq!(replacement.event.requested_at_ms, 200);
+    assert_eq!(replacement.event.check, Some(RevokeCheck::Device));
+    assert_eq!(replacement.event.granted_at_ms, None);
+    assert_eq!(replacement.last_published_at_ms, None);
+}
+
+#[test]
+fn renewed_fleet_revoke_is_confirmed_without_a_replacement() {
+    let scratch = Scratch::new();
+    let (store, _) = scratch.open(100);
+    let snapshot = FleetRevokeRow {
+        module: "plexus".into(),
+        row_id: "provider-row".into(),
+        grant_id: "a".repeat(32),
+        row_key: "computer|connection:example|*".into(),
+        row: json!({"id":"provider-row"}),
+        revoke_id: None,
+        record: None,
+        completion: None,
+        fleet_error_code: None,
+    };
+    let first = store
+        .enqueue_revoke(
+            "plexus",
+            "provider-row",
+            Some(80),
+            100,
+            Some((&snapshot, true)),
+            None,
+        )
+        .unwrap();
+    let renewed = store
+        .enqueue_revoke(
+            "plexus",
+            "provider-row",
+            Some(180),
+            200,
+            Some((&snapshot, true)),
+            None,
+        )
+        .unwrap();
+    assert_eq!(renewed.event, first.event);
+
+    let confirmation = renewed_confirmation(
+        &first.event.revoke_id,
+        "provider-row",
+        "check_required",
+        100,
+    );
+    assert_eq!(
+        store
+            .confirm_grant_revoke("plexus", &confirmation, 201)
+            .unwrap(),
+        Confirmation::Recorded
+    );
+    assert!(store.pending_permission_revokes().unwrap().is_empty());
+    assert_eq!(
+        scratch
+            .sql()
+            .query_row("SELECT COUNT(*) FROM grant_revokes", [], |row| {
+                row.get::<_, i64>(0)
+            })
+            .unwrap(),
+        1
+    );
+}
+
+#[test]
+fn repeated_or_unmatched_confirmation_never_queues_another_replacement() {
+    let scratch = Scratch::new();
+    let (store, _) = scratch.open(100);
+    let first = store
+        .enqueue_grant_revoke("plexus", "grant", None, 100)
+        .unwrap();
+    store
+        .enqueue_grant_revoke("plexus", "grant", None, 200)
+        .unwrap();
+    let confirmation = renewed_confirmation(&first.event.revoke_id, "grant", "kept_regranted", 300);
+    queued_replacement(
+        store
+            .confirm_grant_revoke("plexus", &confirmation, 301)
+            .unwrap(),
+    );
+    let count = || {
+        scratch
+            .sql()
+            .query_row("SELECT COUNT(*) FROM grant_revokes", [], |row| {
+                row.get::<_, i64>(0)
+            })
+            .unwrap()
+    };
+    assert_eq!(count(), 2);
+    assert_eq!(
+        store
+            .confirm_grant_revoke("plexus", &confirmation, 302)
+            .unwrap(),
+        Confirmation::AlreadyConfirmed
+    );
+    assert_eq!(count(), 2);
+
+    let unknown = renewed_confirmation("rvk_unknown", "grant", "revoked", 1);
+    assert_eq!(
+        store.confirm_grant_revoke("plexus", &unknown, 303).unwrap(),
+        Confirmation::UnknownRevoke
+    );
+    assert_eq!(
+        store
+            .confirm_grant_revoke("broca", &confirmation, 304)
+            .unwrap(),
+        Confirmation::WrongModule
+    );
+    let wrong_grant = renewed_confirmation(&first.event.revoke_id, "other", "revoked", 1);
+    assert_eq!(
+        store
+            .confirm_grant_revoke("plexus", &wrong_grant, 305)
+            .unwrap(),
+        Confirmation::WrongGrant
+    );
+    assert_eq!(count(), 2);
+}
+
+#[test]
+fn failed_replacement_id_rolls_back_the_confirmation_for_bus_redelivery() {
+    let scratch = Scratch::new();
+    let (mut store, _) = scratch.open(100);
+    let first = store
+        .enqueue_grant_revoke("plexus", "grant", None, 100)
+        .unwrap();
+    store
+        .enqueue_grant_revoke("plexus", "grant", None, 200)
+        .unwrap();
+    let sequence_before: i64 = scratch
+        .sql()
+        .query_row(
+            "SELECT value FROM cingulate_id_seq WHERE singleton=1",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    store.set_revoke_id_source(std::sync::Arc::new(|| {
+        Err(cingulate_store::Error::Sqlite(
+            rusqlite::Error::QueryReturnedNoRows,
+        ))
+    }));
+    let confirmation = renewed_confirmation(&first.event.revoke_id, "grant", "revoked", 199);
+    store
+        .confirm_grant_revoke("plexus", &confirmation, 201)
+        .unwrap_err();
+
+    let persisted: (Option<i64>, Option<String>, Option<i64>) = scratch
+        .sql()
+        .query_row(
+            "SELECT confirmed_at_ms,confirmed_outcome,applied_at_ms FROM grant_revokes WHERE revoke_id=?1",
+            [&first.event.revoke_id],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        )
+        .unwrap();
+    assert_eq!(persisted, (None, None, None));
+    assert_eq!(
+        store.pending_grant_revokes().unwrap()["plexus"]["grant"],
+        100
+    );
+    assert_eq!(
+        scratch
+            .sql()
+            .query_row(
+                "SELECT value FROM cingulate_id_seq WHERE singleton=1",
+                [],
+                |row| row.get::<_, i64>(0),
+            )
+            .unwrap(),
+        sequence_before
+    );
+
+    // The confirmation reader negatively acknowledges store errors. Repeating
+    // the same delivery after the ID source recovers therefore records it and
+    // commits the replacement together.
+    store.set_revoke_id_source(std::sync::Arc::new(|| Ok(7)));
+    let replacement = queued_replacement(
+        store
+            .confirm_grant_revoke("plexus", &confirmation, 202)
+            .unwrap(),
+    );
+    assert_eq!(replacement.event.revoke_id, "rvk_2_0000000000000007");
+    assert_eq!(replacement.event.requested_at_ms, 200);
+}
+
+#[test]
+fn renewal_migration_opens_version_35_revokes_as_not_renewed() {
+    let scratch = Scratch::new();
+    let old = cortexkit_store::open_sqlite(&scratch.descriptor).unwrap();
+    old.with_conn(|conn| {
+        conn.create_scalar_function(
+            "cingulate_migration14_normalize_audit",
+            1,
+            rusqlite::functions::FunctionFlags::SQLITE_UTF8,
+            |ctx| ctx.get::<String>(0),
+        )
+    })
+    .unwrap();
+    old.migrate(MIGRATION_NAMESPACE, &MIGRATIONS[..35]).unwrap();
+    old.with_conn(|conn| {
+        conn.execute(
+            "INSERT INTO grant_revokes(revoke_id,module,grant_id,granted_at_ms,requested_at_ms,last_published_at_ms) \
+             VALUES ('rvk_old','plexus','grant',80,100,101)",
+            [],
+        )
+    })
+    .unwrap();
+    drop(old);
+
+    let (store, _) = scratch.open(102);
+    let due = store.grant_revokes_due(101).unwrap();
+    assert_eq!(due.len(), 1);
+    assert_eq!(due[0].event.revoke_id, "rvk_old");
+    assert_eq!(due[0].event.requested_at_ms, 100);
+    let confirmation = renewed_confirmation("rvk_old", "grant", "kept_regranted", 1);
+    assert_eq!(
+        store
+            .confirm_grant_revoke("plexus", &confirmation, 103)
+            .unwrap(),
+        Confirmation::Recorded
+    );
+    assert!(store.pending_permission_revokes().unwrap().is_empty());
+    assert_eq!(
+        scratch
+            .sql()
+            .query_row(
+                "SELECT renewed_at_ms FROM grant_revokes WHERE revoke_id='rvk_old'",
+                [],
+                |row| row.get::<_, Option<i64>>(0),
+            )
+            .unwrap(),
+        None
+    );
+    assert_eq!(
+        scratch
+            .sql()
+            .query_row(
+                "SELECT MAX(version) FROM cortexkit_schema_version WHERE namespace=?1",
+                [MIGRATION_NAMESPACE],
+                |row| row.get::<_, i64>(0),
+            )
+            .unwrap(),
+        36
+    );
 }

@@ -60,6 +60,9 @@ A holder MUST serialize applying a revoke with grant changes, as `permissions/v1
 | Live row with `granted_at_ms <= requested_at_ms` | revoke the row | `revoked` |
 | Live row with `granted_at_ms > requested_at_ms` | keep the row | `kept_regranted` |
 
+A holder MAY treat an expired grant that it still stores like a live row for this rule. It then
+confirms `revoked` or `kept_regranted` instead of `not_found`; all three are confirmations.
+
 Comparing with the time the operator revoked, not with the row's earlier time, keeps the
 `permissions/v1` upgrade rule: a row upgraded in place before the revoke is still revoked, the
 narrower outcome. A grant given again after the revoke is kept, so a late revoke can't remove it.
@@ -69,9 +72,11 @@ run on the same computer. A holder MUST NOT compare with a time from another com
 
 A holder that copies its grant store from another computer, for example in an operator-run move, MUST treat each copied row's `granted_at_ms` as the earlier of its recorded value and the time of the copy on the new computer's clock. It may rewrite the rows once when it imports them, or apply the same rule when it compares. A copied row then always counts as older than any revoke pressed after the move, even if the old computer's clock ran ahead.
 
-Applying the same `revoke_id` again after confirming it is harmless: it finds `not_found` or
-`kept_regranted` and confirms again. A holder MUST ack the bus message only after its confirmation
-is published.
+Applying the same `revoke_id` again after confirming it is harmless. A holder MAY apply the rule
+again and confirm the current result, or repeat its first confirmation unchanged. The exception is
+a stored `check_required`: a holder MUST NOT repeat it when the event now carries `check: "device"`;
+it applies the rule again instead. A holder MUST ack the bus message only after its confirmation is
+published.
 
 ## Confirmation event
 
@@ -107,6 +112,16 @@ confirmation. `save_unconfirmed` is a direct reply, not a confirmation outcome.
 
 Every other outcome keeps its `permissions/v1` meaning. A reader that does not know `pending` treats it
 like `module_unreachable` and reloads the list.
+
+**(0.67.0)** When a later request reused a revoke without a `fleet` payload, its confirmation covers
+that request only if its outcome is neither `kept_regranted` nor `check_required` and its
+`applied_at_ms` is equal to or later than the newest request time. An unknown outcome follows the
+same timestamp rule. If the confirmation does not cover it, Cingulate records the confirmation and,
+in the same transaction, queues a replacement with a new `revoke_id`, the newest request time as
+its `requested_at_ms`, the same `check`, and no `granted_at_ms`. It publishes the replacement
+promptly, and the row remains pending throughout. The reused revoke's original event is unchanged.
+A grant made after the newest request is also newer than the replacement, so the holder keeps it.
+Fleet revokes are excluded because their fleet grant id names one exact grant that is never reused.
 
 Cingulate republishes every unconfirmed revoke once a day with the same `revoke_id`, so the event
 stream's seven-day retention never drops one. It keeps confirmed revokes for 30 days.

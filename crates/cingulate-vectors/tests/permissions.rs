@@ -1000,6 +1000,147 @@ async fn declared_provider_returns_direct_result_and_annotates_pending_inventory
 }
 
 #[tokio::test]
+async fn renewed_revoke_replaces_a_confirmation_that_does_not_cover_the_newest_request() {
+    for (outcome, regranted_as_deny, applied_at_ms) in [
+        ("revoked", false, NOW_MS + 50),
+        ("check_required", true, NOW_MS + 200),
+    ] {
+        let t1 = NOW_MS;
+        let t2 = NOW_MS + 100;
+        let t3 = NOW_MS + 200;
+        let original = row("cerebellum", "computer-1", "agent-alf");
+        let runtime = Arc::new(Runtime::new(vec![Provider::new(
+            "cerebellum",
+            json!([original.clone()]),
+        )
+        .durable()]));
+        let fixture = DurableFixture::open(runtime, false).await;
+
+        // T1: the holder applies the first revoke, but its bus confirmation has
+        // not reached Approvals yet.
+        fixture.set_now(t1);
+        assert_eq!(
+            revoke_computer_grant(&fixture.handler).await.unwrap(),
+            json!({"outcome":"revoked"})
+        );
+        let first = fixture.publisher.calls.lock().unwrap()[0].clone();
+        assert_eq!(first.requested_at_ms, t1);
+        assert_eq!(first.check, None);
+
+        // T2: the holder grants the same row id again.
+        let mut regranted = original;
+        regranted["granted_at_ms"] = json!(t2);
+        if regranted_as_deny {
+            regranted["effect"] = json!("deny");
+        }
+        fixture.set_now(t2);
+        fixture
+            .handler
+            .set_permissions_runtime(Arc::new(Runtime::new(vec![Provider::new(
+                "cerebellum",
+                json!([regranted.clone()]),
+            )
+            .durable()])));
+        let inventory = call(
+            &fixture.handler,
+            &phone(),
+            "permissions.list_all",
+            json!({}),
+        )
+        .await
+        .unwrap();
+        assert_eq!(inventory["modules"][0]["grants"][0]["id"], "computer-1");
+
+        // T3: the direct reply is lost, so the new request reuses the pending
+        // revoke. A denial also adds its newly passed device check, which is
+        // the one reuse case that republishes the original event.
+        let mut holder = Provider::new("cerebellum", json!([regranted])).durable();
+        holder.revoke = Answer::Lost;
+        fixture
+            .handler
+            .set_permissions_runtime(Arc::new(Runtime::new(vec![holder])));
+        fixture.set_now(t3);
+        assert_eq!(
+            revoke_computer_grant(&fixture.handler).await.unwrap(),
+            json!({"outcome":"pending"})
+        );
+        let reused = fixture.publisher.calls.lock().unwrap().clone();
+        assert_eq!(reused.len(), if regranted_as_deny { 2 } else { 1 });
+        assert!(reused
+            .iter()
+            .all(|event| event.revoke_id == first.revoke_id));
+        assert!(reused.iter().all(|event| event.requested_at_ms == t1));
+
+        // The old confirmation must not clear the T3 removal. Its replacement
+        // is published before the confirmation ingestion returns.
+        let confirmation = json!({"revoke_id":first.revoke_id,"grant_id":"computer-1",
+            "outcome":outcome,"applied_at_ms":applied_at_ms});
+        fixture
+            .handler
+            .ingest_grant_revoke_confirmation(
+                "cerebellum",
+                &serde_json::to_vec(&confirmation).unwrap(),
+            )
+            .await
+            .unwrap();
+        let published = fixture.publisher.calls.lock().unwrap().clone();
+        let replacement = published.last().unwrap();
+        assert_ne!(replacement.revoke_id, first.revoke_id);
+        assert_eq!(replacement.requested_at_ms, t3);
+        assert_eq!(replacement.granted_at_ms, None);
+        assert_eq!(
+            replacement.check,
+            regranted_as_deny.then_some(cingulate_store::RevokeCheck::Device)
+        );
+        let pending = call(
+            &fixture.handler,
+            &phone(),
+            "permissions.list_all",
+            json!({}),
+        )
+        .await
+        .unwrap();
+        assert_eq!(
+            pending["modules"][0]["grants"][0]["revoke_pending"],
+            json!({"requested_at_ms":t3})
+        );
+
+        let confirmation = json!({"revoke_id":replacement.revoke_id,"grant_id":"computer-1",
+            "outcome":"revoked","applied_at_ms":t3});
+        fixture
+            .handler
+            .ingest_grant_revoke_confirmation(
+                "cerebellum",
+                &serde_json::to_vec(&confirmation).unwrap(),
+            )
+            .await
+            .unwrap();
+        let after = call(
+            &fixture.handler,
+            &phone(),
+            "permissions.list_all",
+            json!({}),
+        )
+        .await
+        .unwrap();
+        assert!(after["modules"][0]["grants"][0]
+            .get("revoke_pending")
+            .is_none());
+        assert_eq!(
+            fixture
+                .sql()
+                .query_row(
+                    "SELECT COUNT(*) FROM grant_revokes WHERE confirmed_at_ms IS NULL",
+                    [],
+                    |row| row.get::<_, i64>(0),
+                )
+                .unwrap(),
+            0
+        );
+    }
+}
+
+#[tokio::test]
 async fn down_declared_provider_queues_even_without_a_known_grant_row() {
     let mut provider = grant_provider();
     provider.ready = false;

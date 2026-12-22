@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `grant-revoke/v1`: a repeated removal remembers the newest request time. A confirmation that
+  does not cover it atomically queues and promptly publishes a replacement revoke, without a gap
+  in the row's pending state.
+- Cingulate store migration 36 adds nullable `grant_revokes.renewed_at_ms`; existing rows and the
+  revoke event's original `requested_at_ms` are unchanged.
 - Config-plan samples now record optional top-level `dedupKey` repeat metadata on phone, paired Desktop and trusted local Desktop reads, outside the signed statement.
 
 - When a revoke's target id is absent from a readable provider listing, the
