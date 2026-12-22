@@ -479,8 +479,11 @@ impl std::io::Write for LogBuffer {
 struct EmptyPermissions;
 #[async_trait::async_trait]
 impl ck_cingulate::PermissionsRuntime for EmptyPermissions {
-    async fn catalog(&self) -> Result<subc_client_rs::consumer::CatalogList, String> {
-        Ok(serde_json::from_value(json!({"generation":1,"modules":[]})).unwrap())
+    async fn catalog(&self) -> Result<ck_cingulate::PermissionsCatalog, String> {
+        Ok(ck_cingulate::PermissionsCatalog {
+            list: serde_json::from_value(json!({"generation":1,"modules":[]})).unwrap(),
+            complete: None,
+        })
     }
     async fn call(
         &self,

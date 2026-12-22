@@ -6,10 +6,9 @@ use cingulate_grant::{
     Action, Decision, Effect, GrantInput, GrantPayload, Holder, RowInput, SecretDestination,
     SecretKind, Subject, SubjectKind,
 };
-use ck_cingulate::{PermissionsCallError, PermissionsRuntime};
+use ck_cingulate::{PermissionsCallError, PermissionsCatalog, PermissionsRuntime};
 use cortexkit_fleet_records::{Computers, Grant, Record};
 use sha2::{Digest, Sha256};
-use subc_client_rs::consumer::CatalogList;
 
 const LOCAL: &str = "10000000000000000000000000000000";
 const OTHER: &str = "20000000000000000000000000000000";
@@ -32,7 +31,7 @@ struct ComputersRead(Option<&'static str>);
 
 #[async_trait]
 impl PermissionsRuntime for ComputersRead {
-    async fn catalog(&self) -> Result<CatalogList, String> {
+    async fn catalog(&self) -> Result<PermissionsCatalog, String> {
         panic!("automation install grants never read the catalog")
     }
 

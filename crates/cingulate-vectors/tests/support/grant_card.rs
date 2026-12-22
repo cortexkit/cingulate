@@ -3,11 +3,11 @@ use std::{collections::BTreeMap, fs, sync::Arc};
 use async_trait::async_trait;
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
 use cingulate_grant::GrantPayload;
-use ck_cingulate::{PermissionsCallError, PermissionsRuntime, Stamp};
+use ck_cingulate::{PermissionsCallError, PermissionsCatalog, PermissionsRuntime, Stamp};
 use cortexkit_fleet_records::{Context, DeviceKey, Grant, KeyBook, Kind, Record};
 use serde_json::{json, value::RawValue, Value};
 use sha2::{Digest, Sha256};
-use subc_client_rs::{consumer::CatalogList, HandlerOutcome, RouteBindRequest, RouteHandle};
+use subc_client_rs::{HandlerOutcome, RouteBindRequest, RouteHandle};
 use subc_protocol::{
     peer::{OperatorApp, RouteBindPeer},
     BindIdentity, Principal, RouteTarget,
@@ -135,7 +135,7 @@ pub enum NameRead {
 
 #[async_trait]
 impl PermissionsRuntime for NameRead {
-    async fn catalog(&self) -> Result<CatalogList, String> {
+    async fn catalog(&self) -> Result<PermissionsCatalog, String> {
         panic!("grant rendering should not query the daemon catalog")
     }
 

@@ -28,10 +28,9 @@ use std::{
 };
 
 use async_trait::async_trait;
-use ck_cingulate::{Handler, PermissionsCallError, PermissionsRuntime};
+use ck_cingulate::{Handler, PermissionsCallError, PermissionsCatalog, PermissionsRuntime};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
-use subc_client_rs::consumer::CatalogList;
 
 use self::permissions::{DurableFixture, Provider, Runtime};
 
@@ -236,7 +235,7 @@ impl Vault {
 
 #[async_trait]
 impl PermissionsRuntime for Vault {
-    async fn catalog(&self) -> Result<CatalogList, String> {
+    async fn catalog(&self) -> Result<PermissionsCatalog, String> {
         self.catalog.catalog().await
     }
 

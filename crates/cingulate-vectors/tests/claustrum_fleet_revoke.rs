@@ -2,7 +2,7 @@
 mod permissions;
 
 use async_trait::async_trait;
-use ck_cingulate::{PermissionsCallError, PermissionsRuntime};
+use ck_cingulate::{PermissionsCallError, PermissionsCatalog, PermissionsRuntime};
 use permissions::{DurableFixture, Provider, RoutedPermissions, Runtime};
 use serde_json::{json, value::RawValue, Value};
 use sha2::{Digest, Sha256};
@@ -10,10 +10,7 @@ use std::{
     collections::BTreeMap,
     sync::{Arc, Mutex},
 };
-use subc_client_rs::{
-    consumer::CatalogList,
-    test_support::{ModuleHarness, OperatorAnswer, OperatorRefusal},
-};
+use subc_client_rs::test_support::{ModuleHarness, OperatorAnswer, OperatorRefusal};
 use subc_protocol::session::OperatorConfirmKind;
 use tracing_subscriber::{
     layer::{Context, SubscriberExt},
@@ -86,7 +83,7 @@ impl Vault {
 
 #[async_trait]
 impl PermissionsRuntime for Vault {
-    async fn catalog(&self) -> Result<CatalogList, String> {
+    async fn catalog(&self) -> Result<PermissionsCatalog, String> {
         self.catalog.catalog().await
     }
 

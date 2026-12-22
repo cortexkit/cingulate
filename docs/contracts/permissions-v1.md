@@ -580,6 +580,11 @@ Cingulate forwards `permissions.revoke {id}` to `module` and replies with
 | `pending` | The provider declares `grant-revoke/v1`; the revoke is stored and will reach it. See grant-revoke/v1. (0.66.0) A provider reply of `save_unconfirmed` also answers `pending`, with an optional `message`. |
 | `refused` with `code` | `not_a_provider` when `module` does not provide `permissions/v1`; otherwise the provider's error code. |
 
+(next release) If a complete catalog proves that no `ckbus` is installed, a durable holder uses the
+direct path without an outbox: `pending` is limited to a valid `save_unconfirmed`, while an
+unready holder or a failed or lost direct call answers `module_unreachable`. See
+[grant-revoke/v1](grant-revoke-v1.md#a-computer-without-the-message-bus-next-release).
+
 For providers that declare `grant-revoke/v1`, the revoke is also durable and may answer `pending`; see [grant-revoke/v1](grant-revoke-v1.md).
 
 **(0.66.0)** When a durable provider answers `save_unconfirmed`, the reply

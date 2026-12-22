@@ -4,6 +4,10 @@
 
 - Record local and paired-computer Gmail send cards in `gmail-send-card-served-v1`.
 - Admit Backup and Restore (`reserved:engram`) for presence-checked generic consent cards, with `card-requester-engram/v1` and handler-generated samples.
+- Removals use the direct path without an outbox only when `catalog_complete: true` proves that no
+  message bus is installed. An incomplete catalog refuses durable removals retryably; older
+  services without the member keep their existing behavior. This takes
+  effect once the client library carries the member.
 
 ## 0.67.0 (ck-cingulate), 0.19.38 (cingulate-vectors)
 

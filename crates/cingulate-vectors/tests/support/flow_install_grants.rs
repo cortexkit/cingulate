@@ -12,11 +12,11 @@ use cingulate_grant::{
     Action, Decision, Effect, GrantInput, GrantPayload, Holder, RowInput, SecretDestination,
     SecretKind, Subject, SubjectKind,
 };
-use ck_cingulate::{PermissionsCallError, PermissionsRuntime, Stamp};
+use ck_cingulate::{PermissionsCallError, PermissionsCatalog, PermissionsRuntime, Stamp};
 use cortexkit_fleet_records::{Computers, Grant, Record};
 use serde_json::{json, value::RawValue, Value};
 use sha2::{Digest, Sha256};
-use subc_client_rs::{consumer::CatalogList, HandlerOutcome};
+use subc_client_rs::HandlerOutcome;
 
 use crate::{
     grant_card::{self, capture, DELIVERY, NOW},
@@ -53,7 +53,7 @@ struct ConnectedDevices {
 
 #[async_trait]
 impl PermissionsRuntime for ConnectedDevices {
-    async fn catalog(&self) -> Result<CatalogList, String> {
+    async fn catalog(&self) -> Result<PermissionsCatalog, String> {
         panic!("automation install grants never read the catalog")
     }
 

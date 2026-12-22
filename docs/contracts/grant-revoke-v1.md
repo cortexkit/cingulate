@@ -130,6 +130,38 @@ stream's seven-day retention never drops one. It keeps confirmed revokes for 30 
 revoke. Surfaces show "Revoke pending" in place of the Revoke action. A reader that does not know the
 member ignores it; a second revoke it sends is harmless.
 
+## A computer without the message bus (next release)
+
+Approvals decides from one `catalog.list` reply. A `ckbus` entry counts as installed whether it is
+ready, stopped or disabled, and keeps the behavior above. With no `ckbus` entry:
+
+- `catalog_complete: true` proves there is no bus. Approvals stores and publishes nothing for a new
+  removal. A holder that is not ready answers `module_unreachable` at once, before "Verify it's
+  you". A ready holder gets the direct call, and a failed call or lost reply answers
+  `module_unreachable`. `scope: "all_computers"` answers `scope_unsupported`. The only exception is
+  a ready holder's valid direct `save_unconfirmed`: it still answers `pending` with its `message`,
+  but no outbox row is stored and the next inventory read no longer lists the removed row.
+- `catalog_complete: false` means another module may still enter the list. A removal involving a
+  holder that declares `grant-revoke/v1` refuses the whole request with retryable
+  `permissions_unavailable` before storing, publishing, calling or confirming. This includes a
+  `targets` batch with only one such holder. Other holders keep their direct-only behavior.
+- A missing `catalog_complete` member means an older service. The missing row proves nothing, so the
+  established behavior above is unchanged. An unreadable catalog keeps `permissions_unavailable`.
+
+An Approvals release that implements this section declares `grant-revoke-without-bus/v1` in
+`capabilities.provides`. After a start, a holder may open its gated grants without the first drain
+only when the same reply has `catalog_complete: true`, has no `ckbus`, and either has no `cingulate`
+entry or that entry provides this capability. An unreadable or incomplete list, a missing
+completeness member, a stopped or disabled `ckbus`, or a `cingulate` without the capability leaves
+the grants gated; the holder reads again with backoff. It also reads the list again on every
+`catalog.watch` change until it finds `ckbus`. When `ckbus` appears later, the holder starts its
+reader as usual and need not gate its grants again.
+
+A removal already pending when somebody uninstalled the bus stays pending and is not applied until
+a bus is installed again or the person removes the permission once more.
+
+Samples: [`permissions-no-bus-v1`](../../test-vectors/permissions-no-bus-v1/README.md).
+
 ## Fleet removal (0.45.0)
 
 Starting with the next Cingulate release, the version 1 wire can describe a
@@ -181,6 +213,9 @@ Cingulate sends the fleet form only to such guards. Legacy messages and
 confirmations do not change.
 
 ## Holder start rule
+
+The [computer without the message bus](#a-computer-without-the-message-bus-next-release) section
+defines the only start exception and the catalog evidence a holder needs for it.
 
 Every row in `permissions.list` is revoked over the bus, whatever made it. The start rule gates
 fewer grants: the **gated grants** are the lasting allows created from a person's card answer, whatever

@@ -13,6 +13,7 @@ use subc_protocol::{BindIdentity, RouteTarget};
 
 pub(super) const PROVIDER_TIMEOUT: Duration = Duration::from_secs(5);
 pub(super) const REVOKE: &str = "permissions.revoke";
+const MESSAGE_BUS_MODULE: &str = "ckbus";
 static NEXT_ROUTE: AtomicU64 = AtomicU64::new(1);
 
 struct ProviderRoute {
@@ -58,10 +59,16 @@ pub enum PermissionsCallError {
     Unreachable,
 }
 
+/// The catalog entries and the daemon's completeness marker from one catalog reply.
+pub struct PermissionsCatalog {
+    pub list: CatalogList,
+    pub complete: Option<bool>,
+}
+
 /// The daemon catalog and provider calls used by the real permissions handler.
 #[async_trait]
 pub trait PermissionsRuntime: Send + Sync {
-    async fn catalog(&self) -> Result<CatalogList, String>;
+    async fn catalog(&self) -> Result<PermissionsCatalog, String>;
     async fn call(
         &self,
         module: &str,
@@ -73,7 +80,7 @@ pub trait PermissionsRuntime: Send + Sync {
 pub(super) struct UnavailablePermissionsRuntime;
 #[async_trait]
 impl PermissionsRuntime for UnavailablePermissionsRuntime {
-    async fn catalog(&self) -> Result<CatalogList, String> {
+    async fn catalog(&self) -> Result<PermissionsCatalog, String> {
         Err("daemon catalog.list unavailable".into())
     }
     async fn call(&self, _: &str, _: &str, _: Value) -> Result<Value, PermissionsCallError> {
@@ -83,12 +90,18 @@ impl PermissionsRuntime for UnavailablePermissionsRuntime {
 
 #[async_trait]
 impl PermissionsRuntime for DaemonAccessRuntime {
-    async fn catalog(&self) -> Result<CatalogList, String> {
-        self.consumer()
+    async fn catalog(&self) -> Result<PermissionsCatalog, String> {
+        let list = self
+            .consumer()
             .await?
             .catalog_list()
             .await
-            .map_err(|error| error.to_string())
+            .map_err(|error| error.to_string())?;
+        Ok(PermissionsCatalog {
+            list,
+            // The published client type does not carry catalog_complete yet.
+            complete: None,
+        })
     }
 
     async fn call(
@@ -223,8 +236,10 @@ async fn direct_revoke(
     provider: Provider,
     module: &str,
     id: &str,
+    no_bus: bool,
 ) -> Value {
-    let unreachable = if provider.durable {
+    let durable_delivery = provider.durable && !no_bus;
+    let unreachable = if durable_delivery {
         "pending"
     } else {
         "module_unreachable"
@@ -248,7 +263,11 @@ async fn direct_revoke(
                 Ok(message) => json!({"outcome":"pending","message":message}),
                 Err(cause) => {
                     tracing::warn!(module, cause, "ignored invalid permissions revoke message");
-                    json!({"outcome":"pending"})
+                    if durable_delivery {
+                        json!({"outcome":"pending"})
+                    } else {
+                        json!({"outcome":unreachable})
+                    }
                 }
             },
             _ => json!({"outcome":unreachable}),
@@ -359,6 +378,7 @@ async fn preflight(
     scoped: &ScopedRevoke<'_>,
     kept: &[FleetRevokeRow],
     before_check: bool,
+    no_bus: bool,
 ) -> Result<Vec<PreparedRevoke>, Value> {
     let mut inventories = BTreeMap::new();
     let mut prepared = Vec::new();
@@ -366,8 +386,11 @@ async fn preflight(
         let Some(&provider) = providers.get(target.module) else {
             return Err(refused("not_a_provider"));
         };
-        if scoped.all && !(provider.fleet && provider.durable) {
+        if scoped.all && !(provider.fleet && provider.durable && !no_bus) {
             return Err(refused("scope_unsupported"));
+        }
+        if no_bus && !provider.ready {
+            return Err(json!({"outcome":"module_unreachable"}));
         }
         if let std::collections::btree_map::Entry::Vacant(slot) = inventories.entry(target.module) {
             let rows = match provider_list(
@@ -469,6 +492,7 @@ impl Handler {
         names: &BTreeMap<String, String>,
         scoped: ScopedRevoke<'_>,
         ctx: Option<&RequestCtx>,
+        no_bus: bool,
     ) -> Reply {
         let kept = self.scoped_kept_rows().await?;
         let warnings = &self.inner.email_scope_warnings;
@@ -481,6 +505,7 @@ impl Handler {
             &scoped,
             &kept,
             true,
+            no_bus,
         )
         .await
         {
@@ -524,7 +549,7 @@ impl Handler {
                 .map_err(|_| unavailable())?
                 .map_err(|_| unavailable())?;
             if scoped.targets.iter().any(|target| {
-                !catalog.modules.iter().any(|entry| {
+                !catalog.list.modules.iter().any(|entry| {
                     entry.module_id == target.module
                         && entry.capabilities.as_ref().is_some_and(|caps| {
                             caps.provides
@@ -552,6 +577,7 @@ impl Handler {
             &scoped,
             &kept,
             false,
+            no_bus,
         )
         .await
         {
@@ -586,7 +612,7 @@ impl Handler {
                 }
                 json!({"outcome":"pending"})
             } else {
-                if provider.durable {
+                if provider.durable && !no_bus {
                     self.queue_grant_revoke(
                         target.module,
                         target.id,
@@ -598,7 +624,7 @@ impl Handler {
                     self.with_store(|store| store.save_local_fleet_revoke(row))
                         .await?;
                 }
-                direct_revoke(runtime, provider, target.module, target.id).await
+                direct_revoke(runtime, provider, target.module, target.id, no_bus).await
             };
             results.push(target.result(outcome, row.map(|row| row.row_key.as_str())));
         }
@@ -685,6 +711,17 @@ impl Handler {
             .await
             .map_err(|_| unavailable())?
             .map_err(|_| unavailable())?;
+        // Only a complete catalog proves the bus is absent. An incomplete list
+        // refuses durable removals below; an older reply without the marker
+        // retains the established durable path.
+        let bus_listed = catalog
+            .list
+            .modules
+            .iter()
+            .any(|entry| entry.module_id == MESSAGE_BUS_MODULE);
+        let no_bus = !bus_listed && catalog.complete == Some(true);
+        let bus_list_incomplete = !bus_listed && catalog.complete == Some(false);
+        let catalog = catalog.list;
         let mut providers = BTreeMap::new();
         let mut display_names = BTreeMap::new();
         for entry in catalog.modules {
@@ -721,15 +758,34 @@ impl Handler {
             }
         }
         if let Some(scoped) = scoped {
+            if bus_list_incomplete
+                && scoped.targets.iter().any(|target| {
+                    providers
+                        .get(target.module)
+                        .is_some_and(|provider| provider.durable)
+                })
+            {
+                return Err(unavailable());
+            }
             return self
-                .revoke_scoped(runtime.as_ref(), &providers, &display_names, scoped, ctx)
+                .revoke_scoped(
+                    runtime.as_ref(),
+                    &providers,
+                    &display_names,
+                    scoped,
+                    ctx,
+                    no_bus,
+                )
                 .await;
         }
         if let Some((module, id)) = target {
             let Some(&provider) = providers.get(module) else {
                 return Ok(json!({"outcome":"refused","code":"not_a_provider"}));
             };
-            if !provider.ready && !provider.durable {
+            if bus_list_incomplete && provider.durable {
+                return Err(unavailable());
+            }
+            if !provider.ready && !(provider.durable && !no_bus) {
                 return Ok(json!({"outcome":"module_unreachable"}));
             }
             // Read the row first: removing a denial, a row with an unknown
@@ -775,7 +831,7 @@ impl Handler {
                 return Ok(json!({"outcome":"refused","code":"operator_confirmation_declined"}));
             }
             let fleet = self.inner.grant_revokes.fleet_row(module, id);
-            if provider.durable {
+            if provider.durable && !no_bus {
                 self.queue_grant_revoke(
                     module,
                     id,
@@ -792,7 +848,7 @@ impl Handler {
                     tracing::warn!(%error, module, "could not keep legacy fleet revoke row");
                 }
             }
-            return Ok(direct_revoke(runtime.as_ref(), provider, module, id).await);
+            return Ok(direct_revoke(runtime.as_ref(), provider, module, id, no_bus).await);
         }
 
         let list_params = agent_id.map_or_else(|| json!({}), |id| json!({"agent_id":id}));

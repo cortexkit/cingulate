@@ -81,6 +81,16 @@ fn coverage_at(root: &Path, count: usize, subfolders: &[&str]) {
 }
 
 #[test]
+fn permissions_no_bus_manifest_is_pinned_and_covers_exact_bytes() {
+    let name = "permissions-no-bus-v1";
+    pin(
+        name,
+        "8fb8a95a51de7efd9d03ae7b2681ce1c435758eb3206a76b89f2b66a1d561a6c",
+    );
+    coverage(name, 2);
+}
+
+#[test]
 fn permissions_save_unconfirmed_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "permissions-save-unconfirmed-v1";
     pin(

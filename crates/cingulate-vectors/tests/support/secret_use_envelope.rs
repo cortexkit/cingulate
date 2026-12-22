@@ -4,12 +4,11 @@ use std::sync::Arc;
 
 use async_trait::async_trait;
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
-use ck_cingulate::{PermissionsCallError, PermissionsRuntime, Stamp};
+use ck_cingulate::{PermissionsCallError, PermissionsCatalog, PermissionsRuntime, Stamp};
 use cortexkit_fleet_records::fingerprint;
 use p256::ecdsa::{signature::Signer, Signature, SigningKey};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
-use subc_client_rs::consumer::CatalogList;
 
 use crate::{
     secret_use::{
@@ -188,7 +187,7 @@ struct ComputerNames;
 
 #[async_trait]
 impl PermissionsRuntime for ComputerNames {
-    async fn catalog(&self) -> Result<CatalogList, String> {
+    async fn catalog(&self) -> Result<PermissionsCatalog, String> {
         panic!("secret-use rendering should not query the daemon catalog")
     }
 
@@ -661,7 +660,7 @@ struct VaultLookups;
 
 #[async_trait]
 impl PermissionsRuntime for VaultLookups {
-    async fn catalog(&self) -> Result<CatalogList, String> {
+    async fn catalog(&self) -> Result<PermissionsCatalog, String> {
         panic!("secret-use rendering should not query the daemon catalog")
     }
 

@@ -1,8 +1,10 @@
 use async_trait::async_trait;
-use ck_cingulate::{Handler, Options, PermissionsCallError, PermissionsRuntime, Stamp};
+use ck_cingulate::{
+    Handler, Options, PermissionsCallError, PermissionsCatalog, PermissionsRuntime, Stamp,
+};
 use serde_json::{json, Value};
 use std::sync::Arc;
-use subc_client_rs::{consumer::CatalogList, HandlerOutcome};
+use subc_client_rs::HandlerOutcome;
 use subc_protocol::{
     manifest::{Concurrency, ManagementOperation, ManagementOperationKind, ProviderRole},
     Principal,
@@ -12,7 +14,7 @@ struct Provider(Value);
 
 #[async_trait]
 impl PermissionsRuntime for Provider {
-    async fn catalog(&self) -> Result<CatalogList, String> {
+    async fn catalog(&self) -> Result<PermissionsCatalog, String> {
         let role = ProviderRole::ManagementSurface {
             operations: vec![ManagementOperation {
                 name: "permissions.list".into(),
@@ -24,11 +26,14 @@ impl PermissionsRuntime for Provider {
             identity_scope: vec![],
             concurrency: Concurrency::ModuleManaged,
         };
-        Ok(serde_json::from_value(json!({"generation":1,"modules":[{
-            "module_id":"plexus","ready":true,"roles":[role],"control_ops":[],
-            "capabilities":{"provides":["permissions/v1"],"requires":[],"must_never_reach":[]}
-        }]}))
-        .unwrap())
+        Ok(PermissionsCatalog {
+            list: serde_json::from_value(json!({"generation":1,"modules":[{
+                "module_id":"plexus","ready":true,"roles":[role],"control_ops":[],
+                "capabilities":{"provides":["permissions/v1"],"requires":[],"must_never_reach":[]}
+            }]}))
+            .unwrap(),
+            complete: None,
+        })
     }
 
     async fn call(

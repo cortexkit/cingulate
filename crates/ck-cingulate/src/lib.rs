@@ -58,7 +58,7 @@ mod permissions;
 mod permissions_deny_check;
 mod permissions_email_scope;
 mod permissions_fleet;
-pub use permissions::{PermissionsCallError, PermissionsRuntime};
+pub use permissions::{PermissionsCallError, PermissionsCatalog, PermissionsRuntime};
 #[cfg(test)]
 mod operator_app_tests;
 mod pending_watch;

@@ -8,10 +8,12 @@ use std::{
 };
 
 use async_trait::async_trait;
-use ck_cingulate::{PermissionsCallError, PermissionsRuntime, ResolvedAgent, Resolver, Stamp};
+use ck_cingulate::{
+    PermissionsCallError, PermissionsCatalog, PermissionsRuntime, ResolvedAgent, Resolver, Stamp,
+};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
-use subc_client_rs::{consumer::CatalogList, RouteBindRequest, RouteHandle};
+use subc_client_rs::{RouteBindRequest, RouteHandle};
 use subc_protocol::{
     peer::{OperatorApp, RouteBindPeer},
     scope::ScopeKind,
@@ -99,7 +101,7 @@ impl WorkerDescribe {
 
 #[async_trait]
 impl PermissionsRuntime for WorkerDescribe {
-    async fn catalog(&self) -> Result<CatalogList, String> {
+    async fn catalog(&self) -> Result<PermissionsCatalog, String> {
         panic!("a worker title lookup should not read the catalog")
     }
 

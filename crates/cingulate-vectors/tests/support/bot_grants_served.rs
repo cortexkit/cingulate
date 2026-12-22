@@ -5,11 +5,11 @@ use std::{fs, path::Path, sync::Arc};
 
 use async_trait::async_trait;
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
-use ck_cingulate::{PermissionsCallError, PermissionsRuntime, Stamp};
+use ck_cingulate::{PermissionsCallError, PermissionsCatalog, PermissionsRuntime, Stamp};
 use cortexkit_fleet_records::Record;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
-use subc_client_rs::{consumer::CatalogList, HandlerOutcome};
+use subc_client_rs::HandlerOutcome;
 
 use self::permissions::{DurableFixture, Provider, Runtime};
 use crate::{
@@ -53,7 +53,7 @@ struct VaultInventory {
 
 #[async_trait]
 impl PermissionsRuntime for VaultInventory {
-    async fn catalog(&self) -> Result<CatalogList, String> {
+    async fn catalog(&self) -> Result<PermissionsCatalog, String> {
         self.catalog.catalog().await
     }
 

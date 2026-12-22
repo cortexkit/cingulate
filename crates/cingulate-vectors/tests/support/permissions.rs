@@ -2,7 +2,8 @@
 
 use async_trait::async_trait;
 use ck_cingulate::{
-    Clock, GrantRevokePublisher, Handler, Options, PermissionsCallError, PermissionsRuntime, Stamp,
+    Clock, GrantRevokePublisher, Handler, Options, PermissionsCallError, PermissionsCatalog,
+    PermissionsRuntime, Stamp,
 };
 use rand_chacha::{
     rand_core::{RngCore, SeedableRng},
@@ -18,7 +19,6 @@ use std::{
     time::Duration,
 };
 use subc_client_rs::{
-    consumer::CatalogList,
     test_support::{ModuleHarness, OperatorAnswer},
     BindDecision, HandlerOutcome, ModuleHandler, RequestCtx, RouteBindRequest, RouteHandle,
 };
@@ -117,6 +117,7 @@ pub fn project_grant() -> Value {
 pub struct Runtime {
     pub providers: Vec<Provider>,
     pub catalog_available: bool,
+    pub catalog_complete: Option<bool>,
     pub calls: Mutex<Vec<(String, String, Value)>>,
 }
 impl Runtime {
@@ -124,17 +125,22 @@ impl Runtime {
         Self {
             providers,
             catalog_available: true,
+            catalog_complete: None,
             calls: Mutex::new(vec![]),
         }
     }
 }
 #[async_trait]
 impl PermissionsRuntime for Runtime {
-    async fn catalog(&self) -> Result<CatalogList, String> {
+    async fn catalog(&self) -> Result<PermissionsCatalog, String> {
         if !self.catalog_available {
             return Err("catalog lost".into());
         }
-        Ok(serde_json::from_value(json!({"generation":1,"modules":self.providers.iter().map(Provider::catalog_entry).collect::<Vec<_>>()})).unwrap())
+        let list = serde_json::from_value(json!({"generation":1,"modules":self.providers.iter().map(Provider::catalog_entry).collect::<Vec<_>>()})).unwrap();
+        Ok(PermissionsCatalog {
+            list,
+            complete: self.catalog_complete,
+        })
     }
     async fn call(
         &self,

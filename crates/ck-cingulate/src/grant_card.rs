@@ -390,10 +390,9 @@ mod tests {
     use cingulate_grant::{
         Action, Decision, Effect, GrantInput, GrantPayload, Holder, RowInput, Subject, SubjectKind,
     };
-    use subc_client_rs::consumer::CatalogList;
 
     use super::*;
-    use crate::{Options, PermissionsCallError, PermissionsRuntime};
+    use crate::{Options, PermissionsCallError, PermissionsCatalog, PermissionsRuntime};
 
     struct ComputersReply {
         ids: Vec<String>,
@@ -402,7 +401,7 @@ mod tests {
 
     #[async_trait]
     impl PermissionsRuntime for ComputersReply {
-        async fn catalog(&self) -> Result<CatalogList, String> {
+        async fn catalog(&self) -> Result<PermissionsCatalog, String> {
             panic!("grant name lookup should not query the catalog")
         }
 

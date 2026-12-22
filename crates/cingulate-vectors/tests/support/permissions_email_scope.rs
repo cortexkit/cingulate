@@ -4,9 +4,10 @@ use std::{
 };
 
 use async_trait::async_trait;
-use ck_cingulate::{Handler, Options, PermissionsCallError, PermissionsRuntime};
+use ck_cingulate::{
+    Handler, Options, PermissionsCallError, PermissionsCatalog, PermissionsRuntime,
+};
 use serde_json::{json, Value};
-use subc_client_rs::consumer::CatalogList;
 
 use super::served_permissions::{self as permissions, Provider, Runtime};
 
@@ -171,7 +172,7 @@ struct StandIns {
 
 #[async_trait]
 impl PermissionsRuntime for StandIns {
-    async fn catalog(&self) -> Result<CatalogList, String> {
+    async fn catalog(&self) -> Result<PermissionsCatalog, String> {
         self.catalog.catalog().await
     }
 

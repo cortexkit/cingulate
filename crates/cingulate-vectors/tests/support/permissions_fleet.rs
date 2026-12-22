@@ -5,14 +5,11 @@ use std::{
 
 use async_trait::async_trait;
 use cingulate_grant::Holder;
-use ck_cingulate::{Handler, PermissionsCallError, PermissionsRuntime, Stamp};
+use ck_cingulate::{Handler, PermissionsCallError, PermissionsCatalog, PermissionsRuntime, Stamp};
 use cortexkit_fleet_records::Record;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
-use subc_client_rs::{
-    consumer::CatalogList,
-    test_support::{OperatorAnswer, OperatorRefusal},
-};
+use subc_client_rs::test_support::{OperatorAnswer, OperatorRefusal};
 use subc_protocol::{
     peer::{OperatorApp, RouteBindPeer},
     Principal,
@@ -67,7 +64,7 @@ impl FleetRuntime {
 
 #[async_trait]
 impl PermissionsRuntime for FleetRuntime {
-    async fn catalog(&self) -> Result<CatalogList, String> {
+    async fn catalog(&self) -> Result<PermissionsCatalog, String> {
         self.catalog.catalog().await
     }
 

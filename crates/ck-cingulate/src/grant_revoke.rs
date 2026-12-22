@@ -250,6 +250,7 @@ impl Handler {
             .and_then(Result::ok)
             .map(|catalog| {
                 catalog
+                    .list
                     .modules
                     .into_iter()
                     .filter_map(|entry| {
@@ -337,6 +338,12 @@ impl Handler {
                 }
             }
         });
+    }
+
+    /// Start the real outbox tasks in a deterministic integration test.
+    #[cfg(any(test, feature = "test-seams"))]
+    pub fn start_grant_revoke_tasks_for_test(&self) {
+        self.start_grant_revoke_tasks();
     }
 
     /// Record a holder's confirmation as if it arrived from the bus. Built
