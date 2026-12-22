@@ -298,6 +298,14 @@ jobs:
             *) echo "REFUSING: ck-cingulate was signed without the hardened runtime" >&2; exit 1 ;;
           esac
 
+      - name: Generate third-party notices
+        uses: cortexkit/commons/.github/actions/third-party-notices@1ea438a063c3b98a566cbf6f8e8b99b2ae873d2e
+        with:
+          manifest-paths: crates/ck-cingulate/Cargo.toml
+          target: ${{ matrix.target }}
+          program-name: Approvals
+          output: target/THIRD-PARTY-NOTICES.md
+
       # The archiver is detected, not assumed: Git Bash on the Windows runner has
       # no `zip`, but has 7z and PowerShell. The sidecar uses the two-field
       # `shasum` format and is verified with the command a user would run.
@@ -307,12 +315,12 @@ jobs:
           set -euo pipefail
           make_zip() {
             if command -v zip >/dev/null 2>&1; then
-              zip -q "$1" "$2"
+              zip -q "$1" "$2" "$3"
             elif command -v 7z >/dev/null 2>&1; then
-              7z a -tzip -bso0 -bsp0 "$1" "$2" >/dev/null
+              7z a -tzip -bso0 -bsp0 "$1" "$2" "$3" >/dev/null
             elif command -v powershell >/dev/null 2>&1; then
               powershell -NoProfile -NonInteractive -Command \
-                "Compress-Archive -Path '$2' -DestinationPath '$1' -Force"
+                "Compress-Archive -Path '$2', '$3' -DestinationPath '$1' -Force"
             else
               echo "REFUSING: no archiver on this runner (tried zip, 7z, powershell)" >&2
               exit 1
@@ -322,12 +330,23 @@ jobs:
           name="ck-cingulate-${{ matrix.asset_os }}-${{ matrix.asset_arch }}"
           mkdir -p dist
           cp "target/${{ matrix.target }}/release/ck-cingulate$ext" "dist/ck-cingulate$ext"
-          (cd dist && make_zip "$name.zip" "ck-cingulate$ext" && rm -f "ck-cingulate$ext")
+          cp target/THIRD-PARTY-NOTICES.md dist/
+          (cd dist && make_zip "$name.zip" "ck-cingulate$ext" THIRD-PARTY-NOTICES.md \
+            && rm -f "ck-cingulate$ext" THIRD-PARTY-NOTICES.md)
           if command -v shasum >/dev/null 2>&1; then
             (cd dist && shasum -a 256 "$name.zip" > "$name.zip.sha256" && shasum -c "$name.zip.sha256")
           else
             (cd dist && sha256sum "$name.zip" > "$name.zip.sha256" && sha256sum -c "$name.zip.sha256")
           fi
+
+      - name: Check third-party notices in the release ZIP
+        uses: cortexkit/commons/.github/actions/third-party-notices@1ea438a063c3b98a566cbf6f8e8b99b2ae873d2e
+        with:
+          mode: check
+          manifest-paths: crates/ck-cingulate/Cargo.toml
+          target: ${{ matrix.target }}
+          program-name: Approvals
+          archive: dist/ck-cingulate-${{ matrix.asset_os }}-${{ matrix.asset_arch }}.zip
 
       # The asset answers for itself, from the zip a user receives: its version
       # must match the crate version checked by prepare, and the commit it names
@@ -354,10 +373,12 @@ jobs:
             fi
           }
           ext=""; [ "${{ matrix.asset_os }}" = "windows" ] && ext=".exe"
+          archive="ck-cingulate-${{ matrix.asset_os }}-${{ matrix.asset_arch }}.zip"
+          python3 scripts/check-release-zip.py "dist/$archive" "ck-cingulate$ext"
           t="$RUNNER_TEMP/verify"
           rm -rf "$t"; mkdir -p "$t"
-          cp dist/*.zip "$t/"
-          (cd "$t" && extract ck-cingulate-*.zip)
+          cp "dist/$archive" "$t/"
+          (cd "$t" && extract "$archive")
           if [ "$RUNS_HERE" = "true" ]; then
             v=$("$t/ck-cingulate$ext" --version)
             echo "ck-cingulate --version -> $v"

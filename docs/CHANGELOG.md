@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Every Approvals release ZIP includes `THIRD-PARTY-NOTICES.md` beside the binary.
+
 ## 0.66.0 (ck-cingulate), 0.19.37 (cingulate-vectors)
 
 - Approvals passes through a durable holder's valid `save_unconfirmed` message
