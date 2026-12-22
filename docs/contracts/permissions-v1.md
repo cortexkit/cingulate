@@ -76,11 +76,22 @@ Row rules:
 
 ### `permissions.revoke {id}`
 
-Returns `{outcome: "revoked"}` or `{outcome: "not_found"}`. Unknown and expired
-ids both answer `not_found`, never a module fault. A revoke that ends work running
-under the grant answers `{outcome: "revoked", stopping: true}`; the work's final
-state shows on the next read. Revoking is idempotent: a second revoke answers
-`not_found`.
+Normally returns `{outcome: "revoked"}` or `{outcome: "not_found"}`. Unknown
+and expired ids both answer `not_found`, never a module fault. A revoke that
+ends work running under the grant answers `{outcome: "revoked", stopping: true}`;
+the work's final state shows on the next read. Repeating a finished revoke
+answers `not_found`.
+
+**(0.66.0)** A provider that declares `grant-revoke/v1` may answer
+`{outcome: "save_unconfirmed", message: "<provider text>"}`. The grant no
+longer authorizes anything new, but work it already allowed may still finish.
+The provider keeps the row in `permissions.list` and withholds its
+`grant_revoke_applied` confirmation until that work has ended. A repeated
+revoke may answer `save_unconfirmed` again, and `not_found` once the work has
+ended. The `message` must be a single line of 1–200 Unicode scalar values,
+with no leading or trailing whitespace, control characters, U+2028, U+2029,
+or bidirectional formatting characters (U+061C, U+200E–U+200F,
+U+202A–U+202E, U+2066–U+2069).
 
 Vectors: [`provider-revoke-revoked`](../../test-vectors/permissions-v1/provider-revoke-revoked.json),
 [`provider-revoke-stopping`](../../test-vectors/permissions-v1/provider-revoke-stopping.json),
@@ -536,10 +547,18 @@ Cingulate forwards `permissions.revoke {id}` to `module` and replies with
 | `stopping` | The provider answered `revoked` with `stopping: true`. The revoke is ending running work; the final state shows on the next read. |
 | `already_gone` | The provider answered `not_found`. |
 | `module_unreachable` | The provider could not be reached or faulted. |
-| `pending` | The provider declares `grant-revoke/v1`; the revoke is stored and will reach it. See grant-revoke/v1. |
+| `pending` | The provider declares `grant-revoke/v1`; the revoke is stored and will reach it. See grant-revoke/v1. (0.66.0) A provider reply of `save_unconfirmed` also answers `pending`, with an optional `message`. |
 | `refused` with `code` | `not_a_provider` when `module` does not provide `permissions/v1`; otherwise the provider's error code. |
 
 For providers that declare `grant-revoke/v1`, the revoke is also durable and may answer `pending`; see [grant-revoke/v1](grant-revoke-v1.md).
+
+**(0.66.0)** When a durable provider answers `save_unconfirmed`, the reply
+carries its `message` unchanged if it meets the provider text rules above.
+An invalid or missing message leaves plain `pending`. A reader shows the
+message as given and adds no words that say the removal is complete. A reader
+that ignores `message` shows its usual pending text. Approvals marks the
+listed row with `revoke_pending: {requested_at_ms}` while the removal is
+unconfirmed. See the [served samples](../../test-vectors/permissions-save-unconfirmed-v1/README.md).
 
 `module_unreachable` covers both a provider that never received the revoke and
 one whose reply was lost, so the grant may or may not be revoked until the list
@@ -742,8 +761,7 @@ provider inventory and makes one `operator.confirm` on the caller's route for
 the entire set. It checks again after confirmation before sending any revoke.
 A validation failure refuses the full set with its first error. A declined or
 failed confirmation sends no revoke and returns `operator_confirmation_declined`
-for every target. The legacy `{module, id}` request and its `{outcome}` reply
-are unchanged and affect only this computer.
+for every target. The single `{module, id}` form also affects only this computer.
 
 | Refusal code | Meaning |
 |---|---|
@@ -756,6 +774,9 @@ outcomes retain their existing meaning. `this_computer` uses the existing direct
 and, where supported, durable path. `all_computers` uses only the durable
 path with the reviewed fleet identity (see [grant-revoke/v1](grant-revoke-v1.md)).
 Only later list reads report outcomes from other computers.
+
+**(0.66.0)** Each `this_computer` result with `outcome: "pending"` may also
+carry `message` on the same terms as the single reply.
 
 **Kept rows.** Removal on this computer does not prove removal elsewhere.
 Cingulate retains a snapshot from its revoke store when the guard no longer

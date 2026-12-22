@@ -244,11 +244,40 @@ async fn direct_revoke(
             Some("revoked") if reply["stopping"] == true => json!({"outcome":"stopping"}),
             Some("revoked") => json!({"outcome":"revoked"}),
             Some("not_found") => json!({"outcome":"already_gone"}),
+            Some("save_unconfirmed") if provider.durable => match pending_message(&reply) {
+                Ok(message) => json!({"outcome":"pending","message":message}),
+                Err(cause) => {
+                    tracing::warn!(module, cause, "ignored invalid permissions revoke message");
+                    json!({"outcome":"pending"})
+                }
+            },
             _ => json!({"outcome":unreachable}),
         },
         Ok(Err(PermissionsCallError::Refused(code))) => refused(&code),
         _ => json!({"outcome":unreachable}),
     }
+}
+
+fn pending_message(reply: &Value) -> Result<&str, &'static str> {
+    let message = reply
+        .get("message")
+        .ok_or("message_missing")?
+        .as_str()
+        .ok_or("message_not_string")?;
+    if !(1..=200).contains(&message.chars().count()) {
+        return Err("message_length");
+    }
+    if message.trim() != message {
+        return Err("message_outer_whitespace");
+    }
+    if message.chars().any(|c| {
+        c.is_control()
+            || matches!(c, '\u{2028}' | '\u{2029}' | '\u{061c}' | '\u{200e}'..='\u{200f}'
+                | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
+    }) {
+        return Err("message_forbidden_character");
+    }
+    Ok(message)
 }
 
 fn refused(code: &str) -> Value {

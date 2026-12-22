@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Approvals passes through a durable holder's valid `save_unconfirmed` message
+  when the removal is pending and work already allowed by the rule may still finish.
+  See the [served samples](../test-vectors/permissions-save-unconfirmed-v1/README.md).
+
 ## 0.65.0 (ck-cingulate), 0.19.36 (cingulate-vectors)
 
 - `grant-revoke/v1`: a `fleet_error` is kept only beside outcome `revoked` or `not_found`, so a stored

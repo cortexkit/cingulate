@@ -69,8 +69,9 @@ run on the same computer. A holder MUST NOT compare with a time from another com
 
 A holder that copies its grant store from another computer, for example in an operator-run move, MUST treat each copied row's `granted_at_ms` as the earlier of its recorded value and the time of the copy on the new computer's clock. It may rewrite the rows once when it imports them, or apply the same rule when it compares. A copied row then always counts as older than any revoke pressed after the move, even if the old computer's clock ran ahead.
 
-Applying the same `revoke_id` again is harmless: it finds `not_found` or `kept_regranted` and confirms
-again. A holder MUST ack the bus message only after its confirmation is published.
+Applying the same `revoke_id` again after confirming it is harmless: it finds `not_found` or
+`kept_regranted` and confirms again. A holder MUST ack the bus message only after its confirmation
+is published.
 
 ## Confirmation event
 
@@ -82,6 +83,11 @@ again. A holder MUST ack the bus message only after its confirmation is publishe
 it does not know, as a confirmation: it clears "Revoke pending". (0.55.0) A guard that keeps a denial
 because the event doesn't carry `check: "device"` confirms `check_required`; see
 ["Verify it's you" for denials](#verify-its-you-for-denials-0550).
+
+**(0.66.0)** If a holder answers `save_unconfirmed` to
+[`permissions.revoke {id}`](permissions-v1.md#permissionsrevoke-id), it
+waits for work already allowed by the grant to end before publishing its
+confirmation. `save_unconfirmed` is a direct reply, not a confirmation outcome.
 
 ## Cingulate
 

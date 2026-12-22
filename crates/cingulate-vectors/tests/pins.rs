@@ -81,6 +81,23 @@ fn coverage_at(root: &Path, count: usize, subfolders: &[&str]) {
 }
 
 #[test]
+fn permissions_save_unconfirmed_manifest_is_pinned_and_covers_exact_bytes() {
+    let name = "permissions-save-unconfirmed-v1";
+    pin(
+        name,
+        "bea8e5cec4a5c5d4e26305b4675d1687346ca767bb603209e3018dfd5a84d471",
+    );
+    coverage(name, 2);
+}
+
+#[test]
+fn permissions_save_unconfirmed_recording_matches_its_checksum() {
+    let input =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/inputs/permissions-save-unconfirmed-v1");
+    coverage_at(&input, 1, &[]);
+}
+
+#[test]
 fn permissions_email_scope_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "permissions-email-scope-v1";
     pin(

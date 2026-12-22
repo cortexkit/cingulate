@@ -328,7 +328,7 @@ async fn permissions_not_ready_refused_unsupported_and_unreadable_are_named_gaps
 async fn permissions_revoke_routes_once_to_the_holding_provider_and_preserves_codes() {
     for (answer, expected) in [
         (
-            Answer::Reply(json!({"outcome":"revoked"})),
+            Answer::Reply(json!({"outcome":"revoked","message":"Ignored on success."})),
             json!({"outcome":"revoked"}),
         ),
         (
@@ -344,6 +344,10 @@ async fn permissions_revoke_routes_once_to_the_holding_provider_and_preserves_co
             json!({"outcome":"refused","code":"grant_locked"}),
         ),
         (Answer::Lost, json!({"outcome":"module_unreachable"})),
+        (
+            Answer::Reply(json!({"outcome":"save_unconfirmed","message":"Work may finish."})),
+            json!({"outcome":"module_unreachable"}),
+        ),
         (
             Answer::Reply(json!({"garbled":true})),
             json!({"outcome":"module_unreachable"}),
@@ -369,6 +373,58 @@ async fn permissions_revoke_routes_once_to_the_holding_provider_and_preserves_co
                 "permissions.revoke".into(),
                 json!({"id":"held-grant"})
             )]
+        );
+    }
+}
+
+async fn durable_revoke_reply(response: Value) -> Value {
+    let mut provider = Provider::new("cerebellum", json!([])).durable();
+    provider.revoke = Answer::Reply(response);
+    let fixture = DurableFixture::open(Arc::new(Runtime::new(vec![provider])), false).await;
+    confirmed_phone_revoke(&fixture.handler, json!({"module":"cerebellum","id":"one"}))
+        .await
+        .unwrap()
+}
+
+#[tokio::test]
+async fn durable_save_unconfirmed_preserves_valid_text() {
+    for message in ["é".to_owned(), "🪶".repeat(200)] {
+        let reply =
+            durable_revoke_reply(json!({"outcome":"save_unconfirmed","message":message})).await;
+        assert_eq!(reply, json!({"outcome":"pending","message":message}));
+    }
+    let revoked =
+        durable_revoke_reply(json!({"outcome":"revoked","message":"Ignored on success."})).await;
+    assert_eq!(revoked, json!({"outcome":"revoked"}));
+}
+
+#[tokio::test]
+async fn durable_save_unconfirmed_omits_invalid_messages() {
+    for (case, message) in [
+        ("empty", Some(json!(""))),
+        ("201 scalars", Some(json!("é".repeat(201)))),
+        ("newline", Some(json!("Two\nlines"))),
+        ("control", Some(json!("A\u{007f}B"))),
+        ("leading space", Some(json!(" Work may finish."))),
+        ("trailing space", Some(json!("Work may finish.\u{00a0}"))),
+        ("line separator", Some(json!("A\u{2028}B"))),
+        ("paragraph separator", Some(json!("A\u{2029}B"))),
+        ("bidi letter mark", Some(json!("A\u{061c}B"))),
+        ("bidi direction mark", Some(json!("A\u{200f}B"))),
+        ("bidi override", Some(json!("A\u{202e}B"))),
+        ("bidi isolate", Some(json!("A\u{2066}B"))),
+        ("null", Some(Value::Null)),
+        ("number", Some(json!(42))),
+        ("missing", None),
+    ] {
+        let mut response = json!({"outcome":"save_unconfirmed"});
+        if let Some(message) = message {
+            response["message"] = message;
+        }
+        assert_eq!(
+            durable_revoke_reply(response).await,
+            json!({"outcome":"pending"}),
+            "{case}"
         );
     }
 }

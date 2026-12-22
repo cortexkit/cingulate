@@ -159,7 +159,7 @@ async fn record(
 }
 
 /// Like [`record`], on a store the caller has already prepared.
-async fn record_on(
+pub(super) async fn record_on(
     fixture: &DurableFixture,
     runtime: &Runtime,
     bind: RouteBindRequest,
