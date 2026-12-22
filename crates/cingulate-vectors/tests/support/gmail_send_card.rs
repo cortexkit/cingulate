@@ -181,31 +181,29 @@ async fn local() -> BTreeMap<String, Vec<u8>> {
     files
 }
 
-async fn federated() -> BTreeMap<String, Vec<u8>> {
-    let f = transient_preview::fixture_with(Arc::new(CedarResolver)).await;
-    let requester = federated_requester();
-    let filing = filing("paired");
-    let (filing_bytes, reply, id) = file(&f, &requester, &filing).await;
-    assert!(filing["params"].get("scope").is_none());
+/// File a card in a fresh store and record its filing, the pending card on each
+/// operator route and the opened preview.
+async fn pending_card(
+    prefix: &str,
+    f: &Fixture,
+    requester: &Stamp,
+    filing: &Value,
+) -> (BTreeMap<String, Vec<u8>>, Value) {
+    let (filing_bytes, reply, id) = file(f, requester, filing).await;
     let features = json!(["transient-preview", "transient-preview-once"]);
     let params = json!({"elicitationId":id, "clientFeatures":features});
     let phone_get = capture(
-        &f,
+        f,
         "phone",
         &transient_preview::phone(),
         "consent.get",
         params.clone(),
     )
     .await;
-    assert!(result(&phone_get).get("scope").is_none());
     assert_eq!(result(&phone_get)["options"], filing["params"]["options"]);
-    assert_eq!(result(&phone_get)["subject"]["label"], "Juniper · Sage");
-    assert_eq!(
-        result(&phone_get)["prompt"],
-        "“Juniper” says Fonso Sage wants to make changes in Gmail (Send message)"
-    );
+    assert_eq!(result(&phone_get)["transientPreview"]["complete"], true);
     let desktop = capture(
-        &f,
+        f,
         "paired_desktop",
         &transient_preview::paired_desktop(),
         "consent.get",
@@ -214,7 +212,7 @@ async fn federated() -> BTreeMap<String, Vec<u8>> {
     .await;
     assert_eq!(result(&desktop), result(&phone_get));
     let local = capture(
-        &f,
+        f,
         "local_desktop",
         &transient_preview::local_desktop(),
         "consent.get",
@@ -223,7 +221,7 @@ async fn federated() -> BTreeMap<String, Vec<u8>> {
     .await;
     assert_eq!(result(&local), result(&phone_get));
     let open = capture(
-        &f,
+        f,
         "phone",
         &transient_preview::phone(),
         "consent.preview_open",
@@ -237,21 +235,49 @@ async fn federated() -> BTreeMap<String, Vec<u8>> {
     assert_eq!(result(&open)["label"], "What it sends");
 
     let mut files = BTreeMap::new();
-    files.insert("federated-filing.json".into(), filing_bytes);
+    files.insert(format!("{prefix}-filing.json"), filing_bytes);
     for (name, value) in [
-        ("federated-filing-reply.json", reply),
-        ("federated-phone-get.json", phone_get),
-        ("federated-paired-desktop-get.json", desktop),
-        ("federated-local-desktop-get.json", local),
-        ("federated-phone-preview-open.json", open),
+        ("filing-reply", &reply),
+        ("phone-get", &phone_get),
+        ("paired-desktop-get", &desktop),
+        ("local-desktop-get", &local),
+        ("phone-preview-open", &open),
     ] {
-        files.insert(name.into(), pretty(&value));
+        files.insert(format!("{prefix}-{name}.json"), pretty(value));
     }
+    (files, result(&phone_get).clone())
+}
+
+/// The same local call with one recipient and empty `Cc` and `Bcc` lines.
+async fn single_recipient() -> BTreeMap<String, Vec<u8>> {
+    let f = transient_preview::fixture_with(Arc::new(CedarResolver)).await;
+    f.handler
+        .set_access_runtime(worker::Runtime::new(Ok(ScopeLife::Live(worker::head()))));
+    let filing = filing("local_single_recipient");
+    let requester = worker::stamp("plexus", ScopeKind::Head);
+    let (files, card) = pending_card("single-recipient", &f, &requester, &filing).await;
+    assert_eq!(card["scope"], filing["params"]["scope"]);
+    assert_eq!(card["subject"]["label"], "Cedar");
+    files
+}
+
+async fn federated() -> BTreeMap<String, Vec<u8>> {
+    let f = transient_preview::fixture_with(Arc::new(CedarResolver)).await;
+    let filing = filing("paired");
+    assert!(filing["params"].get("scope").is_none());
+    let (files, card) = pending_card("federated", &f, &federated_requester(), &filing).await;
+    assert!(card.get("scope").is_none());
+    assert_eq!(card["subject"]["label"], "Juniper · Sage");
+    assert_eq!(
+        card["prompt"],
+        "“Juniper” says Fonso Sage wants to make changes in Gmail (Send message)"
+    );
     files
 }
 
 pub async fn generate() -> BTreeMap<String, Vec<u8>> {
     let mut files = local().await;
+    files.append(&mut single_recipient().await);
     files.append(&mut federated().await);
     files
 }

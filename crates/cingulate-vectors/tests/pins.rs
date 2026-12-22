@@ -551,7 +551,7 @@ fn email_send_v1_3_recording_matches_its_checksum() {
     let input = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/inputs/email-send-v1.3");
     pin_at(
         &input,
-        "fb5e143d86404b081a2cae6b7b6e09f0da15b50c0e0a05e410e261aff025fa49",
+        "aba193dff1e6aeaf7f4927026ef65e7751a098314eeb8c4f3fc25943eda07133",
     );
     coverage_at(&input, 1, &[]);
 }
@@ -561,9 +561,9 @@ fn gmail_send_card_manifest_covers_exact_bytes() {
     let name = "gmail-send-card-served-v1";
     pin(
         name,
-        "e41e6a83dfa617b211e416650192f44164c6a979dfadd3d9c02bc4e3bce03444",
+        "a36bfc7fbc4a64773737d648edd1ec0922441ba11b70cb87b6d0ec7e07a5cc25",
     );
-    coverage(name, 17);
+    coverage(name, 23);
 }
 
 #[test]

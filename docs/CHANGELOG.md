@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- Record local and paired-computer Gmail send cards in `gmail-send-card-served-v1`.
+- Record Gmail send cards, local, with a single recipient and from a paired computer, in
+  `gmail-send-card-served-v1`.
 - Admit Backup and Restore (`reserved:engram`) for presence-checked generic consent cards, with `card-requester-engram/v1` and handler-generated samples.
 - Removals use the direct path without an outbox only when `catalog_complete: true` proves that no
   message bus is installed. An incomplete catalog refuses durable removals retryably; older

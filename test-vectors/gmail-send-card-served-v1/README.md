@@ -1,14 +1,15 @@
 # Gmail send card served samples
 
-These are real handler responses to the exact JSON requests in `filing.json` and
-`federated-filing.json`. The requests are the local and paired-computer consent
-calls recorded by Service Connections, `email-send-v1.3`. All agents, addresses,
+These are real handler responses to the exact JSON requests in `filing.json`,
+`single-recipient-filing.json` and `federated-filing.json`. The requests are the
+two local consent calls and the paired-computer call recorded by Service
+Connections, `email-send-v1.3`. All agents, addresses,
 devices, timestamps, and content here are invented. The scratch store, clock,
 device IDs and preview challenge are fixed as in `transient-preview-once-v1`;
 sample challenges must not be used in production.
 
-The local request is filed on a daemon-stamped `reserved:plexus` route for a
-head agent, not a worker. Its scope carries the invented `agent-alf`; the fixture
+Both local requests are filed on a daemon-stamped `reserved:plexus` route for a
+head agent, not a worker. The scope carries the invented `agent-alf`; the fixture
 resolver names it `Cedar`, which Approvals serves as `subject.label`. The card
 header shows "Cedar asks". The filing does not name the agent. The federated
 request is filed by `reserved:plexus` on the daemon-stamped route for a call from
@@ -59,13 +60,18 @@ routes before answering. `phone-preview-open.json` and `phone-answer.json`
 record opening and approving with the challenge, and `requester-get.json`
 records the resulting requester read.
 
+The `single-recipient-*` files record the same local call with one address in
+`To`. Its `Cc` and `Bcc` lines are present but empty (`Cc: ` and `Bcc: `, with the
+space). They hold the filing, its reply, the phone and both Desktop gets, and the
+opened preview.
+
 For the call from a paired computer, `federated-filing.json` and
 `federated-filing-reply.json` contain the filing and response.
 `federated-phone-get.json`, `federated-paired-desktop-get.json`, and
 `federated-local-desktop-get.json` record its pending reads, and
 `federated-phone-preview-open.json` records its opened preview. Each route
 sample includes its method, parameters, and reply. `SHA256SUMS` covers the
-README, both filings, and all samples.
+README, all filings, and all samples.
 
 From the workspace root, regenerate or compare without writing:
 

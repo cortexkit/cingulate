@@ -34,6 +34,11 @@ const LOCAL_PENDING: [&str; 5] = [
     "paired-desktop-get.json",
     "local-desktop-get.json",
 ];
+const SINGLE_RECIPIENT_CARDS: [&str; 3] = [
+    "single-recipient-phone-get.json",
+    "single-recipient-paired-desktop-get.json",
+    "single-recipient-local-desktop-get.json",
+];
 const FEDERATED_CARDS: [&str; 3] = [
     "federated-phone-get.json",
     "federated-paired-desktop-get.json",
@@ -64,11 +69,12 @@ async fn gmail_send_card_samples_match_the_live_handler() {
 }
 
 #[test]
-fn filings_match_the_recorded_local_and_paired_requests() {
+fn filings_match_the_recorded_requests() {
     let recording: Value =
         serde_json::from_slice(include_bytes!("inputs/email-send-v1.3/calls.json")).unwrap();
     for (file, carrier) in [
         ("filing.json", "local"),
+        ("single-recipient-filing.json", "local_single_recipient"),
         ("federated-filing.json", "paired"),
     ] {
         assert_eq!(
@@ -91,7 +97,7 @@ fn served_scope_matches_the_filing_on_every_route() {
             "operation": "gmail.send"
         })
     );
-    for name in LOCAL_CARDS {
+    for name in LOCAL_CARDS.into_iter().chain(SINGLE_RECIPIENT_CARDS) {
         let card = card(&json_file(name));
         assert_eq!(
             card.get("scope"),
@@ -117,6 +123,11 @@ fn pending_cards_offer_the_filed_choices_with_reader_gated_once() {
     let cases = LOCAL_PENDING
         .into_iter()
         .map(|name| (name, "filing.json"))
+        .chain(
+            SINGLE_RECIPIENT_CARDS
+                .into_iter()
+                .map(|name| (name, "single-recipient-filing.json")),
+        )
         .chain(
             FEDERATED_CARDS
                 .into_iter()
@@ -161,9 +172,18 @@ fn preview_text_is_exact_and_addresses_stay_out_of_card_reads() {
         "sam@example.com",
         "lee@example.com",
     ];
-    for (filing_name, open_name) in [
-        ("filing.json", "phone-preview-open.json"),
-        ("federated-filing.json", "federated-phone-preview-open.json"),
+    for (filing_name, open_name, addresses) in [
+        ("filing.json", "phone-preview-open.json", &addresses[..]),
+        (
+            "single-recipient-filing.json",
+            "single-recipient-phone-preview-open.json",
+            &addresses[..2],
+        ),
+        (
+            "federated-filing.json",
+            "federated-phone-preview-open.json",
+            &addresses[..],
+        ),
     ] {
         let filing = json_file(filing_name);
         let open = json_file(open_name);
@@ -187,8 +207,10 @@ fn preview_text_is_exact_and_addresses_stay_out_of_card_reads() {
             || matches!(
                 name.as_str(),
                 "filing.json"
+                    | "single-recipient-filing.json"
                     | "federated-filing.json"
                     | "phone-preview-open.json"
+                    | "single-recipient-phone-preview-open.json"
                     | "federated-phone-preview-open.json"
             )
         {
@@ -203,4 +225,20 @@ fn preview_text_is_exact_and_addresses_stay_out_of_card_reads() {
             );
         }
     }
+}
+
+#[test]
+fn single_recipient_preview_has_empty_copy_lines() {
+    let open = json_file("single-recipient-phone-preview-open.json");
+    let text = open["reply"]["result"]["text"].as_str().unwrap();
+    let header: Vec<_> = text.lines().take(4).collect();
+    assert_eq!(
+        header,
+        [
+            "From: fixture@example.test",
+            "To: zoe@example.com",
+            "Cc: ",
+            "Bcc: "
+        ]
+    );
 }
