@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- macOS Approvals releases are Developer ID signed and notarized by Apple.
 - Every Approvals release ZIP includes `THIRD-PARTY-NOTICES.md` beside the binary.
 - Linux x64 and arm64 release binaries now support glibc 2.28 and newer.
 

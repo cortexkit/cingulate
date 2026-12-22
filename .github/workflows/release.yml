@@ -167,9 +167,8 @@ jobs:
           run on, except windows-arm64, which is cross-built on the x64 Windows runner.
           Each zip has a SHA-256 sidecar holding the digest of the zip bytes.
 
-          The macOS binary is ad-hoc signed, not notarized: a browser-downloaded zip
-          carries a quarantine attribute and Gatekeeper will refuse it. Installing
-          with \`ck setup\` does not apply that attribute.
+          The macOS binary is Developer ID signed and notarized by Apple, so
+          Gatekeeper can verify it after a browser download.
 
           REQUIRES subc-core ${REQUIRES_CORE} OR NEWER. Upgrade the supervisor
           before installing this release. Public installation must wait until a
@@ -336,26 +335,40 @@ jobs:
         shell: bash
         run: python3 scripts/check-release-glibc.py "target/${{ matrix.target }}/release/ck-cingulate" "${{ matrix.target }}"
 
-      # Ad-hoc signature with a pinned identifier, so the identity macOS keys its
-      # privacy grants on stays stable across builds, and the hardened runtime, so
-      # a same-user process cannot attach a debugger. Not notarized.
-      - name: Sign with a pinned identifier (macOS)
+      # Both a tagged release and a rehearsal must prove the complete signing
+      # path. Missing credentials stop the macOS leg; there is no ad-hoc fallback.
+      - name: Import the Developer ID certificate (macOS)
         if: matrix.asset_os == 'darwin'
+        shell: bash
+        env:
+          DEVELOPER_ID_APPLICATION_CERTIFICATE_BASE64: ${{ secrets.DEVELOPER_ID_APPLICATION_CERTIFICATE_BASE64 }}
+          DEVELOPER_ID_APPLICATION_CERTIFICATE_PASSWORD: ${{ secrets.DEVELOPER_ID_APPLICATION_CERTIFICATE_PASSWORD }}
         run: |
           set -euo pipefail
-          b="target/${{ matrix.target }}/release/ck-cingulate"
-          codesign --force --sign - --options runtime --identifier ck-cingulate "$b"
-          # Capture, then match: `codesign | grep -q` can fail under pipefail on a
-          # good binary when grep exits before codesign finishes writing.
-          signature="$(codesign -dv "$b" 2>&1)"
-          case "$signature" in
-            *"Identifier=ck-cingulate"*) ;;
-            *) echo "REFUSING: ck-cingulate did not take the pinned identifier" >&2; exit 1 ;;
-          esac
-          case "$signature" in
-            *flags=*runtime*) ;;
-            *) echo "REFUSING: ck-cingulate was signed without the hardened runtime" >&2; exit 1 ;;
-          esac
+          : "${DEVELOPER_ID_APPLICATION_CERTIFICATE_BASE64:?missing Developer ID certificate}"
+          : "${DEVELOPER_ID_APPLICATION_CERTIFICATE_PASSWORD:?missing Developer ID certificate password}"
+          umask 077
+          keychain="$RUNNER_TEMP/developer-id.keychain-db"
+          password=$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')
+          export CERTIFICATE_PATH="$RUNNER_TEMP/developer-id.p12"
+          python3 -c 'import base64,os; open(os.environ["CERTIFICATE_PATH"], "wb").write(base64.b64decode(os.environ["DEVELOPER_ID_APPLICATION_CERTIFICATE_BASE64"]))'
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security import "$CERTIFICATE_PATH" -k "$keychain" -P "$DEVELOPER_ID_APPLICATION_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security list-keychain -d user -s "$keychain"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" >/dev/null
+          rm -f "$CERTIFICATE_PATH"
+
+      # The stable identifier keeps macOS privacy grants attached to this program
+      # across releases. The helper refuses anything but our Developer ID and
+      # requires the hardened runtime and a secure timestamp before packaging.
+      - name: Sign with the Developer ID (macOS)
+        if: matrix.asset_os == 'darwin'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/macos-sign-notarize.py sign "target/${{ matrix.target }}/release/ck-cingulate"
 
       - name: Generate third-party notices
         uses: cortexkit/commons/.github/actions/third-party-notices@b8c9cef42b81dba891102af55617177ae4618d07
@@ -409,6 +422,29 @@ jobs:
           program-name: Approvals
           archive: dist/ck-cingulate-${{ matrix.asset_os }}-${{ matrix.asset_arch }}.zip
 
+      # Submit the exact, already-checksummed ZIP. The helper waits for Apple,
+      # prints the service log on rejection, and never rewrites the archive.
+      - name: Notarize the packaged macOS ZIP
+        if: matrix.asset_os == 'darwin'
+        shell: bash
+        env:
+          APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          : "${APP_STORE_CONNECT_API_KEY:?missing App Store Connect API key}"
+          : "${APP_STORE_CONNECT_API_KEY_ID:?missing App Store Connect API key ID}"
+          : "${APP_STORE_CONNECT_API_ISSUER_ID:?missing App Store Connect API issuer ID}"
+          export APP_STORE_CONNECT_API_KEY_PATH="$RUNNER_TEMP/notary-key.p8"
+          umask 077
+          printf '%s' "$APP_STORE_CONNECT_API_KEY" > "$APP_STORE_CONNECT_API_KEY_PATH"
+          unset APP_STORE_CONNECT_API_KEY
+          archive="ck-cingulate-${{ matrix.asset_os }}-${{ matrix.asset_arch }}.zip"
+          python3 scripts/macos-sign-notarize.py notarize "dist/$archive"
+          # Prove submission did not change the bytes named by the sidecar.
+          (cd dist && shasum -a 256 -c "$archive.sha256")
+
       # The asset answers for itself, from the zip a user receives: its version
       # must match the crate version checked by prepare, and the commit it names
       # must be the commit this run built.
@@ -440,6 +476,11 @@ jobs:
           rm -rf "$t"; mkdir -p "$t"
           cp "dist/$archive" "$t/"
           (cd "$t" && extract "$archive")
+          if [ "${{ matrix.asset_os }}" = "darwin" ]; then
+            # Check the bytes extracted from the final ZIP, including Apple's
+            # online notarization answer, before either upload step can run.
+            python3 scripts/macos-sign-notarize.py verify "$t/ck-cingulate"
+          fi
           if [ "$RUNS_HERE" = "true" ]; then
             v=$("$t/ck-cingulate$ext" --version)
             echo "ck-cingulate --version -> $v"
@@ -467,6 +508,17 @@ jobs:
         if: matrix.asset_os == 'windows'
         shell: bash
         run: python3 scripts/check-windows-imports.py "$RUNNER_TEMP/verify/ck-cingulate.exe"
+
+      - name: Remove macOS signing credentials
+        if: always() && matrix.asset_os == 'darwin'
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -f "$RUNNER_TEMP/developer-id.p12" "$RUNNER_TEMP/notary-key.p8"
+          keychain="$RUNNER_TEMP/developer-id.keychain-db"
+          if [[ -f "$keychain" ]]; then
+            security delete-keychain "$keychain"
+          fi
 
       - name: Upload to the release
         if: github.event_name != 'workflow_dispatch' || !inputs.rehearsal
