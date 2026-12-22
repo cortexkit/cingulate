@@ -31,6 +31,11 @@ async fn permissions_email_scope_handler_matches_served_vectors() {
                     "{id}"
                 );
             }
+        }
+        if matches!(
+            name,
+            "served-list-malformed" | "served-list-replies-malformed"
+        ) {
             for module in actual["reply"]["modules"].as_array().unwrap() {
                 let id = module["module"].as_str().unwrap();
                 let mut expected = actual["provider_replies"][id]["grants"].clone();
@@ -124,6 +129,17 @@ async fn reader_features_gate_email_scope_before_versioning() {
         unchanged,
         json!({"version":new["version"],"unchanged":true})
     );
+    let replies_word_only = email::list(
+        &handler,
+        json!({"clientFeatures":["email-scope","email-scope-replies"],"since_version":new["version"]}),
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        replies_word_only,
+        json!({"version":new["version"],"unchanged":true}),
+        "the replies feature does not change other recipient kinds"
+    );
     for invalid in [Value::Null, json!("email-scope"), json!(["email-scope", 1])] {
         let err = email::list(&handler, json!({"clientFeatures":invalid}))
             .await
@@ -133,4 +149,44 @@ async fn reader_features_gate_email_scope_before_versioning() {
             json!({"code":"elicitation_invalid_request","message":"clientFeatures must be an array of strings"})
         );
     }
+}
+
+#[tokio::test]
+async fn reply_rules_require_both_reader_features() {
+    let rows = email::reply_rows();
+    let handler = email::handler(rows.clone());
+    let full = email::list(&handler, email::replies_opted_in())
+        .await
+        .unwrap();
+    for module in full["modules"].as_array().unwrap() {
+        assert_eq!(
+            module["grants"],
+            json!(rows[module["module"].as_str().unwrap()])
+        );
+    }
+
+    let email_only = email::list(&handler, email::opted_in()).await.unwrap();
+    let legacy = email::list(&handler, json!({})).await.unwrap();
+    assert_eq!(email_only, legacy);
+    assert_ne!(full["version"], legacy["version"]);
+    for module in legacy["modules"].as_array().unwrap() {
+        for row in module["grants"].as_array().unwrap() {
+            assert!(row.get("email_scope").is_none(), "{}", row["id"]);
+        }
+    }
+    let replies_only = email::list(&handler, json!({"clientFeatures":["email-scope-replies"]}))
+        .await
+        .unwrap();
+    assert_eq!(replies_only, legacy);
+    let unchanged = email::list(
+        &handler,
+        json!({"clientFeatures":["email-scope","email-scope-replies"],
+            "since_version":full["version"]}),
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        unchanged,
+        json!({"version":full["version"],"unchanged":true})
+    );
 }

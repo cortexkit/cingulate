@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Email rules can cover only replies to one address. Approvals validates the new
+  `replies` recipient kind, serves it only to readers that declare both email-scope
+  features, and removes this scope from contradictory denial rows. New reply-only
+  cases are recorded in `permissions-email-scope-v1`.
+
 - macOS Approvals releases are Developer ID signed and notarized by Apple.
 - Every Approvals release ZIP includes `THIRD-PARTY-NOTICES.md` beside the binary.
 - Linux x64 and arm64 release binaries now support glibc 2.28 and newer.

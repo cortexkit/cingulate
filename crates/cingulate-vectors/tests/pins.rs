@@ -102,9 +102,9 @@ fn permissions_email_scope_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "permissions-email-scope-v1";
     pin(
         name,
-        "ba6c2584d062f8f29bdf9515033e96ad52162aff336c90014333d26413cdd3af",
+        "4db05d827b9766c2c25b1cabbc82c9003e285c3f7d13891ded398e1540b64815",
     );
-    coverage(name, 16);
+    coverage(name, 28);
 }
 
 #[test]

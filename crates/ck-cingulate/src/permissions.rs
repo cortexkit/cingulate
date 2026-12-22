@@ -668,6 +668,8 @@ impl Handler {
         };
         let show_email_scope = method == "permissions.list_all"
             && checked_feature_declared(params, email_scope::FEATURE)?;
+        let show_email_replies = method == "permissions.list_all"
+            && checked_feature_declared(params, email_scope::REPLIES_FEATURE)?;
         let scoped = if method == REVOKE && params.get("targets").is_some() {
             Some(ScopedRevoke::parse(params)?)
         } else {
@@ -895,10 +897,16 @@ impl Handler {
         let read_at = self
             .join_fleet_permissions(runtime.as_ref(), &mut modules, kept, agent_id)
             .await?;
-        if !show_email_scope {
-            for module in &mut modules {
-                if let Some(grants) = module.get_mut("grants").and_then(Value::as_array_mut) {
-                    for fields in grants.iter_mut().filter_map(Value::as_object_mut) {
+        for module in &mut modules {
+            if let Some(grants) = module.get_mut("grants").and_then(Value::as_array_mut) {
+                for fields in grants.iter_mut().filter_map(Value::as_object_mut) {
+                    let replies = fields
+                        .get(email_scope::MEMBER)
+                        .and_then(|scope| scope.get("recipients"))
+                        .and_then(|recipients| recipients.get("kind"))
+                        .and_then(Value::as_str)
+                        == Some("replies");
+                    if !show_email_scope || (replies && !show_email_replies) {
                         fields.remove(email_scope::MEMBER);
                     }
                 }

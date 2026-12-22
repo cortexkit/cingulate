@@ -13,6 +13,13 @@ route. The revoke uses the same route confirmation as other permission revokes.
 | `served-revoke-one-mail-account` | The existing module/id revoke for the personal Apple Mail row. |
 | `served-list-after-revoke` | The work account's Apple Mail row and all Gmail rows remain. |
 | `served-list-malformed` | The row ids identify the malformed inputs; both providers still return `ok`, and every row is kept without its malformed `email_scope`. |
+| `served-list-replies-reader` | A reader declaring `email-scope` and `email-scope-replies` receives one Gmail and one Apple Mail reply-only rule. Each `from` names the address to which people write, not the account's own address. |
+| `served-list-replies-email-scope-reader` | A reader with only `email-scope` gets the same two rows without `email_scope`. |
+| `served-list-replies-old-reader` | A reader with neither feature gets the same projection as the email-scope-only reader. |
+| `served-list-replies-malformed` | Reply scopes with two `from` addresses, no `from` address or a `value` are dropped. A denial carrying a reply scope keeps the row and `effect: "deny"` but also loses the scope. |
+
+Reply-only rules and their second reader feature were added in 0.67.0. Their
+cases are additive: the original five cases retain their bytes.
 
 Since the `permissions-email-scope-v1` tag, Gmail scopes include a required
 `connection_id`. The samples also show separate grants on two connections and

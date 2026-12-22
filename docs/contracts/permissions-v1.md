@@ -484,6 +484,29 @@ each revoked using its own `id`. Changing the connection creates a new rule.
 - The `email_scope`, `account` and `recipients` objects are closed. A member
   that must be omitted cannot be sent as `null`.
 
+#### Reply-only email rules (0.67.0)
+
+A rule may instead use `recipients: {"kind":"replies"}` with either method.
+The object is exactly that member and kind: `value` and every other member are
+forbidden. Its `from` contains exactly one address, the address to which people
+write. That address may differ from `account.address`, because mail can be
+forwarded to an address that is not an address of the mail account. The usual
+rule that `from` contains `account.address` therefore does not apply to this
+kind. All other validation is unchanged, including Gmail's required
+`connection_id`. Approvals treats a row's `scope`, including `email_reply`, as
+provider text and passes it through unchanged.
+
+Only a reply is covered by a `replies` rule; it never covers a new message or
+any other send. Conversely, a rule whose recipients are `exact`, `domain` or
+`anyone` never covers a reply. A denial with any recipients covers replies too
+and always wins for them. Consequently a provider never emits a row with both
+`effect: "deny"` and `recipients.kind: "replies"`. If one arrives, Approvals
+drops the whole `email_scope` with its own warning cause, while keeping the row
+and its denial effect.
+
+The provider's `subject_label` and `scope_label` must each be true on their
+own: some readers see only those labels, without `email_scope`.
+
 ## Cingulate aggregator
 
 ### `permissions.list_all {agent_id?, since_version?}`
@@ -531,6 +554,13 @@ validation cause, without logging address or account values. Valid scope is
 served unchanged only to a reader that declares `email-scope`; other readers
 get the same row without the member. `version` hashes the projected `modules`,
 so `since_version` uses the inventory visible to the requesting reader.
+
+(0.67.0) A scope with `recipients.kind: "replies"` is served only when the
+reader declares both `email-scope` and `email-scope-replies` in
+`clientFeatures`. Every other reader gets that row without `email_scope`.
+Other recipient kinds do not require the second feature. The projection still
+happens before hashing, so each reader's `version` describes the rows it is
+served.
 
 `permissions.revoke` is unchanged. Revoking a rule uses its existing module
 and row id, without passing email scope or affecting a different account's row.

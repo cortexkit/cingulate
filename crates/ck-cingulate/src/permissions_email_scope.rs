@@ -5,6 +5,7 @@ use serde_json::Value;
 use std::{collections::HashSet, sync::Mutex};
 
 pub(super) const FEATURE: &str = "email-scope";
+pub(super) const REPLIES_FEATURE: &str = "email-scope-replies";
 pub(super) const MEMBER: &str = "email_scope";
 
 #[derive(Deserialize)]
@@ -49,6 +50,7 @@ enum Recipients {
     Exact { value: String },
     Domain { value: String },
     Anyone {},
+    Replies {},
 }
 
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
@@ -62,6 +64,7 @@ enum Cause {
     FromAddress,
     FromDuplicate,
     FromMissingAccount,
+    DenyReplies,
     RecipientAddress,
     RecipientDomain,
 }
@@ -120,7 +123,13 @@ fn validate(value: &Value) -> Result<(), Cause> {
     if !valid_ids {
         return Err(Cause::AccountIds);
     }
-    if !(1..=64).contains(&scope.from.len()) {
+    let replies = matches!(&scope.recipients, Recipients::Replies {});
+    let valid_from_count = if replies {
+        scope.from.len() == 1
+    } else {
+        (1..=64).contains(&scope.from.len())
+    };
+    if !valid_from_count {
         return Err(Cause::FromCount);
     }
     let mut from = HashSet::with_capacity(scope.from.len());
@@ -132,7 +141,7 @@ fn validate(value: &Value) -> Result<(), Cause> {
             return Err(Cause::FromDuplicate);
         }
     }
-    if !from.contains(&account.address) {
+    if !replies && !from.contains(&account.address) {
         return Err(Cause::FromMissingAccount);
     }
     match scope.recipients {
@@ -150,7 +159,19 @@ impl Warnings {
         let Some(fields) = row.as_object_mut() else {
             return;
         };
-        if let Some(Err(cause)) = fields.get(MEMBER).map(validate) {
+        let deny_replies = fields.get("effect").and_then(Value::as_str) == Some("deny")
+            && fields
+                .get(MEMBER)
+                .and_then(|scope| scope.get("recipients"))
+                .and_then(|recipients| recipients.get("kind"))
+                .and_then(Value::as_str)
+                == Some("replies");
+        let cause = if deny_replies {
+            Some(Cause::DenyReplies)
+        } else {
+            fields.get(MEMBER).and_then(|scope| validate(scope).err())
+        };
+        if let Some(cause) = cause {
             fields.remove(MEMBER);
             let first = self
                 .0
@@ -199,6 +220,12 @@ mod tests {
             }
         }
         assert_eq!(validate(&scope), Err(cause), "{object}/{member}: {scope}");
+    }
+
+    fn replies(mut scope: Value) -> Value {
+        scope["from"] = json!(["billing@example.test"]);
+        scope["recipients"] = json!({"kind":"replies"});
+        scope
     }
 
     #[test]
@@ -383,6 +410,27 @@ mod tests {
     }
 
     #[test]
+    fn reply_rules_take_one_address_and_forbid_a_recipient_value() {
+        for base in [gmail(), mail()] {
+            let scope = replies(base);
+            assert_ne!(scope["from"][0], scope["account"]["address"]);
+            assert_eq!(validate(&scope), Ok(()));
+            for from in [
+                json!([]),
+                json!(["billing@example.test", "accounts@example.test"]),
+            ] {
+                change(&scope, "", "from", Some(from), Cause::FromCount);
+            }
+            for value in [Value::Null, json!("billing@example.test")] {
+                change(&scope, "/recipients", "value", Some(value), Cause::Shape);
+            }
+            let mut account_address = scope.clone();
+            account_address["from"] = json!([scope["account"]["address"].clone()]);
+            assert_eq!(validate(&account_address), Ok(()));
+        }
+    }
+
+    #[test]
     fn email_recipients_require_the_value_for_their_kind() {
         let exact = gmail();
         let mut domain_rule = gmail();
@@ -502,15 +550,27 @@ mod tests {
             warnings.sanitize(holder, &mut row);
             assert_eq!(row, unchanged);
         }
+        let mut denial = unchanged.clone();
+        denial["effect"] = json!("deny");
+        denial[MEMBER] = replies(gmail());
+        let mut without_scope = denial.clone();
+        without_scope.as_object_mut().unwrap().remove(MEMBER);
+        for _ in 0..2 {
+            let mut row = denial.clone();
+            warnings.sanitize("plexus", &mut row);
+            assert_eq!(row, without_scope, "the denial itself remains listed");
+        }
+
         let output = log.0.lock().unwrap();
         let text = std::str::from_utf8(&output).unwrap();
-        assert_eq!(text.lines().count(), 5, "{text}");
+        assert_eq!(text.lines().count(), 6, "{text}");
         for expected in [
             "module=\"plexus\" cause=Computer",
             "module=\"plexus\" cause=FromAddress",
             "module=\"cerebellum\" cause=Computer",
             "module=\"plexus\" cause=ConnectionId",
             "module=\"cerebellum\" cause=ConnectionId",
+            "module=\"plexus\" cause=DenyReplies",
         ] {
             assert_eq!(text.matches(expected).count(), 1, "{text}");
         }

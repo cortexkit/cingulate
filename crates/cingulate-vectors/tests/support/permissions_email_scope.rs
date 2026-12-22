@@ -23,6 +23,10 @@ pub(super) fn opted_in() -> Value {
     json!({"clientFeatures":["email-scope"]})
 }
 
+pub(super) fn replies_opted_in() -> Value {
+    json!({"clientFeatures":["email-scope","email-scope-replies"]})
+}
+
 fn row(module: &str, id: &str, scope: Value) -> Value {
     json!({
         "id":id,"agent_id":"agent-alf","holder":{"kind":"agent","agent_id":"agent-alf"},
@@ -49,6 +53,74 @@ fn mail_scope(address: &str, account_id: &str) -> Value {
 
 fn exact() -> Value {
     json!({"kind":"exact","value":"Example.Reader@example.test"})
+}
+
+fn reply_scope(mut scope: Value, from: &str) -> Value {
+    scope["from"] = json!([from]);
+    scope["recipients"] = json!({"kind":"replies"});
+    scope
+}
+
+fn reply_row(module: &str, id: &str, scope: Value, from: &str) -> Value {
+    let mut row = row(module, id, reply_scope(scope, from));
+    row["scope"] = json!("email_reply");
+    row["subject_label"] = json!("Reply to email");
+    row["scope_label"] = json!(format!("Reply from {from} without asking"));
+    row
+}
+
+pub(super) fn reply_rows() -> BTreeMap<&'static str, Vec<Value>> {
+    BTreeMap::from([
+        (
+            GMAIL,
+            vec![reply_row(
+                GMAIL,
+                "gmail-replies",
+                gmail_scope(exact()),
+                "billing@example.test",
+            )],
+        ),
+        (
+            MAIL,
+            vec![reply_row(
+                MAIL,
+                "mail-replies",
+                mail_scope("mailbox@example.test", "mail-replies"),
+                "billing@example.test",
+            )],
+        ),
+    ])
+}
+
+fn malformed_reply_rows() -> BTreeMap<&'static str, Vec<Value>> {
+    let gmail = reply_row(
+        GMAIL,
+        "gmail-replies",
+        gmail_scope(exact()),
+        "billing@example.test",
+    );
+    let mail = reply_row(
+        MAIL,
+        "mail-replies",
+        mail_scope("mailbox@example.test", "mail-replies"),
+        "billing@example.test",
+    );
+    let mut two_from = gmail.clone();
+    two_from["id"] = json!("gmail-replies-two-from");
+    two_from["email_scope"]["from"] = json!(["billing@example.test", "accounts@example.test"]);
+    let mut no_from = mail.clone();
+    no_from["id"] = json!("mail-replies-no-from");
+    no_from["email_scope"]["from"] = json!([]);
+    let mut with_value = gmail;
+    with_value["id"] = json!("gmail-replies-with-value");
+    with_value["email_scope"]["recipients"]["value"] = json!("billing@example.test");
+    let mut denial = mail;
+    denial["id"] = json!("mail-deny-replies");
+    denial["effect"] = json!("deny");
+    BTreeMap::from([
+        (GMAIL, vec![two_from, with_value]),
+        (MAIL, vec![no_from, denial]),
+    ])
 }
 
 pub(super) fn standard_rows() -> BTreeMap<&'static str, Vec<Value>> {
@@ -378,6 +450,15 @@ pub async fn served_cases() -> Vec<(&'static str, Value)> {
 
     let bad_rows = malformed_rows();
     let bad_reply = list(&handler(bad_rows.clone()), opted_in()).await.unwrap();
+    let reply_rows = reply_rows();
+    let reply_handler = handler(reply_rows.clone());
+    let reply_new = list(&reply_handler, replies_opted_in()).await.unwrap();
+    let reply_email_only = list(&reply_handler, opted_in()).await.unwrap();
+    let reply_old = list(&reply_handler, json!({})).await.unwrap();
+    let bad_reply_rows = malformed_reply_rows();
+    let bad_replies = list(&handler(bad_reply_rows.clone()), replies_opted_in())
+        .await
+        .unwrap();
     vec![
         (
             "served-list-new-reader",
@@ -395,6 +476,22 @@ pub async fn served_cases() -> Vec<(&'static str, Value)> {
         (
             "served-list-malformed",
             list_vector(opted_in(), bad_reply, bad_rows),
+        ),
+        (
+            "served-list-replies-reader",
+            list_vector(replies_opted_in(), reply_new, reply_rows.clone()),
+        ),
+        (
+            "served-list-replies-email-scope-reader",
+            list_vector(opted_in(), reply_email_only, reply_rows.clone()),
+        ),
+        (
+            "served-list-replies-old-reader",
+            list_vector(json!({}), reply_old, reply_rows),
+        ),
+        (
+            "served-list-replies-malformed",
+            list_vector(replies_opted_in(), bad_replies, bad_reply_rows),
         ),
     ]
 }
