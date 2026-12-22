@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.69.0 (ck-cingulate), 0.19.40 (cingulate-vectors)
+
 - Approvals stores its cards with SQLite 3.54.1. The version before had a bug that could, in rare
   cases, corrupt a database while its write-ahead log was reset.
 - On a Mac, Approvals flushes the drive's cache when it saves, so a power cut can't undo an answer
