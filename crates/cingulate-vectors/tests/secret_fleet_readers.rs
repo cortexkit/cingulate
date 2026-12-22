@@ -244,6 +244,19 @@ fn grant_entries(grant: &Value) -> Vec<Value> {
     vec![json!({"record_b64url":grant["record_b64url"],"payload_b64url":grant["payload_b64url"]})]
 }
 
+/// Change a filed record's decision and the digest that binds its payload.
+fn keep_existing(entry: &mut Value) {
+    let mut payload = decoded(&entry["payload_b64url"]);
+    payload["decision"] = json!("keep_existing");
+    let payload = serde_jcs::to_vec(&payload).unwrap();
+    let mut record = decoded(&entry["record_b64url"]);
+    record["payload_digest"] = json!(format!("{:x}", Sha256::digest(&payload)));
+    *entry = json!({
+        "payload_b64url":URL_SAFE_NO_PAD.encode(payload),
+        "record_b64url":URL_SAFE_NO_PAD.encode(serde_jcs::to_vec(&record).unwrap()),
+    });
+}
+
 /// Problems with how a served card renders one filed record, if any.
 fn render_problems(card: &Value, entry: &Value) -> Vec<String> {
     let payload = decoded(&entry["payload_b64url"]);
@@ -310,8 +323,8 @@ async fn check_switch_cards(tagged: bool) {
     for case in sample(&dir, "switch-cards.json").as_array().unwrap() {
         let name = case["case"].as_str().unwrap();
         assert_eq!(case["method"], "consent.request", "{name}");
-        let params = &case["params"];
-        let entries = grant_entries(&params["grant"]);
+        let mut params = case["params"].clone();
+        let mut entries = grant_entries(&params["grant"]);
         let filed_at = entries
             .iter()
             .map(|entry| {
@@ -322,6 +335,24 @@ async fn check_switch_cards(tagged: bool) {
             .max()
             .unwrap();
         let f = fixture(filed_at, tagged).await;
+        // The recorded batches ask for new access. Since 0.70.0 a batch may only
+        // keep existing access, because apps have no page for another one. Check
+        // the refusal, then render the same rows as the vault files them now.
+        if params["grant"]["records"].is_array() {
+            let refused = f
+                .call(&vault(), "consent.request", params.clone())
+                .await
+                .unwrap_err();
+            assert_eq!(
+                refused["message"],
+                "grant.records[0].payload_b64url.decision: a batch must be keep_existing",
+                "{name}"
+            );
+            for entry in &mut entries {
+                keep_existing(entry);
+            }
+            params["grant"]["records"] = json!(entries);
+        }
         let filed = f.call(&vault(), "consent.request", params.clone()).await;
         let accepted = filed.is_ok();
         table.row(

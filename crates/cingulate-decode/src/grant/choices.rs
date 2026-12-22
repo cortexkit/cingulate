@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use cingulate_grant::{GrantPayload, Holder, Row, SubjectKind};
+use cingulate_grant::{Decision, GrantPayload, Holder, Row, SubjectKind};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
@@ -306,6 +306,11 @@ fn validate_batch(payloads: &[GrantPayload]) -> Result<(), Refusal> {
         }
         if payload.decision() != payloads[0].decision() {
             return Err(error("decision", "must match the first record"));
+        }
+        // Apps can review several records at once only on the page for keeping
+        // existing access, so nobody could approve another batch.
+        if payload.decision() != Decision::KeepExisting {
+            return Err(error("decision", "a batch must be keep_existing"));
         }
         rows += payload.rows().len();
         if rows > 64 {

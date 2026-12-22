@@ -730,7 +730,7 @@
       "reply": {
         "error": {
           "code": "elicitation_invalid_request",
-          "message": "config_plan.files must be unique by module_id, scope, scope_id and file"
+          "message": "config_plan.files must be unique by module_id, scope, scope_id, folder and file"
         }
       }
     },

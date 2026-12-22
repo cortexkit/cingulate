@@ -56,7 +56,7 @@ fn payload_machine_ids(payload: &GrantPayload, machine_ids: &mut BTreeSet<String
     }
 }
 
-/// Every Fonso that holds a row of a payload.
+/// Every agent that holds a row of a payload.
 fn payload_agent_ids(payload: &GrantPayload, agent_ids: &mut BTreeSet<String>) {
     for row in payload.rows() {
         if let Holder::Agent { agent_id, .. } = row.holder() {

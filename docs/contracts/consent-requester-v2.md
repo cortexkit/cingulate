@@ -1409,8 +1409,9 @@ computer.
 When `catalog.list` advertises `grant-card-batch/v1`, `grant.records` instead
 carries 2–32 closed `{record_b64url, payload_b64url}` entries. It excludes the
 single-record members, alternatives, local choices and local statement. Mixed
-holders and per-record computers are allowed. The payloads share one decision,
-and the batch is limited to 64 rows, 64 distinct listed computers and 262,144
+holders and per-record computers are allowed. The payloads share one decision;
+since 0.70.0 it must be `keep_existing`, the only batch that apps have a page
+for. The batch is limited to 64 rows, 64 distinct listed computers and 262,144
 decoded payload bytes.
 
 Omitting `expires_in_ms` uses the earliest `deliver_until_ms` across the

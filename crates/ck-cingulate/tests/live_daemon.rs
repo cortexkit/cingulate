@@ -633,9 +633,11 @@ async fn live_daemon_catalog_contains_consent_manifest() {
         .find(|module| module.module_id == "cingulate")
         .expect("SDK registration must reach the daemon catalog");
     assert!(module.ready);
-    // Without this mark, an unlisted message bus would never count as absent.
+    // Removals treat an unlisted message bus as absent only on `Some(true)`, so
+    // the daemon's mark must arrive. This test daemon never finishes starting
+    // its configured modules, because it has no supervisor.
     let seen = bounded(fixture.runtime.catalog()).await.unwrap();
-    assert_eq!(seen.complete, Some(true));
+    assert_eq!(seen.complete, Some(false));
     assert_eq!(seen.list.modules.len(), catalog.modules.len());
     assert_eq!(
         module.module_version.as_deref(),

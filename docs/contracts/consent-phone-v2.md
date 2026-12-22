@@ -531,16 +531,18 @@ out of pending cards and the rest stays answerable; an answer that names it
 returns `ok: false` with `elicitation_choice_not_offered`.
 
 - **Phone.** Run "Verify it's you" only when the person picks this option, then
-  send `userPresence: "verified"`. The production-build rule for `requirePresence`
-  cards applies.
+  send `userPresence: "verified"`. It counts only from a production build, as for
+  [`requirePresence` cards](#card-picks-and-verify-its-you-0340).
 - **Local and paired Desktop.** Send the answer only. Cingulate asks for "Verify
   it's you" while the call is open and uses the option's label as its text.
 
 Without a passed check the answer returns `elicitation_presence_required` and
 the card stays pending. An accepted one records `presence: "verified"`. A settled
 card lists all options to every app, without the member. List revisions for
-readers with the feature contain `:option-presence`. Temporary previews and
-card picks keep their own rules, whichever option is picked.
+readers with the feature contain `:option-presence`. If the card also has a
+[temporary preview](#temporary-previews-0500) or
+[picks](#card-picks-and-verify-its-you-0340), what those sections require of an
+approval applies to this option, too.
 
 See the [filer contract](consent-requester-v2.md#a-choice-with-its-own-check-0700)
 and the [served samples](../../test-vectors/option-presence-v1/README.md).

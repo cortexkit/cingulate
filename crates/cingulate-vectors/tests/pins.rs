@@ -85,7 +85,7 @@ fn permissions_no_bus_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "permissions-no-bus-v1";
     pin(
         name,
-        "8fb8a95a51de7efd9d03ae7b2681ce1c435758eb3206a76b89f2b66a1d561a6c",
+        "da2ce34c2a464d3abb03bbfa7154119d4984d834cbe38ce89d488cb11213d129",
     );
     coverage(name, 2);
 }
@@ -359,9 +359,9 @@ fn config_plan_files_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "config-plan-files-v1";
     pin(
         name,
-        "02addee11a22380e71374d7db6ff95dcf3fcd9bb77197e8c2eebf7f1d58b5c76",
+        "816ef5028374a43a9d93c755ba678dc18ffc1bd0892d209214607b129fa9d6a2",
     );
-    coverage(name, 16);
+    coverage(name, 17);
 }
 
 #[test]

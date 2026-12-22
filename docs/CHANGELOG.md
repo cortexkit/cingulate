@@ -19,16 +19,17 @@
   still starting modules, such a removal asks to be tried again. Needs a service that sends
   `catalog_complete`; with an older one nothing changes. Declares `grant-revoke-without-bus/v1`.
 - A permission card whose delivery window is longer than 7 days is refused at filing instead of
-  being unreadable for every app.
+  being unreadable for every app. So is a batch card with a decision other than `keep_existing`.
 - Approvals writes its log in the shared CortexKit format to daily files in `logs/` inside its data
   folder, redacts secrets and keeps 14 days, so that a `ck doctor` problem report can include it.
   `ck module logs cingulate` shows it as before. If the folder can't be opened, Approvals still
   starts and logs to stderr.
 - Hidden characters in a card's text show as � instead of misleading the person who reads it: ones
   that turn text around, invisible ones, line separators, and control characters except newline and
-  tab. The text of a temporary preview, ids and everything under a digest stay as filed, and a
+  tab. The text of a temporary preview, ids and fields that a digest covers stay as filed, and a
   permission request keeps its stored command and paths; only its composed text is cleaned.
-- CI refuses a log text that the doctor's log manifest doesn't know.
+- `ck doctor` reads the log with a list of all log texts (`doctor-manifest.json`). CI refuses a text
+  that isn't in it.
 - Released programs no longer contain folder names of the computer that built them.
 
 ## 0.69.0 (ck-cingulate), 0.19.40 (cingulate-vectors)
