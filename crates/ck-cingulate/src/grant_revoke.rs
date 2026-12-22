@@ -292,13 +292,14 @@ impl Handler {
                 let Some(inner) = inner.upgrade() else { return };
                 let handler = Handler { inner };
                 let now_ms = handler.inner.options.clock.now_ms();
-                tokio::select! {
+                // Log outside `select!`: the doctor's log manifest can't see
+                // events inside another macro.
+                let result = tokio::select! {
                     _ = stopping.changed() => return,
-                    result = handler.republish_grant_revokes(now_ms) => {
-                        if let Err(error) = result {
-                            tracing::warn!(%error, "could not read pending grant revokes");
-                        }
-                    }
+                    result = handler.republish_grant_revokes(now_ms) => result,
+                };
+                if let Err(error) = result {
+                    tracing::warn!(%error, "could not read pending grant revokes");
                 }
             }
         });
@@ -320,15 +321,18 @@ impl Handler {
                     let mut reader = bus.event_reader(CONFIRMATION_DURABLE).await?;
                     read_confirmations(&inner, &mut reader).await
                 };
-                tokio::select! {
+                let result = tokio::select! {
                     _ = stopping.changed() => return,
                     result = connections.changed() => {
                         if result.is_err() { return; }
                         continue;
                     }
-                    result = read => match result {
-                        Ok(()) => return,
-                        Err(error) => tracing::warn!(%error, "grant revoke confirmation reader unavailable; will retry"),
+                    result = read => result,
+                };
+                match result {
+                    Ok(()) => return,
+                    Err(error) => {
+                        tracing::warn!(%error, "grant revoke confirmation reader unavailable; will retry");
                     }
                 }
                 tokio::select! {

@@ -120,6 +120,13 @@ jobs:
             cargo run -q -p cingulate-vectors --example "$example" --locked -- --check
           done
 
+      - name: Doctor log manifest matches source log statements
+        run: |
+          set -euo pipefail
+          cargo install cortexkit-log-manifest --version 0.3.4 --locked
+          cortexkit-log-manifest --crate crates/ck-cingulate --module-id cingulate \
+            --repository https://github.com/cortexkit/cingulate --log-glob 'logs/*.log' --check
+
       - name: Release metadata is present and well formed
         run: |
           python3 scripts/release-manifest.py

@@ -115,9 +115,23 @@ In the standard layout, look under the CortexKit data home:
   `~/.local/share`.
 - **Windows:** `cortexkit\cingulate\store.db` under the daemon's data home.
 
-On macOS and Linux, Approvals creates its data folder for the owner only.
-Doctor checks the folder and the database for group or other read or write
-access on those systems. It does not check Windows file permissions.
+Logs live in `logs/` inside Approvals' module folder, one file per UTC day named
+`cingulate.YYYY-MM-DD.log` (for example `cingulate.2026-12-22.log`), in the shared
+CortexKit log format:
+
+- **macOS and Linux:** `~/.local/share/cortexkit/cingulate/logs/` with the usual
+  data home, or `$XDG_DATA_HOME/cortexkit/cingulate/logs/` when `XDG_DATA_HOME`
+  is set.
+- **Windows:** `cortexkit\cingulate\logs\` under the daemon's data home (usually
+  `%LOCALAPPDATA%\cortexkit\cingulate\logs\`).
+
+`ck module logs cingulate` shows these log files together with the daemon's
+capture of Approvals' output. `CK_LOG` in Approvals' environment changes the log
+level (default `INFO`). Approvals keeps 14 days of log files.
+
+On macOS and Linux, Approvals creates its data folder and log folder for the
+owner only. Doctor checks the data folder and the database for group or other
+read or write access on those systems. It does not check Windows file permissions.
 
 **Known limits.** The Permissions page can only list rules from modules that
 report them. An unreachable module is not the same as a module with no rules.
@@ -173,5 +187,8 @@ Approvals has no `ck` commands of its own. Use these CortexKit commands:
   removals that have gone unconfirmed for more than six days. Start the modules
   it names with `ck module start`. If a shared permission expired before it
   could be sent, bring the computers online and approve again when asked.
-- **Logs.** Run `ck module logs cingulate`. Approvals writes no log files of
-  its own; the CortexKit daemon keeps its log.
+- **Logs.** Run `ck module logs cingulate` to read Approvals' log. Approvals
+  writes daily log files under `logs/` in its data folder (see **Where it
+  stores it** above). If that folder cannot be created or opened, Approvals
+  still starts and logs to stderr, which the CortexKit daemon captures;
+  `ck module logs cingulate` reads that capture too.

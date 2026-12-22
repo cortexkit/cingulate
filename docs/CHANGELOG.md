@@ -7,21 +7,25 @@
 - One choice on a card can ask for "Verify it's you" by itself (`options[].require_presence`), so a
   card can offer a lasting permission beside a choice that stays one press. Apps that don't know it
   get the card without that choice. Declares `option-presence/v1`; samples in `option-presence-v1`.
-- A permission card whose delivery window is longer than 7 days is refused at filing instead of
-  being unreadable for every app.
+- A settings card can show the settings files of a project or a workspace that it accepts, the safety
+  level before and after, and that it replaces settings that couldn't be read. Such a change can now
+  be approved instead of only declined. The requester sends `files`, `safety_level` and
+  `replaces_unreadable_settings` in `config_plan` to a service that lists `config-plan-files/v1`.
+- An app receives these members when it also declares `config-plan-files`. Any other app gets the
+  card without them and with their names in `other_sections.not_shown`, so it can only decline.
+  Samples in `config-plan-files-v1`.
 - On a computer without the message bus, removing a permission takes effect at once or says that the
   module can't be reached; it no longer waits for a bus that isn't installed. While the service is
   still starting modules, such a removal asks to be tried again. Needs a service that sends
   `catalog_complete`; with an older one nothing changes. Declares `grant-revoke-without-bus/v1`.
+- A permission card whose delivery window is longer than 7 days is refused at filing instead of
+  being unreadable for every app.
+- Approvals writes its log in the shared CortexKit format to daily files in `logs/` inside its data
+  folder, redacts secrets and keeps 14 days, so that a `ck doctor` problem report can include it.
+  `ck module logs cingulate` shows it as before. If the folder can't be opened, Approvals still
+  starts and logs to stderr.
+- CI refuses a log text that the doctor's log manifest doesn't know.
 - Released programs no longer contain folder names of the computer that built them.
-- A settings card can show the settings files of a project or a workspace that it accepts, the safety
-  level before and after, and that it replaces settings that couldn't be read. Such a change can now be
-  approved instead of only declined. The requester sends `files`, `safety_level` and
-  `replaces_unreadable_settings` in `config_plan` to a service that lists `config-plan-files/v1`.
-- An app receives these members when it also declares `config-plan-files`. Any other app gets the card
-  without them and with their names in `other_sections.not_shown`, so it can only decline.
-- Add `config-plan-files-v1` samples for both kinds of app on the phone, a paired Desktop and the
-  local Desktop.
 
 ## 0.69.0 (ck-cingulate), 0.19.40 (cingulate-vectors)
 

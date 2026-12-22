@@ -19,8 +19,9 @@ use rusqlite::{Connection, ErrorCode, OpenFlags};
 #[cfg(test)]
 mod tests;
 
-// The daemon captures Approvals' stderr outside the manifest's data-relative
-// log glob. The permissions finding covers Unix only. See the README for generation.
+// Approvals writes cortexkit-log/v1 segments under logs/ in its module data
+// folder; only a fallback to stderr lands in the daemon's capture directory.
+// The permissions finding covers Unix only. See the README for generation.
 const MANIFEST: &str = include_str!("../doctor-manifest.json");
 const STALE_REVOKE_MS: i64 = 6 * 24 * 60 * 60 * 1000;
 const MAX_TIMESTAMP_MS: i64 = (1 << 53) - 1;

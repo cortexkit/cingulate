@@ -19,12 +19,24 @@ lease. Add `--full` to also run SQLite's quick integrity check when the store is
 not in use. The permissions finding covers Unix only and provides manual
 guidance; Approvals does not offer automatic fixes.
 
-Approvals logs to stderr, which the daemon captures. The manifest's `logs/*.log`
-glob matches no Approvals log files until doctor supports the daemon's capture
-directory. Regenerate the embedded manifest from the repository root:
+Approvals writes its log with `cortexkit-log` to `logs/` in its module data folder
+(`<data home>/cortexkit/cingulate/logs/`), which is what the manifest's
+`logs/*.log` `cortexkit-log/v1` log source matches. `CK_LOG` sets the level
+(default `INFO`). If the log folder cannot be created or opened, Approvals still
+starts and logs to stderr, which the daemon captures. `--version`, `--manifest`
+and `doctor` never create a log folder or log file.
+
+Check that the embedded manifest matches the module's log statements, or
+regenerate it after changing them, from the repository root. The tool is
+`cortexkit-log-manifest` 0.3.4, which works with `cortexkit-log` 0.3.8; CI runs
+the same `--check` command.
 
 ```sh
 cargo install cortexkit-log-manifest --version 0.3.4 --locked
+cortexkit-log-manifest --crate crates/ck-cingulate --module-id cingulate \
+  --repository https://github.com/cortexkit/cingulate --log-glob 'logs/*.log' --check
+
+# Regenerate (without --check) writes crates/ck-cingulate/doctor-manifest.json:
 cortexkit-log-manifest --crate crates/ck-cingulate --module-id cingulate \
   --repository https://github.com/cortexkit/cingulate --log-glob 'logs/*.log'
 ```
