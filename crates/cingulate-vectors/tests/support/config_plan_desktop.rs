@@ -27,7 +27,7 @@ pub const FROZEN: &[&str] = &[
     "local-desktop-hidden-answer-request.json",
     "local-desktop-hidden-answer-refusal.json",
 ];
-const DEVICE: &str = "648aa5c579fb30f38af744d97d6ec840";
+pub const DEVICE: &str = "648aa5c579fb30f38af744d97d6ec840";
 const PAIR: &str = "0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0:1";
 const NOW: i64 = 1_763_100_000_000;
 

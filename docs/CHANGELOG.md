@@ -14,6 +14,14 @@
   still starting modules, such a removal asks to be tried again. Needs a service that sends
   `catalog_complete`; with an older one nothing changes. Declares `grant-revoke-without-bus/v1`.
 - Released programs no longer contain folder names of the computer that built them.
+- A settings card can show the settings files of a project or a workspace that it accepts, the safety
+  level before and after, and that it replaces settings that couldn't be read. Such a change can now be
+  approved instead of only declined. The requester sends `files`, `safety_level` and
+  `replaces_unreadable_settings` in `config_plan` to a service that lists `config-plan-files/v1`.
+- An app receives these members when it also declares `config-plan-files`. Any other app gets the card
+  without them and with their names in `other_sections.not_shown`, so it can only decline.
+- Add `config-plan-files-v1` samples for both kinds of app on the phone, a paired Desktop and the
+  local Desktop.
 
 ## 0.69.0 (ck-cingulate), 0.19.40 (cingulate-vectors)
 

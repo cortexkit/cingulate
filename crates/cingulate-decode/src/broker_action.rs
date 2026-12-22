@@ -20,6 +20,12 @@ const MAX_ENTRIES: usize = 16;
 static CONTEXT_CONTROL: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]").expect("Unicode category regex"));
 
+/// Whether text that a person reads before deciding contains control
+/// characters, line separators, or invisible or bidirectional formatting.
+pub(super) fn has_hidden_characters(text: &str) -> bool {
+    CONTEXT_CONTROL.is_match(text)
+}
+
 fn invalid(field: &str) -> Refusal {
     Refusal::invalid(format!("invalid broker_action.{field}")).reason("statement_invalid")
 }
@@ -312,7 +318,7 @@ fn statement(encoded: String) -> Result<(BrokerAction, i64), Refusal> {
     if let Some(context) = body.get("context") {
         if !context
             .as_str()
-            .is_some_and(|s| s.chars().count() <= 200 && !CONTEXT_CONTROL.is_match(s))
+            .is_some_and(|s| s.chars().count() <= 200 && !has_hidden_characters(s))
         {
             return Err(invalid("context"));
         }

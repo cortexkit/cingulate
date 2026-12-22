@@ -22,7 +22,7 @@ use cingulate_store::{
     StorageDescriptor, Subject,
 };
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
 use subc_client_rs::{
     config, BindDecision, ConnectionEnd, HandlerOutcome, ModuleHandler, RequestCtx,
@@ -354,6 +354,7 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 "manifest-binding-approval/v1".into(),
                 "broker-action-approval/v1".into(),
                 "config-plan-local/v1".into(),
+                "config-plan-files/v1".into(),
                 "sandbox-escape-approval/v1".into(),
                 "sandbox-escape-always/v1".into(),
                 "sandbox-escape-card-presence/v1".into(),
@@ -1139,27 +1140,31 @@ const SANDBOX_ESCAPE_ALWAYS: &str = "sandbox-escape-always";
 const OPTION_PRESENCE_CAPABILITY: &str = "option-presence/v1";
 const OPTION_PRESENCE: &str = "option-presence";
 
-/// The kinds of options an app can show. An option it can't show is left out,
-/// and the rest of the card stays answerable.
+const CONFIG_PLAN_FILES: &str = "config-plan-files";
+
+/// The optional parts of a card that the reading app declared it can show.
+/// `surface_options` leaves the others out of every operator projection.
 #[derive(Clone, Copy)]
-struct OptionReader {
-    group: bool,
+struct Shown {
+    option_group: bool,
     sandbox_escape_always: bool,
-    presence: bool,
+    option_presence: bool,
+    config_plan_files: bool,
 }
 
-impl OptionReader {
-    fn new(params: &Value, group: bool) -> Self {
+impl Shown {
+    fn new(params: &Value, option_group: bool) -> Self {
         Self {
-            group,
+            option_group,
             sandbox_escape_always: feature_declared(params, SANDBOX_ESCAPE_ALWAYS),
-            presence: feature_declared(params, OPTION_PRESENCE),
+            option_presence: feature_declared(params, OPTION_PRESENCE),
+            config_plan_files: feature_declared(params, CONFIG_PLAN_FILES),
         }
     }
 }
 
-fn surface_options(mut value: Value, reader: OptionReader) -> Value {
-    let hide_always = !reader.sandbox_escape_always && value["kind"] == "sandbox_escape";
+fn surface_options(mut value: Value, shown: Shown) -> Value {
+    let hide_always = !shown.sandbox_escape_always && value["kind"] == "sandbox_escape";
     if hide_always {
         if let Some(body) = value
             .get_mut("sandboxEscape")
@@ -1172,15 +1177,33 @@ fn surface_options(mut value: Value, reader: OptionReader) -> Value {
             .expect("card object")
             .remove("includeWorktrees");
     }
-    if let Some(options) = value.get_mut("options").and_then(Value::as_array_mut) {
+    if !shown.config_plan_files {
+        if let Some(plan) = value.get_mut("configPlan").and_then(Value::as_object_mut) {
+            hide_config_plan_files(plan);
+        }
+    }
+    if let Some(shown) = value.get_mut("options").and_then(Value::as_array_mut) {
         options.retain(|option| {
-            (reader.group || option["group"] != "danger")
+            (shown.option_group || option["group"] != "danger")
                 && (!hide_always || option["id"] != "always_programs")
-                && (reader.presence || option.get("require_presence").is_none())
+                && (shown.option_presence || option.get("require_presence").is_none())
         });
     }
     value
 }
+/// Replace the members this app can't show with their names under
+/// `other_sections`. Apps already offer only Decline when that object is not
+/// empty, so an app that predates the members can't approve what it hides.
+fn hide_config_plan_files(plan: &mut Map<String, Value>) {
+    let hidden: Vec<&str> = cingulate_decode::CONFIG_PLAN_FILES_MEMBERS
+        .into_iter()
+        .filter(|member| plan.remove(*member).is_some())
+        .collect();
+    if !hidden.is_empty() {
+        plan.entry("other_sections").or_insert_with(|| json!({}))["not_shown"] = json!(hidden);
+    }
+}
+
 fn store_error(error: cingulate_store::Error) -> Refusal {
     let mut refusal = Refusal::new(error.code(), error.to_string());
     if let cingulate_store::Error::Refused(error) = error {
@@ -1491,12 +1514,12 @@ impl Handler {
         record: &ElicitationRecord,
         refusal: cingulate_store::CardAnswerRefusal,
         secret_use_names: &secret_use::MemberComputers,
-        options: OptionReader,
+        shown: Shown,
     ) -> Value {
         let mut reply = json!({
             "ok": false,
             "code": refusal.code(),
-            "elicitation": surface_options(secret_use::project(self.project(record, true), record, secret_use_names), options,),
+            "elicitation": surface_options(secret_use::project(self.project(record, true), record, secret_use_names), shown,),
         });
         if let cingulate_store::CardAnswerRefusal::PickInvalid { section } = refusal {
             reply["message"] = json!({"section": section});
@@ -2326,7 +2349,7 @@ impl Handler {
             .ok_or_else(|| Refusal::new("consent_unavailable", "consent store is not open"))?;
         let now = self.inner.options.clock.now_ms();
         let secret_use = feature_declared(&params, "secret-use-approval");
-        let options = OptionReader::new(&params, option_group);
+        let shown = Shown::new(&params, option_group);
         let mut sandbox_desktop_always = None;
         let mut verified_presence = stamp.verified_phone_presence(&params);
         let paired_app = stamp.paired_app_device().is_some();
@@ -2334,8 +2357,8 @@ impl Handler {
             selections: params.get("selections"),
             digest: params.get("picksDigest"),
             include_worktrees: params.get("includeWorktrees"),
-            hide_always_programs: !options.sandbox_escape_always,
-            hide_option_presence: !options.presence,
+            hide_always_programs: !shown.sandbox_escape_always,
+            hide_option_presence: !shown.option_presence,
             presence: if verified_presence {
                 cingulate_store::PresenceProof::ProductionPhone
             } else {
@@ -2443,6 +2466,21 @@ impl Handler {
                         },
                     ));
                 }
+                // Checked before any presence prompt, so nobody is asked to
+                // confirm an approval that can't be recorded.
+                if choice == Some("approve")
+                    && !shown.config_plan_files
+                    && record
+                        .request
+                        .config_plan
+                        .as_ref()
+                        .is_some_and(cingulate_decode::ConfigPlan::requires_files_feature)
+                {
+                    return Err(Refusal::new(
+                        "elicitation_invalid_choice",
+                        "approving this config_plan requires clientFeatures config-plan-files; without it the card is Decline-only",
+                    ));
+                }
                 if method == "consent.answer"
                     && params.get("envelope_b64url").is_some()
                     && has_fleet_flow_statements(&record.request)
@@ -2509,7 +2547,7 @@ impl Handler {
                             &record,
                             cingulate_store::CardAnswerRefusal::ChoiceNotOffered,
                             &secret_use_names,
-                            options,
+                            shown,
                         ));
                     }
                     if card_answer.hide_option_presence
@@ -2519,7 +2557,7 @@ impl Handler {
                             &record,
                             cingulate_store::CardAnswerRefusal::ChoiceNotOffered,
                             &secret_use_names,
-                            options,
+                            shown,
                         ));
                     }
                     // Check the preview challenge before any presence prompt;
@@ -2531,7 +2569,7 @@ impl Handler {
                             &record,
                             refusal,
                             &secret_use_names,
-                            options,
+                            shown,
                         ));
                     }
                     card_answer
@@ -2543,7 +2581,7 @@ impl Handler {
                                 &record,
                                 refusal,
                                 &secret_use_names,
-                                options,
+                                shown,
                             ))
                         }
                         Ok(required)
@@ -2713,7 +2751,7 @@ impl Handler {
                             &record,
                             &secret_use_names,
                         ),
-                        options,
+                        shown,
                     )
                 }
                 "consent.get" => store
@@ -2873,7 +2911,7 @@ impl Handler {
                     }
                     if feature_declared(&params, "sandbox-escape-approval") {
                         revision.push_str(":sandbox-escape");
-                        if options.sandbox_escape_always {
+                        if shown.sandbox_escape_always {
                             revision.push_str(":always");
                         }
                     }
@@ -2908,7 +2946,15 @@ impl Handler {
                     {
                         revision.push_str(":config-plan");
                     }
-                    if options.presence {
+                    // The same card differs for the two readers, so their cached
+                    // lists must not stand in for each other.
+                    if feature_declared(&params, "config-plan")
+                        && shown.config_plan_files
+                        && stamp.config_plan_answer_route().is_some()
+                    {
+                        revision.push_str(":config-plan-files");
+                    }
+                    if shown.option_presence {
                         revision.push_str(":option-presence");
                     }
                     let preview_once = transient_preview::once_declared(&params);
@@ -2943,7 +2989,7 @@ impl Handler {
                                 &record,
                                 &secret_use_names,
                             );
-                            Ok((key, surface_options(value, options)))
+                            Ok((key, surface_options(value, shown)))
                         })
                         .collect::<Result<_, Refusal>>()?;
                     for record in store.access_pending().map_err(store_error)? {
@@ -3008,7 +3054,7 @@ impl Handler {
                             card,
                             refusal,
                             &secret_use_names,
-                            options,
+                            shown,
                         ));
                     }
                     let config = record
@@ -3192,12 +3238,12 @@ impl Handler {
                             json!({"ok":false,"code":"statement_reused"})
                         }
                         AnswerOutcome::Conflict(record) => {
-                            json!({"ok":false,"code":"conflict","elicitation":surface_options(secret_use::project(grant_card::project(self.project(&record, true), &record, &grant_names)?, &record, &secret_use_names), options,)})
+                            json!({"ok":false,"code":"conflict","elicitation":surface_options(secret_use::project(grant_card::project(self.project(&record, true), &record, &grant_names)?, &record, &secret_use_names), shown,)})
                         }
                         AnswerOutcome::CardRefused { record, refusal }
                             if stamp.card_visible(&record, &params) =>
                         {
-                            self.card_answer_refused(&record, refusal, &secret_use_names, options)
+                            self.card_answer_refused(&record, refusal, &secret_use_names, shown)
                         }
                         AnswerOutcome::CardRefused { .. } => json!({"ok":false,"code":"not_found"}),
                         AnswerOutcome::Answered(record) => {
@@ -3210,10 +3256,10 @@ impl Handler {
                             {
                                 self.inner.fleet_records.wake();
                             }
-                            json!({"ok":true,"alreadyAnswered":false,"elicitation":surface_options(secret_use::project(grant_card::project(self.project(&record, true), &record, &grant_names)?, &record, &secret_use_names), options,)})
+                            json!({"ok":true,"alreadyAnswered":false,"elicitation":surface_options(secret_use::project(grant_card::project(self.project(&record, true), &record, &grant_names)?, &record, &secret_use_names), shown,)})
                         }
                         AnswerOutcome::AlreadyAnswered(record) => {
-                            json!({"ok":true,"alreadyAnswered":true,"elicitation":surface_options(secret_use::project(grant_card::project(self.project(&record, true), &record, &grant_names)?, &record, &secret_use_names), options,)})
+                            json!({"ok":true,"alreadyAnswered":true,"elicitation":surface_options(secret_use::project(grant_card::project(self.project(&record, true), &record, &grant_names)?, &record, &secret_use_names), shown,)})
                         }
                     }
                 }

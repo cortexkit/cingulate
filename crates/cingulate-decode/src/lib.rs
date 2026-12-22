@@ -25,9 +25,11 @@ mod vault_recovery_passkey;
 pub use access::{validate_note, AccessRequest};
 pub use broker_action::{BrokerAction, BrokerActionAnswer};
 pub use config_plan::{
-    config_answer_bytes, ConfigApply, ConfigChange, ConfigLaunchManifest, ConfigModuleApply,
-    ConfigOperation, ConfigPlan, ConfigPolicyChange, ConfigPolicyKind, ConfigProgramChange,
-    ConfigReview, ConfigRollbackProgram, ConfigTransition,
+    config_answer_bytes, ConfigApply, ConfigChange, ConfigFile, ConfigFileOperation,
+    ConfigFileScope, ConfigLaunchManifest, ConfigModuleApply, ConfigOperation, ConfigPlan,
+    ConfigPolicyChange, ConfigPolicyKind, ConfigPreviousSafetyLevel, ConfigProgramChange,
+    ConfigReview, ConfigRollbackProgram, ConfigSafetyChange, ConfigSafetyLevel, ConfigTransition,
+    ConfigUnreadableSettings, CONFIG_PLAN_FILES_MEMBERS,
 };
 pub use flow_card_structure::{Capabilities, CapabilityRow, Comparison, ComparisonRow};
 pub use flow_secrets::{FlowGrant, FlowIdentity, FlowInstallSecrets};

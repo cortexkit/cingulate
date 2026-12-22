@@ -3,7 +3,12 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 use std::collections::HashSet;
 
-use crate::Refusal;
+use crate::{broker_action::has_hidden_characters, Refusal};
+
+/// The members that an app must declare `config-plan-files` to receive, in the
+/// order in which `other_sections.not_shown` names them for any other app.
+pub const CONFIG_PLAN_FILES_MEMBERS: [&str; 3] =
+    ["files", "safety_level", "replaces_unreadable_settings"];
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -37,6 +42,95 @@ pub struct ConfigPlan {
     pub launch_manifests: Option<Vec<ConfigLaunchManifest>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub other_sections: Option<Map<String, Value>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub files: Option<Vec<ConfigFile>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub safety_level: Option<ConfigSafetyChange>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub replaces_unreadable_settings: Option<ConfigUnreadableSettings>,
+}
+
+impl ConfigPlan {
+    /// Whether the plan has a member that only an app declaring
+    /// `config-plan-files` can show. Any other app sees part of the change, so
+    /// it must not be able to approve it.
+    pub fn requires_files_feature(&self) -> bool {
+        self.files.is_some()
+            || self.safety_level.is_some()
+            || self.replaces_unreadable_settings.is_some()
+    }
+}
+
+/// A settings file of a project or a workspace that the approval accepts.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct ConfigFile {
+    pub module_id: String,
+    pub operation: ConfigFileOperation,
+    pub scope: ConfigFileScope,
+    pub scope_id: String,
+    pub folder: String,
+    /// Relative to `folder`.
+    pub file: String,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum ConfigFileOperation {
+    /// The service writes the change into the file.
+    Write,
+    /// Somebody changed the file by hand; it is accepted as it is.
+    Adopt,
+    /// Somebody deleted the file by hand; its absence is accepted.
+    Removed,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Hash)]
+#[serde(rename_all = "snake_case")]
+pub enum ConfigFileScope {
+    Project,
+    Workspace,
+}
+
+/// The safety level that the plan sets for the whole computer. Both levels may
+/// be the same: a plan can restore settings that were changed away from it.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct ConfigSafetyChange {
+    /// Required on the wire, where null means that the level is unknown.
+    pub old: Option<ConfigPreviousSafetyLevel>,
+    pub new: ConfigSafetyLevel,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum ConfigPreviousSafetyLevel {
+    Open,
+    Balanced,
+    Careful,
+    Locked,
+    /// The settings matched none of the levels, so this can't be a new level.
+    Custom,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum ConfigSafetyLevel {
+    Open,
+    Balanced,
+    Careful,
+    Locked,
+}
+
+/// A module whose own settings couldn't be read. Approving the plan replaces
+/// them completely.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct ConfigUnreadableSettings {
+    pub module_id: String,
+    pub message: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -192,6 +286,126 @@ fn layer_file_value(value: &Value, field: &str) -> Result<(), Refusal> {
     Ok(())
 }
 
+/// Bound text that a person reads before approving, and refuse characters that
+/// could hide or reorder part of it. Line breaks are refused with the rest.
+fn display_text(value: &str, max: usize, field: &str) -> Result<(), Refusal> {
+    bounded(value, max, field)?;
+    if has_hidden_characters(value) {
+        return Err(Refusal::invalid(format!(
+            "{field} must be one line without control or invisible formatting characters"
+        )));
+    }
+    Ok(())
+}
+
+/// `file` must stay inside `folder`, or the card would name one place while the
+/// change lands in another. Both separators count on every system, because the
+/// person may read the card on a different one.
+fn relative_file(value: &str, field: &str) -> Result<(), Refusal> {
+    let drive = matches!(value.as_bytes(), [letter, b':', ..] if letter.is_ascii_alphabetic());
+    // A leading or trailing separator leaves an empty segment.
+    if drive
+        || value
+            .split(['/', '\\'])
+            .any(|segment| matches!(segment, "" | "." | ".."))
+    {
+        return Err(Refusal::invalid(format!(
+            "{field} must be relative to folder, without empty, . or .. segments"
+        )));
+    }
+    Ok(())
+}
+
+fn validate_files(rows: &[ConfigFile]) -> Result<(), Refusal> {
+    list_bound(rows.len(), 1, 64, "config_plan.files")?;
+    let mut seen = HashSet::new();
+    for row in rows {
+        bounded(&row.module_id, 128, "config_plan.files.module_id")?;
+        bounded(&row.scope_id, 128, "config_plan.files.scope_id")?;
+        display_text(&row.folder, 1024, "config_plan.files.folder")?;
+        display_text(&row.file, 1024, "config_plan.files.file")?;
+        relative_file(&row.file, "config_plan.files.file")?;
+        if !seen.insert((&row.module_id, row.scope, &row.scope_id, &row.file)) {
+            return Err(Refusal::invalid(
+                "config_plan.files must be unique by module_id, scope, scope_id and file",
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn validate_unreadable_settings(body: &ConfigUnreadableSettings) -> Result<(), Refusal> {
+    bounded(
+        &body.module_id,
+        128,
+        "config_plan.replaces_unreadable_settings.module_id",
+    )?;
+    display_text(
+        &body.message,
+        512,
+        "config_plan.replaces_unreadable_settings.message",
+    )?;
+    if let Some(path) = &body.path {
+        display_text(path, 1024, "config_plan.replaces_unreadable_settings.path")?;
+    }
+    Ok(())
+}
+
+/// Check the raw shape of the members added by `config-plan-files/v1`, so that
+/// a refusal names the member and a present null is not read as an omission.
+fn check_files_members(plan: &Value) -> Result<(), Refusal> {
+    if let Some(files) = plan.get("files") {
+        let rows = files
+            .as_array()
+            .ok_or_else(|| Refusal::invalid("config_plan.files must be an array"))?;
+        for row in rows {
+            typed_field::<ConfigFileOperation>(&row["operation"], "config_plan.files.operation")?;
+            typed_field::<ConfigFileScope>(&row["scope"], "config_plan.files.scope")?;
+            for field in ["module_id", "scope_id", "folder", "file"] {
+                if !row[field].is_string() {
+                    return Err(Refusal::invalid(format!(
+                        "config_plan.files.{field} must be a string"
+                    )));
+                }
+            }
+            typed_field::<ConfigFile>(row, "config_plan.files")?;
+        }
+    }
+    if let Some(level) = plan.get("safety_level") {
+        if !level.is_object() {
+            return Err(Refusal::invalid(
+                "config_plan.safety_level must be an object",
+            ));
+        }
+        // Serde would read a missing `old` as null.
+        if level.get("old").is_none() {
+            return Err(Refusal::invalid("config_plan.safety_level.old is required"));
+        }
+        typed_field::<Option<ConfigPreviousSafetyLevel>>(
+            &level["old"],
+            "config_plan.safety_level.old",
+        )?;
+        typed_field::<ConfigSafetyLevel>(&level["new"], "config_plan.safety_level.new")?;
+        typed_field::<ConfigSafetyChange>(level, "config_plan.safety_level")?;
+    }
+    if let Some(body) = plan.get("replaces_unreadable_settings") {
+        if !body.is_object() {
+            return Err(Refusal::invalid(
+                "config_plan.replaces_unreadable_settings must be an object",
+            ));
+        }
+        for field in ["module_id", "message", "path"] {
+            if !body[field].is_string() && (field != "path" || body.get(field).is_some()) {
+                return Err(Refusal::invalid(format!(
+                    "config_plan.replaces_unreadable_settings.{field} must be a string"
+                )));
+            }
+        }
+        typed_field::<ConfigUnreadableSettings>(body, "config_plan.replaces_unreadable_settings")?;
+    }
+    Ok(())
+}
+
 fn validate_sections(plan: &ConfigPlan) -> Result<(), Refusal> {
     let apply = plan
         .apply
@@ -341,9 +555,19 @@ fn validate_sections(plan: &ConfigPlan) -> Result<(), Refusal> {
             }
         }
     }
+    if let Some(files) = &plan.files {
+        validate_files(files)?;
+    }
+    if let Some(body) = &plan.replaces_unreadable_settings {
+        validate_unreadable_settings(body)?;
+    }
+    // A safety level alone is not a plan. The message is part of recorded
+    // samples, so it keeps its wording and does not list the two newer members.
     if plan.changes.is_empty()
         && plan.policy_changes.as_ref().is_none_or(Vec::is_empty)
         && plan.launch_manifests.as_ref().is_none_or(Vec::is_empty)
+        && plan.files.is_none()
+        && plan.replaces_unreadable_settings.is_none()
     {
         return Err(Refusal::invalid("config_plan must contain at least one row across changes, policy_changes and launch_manifests"));
     }
@@ -468,6 +692,17 @@ pub(super) fn normalize(body: Value) -> Result<Value, Refusal> {
             "config_plan.other_sections must be an object",
         ));
     }
+    // An app that can't show every member is told which ones under this name.
+    // A requester that could set it would make that notice untrustworthy.
+    if body["config_plan"]["other_sections"]
+        .get("not_shown")
+        .is_some()
+    {
+        return Err(Refusal::invalid(
+            "config_plan.other_sections.not_shown is reserved for Approvals",
+        ));
+    }
+    check_files_members(&body["config_plan"])?;
     if let Some(rows) = body["config_plan"]["changes"].as_array() {
         for row in rows {
             if row.get("project_id").is_some_and(|v| !v.is_string()) {

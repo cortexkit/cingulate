@@ -104,7 +104,7 @@ statement. List, watch, get and answer all enforce the feature:
 | Secret use and secret-bearing flow installs | `secret-use-approval` |
 | Manifest binding | `manifest-binding-approval` |
 | Broker action | `broker-action-approval` |
-| Config plan | `config-plan` |
+| Config plan | `config-plan`, plus `config-plan-files` to receive and approve [settings files, a safety level or replaced settings](#settings-files-safety-level-and-replaced-settings-0700) |
 | Vault access | `vault-access-approval` |
 | Vault recovery passkey | `vault-recovery-passkey` |
 
@@ -1314,7 +1314,8 @@ as `elicitation_invalid_request` at filing, never truncating a section.
 | `layer_file` policy | Required `layer` (1–64 UTF-8 bytes), allowed only on this kind. Each value is a closed `{"absent":true}` or `{"sha256":"<64 lowercase hex>","bytes":<non-negative integer>}` object. No `reason`. |
 | `launch_manifests` | Optional 0–64 closed entries `{module_id, origin?, programs, program_changed_since_target?, program_changed_since_active?}`, unique by module id (1–128 UTF-8 bytes). Optional origin is 1–64 UTF-8 bytes when present, never null. Required programs is 0–16 rows `{input, old, new}`; input is 1–1,024 UTF-8 bytes; values use the same JSON/redaction form and 4,096-byte cap as `changes`. Each entry needs at least one program or flag; flag-only entries carry `programs: []` and may omit origin. |
 | manifest `program_changed_since_target`, `program_changed_since_active` | Optional flags, present only as literal `true`. False, null and every other value refuse. Either or both mean the module restarts on the plan's program. |
-| `other_sections` | Optional raw JSON object, at most 16,384 serialized UTF-8 bytes; present null is invalid. Nonempty means Decline-only. |
+| `other_sections` | Optional raw JSON object, at most 16,384 serialized UTF-8 bytes; present null is invalid. Nonempty means Decline-only. `not_shown` in it lists the members that Approvals left out for this app (0.70.0). |
+| `files`, `safety_level`, `replaces_unreadable_settings` (0.70.0) | Optional; see [settings files, safety level and replaced settings](#settings-files-safety-level-and-replaced-settings-0700). |
 
 `apply` shows when the change takes effect, including restarts and reconciliation.
 Its explanation is literal plain text, not HTML or Markdown; whitespace is
@@ -1338,10 +1339,11 @@ Callosum maps the daemon's value to `next_start`.
 `other_sections` preserves information the reader cannot yet render safely.
 Approval requires rendering all these sections, not just field rows.
 
-At least one row is required across `changes`, `policy_changes` and
-`launch_manifests`, whose entries each need a program or flag. A program-only,
-flag-only or `layer_file`-only plan can therefore have zero field rows. Restart
-scope, rollback program detail or affected projects alone is not a plan. Optional lists and optional row strings cannot be present null. `binding`
+At least one row is required across `changes`, `policy_changes`,
+`launch_manifests`, whose entries each need a program or flag, and `files`;
+`replaces_unreadable_settings` also counts by itself. A program-only,
+flag-only, `layer_file`-only or files-only plan can therefore have zero field rows. Restart
+scope, rollback program detail, affected projects or `safety_level` alone is not a plan. Optional lists and optional row strings cannot be present null. `binding`
 remains a private requester object capped at 4,096 serialized UTF-8 bytes and is
 never sent to the phone; the existing frame bound is 1,310,720 bytes.
 Legacy stored cards missing `apply` remain readable but are projected Decline-only;
@@ -1422,6 +1424,43 @@ emitted as 0, and remains present after that round settles. A higher `round`
 supersedes a final copy of the same elicitation id and shows as pending again.
 Do not treat an id as permanently final across higher rounds. Requester
 get/await records carry the same `round`; it is not renamed to `noticeRound`.
+
+### Settings files, safety level and replaced settings (0.70.0)
+
+An app that shows all three members below declares
+`clientFeatures: ["config-plan", "config-plan-files"]` on list, get, watch and
+answer. `config-plan-files` adds to `config-plan` and does nothing without it.
+The service lists `config-plan-files/v1` in `capabilities.provides` when it can
+serve them.
+
+| `configPlan` member | Shape | Suggested wording |
+|---|---|---|
+| `files` | 1–64 rows `{module_id, operation, scope, scope_id, folder, file}`. `scope` is `project` or `workspace`; `file` is relative to `folder`. | `operation: "write"`: "Changes the settings file {file} in {folder}". `operation: "adopt"`: "Accepts the settings file {file} in {folder} as it is now". `operation: "removed"`: "Accepts that the settings file {file} in {folder} was deleted". |
+| `safety_level` | `{old, new}`. The plan sets `new` for the whole computer: `open`, `balanced`, `careful` or `locked`. `old` is one of those, `custom` (the settings matched none of them) or null (unknown), and may equal `new`. | "Safety level: Balanced → Locked" (Open, Balanced, Careful, Locked; `custom` is Custom). With `old: null`: "Safety level: Locked". |
+| `replaces_unreadable_settings` | `{module_id, message, path?}`. `message` says why that module's settings couldn't be read. | "The current settings couldn't be read. Approving replaces them completely." |
+
+An app must show every row before it offers Approve. The exact caps are in the
+[requester contract](consent-requester-v2.md#config-plan-requester-0210).
+`folder`, `file`, `message` and `path` are one line of literal text each, without
+control or invisible formatting characters.
+
+An app that declares only `config-plan` gets the same card without the three
+members. `other_sections.not_shown` names the ones left out, in the order
+`files`, `safety_level`, `replaces_unreadable_settings`, beside anything the
+requester put in `other_sections`:
+
+```json
+{"other_sections":{"not_shown":["files","safety_level"]}}
+```
+
+A nonempty `other_sections` already means Decline-only, so such an app offers
+only Decline. This applies to list, get, watch and the card in answer replies.
+Approvals also checks the answer itself: `approve` for a card that has any of
+the three members needs `config-plan-files` in that call's own `clientFeatures`.
+Without it the answer is refused with `elicitation_invalid_choice` before any
+presence check, nothing is recorded and the card stays open. Decline needs only
+`config-plan`. The signed statement is the same as for any other plan. See the
+[handler-generated samples](../../test-vectors/config-plan-files-v1/README.md).
 
 ### Local Alfonso Desktop config-plan answers (0.52.0)
 

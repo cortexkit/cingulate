@@ -1901,7 +1901,10 @@ section object and row. Unknown keys refuse `elicitation_invalid_request`. Examp
 | `config_plan.launch_manifests` | Optional array of 0–64 closed entries `{module_id, origin?, programs, program_changed_since_target?, program_changed_since_active?}`, unique by `module_id` (1–128 UTF-8 bytes); optional origin is 1–64 UTF-8 bytes when present, never null. |
 | manifest `programs` | Required array of 0–16 closed rows `{input, old, new}`; input is 1–1,024 UTF-8 bytes. Values have the same JSON/redaction form and 4,096-byte cap as field changes. Every entry needs at least one program or one program-change flag. A flag-only entry carries `programs: []` and may omit origin. |
 | manifest `program_changed_since_target`, `program_changed_since_active` | Optional flags, present only as literal `true`; false, null and every other value refuse. Either or both flags mean the module restarts on the plan's program. |
-| `config_plan.other_sections` | Optional object of section name to raw JSON, at most 16,384 serialized UTF-8 bytes in total. Present null is invalid. The phone displays unknown sections raw. |
+| `config_plan.other_sections` | Optional object of section name to raw JSON, at most 16,384 serialized UTF-8 bytes in total. Present null is invalid. The phone displays unknown sections raw. A filing that contains `other_sections.not_shown` is refused: Approvals uses that name itself (0.70.0). |
+| `config_plan.files` (0.70.0) | Optional array of 1–64 closed rows `{module_id, operation, scope, scope_id, folder, file}`, every member required: the settings files of a project or a workspace that this approval accepts. `operation` is exactly `write` (the service writes the change into the file), `adopt` (somebody changed the file by hand, and it is accepted as it is) or `removed` (somebody deleted the file by hand, and the plan accepts that it's gone). `scope` is exactly `project` or `workspace`. `module_id` and `scope_id` are 1–128 UTF-8 bytes; `folder` and `file` are 1–1,024 UTF-8 bytes. No two rows have the same `module_id`, `scope`, `scope_id` and `file`. `file` is relative to `folder`: no leading `/` or `\`, no drive letter, and no empty, `.` or `..` segment, where both `/` and `\` separate segments. |
+| `config_plan.safety_level` (0.70.0) | Optional closed object `{old, new}`, both members required: the level that the plan sets for the whole computer. `new` is exactly `open`, `balanced`, `careful` or `locked`. `old` is one of those, `custom` (the settings matched none of the levels) or null (unknown). `old` may equal `new`: a plan can put changed settings back to the same level. |
+| `config_plan.replaces_unreadable_settings` (0.70.0) | Optional closed object `{module_id, message, path?}`: that module's own settings couldn't be read, and approving replaces them completely. `module_id` is 1–128 UTF-8 bytes, `message` 1–512 and `path`, when the file is known, 1–1,024. |
 
 `apply` explains when settings take effect and which restarts or reconciliation
 are needed. Its explanation renders as literal plain text, not HTML or Markdown;
@@ -1926,9 +1929,11 @@ Callosum to `next_start`, not added to the closed transition set.
 and their sources; `other_sections` retains anything the typed reader cannot yet
 render, keeping such a card Decline-only.
 
-At least one row must exist across `changes`, `policy_changes` and
-`launch_manifests` (whose entries each need a program or flag); restart scope,
-rollback program detail or affected projects alone is not a plan. Missing required members, invalid types/enums, duplicate ids, empty plans
+At least one row must exist across `changes`, `policy_changes`,
+`launch_manifests` (whose entries each need a program or flag) and, since
+0.70.0, `files`; `replaces_unreadable_settings` also counts as a plan by itself.
+Restart scope, rollback program detail, affected projects or `safety_level`
+alone is not a plan. Missing required members, invalid types/enums, duplicate ids, empty plans
 and every exceeded cap refuse `elicitation_invalid_request` at filing, never
 truncate. Optional lists and optional row strings cannot be present null.
 The phone must render every section before approval; nonempty `other_sections`
@@ -1979,6 +1984,30 @@ the signature or choice differs. A new answer in a reopened round needs both
 the matching `expectedRound` and fresh statement bytes. These are typed answer
 result refusals, not code/message transport errors. Cingulate already stores
 the digest in `config_plan_audit`; no new schema migration is required.
+
+### Settings files, safety level and replaced settings (0.70.0)
+
+`config-plan-files/v1` in the serving module's `capabilities.provides` means that
+Approvals accepts `files`, `safety_level` and `replaces_unreadable_settings`.
+Send them only to a service that lists it: an older one refuses the filing. A
+present null is refused for each of them, as elsewhere in the plan; only
+`safety_level.old` may be null.
+
+A person reads `folder`, `file`, `message` and `path` before deciding. Each is
+one line: control characters, line and paragraph separators, and invisible or
+bidirectional formatting characters (Unicode categories Cc, Zl, Zp and Cf) are
+refused.
+
+An app receives the three members only if it declares
+`clientFeatures: ["config-plan", "config-plan-files"]`. Any other `config-plan`
+app gets the card without them, with their names in `other_sections.not_shown`,
+and can only decline it; see the
+[reader contract](consent-phone-v2.md#settings-files-safety-level-and-replaced-settings-0700).
+The requester's own `consent.get` and `consent.await` always return the plan as
+filed. The signed statement has no new claims, and `plan_digest` remains the
+requester's own value. Repeating a filing with the same `dedup_key` compares
+these members like the rest of the plan. See the
+[served samples](../../test-vectors/config-plan-files-v1/README.md).
 
 ### Local Alfonso Desktop config-plan answers (0.52.0)
 
