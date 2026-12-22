@@ -3,10 +3,13 @@ use std::{collections::BTreeMap, fs, path::Path};
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
+use subc_client_rs::HandlerOutcome;
 
-use crate::{config_plan, config_plan_desktop, support};
+use crate::{config_plan, config_plan_desktop, support, watch_pending};
 
 pub const CORPUS: &str = "config-plan-local-v1";
+pub const DEDUP_KEY: &str =
+    "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd";
 
 pub fn filing() -> Value {
     let mut params = config_plan::body();
@@ -26,6 +29,112 @@ pub fn signed_answer(id: &str, choice: &str, local_statement: bool) -> Value {
         "elicitationId":id,"choiceId":choice,"expectedRound":0,"clientFeatures":["config-plan"],
         "statement":URL_SAFE_NO_PAD.encode(statement.to_string()),
         "signature_b64url":config_plan::SIGNATURE,
+    })
+}
+
+pub fn dedup_filing() -> Value {
+    let mut params = filing();
+    params["dedup_key"] = json!(DEDUP_KEY);
+    params
+}
+
+/// Capture the three operator projections of one pending card on every route
+/// that can read config-plan filings. Each watch starts at the empty cursor and
+/// is closed after its initial item, so the recording contains no live updates.
+pub async fn pending_operator_reads(f: &support::Fixture, id: &str) -> Value {
+    let mut reads = Vec::new();
+    for (route, stamp) in [
+        ("phone", config_plan::phone()),
+        ("paired_desktop", config_plan_desktop::desktop()),
+        ("local_desktop", config_plan_desktop::local_desktop()),
+    ] {
+        let params = json!({"clientFeatures":["config-plan"]});
+        let listed = f.ok(&stamp, "consent.list_pending", params.clone()).await;
+        assert_eq!(listed["records"].as_array().unwrap().len(), 1);
+        assert_eq!(listed["records"][0]["elicitationId"], id);
+        reads.push(json!({
+            "route":route,"method":"consent.list_pending","params":params,
+            "reply":{"result":listed},
+        }));
+
+        let params = config_plan::get(id);
+        let record = f.ok(&stamp, "consent.get", params.clone()).await;
+        assert_eq!(record["elicitationId"], id);
+        reads.push(json!({
+            "route":route,"method":"consent.get","params":params,
+            "reply":{"result":record},
+        }));
+
+        let params = json!({
+            "cursor":{"instance":watch_pending::INSTANCE,"version":0},
+            "clientFeatures":["config-plan"],
+        });
+        let mut watch = watch_pending::Watch::open(&f.handler, &stamp, params.clone());
+        let item = watch.next_value().await;
+        assert_eq!(item["card"]["elicitationId"], id);
+        watch.unsubscribe();
+        assert!(matches!(watch.outcome().await, HandlerOutcome::Streamed));
+        reads.push(json!({
+            "route":route,"method":"consent.watch_pending","params":params,"item":item,
+        }));
+    }
+    Value::Array(reads)
+}
+
+/// Record a lost-reply repeat while the keyed card is pending, all operator
+/// reads, and the same trusted-local approval used by the unkeyed sample.
+pub async fn dedup_key_case() -> Value {
+    let f = support::Fixture::open(None).await;
+    f.pin_store_instance(watch_pending::INSTANCE);
+    let filing = dedup_filing();
+    let filed = f
+        .ok(&config_plan::filer(), "consent.request", filing.clone())
+        .await;
+    let id = filed["elicitation_id"].as_str().unwrap().to_owned();
+    let repeated = f
+        .ok(&config_plan::filer(), "consent.request", filing.clone())
+        .await;
+    assert_eq!(repeated, filed);
+
+    let operator_reads = pending_operator_reads(&f, &id).await;
+    let answer = signed_answer(&id, "approve", true);
+    let answered = f
+        .ok(
+            &config_plan_desktop::local_desktop(),
+            "consent.answer",
+            answer.clone(),
+        )
+        .await;
+    assert_eq!(answered["ok"], true);
+    assert_eq!(answered["elicitation"]["answeredChoiceId"], "approve");
+    assert_eq!(answered["elicitation"]["answeredSurface"], "operator_app");
+
+    let mut requester_reads = Vec::new();
+    for (method, read_params) in [
+        ("consent.get", json!({"elicitation_id":id.clone()})),
+        (
+            "consent.await",
+            json!({"elicitation_id":id.clone(),"timeout_ms":0}),
+        ),
+    ] {
+        let record = f
+            .ok(&config_plan::filer(), method, read_params.clone())
+            .await;
+        assert_eq!(record["statement"], answer["statement"]);
+        assert_eq!(record["signature_b64url"], answer["signature_b64url"]);
+        assert_eq!(record["answered_surface"], "operator_app");
+        assert!(record.get("answered_device").is_none());
+        requester_reads.push(json!({
+            "method":method,"params":read_params,"reply":{"result":record},
+        }));
+    }
+
+    json!({
+        "filing":{"method":"consent.request","params":filing.clone(),"reply":{"result":filed}},
+        "repeat":{"method":"consent.request","params":filing,"reply":{"result":repeated}},
+        "operator_reads":operator_reads,
+        "answer":{"method":"consent.answer","params":answer,"reply":{"result":answered}},
+        "requester_reads":requester_reads,
     })
 }
 
@@ -107,6 +216,8 @@ pub async fn generate(root: &Path) -> BTreeMap<String, Vec<u8>> {
         }
         files.insert(format!("{name}.json"), pretty(sample));
     }
+
+    files.insert("dedup-key.json".into(), pretty(dedup_key_case().await));
 
     let manifest = serde_json::to_value(ck_cingulate::manifest()).unwrap();
     let provides: Vec<_> = manifest["capabilities"]["provides"]

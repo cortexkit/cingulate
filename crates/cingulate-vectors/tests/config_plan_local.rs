@@ -13,7 +13,7 @@ mod support;
 mod watch_pending;
 
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
-use serde_json::json;
+use serde_json::{json, Value};
 
 #[tokio::test]
 async fn config_plan_local_served_vectors_and_checksums() {
@@ -21,6 +21,78 @@ async fn config_plan_local_served_vectors_and_checksums() {
     for (name, bytes) in config_plan_local::generate(&root).await {
         assert_eq!(std::fs::read(root.join(&name)).unwrap(), bytes, "{name}");
     }
+}
+
+fn operator_card(read: &Value) -> Value {
+    match read["method"].as_str().unwrap() {
+        "consent.list_pending" => read["reply"]["result"]["records"][0].clone(),
+        "consent.get" => read["reply"]["result"].clone(),
+        "consent.watch_pending" => read["item"]["card"].clone(),
+        method => panic!("unexpected operator read: {method}"),
+    }
+}
+
+#[tokio::test]
+async fn config_plan_dedup_key_is_served_only_as_repeat_metadata() {
+    let sample = config_plan_local::dedup_key_case().await;
+    assert_eq!(
+        sample["filing"]["params"]["dedup_key"],
+        config_plan_local::DEDUP_KEY
+    );
+    assert_eq!(sample["repeat"]["reply"], sample["filing"]["reply"]);
+    let id = sample["filing"]["reply"]["result"]["elicitation_id"]
+        .as_str()
+        .unwrap();
+    assert_eq!(sample["repeat"]["reply"]["result"]["elicitation_id"], id);
+
+    // A fresh fixture gives the unkeyed control the same id and timestamps.
+    // Every projection must differ only by the repeat key's top-level member.
+    let control = support::Fixture::open(None).await;
+    control.pin_store_instance(watch_pending::INSTANCE);
+    let control_id = control
+        .request(&config_plan::filer(), config_plan_local::filing())
+        .await;
+    assert_eq!(control_id, id);
+    let unkeyed = config_plan_local::pending_operator_reads(&control, &control_id).await;
+    let keyed = sample["operator_reads"].as_array().unwrap();
+    let unkeyed = unkeyed.as_array().unwrap();
+    assert_eq!(keyed.len(), 9);
+    assert_eq!(unkeyed.len(), keyed.len());
+    for (keyed_read, unkeyed_read) in keyed.iter().zip(unkeyed) {
+        assert_eq!(keyed_read["route"], unkeyed_read["route"]);
+        assert_eq!(keyed_read["method"], unkeyed_read["method"]);
+        let mut keyed_card = operator_card(keyed_read);
+        let unkeyed_card = operator_card(unkeyed_read);
+        assert_eq!(keyed_card["dedupKey"], config_plan_local::DEDUP_KEY);
+        assert!(keyed_card["configPlan"].get("dedupKey").is_none());
+        assert!(keyed_card["configPlan"].get("dedup_key").is_none());
+        assert!(unkeyed_card.get("dedupKey").is_none());
+        keyed_card.as_object_mut().unwrap().remove("dedupKey");
+        assert_eq!(keyed_card, unkeyed_card);
+    }
+
+    let root = support::corpus(config_plan_local::CORPUS);
+    let local_approve: Value =
+        serde_json::from_slice(&std::fs::read(root.join("local-approve.json")).unwrap()).unwrap();
+    assert_eq!(
+        sample["answer"]["params"],
+        local_approve["answer"]["params"]
+    );
+    let statement = URL_SAFE_NO_PAD
+        .decode(sample["answer"]["params"]["statement"].as_str().unwrap())
+        .unwrap();
+    let statement: Value = serde_json::from_slice(&statement).unwrap();
+    assert!(statement.get("dedupKey").is_none());
+    assert!(statement.get("dedup_key").is_none());
+    assert!(!statement.to_string().contains(config_plan_local::DEDUP_KEY));
+
+    let mut answered = sample["answer"]["reply"]["result"]["elicitation"].clone();
+    assert_eq!(answered["dedupKey"], config_plan_local::DEDUP_KEY);
+    answered.as_object_mut().unwrap().remove("dedupKey");
+    assert_eq!(
+        answered,
+        local_approve["answer"]["reply"]["result"]["elicitation"]
+    );
 }
 
 #[tokio::test]

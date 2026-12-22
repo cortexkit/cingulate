@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Config-plan samples now record optional top-level `dedupKey` repeat metadata on phone, paired Desktop and trusted local Desktop reads, outside the signed statement.
+
 - When a revoke's target id is absent from a readable provider listing, the
   device-check summary now says that the module `no longer lists` the permission.
   An unreadable listing keeps its existing wording and the check is unchanged.

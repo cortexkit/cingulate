@@ -335,6 +335,16 @@ fn consent_phone_settled_manifest_covers_exact_bytes() {
 }
 
 #[test]
+fn config_plan_local_manifest_is_pinned_and_covers_exact_bytes() {
+    let name = "config-plan-local-v1";
+    pin(
+        name,
+        "2e2ac7b4f3d3facfbac0fdbf0e271f96ec2d20360c69caa078631d16d0c1386e",
+    );
+    coverage(name, 8);
+}
+
+#[test]
 fn consent_manifest_hash_is_pinned() {
     pin(
         "consent-records-v1",

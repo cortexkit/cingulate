@@ -1254,8 +1254,10 @@ recorded `old`/`new` JSON values and sources, and treats a field row's `apply` a
 values, not silently omitted. Nonempty `other_sections` makes the card Decline-only.
 The plan-level `apply` object is distinct from the field string and has a closed
 transition enum. Nested plan keys retain snake_case; only the
-record's top-level `config_plan` becomes `configPlan`. The exact pending get
-result for the invented sample is:
+record's top-level `config_plan` becomes `configPlan`. A card may carry
+`dedupKey` beside `configPlan`, never inside `configPlan`. It is the filer's
+repeat key: a reader ignores it, and it is not part of the statement the device
+signs. The exact pending get result for the invented sample is:
 
 ```json
 {"answerSeq":0,"configPlan":{"apply":{"operation":"change","rollback_to":null,"modules":[],"review":null},"base_revision":"42","changes":[{"apply":"live","module_id":"example-module","new":true,"new_source":"project","old":false,"old_source":"default","path":"settings.enabled","project_id":"example-project"}],"other_sections":{"policy_changes":[{"example":true}]},"plan_digest":"fake-plan-digest"},"createdAtMs":10000,"default":"decline","elicitationId":"el_1","expiresAtMs":310000,"expiresInMs":300000,"facts":[],"kind":"config_plan","lateExecution":"notify_only","materialDamage":false,"onExpiry":"deny","options":[{"effect":"choose","id":"approve","label":"Approve"},{"effect":"decline","id":"decline","label":"Decline"}],"prompt":"Review this computer's settings changes.","requesterLabel":"reserved:callosum","requesterName":"This computer's settings","scope":{},"state":"pending","subject":{"label":"This computer's settings"},"target":{"kind":"config_plan","label":"This computer's settings"},"title":"Settings change approval","urgency":"normal"}
