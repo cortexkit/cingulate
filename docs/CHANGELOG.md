@@ -24,6 +24,10 @@
   folder, redacts secrets and keeps 14 days, so that a `ck doctor` problem report can include it.
   `ck module logs cingulate` shows it as before. If the folder can't be opened, Approvals still
   starts and logs to stderr.
+- Hidden characters in a card's text show as � instead of misleading the person who reads it: ones
+  that turn text around, invisible ones, line separators, and control characters except newline and
+  tab. The text of a temporary preview, ids and everything under a digest stay as filed, and a
+  permission request keeps its stored command and paths; only its composed text is cleaned.
 - CI refuses a log text that the doctor's log manifest doesn't know.
 - Released programs no longer contain folder names of the computer that built them.
 

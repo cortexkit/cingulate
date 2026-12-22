@@ -2781,3 +2781,117 @@ fn retirement_migrates_v9_without_device_columns_or_revoked_state() {
         );
     }
 }
+
+#[test]
+fn ordinary_replacement_is_stored_and_dedup_compares_after_replacement() {
+    let scratch = Scratch::new();
+    let (store, _) = scratch.open(100);
+    let owner = identity("direct", "s");
+
+    let mut first_body = serde_json::to_value(request()).unwrap();
+    first_body["dedup_key"] = json!("hidden-key");
+    first_body["title"] = json!("Open \u{202e}gpj.exe");
+    first_body["facts"] = json!([{"label":"File\u{200b}name", "value":"report\u{00ad}pdf"}]);
+    first_body["picks_digest"] = json!("digest-stays-as-filed");
+    first_body["card_picks"] = json!({"sections":[{"key":"files", "kind":"file", "label":"Choose\u{202e} file",
+        "min":1, "max":1, "options":[{"id":"a", "label":"Name\u{200b}a"}]}]});
+
+    let first = store
+        .create(
+            &owner,
+            ConsentRequest::decode(first_body.clone()).unwrap(),
+            100,
+        )
+        .unwrap();
+    assert!(first.created);
+    let id = first.record.elicitation_id.clone();
+    assert_eq!(first.record.request.title, "Open \u{fffd}gpj.exe");
+
+    let stored = store.get(&id, 101).unwrap().unwrap();
+    let readback = stored.requester_read_wire(None);
+    assert_eq!(readback["title"], json!("Open \u{fffd}gpj.exe"));
+    assert_eq!(readback["facts"][0]["label"], json!("File\u{fffd}name"));
+    assert_eq!(readback["facts"][0]["value"], json!("report\u{fffd}pdf"));
+    assert_eq!(
+        readback["card_picks"]["sections"][0]["label"],
+        json!("Choose\u{fffd} file")
+    );
+    assert_eq!(
+        readback["card_picks"]["sections"][0]["options"][0]["label"],
+        json!("Name\u{fffd}a")
+    );
+    assert_eq!(readback["picks_digest"], json!("digest-stays-as-filed"));
+    assert_eq!(stored.phone(None)["title"], json!("Open \u{fffd}gpj.exe"));
+
+    // Different hidden characters in the filed strings become the same stored
+    // text, so a repeat with the same dedup_key refreshes rather than replaces.
+    let mut second_body = first_body.clone();
+    second_body["title"] = json!("Open \u{200b}gpj.exe");
+    second_body["facts"] = json!([{"label":"File\u{2060}name", "value":"report\u{202a}pdf"}]);
+    second_body["card_picks"]["sections"][0]["label"] = json!("Choose\u{200b} file");
+    let second = store
+        .create(&owner, ConsentRequest::decode(second_body).unwrap(), 102)
+        .unwrap();
+    assert!(!second.created);
+    assert_eq!(second.record.elicitation_id, id);
+    assert!(second.settlements.is_empty());
+
+    // Control: text that still differs after replacement replaces the card.
+    let mut third_body = first_body;
+    third_body["title"] = json!("Open a different file");
+    let third = store
+        .create(&owner, ConsentRequest::decode(third_body).unwrap(), 103)
+        .unwrap();
+    assert!(third.created);
+    assert_ne!(third.record.elicitation_id, id);
+}
+
+#[test]
+fn card_picks_answer_echoes_filed_digest_after_label_replacement() {
+    let scratch = Scratch::new();
+    let (store, _) = scratch.open(100);
+    let owner = identity("direct", "s");
+
+    let mut body = serde_json::to_value(request()).unwrap();
+    body["picks_digest"] = json!("requester-digest");
+    body["card_picks"] = json!({"sections":[{"key":"calendars", "kind":"calendar", "label":"Cal\u{202e}endars",
+        "min":1, "max":1, "options":[{"id":"work", "label":"W\u{200b}ork"}]}]});
+    let record = store
+        .create(&owner, ConsentRequest::decode(body).unwrap(), 100)
+        .unwrap()
+        .record;
+    assert_eq!(
+        record.request.card_picks.as_ref().unwrap()["sections"][0]["label"],
+        json!("Cal\u{fffd}endars")
+    );
+    assert_eq!(
+        record.request.picks_digest.as_deref(),
+        Some("requester-digest")
+    );
+
+    let selections = json!({"calendars":["work"]});
+    let digest = json!("requester-digest");
+    let answered = store
+        .answer_with_card_picks(
+            &record.elicitation_id,
+            "allow_once",
+            AnswerProvenance {
+                device: None,
+                surface: Some("operator_app"),
+            },
+            None,
+            None,
+            CardPicksAnswer {
+                selections: Some(&selections),
+                digest: Some(&digest),
+                ..CardPicksAnswer::default()
+            },
+            101,
+        )
+        .unwrap();
+    assert_eq!(answered.settlements.len(), 1);
+    match answered.value {
+        AnswerOutcome::Answered(record) => assert_eq!(record.selections, Some(selections)),
+        other => panic!("expected an answered card, got {other:?}"),
+    }
+}

@@ -352,8 +352,10 @@ Each section is a closed object:
 | `min`, `max` | Required integers with `0 <= min <= max <= options.length`. |
 | `options` | Required array of 1–500 closed objects `{id, label}`. `id` follows the `key` grammar and is unique within its section; `label` follows the section `label` rule. |
 
-The fields are stored with the card and returned unchanged, in snake_case, on
-requester `consent.get` and `consent.await`. An in-place `dedup_key` refresh
+The fields are stored with the card and returned on requester `consent.get` and
+`consent.await` (in snake_case, with display replacement of labels under the
+[0.70.0 rule](#hidden-characters-in-card-text-0700)). `picks_digest` stays as filed, even if a `card_picks` label was
+changed for display. An in-place `dedup_key` refresh
 replaces these fields and `require_presence`; an answer the person built from the old picks then fails as
 `elicitation_card_changed` (below), and the card stays open.
 
@@ -615,6 +617,33 @@ Changing the member on a `dedup_key` refresh replaces the card. See the
 [reader contract](consent-phone-v2.md#a-choice-with-its-own-check-0700) and the
 [served samples](../../test-vectors/option-presence-v1/README.md).
 
+## Hidden characters in card text (0.70.0)
+
+On ordinary filings (`kind` `consent`, `flow_install`, `flow_decision` or
+`package`), Approvals replaces hidden characters with U+FFFD, one for one, in
+the text a person reads: `title`, `prompt`, `target.label`, `facts` labels and
+values, `options[].label` and `options[].detail`, `no_answer`, `preview.label`
+and `preview.text`, `card_picks` section and option `label`s, `inputs[].label`,
+and on `flow_install`/`package` cards `explanation` and `changes` (`label` and
+`text`), `warnings`, `comparison` texts (except `change`), `capabilities`
+`label`/`value` and `dry_run_text` strings. Replaced are control characters
+except `\n` and `\t`, bidi overrides and isolates (U+202A–U+202E, U+2066–U+2069),
+line and paragraph separators (U+2028, U+2029), and U+200B, U+2060–U+2064,
+U+FEFF and U+00AD. Joiners U+200C/U+200D, direction marks U+061C/U+200E/U+200F,
+variation selectors, tag characters and `\n`/`\t` stay. Existing refusals do
+not change: fields that refuse control characters today (such as
+`option.label` and `card_picks` labels) still refuse them, and length limits
+are checked on the filed text before replacement. Requester readbacks return
+the text as stored, with the replacement, and `dedup_key` content comparison
+runs after replacement. Ids, `dedup_key`, `requester_ref`, `binding`,
+`args_digest`, `scope`, `duration`, `picks_digest`, `preview_digest`,
+`transient_preview` (`label` and `text` stay as filed) and statement, install
+and source bodies shown as data or checked by digest are not touched. On
+`tool_permission` and `macos_permission`, stored fields stay as filed and only
+the `prompt` and `facts` Approvals composes are cleaned with the same set.
+Requesters should still clean names from outside sources themselves: U+FFFD
+only marks that something was odd, it does not restore the intended name.
+
 ## Admission and stamped identity
 
 Only `reserved:aft` may request `tool_permission` or `macos_permission`.
@@ -677,7 +706,11 @@ new request can create a new card.
 Success remains exactly `{elicitation_id: string}`, with an `acc_` id. For tool
 asks, `(raising principal, call_key)` returns the original ask, even if settled
 or request content changed, across AFT and Cingulate restarts. The original
-fields and identity never change. A replay must still be an admitted scoped AFT
+fields and identity never change. From 0.70.0, Approvals replaces hidden
+characters in the `prompt` and `facts` it composes for operator and phone
+cards with U+FFFD (see [Hidden characters in card text](#hidden-characters-in-card-text-0700)),
+while stored request fields such as `command`, `paths` and `reason` stay as filed.
+A replay must still be an admitted scoped AFT
 request; a settled replay does not require its original head to remain live.
 
 ## Records, await and withdrawal
@@ -1287,7 +1320,6 @@ the body until pruning, then unacknowledged expiries retain only the ID, state,
 and settlement time. An Allow record alone does not make a recovery file.
 See the [app contract](consent-phone-v2.md#vault-recovery-passkey-approvals-0360)
 and the [synthetic samples](../../test-vectors/vault-recovery-passkey-synthetic-v1/README.md).
-
 
 ## Grant cards (0.45.0)
 

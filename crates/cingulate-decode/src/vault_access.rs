@@ -2,7 +2,9 @@ use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
-use crate::{lowercase_hex, secret_use::canonical, Refusal};
+use crate::{
+    hidden_characters::is_strict_name_hidden, lowercase_hex, secret_use::canonical, Refusal,
+};
 
 const LIFETIME_MS: u64 = 3_600_000;
 
@@ -90,13 +92,9 @@ fn name(value: &str) -> bool {
 fn display_name(value: &str) -> bool {
     (1..=40).contains(&value.chars().count())
         && value == value.trim()
-        && !value.chars().any(|c| {
-            c.is_control()
-                || matches!(c,
-                    '\u{2028}' | '\u{2029}' | '\u{061c}' | '\u{200e}' | '\u{200f}'
-                    | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}'
-                    | '\u{200b}'..='\u{200d}' | '\u{feff}')
-        })
+        && !value
+            .chars()
+            .any(|c| is_strict_name_hidden(c) || matches!(c, '\u{200b}'..='\u{200d}' | '\u{feff}'))
 }
 
 fn exact_selector(selector: &str, principal: &str, operation: &Operation) -> bool {

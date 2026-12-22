@@ -314,11 +314,10 @@ fn pending_message(reply: &Value) -> Result<&str, &'static str> {
     if message.trim() != message {
         return Err("message_outer_whitespace");
     }
-    if message.chars().any(|c| {
-        c.is_control()
-            || matches!(c, '\u{2028}' | '\u{2029}' | '\u{061c}' | '\u{200e}'..='\u{200f}'
-                | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
-    }) {
+    if message
+        .chars()
+        .any(cingulate_decode::hidden_characters::is_strict_name_hidden)
+    {
         return Err("message_forbidden_character");
     }
     Ok(message)

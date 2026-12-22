@@ -15,6 +15,7 @@ mod config_plan;
 mod flow_card_structure;
 mod flow_secrets;
 mod grant;
+pub mod hidden_characters;
 mod manifest_binding;
 mod sandbox_escape;
 mod sealed_text;
@@ -579,6 +580,14 @@ impl ConsentRequest {
             request.on_expiry = "deny".into();
         }
         request.validate()?;
+        if matches!(
+            request.kind.as_str(),
+            "consent" | "flow_install" | "flow_decision" | "package"
+        ) {
+            // Length limits and control-character refusals must see the filed
+            // strings, before U+FFFD replacement makes any text longer.
+            request.replace_hidden_in_ordinary_text();
+        }
         request.requested_schema = None;
         Ok(request)
     }

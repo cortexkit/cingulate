@@ -1,6 +1,6 @@
 //! Daemon-attested remote subjects. A remote claim never names a local agent.
 
-use cingulate_decode::{ConsentRequest, Fact, Refusal};
+use cingulate_decode::{hidden_characters::is_bidi_format, ConsentRequest, Fact, Refusal};
 use serde_json::{json, Value};
 use subc_protocol::scope::{
     FederatedAttributes, FederatedPeerClass, ParentState, RemoteClaim, ScopeKind, ScopeStamp,
@@ -142,10 +142,9 @@ fn display(claim: Option<&RemoteClaim>) -> Result<(String, Option<String>), Refu
 fn plain_name(name: Option<&str>) -> Option<&str> {
     name.filter(|name| {
         (1..=80).contains(&name.chars().count())
-            && !name.chars().any(|ch| {
-                ch.is_control()
-                    || matches!(ch, '\u{061c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
-            })
+            // Keep accepting U+2028/U+2029 here as before: the documented rule
+            // for remote names refuses controls and bidi marks only.
+            && !name.chars().any(|ch| ch.is_control() || is_bidi_format(ch))
     })
 }
 
@@ -283,4 +282,31 @@ pub(crate) fn prepare(
         grant.detail = None;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod plain_name_tests {
+    use super::plain_name;
+
+    #[test]
+    fn remote_display_names_keep_their_existing_character_rule() {
+        // This list refuses controls and bidi marks, and keeps line and
+        // paragraph separators that the strict name set refuses.
+        for kept in ["Sage", "שלום", "a\u{2028}b", "a\u{2029}b", "a\u{200b}b"] {
+            assert_eq!(plain_name(Some(kept)), Some(kept), "{kept:?}");
+        }
+        for refused in [
+            "bad\nname",
+            "bad\u{7f}name",
+            "a\u{061c}b",
+            "a\u{200e}b",
+            "a\u{202e}b",
+            "a\u{2069}b",
+        ] {
+            assert_eq!(plain_name(Some(refused)), None, "{refused:?}");
+        }
+        assert_eq!(plain_name(None), None);
+        assert_eq!(plain_name(Some("")), None);
+        assert_eq!(plain_name(Some(&"a".repeat(81))), None);
+    }
 }

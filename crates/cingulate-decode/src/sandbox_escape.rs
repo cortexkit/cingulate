@@ -3,7 +3,10 @@ use std::collections::BTreeSet;
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use serde_json::{json, Value};
 
-use crate::Refusal;
+use crate::{
+    hidden_characters::{is_bidi_format, is_strict_name_hidden},
+    Refusal,
+};
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
@@ -59,16 +62,12 @@ fn invalid(field: &str) -> Refusal {
     Refusal::invalid(format!("invalid sandbox_escape {field}"))
 }
 
-fn bidi(c: char) -> bool {
-    matches!(c, '\u{061c}' | '\u{200e}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
-}
-
 /// Bound the authority's worker title to one line of display text.
 pub fn bound_worker_title(title: &str) -> Option<String> {
     const LIMIT: usize = 120;
     let clean: String = title
         .chars()
-        .filter(|&c| !c.is_control() && !bidi(c) && !matches!(c, '\u{2028}' | '\u{2029}'))
+        .filter(|&c| !is_strict_name_hidden(c))
         .collect();
     let title = clean.trim();
     if title.is_empty() {
@@ -162,7 +161,7 @@ impl SandboxEscape {
         {
             return Err(invalid("command control character"));
         }
-        if self.command.chars().any(bidi) {
+        if self.command.chars().any(is_bidi_format) {
             return Err(invalid("command text direction"));
         }
         for (field, path) in [("cwd", &self.cwd), ("shell", &self.shell)] {

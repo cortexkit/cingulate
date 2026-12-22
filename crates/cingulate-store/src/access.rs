@@ -1,6 +1,6 @@
 //! Permission asks use separate, durable rows: the ordinary card expiry and
 //! retention sweep must never settle or erase a held tool call.
-use cingulate_decode::AccessRequest;
+use cingulate_decode::{hidden_characters::replace_sentence_hidden, AccessRequest};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -258,6 +258,17 @@ impl AccessRecord {
             let (title, prompt, mut facts) = self.phone_description(asker_name);
             if let Some(note) = &self.escalation_note {
                 facts.push(json!({"label": "Fonso's note", "value": note}));
+            }
+            // Stored request fields stay untouched because they are compared
+            // and matched later; only the composed display text is cleaned.
+            let title = replace_sentence_hidden(title);
+            let prompt = replace_sentence_hidden(&prompt);
+            for fact in facts.iter_mut().filter_map(Value::as_object_mut) {
+                for value in fact.values_mut() {
+                    if let Value::String(text) = value {
+                        *text = replace_sentence_hidden(text);
+                    }
+                }
             }
             object.insert("title".into(), json!(title));
             object.insert("prompt".into(), json!(prompt));
@@ -981,5 +992,64 @@ mod phone_tests {
                 {"label":"Reason","value":"Open System Settings"}
             ])
         );
+    }
+
+    #[test]
+    fn tool_permission_composed_text_is_cleaned_but_stored_fields_stay_raw() {
+        use cingulate_decode::hidden_characters::is_sentence_hidden;
+
+        let command = "printf \u{202e}gpj.exe\u{200b}\n\tls";
+        let reason = "Read \u{202e}files\u{00ad}";
+        let mut tool_record = record(
+            json!({"kind":"tool_permission", "call_key":"call-hidden", "tool":"bash",
+                "operation":"exec", "paths":["/tmp/a\u{202e}gpj", "/tmp/b\u{200b}"],
+                "command":command, "reason":reason, "args_hash":"hash",
+                "pattern":"/tmp/**\u{2060}", "head_policy":"allow"}),
+        );
+        tool_record.escalation_note = Some("Check \u{202e}this".into());
+
+        let core = tool_record.wire(false, None);
+        assert_eq!(core["command"], json!(command));
+        assert_eq!(core["reason"], json!(reason));
+        assert_eq!(core["paths"][0], json!("/tmp/a\u{202e}gpj"));
+
+        let phone = tool_record.wire(true, None);
+        assert_eq!(phone["command"], json!(command));
+        assert_eq!(phone["reason"], json!(reason));
+        let prompt = phone["prompt"].as_str().unwrap();
+        assert_eq!(
+            prompt,
+            "A Fonso wants to run: printf \u{fffd}gpj.exe\u{fffd}\n\tls"
+        );
+        let facts = phone["facts"].as_array().unwrap();
+        for fact in facts {
+            for key in ["label", "value"] {
+                let text = fact[key].as_str().unwrap();
+                assert!(!text.chars().any(is_sentence_hidden), "{key}: {text:?}");
+            }
+        }
+        assert!(facts
+            .iter()
+            .any(|f| f["label"] == "Paths" && f["value"] == "/tmp/a\u{fffd}gpj\n/tmp/b\u{fffd}"));
+        assert!(facts
+            .iter()
+            .any(|f| f["label"] == "Reason" && f["value"] == "Read \u{fffd}files\u{fffd}"));
+        assert!(facts
+            .iter()
+            .any(|f| f["label"] == "Covers" && f["value"].as_str().unwrap().contains('\u{fffd}')));
+        assert!(facts
+            .iter()
+            .any(|f| f["label"] == "Fonso's note" && f["value"] == "Check \u{fffd}this"));
+
+        let mac = record(json!({"kind":"macos_permission", "folder":"/tmp/x\u{202e}",
+                "program":"Ter\u{200b}minal", "steps":"Open \u{202e}Settings"}));
+        let mac_phone = mac.wire(true, None);
+        assert_eq!(
+            mac_phone["prompt"],
+            "Ter\u{fffd}minal needs macOS permission to access /tmp/x\u{fffd}"
+        );
+        let mac_core = mac.wire(false, None);
+        assert_eq!(mac_core["folder"], json!("/tmp/x\u{202e}"));
+        assert_eq!(mac_core["program"], json!("Ter\u{200b}minal"));
     }
 }
