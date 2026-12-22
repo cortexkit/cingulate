@@ -116,6 +116,93 @@ async fn claustrum_confirmation_clears_pending_revoke() {
         .is_empty());
 }
 
+/// The vault recorded the requests it reads and the confirmations it publishes.
+/// Approvals must send the same requests and settle a removal from each
+/// confirmation, so that neither side only passes against its own samples.
+#[tokio::test]
+async fn vault_recorded_requests_and_confirmations_settle_each_removal() {
+    let cases: BTreeMap<String, Value> = serde_json::from_str(include_str!(
+        "../../tests/fixtures/claustrum-grant-revoke-v1/cases.json"
+    ))
+    .unwrap();
+    assert_eq!(cases.len(), 9);
+    for (name, case) in cases {
+        let (_dir, handler, clock, publisher) = setup().await;
+        let request = &case["request"]["body"];
+        let id = request["grant_id"].as_str().unwrap();
+        let requested_at_ms = request["requested_at_ms"].as_i64().unwrap();
+        clock.0.store(requested_at_ms, Ordering::Relaxed);
+        let mut row = json!({"id":id});
+        if let Some(at) = request.get("granted_at_ms") {
+            row["granted_at_ms"] = at.clone();
+        }
+        let fleet = request.get("fleet").map(|fleet| {
+            row["fleet"] = json!({"grant_id":fleet["grant_id"], "record_digest":"2".repeat(64),
+                "row_key":fleet["row_key"], "computers":["3".repeat(32)]});
+            permissions_fleet::Fleet::from_row(&row)
+                .unwrap()
+                .snapshot("claustrum", id, row.clone())
+        });
+        handler
+            .inner
+            .grant_revokes
+            .observe("claustrum", std::slice::from_ref(&row), false);
+        handler
+            .queue_grant_revoke(
+                "claustrum",
+                id,
+                fleet.as_ref().map(|row| (row, true)),
+                request.get("check").is_some(),
+            )
+            .await
+            .unwrap();
+        let sent = serde_json::to_value(&publisher.calls.lock().unwrap()[0]).unwrap();
+        let mut expected = request.clone();
+        expected["revoke_id"] = sent["revoke_id"].clone();
+        assert_eq!(sent, expected, "{name}");
+
+        let subject = case["confirmation"]["subject"].as_str().unwrap();
+        assert_eq!(
+            subject, "event.claustrum.grant_revoke_applied.v1.cingulate",
+            "{name}"
+        );
+        let mut confirmation = case["confirmation"]["body"].clone();
+        confirmation["revoke_id"] = sent["revoke_id"].clone();
+        handler
+            .record_confirmation_from_holder(
+                "claustrum",
+                &serde_json::to_vec(&confirmation).unwrap(),
+            )
+            .await
+            .unwrap();
+        assert!(
+            handler
+                .with_store(ConsentStore::pending_grant_revokes)
+                .await
+                .unwrap()
+                .is_empty(),
+            "{name}"
+        );
+        let kept = handler
+            .with_store(ConsentStore::fleet_revoke_rows)
+            .await
+            .unwrap();
+        assert_eq!(kept.len(), usize::from(fleet.is_some()), "{name}");
+        for row in kept {
+            assert_eq!(
+                row.fleet_error_code.as_deref(),
+                confirmation["fleet_error"]["code"].as_str(),
+                "{name}"
+            );
+            assert_eq!(
+                row.record.map(|record| record.digest).as_deref(),
+                confirmation["fleet_revoke"]["digest"].as_str(),
+                "{name}"
+            );
+        }
+    }
+}
+
 #[tokio::test]
 async fn unlisted_holder_confirmation_is_dropped() {
     let (_dir, handler, _, publisher) = setup().await;
