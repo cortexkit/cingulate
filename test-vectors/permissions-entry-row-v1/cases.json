@@ -140,7 +140,7 @@
           "operation": "permissions.unblock",
           "route_channel": 7,
           "route_epoch": 11,
-          "summary": "Remove a permission Approvals couldn't read in Credential Vault"
+          "summary": "Remove a permission that Credential Vault no longer lists"
         },
         "params": {
           "id": "01MCC5RM000000000000000001",
@@ -293,7 +293,7 @@
           "operation": "permissions.unblock",
           "route_channel": 7,
           "route_epoch": 11,
-          "summary": "Remove a permission Approvals couldn't read in Credential Vault"
+          "summary": "Remove a permission that Credential Vault no longer lists"
         },
         "params": {
           "id": "01MCC5RM000000000000000001",

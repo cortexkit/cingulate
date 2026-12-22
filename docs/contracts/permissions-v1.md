@@ -676,7 +676,8 @@ row, so the check is bound to that one removal:
 |---|---|
 | Denial | `Remove the "Don't allow" rule "<scope_label>" for <holder.label> in <module>` |
 | Unknown effect | `Remove the rule "<scope_label>" for <holder.label> in <module>` |
-| Not read, or id missing | `Remove a permission Approvals couldn't read in <module>` |
+| Holder listing not read | `Remove a permission Approvals couldn't read in <module>` |
+| Id missing from a readable holder listing (0.67.0) | `Remove a permission that <module> no longer lists` |
 
 `subject_label` stands in when `scope_label` is missing, and ` for
 <holder.label>` is left out when the holder has no label. Control, format and

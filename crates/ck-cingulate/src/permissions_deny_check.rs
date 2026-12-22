@@ -2,8 +2,8 @@
 //! then asks again, or a broader allow the denial was overriding applies. So
 //! such a removal needs the device check on the device in hand, not the
 //! silent confirmation an ordinary revoke gets. A row whose effect Approvals
-//! doesn't know, or a row it couldn't read, gets the same check, because it
-//! may be a denial.
+//! doesn't know, an id absent from a readable listing, or a listing it couldn't
+//! read gets the same check, because the target may be a denial.
 use serde_json::Value;
 
 /// The operation named in the device check's `operator.confirm`. It is
@@ -25,6 +25,7 @@ enum Reason {
     Deny,
     UnknownEffect,
     Unreadable,
+    NotListed,
 }
 
 /// A revoke target that needs the device check, with what the person is told
@@ -36,18 +37,36 @@ pub(super) struct NeedsCheck {
     module: String,
 }
 
-/// Decide whether revoking `row` needs the device check. `row` is the target
-/// row from the holder's current listing, or `None` when the listing couldn't
-/// be read or doesn't contain the id. A row without `effect` is an allow and
-/// needs no device check; every other case does.
-pub(super) fn classify(row: Option<&Value>, module_name: &str) -> Option<NeedsCheck> {
+/// What the holder's pre-confirmation read established about the target row.
+pub(super) enum TargetRow<'a> {
+    /// The listing was read. `None` means that it does not contain the id.
+    Listed(Option<&'a Value>),
+    /// The listing itself could not be read.
+    Unreadable,
+}
+
+/// Decide whether revoking the target needs the device check. A listed row
+/// without `effect` is an allow and needs no device check; a denial, an unknown
+/// effect, an id missing from a readable listing and an unreadable listing all
+/// need it.
+pub(super) fn classify(row: TargetRow<'_>, module_name: &str) -> Option<NeedsCheck> {
     let module = clean(module_name).unwrap_or_else(|| "this module".into());
-    let Some(row) = row else {
-        return Some(NeedsCheck {
-            reason: Reason::Unreadable,
-            label: None,
-            module,
-        });
+    let row = match row {
+        TargetRow::Unreadable => {
+            return Some(NeedsCheck {
+                reason: Reason::Unreadable,
+                label: None,
+                module,
+            });
+        }
+        TargetRow::Listed(None) => {
+            return Some(NeedsCheck {
+                reason: Reason::NotListed,
+                label: None,
+                module,
+            });
+        }
+        TargetRow::Listed(Some(row)) => row,
     };
     let effect = row.get("effect")?;
     Some(NeedsCheck {
@@ -80,6 +99,7 @@ fn item(target: &NeedsCheck, label: Option<&str>) -> String {
         (Reason::UnknownEffect, Some(label)) => format!("the rule {label} in {module}"),
         (Reason::UnknownEffect, None) => format!("a rule in {module}"),
         (Reason::Unreadable, _) => format!("a permission Approvals couldn't read in {module}"),
+        (Reason::NotListed, _) => format!("a permission that {module} no longer lists"),
     }
 }
 
@@ -211,7 +231,7 @@ mod tests {
     }
 
     fn classify_in(rows: &[Value], id: &str, module: &str) -> Option<NeedsCheck> {
-        classify(find(rows, id), module)
+        classify(TargetRow::Listed(find(rows, id)), module)
     }
 
     fn deny(id: &str, scope_label: &str) -> Value {
@@ -234,7 +254,7 @@ mod tests {
                 "{id}"
             );
         }
-        assert!(classify(None, "Service Connections").is_some());
+        assert!(classify(TargetRow::Unreadable, "Service Connections").is_some());
     }
 
     #[test]
@@ -258,7 +278,11 @@ mod tests {
             "Remove a \"Don't allow\" rule in Service Connections"
         );
         assert_eq!(
-            single_summary(&classify(None, "Service Connections").unwrap()),
+            summary("missing"),
+            "Remove a permission that Service Connections no longer lists"
+        );
+        assert_eq!(
+            single_summary(&classify(TargetRow::Unreadable, "Service Connections").unwrap()),
             "Remove a permission Approvals couldn't read in Service Connections"
         );
     }
@@ -289,6 +313,19 @@ mod tests {
         assert_eq!(chars(&past), SUMMARY_MAX);
         assert!(past.contains('…'), "{past}");
         assert!(past.ends_with("… in M"), "{past}");
+    }
+
+    #[test]
+    fn no_longer_listed_text_also_fits_a_targets_summary() {
+        let missing = classify_in(&[], "gone", "Service Connections").unwrap();
+        assert_eq!(
+            batch_summary(1, "this computer", &[missing]),
+            "Revoke 1 permission on this computer, including a permission that Service Connections no longer lists"
+        );
+        let missing = classify_in(&[], "gone", &"m".repeat(180)).unwrap();
+        let summary = single_summary(&missing);
+        assert_eq!(chars(&summary), SUMMARY_MAX, "{summary}");
+        assert!(summary.ends_with('…'), "{summary}");
     }
 
     #[test]

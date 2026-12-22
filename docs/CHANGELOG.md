@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- When a revoke's target id is absent from a readable provider listing, the
+  device-check summary now says that the module `no longer lists` the permission.
+  An unreadable listing keeps its existing wording and the check is unchanged.
+  The affected Permissions revoke samples are re-recorded.
+
 - Email rules can cover only replies to one address. Approvals validates the new
   `replies` recipient kind, serves it only to readers that declare both email-scope
   features, and removes this scope from contradictory denial rows. New reply-only

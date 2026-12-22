@@ -393,7 +393,7 @@ async fn preflight(
             prepared.push(PreparedRevoke {
                 snapshot: None,
                 queued: None,
-                check: deny_check::classify(None, name),
+                check: deny_check::classify(deny_check::TargetRow::Unreadable, name),
             });
             continue;
         };
@@ -405,7 +405,7 @@ async fn preflight(
                 && target.row_key.is_none_or(|key| key == row.row_key)
         });
         let row = matching.or_else(|| scoped.all.then_some(kept_row).flatten().map(|row| &row.row));
-        let check = deny_check::classify(row, name);
+        let check = deny_check::classify(deny_check::TargetRow::Listed(row), name);
         if let Some((fleet, row)) = row.and_then(|row| Some((Fleet::from_row(row)?, row))) {
             let Some(grant_id) = target.grant_id else {
                 return Err(refused("grant_id_required"));
@@ -744,8 +744,14 @@ impl Handler {
             )
             .await
             .ok();
+            let row = match &rows {
+                Some(rows) => {
+                    deny_check::TargetRow::Listed(rows.iter().find(|row| row["id"] == id))
+                }
+                None => deny_check::TargetRow::Unreadable,
+            };
             let check = deny_check::classify(
-                rows.iter().flatten().find(|row| row["id"] == id),
+                row,
                 display_names.get(module).map_or(module, String::as_str),
             );
             let confirmed = match &check {

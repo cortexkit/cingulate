@@ -52,6 +52,9 @@ Approvals made to the holder), `published` (every `grant-revoke/v1` event) and
 | `revoke-deny-check-declined` | The person declined: `operator_confirmation_declined`; only the read reached the holder and nothing was published. |
 | `revoke-deny-check-failed` | The check couldn't complete (`operator_presence_unavailable`): the same refusal and nothing sent. Apps say "Not removed. The device check didn't complete." |
 | `revoke-inventory-read-failed` | The holder's listing couldn't be read: the device check is asked first, then the revoke is queued as before and answers `pending`; the event carries `check: "device"`. |
+| `revoke-id-not-listed` | The listing was read but no longer contains the id: the same device check says `Remove a permission that Service Connections no longer lists`, and the event carries `check: "device"`. |
+| `revoke-id-not-listed-check-declined` | Declining that check leaves the missing row untouched and returns `operator_confirmation_declined` without publishing. |
+| `targets-id-not-listed` | The `targets` form reaches the same check for an id absent from a readable this-computer listing and uses the same wording. |
 | `targets-allow-and-deny` | One device check covers a batch with an allow and a denial; only the denial's event carries `check`. |
 | `targets-long-labels-shortened` | Long row labels are shortened evenly with `…` so the summary stays within 200 characters. |
 | `targets-too-long-counted` | When even short labels don't fit, the summary counts the rows and names their modules. |

@@ -85,7 +85,7 @@ fn permissions_save_unconfirmed_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "permissions-save-unconfirmed-v1";
     pin(
         name,
-        "bea8e5cec4a5c5d4e26305b4675d1687346ca767bb603209e3018dfd5a84d471",
+        "58f377fd367291bb08c7cb619392019c3da9c9ee8f7badb179cc2e21767a43dd",
     );
     coverage(name, 2);
 }
@@ -242,7 +242,7 @@ fn permissions_entry_row_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "permissions-entry-row-v1";
     pin(
         name,
-        "1447b00b670fdaacf65f02eeab1bfb4887b0e0d9c50952be2da299408a57a2f9",
+        "dedd452480dc927b87ae4f990d3d6519f9612eb781ed9a8691b728baf30e4084",
     );
     coverage_beside(name, 2, &["inputs"]);
     let input = corpus(name).join("inputs");

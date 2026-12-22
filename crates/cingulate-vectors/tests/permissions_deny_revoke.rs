@@ -99,6 +99,36 @@ async fn unreadable_holder_and_mixed_batch_get_one_device_check() {
 }
 
 #[tokio::test]
+async fn missing_id_keeps_the_device_check_and_names_the_stale_listing() {
+    let cases = deny_revoke::cases().await;
+    let single = &cases["revoke-id-not-listed"];
+    assert_eq!(operation(single), deny_revoke::UNBLOCK);
+    assert_eq!(
+        single["operator_confirm"]["summary"],
+        "Remove a permission that Service Connections no longer lists"
+    );
+    assert_eq!(single["reply"], json!({"outcome":"already_gone"}));
+    assert_eq!(single["published"][0]["check"], "device");
+
+    let targets = &cases["targets-id-not-listed"];
+    assert_eq!(operation(targets), deny_revoke::UNBLOCK);
+    assert_eq!(
+        targets["operator_confirm"]["summary"],
+        "Revoke 1 permission on this computer, including a permission that Service Connections no longer lists"
+    );
+    assert_eq!(targets["reply"]["results"][0]["outcome"], "already_gone");
+    assert_eq!(targets["published"][0]["check"], "device");
+
+    let declined = &cases["revoke-id-not-listed-check-declined"];
+    assert_eq!(operation(declined), deny_revoke::UNBLOCK);
+    assert_eq!(
+        declined["reply"],
+        json!({"outcome":"refused","code":"operator_confirmation_declined"})
+    );
+    assert_eq!(declined["published"], json!([]));
+}
+
+#[tokio::test]
 async fn checked_all_computers_removal_resends_a_revoke_the_guard_may_have_kept() {
     let cases = deny_revoke::cases().await;
     // Still pending without the check: the same revoke is sent again with it.

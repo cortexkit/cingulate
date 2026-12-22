@@ -274,7 +274,7 @@
           "operation": "permissions.unblock",
           "route_channel": 7,
           "route_epoch": 11,
-          "summary": "Remove a permission Approvals couldn't read in Browser and Computer Use"
+          "summary": "Remove a permission that Browser and Computer Use no longer lists"
         },
         "provider_calls": [
           {

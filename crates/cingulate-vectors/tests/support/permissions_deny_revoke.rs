@@ -86,6 +86,12 @@ fn provider(rows: Vec<Value>) -> Provider {
     provider
 }
 
+fn missing_provider() -> Provider {
+    let mut provider = provider(rows());
+    provider.revoke = Answer::Reply(json!({"outcome":"not_found"}));
+    provider
+}
+
 fn bind(harness: &str, principal: Principal) -> RouteBindRequest {
     RouteBindRequest::new(
         RouteHandle::detached(7, 11),
@@ -433,7 +439,37 @@ pub async fn cases() -> BTreeMap<String, Value> {
         )
         .await,
     );
+    cases.insert(
+        "revoke-id-not-listed".into(),
+        record(
+            Runtime::new(vec![missing_provider()]),
+            phone.clone(),
+            single("plxr_gone"),
+            OperatorAnswer::Confirmed,
+        )
+        .await,
+    );
+    cases.insert(
+        "revoke-id-not-listed-check-declined".into(),
+        record(
+            Runtime::new(vec![missing_provider()]),
+            phone.clone(),
+            single("plxr_gone"),
+            declined(OperatorRefusal::Declined),
+        )
+        .await,
+    );
     let target = |id: &str| json!({"module":MODULE,"id":id});
+    cases.insert(
+        "targets-id-not-listed".into(),
+        record(
+            Runtime::new(vec![missing_provider()]),
+            phone.clone(),
+            json!({"scope":"this_computer","targets":[target("plxr_gone")]}),
+            OperatorAnswer::Confirmed,
+        )
+        .await,
+    );
     cases.insert(
         "targets-allow-and-deny".into(),
         record(
