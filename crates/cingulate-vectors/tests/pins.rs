@@ -431,7 +431,7 @@ fn engram_requester_manifest_covers_exact_bytes() {
     let name = "consent-requester-engram-v1";
     pin(
         name,
-        "509aebe9bac308322c6f4319813b2f4464feadc2b919233b3ba285cd313112b7",
+        "88bfdaa7df0707eaa4b0442cdddfec2c56727e906b1857fe332e9ff987c266bb",
     );
     coverage(name, 62);
 }

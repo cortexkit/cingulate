@@ -42,7 +42,7 @@ answer refusals are exact JSON response bytes. Transport refusals use the exact
 item bytes. See the
 [requester contract](../../docs/contracts/consent-requester-v2.md#backup-and-restore-requester-0680)
 for the requester behavior and the
-[phone contract](../../docs/contracts/consent-requester-v2.md#the-persons-check-on-any-card-0350)
+["Verify it's you" section](../../docs/contracts/consent-requester-v2.md#the-persons-check-on-any-card-0350)
 for presence.
 
 Regenerate and check the complete corpus, including `SHA256SUMS`, with:
