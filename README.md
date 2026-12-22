@@ -110,6 +110,8 @@ sidecar, and are installed with:
 ck setup cingulate
 ```
 
+Linux release binaries require **glibc 2.28 or newer**.
+
 Version 0.33.0 requires **subc-core 0.21.16 or newer** to install. Connected Devices needs
 **subc-core 0.24.57 or newer** to grant phone access from Cingulate's HELLO declarations
 instead of its built-in list. `ck setup` checks the release manifest and refuses a Core

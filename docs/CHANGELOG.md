@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Every Approvals release ZIP includes `THIRD-PARTY-NOTICES.md` beside the binary.
+- Linux x64 and arm64 release binaries now support glibc 2.28 and newer.
 
 ## 0.66.0 (ck-cingulate), 0.19.37 (cingulate-vectors)
 
