@@ -57,7 +57,7 @@ pub fn filing() -> Value {
     })
 }
 
-/// The private correlation object and subject agent never enter a person's card.
+/// The private binding and subject agent never enter a person's card.
 pub fn assert_person_card(card: &Value, id: &str) {
     assert_eq!(card["elicitationId"], id);
     assert_eq!(card["requesterLabel"], "reserved:engram");
