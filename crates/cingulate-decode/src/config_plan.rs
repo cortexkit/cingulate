@@ -325,9 +325,17 @@ fn validate_files(rows: &[ConfigFile]) -> Result<(), Refusal> {
         display_text(&row.folder, 1024, "config_plan.files.folder")?;
         display_text(&row.file, 1024, "config_plan.files.file")?;
         relative_file(&row.file, "config_plan.files.file")?;
-        if !seen.insert((&row.module_id, row.scope, &row.scope_id, &row.file)) {
+        // A project can have several folders, and a file moved between two of
+        // them is one row that it's gone and one that it's accepted.
+        if !seen.insert((
+            &row.module_id,
+            row.scope,
+            &row.scope_id,
+            &row.folder,
+            &row.file,
+        )) {
             return Err(Refusal::invalid(
-                "config_plan.files must be unique by module_id, scope, scope_id and file",
+                "config_plan.files must be unique by module_id, scope, scope_id, folder and file",
             ));
         }
     }

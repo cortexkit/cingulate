@@ -18,6 +18,7 @@ card stays open.
 | `phone-decline.json`, `paired-desktop-decline.json`, `local-desktop-decline.json` | The same with a decline. |
 | `phone-without-feature.json`, `paired-desktop-without-feature.json`, `local-desktop-without-feature.json` | The same card for an app that declares only `config-plan`: its reads, the refused approval (`refused_approve`), the card still pending (`after_refusal`), and the accepted decline. The filer's reads still show the plan as filed. |
 | `files-only.json` | A plan that contains only `files`, read by a phone with and without the feature. |
+| `file-moved-between-folders.json` | One settings file that is gone from one folder of a project and accepted in another: a `removed` and an `adopt` row that differ only in `operation` and `folder`. |
 | `replaces-unreadable-settings-only.json` | A plan that contains only `replaces_unreadable_settings`, read the same way. |
 | `safety-level-custom-before.json`, `safety-level-unknown-before.json` | An ordinary settings change that also sets a safety level, with `old: "custom"` and with `old: null`, read the same way. |
 | `refused-filings.json` | Filings that are refused with `elicitation_invalid_request`, each with a `name`. |

@@ -1182,7 +1182,7 @@ fn surface_options(mut value: Value, shown: Shown) -> Value {
             hide_config_plan_files(plan);
         }
     }
-    if let Some(shown) = value.get_mut("options").and_then(Value::as_array_mut) {
+    if let Some(options) = value.get_mut("options").and_then(Value::as_array_mut) {
         options.retain(|option| {
             (shown.option_group || option["group"] != "danger")
                 && (!hide_always || option["id"] != "always_programs")

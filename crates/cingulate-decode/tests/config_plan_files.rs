@@ -147,25 +147,24 @@ fn files_row_count_and_byte_bounds() {
 }
 
 #[test]
-fn files_are_unique_by_module_scope_and_file() {
+fn files_are_unique_by_module_scope_folder_and_file() {
     for (field, value) in [
         ("module_id", "other"),
         ("scope", "workspace"),
         ("scope_id", "other"),
+        ("folder", "/other"),
         ("file", "other.jsonc"),
     ] {
         let mut second = row();
         second[field] = json!(value);
         accepted(with("files", json!([row(), second])));
     }
-    for (field, value) in [("operation", "adopt"), ("folder", "/other")] {
-        let mut second = row();
-        second[field] = json!(value);
-        refused(
-            with("files", json!([row(), second])),
-            "config_plan.files must be unique by module_id, scope, scope_id and file",
-        );
-    }
+    let mut second = row();
+    second["operation"] = json!("adopt");
+    refused(
+        with("files", json!([row(), second])),
+        "config_plan.files must be unique by module_id, scope, scope_id, folder and file",
+    );
 }
 
 #[test]

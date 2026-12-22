@@ -274,6 +274,18 @@ async fn single_member_case(member: &str, params: Value) -> Value {
     json!({"filing":filed,"operator_reads":reads})
 }
 
+/// Somebody moved the file from one checkout of a project to another.
+fn moved_file() -> Value {
+    let mut params = only("files");
+    let mut gone = params["config_plan"]["files"][0].clone();
+    gone["operation"] = json!("removed");
+    let mut accepted = gone.clone();
+    accepted["operation"] = json!("adopt");
+    accepted["folder"] = json!("/home/example/repos/project-second-checkout");
+    params["config_plan"]["files"] = json!([gone, accepted]);
+    params
+}
+
 async fn refused_filings() -> Value {
     let row = filing()["config_plan"]["files"][0].clone();
     let changed = |pointer: &str, value: Value| {
@@ -400,6 +412,10 @@ pub async fn generate(root: &Path) -> BTreeMap<String, Vec<u8>> {
     files.insert(
         "files-only.json".into(),
         pretty(single_member_case("files", only("files")).await),
+    );
+    files.insert(
+        "file-moved-between-folders.json".into(),
+        pretty(single_member_case("files", moved_file()).await),
     );
     files.insert(
         "replaces-unreadable-settings-only.json".into(),
