@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.68.0 (ck-cingulate), 0.19.39 (cingulate-vectors)
+
 - Approvals logs when a module's permissions listing starts failing, why it failed, and when it recovers.
 - Record Gmail send cards, local, with a single recipient and from a paired computer, in
   `gmail-send-card-served-v1`.
