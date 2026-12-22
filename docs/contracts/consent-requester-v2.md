@@ -817,6 +817,14 @@ the requester still holds the call must not reach the agent a second time.
 The requester marks the moment it stops holding the call with `consent.detach`,
 and only settlements after that mark produce a notice.
 
+A call that its caller parks and resumes by itself is still held. This is the
+case for a tool call inside a code program: the requester answers that the call
+waits for a person, the program waits, and the call runs again once the card is
+answered. The requester does not call `consent.detach` then, because the program
+gets the result itself. It calls `consent.detach` only when the parked call can
+no longer run while the card is still open: the call was cancelled, it timed out
+or its program ended.
+
 ### `consent.detach {id}`
 
 Admitted only from the principal that raised the card, and only for kind
