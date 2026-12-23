@@ -266,29 +266,85 @@ enum CallosumAudience {
     App,
 }
 
+/// An operation that a paired phone or app may call. The page where a person
+/// chooses what a device may do shows `title` and `description` for it.
+struct PairedOperation {
+    name: &'static str,
+    audience: &'static [CallosumAudience],
+    title: &'static str,
+    description: &'static str,
+}
+
+const PHONE_AND_APP: &[CallosumAudience] = &[CallosumAudience::Phone, CallosumAudience::App];
+
+const PAIRED_OPERATIONS: [PairedOperation; 9] = [
+    PairedOperation {
+        name: "consent.answer",
+        audience: PHONE_AND_APP,
+        title: "Answer approval requests",
+        description: "Allow or decline what a card asks for.",
+    },
+    PairedOperation {
+        name: "consent.get",
+        audience: PHONE_AND_APP,
+        title: "Open an approval request",
+        description: "Read one card with everything it asks for.",
+    },
+    PairedOperation {
+        name: transient_preview::OPEN,
+        audience: PHONE_AND_APP,
+        title: "Read a temporary preview",
+        description: "See text that a card keeps only until you answer, such as an email draft.",
+    },
+    PairedOperation {
+        name: "consent.list_pending",
+        audience: PHONE_AND_APP,
+        title: "See approval requests",
+        description: "List the cards that wait for your answer.",
+    },
+    PairedOperation {
+        name: WATCH_PENDING,
+        audience: PHONE_AND_APP,
+        title: "Follow approval requests",
+        description: "Notice when a card is added, changes or closes.",
+    },
+    PairedOperation {
+        name: "permissions.list_all",
+        audience: PHONE_AND_APP,
+        title: "See permissions",
+        description: "List what modules, automations and Fonsos may do until you remove it.",
+    },
+    PairedOperation {
+        name: permissions::REVOKE,
+        audience: PHONE_AND_APP,
+        title: "Remove permissions",
+        description: "Take back a permission after you confirm it.",
+    },
+    PairedOperation {
+        name: fleet_records::SETTING_PUBLISH,
+        audience: PHONE_AND_APP,
+        title: "Change shared settings",
+        description: "Send a setting that you signed to all your computers.",
+    },
+    PairedOperation {
+        name: "presence.report",
+        audience: &[CallosumAudience::Phone],
+        title: "Report that this phone is in use",
+        description: "Help CortexKit choose the device for a notification. It allows nothing else.",
+    },
+];
+
 fn provider_declarations() -> ProviderDeclarations {
-    use CallosumAudience::{App, Phone};
-    const PAIRED: &[CallosumAudience] = &[Phone, App];
     let callosum = CallosumDeclarations {
         version: 1,
-        phone_operations: [
-            ("consent.answer", PAIRED),
-            ("consent.get", PAIRED),
-            (transient_preview::OPEN, PAIRED),
-            ("consent.list_pending", PAIRED),
-            (WATCH_PENDING, PAIRED),
-            ("permissions.list_all", PAIRED),
-            (permissions::REVOKE, PAIRED),
-            (fleet_records::SETTING_PUBLISH, PAIRED),
-            ("presence.report", &[Phone]),
-        ]
-        .into_iter()
-        .map(|(name, audience)| CallosumPhoneOperation {
-            surface: CallosumSurface::Management,
-            name,
-            audience,
-        })
-        .collect(),
+        phone_operations: PAIRED_OPERATIONS
+            .iter()
+            .map(|operation| CallosumPhoneOperation {
+                surface: CallosumSurface::Management,
+                name: operation.name,
+                audience: operation.audience,
+            })
+            .collect(),
     };
     let Value::Object(declaration) = serde_json::to_value(callosum).expect("serialize Callosum v1")
     else {
@@ -302,7 +358,7 @@ pub fn manifest() -> ModuleManifest {
 }
 
 fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
-    ModuleManifest::builder(MODULE_ID, env!("CARGO_PKG_VERSION"))
+    let builder = ModuleManifest::builder(MODULE_ID, env!("CARGO_PKG_VERSION"))
         .provenance(Some(provenance))
         .module_name(Some("Cingulate".into()))
         .expect("valid module name")
@@ -388,7 +444,10 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 .map(|(name, kind)| ManagementOperation {
                     name: name.into(),
                     kind,
-                    description: None,
+                    description: PAIRED_OPERATIONS
+                        .iter()
+                        .find(|operation| operation.name == name)
+                        .map(|operation| operation.description.into()),
                 })
                 .collect(),
             config_schema: json!({"type":"object"}),
@@ -401,7 +460,14 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
             (WATCH_PENDING.to_owned(), OperationDelivery::WATCH),
             ("presence.watch".to_owned(), OperationDelivery::WATCH),
         ]))
-        .confirm_operations(Some(vec![permissions::REVOKE.into()]))
+        .confirm_operations(Some(vec![permissions::REVOKE.into()]));
+    PAIRED_OPERATIONS
+        .iter()
+        .fold(builder, |builder, operation| {
+            builder
+                .operation_title(operation.name, operation.title)
+                .expect("a served operation with a valid title")
+        })
         .build()
 }
 

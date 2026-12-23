@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The page that shows what a paired phone or app may do has readable names for Approvals' operations.
 - On Linux, Approvals shows its own name in `ps` and `top` instead of a number, and its data folder is
   closed to other accounts also when the log is opened first.
 - An app can ask for the computer's time on every card (`served-time`), so a phone with a wrong clock

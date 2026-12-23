@@ -81,15 +81,27 @@ fn hello_manifest_declares_exactly_the_management_operations_for_paired_clients(
         .unwrap()
     {
         let name = operation["name"].as_str().unwrap();
+        // The page that shows what a paired device may do needs words for both lines.
         assert!(
             manifest.provides.iter().any(|role| matches!(
                 role,
                 ProviderRole::ManagementSurface { operations, .. }
-                    if operations.iter().any(|served| served.name == name)
+                    if operations.iter().any(|served| served.name == name && served.description.is_some())
             )),
-            "declared paired-client operation {name} has no management operation"
+            "declared paired-client operation {name} has no described management operation"
+        );
+        assert!(
+            manifest.operation_titles.contains_key(name),
+            "declared paired-client operation {name} has no title"
         );
     }
+    assert_eq!(
+        manifest.operation_titles.len(),
+        declarations["callosum"]["phone_operations"]
+            .as_array()
+            .unwrap()
+            .len()
+    );
 }
 
 #[test]
