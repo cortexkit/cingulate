@@ -127,7 +127,7 @@ fn local_programs_automations_and_vault_access_give_typed_facts() {
     };
     assert_eq!(
         (asked.credential.name.as_str(), asked.flow.version),
-        ("GitHub key", 7)
+        ("github-key", 7)
     );
     assert!(matches!(
         &asked.destination,
@@ -137,7 +137,7 @@ fn local_programs_automations_and_vault_access_give_typed_facts() {
     let Body::FlowConnection(asked) = connection.body() else {
         panic!("{connection:?}")
     };
-    assert_eq!(asked.connection.provider, "Example Mail");
+    assert_eq!(asked.connection.provider, "example-mail");
     let secret = read(FLOW_V3);
     let Body::FlowSecret(asked) = secret.body() else {
         panic!("{secret:?}")
@@ -252,6 +252,24 @@ fn versions_keep_their_own_form() {
             StatementError::Form
         );
     }
+}
+
+#[test]
+fn a_reader_accepts_a_login_destination_on_a_connection() {
+    // The vault gives a connection only host, location, methods and path, while
+    // the reader still accepts one origin as it does for a saved key.
+    let statement = accepted(CONNECT_V1, |s| {
+        s["use"] = json!({"origin": "https://x.test"});
+    });
+    let Body::FlowConnection(asked) = statement.body() else {
+        panic!("{statement:?}")
+    };
+    assert_eq!(
+        asked.destination,
+        Destination::Login {
+            origins: vec!["https://x.test".into()]
+        }
+    );
 }
 
 #[test]

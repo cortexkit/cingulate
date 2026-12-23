@@ -621,7 +621,7 @@ fn vault_statements_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "vault-statements-v1";
     pin(
         name,
-        "017598610bba5931886e22ae5cb4bbec9018cc8216a3fd8472e4fcd97b17b225",
+        "dc0050ada07853fd1024e60b93d1d138abc40e4033c2a067ff00c0e177f42dfc",
     );
     coverage(name, 4);
 }

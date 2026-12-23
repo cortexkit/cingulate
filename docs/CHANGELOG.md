@@ -10,6 +10,8 @@
   Other cards with a changed text are still replaced.
 - `consent.withdraw` takes `reason: "access_added"` for such a card, and apps read it as
   `withdrawnReason`. On any other card `reason` is refused; before, it was ignored.
+- The samples in `vault-statements-v1` show only what the vault really writes: names without spaces, the
+  catalog's key as provider, and all three durations for an SSH key. One case that never occurs is gone.
 
 ## 0.73.0 (ck-cingulate), 0.19.44 (cingulate-vectors)
 

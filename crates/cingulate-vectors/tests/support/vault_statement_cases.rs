@@ -145,7 +145,7 @@ fn flow(version: u8) -> Value {
 fn credential(version: u8) -> Value {
     with(
         &automation("flow-credential", version, 12),
-        json!({"credential": {"id": "github", "incarnation": INCARNATION, "name": "GitHub key"},
+        json!({"credential": {"id": "github", "incarnation": INCARNATION, "name": "github-key"},
             "mode": (version == 2).then_some("fleet")}),
     )
 }
@@ -153,7 +153,7 @@ fn credential(version: u8) -> Value {
 fn connection(version: u8) -> Value {
     with(
         &automation("flow-connect", version, 13),
-        json!({"connect": {"connect_ref": "mail-1", "name": "Work mail", "provider": "Example Mail"},
+        json!({"connect": {"connect_ref": "mail-1", "name": "work-mail", "provider": "example-mail"},
             "mode": (version == 2).then_some("fleet")}),
     )
 }
@@ -250,7 +250,10 @@ pub fn statements() -> Vec<(&'static str, Value)> {
         ),
         (
             "local-v1-ssh-asked-from-another-computer",
-            with(&local(1, "ssh"), json!({"asking_member_id": ASKING})),
+            with(
+                &local(1, "ssh"),
+                json!({"asking_member_id": ASKING, "durations": ["once", "hour", "session"]}),
+            ),
         ),
         ("local-v2-sudo", local(2, "sudo")),
         ("local-v2-ssh", local(2, "ssh")),
@@ -278,10 +281,6 @@ pub fn statements() -> Vec<(&'static str, Value)> {
         ("flow-credential-v1", credential(1)),
         ("flow-credential-v2", credential(2)),
         ("flow-connect-v1", connection(1)),
-        (
-            "flow-connect-v1-login",
-            with(&connection(1), json!({"use": origin})),
-        ),
         ("flow-connect-v2", connection(2)),
         ("vault-access-enroll", access()),
         (
