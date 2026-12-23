@@ -328,8 +328,8 @@ async fn permissions_not_ready_refused_unsupported_and_unreadable_are_named_gaps
 async fn permissions_revoke_routes_once_to_the_holding_provider_and_preserves_codes() {
     for (answer, expected) in [
         (
-            Answer::Reply(json!({"outcome":"revoked","message":"Ignored on success."})),
-            json!({"outcome":"revoked"}),
+            Answer::Reply(json!({"outcome":"revoked","message":"Also turned off reminders."})),
+            json!({"outcome":"revoked","message":"Also turned off reminders."}),
         ),
         (
             Answer::Reply(json!({"outcome":"revoked","stopping":true})),
@@ -337,6 +337,10 @@ async fn permissions_revoke_routes_once_to_the_holding_provider_and_preserves_co
         ),
         (
             Answer::Reply(json!({"outcome":"not_found"})),
+            json!({"outcome":"already_gone"}),
+        ),
+        (
+            Answer::Reply(json!({"outcome":"not_found","message":"Already gone."})),
             json!({"outcome":"already_gone"}),
         ),
         (
@@ -394,8 +398,12 @@ async fn durable_save_unconfirmed_preserves_valid_text() {
         assert_eq!(reply, json!({"outcome":"pending","message":message}));
     }
     let revoked =
-        durable_revoke_reply(json!({"outcome":"revoked","message":"Ignored on success."})).await;
-    assert_eq!(revoked, json!({"outcome":"revoked"}));
+        durable_revoke_reply(json!({"outcome":"revoked","message":"Also removed reminders."}))
+            .await;
+    assert_eq!(
+        revoked,
+        json!({"outcome":"revoked","message":"Also removed reminders."})
+    );
 }
 
 #[tokio::test]

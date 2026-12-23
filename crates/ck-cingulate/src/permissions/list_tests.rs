@@ -44,6 +44,7 @@ struct Runtime {
     list_calls: AtomicUsize,
     catalog_shape: StdMutex<CatalogShape>,
     revoke_outcome: StdMutex<Option<&'static str>>,
+    revoke_reply: StdMutex<Option<Value>>,
 }
 
 #[async_trait]
@@ -94,6 +95,9 @@ impl PermissionsRuntime for Runtime {
         params: Value,
     ) -> Result<Value, PermissionsCallError> {
         if (module, method) == (MODULE, REVOKE) {
+            if let Some(reply) = self.revoke_reply.lock().unwrap().clone() {
+                return Ok(reply);
+            }
             return Ok(
                 json!({"outcome":self.revoke_outcome.lock().unwrap().expect("scripted revoke")}),
             );
@@ -177,6 +181,7 @@ impl Fixture {
             list_calls: AtomicUsize::new(0),
             catalog_shape: StdMutex::new(CatalogShape::default()),
             revoke_outcome: StdMutex::new(None),
+            revoke_reply: StdMutex::new(None),
         });
         handler.set_permissions_runtime(runtime.clone());
         Self {
@@ -253,6 +258,10 @@ impl Fixture {
 
 fn last_read_params() -> Value {
     json!({"clientFeatures":[LAST_READ_FEATURE]})
+}
+
+fn incomplete_params() -> Value {
+    json!({"clientFeatures":[INCOMPLETE_FEATURE]})
 }
 
 fn remembered(reply: &Value) -> &Value {
@@ -740,4 +749,304 @@ async fn a_provider_that_is_not_running_stays_listed_as_unreachable() {
         fixture.assert_status("unreachable").await;
     }
     assert_eq!(fixture.runtime.list_calls.load(Ordering::SeqCst), 0);
+}
+
+#[tokio::test(start_paused = true)]
+async fn incomplete_is_served_only_with_its_feature_and_covered_by_version() {
+    let fixture = Fixture::new();
+    let rows = json!([{"id":"kept","agent_id":"river","module":MODULE}]);
+    fixture.rows(rows.clone());
+    let baseline = fixture.list(json!({})).await;
+    assert_eq!(baseline["modules"][0]["grants"], rows);
+    assert!(baseline["modules"][0].get("incomplete").is_none());
+    assert_eq!(fixture.list(incomplete_params()).await, baseline);
+
+    fixture.answer(Answer::Reply(json!({"grants":rows,"incomplete":true})));
+    let without = fixture.list(json!({})).await;
+    assert_eq!(
+        serde_json::to_vec(&without).unwrap(),
+        serde_json::to_vec(&baseline).unwrap(),
+        "an undeclared reader gets every byte and version unchanged"
+    );
+    assert_eq!(fixture.list(last_read_params()).await, baseline);
+
+    let projected = fixture.list(incomplete_params()).await;
+    assert_eq!(projected["modules"][0]["status"], "ok");
+    assert_eq!(projected["modules"][0]["grants"], rows);
+    assert_eq!(projected["modules"][0]["incomplete"], true);
+    assert_ne!(projected["version"], baseline["version"]);
+
+    let mut conditional = incomplete_params();
+    conditional["since_version"] = baseline["version"].clone();
+    assert_eq!(fixture.list(conditional).await, projected);
+    let mut conditional_current = incomplete_params();
+    conditional_current["since_version"] = projected["version"].clone();
+    assert_eq!(
+        fixture.list(conditional_current).await,
+        json!({"version":projected["version"],"unchanged":true})
+    );
+
+    fixture.answer(Answer::Reply(json!({"grants":rows,"incomplete":false})));
+    assert_eq!(fixture.list(incomplete_params()).await, baseline);
+}
+
+#[tokio::test(start_paused = true)]
+async fn non_boolean_incomplete_counts_as_true_and_warns_once_until_valid() {
+    let fixture = Fixture::new();
+    let (log, _guard) = Log::capture();
+    for value in [
+        json!("private-flag-value"),
+        json!(null),
+        json!(1),
+        json!([]),
+        json!({}),
+    ] {
+        fixture.answer(Answer::Reply(
+            json!({"grants":[{"id":"partial"}],"incomplete":value}),
+        ));
+        let projected = fixture.list(incomplete_params()).await;
+        assert_eq!(projected["modules"][0]["status"], "ok");
+        assert_eq!(projected["modules"][0]["incomplete"], true);
+        assert!(fixture.list(json!({})).await["modules"][0]
+            .get("incomplete")
+            .is_none());
+    }
+    let text = log.text();
+    assert_eq!(text.lines().count(), 1, "{text}");
+    assert!(text.contains("WARN"), "{text}");
+    assert!(text.contains("module=\"permission-store\""), "{text}");
+    assert!(text.contains("cause=\"incomplete_not_bool\""), "{text}");
+    assert!(!text.contains("private-flag-value"), "{text}");
+
+    fixture.answer(Answer::Reply(json!({"grants":[],"incomplete":true})));
+    assert_eq!(
+        fixture.list(incomplete_params()).await["modules"][0]["incomplete"],
+        true
+    );
+    assert_eq!(log.text().lines().count(), 1, "boolean true is valid");
+
+    fixture.answer(Answer::Reply(
+        json!({"grants":[],"incomplete":"private-second"}),
+    ));
+    fixture.list(incomplete_params()).await;
+    assert_eq!(log.text().lines().count(), 2, "warns again after recovery");
+    assert!(!log.text().contains("private-second"));
+
+    fixture.answer(Answer::Reply(json!({"grants":[],"incomplete":false})));
+    assert!(fixture.list(incomplete_params()).await["modules"][0]
+        .get("incomplete")
+        .is_none());
+    assert_eq!(log.text().lines().count(), 2);
+}
+
+#[tokio::test(start_paused = true)]
+async fn last_read_marks_an_incomplete_read_only_for_both_features() {
+    let (_dir, fixture) = Fixture::durable().await;
+    let rows = json!([{"id":"a","agent_id":"river","module":MODULE}]);
+    fixture.answer(Answer::Reply(json!({"grants":rows,"incomplete":true})));
+    fixture.list(incomplete_params()).await;
+    fixture.ready(false);
+
+    let mut both = incomplete_params();
+    both["clientFeatures"] = json!([LAST_READ_FEATURE, INCOMPLETE_FEATURE]);
+    let with_both = fixture.list(both.clone()).await;
+    let entry = &with_both["modules"][0];
+    assert_eq!(entry["status"], "unreachable");
+    assert!(entry.get("grants").is_none());
+    assert!(entry.get("incomplete").is_none());
+    assert_eq!(
+        entry["last_read"],
+        json!({"read_at_ms":0,"grants":rows,"incomplete":true})
+    );
+
+    let last_only = fixture.list(last_read_params()).await;
+    assert_eq!(
+        remembered(&last_only),
+        &json!({"read_at_ms":0,"grants":rows})
+    );
+    assert_ne!(
+        with_both["version"], last_only["version"],
+        "version covers last_read.incomplete"
+    );
+
+    let incomplete_only = fixture.list(incomplete_params()).await;
+    assert_eq!(
+        incomplete_only["modules"][0],
+        json!({"module":MODULE,"status":"unreachable"})
+    );
+
+    // A newer complete read replaces both the rows and the incomplete mark.
+    fixture.ready(true);
+    fixture.rows(json!([{"id":"b","agent_id":"river","module":MODULE}]));
+    fixture.list(json!({})).await;
+    fixture.ready(false);
+    let complete_read = fixture.list(both).await;
+    assert_eq!(
+        remembered(&complete_read),
+        &json!({"read_at_ms":0,"grants":[{"id":"b","agent_id":"river","module":MODULE}]})
+    );
+}
+
+#[tokio::test(start_paused = true)]
+async fn incomplete_live_rows_keep_removal_and_device_check_rules() {
+    let fixture = Fixture::new();
+    fixture.answer(Answer::Reply(json!({
+        "grants":[{"id":"allow-1"},{"id":"deny-1","effect":"deny"}],
+        "incomplete":true
+    })));
+    let params = json!({"scope":"this_computer","targets":[
+        {"module":MODULE,"id":"allow-1"},
+        {"module":MODULE,"id":"deny-1"}
+    ]});
+    let scoped = ScopedRevoke::parse(&params).unwrap();
+    let providers = BTreeMap::from([(MODULE.into(), *fixture.runtime.provider.lock().unwrap())]);
+    let order = fixture.handler.inner.grant_revokes.inventory_order();
+    let prepared = preflight(
+        fixture.runtime.as_ref(),
+        &fixture.handler.inner,
+        &providers,
+        &BTreeMap::new(),
+        &scoped,
+        &[],
+        true,
+        false,
+        order,
+    )
+    .await
+    .unwrap();
+    assert!(!prepared[0].remembered);
+    assert!(
+        prepared[0].check.is_none(),
+        "allow keeps silent confirmation"
+    );
+    assert!(!prepared[1].remembered);
+    assert!(
+        prepared[1].check.is_some(),
+        "denial still needs device check"
+    );
+}
+
+#[tokio::test(start_paused = true)]
+async fn revoked_and_stopping_pass_only_valid_messages_and_ignore_not_found() {
+    let fixture = Fixture::new();
+    let provider = *fixture.runtime.provider.lock().unwrap();
+    let (log, _guard) = Log::capture();
+    let call_revoke = |reply: Value| {
+        *fixture.runtime.revoke_reply.lock().unwrap() = Some(reply);
+        let fixture_inner = fixture.handler.inner.clone();
+        let runtime = fixture.runtime.clone();
+        async move {
+            revoke_here(
+                runtime.as_ref(),
+                &fixture_inner,
+                provider,
+                MODULE,
+                "row-1",
+                false,
+                false,
+            )
+            .await
+        }
+    };
+
+    for (reply, expected) in [
+        (json!({"outcome":"revoked"}), json!({"outcome":"revoked"})),
+        (
+            json!({"outcome":"revoked","message":"Turned off Calendar too."}),
+            json!({"outcome":"revoked","message":"Turned off Calendar too."}),
+        ),
+        (
+            json!({"outcome":"revoked","stopping":true}),
+            json!({"outcome":"stopping"}),
+        ),
+        (
+            json!({"outcome":"revoked","stopping":true,"message":"Stopping timers too."}),
+            json!({"outcome":"stopping","message":"Stopping timers too."}),
+        ),
+        (
+            json!({"outcome":"revoked","message":"é".repeat(200)}),
+            json!({"outcome":"revoked","message":"é".repeat(200)}),
+        ),
+        (
+            json!({"outcome":"not_found","message":"Turned off Calendar too."}),
+            json!({"outcome":"already_gone"}),
+        ),
+        (
+            json!({"outcome":"not_found","message":"private\nignored"}),
+            json!({"outcome":"already_gone"}),
+        ),
+    ] {
+        assert_eq!(call_revoke(reply).await, expected);
+    }
+    assert!(log.text().is_empty(), "{}", log.text());
+
+    for (reply, cause, expected) in [
+        (
+            json!({"outcome":"revoked","message":""}),
+            "message_length",
+            json!({"outcome":"revoked"}),
+        ),
+        (
+            json!({"outcome":"revoked","message":"private-secret".repeat(20)}),
+            "message_length",
+            json!({"outcome":"revoked"}),
+        ),
+        (
+            json!({"outcome":"revoked","message":" leading"}),
+            "message_outer_whitespace",
+            json!({"outcome":"revoked"}),
+        ),
+        (
+            json!({"outcome":"revoked","message":"trailing "}),
+            "message_outer_whitespace",
+            json!({"outcome":"revoked"}),
+        ),
+        (
+            json!({"outcome":"revoked","message":"private\nline"}),
+            "message_forbidden_character",
+            json!({"outcome":"revoked"}),
+        ),
+        (
+            json!({"outcome":"revoked","message":"sep\u{2028}arator"}),
+            "message_forbidden_character",
+            json!({"outcome":"revoked"}),
+        ),
+        (
+            json!({"outcome":"revoked","message":"bidi\u{202e}x"}),
+            "message_forbidden_character",
+            json!({"outcome":"revoked"}),
+        ),
+        (
+            json!({"outcome":"revoked","message":42}),
+            "message_not_string",
+            json!({"outcome":"revoked"}),
+        ),
+        (
+            json!({"outcome":"revoked","stopping":true,"message":"bad\nline"}),
+            "message_forbidden_character",
+            json!({"outcome":"stopping"}),
+        ),
+    ] {
+        assert_eq!(call_revoke(reply).await, expected, "{cause}");
+    }
+    let text = log.text();
+    let lines: Vec<_> = text.lines().collect();
+    assert_eq!(lines.len(), 9, "{text}");
+    assert!(lines
+        .iter()
+        .all(|line| line.contains("WARN")
+            && line.contains("ignored invalid permissions revoke message")));
+    assert_eq!(text.matches("message_length").count(), 2, "{text}");
+    assert_eq!(
+        text.matches("message_outer_whitespace").count(),
+        2,
+        "{text}"
+    );
+    assert_eq!(
+        text.matches("message_forbidden_character").count(),
+        4,
+        "{text}"
+    );
+    assert_eq!(text.matches("message_not_string").count(), 1, "{text}");
+    assert!(!text.contains("private"), "{text}");
 }

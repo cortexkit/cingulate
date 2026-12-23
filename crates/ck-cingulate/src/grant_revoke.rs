@@ -82,6 +82,7 @@ pub(super) struct LastRead {
     order: u64,
     pub(super) read_at_ms: i64,
     pub(super) rows: Vec<Value>,
+    pub(super) incomplete: bool,
 }
 
 impl State {
@@ -114,6 +115,7 @@ impl State {
         order: u64,
         read_at_ms: i64,
         rows: &[Value],
+        incomplete: bool,
     ) {
         let mut inventory = self.inventory.lock().expect("grant inventory lock");
         if inventory.excludes(catalog_order, module)
@@ -131,6 +133,7 @@ impl State {
                 order,
                 read_at_ms,
                 rows: rows.to_vec(),
+                incomplete,
             },
         );
     }

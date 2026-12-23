@@ -1,0 +1,44 @@
+{
+  "daemon_answer": {
+    "result": "confirmed"
+  },
+  "method": "permissions.revoke",
+  "operator_confirm": {
+    "kind": "operation",
+    "op": "operator.confirm",
+    "operation": "permissions.revoke",
+    "route_channel": 7,
+    "route_epoch": 11,
+    "summary": "Revoke this permission in Browser and Computer Use"
+  },
+  "provider_calls": [
+    {
+      "method": "permissions.list",
+      "module": "cerebellum",
+      "params": {}
+    },
+    {
+      "method": "permissions.revoke",
+      "module": "cerebellum",
+      "params": {
+        "id": "cal-edit-events"
+      }
+    }
+  ],
+  "published": [],
+  "reply": {
+    "message": "The saved approvals couldn't be read, so no Fonso on this computer can change Calendar, Contacts or Reminders now. You can turn it on again for each.",
+    "outcome": "revoked"
+  },
+  "request": {
+    "id": "cal-edit-events",
+    "module": "cerebellum"
+  },
+  "route": {
+    "harness": "fed-phone:0123456789abcdef0123456789abcdef",
+    "operator_surface": true,
+    "principal": "reserved:callosum",
+    "production_peer_build": true
+  },
+  "tag": "permissions-incomplete-v1"
+}

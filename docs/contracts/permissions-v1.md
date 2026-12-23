@@ -74,6 +74,21 @@ Row rules:
   before then works as for any row
   ([`provider-list-ends-with-holder`](../../test-vectors/permissions-v1/provider-list-ends-with-holder.json)).
 
+**(0.71.0) Partial reads (`incomplete`).** A `permissions.list` reply may carry
+`incomplete: true` beside `grants`:
+
+```json
+{"grants": [ ... ], "incomplete": true}
+```
+
+It means some of the module's permissions couldn't be read and are therefore
+absent from `grants`, and **none of the missing permissions applies** until
+they can be read. The rows in `grants` that were read are unchanged and apply
+as before. Absent or `false` means complete. Any other value also counts as
+incomplete (`true`); Approvals then logs one warning per module until a valid
+value arrives, without logging the value itself. `incomplete` belongs on a
+successful `permissions.list` reply, not on a failure.
+
 ### `permissions.revoke {id}`
 
 Normally returns `{outcome: "revoked"}` or `{outcome: "not_found"}`. Unknown
@@ -92,6 +107,12 @@ ended. The `message` must be a single line of 1–200 Unicode scalar values,
 with no leading or trailing whitespace, control characters, U+2028, U+2029,
 or bidirectional formatting characters (U+061C, U+200E–U+200F,
 U+202A–U+202E, U+2066–U+2069).
+
+**(0.71.0)** A `revoked` reply, with or without `stopping: true`, may also
+carry `message` under those same text rules. It is the module's one sentence
+for the person about what removing this permission also changed, for example
+when removing it takes other permissions with it. A `not_found` reply ignores
+`message`.
 
 Vectors: [`provider-revoke-revoked`](../../test-vectors/permissions-v1/provider-revoke-revoked.json),
 [`provider-revoke-stopping`](../../test-vectors/permissions-v1/provider-revoke-stopping.json),
@@ -574,8 +595,64 @@ Approvals declares `permissions-last-read/v1`. A reader that sends
 - `version` covers the projected `last_read` member, but not its `read_at_ms`.
   Without the feature, the listing and its version keep the previous wire
   format byte for byte.
+- (0.71.0) When the remembered read was incomplete, `last_read` may also carry
+  `incomplete: true` for a reader with both features; see
+  [Incomplete permissions (0.71.0)](#incomplete-permissions-0710).
 
 See the [last-read vectors](../../test-vectors/permissions-last-read-v1/README.md).
+
+### Incomplete permissions (0.71.0)
+
+Approvals declares `permissions-incomplete/v1` in `capabilities.provides`.
+This capability promises that Approvals marks partial provider lists, and
+`last_read` snapshots taken from them, with `incomplete` for readers that
+declare `incomplete-permissions`, and never adds `incomplete` to a listing for
+a reader that does not.
+
+A `permissions.list_all` request whose `clientFeatures` contains
+`"incomplete-permissions"` gets `"incomplete": true` on a module's entry when
+the provider's `permissions.list` reply carried `incomplete: true` (or a value
+that counts as `true`, see above):
+
+```json
+{"module":"cerebellum","status":"ok","incomplete":true,"grants":[ ... ]}
+```
+
+- The entry still has `status: "ok"` and its readable `grants`. A complete read
+  omits `incomplete`, and entries with `status` `unreachable` or `unsupported`
+  never carry top-level `incomplete`.
+- Without `incomplete-permissions`, `incomplete` is omitted and the reply keeps
+  every byte, `version` included, of the reply served before this member.
+  With `incomplete-permissions`, `version` hashes the projected `modules`
+  including `incomplete`.
+- **With `last_read`.** Approvals remembers the latest successful read as
+  today, complete or not. If that read was incomplete, `last_read` carries
+  `"incomplete": true` beside `read_at_ms`, only for a request whose
+  `clientFeatures` contain both `last-read-permissions` and
+  `incomplete-permissions`:
+
+  ```json
+  {"module":"cerebellum","status":"unreachable",
+   "last_read":{"read_at_ms":1797962400000,"incomplete":true,"grants":[ ... ]}}
+  ```
+
+  With `last-read-permissions` only, `last_read` has no `incomplete` even when
+  the remembered read was incomplete. `version` covers `last_read.incomplete`
+  and still excludes `read_at_ms`.
+- The rows themselves, removals and the device check don't change. A row
+  listed by an incomplete read is an ordinary listed row for revoke checks.
+
+What to show (app authors):
+
+- Say that some permissions of this module couldn't be read, and that they
+  don't apply until they can be read. Choose wording that fits your surface;
+  this contract does not prescribe exact words. When `last_read.incomplete` is
+  `true`, the rows you are showing are also from a partial read and the module
+  cannot be reached now.
+- A row that is missing in an incomplete list is no proof that a removal
+  worked; only the module's own outcome or a later complete list is.
+
+See the [incomplete-permissions vectors](../../test-vectors/permissions-incomplete-v1/README.md).
 
 ### Serving email rule scope (0.51.0)
 
@@ -610,8 +687,8 @@ Cingulate forwards `permissions.revoke {id}` to `module` and replies with
 
 | outcome | When |
 |---|---|
-| `revoked` | The provider answered `revoked`. |
-| `stopping` | The provider answered `revoked` with `stopping: true`. The revoke is ending running work; the final state shows on the next read. |
+| `revoked` | The provider answered `revoked`. (0.71.0) May carry `message`, see below. |
+| `stopping` | The provider answered `revoked` with `stopping: true`. The revoke is ending running work; the final state shows on the next read. (0.71.0) May also carry `message`. |
 | `already_gone` | The provider answered `not_found`. |
 | `module_unreachable` | The provider could not be reached or faulted. |
 | `pending` | The provider declares `grant-revoke/v1`; the revoke is stored and will reach it. See grant-revoke/v1. (0.66.0) A provider reply of `save_unconfirmed` also answers `pending`, with an optional `message`. |
@@ -631,6 +708,17 @@ message as given and adds no words that say the removal is complete. A reader
 that ignores `message` shows its usual pending text. Approvals marks the
 listed row with `revoke_pending: {requested_at_ms}` while the removal is
 unconfirmed. See the [served samples](../../test-vectors/permissions-save-unconfirmed-v1/README.md).
+
+**(0.71.0)** When a provider answers `revoked` with a `message` that meets the
+provider text rules above, Approvals passes it on unchanged beside `revoked`,
+or beside `stopping` when the provider also sent `stopping: true`. The single
+`{module, id}` reply is `{"outcome":"revoked","message":"…"}`, and in `targets`
+the field appears on that target's result object. An invalid `message` is
+dropped with a warning and the outcome stays `revoked` (or `stopping`). With
+`not_found` the provider's `message` is ignored, so `already_gone` never
+carries one. No client feature is needed: apps ignore a member they don't
+know. A reader shows `message` as the module's own sentence about what this
+removal also changed, as given.
 
 `module_unreachable` covers both a provider that never received the revoke and
 one whose reply was lost, so the grant may or may not be revoked until the list
@@ -851,7 +939,8 @@ path with the reviewed fleet identity (see [grant-revoke/v1](grant-revoke-v1.md)
 Only later list reads report outcomes from other computers.
 
 **(0.66.0)** Each `this_computer` result with `outcome: "pending"` may also
-carry `message` on the same terms as the single reply.
+carry `message` on the same terms as the single reply. **(0.71.0)** So may each
+`this_computer` result with `outcome` `revoked` or `stopping`.
 
 **Kept rows.** Removal on this computer does not prove removal elsewhere.
 Cingulate retains a snapshot from its revoke store when the guard no longer

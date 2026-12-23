@@ -39,6 +39,7 @@ for example in \
   generate_no_expiry_vectors \
   generate_option_presence_vectors \
   generate_permissions_deny_revoke_vectors \
+  generate_permissions_incomplete_vectors \
   generate_permissions_last_read_vectors \
   generate_sandbox_escape_desktop_vectors \
   generate_sandbox_escape_vectors \

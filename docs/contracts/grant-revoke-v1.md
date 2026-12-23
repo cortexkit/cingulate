@@ -113,6 +113,17 @@ confirmation. `save_unconfirmed` is a direct reply, not a confirmation outcome.
 Every other outcome keeps its `permissions/v1` meaning. A reader that does not know `pending` treats it
 like `module_unreachable` and reloads the list.
 
+**(0.71.0)** A durable holder's direct `permissions.revoke {id}` reply of
+`revoked` may carry `message`, also with `stopping: true` (which Approvals
+answers as `stopping`). It is served on the same terms as in
+[permissions/v1](permissions-v1.md#permissionsrevoke-module-id): passed on
+unchanged when valid in both the `{module, id}` and `targets` forms, dropped
+with a warning while keeping the outcome when invalid, and ignored for
+`not_found`. No client feature is needed. `message` travels only on this
+direct reply: it is never stored on a pending revoke, never sent on a
+`grant_revoke` event and never published on a `grant_revoke_applied`
+confirmation.
+
 **(0.67.0)** When a later request reused a revoke without a `fleet` payload, its confirmation covers
 that request only if its outcome is neither `kept_regranted` nor `check_required` and its
 `applied_at_ms` is equal to or later than the newest request time. An unknown outcome follows the
@@ -179,6 +190,11 @@ changes an effect under the same id. If there is no remembered row, the single
 `{module, id}` request still needs the device check and can queue the removal;
 the `targets` form still answers `module_unreachable` if the row cannot be read
 after the check.
+
+**(0.71.0)** Remembered rows from an incomplete read (`incomplete` in
+[permissions/v1](permissions-v1.md#incomplete-permissions-0710)) are offered
+for removal by these same rules; marking a read or `last_read` as incomplete
+changes neither removals nor their checks.
 
 See the [last-read listing](permissions-v1.md#permissions-last-read-0700) and
 [samples](../../test-vectors/permissions-last-read-v1/README.md).

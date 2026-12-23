@@ -3,6 +3,12 @@
 ## Unreleased
 
 - Every download starts with Approvals' own license.
+- Apps can say that some of a module's permissions couldn't be read, instead of showing the rest as
+  if it were everything. The module marks its list with `incomplete: true`; apps that declare
+  `incomplete-permissions` get the mark, also on a stopped module's last list. Declares
+  `permissions-incomplete/v1`; samples in `permissions-incomplete-v1`.
+- When removing one permission takes more with it, the module can add one sentence for the person
+  (`message` beside `revoked`), and Approvals passes it on.
 
 ## 0.70.0 (ck-cingulate), 0.19.41 (cingulate-vectors)
 

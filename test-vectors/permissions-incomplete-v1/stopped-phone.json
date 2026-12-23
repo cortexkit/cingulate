@@ -1,0 +1,305 @@
+{
+  "before_stop": {
+    "method": "permissions.list_all",
+    "reply": {
+      "modules": [
+        {
+          "grants": [
+            {
+              "agent_id": "agent-alf",
+              "granted_at_ms": 1000000,
+              "holder": {
+                "agent_id": "agent-alf",
+                "kind": "agent",
+                "label": "Alf"
+              },
+              "id": "cal-edit-events",
+              "module": "cerebellum",
+              "scope": "app",
+              "scope_label": "The calendar “A calendar” (An account)",
+              "subject_label": "Edit events"
+            },
+            {
+              "agent_id": "agent-alf",
+              "granted_at_ms": 1000000,
+              "holder": {
+                "agent_id": "agent-alf",
+                "kind": "agent",
+                "label": "Alf"
+              },
+              "id": "cal-edit-contacts",
+              "module": "cerebellum",
+              "scope": "app",
+              "scope_label": "The contacts “A contact group” (An account)",
+              "subject_label": "Edit contacts"
+            }
+          ],
+          "incomplete": true,
+          "module": "cerebellum",
+          "status": "ok"
+        },
+        {
+          "grants": [
+            {
+              "agent_id": "agent-alf",
+              "granted_at_ms": 1000000,
+              "holder": {
+                "agent_id": "agent-alf",
+                "kind": "agent"
+              },
+              "id": "mail-allow",
+              "module": "plexus",
+              "scope": "target_rule",
+              "scope_label": "Send email to mail.example.test",
+              "subject_label": "Send email"
+            }
+          ],
+          "module": "plexus",
+          "status": "ok"
+        }
+      ],
+      "version": "557c4c5b1928d1a2d611b2754729301a75b9c417ae8eeae79ab29bceeff98127"
+    },
+    "request": {
+      "clientFeatures": [
+        "last-read-permissions",
+        "incomplete-permissions"
+      ]
+    },
+    "route": {
+      "harness": "fed-phone:0123456789abcdef0123456789abcdef",
+      "operator_app": null,
+      "operator_surface": true,
+      "principal": "reserved:callosum",
+      "production_peer_build": true
+    }
+  },
+  "cerebellum_last_successful_reply": {
+    "grants": [
+      {
+        "agent_id": "agent-alf",
+        "granted_at_ms": 1000000,
+        "holder": {
+          "agent_id": "agent-alf",
+          "kind": "agent",
+          "label": "Alf"
+        },
+        "id": "cal-edit-events",
+        "module": "cerebellum",
+        "scope": "app",
+        "scope_label": "The calendar “A calendar” (An account)",
+        "subject_label": "Edit events"
+      },
+      {
+        "agent_id": "agent-alf",
+        "granted_at_ms": 1000000,
+        "holder": {
+          "agent_id": "agent-alf",
+          "kind": "agent",
+          "label": "Alf"
+        },
+        "id": "cal-edit-contacts",
+        "module": "cerebellum",
+        "scope": "app",
+        "scope_label": "The contacts “A contact group” (An account)",
+        "subject_label": "Edit contacts"
+      }
+    ],
+    "incomplete": true,
+    "read_at_ms": 1060000
+  },
+  "stopped_with_both_features": {
+    "method": "permissions.list_all",
+    "reply": {
+      "modules": [
+        {
+          "last_read": {
+            "grants": [
+              {
+                "agent_id": "agent-alf",
+                "granted_at_ms": 1000000,
+                "holder": {
+                  "agent_id": "agent-alf",
+                  "kind": "agent",
+                  "label": "Alf"
+                },
+                "id": "cal-edit-events",
+                "module": "cerebellum",
+                "scope": "app",
+                "scope_label": "The calendar “A calendar” (An account)",
+                "subject_label": "Edit events"
+              },
+              {
+                "agent_id": "agent-alf",
+                "granted_at_ms": 1000000,
+                "holder": {
+                  "agent_id": "agent-alf",
+                  "kind": "agent",
+                  "label": "Alf"
+                },
+                "id": "cal-edit-contacts",
+                "module": "cerebellum",
+                "scope": "app",
+                "scope_label": "The contacts “A contact group” (An account)",
+                "subject_label": "Edit contacts"
+              }
+            ],
+            "incomplete": true,
+            "read_at_ms": 1060000
+          },
+          "module": "cerebellum",
+          "status": "unreachable"
+        },
+        {
+          "grants": [
+            {
+              "agent_id": "agent-alf",
+              "granted_at_ms": 1000000,
+              "holder": {
+                "agent_id": "agent-alf",
+                "kind": "agent"
+              },
+              "id": "mail-allow",
+              "module": "plexus",
+              "scope": "target_rule",
+              "scope_label": "Send email to mail.example.test",
+              "subject_label": "Send email"
+            }
+          ],
+          "module": "plexus",
+          "status": "ok"
+        }
+      ],
+      "version": "de59f4d18ba952c6ceb1c90c2628ac94b58b6b0df96f08fa25720de67c58d713"
+    },
+    "request": {
+      "clientFeatures": [
+        "last-read-permissions",
+        "incomplete-permissions"
+      ]
+    },
+    "route": {
+      "harness": "fed-phone:0123456789abcdef0123456789abcdef",
+      "operator_app": null,
+      "operator_surface": true,
+      "principal": "reserved:callosum",
+      "production_peer_build": true
+    }
+  },
+  "stopped_with_last_read_only": {
+    "method": "permissions.list_all",
+    "reply": {
+      "modules": [
+        {
+          "last_read": {
+            "grants": [
+              {
+                "agent_id": "agent-alf",
+                "granted_at_ms": 1000000,
+                "holder": {
+                  "agent_id": "agent-alf",
+                  "kind": "agent",
+                  "label": "Alf"
+                },
+                "id": "cal-edit-events",
+                "module": "cerebellum",
+                "scope": "app",
+                "scope_label": "The calendar “A calendar” (An account)",
+                "subject_label": "Edit events"
+              },
+              {
+                "agent_id": "agent-alf",
+                "granted_at_ms": 1000000,
+                "holder": {
+                  "agent_id": "agent-alf",
+                  "kind": "agent",
+                  "label": "Alf"
+                },
+                "id": "cal-edit-contacts",
+                "module": "cerebellum",
+                "scope": "app",
+                "scope_label": "The contacts “A contact group” (An account)",
+                "subject_label": "Edit contacts"
+              }
+            ],
+            "read_at_ms": 1060000
+          },
+          "module": "cerebellum",
+          "status": "unreachable"
+        },
+        {
+          "grants": [
+            {
+              "agent_id": "agent-alf",
+              "granted_at_ms": 1000000,
+              "holder": {
+                "agent_id": "agent-alf",
+                "kind": "agent"
+              },
+              "id": "mail-allow",
+              "module": "plexus",
+              "scope": "target_rule",
+              "scope_label": "Send email to mail.example.test",
+              "subject_label": "Send email"
+            }
+          ],
+          "module": "plexus",
+          "status": "ok"
+        }
+      ],
+      "version": "541147e5d1596aa65ab7db0c43e698684d17a2601b9b09ea7c8258a67892e05c"
+    },
+    "request": {
+      "clientFeatures": [
+        "last-read-permissions"
+      ]
+    },
+    "route": {
+      "harness": "fed-phone:0123456789abcdef0123456789abcdef",
+      "operator_app": null,
+      "operator_surface": true,
+      "principal": "reserved:callosum",
+      "production_peer_build": true
+    }
+  },
+  "stopped_without_features": {
+    "method": "permissions.list_all",
+    "reply": {
+      "modules": [
+        {
+          "module": "cerebellum",
+          "status": "unreachable"
+        },
+        {
+          "grants": [
+            {
+              "agent_id": "agent-alf",
+              "granted_at_ms": 1000000,
+              "holder": {
+                "agent_id": "agent-alf",
+                "kind": "agent"
+              },
+              "id": "mail-allow",
+              "module": "plexus",
+              "scope": "target_rule",
+              "scope_label": "Send email to mail.example.test",
+              "subject_label": "Send email"
+            }
+          ],
+          "module": "plexus",
+          "status": "ok"
+        }
+      ],
+      "version": "828d3aa82d77fc8172b4a1fc090bd76b971dd30f959a275e1e22df37e8f2e897"
+    },
+    "request": {},
+    "route": {
+      "harness": "fed-phone:0123456789abcdef0123456789abcdef",
+      "operator_app": null,
+      "operator_surface": true,
+      "principal": "reserved:callosum",
+      "production_peer_build": true
+    }
+  },
+  "tag": "permissions-incomplete-v1"
+}

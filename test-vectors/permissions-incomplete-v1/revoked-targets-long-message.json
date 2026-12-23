@@ -1,0 +1,59 @@
+{
+  "daemon_answer": {
+    "result": "confirmed"
+  },
+  "method": "permissions.revoke",
+  "operator_confirm": {
+    "kind": "operation",
+    "op": "operator.confirm",
+    "operation": "permissions.revoke",
+    "route_channel": 7,
+    "route_epoch": 11,
+    "summary": "Revoke 1 permission on this computer"
+  },
+  "provider_calls": [
+    {
+      "method": "permissions.list",
+      "module": "cerebellum",
+      "params": {}
+    },
+    {
+      "method": "permissions.list",
+      "module": "cerebellum",
+      "params": {}
+    },
+    {
+      "method": "permissions.revoke",
+      "module": "cerebellum",
+      "params": {
+        "id": "cal-edit-events"
+      }
+    }
+  ],
+  "published": [],
+  "reply": {
+    "results": [
+      {
+        "id": "cal-edit-events",
+        "module": "cerebellum",
+        "outcome": "revoked"
+      }
+    ]
+  },
+  "request": {
+    "scope": "this_computer",
+    "targets": [
+      {
+        "id": "cal-edit-events",
+        "module": "cerebellum"
+      }
+    ]
+  },
+  "route": {
+    "harness": "local-desktop",
+    "operator_app": "alfonso-desktop",
+    "operator_surface": true,
+    "principal": "direct"
+  },
+  "tag": "permissions-incomplete-v1"
+}

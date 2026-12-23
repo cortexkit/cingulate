@@ -19,6 +19,8 @@ pub(super) const PROVIDER_TIMEOUT: Duration = Duration::from_secs(5);
 pub(super) const REVOKE: &str = "permissions.revoke";
 pub(super) const LAST_READ_CAPABILITY: &str = "permissions-last-read/v1";
 const LAST_READ_FEATURE: &str = "last-read-permissions";
+pub(super) const INCOMPLETE_CAPABILITY: &str = "permissions-incomplete/v1";
+const INCOMPLETE_FEATURE: &str = "incomplete-permissions";
 const MESSAGE_BUS_MODULE: &str = "ckbus";
 static NEXT_ROUTE: AtomicU64 = AtomicU64::new(1);
 
@@ -217,6 +219,11 @@ struct Provider {
     fleet: bool,
 }
 
+struct ProviderList {
+    rows: Vec<Value>,
+    incomplete: bool,
+}
+
 async fn provider_list(
     runtime: &dyn PermissionsRuntime,
     inner: &Inner,
@@ -224,7 +231,7 @@ async fn provider_list(
     provider: Provider,
     params: Value,
     catalog_order: u64,
-) -> Result<Vec<Value>, &'static str> {
+) -> Result<ProviderList, &'static str> {
     let clock = &inner.options.clock;
     let started_ms = clock.now_ms();
     let order = params
@@ -242,11 +249,17 @@ async fn provider_list(
         )
         .await
         {
-            Ok(Ok(mut reply)) => reply
+            Ok(Ok(mut reply)) => match reply
                 .get_mut("grants")
                 .and_then(Value::as_array_mut)
                 .map(std::mem::take)
-                .ok_or(ListFailure::MissingGrants),
+            {
+                Some(rows) => {
+                    let incomplete = inner.permissions_list_warnings.incomplete(module, &reply);
+                    Ok(ProviderList { rows, incomplete })
+                }
+                None => Err(ListFailure::MissingGrants),
+            },
             Ok(Err(PermissionsCallError::Refused(code))) => Err(ListFailure::refused(code)),
             Ok(Err(PermissionsCallError::Unreachable)) => Err(ListFailure::Unreachable),
             Err(_) => Err(ListFailure::Timeout),
@@ -254,7 +267,10 @@ async fn provider_list(
     };
     let now_ms = clock.now_ms();
     match result {
-        Ok(mut rows) => {
+        Ok(ProviderList {
+            mut rows,
+            incomplete,
+        }) => {
             inner
                 .permissions_list_warnings
                 .observe(module, None, started_ms, now_ms);
@@ -264,11 +280,16 @@ async fn provider_list(
                 inner.module_warnings.bind(module, row);
             }
             if let Some(order) = order {
-                inner
-                    .grant_revokes
-                    .remember(module, catalog_order, order, now_ms, &rows);
+                inner.grant_revokes.remember(
+                    module,
+                    catalog_order,
+                    order,
+                    now_ms,
+                    &rows,
+                    incomplete,
+                );
             }
-            Ok(rows)
+            Ok(ProviderList { rows, incomplete })
         }
         Err(cause) => {
             let status = cause.status();
@@ -313,16 +334,37 @@ async fn revoke_here(
     .await
     {
         Ok(Ok(reply)) => match reply["outcome"].as_str() {
-            Some(outcome @ ("revoked" | "not_found")) => {
+            Some("not_found") => {
                 inner
                     .grant_revokes
                     .forget_removed_row(module, id, None, None);
-                let outcome = match outcome {
-                    "not_found" => "already_gone",
-                    _ if reply["stopping"] == true => "stopping",
-                    _ => "revoked",
+                json!({"outcome":"already_gone"})
+            }
+            Some("revoked") => {
+                inner
+                    .grant_revokes
+                    .forget_removed_row(module, id, None, None);
+                let outcome = if reply["stopping"] == true {
+                    "stopping"
+                } else {
+                    "revoked"
                 };
-                json!({"outcome":outcome})
+                // A completed removal's message is optional, unlike save_unconfirmed's.
+                if reply.get("message").is_none() {
+                    json!({"outcome":outcome})
+                } else {
+                    match pending_message(&reply) {
+                        Ok(message) => json!({"outcome":outcome,"message":message}),
+                        Err(cause) => {
+                            tracing::warn!(
+                                module,
+                                cause,
+                                "ignored invalid permissions revoke message"
+                            );
+                            json!({"outcome":outcome})
+                        }
+                    }
+                }
             }
             Some("save_unconfirmed") if provider.durable => match pending_message(&reply) {
                 Ok(message) => json!({"outcome":"pending","message":message}),
@@ -467,7 +509,7 @@ async fn preflight(
             )
             .await
             {
-                Ok(rows) => (Some(rows), false),
+                Ok(list) => (Some(list.rows), false),
                 Err(_) if provider.durable && !no_bus => (
                     inner
                         .grant_revokes
@@ -787,6 +829,8 @@ impl Handler {
             && checked_feature_declared(params, email_scope::REPLIES_FEATURE)?;
         let show_last_read = method == "permissions.list_all"
             && checked_feature_declared(params, LAST_READ_FEATURE)?;
+        let show_incomplete = method == "permissions.list_all"
+            && checked_feature_declared(params, INCOMPLETE_FEATURE)?;
         let scoped = if method == REVOKE && params.get("targets").is_some() {
             Some(ScopedRevoke::parse(params)?)
         } else {
@@ -912,7 +956,7 @@ impl Handler {
             let current_row = rows
                 .as_ref()
                 .ok()
-                .and_then(|rows| rows.iter().find(|row| row["id"] == id));
+                .and_then(|list| list.rows.iter().find(|row| row["id"] == id));
             let target_row = if rows.is_ok() || remembered_row.is_some() {
                 deny_check::TargetRow::Listed(current_row.or(remembered_row))
             } else {
@@ -995,7 +1039,13 @@ impl Handler {
                 )
                 .await
                 {
-                    Ok(grants) => json!({"module":name,"status":"ok","grants":grants}),
+                    Ok(list) => {
+                        let mut entry = json!({"module":name,"status":"ok","grants":list.rows});
+                        if show_incomplete && list.incomplete {
+                            entry["incomplete"] = json!(true);
+                        }
+                        entry
+                    }
                     Err(status) => json!({"module":name,"status":status}),
                 }
             });
@@ -1041,7 +1091,11 @@ impl Handler {
                         agent_id.is_none_or(|id| row["agent_id"] == id)
                             && row["expires_at_ms"].as_i64().is_none_or(|at| now < at)
                     });
-                    module["last_read"] = json!({"read_at_ms":read.read_at_ms,"grants":read.rows});
+                    let mut last_read = json!({"read_at_ms":read.read_at_ms,"grants":read.rows});
+                    if show_incomplete && read.incomplete {
+                        last_read["incomplete"] = json!(true);
+                    }
+                    module["last_read"] = last_read;
                 }
             }
             let live = module["status"] == "ok";

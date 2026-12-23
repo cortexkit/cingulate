@@ -374,6 +374,9 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 // holders need not wait for queued removals after a start.
                 "grant-revoke-without-bus/v1".into(),
                 permissions::LAST_READ_CAPABILITY.into(),
+                // Incomplete listings and last_read are served only to readers
+                // that declare incomplete-permissions.
+                permissions::INCOMPLETE_CAPABILITY.into(),
             ],
             requires: vec![],
             must_never_reach: vec![],

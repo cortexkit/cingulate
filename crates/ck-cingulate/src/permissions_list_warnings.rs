@@ -1,5 +1,9 @@
 //! Report provider permissions-list failures on transitions, not on every page read.
-use std::{collections::HashMap, sync::Mutex};
+use serde_json::Value;
+use std::{
+    collections::{HashMap, HashSet},
+    sync::Mutex,
+};
 
 const NOT_READY_GRACE_MS: i64 = 60_000;
 
@@ -58,11 +62,48 @@ struct Failure {
 }
 
 #[derive(Default)]
-pub(super) struct Warnings(Mutex<HashMap<String, Failure>>);
+pub(super) struct Warnings {
+    failures: Mutex<HashMap<String, Failure>>,
+    invalid_incomplete: Mutex<HashSet<String>>,
+}
 
 impl Warnings {
+    /// Absent or `false` means a complete read; `true` means incomplete. Any other
+    /// value also means incomplete, warns once per module until a valid value
+    /// arrives, and is never logged itself.
+    pub(super) fn incomplete(&self, module: &str, reply: &Value) -> bool {
+        let parsed = match reply.get("incomplete") {
+            None | Some(Value::Bool(false)) => Ok(false),
+            Some(Value::Bool(true)) => Ok(true),
+            Some(_) => Err(()),
+        };
+        let mut warned = self
+            .invalid_incomplete
+            .lock()
+            .expect("incomplete flag warnings lock");
+        match parsed {
+            Ok(incomplete) => {
+                warned.remove(module);
+                incomplete
+            }
+            Err(()) => {
+                if warned.insert(module.to_owned()) {
+                    tracing::warn!(
+                        module,
+                        cause = "incomplete_not_bool",
+                        "provider permissions.list incomplete flag is not a boolean"
+                    );
+                }
+                true
+            }
+        }
+    }
+
     pub(super) fn observe(&self, module: &str, cause: Option<Cause>, started_ms: i64, now_ms: i64) {
-        let mut failures = self.0.lock().expect("permissions list warnings lock");
+        let mut failures = self
+            .failures
+            .lock()
+            .expect("permissions list warnings lock");
         let Some(cause) = cause else {
             if failures
                 .remove(module)
@@ -100,5 +141,61 @@ impl Warnings {
                 "provider permissions.list failed"
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+    use std::{io::Write, sync::Arc};
+
+    #[derive(Clone, Default)]
+    struct Log(Arc<Mutex<Vec<u8>>>);
+
+    impl Write for Log {
+        fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+            self.0.lock().unwrap().extend_from_slice(bytes);
+            Ok(bytes.len())
+        }
+
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn invalid_incomplete_warns_once_per_module_until_that_module_recovers() {
+        let log = Log::default();
+        let writer = log.clone();
+        let subscriber = tracing_subscriber::fmt()
+            .without_time()
+            .with_ansi(false)
+            .with_writer(move || writer.clone())
+            .finish();
+        tracing::subscriber::with_default(subscriber, || {
+            let warnings = Warnings::default();
+            for _ in 0..3 {
+                assert!(warnings.incomplete("a", &json!({"incomplete":"yes"})));
+            }
+            assert!(warnings.incomplete("b", &json!({"incomplete":1})));
+            assert!(warnings.incomplete("a", &json!({"incomplete":true})));
+            assert!(warnings.incomplete("b", &json!({"incomplete":2})));
+            assert!(warnings.incomplete("a", &json!({"incomplete":"again"})));
+            assert!(!warnings.incomplete("b", &json!({})));
+            assert!(!warnings.incomplete("a", &json!({"incomplete":false})));
+            assert!(warnings.incomplete("b", &json!({"incomplete":"later"})));
+        });
+        let text = String::from_utf8(log.0.lock().unwrap().clone()).unwrap();
+        let lines: Vec<_> = text.lines().collect();
+        assert_eq!(lines.len(), 4, "{text}");
+        assert!(lines[0].contains("module=\"a\""), "{text}");
+        assert!(lines[1].contains("module=\"b\""), "{text}");
+        assert!(lines[2].contains("module=\"a\""), "{text}");
+        assert!(lines[3].contains("module=\"b\""), "{text}");
+        assert!(
+            !text.contains("yes") && !text.contains("again") && !text.contains("later"),
+            "{text}"
+        );
     }
 }

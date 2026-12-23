@@ -81,6 +81,16 @@ fn coverage_at(root: &Path, count: usize, subfolders: &[&str]) {
 }
 
 #[test]
+fn permissions_incomplete_manifest_is_pinned_and_covers_exact_bytes() {
+    let name = "permissions-incomplete-v1";
+    pin(
+        name,
+        "da6acd5db6ce0f2fdfcd059adc0d7535afc4eaed099b944a6971cd5049036318",
+    );
+    coverage(name, 10);
+}
+
+#[test]
 fn permissions_last_read_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "permissions-last-read-v1";
     pin(
