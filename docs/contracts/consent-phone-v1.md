@@ -90,7 +90,7 @@ nested payload keys are not recursively renamed.
 | `facts` | Array of `{label: string, value: string}`; present even when empty. |
 | `expiresInMs` | Optional integer requested lifetime, 1 through 86,400,000 ms. Omitted on no-deadline cards. |
 | `createdAtMs`, `expiresAtMs` | Integer Unix milliseconds. Creation is always present; expiry is omitted on no-deadline cards. Dedup refresh may move or remove expiry without changing id or creation time. |
-| `subject` | `{label: string, agentId?: string, headAgentId?: string}`. Missing agent fields are omitted, not null. |
+| `subject` | `{label: string, agentId?: string, headAgentId?: string}`. Missing agent fields are omitted, not null. Without `agentId`, `label` can be a raw principal such as `reserved:aft`; show `requesterName` then. |
 | `requesterLabel` | String requester label, e.g. `reserved:cerebellum`. Display data, not client-supplied identity. |
 | `requesterName` | Optional human-readable name for a requester principal Cingulate recognizes, such as `Browser and Computer Use` or `Automations`. Omitted for `direct` and unknown principals; never use the raw principal as a fallback. `requesterLabel` remains the raw principal. |
 | `state` | `pending`, `answered`, `expired`, or `withdrawn`. |

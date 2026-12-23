@@ -167,6 +167,13 @@ daemon-stamped carried agent, like the other Carried requesters; a
 `reserved:astrocyte` card names the spender and a `reserved:engram` card names
 the computers in its card text instead.
 
+**The words on a card must be enough to decide.** `title`, `prompt`, `facts`
+and the options' texts name everything that a yes allows, such as an amount or
+how long a permission lasts. `scope`, `duration` and `args_digest` are the
+filer's own data. An app may draw them in a nicer way, but an app that ignores
+them still offers the card's choices
+([What an app may ignore](consent-phone-v2.md#what-an-app-may-ignore-0720)).
+
 For `kind: "consent"` from any requester already admitted for that kind, a stamp
 without an agent id may be a `worker` owned by `reserved:prefrontal`.
 Cingulate resolves its same-owner stamped `parent` through the daemon's
@@ -469,16 +476,16 @@ including otherwise closed filing bodies. File it only if the serving
 `cingulate` module's `capabilities.provides` in `catalog.list` contains
 `card-applies-to/v1`.
 
-The value is a string of 1–64 bytes using only `a-z`, `0-9` and `_`. The only
-defined value, `every_computer`, means allowing the card changes every
-computer in the person's fleet. Omit the field for a change that applies only
-to the computer that filed the card. Cingulate preserves any token that
-matches the grammar; readers treat unknown tokens as absent. A bad value,
-including `null`, refuses `elicitation_invalid_request` naming `applies_to`.
+The only value is `every_computer`: allowing the card changes every computer
+in the person's fleet. Omit the field for a change that applies only to the
+computer that filed the card. Any other value, including `null`, refuses
+`elicitation_invalid_request` naming `applies_to`. Before 0.72.0, Cingulate
+accepted and served any token of `a-z`, `0-9` and `_`.
 
 Requester `consent.get` and `consent.await` return the stored token unchanged
-as `applies_to`. An in-place `dedup_key` refresh replaces it or removes it if
-the new filing omits it. Phone and desktop receive `appliesTo`; they name the
+as `applies_to`. Since 0.72.0 a `dedup_key` refresh that adds or removes it
+withdraws the card and files a new one, so an answer given for one computer
+never counts for all of them. Phone and desktop receive `appliesTo`; they name the
 filing computer on every card unless `appliesTo` is `every_computer`. They
 never infer this from `scope`. Both projections omit the field when absent.
 It changes no default, settlement, expiry or presence rule. See the

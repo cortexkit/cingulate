@@ -459,15 +459,15 @@ fn validate_no_answer(value: Option<&Value>) -> Result<Option<&str>, Refusal> {
 
 fn validate_applies_to(value: Option<&Value>) -> Result<Option<&str>, Refusal> {
     let Some(value) = value else { return Ok(None) };
-    let token = value.as_str().filter(|token| {
-        (1..=64).contains(&token.len())
-            && token
-                .bytes()
-                .all(|byte| matches!(byte, b'a'..=b'z' | b'0'..=b'9' | b'_'))
-    });
-    token.map(Some).ok_or_else(|| {
-        Refusal::invalid("applies_to must be a string of 1 to 64 bytes using only a-z, 0-9 and _")
-    })
+    // Apps show the filing computer for a value they don't know. A new value
+    // could therefore allow more than the card says, so it needs a client
+    // feature before it can be accepted here.
+    match value.as_str() {
+        Some("every_computer") => Ok(value.as_str()),
+        _ => Err(Refusal::invalid(
+            "applies_to must be every_computer or omitted",
+        )),
+    }
 }
 
 impl ConsentRequest {

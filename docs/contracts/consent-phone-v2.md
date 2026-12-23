@@ -34,6 +34,39 @@ choice returns `ok: false` and `code: "elicitation_choice_not_offered"`; the car
 stays pending. Generic consent, signed grant cards and vault statement approvals
 are unchanged. See the [served samples](../../test-vectors/session-cards-v1/README.md).
 
+## What an app may ignore (0.72.0)
+
+Phones are updated late, so an app will meet cards that are newer than itself.
+It may ignore a card member or an option member that it doesn't know and still
+offer every choice it was served:
+
+- **Whatever changes what a choice allows depends on a client feature.** An app
+  that didn't declare the feature doesn't get the card, gets it without that
+  choice, or gets a settings card that names the hidden part in
+  `other_sections`, which it can only decline. This also holds for a new value
+  of a known member, such as an option's `effect` or `group`.
+- **An app offers only Decline** for an unknown `kind` and for a card with an
+  option whose `effect` it doesn't know.
+
+Four members predate this rule and go to every app. An app must know them:
+
+| Member | If an app ignores it |
+|---|---|
+| `requirePresence`, `cardPicks`, `inputs` | Cingulate refuses the approval. |
+| `appliesTo` | Nothing refuses the approval, but the page names one computer although the approval counts for all of them. |
+
+**An answer belongs to the content that its `elicitationId` had on the screen.**
+Changed content gets a new card with a new id; the old card becomes `withdrawn`,
+and an answer to it returns `conflict`. Under the same id only these change:
+
+- `expiresAtMs`, `blockUntilMs`, `noAnswer` and displayed names
+- `requirePresence`: without the check, the approval is refused
+- `cardPicks`: an answer with the old `picksDigest` is refused with
+  `elicitation_card_changed`
+- a settings card that asks again: see `round` and `expectedRound` under
+  [Config-plan approvals](#config-plan-approvals-0210). Other kinds have no
+  rounds and ignore `expectedRound`.
+
 ## Structured flow-card content
 
 Since ck-cingulate 0.25.3, `package` and `flow_install` cards may also carry
@@ -275,8 +308,9 @@ On any card, operator `consent.get`, `consent.list_pending` and
 token filed as [`applies_to`](consent-requester-v2.md#which-computers-a-card-applies-to-0410).
 Phone and desktop name the filing computer on every card unless `appliesTo`
 is `every_computer`, which means allowing the card changes every computer in
-the person's fleet. Treat unknown tokens as absent and never infer which
-computers a card applies to from `scope`. The field is omitted when absent
+the person's fleet. Since 0.72.0 it is the only value, and it never changes
+on an open card. Never infer which computers a card applies to from `scope`.
+The field is omitted when absent
 and changes no default, settlement, expiry or presence rule. See the
 [served samples](../../test-vectors/consent-card-applies-to-v1/README.md).
 

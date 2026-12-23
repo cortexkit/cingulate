@@ -167,7 +167,7 @@ async fn invalid_no_answer_names_the_field() {
 }
 
 #[tokio::test]
-async fn applies_to_round_trips_and_can_be_replaced_or_removed_in_place() {
+async fn changing_applies_to_files_a_new_card_with_the_same_content() {
     let fixture = Fixture::open(None).await;
     let requester = support::owner();
     let phone = phone::phone_stamp();
@@ -181,61 +181,59 @@ async fn applies_to_round_trips_and_can_be_replaced_or_removed_in_place() {
     assert!(is_reread(&desktop_watch.next_value().await));
     let mut body = app_body();
     body["dedup_key"] = json!("applies-to-example");
-    let mut absent = None;
-    let max = format!("{}0", "a0_".repeat(21));
-    for token in [
-        None,
-        Some("every_computer"),
-        Some(max.as_str()),
-        Some("_"),
-        None,
-    ] {
+    let mut shown: Option<String> = None;
+    for token in [None, Some("every_computer"), None] {
         if let Some(token) = token {
             body["applies_to"] = json!(token);
         } else {
             body.as_object_mut().unwrap().remove("applies_to");
         }
         let id = fixture.request(&requester, body.clone()).await;
-        let mut get = fixture
+        assert_eq!(
+            fixture.request(&requester, body.clone()).await,
+            id,
+            "the same filing keeps its card"
+        );
+        let get = fixture
             .ok(&requester, "consent.get", json!({"elicitation_id":id}))
             .await;
-        let awaited = fixture
-            .ok(
-                &requester,
-                "consent.await",
-                json!({"elicitation_id":id,"timeout_ms":0}),
-            )
-            .await;
         let expected = token.map(|token| json!(token));
-        assert_eq!(awaited, get);
         assert_eq!(get.get("applies_to"), expected.as_ref());
         assert!(get.get("appliesTo").is_none());
-        let mut operator_get = fixture
+        let operator_get = fixture
             .ok(&phone, "consent.get", json!({"elicitationId":id}))
             .await;
         assert_eq!(operator_get.get("appliesTo"), expected.as_ref());
         assert!(operator_get.get("applies_to").is_none());
         for (operator, watch) in [(&phone, &mut phone_watch), (&desktop, &mut desktop_watch)] {
-            let card = fixture
-                .ok(operator, "consent.get", json!({"elicitationId":id}))
-                .await;
             let list = fixture
                 .ok(operator, "consent.list_pending", json!({}))
                 .await;
-            let changed = watch.next_value().await;
-            assert_eq!(card, operator_get);
             assert_eq!(list["records"], json!([operator_get]));
+            if let Some(old) = &shown {
+                let changed = watch.next_value().await;
+                assert_eq!(changed["card"]["elicitationId"], json!(old));
+                assert_eq!(changed["card"]["state"], "withdrawn");
+            }
+            let changed = watch.next_value().await;
             assert_eq!(changed["type"], "changed");
             assert_eq!(changed["card"], operator_get);
         }
-        get.as_object_mut().unwrap().remove("applies_to");
-        operator_get.as_object_mut().unwrap().remove("appliesTo");
-        let other_bytes = serde_json::to_vec(&(get, operator_get)).unwrap();
-        if let Some((original_id, original_bytes)) = &absent {
-            assert_eq!(&id, original_id);
-            assert_eq!(&other_bytes, original_bytes);
-        } else {
-            absent = Some((id, other_bytes));
+        if let Some(old) = shown.replace(id.clone()) {
+            assert_ne!(old, id);
+            let late = fixture
+                .ok(
+                    &phone,
+                    "consent.answer",
+                    json!({"elicitationId":old,"choiceId":"allow"}),
+                )
+                .await;
+            assert_eq!(late["ok"], false);
+            assert_eq!(late["code"], "conflict");
+            let current = fixture
+                .ok(&phone, "consent.get", json!({"elicitationId":id}))
+                .await;
+            assert_eq!(current, operator_get, "the new card stays unanswered");
         }
     }
     close(phone_watch).await;
@@ -255,6 +253,7 @@ async fn invalid_applies_to_names_the_field() {
         json!("every-computer"),
         json!("every computer"),
         json!("every_computer\n"),
+        json!("some_computers"),
         json!("é"),
     ] {
         let mut body = app_body();

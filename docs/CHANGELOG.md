@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- A card can no longer change between one computer and every computer while it is open: a refresh
+  that adds or removes `applies_to` files a new card. `every_computer` is its only value.
+- The contract says what an app may ignore on a card that is newer than the app, and that an answer
+  belongs to the content its card id had on the screen.
+
 ## 0.71.0 (ck-cingulate), 0.19.42 (cingulate-vectors)
 
 - Every download starts with Approvals' own license.

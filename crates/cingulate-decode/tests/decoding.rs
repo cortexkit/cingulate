@@ -1,4 +1,4 @@
-use cingulate_decode::ConsentRequest;
+use cingulate_decode::{ConsentOption, ConsentRequest};
 use serde_json::{json, Value};
 
 const INVALID: &str = "elicitation_invalid_request";
@@ -872,4 +872,93 @@ fn package_kind_requires_its_own_body_and_fail_closed_options() {
     let mut request = package();
     request["default"] = json!("allow");
     refusal(request, "elicitation_fail_closed_required", FAIL_CLOSED);
+}
+
+/// Apps may ignore a card or option member they don't know (see "What an app
+/// may ignore" in docs/contracts/consent-phone-v2.md), and the store serves
+/// every member of these two types to every app unless `ck-cingulate` hides it.
+/// So a new member first needs a decision: if it changes what a choice allows,
+/// serve it only to apps that declare a client feature. The patterns name every
+/// member, so that adding one stops the build here.
+#[test]
+fn a_new_card_member_needs_a_decision_about_old_apps() {
+    fn members(request: ConsentRequest) -> Vec<ConsentOption> {
+        let ConsentRequest {
+            // The approval is refused when the answer lacks what they ask for.
+            inputs: _,
+            require_presence: _,
+            card_picks: _,
+            picks_digest: _,
+            // The kind needs a client feature.
+            config_plan: _,
+            manifest_binding: _,
+            broker_action: _,
+            grant: _,
+            sandbox_escape: _,
+            secret_use: _,
+            vault_access: _,
+            vault_recovery_passkey: _,
+            // Served only with a client feature.
+            preview_digest: _,
+            // Never served to an app.
+            requester_ref: _,
+            single_use: _,
+            preview_complete: _,
+            requested_schema: _,
+            binding: _,
+            // Older than the rule: every app must show it.
+            applies_to: _,
+            // Describes the request; changes nothing a choice allows.
+            package: _,
+            flow_install: _,
+            flow_decision: _,
+            source: _,
+            dry_run_text: _,
+            explanation: _,
+            changes: _,
+            warnings: _,
+            comparison: _,
+            capabilities: _,
+            kind: _,
+            title: _,
+            prompt: _,
+            options,
+            default: _,
+            no_answer: _,
+            urgency: _,
+            dedup_key: _,
+            on_expiry: _,
+            material_damage: _,
+            scope: _,
+            duration: _,
+            args_digest: _,
+            late_execution: _,
+            session_ref: _,
+            parent_session_ref: _,
+            target: _,
+            facts: _,
+            preview: _,
+            expires_in_ms: _,
+        } = request;
+        options
+    }
+    fn option_members(option: ConsentOption) {
+        let ConsentOption {
+            id: _,
+            label: _,
+            effect: _,
+            detail: _,
+            // Only on grant cards, whose kind needs a client feature.
+            grant_id: _,
+            duration: _,
+            workers: _,
+            // An app without the client feature doesn't get the option.
+            group: _,
+            require_presence: _,
+            // Served only with a client feature.
+            once: _,
+        } = option;
+    }
+    let _ = members as fn(ConsentRequest) -> Vec<ConsentOption>;
+    let _ = option_members as fn(ConsentOption);
 }
