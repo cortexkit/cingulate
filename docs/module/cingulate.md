@@ -39,7 +39,7 @@ A plain local program can also file a general request. The card calls it
 
 ## How to use it
 
-**Read the card before answering.** Open it in an Alfonso app. Check who is
+**Read the card before answering.** Open it in the Alfonso app. Check who is
 asking, what they want to do and what each choice covers. The card names the
 computer that filed it, or says it applies to every computer. That tells you
 where the choice takes effect, not where you have to answer.
@@ -86,14 +86,14 @@ loosens a restriction, so it asks you to **Verify it's you**.
 
 ## Security
 
-- **The daemon identifies the requester.** The CortexKit daemon tells Approvals
-  who filed the request and which Fonso, if any, the requester represents.
-  Text submitted with a request can't set either identity.
-- **Only a recognized Alfonso app can send your answer.** On this computer,
-  the CortexKit daemon vouches that the connection comes from the Alfonso
-  desktop app it trusts. From another device, Connected Devices verifies that
-  the phone or desktop is one you paired, and the daemon passes that on. An
-  ordinary local program can't answer a card.
+- **The CortexKit service identifies the requester.** It tells Approvals who
+  filed the request and which Fonso, if any, the requester represents. Text
+  submitted with a request can't set either identity.
+- **Only the recognized Alfonso app can send your answer.** On this computer,
+  the CortexKit service vouches that the connection comes from the desktop app
+  it trusts. From another device, Connected Devices verifies that the phone or
+  desktop is one you paired, and the service passes that on. An ordinary local
+  program can't answer a card.
 - **Some approvals are signed.** Your device signs an approval for a shared
   permission. Some other cards, such as a plan to change settings, also need
   a signed answer. The module that will enforce the decision verifies the
@@ -107,13 +107,13 @@ waiting to be sent. It removes the contents of ordinary settled cards after
 24 hours. The modules that hold standing permissions keep and enforce their own
 rules. The temporary preview text is never in the database.
 
-**Where it stores it.** The daemon tells Approvals where to open its database.
-In the standard layout, look under the CortexKit data home:
+**Where it stores it.** The CortexKit service tells Approvals where to open its
+database. In the standard layout, look under the CortexKit data home:
 
 - **macOS and Linux:** `~/.local/share/cortexkit/cingulate/store.db` with the
   usual data home. If you set `XDG_DATA_HOME`, look under that folder instead of
   `~/.local/share`.
-- **Windows:** `cortexkit\cingulate\store.db` under the daemon's data home.
+- **Windows:** usually `%LOCALAPPDATA%\cortexkit\cingulate\store.db`.
 
 Logs live in `logs/` inside Approvals' module folder, one file per UTC day named
 `cingulate.YYYY-MM-DD.log` (for example `cingulate.2026-12-22.log`), in the shared
@@ -122,11 +122,10 @@ CortexKit log format:
 - **macOS and Linux:** `~/.local/share/cortexkit/cingulate/logs/` with the usual
   data home, or `$XDG_DATA_HOME/cortexkit/cingulate/logs/` when `XDG_DATA_HOME`
   is set.
-- **Windows:** `cortexkit\cingulate\logs\` under the daemon's data home (usually
-  `%LOCALAPPDATA%\cortexkit\cingulate\logs\`).
+- **Windows:** usually `%LOCALAPPDATA%\cortexkit\cingulate\logs\`.
 
-`ck module logs cingulate` shows these log files together with the daemon's
-capture of Approvals' output. `CK_LOG` in Approvals' environment changes the log
+`ck module logs cingulate` shows these log files together with the output that
+the CortexKit service captured. `CK_LOG` in Approvals' environment changes the log
 level (default `INFO`). Approvals keeps 14 days of log files.
 
 On macOS and Linux, Approvals creates its data folder and log folder for the
@@ -191,5 +190,5 @@ Approvals has no `ck` commands of its own. Use these CortexKit commands:
 - **Logs.** Run `ck module logs cingulate` to read Approvals' log. Approvals
   writes daily log files under `logs/` in its data folder (see **Where it
   stores it** above). If that folder cannot be created or opened, Approvals
-  still starts and logs to stderr, which the CortexKit daemon captures;
+  still starts and logs to stderr, which the CortexKit service captures;
   `ck module logs cingulate` reads that capture too.
