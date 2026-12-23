@@ -15,8 +15,10 @@ name: Release
 # and `ck setup` refuses a binary whose `--version` does not print it. Nothing
 # here signs the index; the index service does that when it next rebuilds.
 #
-# NOTES: the text people read on the release page is
-# `.cortexkit/release-notes/v<version>.md`. A release without it is refused.
+# TITLE AND TEXT: the shared `release-text` step writes them from the module's
+# docs page, so that every CortexKit module's release reads the same. Every
+# version after the first one also needs `.cortexkit/release-notes/v<version>.md`,
+# a few lines on what changed for the people who use Approvals.
 on:
   push:
     tags:
@@ -153,33 +155,27 @@ jobs:
           python3 scripts/release-manifest.py > release-manifest.json
           cat release-manifest.json
 
-      - name: Write the release notes
+      # `first-version` is the first public version and stays as it is. The docs
+      # address must answer, except in a rehearsal: the page may not be live yet.
+      - name: Write the release's title and text
+        id: release-text
+        uses: cortexkit/commons/.github/actions/release-text@fb38d47a94ec9b57926f247efc2aab981f929244
+        with:
+          module-id: cingulate
+          version: ${{ steps.version.outputs.version || steps.rehearsal.outputs.version }}
+          page: docs/module/cingulate.md
+          manifest: release-manifest.json
+          first-version: 0.70.0
+          changes: .cortexkit/release-notes/v${{ steps.version.outputs.version || steps.rehearsal.outputs.version }}.md
+          check-docs: ${{ github.event_name != 'workflow_dispatch' || !inputs.rehearsal }}
+
+      - name: Show the release's title and text
         env:
-          VERSION: ${{ steps.version.outputs.version || steps.rehearsal.outputs.version }}
-          REHEARSAL: ${{ github.event_name == 'workflow_dispatch' && inputs.rehearsal }}
+          TITLE: ${{ steps.release-text.outputs.title }}
+          TEXT_FILE: ${{ steps.release-text.outputs.text-file }}
         run: |
-          set -euo pipefail
-          written=".cortexkit/release-notes/v$VERSION.md"
-          if [ ! -s "$written" ]; then
-            if [ "$REHEARSAL" = "true" ]; then
-              echo "::warning::$written is missing; the release itself would be refused"
-              exit 0
-            fi
-            echo "REFUSING: write $written first; it is the text people read on the release page." >&2
-            exit 1
-          fi
-          requires_core=$(python3 scripts/release-manifest.py --requires-core)
-          {
-            cat "$written"
-            printf '\n## Install\n\n'
-            printf 'Run `ck setup cingulate`. It needs CortexKit core %s or newer; ' "$requires_core"
-            printf '`ck setup` refuses an older one. If Approvals is already installed, `ck upgrade` '
-            printf 'updates the core first and copies the store.\n\n'
-            printf 'Every ZIP has a SHA-256 file beside it and contains the license texts of the '
-            printf 'code built into it. The macOS program is signed with our Developer ID and '
-            printf 'notarized by Apple.\n'
-          } > release-notes.txt
-          cat release-notes.txt
+          printf '%s\n\n' "$TITLE"
+          cat "$TEXT_FILE"
 
       - name: Create the draft release if it does not exist
         if: github.event_name != 'workflow_dispatch' || !inputs.rehearsal
@@ -187,6 +183,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ inputs.tag || github.ref_name }}
           REPLACE_PUBLISHED: ${{ inputs.replace_published || false }}
+          TITLE: ${{ steps.release-text.outputs.title }}
+          TEXT_FILE: ${{ steps.release-text.outputs.text-file }}
         run: |
           set -euo pipefail
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
@@ -196,11 +194,12 @@ jobs:
               exit 1
             fi
             # Hide the release while its replacement asset set is incomplete.
-            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=true --notes-file release-notes.txt
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=true \
+              --title "$TITLE" --notes-file "$TEXT_FILE"
           else
             gh release create "$TAG" --repo "$GITHUB_REPOSITORY" \
-              --title "$TAG" --draft --verify-tag \
-              --notes-file release-notes.txt
+              --title "$TITLE" --draft --verify-tag \
+              --notes-file "$TEXT_FILE"
           fi
 
       - name: Upload release manifest

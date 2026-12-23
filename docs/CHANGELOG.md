@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Every download starts with Approvals' own license.
+- The title and text of a release come from the step that all CortexKit modules share.
 - Apps can say that some of a module's permissions couldn't be read, instead of showing the rest as
   if it were everything. The module marks its list with `incomplete: true`; apps that declare
   `incomplete-permissions` get the mark, also on a stopped module's last list. Declares

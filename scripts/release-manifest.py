@@ -70,12 +70,8 @@ def manifest(root: Path) -> str:
 
 
 def main() -> int:
-    arguments = sys.argv[1:]
-    if arguments not in ([], ["--requires-core"]):
-        print(f"usage: {sys.argv[0]} [--requires-core]", file=sys.stderr)
-        return 2
     try:
-        print(read_required_core(Path("Cargo.toml")) if arguments else manifest(Path()))
+        print(manifest(Path()))
     except ValueError as error:
         print(f"REFUSING: {error}", file=sys.stderr)
         return 1

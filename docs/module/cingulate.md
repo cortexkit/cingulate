@@ -1,9 +1,9 @@
 # Approvals
 
-Approvals (module id `cingulate`) shows you a card when CortexKit needs a
-decision. A card says who is asking, what they want to do and which computer
-it affects. You can answer in the Alfonso apps on your phone or desktop. The
-Permissions page shows the rules that stay in effect after a card closes.
+Approvals shows you a card when CortexKit needs a decision. A card says who is
+asking, what they want to do and which computer it affects. You can answer in
+the Alfonso apps on your phone or desktop. The Permissions page shows the rules
+that stay in effect after a card closes. Its module id is `cingulate`.
 
 ## What it does
 
