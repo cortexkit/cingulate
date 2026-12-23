@@ -280,6 +280,10 @@ fn decode_entry(value: &Value, path: &str) -> Result<GrantCardBody, Refusal> {
     })
 }
 
+fn count(count: usize, noun: &str) -> String {
+    format!("{count} {noun}{}", if count == 1 { "" } else { "s" })
+}
+
 fn row_facts(rows: &[CardRow]) -> Vec<Fact> {
     rows.iter()
         .flat_map(|row| {
@@ -333,10 +337,16 @@ pub(super) fn normalize(body: Value) -> Result<Value, Refusal> {
         .iter()
         .flat_map(|payload| render(payload, &Names::default()).rows)
         .collect();
+    // Alternatives offer one permission for different times.
+    let permissions = match grant {
+        GrantRequest::Alternatives(_) => 1,
+        _ => rows.len(),
+    };
     let mut request = json!({
         "kind": "grant", "grant": grant,
         "title": title,
-        "prompt": format!("Review {} access row(s) on {} computer(s).", rows.len(), computers.len()),
+        // Names are known only when the card is served, where a line with them takes this one's place.
+        "prompt": format!("{} on {}.", count(permissions, "permission"), count(computers.len(), "computer")),
         "facts": row_facts(&rows),
         "options": options,
         "default": "decline", "on_expiry": "deny", "urgency": "normal", "material_damage": false,

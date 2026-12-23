@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A permission card says in its second line what it's about, for example "cedar-bot in
+  example-org/repo-00: read, change and send. For Cedar, on Studio." Before, it said only "Review 1 access
+  row(s) on 1 computer(s).", so four cards in a list looked the same.
 - Approvals needs CortexKit's core 0.25.19. On a new computer, an older one doesn't recognise Approvals as
   CortexKit's own, and then a paired phone couldn't open its cards.
 - The Permissions list says for each shared permission whether it can be removed on all computers

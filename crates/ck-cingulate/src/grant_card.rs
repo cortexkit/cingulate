@@ -9,7 +9,7 @@ use cingulate_store::ElicitationRecord;
 use serde::Deserialize;
 use serde_json::{json, Value};
 
-use crate::{permissions_deny_check::hidden, Handler};
+use crate::{grant_prompt, permissions_deny_check::hidden, Handler};
 
 const NAME_TIMEOUT: Duration = Duration::from_millis(500);
 
@@ -257,8 +257,18 @@ pub(super) fn project(
                 );
             }
         }
-        for (index, payload) in grant.payloads()?.iter().enumerate() {
-            let card = json!(render(payload, &names));
+        let cards = grant
+            .payloads()?
+            .into_iter()
+            .map(|payload| {
+                let card = render(&payload, &names);
+                (payload, card)
+            })
+            .collect::<Vec<_>>();
+        let alternatives = matches!(grant, GrantRequest::Alternatives(_));
+        value["prompt"] = json!(grant_prompt::line(&cards, alternatives));
+        for (index, (_, card)) in cards.iter().enumerate() {
+            let card = json!(card);
             match grant {
                 GrantRequest::Single(_) => value["grant"]["card"] = card,
                 GrantRequest::Alternatives(_) => {

@@ -1,0 +1,233 @@
+//! The one line that says what a permission card is about. Lists and
+//! notifications show it below the title, and the title is the same for every
+//! new permission, so the line has to tell one card from another.
+use std::collections::BTreeSet;
+
+use cingulate_grant::{CardRow, GrantCard, GrantPayload, Holder};
+
+/// A line, not a page: the card itself lists every row and destination.
+const MAX_CHARS: usize = 300;
+
+/// `cards` are the rendered payloads of one card. With `alternatives` they
+/// offer the same permission for different times, so the first one stands for all.
+pub(super) fn line(cards: &[(GrantPayload, GrantCard)], alternatives: bool) -> String {
+    let cards = if alternatives { &cards[..1] } else { cards };
+    let computers: BTreeSet<_> = cards
+        .iter()
+        .flat_map(|(_, card)| &card.computers)
+        .map(|computer| (&computer.machine_id, &computer.name))
+        .collect();
+    let place = match computers.first() {
+        Some((_, name)) if computers.len() == 1 => format!(", on {name}"),
+        _ => format!(", on {} computers", computers.len()),
+    };
+    let holders: Vec<_> = cards
+        .iter()
+        .flat_map(|(payload, _)| payload.rows().iter().map(|row| row.holder()))
+        .collect();
+    let mut rows = cards.iter().flat_map(|(_, card)| &card.rows);
+    let text = match (rows.next(), rows.next()) {
+        (Some(row), None) => {
+            let whom = match holders[0] {
+                Holder::Computer => "For the whole computer".into(),
+                holder => format!("For {}", name(holder, row)),
+            };
+            format!("{}. {whom}{place}.", what(row))
+        }
+        _ => format!("{} permissions{}{place}.", holders.len(), whose(&holders)),
+    };
+    if text.chars().count() <= MAX_CHARS {
+        return text;
+    }
+    text.chars().take(MAX_CHARS - 1).chain(['…']).collect()
+}
+
+fn name(holder: &Holder, row: &CardRow) -> String {
+    match holder {
+        Holder::Flow { flow_id, .. } => format!("the automation {flow_id}"),
+        Holder::Agent {
+            workers: Some(true),
+            ..
+        } => format!("{} and its workers", row.holder.name),
+        _ => row.holder.name.clone(),
+    }
+}
+
+/// The subject, where it may be used, and what for. A secret is only ever
+/// "used"; its destination says more than that word.
+fn what(row: &CardRow) -> String {
+    let mut text = row.subject.name.clone();
+    if let Some(resource) = &row.resource {
+        text.push_str(&format!(" in {}", resource.label));
+    }
+    if let Some(destination) = &row.subject.destination_line {
+        let mut chars = destination.chars();
+        let first = chars.next().map(|c| c.to_lowercase().to_string());
+        text.push_str(&format!(
+            ", {}{}",
+            first.unwrap_or_default(),
+            chars.as_str()
+        ));
+        return text;
+    }
+    let can: Vec<_> = [
+        ("read", &row.reads),
+        ("change", &row.changes),
+        ("send", &row.sends),
+    ]
+    .into_iter()
+    .filter(|(_, labels)| !labels.is_empty())
+    .map(|(word, _)| word)
+    .collect();
+    match can.split_last() {
+        Some((last, [])) => text.push_str(&format!(": {last}")),
+        Some((last, rest)) => text.push_str(&format!(": {} and {last}", rest.join(", "))),
+        None => {}
+    }
+    text
+}
+
+/// Counts the holders by kind. Nothing is said for a kind that has no plain
+/// word here; the rows on the card name each holder anyway.
+fn whose(holders: &[&Holder]) -> String {
+    let mut agents = BTreeSet::new();
+    let mut flows = BTreeSet::new();
+    for holder in holders {
+        match holder {
+            Holder::Agent { agent_id, .. } => {
+                agents.insert(agent_id);
+            }
+            Holder::Flow {
+                flow_id,
+                machine_id,
+                ..
+            } => {
+                flows.insert((machine_id, flow_id));
+            }
+            _ => return String::new(),
+        }
+    }
+    let count = |count: usize, one: &str, many: &str| match count {
+        0 => None,
+        1 => Some(format!("1 {one}")),
+        count => Some(format!("{count} {many}")),
+    };
+    let parts: Vec<_> = [
+        count(agents.len(), "Fonso", "Fonsos"),
+        count(flows.len(), "automation", "automations"),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
+    format!(" for {}", parts.join(" and "))
+}
+
+#[cfg(test)]
+mod tests {
+    use cingulate_grant::{render, Name, Names, RecordFacts};
+    use serde_json::Value;
+
+    use super::*;
+
+    const GROUPS: &str = include_str!("../../../test-vectors/grant-payload-v2.1/valid.json");
+    const SECRETS: &str = include_str!("../../../test-vectors/grant-secrets-v1/valid.json");
+
+    fn card(set: &str, case: &str) -> (GrantPayload, GrantCard) {
+        let set: Value = serde_json::from_str(set).unwrap();
+        let case = set["cases"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|value| value["case"] == case)
+            .unwrap();
+        let record = &case["record"];
+        let computers: Vec<String> = serde_json::from_value(record["computers"].clone()).unwrap();
+        let payload = GrantPayload::decode(
+            case["payload_utf8"].as_str().unwrap().as_bytes(),
+            RecordFacts {
+                id: record["id"].as_str().unwrap(),
+                computers: &computers,
+                payload_digest: record["payload_digest"].as_str().unwrap(),
+                issued_at_ms: record["issued_at_ms"].as_i64().unwrap(),
+            },
+        )
+        .unwrap();
+        let mut names = Names::default();
+        for (map, id, name) in [
+            (&mut names.agents, "agent-A", "Cedar"),
+            (&mut names.agents, "agent-example", "Cedar"),
+            (&mut names.subjects, "github_app:20418", "cedar-bot"),
+            (
+                &mut names.computers,
+                "10000000000000000000000000000000",
+                "Studio",
+            ),
+        ] {
+            let name = Name {
+                name: name.into(),
+                source: "sample".into(),
+            };
+            map.insert(id.into(), name);
+        }
+        let card = render(&payload, &names);
+        (payload, card)
+    }
+
+    #[test]
+    fn one_permission_names_its_subject_place_use_and_holder() {
+        for (set, case, expected) in [
+            (GROUPS, "use-group-only", "cedar-bot in example-org/repo-00: read, change and send. For Cedar, on Studio."),
+            (SECRETS, "agent-secret-head-only", "Secret github-token, sent only to api.github.com/repos. For Cedar, on Studio."),
+            (SECRETS, "agent-secret-with-workers", "Secret github-token, sent only to api.github.com/repos. For Cedar and its workers, on Studio."),
+            (SECRETS, "local-program", "Secret sudo-password, used by sudo on Studio. For Cedar, on Studio."),
+            (SECRETS, "flow-api-key", "Secret github-token, sent only to api.github.com/repos. For the automation daily-fetch, on Studio."),
+        ] {
+            assert_eq!(line(&[card(set, case)], false), expected, "{case}");
+        }
+    }
+
+    #[test]
+    fn several_permissions_are_counted_with_their_holders_and_computers() {
+        for (cards, expected) in [
+            (
+                vec![card(GROUPS, "keep-existing-37-rows")],
+                "37 permissions for 1 Fonso, on 2 computers.",
+            ),
+            (
+                vec![card(SECRETS, "flow-api-key-and-site-login")],
+                "2 permissions for 1 automation, on Studio.",
+            ),
+            (
+                vec![
+                    card(SECRETS, "agent-secret"),
+                    card(SECRETS, "flow-api-key"),
+                    card(SECRETS, "local-program"),
+                ],
+                "3 permissions for 1 Fonso and 1 automation, on Studio.",
+            ),
+        ] {
+            assert_eq!(line(&cards, false), expected);
+        }
+    }
+
+    #[test]
+    fn a_choice_of_durations_is_still_one_permission() {
+        let cards = [
+            card(SECRETS, "agent-secret-head-only"),
+            card(SECRETS, "agent-secret-with-workers"),
+        ];
+        assert_eq!(
+            line(&cards, true),
+            "Secret github-token, sent only to api.github.com/repos. For Cedar, on Studio."
+        );
+    }
+
+    #[test]
+    fn a_long_line_is_cut_and_says_so() {
+        let mut long = card(GROUPS, "use-group-only");
+        long.1.rows[0].resource.as_mut().unwrap().label = "ö".repeat(400);
+        let text = line(&[long], false);
+        assert_eq!(text.chars().count(), MAX_CHARS);
+        assert!(text.ends_with('…'));
+    }
+}
