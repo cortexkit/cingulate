@@ -21,8 +21,9 @@ name: Release
 # a few lines on what changed for the people who use Approvals.
 on:
   push:
+    # Not `v*`: tags of sample sets, such as `vault-statements-v1`, start with a v too.
     tags:
-      - "v*"
+      - "v[0-9]+.[0-9]+.[0-9]+"
   # Manual, to re-cut an existing tag or rehearse the build without publishing.
   workflow_dispatch:
     inputs:
