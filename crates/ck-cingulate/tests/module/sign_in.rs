@@ -552,29 +552,27 @@ async fn a_restart_keeps_the_card_and_its_button() {
     assert_eq!(f.request(&service(), body).await, id);
 }
 
-/// The filing module's own recorded requests, in the order in which they are sent.
-#[tokio::test]
-async fn the_modules_recorded_requests_file_change_and_close_one_card() {
-    let f = Fixture::open(Some("m1")).await;
-    let request = |text: &str| serde_json::from_str::<Value>(text).unwrap();
+fn recorded(text: &str) -> Value {
+    serde_json::from_str(text).unwrap()
+}
+
+/// Files the recorded requests one after the other and returns the id of the one card
+/// that they file and change. After each, every app reads exactly what was filed.
+async fn file_as_one_card(f: &Fixture, requests: &[&str]) -> String {
     let mut ids = Vec::new();
-    for recorded in [
-        include_str!("../fixtures/service-more-access-v1/card-filed.json"),
-        include_str!("../fixtures/service-more-access-v1/card-signed-in-without.json"),
-        include_str!("../fixtures/service-more-access-v1/card-extended.json"),
-    ] {
-        let recorded = request(recorded);
-        assert_eq!(recorded["method"], "consent.request");
+    for request in requests {
+        let request = recorded(request);
+        assert_eq!(request["method"], "consent.request");
         let reply = ok(
             &f.handler,
             &service(),
             "consent.request",
-            recorded["params"].clone(),
+            request["params"].clone(),
         )
         .await;
         let id = reply["elicitation_id"].as_str().unwrap().to_owned();
         for app in [&local_desktop(), &paired_phone()] {
-            let card = app_get(&f, app, &id).await;
+            let card = app_get(f, app, &id).await;
             assert_eq!(card["state"], "pending");
             assert_eq!(card["subject"]["label"], "Service Connections");
             for (served, filed) in [
@@ -583,25 +581,67 @@ async fn the_modules_recorded_requests_file_change_and_close_one_card() {
                 ("facts", "facts"),
                 ("signIn", "sign_in"),
             ] {
-                assert_eq!(card[served], recorded["params"][filed], "{served}");
+                assert_eq!(card[served], request["params"][filed], "{served}");
             }
         }
         ids.push(id);
     }
     assert!(ids.iter().all(|id| *id == ids[0]), "one card: {ids:?}");
+    ids.remove(0)
+}
 
-    let recorded = request(include_str!(
+/// The filing module's own recorded requests, in the order in which they are sent.
+#[tokio::test]
+async fn the_modules_recorded_requests_file_change_and_close_one_card() {
+    let f = Fixture::open(Some("m1")).await;
+    let id = file_as_one_card(
+        &f,
+        &[
+            include_str!("../fixtures/service-more-access-v1/card-filed.json"),
+            include_str!("../fixtures/service-more-access-v1/card-signed-in-without.json"),
+            include_str!("../fixtures/service-more-access-v1/card-extended.json"),
+        ],
+    )
+    .await;
+
+    let close = recorded(include_str!(
         "../fixtures/service-more-access-v1/card-closed-access-added.json"
     ));
-    assert_eq!(recorded["params"]["elicitation_id"], ids[0].as_str());
+    assert_eq!(close["params"]["elicitation_id"], id.as_str());
     let closed = ok(
         &f.handler,
         &service(),
-        recorded["method"].as_str().unwrap(),
-        recorded["params"].clone(),
+        close["method"].as_str().unwrap(),
+        close["params"].clone(),
     )
     .await;
     assert_eq!(closed["state"], "withdrawn");
-    let card = app_get(&f, &paired_phone(), &ids[0]).await;
+    let card = app_get(&f, &paired_phone(), &id).await;
     assert_eq!(card["withdrawnReason"], "access_added");
+}
+
+/// A service can leave out a tool that the sign-in doesn't allow. What is missing is then named
+/// in the words of the service's page, plain text with spaces, not as a permission.
+#[tokio::test]
+async fn recorded_requests_for_a_tool_that_the_service_hides_change_one_card() {
+    let f = Fixture::open(Some("m1")).await;
+    file_as_one_card(
+        &f,
+        &[
+            include_str!("../fixtures/service-more-access-v1/card-hidden-tool-filed.json"),
+            include_str!("../fixtures/service-more-access-v1/card-hidden-tool-not-ticked.json"),
+            include_str!("../fixtures/service-more-access-v1/card-hidden-tool-extended.json"),
+            include_str!("../fixtures/service-more-access-v1/card-hidden-tool-one-left.json"),
+        ],
+    )
+    .await;
+
+    let f = Fixture::open(Some("m1")).await;
+    file_as_one_card(
+        &f,
+        &[include_str!(
+            "../fixtures/service-more-access-v1/card-hidden-tool-and-permission.json"
+        )],
+    )
+    .await;
 }
