@@ -379,8 +379,6 @@ pub struct Change {
     pub manifest_binding: bool,
     /// Config-plan feature visibility, retained after payload pruning.
     pub config_plan: bool,
-    /// Broker-action feature visibility, retained after payload pruning.
-    pub broker_action: bool,
     /// Sandbox-escape renderer visibility, retained after payload pruning.
     pub sandbox_escape: bool,
     pub vault_access: bool,
@@ -565,7 +563,7 @@ impl ConsentStore {
                 |row| row.get(0),
             )?;
             let mut stmt = tx.prepare(
-                "SELECT MAX(version),elicitation_id,MAX(secret_use),MAX(manifest_binding),MAX(config_plan),MAX(broker_action),MAX(sandbox_escape),MAX(vault_access),MAX(vault_recovery_passkey),MAX(grant_card),MAX(grant_card_groups),MAX(flow_entry_statements),MAX(transient_preview),MAX(grant_card_secrets),MAX(flow_install_grants),MAX(secret_use_envelope),MAX(grant_card_alternatives),MAX(grant_card_batch),MAX(flow_install_fleet_statements) FROM cingulate_changes WHERE version>?1 \
+                "SELECT MAX(version),elicitation_id,MAX(secret_use),MAX(manifest_binding),MAX(config_plan),MAX(sandbox_escape),MAX(vault_access),MAX(vault_recovery_passkey),MAX(grant_card),MAX(grant_card_groups),MAX(flow_entry_statements),MAX(transient_preview),MAX(grant_card_secrets),MAX(flow_install_grants),MAX(secret_use_envelope),MAX(grant_card_alternatives),MAX(grant_card_batch),MAX(flow_install_fleet_statements) FROM cingulate_changes WHERE version>?1 \
                  GROUP BY elicitation_id ORDER BY 1 LIMIT ?2",
             )?;
             let changes = stmt
@@ -573,21 +571,20 @@ impl ConsentStore {
                     Ok(Change {
                         secret_use: row.get(2)?,
                         manifest_binding: row.get(3)?,
-                        broker_action: row.get(5)?,
-                        sandbox_escape: row.get(6)?,
-                        vault_access: row.get(7)?,
-                        vault_recovery_passkey: row.get(8)?,
-                        grant_card: row.get(9)?,
-                        grant_card_groups: row.get(10)?,
-                        grant_card_secrets: row.get(13)?,
-                         flow_entry_statements: row.get(11)?,
-                         flow_install_fleet_statements: row.get(18)?,
-                        transient_preview: row.get(12)?,
-                        flow_install_grants: row.get(14)?,
-                        secret_use_envelope: row.get(15)?,
-                        grant_card_alternatives: row.get(16)?,
-                        grant_card_batch: row.get(17)?,
                         config_plan: row.get(4)?,
+                        sandbox_escape: row.get(5)?,
+                        vault_access: row.get(6)?,
+                        vault_recovery_passkey: row.get(7)?,
+                        grant_card: row.get(8)?,
+                        grant_card_groups: row.get(9)?,
+                        grant_card_secrets: row.get(12)?,
+                        grant_card_alternatives: row.get(15)?,
+                        grant_card_batch: row.get(16)?,
+                        flow_entry_statements: row.get(10)?,
+                        flow_install_fleet_statements: row.get(17)?,
+                        transient_preview: row.get(11)?,
+                        flow_install_grants: row.get(13)?,
+                        secret_use_envelope: row.get(14)?,
                         version: row.get(0)?,
                         elicitation_id: row.get(1)?,
                     })
@@ -670,8 +667,6 @@ impl ConsentStore {
                 let (expiry, digest) = body.deadline_and_digest().map_err(Error::Refused)?;
                 dedup_key = Some(format!("vault_recovery_passkey:{digest}"));
                 Some(expiry)
-            } else if let Some(body) = &request.broker_action {
-                Some(body.expires_at_ms().map_err(Error::Refused)?)
             } else if let Some(body) = &request.manifest_binding {
                 Some(body.expires_at_ms().map_err(Error::Refused)?)
             } else if let Some(body) = &flow_secrets {
@@ -714,7 +709,6 @@ impl ConsentStore {
                 return Err(refuse(
                     "elicitation_expired",
                     match request.kind.as_str() {
-                        "broker_action" => "broker_action.expires_at_ms has passed",
                         "manifest_binding" => "manifest_binding.expires_at_ms has passed",
                         "vault_access" => "vault_access.expires_at_ms has passed",
                         "vault_recovery_passkey" => "vault_recovery_passkey.expires_at_ms has passed",
@@ -763,22 +757,6 @@ impl ConsentStore {
                         }
                     }
                     return Err(refuse("elicitation_request_conflict", "manifest binding statement is already filed under another session"));
-                }
-            }
-            if let Some(body) = &request.broker_action {
-                let existing: Option<String> = tx.query_row(
-                    "SELECT elicitation_id FROM broker_action_requests WHERE statement_sha256=?1",
-                    [&body.statement_sha256], |row| row.get(0),
-                ).optional()?;
-                if let Some(id) = existing {
-                    if check_owner(tx, &identity.owner, &id).is_ok() {
-                        if let Some(old) = load(tx, &id)? {
-                            if old.request.broker_action.as_ref() == Some(body) {
-                                return Ok(CreateResult { record: old, created: false, settlements: vec![] });
-                            }
-                        }
-                    }
-                    return Err(refuse("elicitation_request_conflict", "broker action statement is already filed"));
                 }
             }
             let matched: Option<String> = match &dedup_key {
@@ -847,7 +825,6 @@ impl ConsentStore {
                 presence: None,
                 secret_use_answer: None,
                 manifest_binding_answer: None,
-                broker_action_answer: None,
                 include_worktrees: None,
                 input_supplied: false,
                 sealed_inputs: None,
@@ -869,10 +846,13 @@ impl ConsentStore {
                 head: identity.head.clone(),
                 quick_session: identity.quick_session,
             };
+            // `broker_action` stays in the schema with default 0 so older
+            // versions can still open the store, but this code never reads or
+            // writes that column.
             tx.execute(
                 "INSERT INTO elicitation_records \
-                  (elicitation_id,owner,dedup_key,record_json,state,expires_at_ms,secret_use,manifest_binding,config_plan,broker_action,sandbox_escape,vault_access,vault_recovery_passkey,grant_card,grant_card_groups,flow_entry_statements,transient_preview,grant_card_secrets,flow_install_grants,secret_use_envelope,grant_card_alternatives,grant_card_batch,flow_install_fleet_statements) \
-                  VALUES (?1,?2,?3,?4,'pending',?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22)",
+                  (elicitation_id,owner,dedup_key,record_json,state,expires_at_ms,secret_use,manifest_binding,config_plan,sandbox_escape,vault_access,vault_recovery_passkey,grant_card,grant_card_groups,flow_entry_statements,transient_preview,grant_card_secrets,flow_install_grants,secret_use_envelope,grant_card_alternatives,grant_card_batch,flow_install_fleet_statements) \
+                  VALUES (?1,?2,?3,?4,'pending',?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21)",
                 params![
                     record.elicitation_id,
                     identity.owner,
@@ -882,7 +862,6 @@ impl ConsentStore {
                     record.request.is_secret_card(),
                     record.request.manifest_binding.is_some(),
                     record.request.kind == "config_plan",
-                    record.request.broker_action.is_some(),
                     record.request.sandbox_escape.is_some(),
                     record.request.vault_access.is_some(),
                      record.request.vault_recovery_passkey.is_some(),
@@ -908,9 +887,6 @@ impl ConsentStore {
             }
             if let Some(body) = &record.request.manifest_binding {
                 tx.execute("INSERT INTO manifest_binding_requests(statement_sha256,elicitation_id) VALUES (?1,?2)",params![body.statement_sha256,record.elicitation_id])?;
-            }
-            if let Some(body) = &record.request.broker_action {
-                tx.execute("INSERT INTO broker_action_requests(statement_sha256,elicitation_id) VALUES (?1,?2)",params![body.statement_sha256,record.elicitation_id])?;
             }
             if let Some(body) = &record.request.sandbox_escape {
                 tx.execute("INSERT INTO sandbox_escape_requests(owner,call_key,elicitation_id) VALUES (?1,?2,?3)",params![identity.owner,body.call_key,record.elicitation_id])?;
@@ -1302,11 +1278,6 @@ impl ConsentStore {
                     });
                 }
             }
-            if record.request.broker_action.is_some()
-                && record.expires_at_ms.is_some_and(|expiry| expiry <= now_ms)
-            {
-                return Err(refuse("elicitation_expired", "broker_action.expires_at_ms has passed"));
-            }
             if record.request.sandbox_escape.is_some()
                 && record.expires_at_ms.is_some_and(|expiry| expiry <= now_ms)
             {
@@ -1405,13 +1376,6 @@ impl ConsentStore {
                 .map(|body| body.answer(choice, device, envelope))
                 .transpose()
                 .map_err(Error::Refused)?;
-            let broker_action_answer = record
-                .request
-                .broker_action
-                .as_ref()
-                .map(|body| body.answer(choice, device, envelope))
-                .transpose()
-                .map_err(Error::Refused)?;
             if !record.request.is_secret_card() && envelope.is_some() {
                 return Err(refuse(
                     "invalid_params",
@@ -1437,7 +1401,6 @@ impl ConsentStore {
                     && record.answered_choice_id.as_deref() == Some(choice)
                     && record.secret_use_answer == secret_answer
                     && record.manifest_binding_answer == manifest_answer
-                    && record.broker_action_answer == broker_action_answer
                     && record.include_worktrees == include_worktrees
                     && record.selections.as_ref() == card_answer.selections
                     && card_answer.check(&record.request, choice).is_ok()
@@ -1481,7 +1444,6 @@ impl ConsentStore {
                 record.secret_use_answer = secret_answer;
                 record.grant_local_answer = grant_local_answer;
                 record.manifest_binding_answer = manifest_answer;
-                record.broker_action_answer = broker_action_answer;
                 record.include_worktrees = include_worktrees;
                 record.input_supplied = !sealed_inputs.is_empty();
                 self.commit_answer(
@@ -1774,7 +1736,7 @@ impl ConsentStore {
             let mut stmt = tx.prepare(
                 "SELECT r.elicitation_id,a.settled_at_ms,r.record_json,a.cursor \
                  FROM elicitation_answers a JOIN elicitation_records r USING(elicitation_id) \
-                 WHERE a.cursor>?1 AND ((?2 IS NULL AND r.broker_action=0 AND r.sandbox_escape=0 AND r.vault_access=0 AND r.vault_recovery_passkey=0 AND r.grant_card=0) OR \
+                 WHERE a.cursor>?1 AND ((?2 IS NULL AND r.sandbox_escape=0 AND r.vault_access=0 AND r.vault_recovery_passkey=0 AND r.grant_card=0) OR \
                  (a.owner=?2 AND r.acknowledged=0 AND r.state IN ('answered','expired'))) \
                  ORDER BY a.cursor",
             )?;

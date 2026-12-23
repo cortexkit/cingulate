@@ -553,10 +553,6 @@ const EXCLUDED_SUBTREES: &[(&str, &str)] = &[
         "vault statement projection; checked against signed statement bytes",
     ),
     (
-        "broker_action",
-        "broker statement projection; bound to statement_sha256",
-    ),
-    (
         "grant",
         "signed grant records and payloads; base64url bytes verified against records",
     ),
@@ -794,7 +790,6 @@ fn every_serialized_string_member_is_classified() {
     let non_ordinary_only: BTreeSet<&str> = [
         "config_plan",
         "manifest_binding",
-        "broker_action",
         "grant",
         "sandbox_escape",
         "secret_use",

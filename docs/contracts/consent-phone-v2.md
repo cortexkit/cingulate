@@ -166,7 +166,6 @@ statement. List, watch, get and answer all enforce the feature:
 |---|---|
 | Secret use and secret-bearing flow installs | `secret-use-approval` |
 | Manifest binding | `manifest-binding-approval` |
-| Broker action | `broker-action-approval` |
 | Config plan | `config-plan`, plus `config-plan-files` to receive and approve [settings files, a safety level or replaced settings](#settings-files-safety-level-and-replaced-settings-0700) |
 | Vault access | `vault-access-approval` |
 | Vault recovery passkey | `vault-recovery-passkey` |
@@ -744,12 +743,6 @@ tag `manifest-binding-vectors-v1`, commit
 Escalate, settle and withdraw pushes carry only Cingulate-vouched metadata,
 never repository, statement or permissions; fetch the card on the admitted route.
 
-## Broker-action approvals (0.27.0)
-
-See the [broker-action contract](broker-action-v1.md#rendering-and-answering)
-for the `broker-action-approval` feature, render and answer rules, and the
-24-hour retention of missed cards.
-
 ## Sandbox-escape approvals (0.28.0)
 
 Declare `clientFeatures: ["sandbox-escape-approval"]` (alongside any other
@@ -885,7 +878,7 @@ reads the statements and builds this envelope and the one for vault access.
 
 Malformed or mismatched bindings refuse `elicitation_invalid_request` without
 recording an answer. Envelope params on kinds other than `secret_use`,
-`manifest_binding`, `broker_action` or secret-bearing `flow_install` refuse
+`manifest_binding` or secret-bearing `flow_install` refuse
 `invalid_params`.
 Answers at or after expiry refuse `elicitation_expired`, including declines and
 same-choice retries. The vault separately checks its signature, live requests,
@@ -907,7 +900,8 @@ the daemon can list, watch, get and answer secret-use cards (all statement
 versions, including local use), secret-bearing flow installs, and
 manifest-binding cards. It declares the same renderer features as the phone:
 `secret-use-approval` for the first two and `manifest-binding-approval` for the
-third. Broker-action and config-plan cards still need a paired route.
+third. Config-plan cards have
+[rules of their own](#local-alfonso-desktop-config-plan-answers-0520).
 
 For Allow, the desktop first calls the vault: `secret.approve` with `card_ref`
 set to the elicitation id, or `manifest.approve` with only `envelope_b64url`

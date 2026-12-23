@@ -892,7 +892,6 @@ fn a_new_card_member_needs_a_decision_about_old_apps() {
             // The kind needs a client feature.
             config_plan: _,
             manifest_binding: _,
-            broker_action: _,
             grant: _,
             sandbox_escape: _,
             secret_use: _,
@@ -963,4 +962,19 @@ fn a_new_card_member_needs_a_decision_about_old_apps() {
     }
     let _ = members as fn(ConsentRequest) -> Vec<ConsentOption>;
     let _ = option_members as fn(ConsentOption);
+}
+
+#[test]
+fn broker_action_kind_and_member_refuse_as_unknown() {
+    let mut body = consent();
+    body["kind"] = json!("broker_action");
+    refusal(
+        body,
+        "elicitation_unknown_kind",
+        "only consent is supported",
+    );
+
+    let mut body = consent();
+    body["broker_action"] = json!({"statement_b64url":"AA"});
+    invalid(body, "consent request fields are invalid");
 }

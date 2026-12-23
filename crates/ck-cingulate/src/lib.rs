@@ -159,7 +159,7 @@ const REQUESTER_ADMISSIONS: &[RequesterAdmission] = &[
     RequesterAdmission {
         principal: "reserved:plexus",
         requester_name: Some("Service Connections"),
-        kinds: &["consent", "manifest_binding", "broker_action", "grant"],
+        kinds: &["consent", "manifest_binding", "grant"],
         agent: SubjectAgent::Carried,
     },
     RequesterAdmission {
@@ -218,7 +218,6 @@ const REQUESTER_ADMISSIONS: &[RequesterAdmission] = &[
             "macos_permission",
             "secret_use",
             "consent",
-            "broker_action",
             "sandbox_escape",
         ],
         agent: SubjectAgent::Never,
@@ -411,7 +410,6 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 "grant-subject-names/v1".into(),
                 "fleet-setting-publish/v1".into(),
                 "manifest-binding-approval/v1".into(),
-                "broker-action-approval/v1".into(),
                 "config-plan-local/v1".into(),
                 "config-plan-files/v1".into(),
                 "sandbox-escape-approval/v1".into(),
@@ -673,7 +671,6 @@ impl Stamp {
             record.request.is_secret_card(),
             record.request.manifest_binding.is_some(),
             record.request.kind == "config_plan",
-            record.request.broker_action.is_some(),
             record.request.sandbox_escape.is_some(),
             params,
         ) && flow_entry_statements_visible(&record.request, params)
@@ -732,7 +729,6 @@ impl Stamp {
         secret_card: bool,
         manifest_binding: bool,
         config_plan: bool,
-        broker_action: bool,
         sandbox_escape: bool,
         params: &Value,
     ) -> bool {
@@ -743,10 +739,6 @@ impl Stamp {
         if config_plan {
             return self.config_plan_answer_route().is_some()
                 && feature_declared(params, "config-plan");
-        }
-        if broker_action {
-            return self.paired_answering_device().is_some()
-                && feature_declared(params, "broker-action-approval");
         }
         // The remaining secret cards are secret use (including local use),
         // secret-bearing flow installs, and manifest binding. The same flags
@@ -1781,15 +1773,6 @@ impl Handler {
                 }
             }
         }
-        let broker_action = if let Some(body) = &request.broker_action {
-            let scope = stamp.scope.as_ref().ok_or_else(|| stamp.refuse())?;
-            if scope.attributes.agent_id.as_deref() != Some(body.agent_id.as_str()) {
-                return Err(stamp.refuse());
-            }
-            true
-        } else {
-            false
-        };
         let sandbox_escape = request.sandbox_escape.is_some();
         let sandbox_agent = sandbox_escape
             .then(|| stamp.sandbox_escape_agent())
@@ -1797,8 +1780,7 @@ impl Handler {
         let agent_source = if stamp.label() == "reserved:aft" && request.kind == "consent" {
             stamp.scope.as_ref().ok_or_else(|| stamp.refuse())?;
             SubjectAgent::Carried
-        } else if broker_action
-            || sandbox_escape
+        } else if sandbox_escape
             || matches!(request.kind.as_str(), "manifest_binding" | "secret_use")
             || (stamp.label() == "reserved:basal"
                 && matches!(request.kind.as_str(), "flow_install" | "package"))
@@ -1811,8 +1793,7 @@ impl Handler {
         let carrier = agent_source == SubjectAgent::Carried;
         let from_scope = agent_source == SubjectAgent::FromScope;
         let worker_head = if sandbox_escape && sandbox_agent.is_none()
-            || (!broker_action
-                && !sandbox_escape
+            || (!sandbox_escape
                 && !matches!(request.kind.as_str(), "secret_use" | "manifest_binding")
                 && (request.kind == "consent" || from_scope)
                 && stamp.carried_agent_id.trim().is_empty())
@@ -1858,9 +1839,7 @@ impl Handler {
             (None, Some((agent, _))) => agent,
             (None, _) if sandbox_escape && stamp.quick_session() => "",
             (None, _) if sandbox_escape => return Err(stamp.refuse()),
-            (None, _) if broker_action || request.kind == "secret_use" => {
-                stamped_agent.unwrap_or_default()
-            }
+            (None, _) if request.kind == "secret_use" => stamped_agent.unwrap_or_default(),
             (None, _)
                 if request.kind == "manifest_binding" && stamp.carried_agent_id.is_empty() =>
             {
@@ -2103,10 +2082,7 @@ impl Handler {
         }
         if method == "consent.request"
             && params.get("inputs").is_some()
-            && !matches!(
-                params.get("kind").and_then(Value::as_str),
-                Some("consent" | "broker_action")
-            )
+            && params.get("kind").and_then(Value::as_str) != Some("consent")
         {
             return Err(Refusal::new(
                 "elicitation_invalid_request",
@@ -2221,11 +2197,6 @@ impl Handler {
             if params.get("kind").and_then(Value::as_str) == Some("vault_recovery_passkey")
                 && (!stamp.admits_kind("vault_recovery_passkey")
                     || federated::facts(stamp)?.is_some())
-            {
-                return Err(stamp.refuse());
-            }
-            if params.get("kind").and_then(Value::as_str) == Some("broker_action")
-                && (!stamp.admits_kind("broker_action") || stamp.scope.is_none())
             {
                 return Err(stamp.refuse());
             }
@@ -2517,8 +2488,6 @@ impl Handler {
                                 "elicitation_config_plan_required"
                             } else if record.request.kind == "manifest_binding" {
                                 "elicitation_manifest_binding_approval_required"
-                            } else if record.request.kind == "broker_action" {
-                                "elicitation_broker_action_approval_required"
                             } else if record.request.kind == "sandbox_escape" {
                                 "elicitation_sandbox_escape_approval_required"
                             } else if record.request.kind == "vault_access" {
@@ -2565,8 +2534,6 @@ impl Handler {
                         } else if method == "consent.answer" {
                             if record.request.kind == "manifest_binding" {
                                 "manifest binding requires a phone with clientFeatures manifest-binding-approval"
-                            } else if record.request.kind == "broker_action" {
-                                "broker action requires an approving device with clientFeatures broker-action-approval"
                             } else if record.request.kind == "sandbox_escape" {
                                 "sandbox escape requires an approving device with clientFeatures sandbox-escape-approval"
                             } else if record.request.kind == "vault_access" {
@@ -3033,11 +3000,6 @@ impl Handler {
                     {
                         revision.push_str(":manifest-binding");
                     }
-                    if feature_declared(&params, "broker-action-approval")
-                        && stamp.paired_answering_device().is_some()
-                    {
-                        revision.push_str(":broker-action");
-                    }
                     if feature_declared(&params, "sandbox-escape-approval") {
                         revision.push_str(":sandbox-escape");
                         if shown.sandbox_escape_always {
@@ -3203,22 +3165,6 @@ impl Handler {
                     let sandbox_escape = record
                         .as_ref()
                         .is_some_and(|r| r.request.sandbox_escape.is_some());
-                    if let Some(card) = record
-                        .as_ref()
-                        .filter(|r| r.request.broker_action.is_some())
-                    {
-                        if card.expires_at_ms.is_some_and(|expiry| expiry <= now) {
-                            return Err(Refusal::new(
-                                "elicitation_expired",
-                                "broker_action.expires_at_ms has passed",
-                            ));
-                        }
-                        if params.get("signature").is_some()
-                            || params.get("signature_b64url").is_some()
-                        {
-                            return Err(invalid("broker_action answers cannot carry signatures"));
-                        }
-                    }
                     let signed_field = |field: &str| {
                         params
                             .get(field)
@@ -4025,7 +3971,7 @@ mod tests {
                 (
                     "reserved:plexus",
                     Some("Service Connections"),
-                    vec!["consent", "manifest_binding", "broker_action", "grant"]
+                    vec!["consent", "manifest_binding", "grant"]
                 ),
                 ("reserved:broca", Some("Model Runner"), vec!["consent"]),
                 (
@@ -4067,7 +4013,6 @@ mod tests {
                         "macos_permission",
                         "secret_use",
                         "consent",
-                        "broker_action",
                         "sandbox_escape",
                     ]
                 ),
@@ -4127,14 +4072,13 @@ mod tests {
             let expected: &[&str] = if name == "reserved:cerebellum" {
                 &["consent", "secret_use", "grant"]
             } else if name == "reserved:plexus" {
-                &["consent", "manifest_binding", "broker_action", "grant"]
+                &["consent", "manifest_binding", "grant"]
             } else if name == "reserved:aft" {
                 &[
                     "tool_permission",
                     "macos_permission",
                     "secret_use",
                     "consent",
-                    "broker_action",
                     "sandbox_escape",
                 ]
             } else {

@@ -49,9 +49,10 @@ user's answering surfaces, and records the first answer. Its guarantees:
   exact envelope it already submitted to the vault. The desktop asks the vault first and
   sends only the choice after the vault approves. The vault requires this to be its home
   computer, desktop confirmation to be enabled, and the daemon to have confirmed the person.
-  A Cingulate answer alone cannot grant vault access. Broker-action and config-plan cards
-  still require the phone. For config plans, Callosum verifies the phone's statement and
-  signature; a failed check reopens the card rather than granting.
+  A Cingulate answer alone cannot grant vault access. Config-plan cards are
+  answered with a signed statement, from a phone, a paired desktop or the Alfonso desktop on
+  the computer itself. Callosum verifies the statement and signature; a failed check
+  reopens the card rather than granting.
 - **Phone pushes carry pointers, not content.** The phone notification names a card id and an
   event, not card text or signatures. Structured `session.notice` deliveries are different:
   they can carry content such as option labels, tool paths, notes and subject labels. Treat

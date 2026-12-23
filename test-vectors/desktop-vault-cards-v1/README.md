@@ -15,10 +15,9 @@ Cingulate records the choice; it does not grant vault access. Decline
 needs no vault call.
 
 Desktop answers carry only the elicitation id, `choiceId` and
-`clientFeatures`. Cingulate refuses an answer carrying an extra member
-and still refuses desktop answers on broker-action cards. Notices still
-say `phone_only: true`: the phone is the fallback when the vault will not
-accept an Allow from the desktop.
+`clientFeatures`. Cingulate refuses an answer carrying an extra member.
+Notices still say `phone_only: true`: the phone is the fallback when the
+vault will not accept an Allow from the desktop.
 
 Each `*-request.json` is the request envelope. Each `*-reply.json` is the
 handler's result envelope. Each `*-refusal.json` is the transport error

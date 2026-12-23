@@ -19,8 +19,8 @@ no operator authority. Since 0.32.0 the trusted Alfonso desktop can also read
 and answer [vault cards](contracts/consent-phone-v2.md#desktop-vault-approvals-0320):
 secret use (including local use), flow installs carrying secrets, and manifest
 binding. For Allow it asks the vault first; Cingulate records only the choice.
-Notices still mark these cards phone-only. Broker-action and config-plan cards
-still require a phone.
+Notices still mark these cards phone-only. Since 0.52.0 the trusted
+Alfonso desktop also answers the config-plan cards of its own computer, with a signed statement.
 
 Version 0.30.0 requires the computer's own confirmation for `run_once` on
 [sandbox-escape cards](contracts/consent-requester-v2.md#sandbox-escape-requester-0280)

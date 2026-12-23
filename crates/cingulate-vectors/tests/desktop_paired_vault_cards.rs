@@ -1,6 +1,3 @@
-#[allow(dead_code)]
-#[path = "support/broker_action.rs"]
-mod broker_action;
 #[path = "support/config_plan.rs"]
 mod config_plan;
 #[path = "support/flow_secrets.rs"]
@@ -53,8 +50,7 @@ struct Sample {
     answer: Value,
 }
 
-fn samples() -> [Sample; 7] {
-    let broker = broker_action::statement(false);
+fn samples() -> [Sample; 6] {
     let flow = flow_secrets::body();
     let access: Value = serde_json::from_slice(include_bytes!(
         "../../../test-vectors/vault-access-cards-served-v1/grant-without-computer-filing-request.json"
@@ -90,13 +86,6 @@ fn samples() -> [Sample; 7] {
             filer: manifest_binding::filer(),
             filing: manifest_binding::body(),
             answer: manifest_binding::answer("", "allow"),
-        },
-        Sample {
-            name: "broker-action",
-            now: broker_action::NOW,
-            filer: broker_action::filer("aft", Some(broker_action::AGENT), 7),
-            filing: broker_action::filing(&broker),
-            answer: broker_action::answer("", Some(&broker_action::envelope(&broker, DEVICE))),
         },
         Sample {
             name: "config-plan",

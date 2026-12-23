@@ -461,9 +461,9 @@ fn desktop_paired_vault_cards_manifest_covers_exact_bytes() {
     let name = "desktop-paired-vault-cards-v1";
     pin(
         name,
-        "33a5b372e4e0b41bd2e3bc3d9792dab695d3707c3697ec209f4f0c5f6c4bc24f",
+        "c998d96efda3dc70d7859ac1deda055c3549c2bf4e62551edefc309059f40094",
     );
-    coverage(name, 92);
+    coverage(name, 79);
 }
 
 #[test]

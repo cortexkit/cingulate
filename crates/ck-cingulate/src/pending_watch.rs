@@ -332,7 +332,6 @@ impl Handler {
                         change.secret_use,
                         change.manifest_binding,
                         change.config_plan,
-                        change.broker_action,
                         change.sandbox_escape,
                         params,
                     )

@@ -53,7 +53,6 @@ impl ElicitationRecord {
             "consent" | "package" | "flow_decision" => "consent",
             "secret_use" => "secret_use",
             "manifest_binding" => "manifest_binding",
-            "broker_action" => "broker_action",
             "sandbox_escape" => "sandbox_escape",
             "config_plan" => "config_plan",
             "flow_install" => "flow_install",

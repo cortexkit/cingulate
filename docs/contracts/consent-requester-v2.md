@@ -419,7 +419,7 @@ change which requesters may file or which surfaces may answer each kind.
 | `flow_install`, `package` | `grant` effect | `decline` effect |
 | `flow_decision` | `choose` effect | `decline` effect |
 | `config_plan` | `approve` (`choose`), when offered | `decline` |
-| `secret_use`, `manifest_binding`, `broker_action`, `vault_access` | `allow` (`grant`) | `decline` |
+| `secret_use`, `manifest_binding`, `vault_access` | `allow` (`grant`) | `decline` |
 | `vault_recovery_passkey` | `allow` (`grant`) | `decline` |
 | `sandbox_escape` | `run_once`, `always_programs` when offered (`grant`) | `decline` |
 | `tool_permission` | `allow_once`, `allow_scope` (`grant`) | `deny`; `escalate` only hands the question from the head to the person |
@@ -926,10 +926,9 @@ that sends them is deployed.
   members they do not know. `via_worker` is present only when true, indicating
   that a worker asked for the card. `card_kind` is `consent` for consent, package
   and flow-decision cards, `secret_use` for secret use, `manifest_binding` for
-  repository bindings, `broker_action` for broker actions, `sandbox_escape` for
-  one command outside a sandbox, `config_plan` for configuration plans, and
-  `flow_install` for installs (including those carrying secrets). Cards with no
-  expiry omit `expires_at_ms`.
+  repository bindings, `sandbox_escape` for one command outside a sandbox,
+  `config_plan` for configuration plans, and `flow_install` for installs
+  (including those carrying secrets). Cards with no expiry omit `expires_at_ms`.
 - `settled.fields` contains only `outcome`: `answered` or `expired`. Withdrawal
   has no `fields` key. No notice contains requester titles, prompts, scope text,
   statements, vault bytes or choice details.
@@ -1148,14 +1147,6 @@ include first and repeated filing, phone get and answers, and both requester
 get and await records for allow, decline and expired outcomes. The copied vault
 statement and envelope are pinned to claustrum tag `manifest-binding-vectors-v1`
 at `c2a9ce2eaf99da646160eeb0c73d6b11d9341cbf`.
-
-## Broker-action requester (0.27.0)
-
-See the [broker-action contract](broker-action-v1.md#filing) for scoped filing,
-deduplication, the requester record and the separate `expired` outcome.
-Cingulate names the bot slug, action and repository in the card: the prompt
-reads “<slug> sends <action> to <owner>/<name>.” and the target label is the
-same `<owner>/<name>` text (see [rendering](broker-action-v1.md#rendering-and-answering)).
 
 ## Sandbox-escape requester (0.28.0)
 
@@ -2236,8 +2227,8 @@ The suite string must match exactly; the public key must be canonical unpadded
 base64url decoding to exactly 32 bytes. The array and its input/HPKE objects
 have closed shapes. Present null, malformed fields, unknown fields, extra
 inputs, and inputs on any other card kind refuse `elicitation_invalid_request`
-before a card exists. In particular, `secret_use`, `manifest_binding`, `broker_action`, `sandbox_escape`,
-`vault_access`, `vault_recovery_passkey`, `config_plan`, flow-install/package and `tool_permission` cards cannot carry
+before a card exists. In particular, `secret_use`, `manifest_binding`,
+`sandbox_escape`, `vault_access`, `vault_recovery_passkey`, `config_plan`, flow-install/package and `tool_permission` cards cannot carry
 inputs: tool permissions can be answered by an agent rather than the person,
 so they cannot collect a person's typed secret.
 AFT is admitted to ordinary consent so it can file the one-time public key, on a

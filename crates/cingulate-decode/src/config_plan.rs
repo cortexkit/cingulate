@@ -1,9 +1,14 @@
+use std::{collections::HashSet, sync::LazyLock};
+
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
+use regex::Regex;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
-use std::collections::HashSet;
 
-use crate::{broker_action::has_hidden_characters, Refusal};
+use crate::Refusal;
+
+static CONTEXT_CONTROL: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]").expect("Unicode category regex"));
 
 /// The members that an app must declare `config-plan-files` to receive, in the
 /// order in which `other_sections.not_shown` names them for any other app.
@@ -284,6 +289,12 @@ fn layer_file_value(value: &Value, field: &str) -> Result<(), Refusal> {
         return Err(Refusal::invalid(format!("{field} must be {{absent: true}} or a closed {{sha256: 64 lowercase hex, bytes: non-negative integer}} object")));
     }
     Ok(())
+}
+
+/// Whether text that a person reads before deciding contains control
+/// characters, line separators, or invisible or bidirectional formatting.
+fn has_hidden_characters(text: &str) -> bool {
+    CONTEXT_CONTROL.is_match(text)
 }
 
 /// Bound text that a person reads before approving, and refuse characters that

@@ -1,6 +1,3 @@
-#[allow(dead_code)]
-#[path = "support/broker_action.rs"]
-mod broker_action;
 #[path = "support/config_plan.rs"]
 mod config_plan;
 #[path = "support/flow_secrets.rs"]
@@ -24,10 +21,10 @@ use std::{collections::BTreeMap, fs, time::Duration};
 use ck_cingulate::Stamp;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
-use subc_client_rs::HandlerOutcome;
+use subc_client_rs::{HandlerOutcome, RouteBindRequest, RouteHandle};
 use subc_protocol::{
     peer::{OperatorApp, RouteBindPeer},
-    Principal,
+    BindIdentity, Principal, RouteTarget,
 };
 use support::Fixture;
 use watch_pending::Watch;
@@ -35,20 +32,27 @@ use watch_pending::Watch;
 const SECRET: &str = "secret-use-approval";
 const MANIFEST: &str = "manifest-binding-approval";
 
+fn bind(harness: &str, principal: Principal) -> RouteBindRequest {
+    RouteBindRequest::new(
+        RouteHandle::detached(1, 1),
+        RouteTarget::ManagementSurface {
+            module_id: "cingulate".into(),
+        },
+        BindIdentity::new(harness, "ignored"),
+    )
+    .with_principal(principal)
+}
+
 fn desktop_peer() -> RouteBindPeer {
     RouteBindPeer::new().with_operator_app(Some(OperatorApp::new("alfonso-desktop", 1)))
 }
 
 fn desktop() -> Stamp {
-    Stamp::from_bind(&broker_action::bind("desktop", Principal::Direct).with_peer(desktop_peer()))
+    Stamp::from_bind(&bind("desktop", Principal::Direct).with_peer(desktop_peer()))
 }
 
 fn direct() -> Stamp {
-    Stamp::from_bind(&broker_action::bind("desktop", Principal::Direct))
-}
-
-fn broker_filer() -> Stamp {
-    broker_action::filer("aft", Some(broker_action::AGENT), 7)
+    Stamp::from_bind(&bind("desktop", Principal::Direct))
 }
 
 async fn file_sample_secret(f: &Fixture, item: usize) -> String {
@@ -230,12 +234,12 @@ async fn protected_vault_cards_require_desktop_trust_and_matching_features() {
     assert_eq!(list["records"].as_array().unwrap().len(), 2);
 
     let scoped = Stamp::from_bind(
-        &broker_action::bind("desktop", Principal::Direct)
-            .with_scope(broker_filer().scope.unwrap())
+        &bind("desktop", Principal::Direct)
+            .with_scope(secret_use::filer("aft", Some("agent-A")).scope.unwrap())
             .with_peer(desktop_peer()),
     );
     let federated = Stamp::from_bind(
-        &broker_action::bind(
+        &bind(
             "fed-computer:22222222222222222222222222222222",
             Principal::Direct,
         )
@@ -387,29 +391,9 @@ async fn desktop_vault_cards_vectors_match_real_handler() {
         assert_desktop_answer(&reply, choice);
     }
 
-    let f = broker_action::fixture().await;
-    let broker = f
-        .request(
-            &broker_filer(),
-            broker_action::filing(&broker_action::statement(false)),
-        )
-        .await;
+    // The three cards above are settled, so only the config-plan card is pending.
     let config = f.request(&config_plan::filer(), config_plan::body()).await;
-    let before = f.rows();
-    let refusal = capture(
-        &mut files,
-        "broker-action-answer",
-        &f,
-        &desktop,
-        "consent.answer",
-        answer(&broker, "allow", broker_action::FEATURE),
-    )
-    .await
-    .unwrap_err();
-    assert_eq!(
-        refusal["code"],
-        "elicitation_broker_action_approval_required"
-    );
+    let before_config = f.rows();
     let refusal = f
         .call(
             &desktop,
@@ -427,12 +411,12 @@ async fn desktop_vault_cards_vectors_match_real_handler() {
         .ok(
             &desktop,
             "consent.list_pending",
-            json!({"clientFeatures":[broker_action::FEATURE,"config-plan"]}),
+            json!({"clientFeatures":["config-plan"]}),
         )
         .await;
     assert_eq!(list["records"].as_array().unwrap().len(), 1);
     assert_eq!(list["records"][0]["elicitationId"], config);
-    assert_eq!(f.rows(), before);
+    assert_eq!(f.rows(), before_config);
 
     files.insert(
         "README.md".into(),

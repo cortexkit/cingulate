@@ -356,7 +356,7 @@ async fn vault_access_refuses_each_invalid_filing_rule() {
 
     for (field, value) in [
         ("kind", json!("other")),
-        ("v", json!("ck-broker-action-statement/v1")),
+        ("v", json!("ck-vault-access-statement/v2")),
         ("request_id", json!("A".repeat(64))),
         ("request_id", json!("1".repeat(63))),
         ("op_sha256", json!("z".repeat(64))),

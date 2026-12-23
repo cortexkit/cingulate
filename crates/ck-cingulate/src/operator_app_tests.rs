@@ -537,7 +537,6 @@ async fn assert_signed_card_refused(
         "vault-access-approval",
         "vault-recovery-passkey",
         "manifest-binding-approval",
-        "broker-action-approval",
         "config-plan"
     ]);
     let pending = handler
@@ -813,23 +812,6 @@ async fn paired_app_statement_vault_recovery_passkey_requires_its_feature() {
         "vault-recovery-passkey",
         "elicitation_vault_recovery_passkey_required",
         json!({"choiceId":"allow"}),
-    )
-    .await;
-}
-
-#[tokio::test]
-async fn paired_app_statement_broker_action_requires_its_feature() {
-    let samples: Value = serde_json::from_str(include_str!(
-        "../../../test-vectors/broker-action-v1/cases.json"
-    ))
-    .unwrap();
-    assert_paired_app_statement(
-        "aft",
-        "agent-alf",
-        samples["cases"]["file-one-leg"]["params"].clone(),
-        "broker-action-approval",
-        "elicitation_broker_action_approval_required",
-        json!({"choiceId":"decline"}),
     )
     .await;
 }

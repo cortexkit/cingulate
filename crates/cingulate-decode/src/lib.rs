@@ -9,7 +9,6 @@ use serde::{de, Deserialize, Deserializer, Serialize};
 use serde_json::{Map, Value};
 
 mod access;
-mod broker_action;
 mod card_picks;
 mod config_plan;
 mod flow_card_structure;
@@ -25,7 +24,6 @@ pub mod transient_preview;
 mod vault_access;
 mod vault_recovery_passkey;
 pub use access::{validate_note, AccessRequest};
-pub use broker_action::{BrokerAction, BrokerActionAnswer};
 pub use config_plan::{
     config_answer_bytes, ConfigApply, ConfigChange, ConfigFile, ConfigFileOperation,
     ConfigFileScope, ConfigLaunchManifest, ConfigModuleApply, ConfigOperation, ConfigPlan,
@@ -175,8 +173,6 @@ pub struct ConsentRequest {
     pub config_plan: Option<ConfigPlan>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub manifest_binding: Option<ManifestBinding>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub broker_action: Option<BrokerAction>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub grant: Option<GrantRequest>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -530,7 +526,6 @@ impl ConsentRequest {
             })
             .and_then(|value| value.as_bool());
         let body = match body.get("kind").and_then(Value::as_str) {
-            Some("broker_action") => broker_action::normalize(&body)?,
             Some("sandbox_escape") => sandbox_escape::normalize(body)?,
             Some("vault_access") => vault_access::normalize(body)?,
             Some("vault_recovery_passkey") => vault_recovery_passkey::normalize(body)?,
@@ -634,16 +629,6 @@ impl ConsentRequest {
                 ))
             }
             (None, _) => {}
-        }
-        if self.kind == "broker_action" {
-            self.broker_action
-                .as_ref()
-                .ok_or_else(|| Refusal::invalid("missing broker_action.statement_b64url"))?
-                .expires_at_ms()?;
-        } else if self.broker_action.is_some() {
-            return Err(Refusal::invalid(
-                "broker_action body requires broker_action kind",
-            ));
         }
         if self.kind == "manifest_binding" {
             self.manifest_binding
@@ -791,7 +776,6 @@ impl ConsentRequest {
                 | "package"
                 | "secret_use"
                 | "manifest_binding"
-                | "broker_action"
                 | "vault_access"
                 | "vault_recovery_passkey"
         ) {
@@ -829,7 +813,6 @@ impl ConsentRequest {
                 | "package"
                 | "secret_use"
                 | "manifest_binding"
-                | "broker_action"
                 | "sandbox_escape"
                 | "vault_access"
                 | "vault_recovery_passkey"
@@ -974,7 +957,7 @@ impl ConsentRequest {
     }
 
     pub fn is_secret_card(&self) -> bool {
-        self.broker_action.is_some() || self.allows_trusted_desktop_vault_answer()
+        self.allows_trusted_desktop_vault_answer()
     }
 
     /// The vault can confirm these approvals on its home computer. The desktop

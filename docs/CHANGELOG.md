@@ -5,6 +5,8 @@
 - Permission cards work for repositories of company accounts at GitHub, whose names end in an underscore
   and a short code, for example `anna_acme` (`cingulate-grant` 0.4.1). Samples in
   `grant-repository-owners-v1`.
+- The card for allowing a bot one single action (`broker_action`, `broker-action-approval/v1`) is gone. Nothing
+  ever filed one. Such a filing is now refused as an unknown kind.
 
 ## 0.74.0 (ck-cingulate), 0.19.45 (cingulate-vectors)
 
