@@ -991,7 +991,11 @@ computer. Since 0.70.0 a Fonso's row carries its name from Agents and Projects
 filed (`"guard"`). A missing name, or one with hidden characters, shows as the
 ID with `name_source: "unknown"`. Treat `name_source` as open text. Project
 holders still show their IDs. The generic title uses the rendered title, and the short prompt
-and facts summarize the same card. The options are `approve` (grant) and
+and facts summarize the same card. **(next)** The served `prompt` says what the card is about, so that
+cards with the same title can be told apart in a list: "cedar-bot in example-org/repo-00: read, change
+and send. For Cedar, on Studio.", or "37 permissions for 1 Fonso, on 2 computers." It's a line for a
+person, at most 300 characters long. It isn't signed and its wording may change, so never parse or
+compare it; what the person approves are the rows. The options are `approve` (grant) and
 `decline` (decline). Decline is the default, `onExpiry` is deny, and no partial
 approval is offered.
 

@@ -153,22 +153,19 @@ mod tests {
         )
         .unwrap();
         let mut names = Names::default();
-        for (map, id, name) in [
-            (&mut names.agents, "agent-A", "Cedar"),
-            (&mut names.agents, "agent-example", "Cedar"),
-            (&mut names.subjects, "github_app:20418", "cedar-bot"),
-            (
-                &mut names.computers,
-                "10000000000000000000000000000000",
-                "Studio",
-            ),
-        ] {
-            let name = Name {
-                name: name.into(),
-                source: "sample".into(),
-            };
-            map.insert(id.into(), name);
+        let name = |name: &str| Name {
+            name: name.into(),
+            source: "sample".into(),
+        };
+        for id in ["agent-A", "agent-example"] {
+            names.agents.insert(id.into(), name("Cedar"));
         }
+        names
+            .subjects
+            .insert("github_app:20418".into(), name("cedar-bot"));
+        names
+            .computers
+            .insert("10000000000000000000000000000000".into(), name("Studio"));
         let card = render(&payload, &names);
         (payload, card)
     }

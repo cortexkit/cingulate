@@ -162,7 +162,7 @@ fn grant_card_v2_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "grant-card-v2";
     pin(
         name,
-        "bfb93d680689568ebcac8f3929724916602b80c7dcfcc32e299609c82f2397f4",
+        "f497b67d29a1e21e92f82b63813a83df12fe162f64a046c89f52984a04be7640",
     );
     coverage(name, 2);
 }
@@ -182,7 +182,7 @@ fn grant_card_v2_1_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "grant-card-v2.1";
     pin(
         name,
-        "06cca439c743d8a8aa649d4954e27582637bd0aeeb87082d8e410839638af9e3",
+        "0b38e0ce6941438c50787e290b110320541c8a0234b5940baccc45bd00ad4fe2",
     );
     coverage(name, 2);
 }
@@ -192,7 +192,7 @@ fn grant_card_v2_2_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "grant-card-v2.2";
     pin(
         name,
-        "1a7b317291de5d3a0f505efeb25cda358ab974fc36b946f2ef297eb7664af197",
+        "0e6e17d95910d0d1b92a0ac85b3a6d270af1cea3b2dc21bdf6a4e7b40ae46076",
     );
     coverage(name, 2);
 }
@@ -202,7 +202,7 @@ fn grant_card_v2_3_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "grant-card-v2.3";
     pin(
         name,
-        "7b29b86b68c436e4c6a830be305535f336c64e710249752406c6ca571b8fcf39",
+        "632c4fbd7e39fd342850f261244284ebf38162a02b0dbad5656fcf1d5c20c5a7",
     );
     coverage(name, 2);
 }
@@ -222,7 +222,7 @@ fn grant_card_secrets_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "grant-card-secrets-v1";
     pin(
         name,
-        "a3a22c47f040e38cf5642edad732d9bc3254bdf93f8275a6990716794ebb1ed0",
+        "1f158a1437ceee08ab6004d1f9f8f85a20a2d40b291d022d2e842f4a1dec6220",
     );
     coverage(name, 2);
 }
@@ -262,7 +262,7 @@ fn bot_grants_served_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "bot-grants-served-v1";
     pin(
         name,
-        "cbaabb17008f9d645067fb6d1ded4ac7dea1fa595cece0e95ac6386339f24b8d",
+        "df3af04e7d3118044335565597445e2bb9ab1d54265d1b026eebdab719c7f8c4",
     );
     coverage(name, 15);
 }

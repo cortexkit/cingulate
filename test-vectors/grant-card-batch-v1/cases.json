@@ -470,7 +470,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 5 access row(s) on 2 computer(s).",
+            "prompt": "5 permissions for 1 Fonso and 2 automations, on 2 computers.",
             "requesterLabel": "reserved:claustrum",
             "requesterName": "Credential Vault",
             "scope": {},
@@ -1012,7 +1012,7 @@
               "label": "Decline"
             }
           ],
-          "prompt": "Review 5 access row(s) on 2 computer(s).",
+          "prompt": "5 permissions for 1 Fonso and 2 automations, on 2 computers.",
           "requesterLabel": "reserved:claustrum",
           "requesterName": "Credential Vault",
           "scope": {},
@@ -1467,7 +1467,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 5 access row(s) on 2 computer(s).",
+              "prompt": "5 permissions for 1 Fonso and 2 automations, on 2 computers.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -1777,7 +1777,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "Secret github-token, sent only to api.github.com/repos. For agent-A, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -2300,7 +2300,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 5 access row(s) on 2 computer(s).",
+            "prompt": "5 permissions for 1 Fonso and 2 automations, on 2 computers.",
             "requesterLabel": "reserved:claustrum",
             "requesterName": "Credential Vault",
             "scope": {},
@@ -2424,7 +2424,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 5 access row(s) on 2 computer(s).",
+              "prompt": "5 permissions on 2 computers.",
               "requester_label": "reserved:claustrum",
               "scope": {},
               "state": "answered",
@@ -2545,7 +2545,7 @@
               "label": "Decline"
             }
           ],
-          "prompt": "Review 5 access row(s) on 2 computer(s).",
+          "prompt": "5 permissions on 2 computers.",
           "requester_label": "reserved:claustrum",
           "scope": {},
           "state": "answered",
@@ -2663,7 +2663,7 @@
               "label": "Decline"
             }
           ],
-          "prompt": "Review 5 access row(s) on 2 computer(s).",
+          "prompt": "5 permissions on 2 computers.",
           "requester_label": "reserved:claustrum",
           "scope": {},
           "state": "answered",
@@ -3116,7 +3116,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 5 access row(s) on 2 computer(s).",
+            "prompt": "5 permissions for 1 Fonso and 2 automations, on 2 computers.",
             "requesterLabel": "reserved:claustrum",
             "requesterName": "Credential Vault",
             "scope": {},
@@ -3619,7 +3619,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 5 access row(s) on 2 computer(s).",
+            "prompt": "5 permissions for 1 Fonso and 2 automations, on 2 computers.",
             "requesterLabel": "reserved:claustrum",
             "requesterName": "Credential Vault",
             "scope": {},
@@ -3775,7 +3775,7 @@
               "label": "Decline"
             }
           ],
-          "prompt": "Review 5 access row(s) on 2 computer(s).",
+          "prompt": "5 permissions on 2 computers.",
           "requester_label": "reserved:claustrum",
           "scope": {},
           "state": "answered",
@@ -4242,7 +4242,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 5 access row(s) on 2 computer(s).",
+            "prompt": "5 permissions for 1 Fonso and 2 automations, on 2 computers.",
             "requesterLabel": "reserved:claustrum",
             "requesterName": "Credential Vault",
             "scope": {},
@@ -4361,7 +4361,7 @@
               "label": "Decline"
             }
           ],
-          "prompt": "Review 5 access row(s) on 2 computer(s).",
+          "prompt": "5 permissions on 2 computers.",
           "requester_label": "reserved:claustrum",
           "scope": {},
           "state": "answered",

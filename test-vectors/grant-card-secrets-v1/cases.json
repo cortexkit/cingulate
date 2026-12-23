@@ -127,7 +127,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "Secret github-token, sent only to api.github.com/repos. For the automation daily-fetch, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -271,7 +271,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "prompt": "Secret github-token, sent only to api.github.com/repos. For the automation daily-fetch, on Unknown computer ‹10000000›.",
                 "requesterLabel": "reserved:claustrum",
                 "requesterName": "Credential Vault",
                 "scope": {},
@@ -345,7 +345,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "1 permission on 1 computer.",
               "requester_label": "reserved:claustrum",
               "scope": {},
               "state": "answered",
@@ -493,7 +493,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "Secret github-token, sent only to api.github.com/repos. For the automation daily-fetch, on Unknown computer ‹10000000›.",
             "requesterLabel": "reserved:claustrum",
             "requesterName": "Credential Vault",
             "scope": {},
@@ -627,7 +627,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "prompt": "Secret github-token, sent only to api.github.com/repos. For the automation daily-fetch, on Unknown computer ‹10000000›.",
                 "requesterLabel": "reserved:claustrum",
                 "requesterName": "Credential Vault",
                 "scope": {},
@@ -796,7 +796,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 2 computer(s).",
+                "prompt": "connection:notes: read. For agent-example, on 2 computers.",
                 "requesterLabel": "reserved:plexus",
                 "requesterName": "Service Connections",
                 "scope": {},
@@ -883,7 +883,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "1 permission on 1 computer.",
             "requester_label": "reserved:claustrum",
             "scope": {},
             "state": "answered",
@@ -1012,7 +1012,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "Secret github-token, sent only to api.github.com/repos. For the automation daily-fetch, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -1169,7 +1169,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "Secret github-token, sent only to api.github.com/repos. For the automation daily-fetch, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -1313,7 +1313,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "prompt": "Secret github-token, sent only to api.github.com/repos. For the automation daily-fetch, on Unknown computer ‹10000000›.",
                 "requesterLabel": "reserved:claustrum",
                 "requesterName": "Credential Vault",
                 "scope": {},
@@ -1387,7 +1387,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "1 permission on 1 computer.",
               "requester_label": "reserved:claustrum",
               "scope": {},
               "state": "answered",
@@ -1535,7 +1535,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "Secret github-token, sent only to api.github.com/repos. For the automation daily-fetch, on Unknown computer ‹10000000›.",
             "requesterLabel": "reserved:claustrum",
             "requesterName": "Credential Vault",
             "scope": {},
@@ -1669,7 +1669,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "prompt": "Secret github-token, sent only to api.github.com/repos. For the automation daily-fetch, on Unknown computer ‹10000000›.",
                 "requesterLabel": "reserved:claustrum",
                 "requesterName": "Credential Vault",
                 "scope": {},
@@ -1838,7 +1838,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 2 computer(s).",
+                "prompt": "connection:notes: read. For agent-example, on 2 computers.",
                 "requesterLabel": "reserved:plexus",
                 "requesterName": "Service Connections",
                 "scope": {},
@@ -1925,7 +1925,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "1 permission on 1 computer.",
             "requester_label": "reserved:claustrum",
             "scope": {},
             "state": "answered",
@@ -2054,7 +2054,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "Secret github-token, sent only to api.github.com/repos. For the automation daily-fetch, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -2211,7 +2211,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "Secret github-token, sent only to api.github.com/repos. For the automation daily-fetch, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -2355,7 +2355,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "prompt": "Secret github-token, sent only to api.github.com/repos. For the automation daily-fetch, on Unknown computer ‹10000000›.",
                 "requesterLabel": "reserved:claustrum",
                 "requesterName": "Credential Vault",
                 "scope": {},
@@ -2429,7 +2429,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "1 permission on 1 computer.",
               "requester_label": "reserved:claustrum",
               "scope": {},
               "state": "answered",
@@ -2577,7 +2577,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "Secret github-token, sent only to api.github.com/repos. For the automation daily-fetch, on Unknown computer ‹10000000›.",
             "requesterLabel": "reserved:claustrum",
             "requesterName": "Credential Vault",
             "scope": {},
@@ -2711,7 +2711,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "prompt": "Secret github-token, sent only to api.github.com/repos. For the automation daily-fetch, on Unknown computer ‹10000000›.",
                 "requesterLabel": "reserved:claustrum",
                 "requesterName": "Credential Vault",
                 "scope": {},
@@ -2880,7 +2880,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 2 computer(s).",
+                "prompt": "connection:notes: read. For agent-example, on 2 computers.",
                 "requesterLabel": "reserved:plexus",
                 "requesterName": "Service Connections",
                 "scope": {},
@@ -2967,7 +2967,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "1 permission on 1 computer.",
             "requester_label": "reserved:claustrum",
             "scope": {},
             "state": "answered",
@@ -3096,7 +3096,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "Secret github-token, sent only to api.github.com/repos. For the automation daily-fetch, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -3247,7 +3247,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "Secret site-password, sent only to https://accounts.example.com. For the automation daily-fetch, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -3385,7 +3385,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "prompt": "Secret site-password, sent only to https://accounts.example.com. For the automation daily-fetch, on Unknown computer ‹10000000›.",
                 "requesterLabel": "reserved:claustrum",
                 "requesterName": "Credential Vault",
                 "scope": {},
@@ -3459,7 +3459,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "1 permission on 1 computer.",
               "requester_label": "reserved:claustrum",
               "scope": {},
               "state": "answered",
@@ -3601,7 +3601,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "Secret site-password, sent only to https://accounts.example.com. For the automation daily-fetch, on Unknown computer ‹10000000›.",
             "requesterLabel": "reserved:claustrum",
             "requesterName": "Credential Vault",
             "scope": {},
@@ -3729,7 +3729,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "prompt": "Secret site-password, sent only to https://accounts.example.com. For the automation daily-fetch, on Unknown computer ‹10000000›.",
                 "requesterLabel": "reserved:claustrum",
                 "requesterName": "Credential Vault",
                 "scope": {},
@@ -3898,7 +3898,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 2 computer(s).",
+                "prompt": "connection:notes: read. For agent-example, on 2 computers.",
                 "requesterLabel": "reserved:plexus",
                 "requesterName": "Service Connections",
                 "scope": {},
@@ -3985,7 +3985,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "1 permission on 1 computer.",
             "requester_label": "reserved:claustrum",
             "scope": {},
             "state": "answered",
@@ -4108,7 +4108,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "Secret site-password, sent only to https://accounts.example.com. For the automation daily-fetch, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -4259,7 +4259,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "Secret site-password, sent only to https://accounts.example.com. For the automation daily-fetch, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -4397,7 +4397,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "prompt": "Secret site-password, sent only to https://accounts.example.com. For the automation daily-fetch, on Unknown computer ‹10000000›.",
                 "requesterLabel": "reserved:claustrum",
                 "requesterName": "Credential Vault",
                 "scope": {},
@@ -4471,7 +4471,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "1 permission on 1 computer.",
               "requester_label": "reserved:claustrum",
               "scope": {},
               "state": "answered",
@@ -4613,7 +4613,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "Secret site-password, sent only to https://accounts.example.com. For the automation daily-fetch, on Unknown computer ‹10000000›.",
             "requesterLabel": "reserved:claustrum",
             "requesterName": "Credential Vault",
             "scope": {},
@@ -4741,7 +4741,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "prompt": "Secret site-password, sent only to https://accounts.example.com. For the automation daily-fetch, on Unknown computer ‹10000000›.",
                 "requesterLabel": "reserved:claustrum",
                 "requesterName": "Credential Vault",
                 "scope": {},
@@ -4910,7 +4910,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 2 computer(s).",
+                "prompt": "connection:notes: read. For agent-example, on 2 computers.",
                 "requesterLabel": "reserved:plexus",
                 "requesterName": "Service Connections",
                 "scope": {},
@@ -4997,7 +4997,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "1 permission on 1 computer.",
             "requester_label": "reserved:claustrum",
             "scope": {},
             "state": "answered",
@@ -5120,7 +5120,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "Secret site-password, sent only to https://accounts.example.com. For the automation daily-fetch, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -5271,7 +5271,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "Secret site-password, sent only to https://accounts.example.com. For the automation daily-fetch, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -5409,7 +5409,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "prompt": "Secret site-password, sent only to https://accounts.example.com. For the automation daily-fetch, on Unknown computer ‹10000000›.",
                 "requesterLabel": "reserved:claustrum",
                 "requesterName": "Credential Vault",
                 "scope": {},
@@ -5483,7 +5483,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "1 permission on 1 computer.",
               "requester_label": "reserved:claustrum",
               "scope": {},
               "state": "answered",
@@ -5625,7 +5625,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "Secret site-password, sent only to https://accounts.example.com. For the automation daily-fetch, on Unknown computer ‹10000000›.",
             "requesterLabel": "reserved:claustrum",
             "requesterName": "Credential Vault",
             "scope": {},
@@ -5753,7 +5753,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "prompt": "Secret site-password, sent only to https://accounts.example.com. For the automation daily-fetch, on Unknown computer ‹10000000›.",
                 "requesterLabel": "reserved:claustrum",
                 "requesterName": "Credential Vault",
                 "scope": {},
@@ -5922,7 +5922,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 2 computer(s).",
+                "prompt": "connection:notes: read. For agent-example, on 2 computers.",
                 "requesterLabel": "reserved:plexus",
                 "requesterName": "Service Connections",
                 "scope": {},
@@ -6009,7 +6009,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "1 permission on 1 computer.",
             "requester_label": "reserved:claustrum",
             "scope": {},
             "state": "answered",
@@ -6132,7 +6132,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "Secret site-password, sent only to https://accounts.example.com. For the automation daily-fetch, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -6275,7 +6275,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "Secret github-token, sent only to api.github.com/repos. For agent-A, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -6405,7 +6405,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "prompt": "Secret github-token, sent only to api.github.com/repos. For agent-A, on Unknown computer ‹10000000›.",
                 "requesterLabel": "reserved:claustrum",
                 "requesterName": "Credential Vault",
                 "scope": {},
@@ -6479,7 +6479,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "1 permission on 1 computer.",
               "requester_label": "reserved:claustrum",
               "scope": {},
               "state": "answered",
@@ -6613,7 +6613,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "Secret github-token, sent only to api.github.com/repos. For agent-A, on Unknown computer ‹10000000›.",
             "requesterLabel": "reserved:claustrum",
             "requesterName": "Credential Vault",
             "scope": {},
@@ -6733,7 +6733,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "prompt": "Secret github-token, sent only to api.github.com/repos. For agent-A, on Unknown computer ‹10000000›.",
                 "requesterLabel": "reserved:claustrum",
                 "requesterName": "Credential Vault",
                 "scope": {},
@@ -6902,7 +6902,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 2 computer(s).",
+                "prompt": "connection:notes: read. For agent-example, on 2 computers.",
                 "requesterLabel": "reserved:plexus",
                 "requesterName": "Service Connections",
                 "scope": {},
@@ -6989,7 +6989,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "1 permission on 1 computer.",
             "requester_label": "reserved:claustrum",
             "scope": {},
             "state": "answered",
@@ -7104,7 +7104,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "Secret github-token, sent only to api.github.com/repos. For agent-A, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -7247,7 +7247,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "Secret github-token, sent only to api.github.com/repos. For agent-A, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -7377,7 +7377,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "prompt": "Secret github-token, sent only to api.github.com/repos. For agent-A, on Unknown computer ‹10000000›.",
                 "requesterLabel": "reserved:claustrum",
                 "requesterName": "Credential Vault",
                 "scope": {},
@@ -7451,7 +7451,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "1 permission on 1 computer.",
               "requester_label": "reserved:claustrum",
               "scope": {},
               "state": "answered",
@@ -7585,7 +7585,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "Secret github-token, sent only to api.github.com/repos. For agent-A, on Unknown computer ‹10000000›.",
             "requesterLabel": "reserved:claustrum",
             "requesterName": "Credential Vault",
             "scope": {},
@@ -7705,7 +7705,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "prompt": "Secret github-token, sent only to api.github.com/repos. For agent-A, on Unknown computer ‹10000000›.",
                 "requesterLabel": "reserved:claustrum",
                 "requesterName": "Credential Vault",
                 "scope": {},
@@ -7874,7 +7874,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 2 computer(s).",
+                "prompt": "connection:notes: read. For agent-example, on 2 computers.",
                 "requesterLabel": "reserved:plexus",
                 "requesterName": "Service Connections",
                 "scope": {},
@@ -7961,7 +7961,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "1 permission on 1 computer.",
             "requester_label": "reserved:claustrum",
             "scope": {},
             "state": "answered",
@@ -8076,7 +8076,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "Secret github-token, sent only to api.github.com/repos. For agent-A, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -8219,7 +8219,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "Secret github-token, sent only to api.github.com/repos. For agent-A, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -8349,7 +8349,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "prompt": "Secret github-token, sent only to api.github.com/repos. For agent-A, on Unknown computer ‹10000000›.",
                 "requesterLabel": "reserved:claustrum",
                 "requesterName": "Credential Vault",
                 "scope": {},
@@ -8423,7 +8423,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "1 permission on 1 computer.",
               "requester_label": "reserved:claustrum",
               "scope": {},
               "state": "answered",
@@ -8557,7 +8557,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "Secret github-token, sent only to api.github.com/repos. For agent-A, on Unknown computer ‹10000000›.",
             "requesterLabel": "reserved:claustrum",
             "requesterName": "Credential Vault",
             "scope": {},
@@ -8677,7 +8677,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "prompt": "Secret github-token, sent only to api.github.com/repos. For agent-A, on Unknown computer ‹10000000›.",
                 "requesterLabel": "reserved:claustrum",
                 "requesterName": "Credential Vault",
                 "scope": {},
@@ -8846,7 +8846,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 2 computer(s).",
+                "prompt": "connection:notes: read. For agent-example, on 2 computers.",
                 "requesterLabel": "reserved:plexus",
                 "requesterName": "Service Connections",
                 "scope": {},
@@ -8933,7 +8933,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "1 permission on 1 computer.",
             "requester_label": "reserved:claustrum",
             "scope": {},
             "state": "answered",
@@ -9048,7 +9048,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "Secret github-token, sent only to api.github.com/repos. For agent-A, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -9191,7 +9191,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "Secret github-token, sent only to api.github.com/repos. For agent-A, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -9321,7 +9321,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "prompt": "Secret github-token, sent only to api.github.com/repos. For agent-A, on Unknown computer ‹10000000›.",
                 "requesterLabel": "reserved:claustrum",
                 "requesterName": "Credential Vault",
                 "scope": {},
@@ -9395,7 +9395,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "1 permission on 1 computer.",
               "requester_label": "reserved:claustrum",
               "scope": {},
               "state": "answered",
@@ -9529,7 +9529,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "Secret github-token, sent only to api.github.com/repos. For agent-A, on Unknown computer ‹10000000›.",
             "requesterLabel": "reserved:claustrum",
             "requesterName": "Credential Vault",
             "scope": {},
@@ -9649,7 +9649,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "prompt": "Secret github-token, sent only to api.github.com/repos. For agent-A, on Unknown computer ‹10000000›.",
                 "requesterLabel": "reserved:claustrum",
                 "requesterName": "Credential Vault",
                 "scope": {},
@@ -9818,7 +9818,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 2 computer(s).",
+                "prompt": "connection:notes: read. For agent-example, on 2 computers.",
                 "requesterLabel": "reserved:plexus",
                 "requesterName": "Service Connections",
                 "scope": {},
@@ -9905,7 +9905,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "1 permission on 1 computer.",
             "requester_label": "reserved:claustrum",
             "scope": {},
             "state": "answered",
@@ -10020,7 +10020,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "Secret github-token, sent only to api.github.com/repos. For agent-A, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -10163,7 +10163,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "Secret github-token, sent only to api.github.com/repos. For agent-A, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -10293,7 +10293,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "prompt": "Secret github-token, sent only to api.github.com/repos. For agent-A, on Unknown computer ‹10000000›.",
                 "requesterLabel": "reserved:claustrum",
                 "requesterName": "Credential Vault",
                 "scope": {},
@@ -10367,7 +10367,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "1 permission on 1 computer.",
               "requester_label": "reserved:claustrum",
               "scope": {},
               "state": "answered",
@@ -10501,7 +10501,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "Secret github-token, sent only to api.github.com/repos. For agent-A, on Unknown computer ‹10000000›.",
             "requesterLabel": "reserved:claustrum",
             "requesterName": "Credential Vault",
             "scope": {},
@@ -10621,7 +10621,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "prompt": "Secret github-token, sent only to api.github.com/repos. For agent-A, on Unknown computer ‹10000000›.",
                 "requesterLabel": "reserved:claustrum",
                 "requesterName": "Credential Vault",
                 "scope": {},
@@ -10790,7 +10790,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 2 computer(s).",
+                "prompt": "connection:notes: read. For agent-example, on 2 computers.",
                 "requesterLabel": "reserved:plexus",
                 "requesterName": "Service Connections",
                 "scope": {},
@@ -10877,7 +10877,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "1 permission on 1 computer.",
             "requester_label": "reserved:claustrum",
             "scope": {},
             "state": "answered",
@@ -10992,7 +10992,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "Secret github-token, sent only to api.github.com/repos. For agent-A, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -11135,7 +11135,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "Secret github-token, sent only to api.github.com/repos. For agent-A, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -11265,7 +11265,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "prompt": "Secret github-token, sent only to api.github.com/repos. For agent-A, on Unknown computer ‹10000000›.",
                 "requesterLabel": "reserved:claustrum",
                 "requesterName": "Credential Vault",
                 "scope": {},
@@ -11339,7 +11339,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "1 permission on 1 computer.",
               "requester_label": "reserved:claustrum",
               "scope": {},
               "state": "answered",
@@ -11473,7 +11473,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "Secret github-token, sent only to api.github.com/repos. For agent-A, on Unknown computer ‹10000000›.",
             "requesterLabel": "reserved:claustrum",
             "requesterName": "Credential Vault",
             "scope": {},
@@ -11593,7 +11593,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "prompt": "Secret github-token, sent only to api.github.com/repos. For agent-A, on Unknown computer ‹10000000›.",
                 "requesterLabel": "reserved:claustrum",
                 "requesterName": "Credential Vault",
                 "scope": {},
@@ -11762,7 +11762,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 2 computer(s).",
+                "prompt": "connection:notes: read. For agent-example, on 2 computers.",
                 "requesterLabel": "reserved:plexus",
                 "requesterName": "Service Connections",
                 "scope": {},
@@ -11849,7 +11849,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "1 permission on 1 computer.",
             "requester_label": "reserved:claustrum",
             "scope": {},
             "state": "answered",
@@ -11964,7 +11964,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "Secret github-token, sent only to api.github.com/repos. For agent-A, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -12107,7 +12107,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "Secret github-token, sent only to api.github.com/repos. For agent-A and its workers, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -12237,7 +12237,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "prompt": "Secret github-token, sent only to api.github.com/repos. For agent-A and its workers, on Unknown computer ‹10000000›.",
                 "requesterLabel": "reserved:claustrum",
                 "requesterName": "Credential Vault",
                 "scope": {},
@@ -12311,7 +12311,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "1 permission on 1 computer.",
               "requester_label": "reserved:claustrum",
               "scope": {},
               "state": "answered",
@@ -12445,7 +12445,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "Secret github-token, sent only to api.github.com/repos. For agent-A and its workers, on Unknown computer ‹10000000›.",
             "requesterLabel": "reserved:claustrum",
             "requesterName": "Credential Vault",
             "scope": {},
@@ -12565,7 +12565,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "prompt": "Secret github-token, sent only to api.github.com/repos. For agent-A and its workers, on Unknown computer ‹10000000›.",
                 "requesterLabel": "reserved:claustrum",
                 "requesterName": "Credential Vault",
                 "scope": {},
@@ -12734,7 +12734,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 2 computer(s).",
+                "prompt": "connection:notes: read. For agent-example, on 2 computers.",
                 "requesterLabel": "reserved:plexus",
                 "requesterName": "Service Connections",
                 "scope": {},
@@ -12821,7 +12821,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "1 permission on 1 computer.",
             "requester_label": "reserved:claustrum",
             "scope": {},
             "state": "answered",
@@ -12936,7 +12936,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "Secret github-token, sent only to api.github.com/repos. For agent-A and its workers, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -13079,7 +13079,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "Secret github-token, sent only to api.github.com/repos. For agent-A and its workers, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -13209,7 +13209,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "prompt": "Secret github-token, sent only to api.github.com/repos. For agent-A and its workers, on Unknown computer ‹10000000›.",
                 "requesterLabel": "reserved:claustrum",
                 "requesterName": "Credential Vault",
                 "scope": {},
@@ -13283,7 +13283,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "1 permission on 1 computer.",
               "requester_label": "reserved:claustrum",
               "scope": {},
               "state": "answered",
@@ -13417,7 +13417,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "Secret github-token, sent only to api.github.com/repos. For agent-A and its workers, on Unknown computer ‹10000000›.",
             "requesterLabel": "reserved:claustrum",
             "requesterName": "Credential Vault",
             "scope": {},
@@ -13537,7 +13537,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "prompt": "Secret github-token, sent only to api.github.com/repos. For agent-A and its workers, on Unknown computer ‹10000000›.",
                 "requesterLabel": "reserved:claustrum",
                 "requesterName": "Credential Vault",
                 "scope": {},
@@ -13706,7 +13706,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 2 computer(s).",
+                "prompt": "connection:notes: read. For agent-example, on 2 computers.",
                 "requesterLabel": "reserved:plexus",
                 "requesterName": "Service Connections",
                 "scope": {},
@@ -13793,7 +13793,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "1 permission on 1 computer.",
             "requester_label": "reserved:claustrum",
             "scope": {},
             "state": "answered",
@@ -13908,7 +13908,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "Secret github-token, sent only to api.github.com/repos. For agent-A and its workers, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -14051,7 +14051,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "Secret github-token, sent only to api.github.com/repos. For agent-A and its workers, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -14181,7 +14181,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "prompt": "Secret github-token, sent only to api.github.com/repos. For agent-A and its workers, on Unknown computer ‹10000000›.",
                 "requesterLabel": "reserved:claustrum",
                 "requesterName": "Credential Vault",
                 "scope": {},
@@ -14255,7 +14255,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "1 permission on 1 computer.",
               "requester_label": "reserved:claustrum",
               "scope": {},
               "state": "answered",
@@ -14389,7 +14389,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "Secret github-token, sent only to api.github.com/repos. For agent-A and its workers, on Unknown computer ‹10000000›.",
             "requesterLabel": "reserved:claustrum",
             "requesterName": "Credential Vault",
             "scope": {},
@@ -14509,7 +14509,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "prompt": "Secret github-token, sent only to api.github.com/repos. For agent-A and its workers, on Unknown computer ‹10000000›.",
                 "requesterLabel": "reserved:claustrum",
                 "requesterName": "Credential Vault",
                 "scope": {},
@@ -14678,7 +14678,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 2 computer(s).",
+                "prompt": "connection:notes: read. For agent-example, on 2 computers.",
                 "requesterLabel": "reserved:plexus",
                 "requesterName": "Service Connections",
                 "scope": {},
@@ -14765,7 +14765,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "1 permission on 1 computer.",
             "requester_label": "reserved:claustrum",
             "scope": {},
             "state": "answered",
@@ -14880,7 +14880,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "Secret github-token, sent only to api.github.com/repos. For agent-A and its workers, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -15032,7 +15032,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "Secret sudo-password, used by sudo on Unknown computer ‹10000000›. For agent-A, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -15171,7 +15171,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "prompt": "Secret sudo-password, used by sudo on Unknown computer ‹10000000›. For agent-A, on Unknown computer ‹10000000›.",
                 "requesterLabel": "reserved:claustrum",
                 "requesterName": "Credential Vault",
                 "scope": {},
@@ -15245,7 +15245,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "1 permission on 1 computer.",
               "requester_label": "reserved:claustrum",
               "scope": {},
               "state": "answered",
@@ -15388,7 +15388,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "Secret sudo-password, used by sudo on Unknown computer ‹10000000›. For agent-A, on Unknown computer ‹10000000›.",
             "requesterLabel": "reserved:claustrum",
             "requesterName": "Credential Vault",
             "scope": {},
@@ -15517,7 +15517,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "prompt": "Secret sudo-password, used by sudo on Unknown computer ‹10000000›. For agent-A, on Unknown computer ‹10000000›.",
                 "requesterLabel": "reserved:claustrum",
                 "requesterName": "Credential Vault",
                 "scope": {},
@@ -15686,7 +15686,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 2 computer(s).",
+                "prompt": "connection:notes: read. For agent-example, on 2 computers.",
                 "requesterLabel": "reserved:plexus",
                 "requesterName": "Service Connections",
                 "scope": {},
@@ -15773,7 +15773,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "1 permission on 1 computer.",
             "requester_label": "reserved:claustrum",
             "scope": {},
             "state": "answered",
@@ -15897,7 +15897,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "Secret sudo-password, used by sudo on Unknown computer ‹10000000›. For agent-A, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -16049,7 +16049,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "Secret sudo-password, used by sudo on Unknown computer ‹10000000›. For agent-A, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -16188,7 +16188,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "prompt": "Secret sudo-password, used by sudo on Unknown computer ‹10000000›. For agent-A, on Unknown computer ‹10000000›.",
                 "requesterLabel": "reserved:claustrum",
                 "requesterName": "Credential Vault",
                 "scope": {},
@@ -16262,7 +16262,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "1 permission on 1 computer.",
               "requester_label": "reserved:claustrum",
               "scope": {},
               "state": "answered",
@@ -16405,7 +16405,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "Secret sudo-password, used by sudo on Unknown computer ‹10000000›. For agent-A, on Unknown computer ‹10000000›.",
             "requesterLabel": "reserved:claustrum",
             "requesterName": "Credential Vault",
             "scope": {},
@@ -16534,7 +16534,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "prompt": "Secret sudo-password, used by sudo on Unknown computer ‹10000000›. For agent-A, on Unknown computer ‹10000000›.",
                 "requesterLabel": "reserved:claustrum",
                 "requesterName": "Credential Vault",
                 "scope": {},
@@ -16703,7 +16703,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 2 computer(s).",
+                "prompt": "connection:notes: read. For agent-example, on 2 computers.",
                 "requesterLabel": "reserved:plexus",
                 "requesterName": "Service Connections",
                 "scope": {},
@@ -16790,7 +16790,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "1 permission on 1 computer.",
             "requester_label": "reserved:claustrum",
             "scope": {},
             "state": "answered",
@@ -16914,7 +16914,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "Secret sudo-password, used by sudo on Unknown computer ‹10000000›. For agent-A, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -17066,7 +17066,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "Secret sudo-password, used by sudo on Unknown computer ‹10000000›. For agent-A, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -17205,7 +17205,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "prompt": "Secret sudo-password, used by sudo on Unknown computer ‹10000000›. For agent-A, on Unknown computer ‹10000000›.",
                 "requesterLabel": "reserved:claustrum",
                 "requesterName": "Credential Vault",
                 "scope": {},
@@ -17279,7 +17279,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "1 permission on 1 computer.",
               "requester_label": "reserved:claustrum",
               "scope": {},
               "state": "answered",
@@ -17422,7 +17422,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "Secret sudo-password, used by sudo on Unknown computer ‹10000000›. For agent-A, on Unknown computer ‹10000000›.",
             "requesterLabel": "reserved:claustrum",
             "requesterName": "Credential Vault",
             "scope": {},
@@ -17551,7 +17551,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "prompt": "Secret sudo-password, used by sudo on Unknown computer ‹10000000›. For agent-A, on Unknown computer ‹10000000›.",
                 "requesterLabel": "reserved:claustrum",
                 "requesterName": "Credential Vault",
                 "scope": {},
@@ -17720,7 +17720,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 2 computer(s).",
+                "prompt": "connection:notes: read. For agent-example, on 2 computers.",
                 "requesterLabel": "reserved:plexus",
                 "requesterName": "Service Connections",
                 "scope": {},
@@ -17807,7 +17807,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "1 permission on 1 computer.",
             "requester_label": "reserved:claustrum",
             "scope": {},
             "state": "answered",
@@ -17931,7 +17931,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "Secret sudo-password, used by sudo on Unknown computer ‹10000000›. For agent-A, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -18083,7 +18083,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "Secret sudo-password, used by sudo on Travel computer. For agent-A, on Study computer.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -18222,7 +18222,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "prompt": "Secret sudo-password, used by sudo on Unknown computer ‹20000000›. For agent-A, on Unknown computer ‹10000000›.",
                 "requesterLabel": "reserved:claustrum",
                 "requesterName": "Credential Vault",
                 "scope": {},
@@ -18296,7 +18296,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "1 permission on 1 computer.",
               "requester_label": "reserved:claustrum",
               "scope": {},
               "state": "answered",
@@ -18439,7 +18439,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "Secret sudo-password, used by sudo on Travel computer. For agent-A, on Study computer.",
             "requesterLabel": "reserved:claustrum",
             "requesterName": "Credential Vault",
             "scope": {},
@@ -18568,7 +18568,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "prompt": "Secret sudo-password, used by sudo on Travel computer. For agent-A, on Study computer.",
                 "requesterLabel": "reserved:claustrum",
                 "requesterName": "Credential Vault",
                 "scope": {},
@@ -18737,7 +18737,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 2 computer(s).",
+                "prompt": "connection:notes: read. For agent-example, on 2 computers.",
                 "requesterLabel": "reserved:plexus",
                 "requesterName": "Service Connections",
                 "scope": {},
@@ -18824,7 +18824,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "1 permission on 1 computer.",
             "requester_label": "reserved:claustrum",
             "scope": {},
             "state": "answered",
@@ -18948,7 +18948,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "Secret sudo-password, used by sudo on Travel computer. For agent-A, on Study computer.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -19100,7 +19100,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "Secret sudo-password, used by sudo on Travel computer. For agent-A, on Study computer.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -19239,7 +19239,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "prompt": "Secret sudo-password, used by sudo on Unknown computer ‹20000000›. For agent-A, on Unknown computer ‹10000000›.",
                 "requesterLabel": "reserved:claustrum",
                 "requesterName": "Credential Vault",
                 "scope": {},
@@ -19313,7 +19313,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "1 permission on 1 computer.",
               "requester_label": "reserved:claustrum",
               "scope": {},
               "state": "answered",
@@ -19456,7 +19456,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "Secret sudo-password, used by sudo on Travel computer. For agent-A, on Study computer.",
             "requesterLabel": "reserved:claustrum",
             "requesterName": "Credential Vault",
             "scope": {},
@@ -19585,7 +19585,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "prompt": "Secret sudo-password, used by sudo on Travel computer. For agent-A, on Study computer.",
                 "requesterLabel": "reserved:claustrum",
                 "requesterName": "Credential Vault",
                 "scope": {},
@@ -19754,7 +19754,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 2 computer(s).",
+                "prompt": "connection:notes: read. For agent-example, on 2 computers.",
                 "requesterLabel": "reserved:plexus",
                 "requesterName": "Service Connections",
                 "scope": {},
@@ -19841,7 +19841,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "1 permission on 1 computer.",
             "requester_label": "reserved:claustrum",
             "scope": {},
             "state": "answered",
@@ -19965,7 +19965,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "Secret sudo-password, used by sudo on Travel computer. For agent-A, on Study computer.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -20117,7 +20117,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "Secret sudo-password, used by sudo on Travel computer. For agent-A, on Study computer.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -20256,7 +20256,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "prompt": "Secret sudo-password, used by sudo on Unknown computer ‹20000000›. For agent-A, on Unknown computer ‹10000000›.",
                 "requesterLabel": "reserved:claustrum",
                 "requesterName": "Credential Vault",
                 "scope": {},
@@ -20330,7 +20330,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "1 permission on 1 computer.",
               "requester_label": "reserved:claustrum",
               "scope": {},
               "state": "answered",
@@ -20473,7 +20473,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "Secret sudo-password, used by sudo on Travel computer. For agent-A, on Study computer.",
             "requesterLabel": "reserved:claustrum",
             "requesterName": "Credential Vault",
             "scope": {},
@@ -20602,7 +20602,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "prompt": "Secret sudo-password, used by sudo on Travel computer. For agent-A, on Study computer.",
                 "requesterLabel": "reserved:claustrum",
                 "requesterName": "Credential Vault",
                 "scope": {},
@@ -20771,7 +20771,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 2 computer(s).",
+                "prompt": "connection:notes: read. For agent-example, on 2 computers.",
                 "requesterLabel": "reserved:plexus",
                 "requesterName": "Service Connections",
                 "scope": {},
@@ -20858,7 +20858,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "1 permission on 1 computer.",
             "requester_label": "reserved:claustrum",
             "scope": {},
             "state": "answered",
@@ -20982,7 +20982,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "Secret sudo-password, used by sudo on Travel computer. For agent-A, on Study computer.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -21141,7 +21141,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "Secret github-token, sent only to api.github.com/repos. For the automation daily-fetch, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -21287,7 +21287,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "prompt": "Secret github-token, sent only to api.github.com/repos. For the automation daily-fetch, on Unknown computer ‹10000000›.",
                 "requesterLabel": "reserved:claustrum",
                 "requesterName": "Credential Vault",
                 "scope": {},
@@ -21361,7 +21361,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "1 permission on 1 computer.",
               "requester_label": "reserved:claustrum",
               "scope": {},
               "state": "answered",
@@ -21511,7 +21511,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "Secret github-token, sent only to api.github.com/repos. For the automation daily-fetch, on Unknown computer ‹10000000›.",
             "requesterLabel": "reserved:claustrum",
             "requesterName": "Credential Vault",
             "scope": {},
@@ -21647,7 +21647,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "prompt": "Secret github-token, sent only to api.github.com/repos. For the automation daily-fetch, on Unknown computer ‹10000000›.",
                 "requesterLabel": "reserved:claustrum",
                 "requesterName": "Credential Vault",
                 "scope": {},
@@ -21816,7 +21816,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 2 computer(s).",
+                "prompt": "connection:notes: read. For agent-example, on 2 computers.",
                 "requesterLabel": "reserved:plexus",
                 "requesterName": "Service Connections",
                 "scope": {},
@@ -21903,7 +21903,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "1 permission on 1 computer.",
             "requester_label": "reserved:claustrum",
             "scope": {},
             "state": "answered",
@@ -22034,7 +22034,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "Secret github-token, sent only to api.github.com/repos. For the automation daily-fetch, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -22193,7 +22193,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "Secret github-token, sent only to api.github.com/repos. For the automation daily-fetch, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -22339,7 +22339,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "prompt": "Secret github-token, sent only to api.github.com/repos. For the automation daily-fetch, on Unknown computer ‹10000000›.",
                 "requesterLabel": "reserved:claustrum",
                 "requesterName": "Credential Vault",
                 "scope": {},
@@ -22413,7 +22413,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "1 permission on 1 computer.",
               "requester_label": "reserved:claustrum",
               "scope": {},
               "state": "answered",
@@ -22563,7 +22563,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "Secret github-token, sent only to api.github.com/repos. For the automation daily-fetch, on Unknown computer ‹10000000›.",
             "requesterLabel": "reserved:claustrum",
             "requesterName": "Credential Vault",
             "scope": {},
@@ -22699,7 +22699,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "prompt": "Secret github-token, sent only to api.github.com/repos. For the automation daily-fetch, on Unknown computer ‹10000000›.",
                 "requesterLabel": "reserved:claustrum",
                 "requesterName": "Credential Vault",
                 "scope": {},
@@ -22868,7 +22868,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 2 computer(s).",
+                "prompt": "connection:notes: read. For agent-example, on 2 computers.",
                 "requesterLabel": "reserved:plexus",
                 "requesterName": "Service Connections",
                 "scope": {},
@@ -22955,7 +22955,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "1 permission on 1 computer.",
             "requester_label": "reserved:claustrum",
             "scope": {},
             "state": "answered",
@@ -23086,7 +23086,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "Secret github-token, sent only to api.github.com/repos. For the automation daily-fetch, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -23245,7 +23245,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "Secret github-token, sent only to api.github.com/repos. For the automation daily-fetch, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -23391,7 +23391,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "prompt": "Secret github-token, sent only to api.github.com/repos. For the automation daily-fetch, on Unknown computer ‹10000000›.",
                 "requesterLabel": "reserved:claustrum",
                 "requesterName": "Credential Vault",
                 "scope": {},
@@ -23465,7 +23465,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "1 permission on 1 computer.",
               "requester_label": "reserved:claustrum",
               "scope": {},
               "state": "answered",
@@ -23615,7 +23615,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "Secret github-token, sent only to api.github.com/repos. For the automation daily-fetch, on Unknown computer ‹10000000›.",
             "requesterLabel": "reserved:claustrum",
             "requesterName": "Credential Vault",
             "scope": {},
@@ -23751,7 +23751,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "prompt": "Secret github-token, sent only to api.github.com/repos. For the automation daily-fetch, on Unknown computer ‹10000000›.",
                 "requesterLabel": "reserved:claustrum",
                 "requesterName": "Credential Vault",
                 "scope": {},
@@ -23920,7 +23920,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 2 computer(s).",
+                "prompt": "connection:notes: read. For agent-example, on 2 computers.",
                 "requesterLabel": "reserved:plexus",
                 "requesterName": "Service Connections",
                 "scope": {},
@@ -24007,7 +24007,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "1 permission on 1 computer.",
             "requester_label": "reserved:claustrum",
             "scope": {},
             "state": "answered",
@@ -24138,7 +24138,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "Secret github-token, sent only to api.github.com/repos. For the automation daily-fetch, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},

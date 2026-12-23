@@ -2668,7 +2668,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 37 access row(s) on 2 computer(s).",
+              "prompt": "37 permissions for 1 Fonso, on 2 computers.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -5361,7 +5361,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 37 access row(s) on 2 computer(s).",
+            "prompt": "37 permissions for 1 Fonso, on 2 computers.",
             "requesterLabel": "reserved:claustrum",
             "requesterName": "Credential Vault",
             "scope": {},
@@ -8036,7 +8036,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 37 access row(s) on 2 computer(s).",
+                "prompt": "37 permissions for 1 Fonso, on 2 computers.",
                 "requesterLabel": "reserved:claustrum",
                 "requesterName": "Credential Vault",
                 "scope": {},
@@ -8218,7 +8218,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 2 computer(s).",
+              "prompt": "connection:notes: read. For agent-example, on 2 computers.",
               "requesterLabel": "reserved:plexus",
               "requesterName": "Service Connections",
               "scope": {},
@@ -8743,7 +8743,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 37 access row(s) on 2 computer(s).",
+            "prompt": "37 permissions on 2 computers.",
             "requester_label": "reserved:claustrum",
             "scope": {},
             "state": "answered",
@@ -11413,7 +11413,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 37 access row(s) on 2 computer(s).",
+              "prompt": "37 permissions for 1 Fonso, on 2 computers.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -11632,7 +11632,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 2 access row(s) on 2 computer(s).",
+              "prompt": "2 permissions for 1 Fonso, on 2 computers.",
               "requesterLabel": "reserved:plexus",
               "requesterName": "Service Connections",
               "scope": {},
@@ -11846,7 +11846,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 2 access row(s) on 2 computer(s).",
+            "prompt": "2 permissions for 1 Fonso, on 2 computers.",
             "requesterLabel": "reserved:plexus",
             "requesterName": "Service Connections",
             "scope": {},
@@ -12042,7 +12042,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 2 access row(s) on 2 computer(s).",
+                "prompt": "2 permissions for 1 Fonso, on 2 computers.",
                 "requesterLabel": "reserved:plexus",
                 "requesterName": "Service Connections",
                 "scope": {},
@@ -12224,7 +12224,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 2 computer(s).",
+              "prompt": "connection:notes: read. For agent-example, on 2 computers.",
               "requesterLabel": "reserved:plexus",
               "requesterName": "Service Connections",
               "scope": {},
@@ -12321,7 +12321,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 2 access row(s) on 2 computer(s).",
+            "prompt": "2 permissions on 2 computers.",
             "requester_label": "reserved:plexus",
             "scope": {},
             "state": "answered",
@@ -12512,7 +12512,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 2 access row(s) on 2 computer(s).",
+              "prompt": "2 permissions for 1 Fonso, on 2 computers.",
               "requesterLabel": "reserved:plexus",
               "requesterName": "Service Connections",
               "scope": {},
@@ -12683,7 +12683,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "github_app:20418 in example-org/repo-00: read, change and send. For agent-example, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -12849,7 +12849,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "github_app:20418 in example-org/repo-00: read, change and send. For agent-example, on Unknown computer ‹10000000›.",
             "requesterLabel": "reserved:claustrum",
             "requesterName": "Credential Vault",
             "scope": {},
@@ -12997,7 +12997,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 1 computer(s).",
+                "prompt": "github_app:20418 in example-org/repo-00: read, change and send. For agent-example, on Unknown computer ‹10000000›.",
                 "requesterLabel": "reserved:claustrum",
                 "requesterName": "Credential Vault",
                 "scope": {},
@@ -13179,7 +13179,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 2 computer(s).",
+              "prompt": "connection:notes: read. For agent-example, on 2 computers.",
               "requesterLabel": "reserved:plexus",
               "requesterName": "Service Connections",
               "scope": {},
@@ -13272,7 +13272,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "1 permission on 1 computer.",
             "requester_label": "reserved:claustrum",
             "scope": {},
             "state": "answered",
@@ -13415,7 +13415,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "github_app:20418 in example-org/repo-00: read, change and send. For agent-example, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -13586,7 +13586,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "github_app:20418 in example-org/repo-00: read, change and send. For agent-example, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -13745,7 +13745,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "github_app:20418 in example-org/repo-00: read, change and send. For agent-example, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -13903,7 +13903,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "github_app:20418 in example-org/repo-00: read, change and send. For agent-example, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -14070,7 +14070,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "github_app:20418 in example-org/repo-00: read, change and send. For agent-example, on Unknown computer ‹10000000›.",
             "requesterLabel": "reserved:claustrum",
             "requesterName": "Credential Vault",
             "scope": {},
@@ -14217,7 +14217,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "github_app:20418 in example-org/repo-00: read, change and send. For agent-example, on Unknown computer ‹10000000›.",
             "requesterLabel": "reserved:claustrum",
             "requesterName": "Credential Vault",
             "scope": {},
@@ -14283,7 +14283,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "1 permission on 1 computer.",
             "requester_label": "reserved:claustrum",
             "scope": {},
             "state": "answered",
@@ -14440,7 +14440,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "github_app:20418 in example-org/repo-00: read, change and send. For agent-example, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -14602,7 +14602,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "github_app:20418 in example-org/repo-00: read, change and send. For agent-example, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -14769,7 +14769,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "github_app:20418 in example-org/repo-00: read, change and send. For agent-example, on Unknown computer ‹10000000›.",
             "requesterLabel": "reserved:claustrum",
             "requesterName": "Credential Vault",
             "scope": {},
@@ -14916,7 +14916,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "github_app:20418 in example-org/repo-00: read, change and send. For agent-example, on Unknown computer ‹10000000›.",
             "requesterLabel": "reserved:claustrum",
             "requesterName": "Credential Vault",
             "scope": {},
@@ -14981,7 +14981,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "1 permission on 1 computer.",
             "requester_label": "reserved:claustrum",
             "scope": {},
             "state": "answered",
@@ -15142,7 +15142,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "github_app:20418 in example-org/repo-00: read, change and send. For agent-example, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -15301,7 +15301,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "github_app:20418 in example-org/repo-00: read, change and send. For agent-example, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -15459,7 +15459,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "github_app:20418 in example-org/repo-00: read, change and send. For agent-example, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -15626,7 +15626,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "github_app:20418 in example-org/repo-00: read, change and send. For agent-example, on Unknown computer ‹10000000›.",
             "requesterLabel": "reserved:claustrum",
             "requesterName": "Credential Vault",
             "scope": {},
@@ -15773,7 +15773,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "github_app:20418 in example-org/repo-00: read, change and send. For agent-example, on Unknown computer ‹10000000›.",
             "requesterLabel": "reserved:claustrum",
             "requesterName": "Credential Vault",
             "scope": {},
@@ -15839,7 +15839,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "1 permission on 1 computer.",
             "requester_label": "reserved:claustrum",
             "scope": {},
             "state": "answered",
@@ -15996,7 +15996,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "github_app:20418 in example-org/repo-00: read, change and send. For agent-example, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -16158,7 +16158,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 1 computer(s).",
+              "prompt": "github_app:20418 in example-org/repo-00: read, change and send. For agent-example, on Unknown computer ‹10000000›.",
               "requesterLabel": "reserved:claustrum",
               "requesterName": "Credential Vault",
               "scope": {},
@@ -16325,7 +16325,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "github_app:20418 in example-org/repo-00: read, change and send. For agent-example, on Unknown computer ‹10000000›.",
             "requesterLabel": "reserved:claustrum",
             "requesterName": "Credential Vault",
             "scope": {},
@@ -16472,7 +16472,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "github_app:20418 in example-org/repo-00: read, change and send. For agent-example, on Unknown computer ‹10000000›.",
             "requesterLabel": "reserved:claustrum",
             "requesterName": "Credential Vault",
             "scope": {},
@@ -16537,7 +16537,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "1 permission on 1 computer.",
             "requester_label": "reserved:claustrum",
             "scope": {},
             "state": "answered",
@@ -16668,7 +16668,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 2 computer(s).",
+              "prompt": "connection:notes: read. For agent-example, on 2 computers.",
               "requesterLabel": "reserved:plexus",
               "requesterName": "Service Connections",
               "scope": {},
@@ -16797,7 +16797,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 2 computer(s).",
+              "prompt": "connection:notes: read. For agent-example, on 2 computers.",
               "requesterLabel": "reserved:plexus",
               "requesterName": "Service Connections",
               "scope": {},
@@ -16925,7 +16925,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 2 computer(s).",
+              "prompt": "connection:notes: read. For agent-example, on 2 computers.",
               "requesterLabel": "reserved:plexus",
               "requesterName": "Service Connections",
               "scope": {},
@@ -17065,7 +17065,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 2 computer(s).",
+            "prompt": "connection:notes: read. For agent-example, on 2 computers.",
             "requesterLabel": "reserved:plexus",
             "requesterName": "Service Connections",
             "scope": {},
@@ -17182,7 +17182,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 2 computer(s).",
+            "prompt": "connection:notes: read. For agent-example, on 2 computers.",
             "requesterLabel": "reserved:plexus",
             "requesterName": "Service Connections",
             "scope": {},
@@ -17242,7 +17242,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 2 computer(s).",
+            "prompt": "1 permission on 2 computers.",
             "requester_label": "reserved:plexus",
             "requester_ref": "notes-setup-1",
             "scope": {},
@@ -17369,7 +17369,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 2 computer(s).",
+              "prompt": "connection:notes: read. For agent-example, on 2 computers.",
               "requesterLabel": "reserved:plexus",
               "requesterName": "Service Connections",
               "scope": {},
@@ -17501,7 +17501,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 2 computer(s).",
+              "prompt": "connection:notes: read. For agent-example, on 2 computers.",
               "requesterLabel": "reserved:plexus",
               "requesterName": "Service Connections",
               "scope": {},
@@ -17641,7 +17641,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 2 computer(s).",
+            "prompt": "connection:notes: read. For agent-example, on 2 computers.",
             "requesterLabel": "reserved:plexus",
             "requesterName": "Service Connections",
             "scope": {},
@@ -17758,7 +17758,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 2 computer(s).",
+            "prompt": "connection:notes: read. For agent-example, on 2 computers.",
             "requesterLabel": "reserved:plexus",
             "requesterName": "Service Connections",
             "scope": {},
@@ -17817,7 +17817,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 2 computer(s).",
+            "prompt": "1 permission on 2 computers.",
             "requester_label": "reserved:plexus",
             "requester_ref": "notes-setup-1",
             "scope": {},
@@ -17948,7 +17948,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 2 computer(s).",
+              "prompt": "connection:notes: read. For agent-example, on 2 computers.",
               "requesterLabel": "reserved:plexus",
               "requesterName": "Service Connections",
               "scope": {},
@@ -18077,7 +18077,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 2 computer(s).",
+              "prompt": "connection:notes: read. For agent-example, on 2 computers.",
               "requesterLabel": "reserved:plexus",
               "requesterName": "Service Connections",
               "scope": {},
@@ -18205,7 +18205,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 2 computer(s).",
+              "prompt": "connection:notes: read. For agent-example, on 2 computers.",
               "requesterLabel": "reserved:plexus",
               "requesterName": "Service Connections",
               "scope": {},
@@ -18345,7 +18345,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 2 computer(s).",
+            "prompt": "connection:notes: read. For agent-example, on 2 computers.",
             "requesterLabel": "reserved:plexus",
             "requesterName": "Service Connections",
             "scope": {},
@@ -18462,7 +18462,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 2 computer(s).",
+            "prompt": "connection:notes: read. For agent-example, on 2 computers.",
             "requesterLabel": "reserved:plexus",
             "requesterName": "Service Connections",
             "scope": {},
@@ -18522,7 +18522,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 2 computer(s).",
+            "prompt": "1 permission on 2 computers.",
             "requester_label": "reserved:plexus",
             "requester_ref": "notes-setup-1",
             "scope": {},
@@ -18649,7 +18649,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 2 computer(s).",
+              "prompt": "connection:notes: read. For agent-example, on 2 computers.",
               "requesterLabel": "reserved:plexus",
               "requesterName": "Service Connections",
               "scope": {},
@@ -18781,7 +18781,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 2 computer(s).",
+              "prompt": "connection:notes: read. For agent-example, on 2 computers.",
               "requesterLabel": "reserved:plexus",
               "requesterName": "Service Connections",
               "scope": {},
@@ -18921,7 +18921,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 2 computer(s).",
+            "prompt": "connection:notes: read. For agent-example, on 2 computers.",
             "requesterLabel": "reserved:plexus",
             "requesterName": "Service Connections",
             "scope": {},
@@ -19038,7 +19038,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 2 computer(s).",
+            "prompt": "connection:notes: read. For agent-example, on 2 computers.",
             "requesterLabel": "reserved:plexus",
             "requesterName": "Service Connections",
             "scope": {},
@@ -19097,7 +19097,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 2 computer(s).",
+            "prompt": "1 permission on 2 computers.",
             "requester_label": "reserved:plexus",
             "requester_ref": "notes-setup-1",
             "scope": {},

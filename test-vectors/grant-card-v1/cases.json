@@ -109,7 +109,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 2 computer(s).",
+              "prompt": "connection:notes: read. For agent-example, on 2 computers.",
               "requesterLabel": "reserved:plexus",
               "requesterName": "Service Connections",
               "scope": {},
@@ -236,7 +236,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 2 computer(s).",
+              "prompt": "connection:notes: read. For agent-example, on 2 computers.",
               "requesterLabel": "reserved:plexus",
               "requesterName": "Service Connections",
               "scope": {},
@@ -314,7 +314,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 2 computer(s).",
+                "prompt": "1 permission on 2 computers.",
                 "requester_label": "reserved:plexus",
                 "scope": {},
                 "state": "answered",
@@ -374,7 +374,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 2 computer(s).",
+            "prompt": "1 permission on 2 computers.",
             "requester_label": "reserved:plexus",
             "scope": {},
             "state": "answered",
@@ -431,7 +431,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 2 computer(s).",
+            "prompt": "1 permission on 2 computers.",
             "requester_label": "reserved:plexus",
             "scope": {},
             "state": "answered",
@@ -557,7 +557,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 2 computer(s).",
+              "prompt": "connection:notes: read. For agent-example, on 2 computers.",
               "requesterLabel": "reserved:plexus",
               "requesterName": "Service Connections",
               "scope": {},
@@ -684,7 +684,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 2 computer(s).",
+              "prompt": "connection:notes: read. For agent-example, on 2 computers.",
               "requesterLabel": "reserved:plexus",
               "requesterName": "Service Connections",
               "scope": {},
@@ -762,7 +762,7 @@
                     "label": "Decline"
                   }
                 ],
-                "prompt": "Review 1 access row(s) on 2 computer(s).",
+                "prompt": "1 permission on 2 computers.",
                 "requester_label": "reserved:plexus",
                 "scope": {},
                 "state": "answered",
@@ -822,7 +822,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 2 computer(s).",
+            "prompt": "1 permission on 2 computers.",
             "requester_label": "reserved:plexus",
             "scope": {},
             "state": "answered",
@@ -879,7 +879,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 2 computer(s).",
+            "prompt": "1 permission on 2 computers.",
             "requester_label": "reserved:plexus",
             "scope": {},
             "state": "answered",
@@ -1441,7 +1441,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 2 computer(s).",
+            "prompt": "connection:notes: read. For agent-example, on 2 computers.",
             "requesterLabel": "reserved:plexus",
             "requesterName": "Service Connections",
             "scope": {},
@@ -1564,7 +1564,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 2 computer(s).",
+            "prompt": "connection:notes: read. For agent-example, on 2 computers.",
             "requesterLabel": "reserved:cerebellum",
             "requesterName": "Browser and Computer Use",
             "scope": {},
@@ -1687,7 +1687,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 2 computer(s).",
+            "prompt": "connection:notes: read. For agent-example, on 2 computers.",
             "requesterLabel": "reserved:claustrum",
             "requesterName": "Credential Vault",
             "scope": {},
@@ -1942,7 +1942,7 @@
               "label": "Decline"
             }
           ],
-          "prompt": "Review 1 access row(s) on 2 computer(s).",
+          "prompt": "connection:notes: read. For agent-example, on 2 computers.",
           "requesterLabel": "reserved:plexus",
           "requesterName": "Service Connections",
           "scope": {},
@@ -2059,7 +2059,7 @@
               "label": "Decline"
             }
           ],
-          "prompt": "Review 1 access row(s) on 2 computer(s).",
+          "prompt": "connection:notes: read. For agent-example, on 2 computers.",
           "requesterLabel": "reserved:plexus",
           "requesterName": "Service Connections",
           "scope": {},
@@ -2176,7 +2176,7 @@
               "label": "Decline"
             }
           ],
-          "prompt": "Review 1 access row(s) on 2 computer(s).",
+          "prompt": "connection:notes: read. For agent-example, on 2 computers.",
           "requesterLabel": "reserved:plexus",
           "requesterName": "Service Connections",
           "scope": {},
@@ -2345,7 +2345,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 2 computer(s).",
+              "prompt": "connection:notes: read. For agent-example, on 2 computers.",
               "requesterLabel": "reserved:plexus",
               "requesterName": "Service Connections",
               "scope": {},
@@ -2422,7 +2422,7 @@
                   "label": "Decline"
                 }
               ],
-              "prompt": "Review 1 access row(s) on 2 computer(s).",
+              "prompt": "1 permission on 2 computers.",
               "requester_label": "reserved:plexus",
               "requester_ref": "notes-setup-1",
               "scope": {},
@@ -2484,7 +2484,7 @@
               "label": "Decline"
             }
           ],
-          "prompt": "Review 1 access row(s) on 2 computer(s).",
+          "prompt": "1 permission on 2 computers.",
           "requester_label": "reserved:plexus",
           "requester_ref": "notes-setup-1",
           "scope": {},
@@ -2543,7 +2543,7 @@
               "label": "Decline"
             }
           ],
-          "prompt": "Review 1 access row(s) on 2 computer(s).",
+          "prompt": "1 permission on 2 computers.",
           "requester_label": "reserved:plexus",
           "requester_ref": "notes-setup-1",
           "scope": {},
@@ -2700,7 +2700,7 @@
               "label": "Decline"
             }
           ],
-          "prompt": "Review 1 access row(s) on 2 computer(s).",
+          "prompt": "connection:notes: read. For agent-example, on 2 computers.",
           "requesterLabel": "reserved:plexus",
           "requesterName": "Service Connections",
           "scope": {},

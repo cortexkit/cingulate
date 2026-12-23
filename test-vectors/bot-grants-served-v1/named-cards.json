@@ -366,7 +366,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 4 access row(s) on 1 computer(s).",
+            "prompt": "4 permissions for 3 Fonsos, on Unknown computer ‹00000000›.",
             "requesterLabel": "reserved:claustrum",
             "requesterName": "Credential Vault",
             "scope": {},
@@ -538,7 +538,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 1 access row(s) on 1 computer(s).",
+            "prompt": "example-one-alfonso in example-org/new-repo: read, change and send. For Cedar, on Unknown computer ‹00000000›.",
             "requesterLabel": "reserved:claustrum",
             "requesterName": "Credential Vault",
             "scope": {},
@@ -1121,7 +1121,7 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review 6 access row(s) on 1 computer(s).",
+            "prompt": "6 permissions for 1 Fonso and 5 automations, on Unknown computer ‹00000000›.",
             "requesterLabel": "reserved:claustrum",
             "requesterName": "Credential Vault",
             "scope": {},
