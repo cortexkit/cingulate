@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.72.0 (ck-cingulate), 0.19.43 (cingulate-vectors)
+
 - The page that shows what a paired phone or app may do has readable names for Approvals' operations.
 - On Linux, Approvals shows its own name in `ps` and `top` instead of a number, and its data folder is
   closed to other accounts also when the log is opened first.
