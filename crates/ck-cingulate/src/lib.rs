@@ -377,6 +377,7 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 // Incomplete listings and last_read are served only to readers
                 // that declare incomplete-permissions.
                 permissions::INCOMPLETE_CAPABILITY.into(),
+                SERVED_TIME_CAPABILITY.into(),
             ],
             requires: vec![],
             must_never_reach: vec![],
@@ -1143,6 +1144,10 @@ const SANDBOX_ESCAPE_ALWAYS: &str = "sandbox-escape-always";
 /// Capability and app feature for a choice that asks for "Verify it's you" by itself.
 const OPTION_PRESENCE_CAPABILITY: &str = "option-presence/v1";
 const OPTION_PRESENCE: &str = "option-presence";
+
+/// Capability and app feature for serving the computer's clock beside cards.
+const SERVED_TIME_CAPABILITY: &str = "served-time/v1";
+const SERVED_TIME_FEATURE: &str = "served-time";
 
 const CONFIG_PLAN_FILES: &str = "config-plan-files";
 
@@ -1958,6 +1963,47 @@ impl Handler {
     }
 
     async fn dispatch_with_context(
+        &self,
+        stamp: &Stamp,
+        method: &str,
+        params: Value,
+        ctx: Option<&RequestCtx>,
+        confirm_card: impl Future<Output = bool> + Send,
+    ) -> Reply {
+        // Both kinds of cards leave the inner dispatch at different places, so
+        // the computer's time is added here. Lists add it themselves, because it
+        // counts toward the page size. A malformed `clientFeatures` counts as not
+        // declared; the inner dispatch decides whether to refuse it.
+        let served_time = stamp.operator_surface
+            && matches!(method, "consent.get" | "consent.answer")
+            && checked_feature_declared(&params, SERVED_TIME_FEATURE).unwrap_or(false);
+        let mut reply = self
+            .dispatch_with_context_inner(stamp, method, params, ctx, confirm_card)
+            .await?;
+        if served_time {
+            self.add_served_time(method, &mut reply);
+        }
+        Ok(reply)
+    }
+
+    /// Put the time at which this reply was built on its card. A watch item gets
+    /// it too, because it is made from a `consent.get`.
+    fn add_served_time(&self, method: &str, reply: &mut Value) {
+        let card = if method == "consent.get" {
+            Some(reply)
+        } else {
+            // An answer to an unknown card has none.
+            reply.get_mut("elicitation")
+        };
+        if let Some(card) = card.and_then(Value::as_object_mut) {
+            card.insert(
+                "servedAtMs".into(),
+                json!(self.inner.options.clock.now_ms()),
+            );
+        }
+    }
+
+    async fn dispatch_with_context_inner(
         &self,
         stamp: &Stamp,
         method: &str,
@@ -2967,6 +3013,10 @@ impl Handler {
                     } else if feature_declared(&params, transient_preview::FEATURE) {
                         revision.push_str(":transient-preview");
                     }
+                    let served_time = feature_declared(&params, SERVED_TIME_FEATURE);
+                    if served_time {
+                        revision.push_str(":served-time");
+                    }
                     if after.is_none()
                         && params.get("if_revision").and_then(Value::as_str) == Some(&revision)
                     {
@@ -3017,6 +3067,9 @@ impl Handler {
                             continue;
                         }
                         cingulate_store::omit_package_bodies(&mut value);
+                        if served_time {
+                            value["servedAtMs"] = json!(now);
+                        }
                         let size = serde_json::to_vec(&value)
                             .expect("projection serialization")
                             .len()

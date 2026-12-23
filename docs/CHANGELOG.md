@@ -2,8 +2,12 @@
 
 ## Unreleased
 
+- An app can ask for the computer's time on every card (`served-time`), so a phone with a wrong clock
+  shows the right time left. Declares `served-time/v1`; samples in `served-time-v1`.
 - A card can no longer change between one computer and every computer while it is open: a refresh
   that adds or removes `applies_to` files a new card. `every_computer` is its only value.
+- One sample set, `phone-ordinary-cards-v1`, shows every answer and refusal for the four kinds of cards
+  that a phone answers without a signature.
 - The contract says what an app may ignore on a card that is newer than the app, and that an answer
   belongs to the content its card id had on the screen.
 

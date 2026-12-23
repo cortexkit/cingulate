@@ -43,10 +43,13 @@ offer every choice it was served:
 - **Whatever changes what a choice allows depends on a client feature.** An app
   that didn't declare the feature doesn't get the card, gets it without that
   choice, or gets a settings card that names the hidden part in
-  `other_sections`, which it can only decline. This also holds for a new value
-  of a known member, such as an option's `effect` or `group`.
+  `other_sections`, which it can only decline. This holds at any depth, also in
+  `transientPreview` and the `consent.preview_open` reply, and for a new value of
+  a known member, such as an option's `effect` or `group`.
 - **An app offers only Decline** for an unknown `kind` and for a card with an
   option whose `effect` it doesn't know.
+- **What an app signs, it must read in full.** In a grant record, a vault
+  statement or a settings plan, an unknown member leaves only Decline.
 
 Four members predate this rule and go to every app. An app must know them:
 
@@ -59,13 +62,36 @@ Four members predate this rule and go to every app. An app must know them:
 Changed content gets a new card with a new id; the old card becomes `withdrawn`,
 and an answer to it returns `conflict`. Under the same id only these change:
 
-- `expiresAtMs`, `blockUntilMs`, `noAnswer` and displayed names
+- `expiresAtMs`, `blockUntilMs`, `servedAtMs`, `noAnswer` and displayed names
 - `requirePresence`: without the check, the approval is refused
 - `cardPicks`: an answer with the old `picksDigest` is refused with
   `elicitation_card_changed`
 - a settings card that asks again: see `round` and `expectedRound` under
   [Config-plan approvals](#config-plan-approvals-0210). Other kinds have no
   rounds and ignore `expectedRound`.
+
+The [phone samples](../../test-vectors/phone-ordinary-cards-v1/README.md) show
+every answer to the cards that a phone doesn't sign.
+
+## The computer's time (0.72.0)
+
+A card ends at `expiresAtMs` by the computer's clock, and a phone's clock can be
+minutes off. When `capabilities.provides` contains `served-time/v1`, an app that
+declares `served-time` in `clientFeatures` gets `servedAtMs` on every card: the
+computer's clock, in Unix milliseconds, when the reply was built. This covers the
+cards of `consent.list_pending` and `consent.get`, the `card` of a `changed` watch
+item, and the `elicitation` in a `consent.answer` reply, for every kind and state.
+
+- **Time left** is `expiresAtMs - servedAtMs`, minus the time that a clock nobody
+  can set has counted since the app **sent** the request, or since a watch item
+  arrived. Counting from the sending keeps the way through the network from
+  adding time that isn't there.
+- The computer still decides by its own clock when the answer arrives.
+- Leave `servedAtMs` out when comparing two reads of a card.
+- The time itself never changes a list's `revision`; declaring the feature does.
+
+Without the feature, replies are unchanged. A filing module's own reads never carry
+it. See the [served samples](../../test-vectors/served-time-v1/README.md).
 
 ## Structured flow-card content
 
@@ -395,7 +421,7 @@ same meaning as on `consent.list_pending` and `consent.get`.
 | Item | When |
 |---|---|
 | `{"type":"reread"}` | First item when the request has no usable cursor; also replaces an item that would exceed 192 KiB, and closes a watch whose reader fell too far behind. The phone reads `consent.list_pending` once. |
-| `{"type":"changed","cursor":C,"card":Card}` | A phone-visible card was created, answered, withdrawn, expired or settled (an execution report), or a permission ask changed. `card` is byte for byte the phone `consent.get` projection of that card with the watch's `clientFeatures`, package bodies included. |
+| `{"type":"changed","cursor":C,"card":Card}` | A phone-visible card was created, answered, withdrawn, expired or settled (an execution report), or a permission ask changed. `card` is byte for byte the phone `consent.get` projection of that card with the watch's `clientFeatures`, package bodies included; only `servedAtMs` has its own time. |
 | `{"type":"removed","cursor":C,"elicitation_id":Id}` | The card is no longer readable by phone `consent.get`: retention pruned it, or it is a permission ask that never reached the user. |
 
 There is no snapshot message. A usable cursor is one this store minted, not

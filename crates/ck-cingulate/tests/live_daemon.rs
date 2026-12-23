@@ -700,7 +700,8 @@ async fn live_daemon_catalog_contains_consent_manifest() {
             "deny-revoke-check/v1",
             "grant-revoke-without-bus/v1",
             "permissions-last-read/v1",
-            "permissions-incomplete/v1"
+            "permissions-incomplete/v1",
+            "served-time/v1"
         ]
     );
     assert!(capabilities.requires.is_empty() && capabilities.must_never_reach.is_empty());

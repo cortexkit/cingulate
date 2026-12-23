@@ -1,0 +1,1510 @@
+{
+  "case": "sandbox_escape",
+  "steps": [
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "elicitation_id": "el_1"
+        }
+      },
+      "request": {
+        "method": "consent.request",
+        "params": {
+          "kind": "sandbox_escape",
+          "sandbox_escape": {
+            "background": false,
+            "call_key": "cedar-run-once",
+            "command": "ls -la /example/cedar-orchard",
+            "cwd": "/example/cedar-orchard",
+            "escapes_level": "standard",
+            "expires_in_ms": 300000,
+            "reason": "List the orchard folder outside the sandbox",
+            "shell": "/example/bin/sh"
+          }
+        }
+      },
+      "route": "requester_aft",
+      "story": "run once"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "createdAtMs": 1800000000000,
+          "default": "decline",
+          "elicitationId": "el_1",
+          "expiresAtMs": 1800000300000,
+          "facts": [],
+          "kind": "sandbox_escape",
+          "lateExecution": "notify_only",
+          "materialDamage": false,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "run_once",
+              "label": "Run once"
+            },
+            {
+              "effect": "decline",
+              "id": "decline",
+              "label": "Don't run"
+            }
+          ],
+          "prompt": "Runs outside the standard sandbox, with full access to your logins and files.",
+          "requesterLabel": "reserved:aft",
+          "requesterName": "Agent Foundational Toolkit",
+          "sandboxEscape": {
+            "background": false,
+            "call_key": "cedar-run-once",
+            "command": "ls -la /example/cedar-orchard",
+            "cwd": "/example/cedar-orchard",
+            "escapes_level": "standard",
+            "expires_in_ms": 300000,
+            "reason": "List the orchard folder outside the sandbox",
+            "shell": "/example/bin/sh"
+          },
+          "scope": {},
+          "state": "pending",
+          "subject": {
+            "agentId": "agent-cedar",
+            "headAgentId": "agent-cedar",
+            "label": "Cedar"
+          },
+          "target": {
+            "kind": "sandbox_escape",
+            "label": "Shell command"
+          },
+          "title": "Run one command outside the sandbox?",
+          "urgency": "normal"
+        }
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "clientFeatures": [
+            "sandbox-escape-approval"
+          ],
+          "elicitationId": "el_1"
+        }
+      },
+      "route": "phone",
+      "story": "run once"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "alreadyAnswered": false,
+          "elicitation": {
+            "answeredAtMs": 1800000000000,
+            "answeredChoiceId": "run_once",
+            "answeredDevice": "11111111111111111111111111111111",
+            "createdAtMs": 1800000000000,
+            "default": "decline",
+            "elicitationId": "el_1",
+            "expiresAtMs": 1800000300000,
+            "facts": [],
+            "kind": "sandbox_escape",
+            "lateExecution": "notify_only",
+            "materialDamage": false,
+            "onExpiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "run_once",
+                "label": "Run once"
+              },
+              {
+                "effect": "decline",
+                "id": "decline",
+                "label": "Don't run"
+              }
+            ],
+            "prompt": "Runs outside the standard sandbox, with full access to your logins and files.",
+            "requesterLabel": "reserved:aft",
+            "requesterName": "Agent Foundational Toolkit",
+            "sandboxEscape": {
+              "background": false,
+              "call_key": "cedar-run-once",
+              "command": "ls -la /example/cedar-orchard",
+              "cwd": "/example/cedar-orchard",
+              "escapes_level": "standard",
+              "expires_in_ms": 300000,
+              "reason": "List the orchard folder outside the sandbox",
+              "shell": "/example/bin/sh"
+            },
+            "scope": {},
+            "state": "answered",
+            "subject": {
+              "agentId": "agent-cedar",
+              "headAgentId": "agent-cedar",
+              "label": "Cedar"
+            },
+            "target": {
+              "kind": "sandbox_escape",
+              "label": "Shell command"
+            },
+            "title": "Run one command outside the sandbox?",
+            "urgency": "normal"
+          },
+          "ok": true
+        }
+      },
+      "request": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "run_once",
+          "clientFeatures": [
+            "sandbox-escape-approval"
+          ],
+          "elicitationId": "el_1"
+        }
+      },
+      "route": "phone",
+      "story": "run once"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "answered_at_ms": 1800000000000,
+          "answered_choice_id": "run_once",
+          "answered_device": "11111111111111111111111111111111",
+          "answered_uptime_ms": 123456,
+          "created_at_ms": 1800000000000,
+          "default": "decline",
+          "elicitation_id": "el_1",
+          "expires_at_ms": 1800000300000,
+          "facts": [],
+          "kind": "sandbox_escape",
+          "late_execution": "notify_only",
+          "material_damage": false,
+          "on_expiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "run_once",
+              "label": "Run once"
+            },
+            {
+              "effect": "decline",
+              "id": "decline",
+              "label": "Don't run"
+            }
+          ],
+          "prompt": "Runs outside the standard sandbox, with full access to your logins and files.",
+          "requester_label": "reserved:aft",
+          "sandbox_escape": {
+            "background": false,
+            "call_key": "cedar-run-once",
+            "command": "ls -la /example/cedar-orchard",
+            "cwd": "/example/cedar-orchard",
+            "escapes_level": "standard",
+            "expires_in_ms": 300000,
+            "reason": "List the orchard folder outside the sandbox",
+            "shell": "/example/bin/sh"
+          },
+          "scope": {},
+          "state": "answered",
+          "subject": {
+            "agent_id": "agent-cedar",
+            "head_agent_id": "agent-cedar",
+            "label": "Cedar"
+          },
+          "target": {
+            "kind": "sandbox_escape",
+            "label": "Shell command"
+          },
+          "title": "Run one command outside the sandbox?",
+          "urgency": "normal"
+        }
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "elicitation_id": "el_1"
+        }
+      },
+      "route": "requester_aft",
+      "story": "run once"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "elicitation_id": "el_2"
+        }
+      },
+      "request": {
+        "method": "consent.request",
+        "params": {
+          "kind": "sandbox_escape",
+          "sandbox_escape": {
+            "background": false,
+            "call_key": "cedar-decline",
+            "command": "ls -la /example/cedar-orchard",
+            "cwd": "/example/cedar-orchard",
+            "escapes_level": "standard",
+            "expires_in_ms": 300000,
+            "reason": "List the orchard folder outside the sandbox",
+            "shell": "/example/bin/sh"
+          }
+        }
+      },
+      "route": "requester_aft",
+      "story": "declined"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "alreadyAnswered": false,
+          "elicitation": {
+            "answeredAtMs": 1800000000000,
+            "answeredChoiceId": "decline",
+            "answeredDevice": "11111111111111111111111111111111",
+            "createdAtMs": 1800000000000,
+            "default": "decline",
+            "elicitationId": "el_2",
+            "expiresAtMs": 1800000300000,
+            "facts": [],
+            "kind": "sandbox_escape",
+            "lateExecution": "notify_only",
+            "materialDamage": false,
+            "onExpiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "run_once",
+                "label": "Run once"
+              },
+              {
+                "effect": "decline",
+                "id": "decline",
+                "label": "Don't run"
+              }
+            ],
+            "prompt": "Runs outside the standard sandbox, with full access to your logins and files.",
+            "requesterLabel": "reserved:aft",
+            "requesterName": "Agent Foundational Toolkit",
+            "sandboxEscape": {
+              "background": false,
+              "call_key": "cedar-decline",
+              "command": "ls -la /example/cedar-orchard",
+              "cwd": "/example/cedar-orchard",
+              "escapes_level": "standard",
+              "expires_in_ms": 300000,
+              "reason": "List the orchard folder outside the sandbox",
+              "shell": "/example/bin/sh"
+            },
+            "scope": {},
+            "state": "answered",
+            "subject": {
+              "agentId": "agent-cedar",
+              "headAgentId": "agent-cedar",
+              "label": "Cedar"
+            },
+            "target": {
+              "kind": "sandbox_escape",
+              "label": "Shell command"
+            },
+            "title": "Run one command outside the sandbox?",
+            "urgency": "normal"
+          },
+          "ok": true
+        }
+      },
+      "request": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "decline",
+          "clientFeatures": [
+            "sandbox-escape-approval"
+          ],
+          "elicitationId": "el_2"
+        }
+      },
+      "route": "phone",
+      "story": "declined"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "answered_at_ms": 1800000000000,
+          "answered_choice_id": "decline",
+          "answered_device": "11111111111111111111111111111111",
+          "answered_uptime_ms": 123456,
+          "created_at_ms": 1800000000000,
+          "default": "decline",
+          "elicitation_id": "el_2",
+          "expires_at_ms": 1800000300000,
+          "facts": [],
+          "kind": "sandbox_escape",
+          "late_execution": "notify_only",
+          "material_damage": false,
+          "on_expiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "run_once",
+              "label": "Run once"
+            },
+            {
+              "effect": "decline",
+              "id": "decline",
+              "label": "Don't run"
+            }
+          ],
+          "prompt": "Runs outside the standard sandbox, with full access to your logins and files.",
+          "requester_label": "reserved:aft",
+          "sandbox_escape": {
+            "background": false,
+            "call_key": "cedar-decline",
+            "command": "ls -la /example/cedar-orchard",
+            "cwd": "/example/cedar-orchard",
+            "escapes_level": "standard",
+            "expires_in_ms": 300000,
+            "reason": "List the orchard folder outside the sandbox",
+            "shell": "/example/bin/sh"
+          },
+          "scope": {},
+          "state": "answered",
+          "subject": {
+            "agent_id": "agent-cedar",
+            "head_agent_id": "agent-cedar",
+            "label": "Cedar"
+          },
+          "target": {
+            "kind": "sandbox_escape",
+            "label": "Shell command"
+          },
+          "title": "Run one command outside the sandbox?",
+          "urgency": "normal"
+        }
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "elicitation_id": "el_2"
+        }
+      },
+      "route": "requester_aft",
+      "story": "declined"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "elicitation_id": "el_3"
+        }
+      },
+      "request": {
+        "method": "consent.request",
+        "params": {
+          "kind": "sandbox_escape",
+          "sandbox_escape": {
+            "always_programs": {
+              "programs": [
+                "/example/bin/cedar-inventory",
+                "/example/bin/cedar-report"
+              ],
+              "project_root": "/example/cedar-orchard"
+            },
+            "background": false,
+            "call_key": "cedar-always-programs",
+            "command": "ls -la /example/cedar-orchard",
+            "cwd": "/example/cedar-orchard",
+            "escapes_level": "standard",
+            "expires_in_ms": 300000,
+            "reason": "List the orchard folder outside the sandbox",
+            "shell": "/example/bin/sh"
+          }
+        }
+      },
+      "route": "requester_aft",
+      "story": "always allow these programs"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "createdAtMs": 1800000000000,
+          "default": "decline",
+          "elicitationId": "el_3",
+          "expiresAtMs": 1800000300000,
+          "facts": [],
+          "kind": "sandbox_escape",
+          "lateExecution": "notify_only",
+          "materialDamage": false,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "run_once",
+              "label": "Run once"
+            },
+            {
+              "effect": "decline",
+              "id": "decline",
+              "label": "Don't run"
+            },
+            {
+              "effect": "grant",
+              "id": "always_programs",
+              "label": "Always allow these programs for this project"
+            }
+          ],
+          "prompt": "Runs outside the standard sandbox, with full access to your logins and files.",
+          "requesterLabel": "reserved:aft",
+          "requesterName": "Agent Foundational Toolkit",
+          "sandboxEscape": {
+            "always_programs": {
+              "programs": [
+                "/example/bin/cedar-inventory",
+                "/example/bin/cedar-report"
+              ],
+              "project_root": "/example/cedar-orchard"
+            },
+            "background": false,
+            "call_key": "cedar-always-programs",
+            "command": "ls -la /example/cedar-orchard",
+            "cwd": "/example/cedar-orchard",
+            "escapes_level": "standard",
+            "expires_in_ms": 300000,
+            "reason": "List the orchard folder outside the sandbox",
+            "shell": "/example/bin/sh"
+          },
+          "scope": {},
+          "state": "pending",
+          "subject": {
+            "agentId": "agent-cedar",
+            "headAgentId": "agent-cedar",
+            "label": "Cedar"
+          },
+          "target": {
+            "kind": "sandbox_escape",
+            "label": "Shell command"
+          },
+          "title": "Run one command outside the sandbox?",
+          "urgency": "normal"
+        }
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "clientFeatures": [
+            "sandbox-escape-approval",
+            "sandbox-escape-always"
+          ],
+          "elicitationId": "el_3"
+        }
+      },
+      "route": "phone",
+      "story": "always allow these programs"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "createdAtMs": 1800000000000,
+          "default": "decline",
+          "elicitationId": "el_3",
+          "expiresAtMs": 1800000300000,
+          "facts": [],
+          "kind": "sandbox_escape",
+          "lateExecution": "notify_only",
+          "materialDamage": false,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "run_once",
+              "label": "Run once"
+            },
+            {
+              "effect": "decline",
+              "id": "decline",
+              "label": "Don't run"
+            }
+          ],
+          "prompt": "Runs outside the standard sandbox, with full access to your logins and files.",
+          "requesterLabel": "reserved:aft",
+          "requesterName": "Agent Foundational Toolkit",
+          "sandboxEscape": {
+            "background": false,
+            "call_key": "cedar-always-programs",
+            "command": "ls -la /example/cedar-orchard",
+            "cwd": "/example/cedar-orchard",
+            "escapes_level": "standard",
+            "expires_in_ms": 300000,
+            "reason": "List the orchard folder outside the sandbox",
+            "shell": "/example/bin/sh"
+          },
+          "scope": {},
+          "state": "pending",
+          "subject": {
+            "agentId": "agent-cedar",
+            "headAgentId": "agent-cedar",
+            "label": "Cedar"
+          },
+          "target": {
+            "kind": "sandbox_escape",
+            "label": "Shell command"
+          },
+          "title": "Run one command outside the sandbox?",
+          "urgency": "normal"
+        }
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "clientFeatures": [
+            "sandbox-escape-approval"
+          ],
+          "elicitationId": "el_3"
+        }
+      },
+      "route": "phone",
+      "story": "always allow these programs"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "alreadyAnswered": false,
+          "elicitation": {
+            "answeredAtMs": 1800000000000,
+            "answeredChoiceId": "always_programs",
+            "answeredDevice": "11111111111111111111111111111111",
+            "createdAtMs": 1800000000000,
+            "default": "decline",
+            "elicitationId": "el_3",
+            "expiresAtMs": 1800000300000,
+            "facts": [],
+            "kind": "sandbox_escape",
+            "lateExecution": "notify_only",
+            "materialDamage": false,
+            "onExpiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "run_once",
+                "label": "Run once"
+              },
+              {
+                "effect": "decline",
+                "id": "decline",
+                "label": "Don't run"
+              },
+              {
+                "effect": "grant",
+                "id": "always_programs",
+                "label": "Always allow these programs for this project"
+              }
+            ],
+            "prompt": "Runs outside the standard sandbox, with full access to your logins and files.",
+            "requesterLabel": "reserved:aft",
+            "requesterName": "Agent Foundational Toolkit",
+            "sandboxEscape": {
+              "always_programs": {
+                "programs": [
+                  "/example/bin/cedar-inventory",
+                  "/example/bin/cedar-report"
+                ],
+                "project_root": "/example/cedar-orchard"
+              },
+              "background": false,
+              "call_key": "cedar-always-programs",
+              "command": "ls -la /example/cedar-orchard",
+              "cwd": "/example/cedar-orchard",
+              "escapes_level": "standard",
+              "expires_in_ms": 300000,
+              "reason": "List the orchard folder outside the sandbox",
+              "shell": "/example/bin/sh"
+            },
+            "scope": {},
+            "state": "answered",
+            "subject": {
+              "agentId": "agent-cedar",
+              "headAgentId": "agent-cedar",
+              "label": "Cedar"
+            },
+            "target": {
+              "kind": "sandbox_escape",
+              "label": "Shell command"
+            },
+            "title": "Run one command outside the sandbox?",
+            "urgency": "normal"
+          },
+          "ok": true
+        }
+      },
+      "request": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "always_programs",
+          "clientFeatures": [
+            "sandbox-escape-approval",
+            "sandbox-escape-always"
+          ],
+          "elicitationId": "el_3"
+        }
+      },
+      "route": "phone",
+      "story": "always allow these programs"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "answered_at_ms": 1800000000000,
+          "answered_choice_id": "always_programs",
+          "answered_device": "11111111111111111111111111111111",
+          "answered_uptime_ms": 123456,
+          "created_at_ms": 1800000000000,
+          "default": "decline",
+          "elicitation_id": "el_3",
+          "expires_at_ms": 1800000300000,
+          "facts": [],
+          "kind": "sandbox_escape",
+          "late_execution": "notify_only",
+          "material_damage": false,
+          "on_expiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "run_once",
+              "label": "Run once"
+            },
+            {
+              "effect": "decline",
+              "id": "decline",
+              "label": "Don't run"
+            },
+            {
+              "effect": "grant",
+              "id": "always_programs",
+              "label": "Always allow these programs for this project"
+            }
+          ],
+          "prompt": "Runs outside the standard sandbox, with full access to your logins and files.",
+          "requester_label": "reserved:aft",
+          "sandbox_escape": {
+            "always_programs": {
+              "programs": [
+                "/example/bin/cedar-inventory",
+                "/example/bin/cedar-report"
+              ],
+              "project_root": "/example/cedar-orchard"
+            },
+            "background": false,
+            "call_key": "cedar-always-programs",
+            "command": "ls -la /example/cedar-orchard",
+            "cwd": "/example/cedar-orchard",
+            "escapes_level": "standard",
+            "expires_in_ms": 300000,
+            "reason": "List the orchard folder outside the sandbox",
+            "shell": "/example/bin/sh"
+          },
+          "scope": {},
+          "state": "answered",
+          "subject": {
+            "agent_id": "agent-cedar",
+            "head_agent_id": "agent-cedar",
+            "label": "Cedar"
+          },
+          "target": {
+            "kind": "sandbox_escape",
+            "label": "Shell command"
+          },
+          "title": "Run one command outside the sandbox?",
+          "urgency": "normal"
+        }
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "elicitation_id": "el_3"
+        }
+      },
+      "route": "requester_aft",
+      "story": "always allow these programs"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "elicitation_id": "el_4"
+        }
+      },
+      "request": {
+        "method": "consent.request",
+        "params": {
+          "kind": "sandbox_escape",
+          "require_presence": true,
+          "sandbox_escape": {
+            "background": false,
+            "call_key": "cedar-presence",
+            "command": "ls -la /example/cedar-orchard",
+            "cwd": "/example/cedar-orchard",
+            "escapes_level": "standard",
+            "expires_in_ms": 300000,
+            "reason": "List the orchard folder outside the sandbox",
+            "shell": "/example/bin/sh"
+          }
+        }
+      },
+      "route": "requester_aft",
+      "story": "presence check on approval"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "createdAtMs": 1800000000000,
+          "default": "decline",
+          "elicitationId": "el_4",
+          "expiresAtMs": 1800000300000,
+          "facts": [],
+          "kind": "sandbox_escape",
+          "lateExecution": "notify_only",
+          "materialDamage": false,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "run_once",
+              "label": "Run once"
+            },
+            {
+              "effect": "decline",
+              "id": "decline",
+              "label": "Don't run"
+            }
+          ],
+          "prompt": "Runs outside the standard sandbox, with full access to your logins and files.",
+          "requesterLabel": "reserved:aft",
+          "requesterName": "Agent Foundational Toolkit",
+          "requirePresence": true,
+          "sandboxEscape": {
+            "background": false,
+            "call_key": "cedar-presence",
+            "command": "ls -la /example/cedar-orchard",
+            "cwd": "/example/cedar-orchard",
+            "escapes_level": "standard",
+            "expires_in_ms": 300000,
+            "reason": "List the orchard folder outside the sandbox",
+            "shell": "/example/bin/sh"
+          },
+          "scope": {},
+          "state": "pending",
+          "subject": {
+            "agentId": "agent-cedar",
+            "headAgentId": "agent-cedar",
+            "label": "Cedar"
+          },
+          "target": {
+            "kind": "sandbox_escape",
+            "label": "Shell command"
+          },
+          "title": "Run one command outside the sandbox?",
+          "urgency": "normal"
+        }
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "clientFeatures": [
+            "sandbox-escape-approval"
+          ],
+          "elicitationId": "el_4"
+        }
+      },
+      "route": "phone",
+      "story": "presence check on approval"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "code": "elicitation_presence_required",
+          "elicitation": {
+            "createdAtMs": 1800000000000,
+            "default": "decline",
+            "elicitationId": "el_4",
+            "expiresAtMs": 1800000300000,
+            "facts": [],
+            "kind": "sandbox_escape",
+            "lateExecution": "notify_only",
+            "materialDamage": false,
+            "onExpiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "run_once",
+                "label": "Run once"
+              },
+              {
+                "effect": "decline",
+                "id": "decline",
+                "label": "Don't run"
+              }
+            ],
+            "prompt": "Runs outside the standard sandbox, with full access to your logins and files.",
+            "requesterLabel": "reserved:aft",
+            "requesterName": "Agent Foundational Toolkit",
+            "requirePresence": true,
+            "sandboxEscape": {
+              "background": false,
+              "call_key": "cedar-presence",
+              "command": "ls -la /example/cedar-orchard",
+              "cwd": "/example/cedar-orchard",
+              "escapes_level": "standard",
+              "expires_in_ms": 300000,
+              "reason": "List the orchard folder outside the sandbox",
+              "shell": "/example/bin/sh"
+            },
+            "scope": {},
+            "state": "pending",
+            "subject": {
+              "agentId": "agent-cedar",
+              "headAgentId": "agent-cedar",
+              "label": "Cedar"
+            },
+            "target": {
+              "kind": "sandbox_escape",
+              "label": "Shell command"
+            },
+            "title": "Run one command outside the sandbox?",
+            "urgency": "normal"
+          },
+          "ok": false
+        }
+      },
+      "request": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "run_once",
+          "clientFeatures": [
+            "sandbox-escape-approval"
+          ],
+          "elicitationId": "el_4"
+        }
+      },
+      "route": "phone",
+      "story": "presence check on approval"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "alreadyAnswered": false,
+          "elicitation": {
+            "answeredAtMs": 1800000000000,
+            "answeredChoiceId": "run_once",
+            "answeredDevice": "11111111111111111111111111111111",
+            "createdAtMs": 1800000000000,
+            "default": "decline",
+            "elicitationId": "el_4",
+            "expiresAtMs": 1800000300000,
+            "facts": [],
+            "kind": "sandbox_escape",
+            "lateExecution": "notify_only",
+            "materialDamage": false,
+            "onExpiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "run_once",
+                "label": "Run once"
+              },
+              {
+                "effect": "decline",
+                "id": "decline",
+                "label": "Don't run"
+              }
+            ],
+            "presence": "verified",
+            "prompt": "Runs outside the standard sandbox, with full access to your logins and files.",
+            "requesterLabel": "reserved:aft",
+            "requesterName": "Agent Foundational Toolkit",
+            "requirePresence": true,
+            "sandboxEscape": {
+              "background": false,
+              "call_key": "cedar-presence",
+              "command": "ls -la /example/cedar-orchard",
+              "cwd": "/example/cedar-orchard",
+              "escapes_level": "standard",
+              "expires_in_ms": 300000,
+              "reason": "List the orchard folder outside the sandbox",
+              "shell": "/example/bin/sh"
+            },
+            "scope": {},
+            "state": "answered",
+            "subject": {
+              "agentId": "agent-cedar",
+              "headAgentId": "agent-cedar",
+              "label": "Cedar"
+            },
+            "target": {
+              "kind": "sandbox_escape",
+              "label": "Shell command"
+            },
+            "title": "Run one command outside the sandbox?",
+            "urgency": "normal"
+          },
+          "ok": true
+        }
+      },
+      "request": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "run_once",
+          "clientFeatures": [
+            "sandbox-escape-approval"
+          ],
+          "elicitationId": "el_4",
+          "userPresence": "verified"
+        }
+      },
+      "route": "phone",
+      "story": "presence check on approval"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "elicitation_id": "el_5"
+        }
+      },
+      "request": {
+        "method": "consent.request",
+        "params": {
+          "kind": "sandbox_escape",
+          "sandbox_escape": {
+            "background": false,
+            "call_key": "cedar-needs-feature",
+            "command": "ls -la /example/cedar-orchard",
+            "cwd": "/example/cedar-orchard",
+            "escapes_level": "standard",
+            "expires_in_ms": 300000,
+            "reason": "List the orchard folder outside the sandbox",
+            "shell": "/example/bin/sh"
+          }
+        }
+      },
+      "route": "requester_aft",
+      "story": "without approval feature"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "records": [],
+          "revision": "pending-v1:9:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "request": {
+        "method": "consent.list_pending",
+        "params": {
+          "clientFeatures": []
+        }
+      },
+      "route": "phone",
+      "story": "without approval feature"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "code": "elicitation_not_found",
+        "message": "elicitation not found"
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "clientFeatures": [],
+          "elicitationId": "el_5"
+        }
+      },
+      "route": "phone",
+      "story": "without approval feature"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "code": "elicitation_sandbox_escape_approval_required",
+        "message": "sandbox escape requires an approving device with clientFeatures sandbox-escape-approval"
+      },
+      "request": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "run_once",
+          "clientFeatures": [],
+          "elicitationId": "el_5"
+        }
+      },
+      "route": "phone",
+      "story": "without approval feature"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "code": "elicitation_sandbox_escape_approval_required",
+        "message": "sandbox escape requires an approving device with clientFeatures sandbox-escape-approval"
+      },
+      "request": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "decline",
+          "clientFeatures": [],
+          "elicitationId": "el_5"
+        }
+      },
+      "route": "phone",
+      "story": "without approval feature"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "createdAtMs": 1800000000000,
+          "default": "decline",
+          "elicitationId": "el_5",
+          "expiresAtMs": 1800000300000,
+          "facts": [],
+          "kind": "sandbox_escape",
+          "lateExecution": "notify_only",
+          "materialDamage": false,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "run_once",
+              "label": "Run once"
+            },
+            {
+              "effect": "decline",
+              "id": "decline",
+              "label": "Don't run"
+            }
+          ],
+          "prompt": "Runs outside the standard sandbox, with full access to your logins and files.",
+          "requesterLabel": "reserved:aft",
+          "requesterName": "Agent Foundational Toolkit",
+          "sandboxEscape": {
+            "background": false,
+            "call_key": "cedar-needs-feature",
+            "command": "ls -la /example/cedar-orchard",
+            "cwd": "/example/cedar-orchard",
+            "escapes_level": "standard",
+            "expires_in_ms": 300000,
+            "reason": "List the orchard folder outside the sandbox",
+            "shell": "/example/bin/sh"
+          },
+          "scope": {},
+          "state": "pending",
+          "subject": {
+            "agentId": "agent-cedar",
+            "headAgentId": "agent-cedar",
+            "label": "Cedar"
+          },
+          "target": {
+            "kind": "sandbox_escape",
+            "label": "Shell command"
+          },
+          "title": "Run one command outside the sandbox?",
+          "urgency": "normal"
+        }
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "clientFeatures": [
+            "sandbox-escape-approval"
+          ],
+          "elicitationId": "el_5"
+        }
+      },
+      "route": "phone",
+      "story": "without approval feature"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "alreadyAnswered": false,
+          "elicitation": {
+            "answeredAtMs": 1800000000000,
+            "answeredChoiceId": "decline",
+            "answeredDevice": "11111111111111111111111111111111",
+            "createdAtMs": 1800000000000,
+            "default": "decline",
+            "elicitationId": "el_5",
+            "expiresAtMs": 1800000300000,
+            "facts": [],
+            "kind": "sandbox_escape",
+            "lateExecution": "notify_only",
+            "materialDamage": false,
+            "onExpiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "run_once",
+                "label": "Run once"
+              },
+              {
+                "effect": "decline",
+                "id": "decline",
+                "label": "Don't run"
+              }
+            ],
+            "prompt": "Runs outside the standard sandbox, with full access to your logins and files.",
+            "requesterLabel": "reserved:aft",
+            "requesterName": "Agent Foundational Toolkit",
+            "sandboxEscape": {
+              "background": false,
+              "call_key": "cedar-needs-feature",
+              "command": "ls -la /example/cedar-orchard",
+              "cwd": "/example/cedar-orchard",
+              "escapes_level": "standard",
+              "expires_in_ms": 300000,
+              "reason": "List the orchard folder outside the sandbox",
+              "shell": "/example/bin/sh"
+            },
+            "scope": {},
+            "state": "answered",
+            "subject": {
+              "agentId": "agent-cedar",
+              "headAgentId": "agent-cedar",
+              "label": "Cedar"
+            },
+            "target": {
+              "kind": "sandbox_escape",
+              "label": "Shell command"
+            },
+            "title": "Run one command outside the sandbox?",
+            "urgency": "normal"
+          },
+          "ok": true
+        }
+      },
+      "request": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "decline",
+          "clientFeatures": [
+            "sandbox-escape-approval"
+          ],
+          "elicitationId": "el_5"
+        }
+      },
+      "route": "phone",
+      "story": "without approval feature"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "elicitation_id": "el_6"
+        }
+      },
+      "request": {
+        "method": "consent.request",
+        "params": {
+          "kind": "sandbox_escape",
+          "sandbox_escape": {
+            "background": false,
+            "call_key": "cedar-expiring",
+            "command": "ls -la /example/cedar-orchard",
+            "cwd": "/example/cedar-orchard",
+            "escapes_level": "standard",
+            "expires_in_ms": 60000,
+            "reason": "List the orchard folder outside the sandbox",
+            "shell": "/example/bin/sh"
+          }
+        }
+      },
+      "route": "requester_aft",
+      "story": "expired then answered"
+    },
+    {
+      "clockMs": 1800000060000,
+      "reply": {
+        "code": "elicitation_expired",
+        "message": "elicitation_expired: sandbox_escape deadline has passed"
+      },
+      "request": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "run_once",
+          "clientFeatures": [
+            "sandbox-escape-approval"
+          ],
+          "elicitationId": "el_6"
+        }
+      },
+      "route": "phone",
+      "story": "expired then answered"
+    },
+    {
+      "clockMs": 1800000060000,
+      "reply": {
+        "code": "elicitation_expired",
+        "message": "elicitation_expired: sandbox_escape deadline has passed"
+      },
+      "request": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "decline",
+          "clientFeatures": [
+            "sandbox-escape-approval"
+          ],
+          "elicitationId": "el_6"
+        }
+      },
+      "route": "phone",
+      "story": "expired then answered"
+    },
+    {
+      "clockMs": 1800000060000,
+      "reply": {
+        "result": {
+          "answeredAtMs": 1800000060000,
+          "createdAtMs": 1800000000000,
+          "default": "decline",
+          "elicitationId": "el_6",
+          "expiresAtMs": 1800000060000,
+          "facts": [],
+          "kind": "sandbox_escape",
+          "lateExecution": "notify_only",
+          "materialDamage": false,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "run_once",
+              "label": "Run once"
+            },
+            {
+              "effect": "decline",
+              "id": "decline",
+              "label": "Don't run"
+            }
+          ],
+          "prompt": "Runs outside the standard sandbox, with full access to your logins and files.",
+          "requesterLabel": "reserved:aft",
+          "requesterName": "Agent Foundational Toolkit",
+          "sandboxEscape": {
+            "background": false,
+            "call_key": "cedar-expiring",
+            "command": "ls -la /example/cedar-orchard",
+            "cwd": "/example/cedar-orchard",
+            "escapes_level": "standard",
+            "expires_in_ms": 60000,
+            "reason": "List the orchard folder outside the sandbox",
+            "shell": "/example/bin/sh"
+          },
+          "scope": {},
+          "state": "expired",
+          "subject": {
+            "agentId": "agent-cedar",
+            "headAgentId": "agent-cedar",
+            "label": "Cedar"
+          },
+          "target": {
+            "kind": "sandbox_escape",
+            "label": "Shell command"
+          },
+          "title": "Run one command outside the sandbox?",
+          "urgency": "normal"
+        }
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "clientFeatures": [
+            "sandbox-escape-approval"
+          ],
+          "elicitationId": "el_6"
+        }
+      },
+      "route": "phone",
+      "story": "expired then answered"
+    },
+    {
+      "clockMs": 1800000060000,
+      "reply": {
+        "result": {
+          "elicitation_id": "el_7"
+        }
+      },
+      "request": {
+        "method": "consent.request",
+        "params": {
+          "kind": "sandbox_escape",
+          "sandbox_escape": {
+            "background": false,
+            "call_key": "cedar-same-twice",
+            "command": "ls -la /example/cedar-orchard",
+            "cwd": "/example/cedar-orchard",
+            "escapes_level": "standard",
+            "expires_in_ms": 300000,
+            "reason": "List the orchard folder outside the sandbox",
+            "shell": "/example/bin/sh"
+          }
+        }
+      },
+      "route": "requester_aft",
+      "story": "the same answer twice"
+    },
+    {
+      "clockMs": 1800000060000,
+      "reply": {
+        "result": {
+          "alreadyAnswered": false,
+          "elicitation": {
+            "answeredAtMs": 1800000060000,
+            "answeredChoiceId": "run_once",
+            "answeredDevice": "11111111111111111111111111111111",
+            "createdAtMs": 1800000060000,
+            "default": "decline",
+            "elicitationId": "el_7",
+            "expiresAtMs": 1800000360000,
+            "facts": [],
+            "kind": "sandbox_escape",
+            "lateExecution": "notify_only",
+            "materialDamage": false,
+            "onExpiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "run_once",
+                "label": "Run once"
+              },
+              {
+                "effect": "decline",
+                "id": "decline",
+                "label": "Don't run"
+              }
+            ],
+            "prompt": "Runs outside the standard sandbox, with full access to your logins and files.",
+            "requesterLabel": "reserved:aft",
+            "requesterName": "Agent Foundational Toolkit",
+            "sandboxEscape": {
+              "background": false,
+              "call_key": "cedar-same-twice",
+              "command": "ls -la /example/cedar-orchard",
+              "cwd": "/example/cedar-orchard",
+              "escapes_level": "standard",
+              "expires_in_ms": 300000,
+              "reason": "List the orchard folder outside the sandbox",
+              "shell": "/example/bin/sh"
+            },
+            "scope": {},
+            "state": "answered",
+            "subject": {
+              "agentId": "agent-cedar",
+              "headAgentId": "agent-cedar",
+              "label": "Cedar"
+            },
+            "target": {
+              "kind": "sandbox_escape",
+              "label": "Shell command"
+            },
+            "title": "Run one command outside the sandbox?",
+            "urgency": "normal"
+          },
+          "ok": true
+        }
+      },
+      "request": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "run_once",
+          "clientFeatures": [
+            "sandbox-escape-approval"
+          ],
+          "elicitationId": "el_7"
+        }
+      },
+      "route": "phone",
+      "story": "the same answer twice"
+    },
+    {
+      "clockMs": 1800000060000,
+      "reply": {
+        "result": {
+          "alreadyAnswered": true,
+          "elicitation": {
+            "answeredAtMs": 1800000060000,
+            "answeredChoiceId": "run_once",
+            "answeredDevice": "11111111111111111111111111111111",
+            "createdAtMs": 1800000060000,
+            "default": "decline",
+            "elicitationId": "el_7",
+            "expiresAtMs": 1800000360000,
+            "facts": [],
+            "kind": "sandbox_escape",
+            "lateExecution": "notify_only",
+            "materialDamage": false,
+            "onExpiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "run_once",
+                "label": "Run once"
+              },
+              {
+                "effect": "decline",
+                "id": "decline",
+                "label": "Don't run"
+              }
+            ],
+            "prompt": "Runs outside the standard sandbox, with full access to your logins and files.",
+            "requesterLabel": "reserved:aft",
+            "requesterName": "Agent Foundational Toolkit",
+            "sandboxEscape": {
+              "background": false,
+              "call_key": "cedar-same-twice",
+              "command": "ls -la /example/cedar-orchard",
+              "cwd": "/example/cedar-orchard",
+              "escapes_level": "standard",
+              "expires_in_ms": 300000,
+              "reason": "List the orchard folder outside the sandbox",
+              "shell": "/example/bin/sh"
+            },
+            "scope": {},
+            "state": "answered",
+            "subject": {
+              "agentId": "agent-cedar",
+              "headAgentId": "agent-cedar",
+              "label": "Cedar"
+            },
+            "target": {
+              "kind": "sandbox_escape",
+              "label": "Shell command"
+            },
+            "title": "Run one command outside the sandbox?",
+            "urgency": "normal"
+          },
+          "ok": true
+        }
+      },
+      "request": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "run_once",
+          "clientFeatures": [
+            "sandbox-escape-approval"
+          ],
+          "elicitationId": "el_7"
+        }
+      },
+      "route": "phone",
+      "story": "the same answer twice"
+    }
+  ]
+}

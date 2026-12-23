@@ -587,6 +587,26 @@ fn option_presence_manifest_covers_exact_bytes() {
 }
 
 #[test]
+fn phone_ordinary_cards_manifest_covers_exact_bytes() {
+    let name = "phone-ordinary-cards-v1";
+    pin(
+        name,
+        "70ae129b51d8a21f633b18657eb6d4f8728552e83d2fc36ba459dcf61c1437ea",
+    );
+    coverage(name, 6);
+}
+
+#[test]
+fn served_time_manifest_covers_exact_bytes() {
+    let name = "served-time-v1";
+    pin(
+        name,
+        "315661841502a14a94a17ba002a0ea532284dfb4906ed28573f1644fe3807f87",
+    );
+    coverage(name, 3);
+}
+
+#[test]
 fn email_send_v1_3_recording_matches_its_checksum() {
     let input = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/inputs/email-send-v1.3");
     pin_at(

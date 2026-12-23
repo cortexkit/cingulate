@@ -1,0 +1,571 @@
+{
+  "answer": {
+    "method": "consent.answer",
+    "params": {
+      "choiceId": "allow_once",
+      "clientFeatures": [
+        "served-time"
+      ],
+      "elicitationId": "acc_1"
+    },
+    "reply": {
+      "result": {
+        "alreadyAnswered": false,
+        "elicitation": {
+          "answeredAtMs": 30000,
+          "answeredBy": "user",
+          "answeredChoiceId": "allow_once",
+          "argsHash": "example-hash",
+          "asker": {
+            "agent_id": "agent-alf",
+            "scope_epoch": 1,
+            "scope_ref": "served-time-head"
+          },
+          "callKey": "served-time-read-inventory",
+          "createdAtMs": 10000,
+          "default": "deny",
+          "elicitationId": "acc_1",
+          "facts": [
+            {
+              "label": "Action",
+              "value": "Reads files"
+            },
+            {
+              "label": "Paths",
+              "value": "/example/orchard/inventory.txt"
+            },
+            {
+              "label": "Reason",
+              "value": "Read the garden inventory."
+            }
+          ],
+          "kind": "tool_permission",
+          "operation": "read",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "grant",
+              "id": "allow_scope",
+              "label": "Allow for this task"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "outcome": "allow_once",
+          "paths": [
+            "/example/orchard/inventory.txt"
+          ],
+          "pattern": "/example/orchard/inventory.txt",
+          "prompt": "ALF wants to read 1 path: /example/orchard/inventory.txt",
+          "reason": "Read the garden inventory.",
+          "requesterLabel": "reserved:aft",
+          "requesterName": "Agent Foundational Toolkit",
+          "servedAtMs": 30000,
+          "state": "answered",
+          "subject": {
+            "agentId": "agent-alf",
+            "headAgentId": "agent-alf",
+            "label": "ALF"
+          },
+          "title": "Fonso permission",
+          "tool": "read"
+        },
+        "ok": true
+      }
+    },
+    "route": "phone"
+  },
+  "conflict": {
+    "method": "consent.answer",
+    "params": {
+      "choiceId": "deny",
+      "clientFeatures": [
+        "served-time"
+      ],
+      "elicitationId": "acc_1"
+    },
+    "reply": {
+      "result": {
+        "code": "conflict",
+        "elicitation": {
+          "answeredAtMs": 30000,
+          "answeredBy": "user",
+          "answeredChoiceId": "allow_once",
+          "argsHash": "example-hash",
+          "asker": {
+            "agent_id": "agent-alf",
+            "scope_epoch": 1,
+            "scope_ref": "served-time-head"
+          },
+          "callKey": "served-time-read-inventory",
+          "createdAtMs": 10000,
+          "default": "deny",
+          "elicitationId": "acc_1",
+          "facts": [
+            {
+              "label": "Action",
+              "value": "Reads files"
+            },
+            {
+              "label": "Paths",
+              "value": "/example/orchard/inventory.txt"
+            },
+            {
+              "label": "Reason",
+              "value": "Read the garden inventory."
+            }
+          ],
+          "kind": "tool_permission",
+          "operation": "read",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "grant",
+              "id": "allow_scope",
+              "label": "Allow for this task"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "outcome": "allow_once",
+          "paths": [
+            "/example/orchard/inventory.txt"
+          ],
+          "pattern": "/example/orchard/inventory.txt",
+          "prompt": "ALF wants to read 1 path: /example/orchard/inventory.txt",
+          "reason": "Read the garden inventory.",
+          "requesterLabel": "reserved:aft",
+          "requesterName": "Agent Foundational Toolkit",
+          "servedAtMs": 40000,
+          "state": "answered",
+          "subject": {
+            "agentId": "agent-alf",
+            "headAgentId": "agent-alf",
+            "label": "ALF"
+          },
+          "title": "Fonso permission",
+          "tool": "read"
+        },
+        "ok": false
+      }
+    },
+    "route": "phone"
+  },
+  "file": {
+    "method": "consent.request",
+    "params": {
+      "args_hash": "example-hash",
+      "call_key": "served-time-read-inventory",
+      "kind": "tool_permission",
+      "operation": "read",
+      "paths": [
+        "/example/orchard/inventory.txt"
+      ],
+      "pattern": "/example/orchard/inventory.txt",
+      "reason": "Read the garden inventory.",
+      "tool": "read"
+    },
+    "reply": {
+      "result": {
+        "elicitation_id": "acc_1"
+      }
+    },
+    "route": "requester"
+  },
+  "get": {
+    "method": "consent.get",
+    "params": {
+      "clientFeatures": [
+        "served-time"
+      ],
+      "elicitationId": "acc_1"
+    },
+    "reply": {
+      "result": {
+        "argsHash": "example-hash",
+        "asker": {
+          "agent_id": "agent-alf",
+          "scope_epoch": 1,
+          "scope_ref": "served-time-head"
+        },
+        "callKey": "served-time-read-inventory",
+        "createdAtMs": 10000,
+        "default": "deny",
+        "elicitationId": "acc_1",
+        "facts": [
+          {
+            "label": "Action",
+            "value": "Reads files"
+          },
+          {
+            "label": "Paths",
+            "value": "/example/orchard/inventory.txt"
+          },
+          {
+            "label": "Reason",
+            "value": "Read the garden inventory."
+          }
+        ],
+        "kind": "tool_permission",
+        "operation": "read",
+        "options": [
+          {
+            "effect": "grant",
+            "id": "allow_once",
+            "label": "Allow once"
+          },
+          {
+            "effect": "grant",
+            "id": "allow_scope",
+            "label": "Allow for this task"
+          },
+          {
+            "effect": "decline",
+            "id": "deny",
+            "label": "Don't allow"
+          }
+        ],
+        "paths": [
+          "/example/orchard/inventory.txt"
+        ],
+        "pattern": "/example/orchard/inventory.txt",
+        "prompt": "ALF wants to read 1 path: /example/orchard/inventory.txt",
+        "reason": "Read the garden inventory.",
+        "requesterLabel": "reserved:aft",
+        "requesterName": "Agent Foundational Toolkit",
+        "servedAtMs": 20000,
+        "state": "pending",
+        "subject": {
+          "agentId": "agent-alf",
+          "headAgentId": "agent-alf",
+          "label": "ALF"
+        },
+        "title": "Fonso permission",
+        "tool": "read"
+      }
+    },
+    "route": "phone"
+  },
+  "get_without_feature": {
+    "method": "consent.get",
+    "params": {
+      "elicitationId": "acc_1"
+    },
+    "reply": {
+      "result": {
+        "argsHash": "example-hash",
+        "asker": {
+          "agent_id": "agent-alf",
+          "scope_epoch": 1,
+          "scope_ref": "served-time-head"
+        },
+        "callKey": "served-time-read-inventory",
+        "createdAtMs": 10000,
+        "default": "deny",
+        "elicitationId": "acc_1",
+        "facts": [
+          {
+            "label": "Action",
+            "value": "Reads files"
+          },
+          {
+            "label": "Paths",
+            "value": "/example/orchard/inventory.txt"
+          },
+          {
+            "label": "Reason",
+            "value": "Read the garden inventory."
+          }
+        ],
+        "kind": "tool_permission",
+        "operation": "read",
+        "options": [
+          {
+            "effect": "grant",
+            "id": "allow_once",
+            "label": "Allow once"
+          },
+          {
+            "effect": "grant",
+            "id": "allow_scope",
+            "label": "Allow for this task"
+          },
+          {
+            "effect": "decline",
+            "id": "deny",
+            "label": "Don't allow"
+          }
+        ],
+        "paths": [
+          "/example/orchard/inventory.txt"
+        ],
+        "pattern": "/example/orchard/inventory.txt",
+        "prompt": "ALF wants to read 1 path: /example/orchard/inventory.txt",
+        "reason": "Read the garden inventory.",
+        "requesterLabel": "reserved:aft",
+        "requesterName": "Agent Foundational Toolkit",
+        "state": "pending",
+        "subject": {
+          "agentId": "agent-alf",
+          "headAgentId": "agent-alf",
+          "label": "ALF"
+        },
+        "title": "Fonso permission",
+        "tool": "read"
+      }
+    },
+    "route": "phone"
+  },
+  "list": {
+    "method": "consent.list_pending",
+    "params": {
+      "clientFeatures": [
+        "served-time"
+      ]
+    },
+    "reply": {
+      "result": {
+        "records": [
+          {
+            "argsHash": "example-hash",
+            "asker": {
+              "agent_id": "agent-alf",
+              "scope_epoch": 1,
+              "scope_ref": "served-time-head"
+            },
+            "callKey": "served-time-read-inventory",
+            "createdAtMs": 10000,
+            "default": "deny",
+            "elicitationId": "acc_1",
+            "facts": [
+              {
+                "label": "Action",
+                "value": "Reads files"
+              },
+              {
+                "label": "Paths",
+                "value": "/example/orchard/inventory.txt"
+              },
+              {
+                "label": "Reason",
+                "value": "Read the garden inventory."
+              }
+            ],
+            "kind": "tool_permission",
+            "operation": "read",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "allow_once",
+                "label": "Allow once"
+              },
+              {
+                "effect": "grant",
+                "id": "allow_scope",
+                "label": "Allow for this task"
+              },
+              {
+                "effect": "decline",
+                "id": "deny",
+                "label": "Don't allow"
+              }
+            ],
+            "paths": [
+              "/example/orchard/inventory.txt"
+            ],
+            "pattern": "/example/orchard/inventory.txt",
+            "prompt": "ALF wants to read 1 path: /example/orchard/inventory.txt",
+            "reason": "Read the garden inventory.",
+            "requesterLabel": "reserved:aft",
+            "requesterName": "Agent Foundational Toolkit",
+            "servedAtMs": 15000,
+            "state": "pending",
+            "subject": {
+              "agentId": "agent-alf",
+              "headAgentId": "agent-alf",
+              "label": "ALF"
+            },
+            "title": "Fonso permission",
+            "tool": "read"
+          }
+        ],
+        "revision": "pending-v1:1:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a:served-time"
+      }
+    },
+    "route": "phone"
+  },
+  "requester_await": {
+    "method": "consent.await",
+    "params": {
+      "clientFeatures": [
+        "served-time"
+      ],
+      "elicitation_id": "acc_1",
+      "timeout_ms": 0
+    },
+    "reply": {
+      "result": {
+        "answered_at_ms": 30000,
+        "answered_by": "user",
+        "answered_uptime_ms": 0,
+        "args_hash": "example-hash",
+        "asker": {
+          "agent_id": "agent-alf",
+          "scope_epoch": 1,
+          "scope_ref": "served-time-head"
+        },
+        "call_key": "served-time-read-inventory",
+        "created_at_ms": 10000,
+        "default": "deny",
+        "elicitation_id": "acc_1",
+        "kind": "tool_permission",
+        "operation": "read",
+        "options": [],
+        "outcome": "allow_once",
+        "paths": [
+          "/example/orchard/inventory.txt"
+        ],
+        "pattern": "/example/orchard/inventory.txt",
+        "reason": "Read the garden inventory.",
+        "requester_label": "reserved:aft",
+        "state": "settled",
+        "tool": "read"
+      }
+    },
+    "route": "requester"
+  },
+  "requester_get": {
+    "method": "consent.get",
+    "params": {
+      "clientFeatures": [
+        "served-time"
+      ],
+      "elicitation_id": "acc_1"
+    },
+    "reply": {
+      "result": {
+        "args_hash": "example-hash",
+        "asker": {
+          "agent_id": "agent-alf",
+          "scope_epoch": 1,
+          "scope_ref": "served-time-head"
+        },
+        "call_key": "served-time-read-inventory",
+        "created_at_ms": 10000,
+        "default": "deny",
+        "elicitation_id": "acc_1",
+        "kind": "tool_permission",
+        "operation": "read",
+        "options": [
+          {
+            "effect": "grant",
+            "id": "allow_once",
+            "label": "allow_once"
+          },
+          {
+            "effect": "grant",
+            "id": "allow_scope",
+            "label": "allow_scope"
+          },
+          {
+            "effect": "decline",
+            "id": "deny",
+            "label": "deny"
+          }
+        ],
+        "paths": [
+          "/example/orchard/inventory.txt"
+        ],
+        "pattern": "/example/orchard/inventory.txt",
+        "reason": "Read the garden inventory.",
+        "requester_label": "reserved:aft",
+        "state": "pending:user",
+        "tool": "read"
+      }
+    },
+    "route": "requester"
+  },
+  "watch_item": {
+    "card": {
+      "argsHash": "example-hash",
+      "asker": {
+        "agent_id": "agent-alf",
+        "scope_epoch": 1,
+        "scope_ref": "served-time-head"
+      },
+      "callKey": "served-time-read-inventory",
+      "createdAtMs": 10000,
+      "default": "deny",
+      "elicitationId": "acc_1",
+      "facts": [
+        {
+          "label": "Action",
+          "value": "Reads files"
+        },
+        {
+          "label": "Paths",
+          "value": "/example/orchard/inventory.txt"
+        },
+        {
+          "label": "Reason",
+          "value": "Read the garden inventory."
+        }
+      ],
+      "kind": "tool_permission",
+      "operation": "read",
+      "options": [
+        {
+          "effect": "grant",
+          "id": "allow_once",
+          "label": "Allow once"
+        },
+        {
+          "effect": "grant",
+          "id": "allow_scope",
+          "label": "Allow for this task"
+        },
+        {
+          "effect": "decline",
+          "id": "deny",
+          "label": "Don't allow"
+        }
+      ],
+      "paths": [
+        "/example/orchard/inventory.txt"
+      ],
+      "pattern": "/example/orchard/inventory.txt",
+      "prompt": "ALF wants to read 1 path: /example/orchard/inventory.txt",
+      "reason": "Read the garden inventory.",
+      "requesterLabel": "reserved:aft",
+      "requesterName": "Agent Foundational Toolkit",
+      "servedAtMs": 10000,
+      "state": "pending",
+      "subject": {
+        "agentId": "agent-alf",
+        "headAgentId": "agent-alf",
+        "label": "ALF"
+      },
+      "title": "Fonso permission",
+      "tool": "read"
+    },
+    "cursor": {
+      "instance": "0123456789abcdef0123456789abcdef",
+      "version": 1
+    },
+    "type": "changed"
+  }
+}

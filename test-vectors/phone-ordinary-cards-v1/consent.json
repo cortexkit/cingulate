@@ -1,0 +1,2900 @@
+{
+  "case": "consent",
+  "steps": [
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "elicitation_id": "el_1"
+        }
+      },
+      "request": {
+        "method": "consent.request",
+        "params": {
+          "default": "deny",
+          "expires_in_ms": 60000,
+          "facts": [
+            {
+              "label": "Site",
+              "value": "orchard.example"
+            }
+          ],
+          "kind": "consent",
+          "late_execution": "execute",
+          "material_damage": false,
+          "on_expiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "prompt": "Let Cedar open the orchard notes page in Cedar Browser?",
+          "scope": {
+            "site": "orchard.example"
+          },
+          "target": {
+            "kind": "browser",
+            "label": "Cedar Browser"
+          },
+          "title": "Open the orchard notes in Cedar Browser?",
+          "urgency": "normal"
+        }
+      },
+      "route": "requester_cerebellum",
+      "story": "allowed and read back"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "records": [
+            {
+              "createdAtMs": 1800000000000,
+              "default": "deny",
+              "elicitationId": "el_1",
+              "expiresAtMs": 1800000060000,
+              "expiresInMs": 60000,
+              "facts": [
+                {
+                  "label": "Site",
+                  "value": "orchard.example"
+                }
+              ],
+              "kind": "consent",
+              "lateExecution": "execute",
+              "materialDamage": false,
+              "onExpiry": "deny",
+              "options": [
+                {
+                  "effect": "grant",
+                  "id": "allow_once",
+                  "label": "Allow once"
+                },
+                {
+                  "effect": "decline",
+                  "id": "deny",
+                  "label": "Don't allow"
+                }
+              ],
+              "prompt": "Let Cedar open the orchard notes page in Cedar Browser?",
+              "requesterLabel": "reserved:cerebellum",
+              "requesterName": "Browser and Computer Use",
+              "scope": {
+                "site": "orchard.example"
+              },
+              "state": "pending",
+              "subject": {
+                "agentId": "agent-cedar",
+                "headAgentId": "agent-cedar",
+                "label": "Cedar"
+              },
+              "target": {
+                "kind": "browser",
+                "label": "Cedar Browser"
+              },
+              "title": "Open the orchard notes in Cedar Browser?",
+              "urgency": "normal"
+            }
+          ],
+          "revision": "pending-v1:1:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "request": {
+        "method": "consent.list_pending",
+        "params": {
+          "clientFeatures": []
+        }
+      },
+      "route": "phone",
+      "story": "allowed and read back"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "createdAtMs": 1800000000000,
+          "default": "deny",
+          "elicitationId": "el_1",
+          "expiresAtMs": 1800000060000,
+          "expiresInMs": 60000,
+          "facts": [
+            {
+              "label": "Site",
+              "value": "orchard.example"
+            }
+          ],
+          "kind": "consent",
+          "lateExecution": "execute",
+          "materialDamage": false,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "prompt": "Let Cedar open the orchard notes page in Cedar Browser?",
+          "requesterLabel": "reserved:cerebellum",
+          "requesterName": "Browser and Computer Use",
+          "scope": {
+            "site": "orchard.example"
+          },
+          "state": "pending",
+          "subject": {
+            "agentId": "agent-cedar",
+            "headAgentId": "agent-cedar",
+            "label": "Cedar"
+          },
+          "target": {
+            "kind": "browser",
+            "label": "Cedar Browser"
+          },
+          "title": "Open the orchard notes in Cedar Browser?",
+          "urgency": "normal"
+        }
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "clientFeatures": [],
+          "elicitationId": "el_1"
+        }
+      },
+      "route": "phone",
+      "story": "allowed and read back"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "alreadyAnswered": false,
+          "elicitation": {
+            "answeredAtMs": 1800000000000,
+            "answeredChoiceId": "allow_once",
+            "answeredDevice": "11111111111111111111111111111111",
+            "createdAtMs": 1800000000000,
+            "default": "deny",
+            "elicitationId": "el_1",
+            "expiresAtMs": 1800000060000,
+            "expiresInMs": 60000,
+            "facts": [
+              {
+                "label": "Site",
+                "value": "orchard.example"
+              }
+            ],
+            "kind": "consent",
+            "lateExecution": "execute",
+            "materialDamage": false,
+            "onExpiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "allow_once",
+                "label": "Allow once"
+              },
+              {
+                "effect": "decline",
+                "id": "deny",
+                "label": "Don't allow"
+              }
+            ],
+            "prompt": "Let Cedar open the orchard notes page in Cedar Browser?",
+            "requesterLabel": "reserved:cerebellum",
+            "requesterName": "Browser and Computer Use",
+            "scope": {
+              "site": "orchard.example"
+            },
+            "state": "answered",
+            "subject": {
+              "agentId": "agent-cedar",
+              "headAgentId": "agent-cedar",
+              "label": "Cedar"
+            },
+            "target": {
+              "kind": "browser",
+              "label": "Cedar Browser"
+            },
+            "title": "Open the orchard notes in Cedar Browser?",
+            "urgency": "normal"
+          },
+          "ok": true
+        }
+      },
+      "request": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "allow_once",
+          "clientFeatures": [],
+          "elicitationId": "el_1"
+        }
+      },
+      "route": "phone",
+      "story": "allowed and read back"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "answered_at_ms": 1800000000000,
+          "answered_choice_id": "allow_once",
+          "answered_device": "11111111111111111111111111111111",
+          "answered_uptime_ms": 123456,
+          "created_at_ms": 1800000000000,
+          "default": "deny",
+          "elicitation_id": "el_1",
+          "expires_at_ms": 1800000060000,
+          "expires_in_ms": 60000,
+          "facts": [
+            {
+              "label": "Site",
+              "value": "orchard.example"
+            }
+          ],
+          "kind": "consent",
+          "late_execution": "execute",
+          "material_damage": false,
+          "on_expiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "prompt": "Let Cedar open the orchard notes page in Cedar Browser?",
+          "requester_label": "reserved:cerebellum",
+          "scope": {
+            "site": "orchard.example"
+          },
+          "state": "answered",
+          "subject": {
+            "agent_id": "agent-cedar",
+            "head_agent_id": "agent-cedar",
+            "label": "Cedar"
+          },
+          "target": {
+            "kind": "browser",
+            "label": "Cedar Browser"
+          },
+          "title": "Open the orchard notes in Cedar Browser?",
+          "urgency": "normal"
+        }
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "elicitation_id": "el_1"
+        }
+      },
+      "route": "requester_cerebellum",
+      "story": "allowed and read back"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "elicitation_id": "el_2"
+        }
+      },
+      "request": {
+        "method": "consent.request",
+        "params": {
+          "default": "deny",
+          "expires_in_ms": 60000,
+          "facts": [
+            {
+              "label": "Site",
+              "value": "orchard.example"
+            }
+          ],
+          "kind": "consent",
+          "late_execution": "execute",
+          "material_damage": false,
+          "on_expiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "prompt": "Let Cedar share your orchard shopping list?",
+          "scope": {
+            "site": "orchard.example"
+          },
+          "target": {
+            "kind": "browser",
+            "label": "Cedar Browser"
+          },
+          "title": "Share the orchard list with Cedar?",
+          "urgency": "normal"
+        }
+      },
+      "route": "requester_cerebellum",
+      "story": "declined"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "alreadyAnswered": false,
+          "elicitation": {
+            "answeredAtMs": 1800000000000,
+            "answeredChoiceId": "deny",
+            "answeredDevice": "11111111111111111111111111111111",
+            "createdAtMs": 1800000000000,
+            "default": "deny",
+            "elicitationId": "el_2",
+            "expiresAtMs": 1800000060000,
+            "expiresInMs": 60000,
+            "facts": [
+              {
+                "label": "Site",
+                "value": "orchard.example"
+              }
+            ],
+            "kind": "consent",
+            "lateExecution": "execute",
+            "materialDamage": false,
+            "onExpiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "allow_once",
+                "label": "Allow once"
+              },
+              {
+                "effect": "decline",
+                "id": "deny",
+                "label": "Don't allow"
+              }
+            ],
+            "prompt": "Let Cedar share your orchard shopping list?",
+            "requesterLabel": "reserved:cerebellum",
+            "requesterName": "Browser and Computer Use",
+            "scope": {
+              "site": "orchard.example"
+            },
+            "state": "answered",
+            "subject": {
+              "agentId": "agent-cedar",
+              "headAgentId": "agent-cedar",
+              "label": "Cedar"
+            },
+            "target": {
+              "kind": "browser",
+              "label": "Cedar Browser"
+            },
+            "title": "Share the orchard list with Cedar?",
+            "urgency": "normal"
+          },
+          "ok": true
+        }
+      },
+      "request": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "deny",
+          "clientFeatures": [],
+          "elicitationId": "el_2"
+        }
+      },
+      "route": "phone",
+      "story": "declined"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "answered_at_ms": 1800000000000,
+          "answered_choice_id": "deny",
+          "answered_device": "11111111111111111111111111111111",
+          "answered_uptime_ms": 123456,
+          "created_at_ms": 1800000000000,
+          "default": "deny",
+          "elicitation_id": "el_2",
+          "expires_at_ms": 1800000060000,
+          "expires_in_ms": 60000,
+          "facts": [
+            {
+              "label": "Site",
+              "value": "orchard.example"
+            }
+          ],
+          "kind": "consent",
+          "late_execution": "execute",
+          "material_damage": false,
+          "on_expiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "prompt": "Let Cedar share your orchard shopping list?",
+          "requester_label": "reserved:cerebellum",
+          "scope": {
+            "site": "orchard.example"
+          },
+          "state": "answered",
+          "subject": {
+            "agent_id": "agent-cedar",
+            "head_agent_id": "agent-cedar",
+            "label": "Cedar"
+          },
+          "target": {
+            "kind": "browser",
+            "label": "Cedar Browser"
+          },
+          "title": "Share the orchard list with Cedar?",
+          "urgency": "normal"
+        }
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "elicitation_id": "el_2"
+        }
+      },
+      "route": "requester_cerebellum",
+      "story": "declined"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "elicitation_id": "el_3"
+        }
+      },
+      "request": {
+        "method": "consent.request",
+        "params": {
+          "default": "deny",
+          "expires_in_ms": 60000,
+          "facts": [
+            {
+              "label": "Site",
+              "value": "orchard.example"
+            }
+          ],
+          "kind": "consent",
+          "late_execution": "execute",
+          "material_damage": false,
+          "on_expiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "prompt": "Allow Cedar to change the watering schedule?",
+          "require_presence": true,
+          "scope": {
+            "site": "orchard.example"
+          },
+          "target": {
+            "kind": "browser",
+            "label": "Cedar Browser"
+          },
+          "title": "Change the orchard watering schedule?",
+          "urgency": "normal"
+        }
+      },
+      "route": "requester_cerebellum",
+      "story": "presence check on approval"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "createdAtMs": 1800000000000,
+          "default": "deny",
+          "elicitationId": "el_3",
+          "expiresAtMs": 1800000060000,
+          "expiresInMs": 60000,
+          "facts": [
+            {
+              "label": "Site",
+              "value": "orchard.example"
+            }
+          ],
+          "kind": "consent",
+          "lateExecution": "execute",
+          "materialDamage": false,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "prompt": "Allow Cedar to change the watering schedule?",
+          "requesterLabel": "reserved:cerebellum",
+          "requesterName": "Browser and Computer Use",
+          "requirePresence": true,
+          "scope": {
+            "site": "orchard.example"
+          },
+          "state": "pending",
+          "subject": {
+            "agentId": "agent-cedar",
+            "headAgentId": "agent-cedar",
+            "label": "Cedar"
+          },
+          "target": {
+            "kind": "browser",
+            "label": "Cedar Browser"
+          },
+          "title": "Change the orchard watering schedule?",
+          "urgency": "normal"
+        }
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "clientFeatures": [],
+          "elicitationId": "el_3"
+        }
+      },
+      "route": "phone",
+      "story": "presence check on approval"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "code": "elicitation_presence_required",
+          "elicitation": {
+            "createdAtMs": 1800000000000,
+            "default": "deny",
+            "elicitationId": "el_3",
+            "expiresAtMs": 1800000060000,
+            "expiresInMs": 60000,
+            "facts": [
+              {
+                "label": "Site",
+                "value": "orchard.example"
+              }
+            ],
+            "kind": "consent",
+            "lateExecution": "execute",
+            "materialDamage": false,
+            "onExpiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "allow_once",
+                "label": "Allow once"
+              },
+              {
+                "effect": "decline",
+                "id": "deny",
+                "label": "Don't allow"
+              }
+            ],
+            "prompt": "Allow Cedar to change the watering schedule?",
+            "requesterLabel": "reserved:cerebellum",
+            "requesterName": "Browser and Computer Use",
+            "requirePresence": true,
+            "scope": {
+              "site": "orchard.example"
+            },
+            "state": "pending",
+            "subject": {
+              "agentId": "agent-cedar",
+              "headAgentId": "agent-cedar",
+              "label": "Cedar"
+            },
+            "target": {
+              "kind": "browser",
+              "label": "Cedar Browser"
+            },
+            "title": "Change the orchard watering schedule?",
+            "urgency": "normal"
+          },
+          "ok": false
+        }
+      },
+      "request": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "allow_once",
+          "clientFeatures": [],
+          "elicitationId": "el_3"
+        }
+      },
+      "route": "phone",
+      "story": "presence check on approval"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "alreadyAnswered": false,
+          "elicitation": {
+            "answeredAtMs": 1800000000000,
+            "answeredChoiceId": "allow_once",
+            "answeredDevice": "11111111111111111111111111111111",
+            "createdAtMs": 1800000000000,
+            "default": "deny",
+            "elicitationId": "el_3",
+            "expiresAtMs": 1800000060000,
+            "expiresInMs": 60000,
+            "facts": [
+              {
+                "label": "Site",
+                "value": "orchard.example"
+              }
+            ],
+            "kind": "consent",
+            "lateExecution": "execute",
+            "materialDamage": false,
+            "onExpiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "allow_once",
+                "label": "Allow once"
+              },
+              {
+                "effect": "decline",
+                "id": "deny",
+                "label": "Don't allow"
+              }
+            ],
+            "presence": "verified",
+            "prompt": "Allow Cedar to change the watering schedule?",
+            "requesterLabel": "reserved:cerebellum",
+            "requesterName": "Browser and Computer Use",
+            "requirePresence": true,
+            "scope": {
+              "site": "orchard.example"
+            },
+            "state": "answered",
+            "subject": {
+              "agentId": "agent-cedar",
+              "headAgentId": "agent-cedar",
+              "label": "Cedar"
+            },
+            "target": {
+              "kind": "browser",
+              "label": "Cedar Browser"
+            },
+            "title": "Change the orchard watering schedule?",
+            "urgency": "normal"
+          },
+          "ok": true
+        }
+      },
+      "request": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "allow_once",
+          "clientFeatures": [],
+          "elicitationId": "el_3",
+          "userPresence": "verified"
+        }
+      },
+      "route": "phone",
+      "story": "presence check on approval"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "elicitation_id": "el_4"
+        }
+      },
+      "request": {
+        "method": "consent.request",
+        "params": {
+          "default": "deny",
+          "expires_in_ms": 60000,
+          "facts": [
+            {
+              "label": "Site",
+              "value": "orchard.example"
+            }
+          ],
+          "kind": "consent",
+          "late_execution": "execute",
+          "material_damage": false,
+          "on_expiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "prompt": "Allow Cedar to change the watering schedule?",
+          "require_presence": true,
+          "scope": {
+            "site": "orchard.example"
+          },
+          "target": {
+            "kind": "browser",
+            "label": "Cedar Browser"
+          },
+          "title": "Change the orchard watering schedule?",
+          "urgency": "normal"
+        }
+      },
+      "route": "requester_cerebellum",
+      "story": "presence check on approval"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "alreadyAnswered": false,
+          "elicitation": {
+            "answeredAtMs": 1800000000000,
+            "answeredChoiceId": "deny",
+            "answeredDevice": "11111111111111111111111111111111",
+            "createdAtMs": 1800000000000,
+            "default": "deny",
+            "elicitationId": "el_4",
+            "expiresAtMs": 1800000060000,
+            "expiresInMs": 60000,
+            "facts": [
+              {
+                "label": "Site",
+                "value": "orchard.example"
+              }
+            ],
+            "kind": "consent",
+            "lateExecution": "execute",
+            "materialDamage": false,
+            "onExpiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "allow_once",
+                "label": "Allow once"
+              },
+              {
+                "effect": "decline",
+                "id": "deny",
+                "label": "Don't allow"
+              }
+            ],
+            "prompt": "Allow Cedar to change the watering schedule?",
+            "requesterLabel": "reserved:cerebellum",
+            "requesterName": "Browser and Computer Use",
+            "requirePresence": true,
+            "scope": {
+              "site": "orchard.example"
+            },
+            "state": "answered",
+            "subject": {
+              "agentId": "agent-cedar",
+              "headAgentId": "agent-cedar",
+              "label": "Cedar"
+            },
+            "target": {
+              "kind": "browser",
+              "label": "Cedar Browser"
+            },
+            "title": "Change the orchard watering schedule?",
+            "urgency": "normal"
+          },
+          "ok": true
+        }
+      },
+      "request": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "deny",
+          "clientFeatures": [],
+          "elicitationId": "el_4"
+        }
+      },
+      "route": "phone",
+      "story": "presence check on approval"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "elicitation_id": "el_5"
+        }
+      },
+      "request": {
+        "method": "consent.request",
+        "params": {
+          "default": "deny",
+          "expires_in_ms": 60000,
+          "facts": [
+            {
+              "label": "Site",
+              "value": "orchard.example"
+            }
+          ],
+          "kind": "consent",
+          "late_execution": "execute",
+          "material_damage": false,
+          "on_expiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "prompt": "Allow Cedar to read the orchard weather log?",
+          "scope": {
+            "site": "orchard.example"
+          },
+          "target": {
+            "kind": "browser",
+            "label": "Cedar Browser"
+          },
+          "title": "Read the orchard weather log?",
+          "urgency": "normal"
+        }
+      },
+      "route": "requester_cerebellum",
+      "story": "the same answer twice"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "alreadyAnswered": false,
+          "elicitation": {
+            "answeredAtMs": 1800000000000,
+            "answeredChoiceId": "allow_once",
+            "answeredDevice": "11111111111111111111111111111111",
+            "createdAtMs": 1800000000000,
+            "default": "deny",
+            "elicitationId": "el_5",
+            "expiresAtMs": 1800000060000,
+            "expiresInMs": 60000,
+            "facts": [
+              {
+                "label": "Site",
+                "value": "orchard.example"
+              }
+            ],
+            "kind": "consent",
+            "lateExecution": "execute",
+            "materialDamage": false,
+            "onExpiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "allow_once",
+                "label": "Allow once"
+              },
+              {
+                "effect": "decline",
+                "id": "deny",
+                "label": "Don't allow"
+              }
+            ],
+            "prompt": "Allow Cedar to read the orchard weather log?",
+            "requesterLabel": "reserved:cerebellum",
+            "requesterName": "Browser and Computer Use",
+            "scope": {
+              "site": "orchard.example"
+            },
+            "state": "answered",
+            "subject": {
+              "agentId": "agent-cedar",
+              "headAgentId": "agent-cedar",
+              "label": "Cedar"
+            },
+            "target": {
+              "kind": "browser",
+              "label": "Cedar Browser"
+            },
+            "title": "Read the orchard weather log?",
+            "urgency": "normal"
+          },
+          "ok": true
+        }
+      },
+      "request": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "allow_once",
+          "clientFeatures": [],
+          "elicitationId": "el_5"
+        }
+      },
+      "route": "phone",
+      "story": "the same answer twice"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "alreadyAnswered": true,
+          "elicitation": {
+            "answeredAtMs": 1800000000000,
+            "answeredChoiceId": "allow_once",
+            "answeredDevice": "11111111111111111111111111111111",
+            "createdAtMs": 1800000000000,
+            "default": "deny",
+            "elicitationId": "el_5",
+            "expiresAtMs": 1800000060000,
+            "expiresInMs": 60000,
+            "facts": [
+              {
+                "label": "Site",
+                "value": "orchard.example"
+              }
+            ],
+            "kind": "consent",
+            "lateExecution": "execute",
+            "materialDamage": false,
+            "onExpiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "allow_once",
+                "label": "Allow once"
+              },
+              {
+                "effect": "decline",
+                "id": "deny",
+                "label": "Don't allow"
+              }
+            ],
+            "prompt": "Allow Cedar to read the orchard weather log?",
+            "requesterLabel": "reserved:cerebellum",
+            "requesterName": "Browser and Computer Use",
+            "scope": {
+              "site": "orchard.example"
+            },
+            "state": "answered",
+            "subject": {
+              "agentId": "agent-cedar",
+              "headAgentId": "agent-cedar",
+              "label": "Cedar"
+            },
+            "target": {
+              "kind": "browser",
+              "label": "Cedar Browser"
+            },
+            "title": "Read the orchard weather log?",
+            "urgency": "normal"
+          },
+          "ok": true
+        }
+      },
+      "request": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "allow_once",
+          "clientFeatures": [],
+          "elicitationId": "el_5"
+        }
+      },
+      "route": "phone",
+      "story": "the same answer twice"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "code": "conflict",
+          "elicitation": {
+            "answeredAtMs": 1800000000000,
+            "answeredChoiceId": "allow_once",
+            "answeredDevice": "11111111111111111111111111111111",
+            "createdAtMs": 1800000000000,
+            "default": "deny",
+            "elicitationId": "el_5",
+            "expiresAtMs": 1800000060000,
+            "expiresInMs": 60000,
+            "facts": [
+              {
+                "label": "Site",
+                "value": "orchard.example"
+              }
+            ],
+            "kind": "consent",
+            "lateExecution": "execute",
+            "materialDamage": false,
+            "onExpiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "allow_once",
+                "label": "Allow once"
+              },
+              {
+                "effect": "decline",
+                "id": "deny",
+                "label": "Don't allow"
+              }
+            ],
+            "prompt": "Allow Cedar to read the orchard weather log?",
+            "requesterLabel": "reserved:cerebellum",
+            "requesterName": "Browser and Computer Use",
+            "scope": {
+              "site": "orchard.example"
+            },
+            "state": "answered",
+            "subject": {
+              "agentId": "agent-cedar",
+              "headAgentId": "agent-cedar",
+              "label": "Cedar"
+            },
+            "target": {
+              "kind": "browser",
+              "label": "Cedar Browser"
+            },
+            "title": "Read the orchard weather log?",
+            "urgency": "normal"
+          },
+          "ok": false
+        }
+      },
+      "request": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "deny",
+          "clientFeatures": [],
+          "elicitationId": "el_5"
+        }
+      },
+      "route": "phone",
+      "story": "the same answer twice"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "elicitation_id": "el_6"
+        }
+      },
+      "request": {
+        "method": "consent.request",
+        "params": {
+          "default": "deny",
+          "expires_in_ms": 60000,
+          "facts": [
+            {
+              "label": "Site",
+              "value": "orchard.example"
+            }
+          ],
+          "kind": "consent",
+          "late_execution": "execute",
+          "material_damage": false,
+          "on_expiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "prompt": "Allow Cedar to download the soil report?",
+          "scope": {
+            "site": "orchard.example"
+          },
+          "target": {
+            "kind": "browser",
+            "label": "Cedar Browser"
+          },
+          "title": "Download the orchard soil report?",
+          "urgency": "normal"
+        }
+      },
+      "route": "requester_cerebellum",
+      "story": "answered by another device"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "alreadyAnswered": false,
+          "elicitation": {
+            "answeredAtMs": 1800000000000,
+            "answeredChoiceId": "allow_once",
+            "answeredDevice": "22222222222222222222222222222222",
+            "createdAtMs": 1800000000000,
+            "default": "deny",
+            "elicitationId": "el_6",
+            "expiresAtMs": 1800000060000,
+            "expiresInMs": 60000,
+            "facts": [
+              {
+                "label": "Site",
+                "value": "orchard.example"
+              }
+            ],
+            "kind": "consent",
+            "lateExecution": "execute",
+            "materialDamage": false,
+            "onExpiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "allow_once",
+                "label": "Allow once"
+              },
+              {
+                "effect": "decline",
+                "id": "deny",
+                "label": "Don't allow"
+              }
+            ],
+            "prompt": "Allow Cedar to download the soil report?",
+            "requesterLabel": "reserved:cerebellum",
+            "requesterName": "Browser and Computer Use",
+            "scope": {
+              "site": "orchard.example"
+            },
+            "state": "answered",
+            "subject": {
+              "agentId": "agent-cedar",
+              "headAgentId": "agent-cedar",
+              "label": "Cedar"
+            },
+            "target": {
+              "kind": "browser",
+              "label": "Cedar Browser"
+            },
+            "title": "Download the orchard soil report?",
+            "urgency": "normal"
+          },
+          "ok": true
+        }
+      },
+      "request": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "allow_once",
+          "clientFeatures": [],
+          "elicitationId": "el_6"
+        }
+      },
+      "route": "other_phone",
+      "story": "answered by another device"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "code": "conflict",
+          "elicitation": {
+            "answeredAtMs": 1800000000000,
+            "answeredChoiceId": "allow_once",
+            "answeredDevice": "22222222222222222222222222222222",
+            "createdAtMs": 1800000000000,
+            "default": "deny",
+            "elicitationId": "el_6",
+            "expiresAtMs": 1800000060000,
+            "expiresInMs": 60000,
+            "facts": [
+              {
+                "label": "Site",
+                "value": "orchard.example"
+              }
+            ],
+            "kind": "consent",
+            "lateExecution": "execute",
+            "materialDamage": false,
+            "onExpiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "allow_once",
+                "label": "Allow once"
+              },
+              {
+                "effect": "decline",
+                "id": "deny",
+                "label": "Don't allow"
+              }
+            ],
+            "prompt": "Allow Cedar to download the soil report?",
+            "requesterLabel": "reserved:cerebellum",
+            "requesterName": "Browser and Computer Use",
+            "scope": {
+              "site": "orchard.example"
+            },
+            "state": "answered",
+            "subject": {
+              "agentId": "agent-cedar",
+              "headAgentId": "agent-cedar",
+              "label": "Cedar"
+            },
+            "target": {
+              "kind": "browser",
+              "label": "Cedar Browser"
+            },
+            "title": "Download the orchard soil report?",
+            "urgency": "normal"
+          },
+          "ok": false
+        }
+      },
+      "request": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "deny",
+          "clientFeatures": [],
+          "elicitationId": "el_6"
+        }
+      },
+      "route": "phone",
+      "story": "answered by another device"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "elicitation_id": "el_7"
+        }
+      },
+      "request": {
+        "method": "consent.request",
+        "params": {
+          "default": "deny",
+          "expires_in_ms": 60000,
+          "facts": [
+            {
+              "label": "Site",
+              "value": "orchard.example"
+            }
+          ],
+          "kind": "consent",
+          "late_execution": "execute",
+          "material_damage": false,
+          "on_expiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "prompt": "Allow Cedar to rename the orchard notes file?",
+          "scope": {
+            "site": "orchard.example"
+          },
+          "target": {
+            "kind": "browser",
+            "label": "Cedar Browser"
+          },
+          "title": "Rename the orchard notes file?",
+          "urgency": "normal"
+        }
+      },
+      "route": "requester_cerebellum",
+      "story": "withdrawn then answered"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "answered_at_ms": 1800000000000,
+          "created_at_ms": 1800000000000,
+          "default": "deny",
+          "elicitation_id": "el_7",
+          "expires_at_ms": 1800000060000,
+          "expires_in_ms": 60000,
+          "facts": [
+            {
+              "label": "Site",
+              "value": "orchard.example"
+            }
+          ],
+          "kind": "consent",
+          "late_execution": "execute",
+          "material_damage": false,
+          "on_expiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "prompt": "Allow Cedar to rename the orchard notes file?",
+          "requester_label": "reserved:cerebellum",
+          "scope": {
+            "site": "orchard.example"
+          },
+          "state": "withdrawn",
+          "subject": {
+            "agent_id": "agent-cedar",
+            "head_agent_id": "agent-cedar",
+            "label": "Cedar"
+          },
+          "target": {
+            "kind": "browser",
+            "label": "Cedar Browser"
+          },
+          "title": "Rename the orchard notes file?",
+          "urgency": "normal"
+        }
+      },
+      "request": {
+        "method": "consent.withdraw",
+        "params": {
+          "elicitation_id": "el_7"
+        }
+      },
+      "route": "requester_cerebellum",
+      "story": "withdrawn then answered"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "code": "conflict",
+          "elicitation": {
+            "answeredAtMs": 1800000000000,
+            "createdAtMs": 1800000000000,
+            "default": "deny",
+            "elicitationId": "el_7",
+            "expiresAtMs": 1800000060000,
+            "expiresInMs": 60000,
+            "facts": [
+              {
+                "label": "Site",
+                "value": "orchard.example"
+              }
+            ],
+            "kind": "consent",
+            "lateExecution": "execute",
+            "materialDamage": false,
+            "onExpiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "allow_once",
+                "label": "Allow once"
+              },
+              {
+                "effect": "decline",
+                "id": "deny",
+                "label": "Don't allow"
+              }
+            ],
+            "prompt": "Allow Cedar to rename the orchard notes file?",
+            "requesterLabel": "reserved:cerebellum",
+            "requesterName": "Browser and Computer Use",
+            "scope": {
+              "site": "orchard.example"
+            },
+            "state": "withdrawn",
+            "subject": {
+              "agentId": "agent-cedar",
+              "headAgentId": "agent-cedar",
+              "label": "Cedar"
+            },
+            "target": {
+              "kind": "browser",
+              "label": "Cedar Browser"
+            },
+            "title": "Rename the orchard notes file?",
+            "urgency": "normal"
+          },
+          "ok": false
+        }
+      },
+      "request": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "allow_once",
+          "clientFeatures": [],
+          "elicitationId": "el_7"
+        }
+      },
+      "route": "phone",
+      "story": "withdrawn then answered"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "elicitation_id": "el_8"
+        }
+      },
+      "request": {
+        "method": "consent.request",
+        "params": {
+          "default": "deny",
+          "expires_in_ms": 30000,
+          "facts": [
+            {
+              "label": "Site",
+              "value": "orchard.example"
+            }
+          ],
+          "kind": "consent",
+          "late_execution": "execute",
+          "material_damage": false,
+          "on_expiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "prompt": "Allow Cedar to export the orchard calendar?",
+          "scope": {
+            "site": "orchard.example"
+          },
+          "target": {
+            "kind": "browser",
+            "label": "Cedar Browser"
+          },
+          "title": "Export the orchard calendar?",
+          "urgency": "normal"
+        }
+      },
+      "route": "requester_cerebellum",
+      "story": "expired then answered"
+    },
+    {
+      "clockMs": 1800000030000,
+      "reply": {
+        "result": {
+          "code": "conflict",
+          "elicitation": {
+            "answeredAtMs": 1800000030000,
+            "createdAtMs": 1800000000000,
+            "default": "deny",
+            "elicitationId": "el_8",
+            "expiresAtMs": 1800000030000,
+            "expiresInMs": 30000,
+            "facts": [
+              {
+                "label": "Site",
+                "value": "orchard.example"
+              }
+            ],
+            "kind": "consent",
+            "lateExecution": "execute",
+            "materialDamage": false,
+            "onExpiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "allow_once",
+                "label": "Allow once"
+              },
+              {
+                "effect": "decline",
+                "id": "deny",
+                "label": "Don't allow"
+              }
+            ],
+            "prompt": "Allow Cedar to export the orchard calendar?",
+            "requesterLabel": "reserved:cerebellum",
+            "requesterName": "Browser and Computer Use",
+            "scope": {
+              "site": "orchard.example"
+            },
+            "state": "expired",
+            "subject": {
+              "agentId": "agent-cedar",
+              "headAgentId": "agent-cedar",
+              "label": "Cedar"
+            },
+            "target": {
+              "kind": "browser",
+              "label": "Cedar Browser"
+            },
+            "title": "Export the orchard calendar?",
+            "urgency": "normal"
+          },
+          "ok": false
+        }
+      },
+      "request": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "allow_once",
+          "clientFeatures": [],
+          "elicitationId": "el_8"
+        }
+      },
+      "route": "phone",
+      "story": "expired then answered"
+    },
+    {
+      "clockMs": 1800000030000,
+      "reply": {
+        "result": {
+          "answeredAtMs": 1800000030000,
+          "createdAtMs": 1800000000000,
+          "default": "deny",
+          "elicitationId": "el_8",
+          "expiresAtMs": 1800000030000,
+          "expiresInMs": 30000,
+          "facts": [
+            {
+              "label": "Site",
+              "value": "orchard.example"
+            }
+          ],
+          "kind": "consent",
+          "lateExecution": "execute",
+          "materialDamage": false,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "prompt": "Allow Cedar to export the orchard calendar?",
+          "requesterLabel": "reserved:cerebellum",
+          "requesterName": "Browser and Computer Use",
+          "scope": {
+            "site": "orchard.example"
+          },
+          "state": "expired",
+          "subject": {
+            "agentId": "agent-cedar",
+            "headAgentId": "agent-cedar",
+            "label": "Cedar"
+          },
+          "target": {
+            "kind": "browser",
+            "label": "Cedar Browser"
+          },
+          "title": "Export the orchard calendar?",
+          "urgency": "normal"
+        }
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "clientFeatures": [],
+          "elicitationId": "el_8"
+        }
+      },
+      "route": "phone",
+      "story": "expired then answered"
+    },
+    {
+      "clockMs": 1800000030000,
+      "reply": {
+        "result": {
+          "answered_at_ms": 1800000030000,
+          "created_at_ms": 1800000000000,
+          "default": "deny",
+          "elicitation_id": "el_8",
+          "expires_at_ms": 1800000030000,
+          "expires_in_ms": 30000,
+          "facts": [
+            {
+              "label": "Site",
+              "value": "orchard.example"
+            }
+          ],
+          "kind": "consent",
+          "late_execution": "execute",
+          "material_damage": false,
+          "on_expiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "prompt": "Allow Cedar to export the orchard calendar?",
+          "requester_label": "reserved:cerebellum",
+          "scope": {
+            "site": "orchard.example"
+          },
+          "state": "expired",
+          "subject": {
+            "agent_id": "agent-cedar",
+            "head_agent_id": "agent-cedar",
+            "label": "Cedar"
+          },
+          "target": {
+            "kind": "browser",
+            "label": "Cedar Browser"
+          },
+          "title": "Export the orchard calendar?",
+          "urgency": "normal"
+        }
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "elicitation_id": "el_8"
+        }
+      },
+      "route": "requester_cerebellum",
+      "story": "expired then answered"
+    },
+    {
+      "clockMs": 1800000030000,
+      "reply": {
+        "result": {
+          "elicitation_id": "el_9"
+        }
+      },
+      "request": {
+        "method": "consent.request",
+        "params": {
+          "dedup_key": "cedar-spring-notes",
+          "default": "deny",
+          "expires_in_ms": 60000,
+          "facts": [
+            {
+              "label": "Site",
+              "value": "orchard.example"
+            }
+          ],
+          "kind": "consent",
+          "late_execution": "execute",
+          "material_damage": false,
+          "on_expiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "prompt": "Let Cedar open the spring orchard notes in Cedar Browser?",
+          "scope": {
+            "site": "orchard.example"
+          },
+          "target": {
+            "kind": "browser",
+            "label": "Cedar Browser"
+          },
+          "title": "Open the spring orchard notes",
+          "urgency": "normal"
+        }
+      },
+      "route": "requester_cerebellum",
+      "story": "changed content replaces the card"
+    },
+    {
+      "clockMs": 1800000030000,
+      "reply": {
+        "result": {
+          "elicitation_id": "el_10"
+        }
+      },
+      "request": {
+        "method": "consent.request",
+        "params": {
+          "dedup_key": "cedar-spring-notes",
+          "default": "deny",
+          "expires_in_ms": 60000,
+          "facts": [
+            {
+              "label": "Site",
+              "value": "orchard.example"
+            }
+          ],
+          "kind": "consent",
+          "late_execution": "execute",
+          "material_damage": false,
+          "on_expiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "prompt": "Let Cedar open the spring orchard notes in Cedar Browser?",
+          "scope": {
+            "site": "orchard.example"
+          },
+          "target": {
+            "kind": "browser",
+            "label": "Cedar Browser"
+          },
+          "title": "Open the updated spring orchard notes",
+          "urgency": "normal"
+        }
+      },
+      "route": "requester_cerebellum",
+      "story": "changed content replaces the card"
+    },
+    {
+      "clockMs": 1800000030000,
+      "reply": {
+        "result": {
+          "answeredAtMs": 1800000030000,
+          "createdAtMs": 1800000030000,
+          "dedupKey": "cedar-spring-notes",
+          "default": "deny",
+          "elicitationId": "el_9",
+          "expiresAtMs": 1800000090000,
+          "expiresInMs": 60000,
+          "facts": [
+            {
+              "label": "Site",
+              "value": "orchard.example"
+            }
+          ],
+          "kind": "consent",
+          "lateExecution": "execute",
+          "materialDamage": false,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "prompt": "Let Cedar open the spring orchard notes in Cedar Browser?",
+          "requesterLabel": "reserved:cerebellum",
+          "requesterName": "Browser and Computer Use",
+          "scope": {
+            "site": "orchard.example"
+          },
+          "state": "withdrawn",
+          "subject": {
+            "agentId": "agent-cedar",
+            "headAgentId": "agent-cedar",
+            "label": "Cedar"
+          },
+          "target": {
+            "kind": "browser",
+            "label": "Cedar Browser"
+          },
+          "title": "Open the spring orchard notes",
+          "urgency": "normal"
+        }
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "clientFeatures": [],
+          "elicitationId": "el_9"
+        }
+      },
+      "route": "phone",
+      "story": "changed content replaces the card"
+    },
+    {
+      "clockMs": 1800000030000,
+      "reply": {
+        "result": {
+          "records": [
+            {
+              "createdAtMs": 1800000030000,
+              "dedupKey": "cedar-spring-notes",
+              "default": "deny",
+              "elicitationId": "el_10",
+              "expiresAtMs": 1800000090000,
+              "expiresInMs": 60000,
+              "facts": [
+                {
+                  "label": "Site",
+                  "value": "orchard.example"
+                }
+              ],
+              "kind": "consent",
+              "lateExecution": "execute",
+              "materialDamage": false,
+              "onExpiry": "deny",
+              "options": [
+                {
+                  "effect": "grant",
+                  "id": "allow_once",
+                  "label": "Allow once"
+                },
+                {
+                  "effect": "decline",
+                  "id": "deny",
+                  "label": "Don't allow"
+                }
+              ],
+              "prompt": "Let Cedar open the spring orchard notes in Cedar Browser?",
+              "requesterLabel": "reserved:cerebellum",
+              "requesterName": "Browser and Computer Use",
+              "scope": {
+                "site": "orchard.example"
+              },
+              "state": "pending",
+              "subject": {
+                "agentId": "agent-cedar",
+                "headAgentId": "agent-cedar",
+                "label": "Cedar"
+              },
+              "target": {
+                "kind": "browser",
+                "label": "Cedar Browser"
+              },
+              "title": "Open the updated spring orchard notes",
+              "urgency": "normal"
+            }
+          ],
+          "revision": "pending-v1:19:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "request": {
+        "method": "consent.list_pending",
+        "params": {
+          "clientFeatures": []
+        }
+      },
+      "route": "phone",
+      "story": "changed content replaces the card"
+    },
+    {
+      "clockMs": 1800000030000,
+      "reply": {
+        "result": {
+          "code": "conflict",
+          "elicitation": {
+            "answeredAtMs": 1800000030000,
+            "createdAtMs": 1800000030000,
+            "dedupKey": "cedar-spring-notes",
+            "default": "deny",
+            "elicitationId": "el_9",
+            "expiresAtMs": 1800000090000,
+            "expiresInMs": 60000,
+            "facts": [
+              {
+                "label": "Site",
+                "value": "orchard.example"
+              }
+            ],
+            "kind": "consent",
+            "lateExecution": "execute",
+            "materialDamage": false,
+            "onExpiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "allow_once",
+                "label": "Allow once"
+              },
+              {
+                "effect": "decline",
+                "id": "deny",
+                "label": "Don't allow"
+              }
+            ],
+            "prompt": "Let Cedar open the spring orchard notes in Cedar Browser?",
+            "requesterLabel": "reserved:cerebellum",
+            "requesterName": "Browser and Computer Use",
+            "scope": {
+              "site": "orchard.example"
+            },
+            "state": "withdrawn",
+            "subject": {
+              "agentId": "agent-cedar",
+              "headAgentId": "agent-cedar",
+              "label": "Cedar"
+            },
+            "target": {
+              "kind": "browser",
+              "label": "Cedar Browser"
+            },
+            "title": "Open the spring orchard notes",
+            "urgency": "normal"
+          },
+          "ok": false
+        }
+      },
+      "request": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "allow_once",
+          "clientFeatures": [],
+          "elicitationId": "el_9"
+        }
+      },
+      "route": "phone",
+      "story": "changed content replaces the card"
+    },
+    {
+      "clockMs": 1800000030000,
+      "reply": {
+        "result": {
+          "createdAtMs": 1800000030000,
+          "dedupKey": "cedar-spring-notes",
+          "default": "deny",
+          "elicitationId": "el_10",
+          "expiresAtMs": 1800000090000,
+          "expiresInMs": 60000,
+          "facts": [
+            {
+              "label": "Site",
+              "value": "orchard.example"
+            }
+          ],
+          "kind": "consent",
+          "lateExecution": "execute",
+          "materialDamage": false,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "prompt": "Let Cedar open the spring orchard notes in Cedar Browser?",
+          "requesterLabel": "reserved:cerebellum",
+          "requesterName": "Browser and Computer Use",
+          "scope": {
+            "site": "orchard.example"
+          },
+          "state": "pending",
+          "subject": {
+            "agentId": "agent-cedar",
+            "headAgentId": "agent-cedar",
+            "label": "Cedar"
+          },
+          "target": {
+            "kind": "browser",
+            "label": "Cedar Browser"
+          },
+          "title": "Open the updated spring orchard notes",
+          "urgency": "normal"
+        }
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "clientFeatures": [],
+          "elicitationId": "el_10"
+        }
+      },
+      "route": "phone",
+      "story": "changed content replaces the card"
+    },
+    {
+      "clockMs": 1800000030000,
+      "reply": {
+        "result": {
+          "elicitation_id": "el_11"
+        }
+      },
+      "request": {
+        "method": "consent.request",
+        "params": {
+          "dedup_key": "cedar-autumn-list",
+          "default": "deny",
+          "expires_in_ms": 60000,
+          "facts": [
+            {
+              "label": "Site",
+              "value": "orchard.example"
+            }
+          ],
+          "kind": "consent",
+          "late_execution": "execute",
+          "material_damage": false,
+          "on_expiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "prompt": "Let Cedar export the autumn orchard list?",
+          "scope": {
+            "site": "orchard.example"
+          },
+          "target": {
+            "kind": "browser",
+            "label": "Cedar Browser"
+          },
+          "title": "Export the autumn orchard list",
+          "urgency": "normal"
+        }
+      },
+      "route": "requester_cerebellum",
+      "story": "same content refreshes expiry"
+    },
+    {
+      "clockMs": 1800000030000,
+      "reply": {
+        "result": {
+          "createdAtMs": 1800000030000,
+          "dedupKey": "cedar-autumn-list",
+          "default": "deny",
+          "elicitationId": "el_11",
+          "expiresAtMs": 1800000090000,
+          "expiresInMs": 60000,
+          "facts": [
+            {
+              "label": "Site",
+              "value": "orchard.example"
+            }
+          ],
+          "kind": "consent",
+          "lateExecution": "execute",
+          "materialDamage": false,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "prompt": "Let Cedar export the autumn orchard list?",
+          "requesterLabel": "reserved:cerebellum",
+          "requesterName": "Browser and Computer Use",
+          "scope": {
+            "site": "orchard.example"
+          },
+          "state": "pending",
+          "subject": {
+            "agentId": "agent-cedar",
+            "headAgentId": "agent-cedar",
+            "label": "Cedar"
+          },
+          "target": {
+            "kind": "browser",
+            "label": "Cedar Browser"
+          },
+          "title": "Export the autumn orchard list",
+          "urgency": "normal"
+        }
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "clientFeatures": [],
+          "elicitationId": "el_11"
+        }
+      },
+      "route": "phone",
+      "story": "same content refreshes expiry"
+    },
+    {
+      "clockMs": 1800000030000,
+      "reply": {
+        "result": {
+          "elicitation_id": "el_11"
+        }
+      },
+      "request": {
+        "method": "consent.request",
+        "params": {
+          "dedup_key": "cedar-autumn-list",
+          "default": "deny",
+          "expires_in_ms": 180000,
+          "facts": [
+            {
+              "label": "Site",
+              "value": "orchard.example"
+            }
+          ],
+          "kind": "consent",
+          "late_execution": "execute",
+          "material_damage": false,
+          "on_expiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "prompt": "Let Cedar export the autumn orchard list?",
+          "scope": {
+            "site": "orchard.example"
+          },
+          "target": {
+            "kind": "browser",
+            "label": "Cedar Browser"
+          },
+          "title": "Export the autumn orchard list",
+          "urgency": "normal"
+        }
+      },
+      "route": "requester_cerebellum",
+      "story": "same content refreshes expiry"
+    },
+    {
+      "clockMs": 1800000030000,
+      "reply": {
+        "result": {
+          "createdAtMs": 1800000030000,
+          "dedupKey": "cedar-autumn-list",
+          "default": "deny",
+          "elicitationId": "el_11",
+          "expiresAtMs": 1800000210000,
+          "expiresInMs": 180000,
+          "facts": [
+            {
+              "label": "Site",
+              "value": "orchard.example"
+            }
+          ],
+          "kind": "consent",
+          "lateExecution": "execute",
+          "materialDamage": false,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "prompt": "Let Cedar export the autumn orchard list?",
+          "requesterLabel": "reserved:cerebellum",
+          "requesterName": "Browser and Computer Use",
+          "scope": {
+            "site": "orchard.example"
+          },
+          "state": "pending",
+          "subject": {
+            "agentId": "agent-cedar",
+            "headAgentId": "agent-cedar",
+            "label": "Cedar"
+          },
+          "target": {
+            "kind": "browser",
+            "label": "Cedar Browser"
+          },
+          "title": "Export the autumn orchard list",
+          "urgency": "normal"
+        }
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "clientFeatures": [],
+          "elicitationId": "el_11"
+        }
+      },
+      "route": "phone",
+      "story": "same content refreshes expiry"
+    },
+    {
+      "clockMs": 1800000030000,
+      "reply": {
+        "result": {
+          "elicitation_id": "el_12"
+        }
+      },
+      "request": {
+        "method": "consent.request",
+        "params": {
+          "default": "deny",
+          "expires_in_ms": 60000,
+          "facts": [
+            {
+              "label": "Site",
+              "value": "orchard.example"
+            }
+          ],
+          "kind": "consent",
+          "late_execution": "execute",
+          "material_damage": false,
+          "no_answer": "If you don't answer, the dashboard stays closed.",
+          "on_expiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "prompt": "Allow Cedar to keep the orchard dashboard open?",
+          "scope": {
+            "site": "orchard.example"
+          },
+          "target": {
+            "kind": "browser",
+            "label": "Cedar Browser"
+          },
+          "title": "Keep the orchard dashboard open?",
+          "urgency": "normal"
+        }
+      },
+      "route": "requester_cerebellum",
+      "story": "no-answer and every-computer text"
+    },
+    {
+      "clockMs": 1800000030000,
+      "reply": {
+        "result": {
+          "createdAtMs": 1800000030000,
+          "default": "deny",
+          "elicitationId": "el_12",
+          "expiresAtMs": 1800000090000,
+          "expiresInMs": 60000,
+          "facts": [
+            {
+              "label": "Site",
+              "value": "orchard.example"
+            }
+          ],
+          "kind": "consent",
+          "lateExecution": "execute",
+          "materialDamage": false,
+          "noAnswer": "If you don't answer, the dashboard stays closed.",
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "prompt": "Allow Cedar to keep the orchard dashboard open?",
+          "requesterLabel": "reserved:cerebellum",
+          "requesterName": "Browser and Computer Use",
+          "scope": {
+            "site": "orchard.example"
+          },
+          "state": "pending",
+          "subject": {
+            "agentId": "agent-cedar",
+            "headAgentId": "agent-cedar",
+            "label": "Cedar"
+          },
+          "target": {
+            "kind": "browser",
+            "label": "Cedar Browser"
+          },
+          "title": "Keep the orchard dashboard open?",
+          "urgency": "normal"
+        }
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "clientFeatures": [],
+          "elicitationId": "el_12"
+        }
+      },
+      "route": "phone",
+      "story": "no-answer and every-computer text"
+    },
+    {
+      "clockMs": 1800000030000,
+      "reply": {
+        "result": {
+          "elicitation_id": "el_13"
+        }
+      },
+      "request": {
+        "method": "consent.request",
+        "params": {
+          "applies_to": "every_computer",
+          "default": "deny",
+          "expires_in_ms": 60000,
+          "facts": [
+            {
+              "label": "Site",
+              "value": "orchard.example"
+            }
+          ],
+          "kind": "consent",
+          "late_execution": "execute",
+          "material_damage": false,
+          "on_expiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "prompt": "Allow Cedar to sync orchard settings on all paired computers?",
+          "scope": {
+            "site": "orchard.example"
+          },
+          "target": {
+            "kind": "browser",
+            "label": "Cedar Browser"
+          },
+          "title": "Sync orchard settings on every computer?",
+          "urgency": "normal"
+        }
+      },
+      "route": "requester_cerebellum",
+      "story": "no-answer and every-computer text"
+    },
+    {
+      "clockMs": 1800000030000,
+      "reply": {
+        "result": {
+          "appliesTo": "every_computer",
+          "createdAtMs": 1800000030000,
+          "default": "deny",
+          "elicitationId": "el_13",
+          "expiresAtMs": 1800000090000,
+          "expiresInMs": 60000,
+          "facts": [
+            {
+              "label": "Site",
+              "value": "orchard.example"
+            }
+          ],
+          "kind": "consent",
+          "lateExecution": "execute",
+          "materialDamage": false,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "prompt": "Allow Cedar to sync orchard settings on all paired computers?",
+          "requesterLabel": "reserved:cerebellum",
+          "requesterName": "Browser and Computer Use",
+          "scope": {
+            "site": "orchard.example"
+          },
+          "state": "pending",
+          "subject": {
+            "agentId": "agent-cedar",
+            "headAgentId": "agent-cedar",
+            "label": "Cedar"
+          },
+          "target": {
+            "kind": "browser",
+            "label": "Cedar Browser"
+          },
+          "title": "Sync orchard settings on every computer?",
+          "urgency": "normal"
+        }
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "clientFeatures": [],
+          "elicitationId": "el_13"
+        }
+      },
+      "route": "phone",
+      "story": "no-answer and every-computer text"
+    },
+    {
+      "clockMs": 1800000030000,
+      "reply": {
+        "result": {
+          "records": [
+            {
+              "createdAtMs": 1800000030000,
+              "dedupKey": "cedar-spring-notes",
+              "default": "deny",
+              "elicitationId": "el_10",
+              "expiresAtMs": 1800000090000,
+              "expiresInMs": 60000,
+              "facts": [
+                {
+                  "label": "Site",
+                  "value": "orchard.example"
+                }
+              ],
+              "kind": "consent",
+              "lateExecution": "execute",
+              "materialDamage": false,
+              "onExpiry": "deny",
+              "options": [
+                {
+                  "effect": "grant",
+                  "id": "allow_once",
+                  "label": "Allow once"
+                },
+                {
+                  "effect": "decline",
+                  "id": "deny",
+                  "label": "Don't allow"
+                }
+              ],
+              "prompt": "Let Cedar open the spring orchard notes in Cedar Browser?",
+              "requesterLabel": "reserved:cerebellum",
+              "requesterName": "Browser and Computer Use",
+              "scope": {
+                "site": "orchard.example"
+              },
+              "state": "pending",
+              "subject": {
+                "agentId": "agent-cedar",
+                "headAgentId": "agent-cedar",
+                "label": "Cedar"
+              },
+              "target": {
+                "kind": "browser",
+                "label": "Cedar Browser"
+              },
+              "title": "Open the updated spring orchard notes",
+              "urgency": "normal"
+            },
+            {
+              "createdAtMs": 1800000030000,
+              "dedupKey": "cedar-autumn-list",
+              "default": "deny",
+              "elicitationId": "el_11",
+              "expiresAtMs": 1800000210000,
+              "expiresInMs": 180000,
+              "facts": [
+                {
+                  "label": "Site",
+                  "value": "orchard.example"
+                }
+              ],
+              "kind": "consent",
+              "lateExecution": "execute",
+              "materialDamage": false,
+              "onExpiry": "deny",
+              "options": [
+                {
+                  "effect": "grant",
+                  "id": "allow_once",
+                  "label": "Allow once"
+                },
+                {
+                  "effect": "decline",
+                  "id": "deny",
+                  "label": "Don't allow"
+                }
+              ],
+              "prompt": "Let Cedar export the autumn orchard list?",
+              "requesterLabel": "reserved:cerebellum",
+              "requesterName": "Browser and Computer Use",
+              "scope": {
+                "site": "orchard.example"
+              },
+              "state": "pending",
+              "subject": {
+                "agentId": "agent-cedar",
+                "headAgentId": "agent-cedar",
+                "label": "Cedar"
+              },
+              "target": {
+                "kind": "browser",
+                "label": "Cedar Browser"
+              },
+              "title": "Export the autumn orchard list",
+              "urgency": "normal"
+            },
+            {
+              "createdAtMs": 1800000030000,
+              "default": "deny",
+              "elicitationId": "el_12",
+              "expiresAtMs": 1800000090000,
+              "expiresInMs": 60000,
+              "facts": [
+                {
+                  "label": "Site",
+                  "value": "orchard.example"
+                }
+              ],
+              "kind": "consent",
+              "lateExecution": "execute",
+              "materialDamage": false,
+              "noAnswer": "If you don't answer, the dashboard stays closed.",
+              "onExpiry": "deny",
+              "options": [
+                {
+                  "effect": "grant",
+                  "id": "allow_once",
+                  "label": "Allow once"
+                },
+                {
+                  "effect": "decline",
+                  "id": "deny",
+                  "label": "Don't allow"
+                }
+              ],
+              "prompt": "Allow Cedar to keep the orchard dashboard open?",
+              "requesterLabel": "reserved:cerebellum",
+              "requesterName": "Browser and Computer Use",
+              "scope": {
+                "site": "orchard.example"
+              },
+              "state": "pending",
+              "subject": {
+                "agentId": "agent-cedar",
+                "headAgentId": "agent-cedar",
+                "label": "Cedar"
+              },
+              "target": {
+                "kind": "browser",
+                "label": "Cedar Browser"
+              },
+              "title": "Keep the orchard dashboard open?",
+              "urgency": "normal"
+            },
+            {
+              "appliesTo": "every_computer",
+              "createdAtMs": 1800000030000,
+              "default": "deny",
+              "elicitationId": "el_13",
+              "expiresAtMs": 1800000090000,
+              "expiresInMs": 60000,
+              "facts": [
+                {
+                  "label": "Site",
+                  "value": "orchard.example"
+                }
+              ],
+              "kind": "consent",
+              "lateExecution": "execute",
+              "materialDamage": false,
+              "onExpiry": "deny",
+              "options": [
+                {
+                  "effect": "grant",
+                  "id": "allow_once",
+                  "label": "Allow once"
+                },
+                {
+                  "effect": "decline",
+                  "id": "deny",
+                  "label": "Don't allow"
+                }
+              ],
+              "prompt": "Allow Cedar to sync orchard settings on all paired computers?",
+              "requesterLabel": "reserved:cerebellum",
+              "requesterName": "Browser and Computer Use",
+              "scope": {
+                "site": "orchard.example"
+              },
+              "state": "pending",
+              "subject": {
+                "agentId": "agent-cedar",
+                "headAgentId": "agent-cedar",
+                "label": "Cedar"
+              },
+              "target": {
+                "kind": "browser",
+                "label": "Cedar Browser"
+              },
+              "title": "Sync orchard settings on every computer?",
+              "urgency": "normal"
+            }
+          ],
+          "revision": "pending-v1:23:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "request": {
+        "method": "consent.list_pending",
+        "params": {
+          "clientFeatures": []
+        }
+      },
+      "route": "phone",
+      "story": "no-answer and every-computer text"
+    },
+    {
+      "clockMs": 1800000030000,
+      "reply": {
+        "code": "elicitation_not_found",
+        "message": "elicitation not found"
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "clientFeatures": [],
+          "elicitationId": "el_unknown_orchard"
+        }
+      },
+      "route": "phone",
+      "story": "unknown id"
+    },
+    {
+      "clockMs": 1800000030000,
+      "reply": {
+        "result": {
+          "code": "not_found",
+          "ok": false
+        }
+      },
+      "request": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "allow_once",
+          "clientFeatures": [],
+          "elicitationId": "el_unknown_orchard"
+        }
+      },
+      "route": "phone",
+      "story": "unknown id"
+    },
+    {
+      "clockMs": 1800000030000,
+      "reply": {
+        "result": {
+          "elicitation_id": "el_14"
+        }
+      },
+      "request": {
+        "method": "consent.request",
+        "params": {
+          "default": "deny",
+          "expires_in_ms": 60000,
+          "facts": [
+            {
+              "label": "Site",
+              "value": "orchard.example"
+            }
+          ],
+          "kind": "consent",
+          "late_execution": "execute",
+          "material_damage": false,
+          "on_expiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "prompt": "Ring the orchard bell for Cedar?",
+          "scope": {
+            "site": "orchard.example"
+          },
+          "target": {
+            "kind": "browser",
+            "label": "Cedar Browser"
+          },
+          "title": "Allow Cedar to ring the orchard bell?",
+          "urgency": "normal"
+        }
+      },
+      "route": "requester_cerebellum",
+      "story": "an unoffered choice"
+    },
+    {
+      "clockMs": 1800000030000,
+      "reply": {
+        "code": "elicitation_invalid_choice",
+        "message": "elicitation_invalid_choice: choice must name an option"
+      },
+      "request": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "allow_always",
+          "clientFeatures": [],
+          "elicitationId": "el_14"
+        }
+      },
+      "route": "phone",
+      "story": "an unoffered choice"
+    },
+    {
+      "clockMs": 1800000030000,
+      "reply": {
+        "result": {
+          "createdAtMs": 1800000030000,
+          "default": "deny",
+          "elicitationId": "el_14",
+          "expiresAtMs": 1800000090000,
+          "expiresInMs": 60000,
+          "facts": [
+            {
+              "label": "Site",
+              "value": "orchard.example"
+            }
+          ],
+          "kind": "consent",
+          "lateExecution": "execute",
+          "materialDamage": false,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "prompt": "Ring the orchard bell for Cedar?",
+          "requesterLabel": "reserved:cerebellum",
+          "requesterName": "Browser and Computer Use",
+          "scope": {
+            "site": "orchard.example"
+          },
+          "state": "pending",
+          "subject": {
+            "agentId": "agent-cedar",
+            "headAgentId": "agent-cedar",
+            "label": "Cedar"
+          },
+          "target": {
+            "kind": "browser",
+            "label": "Cedar Browser"
+          },
+          "title": "Allow Cedar to ring the orchard bell?",
+          "urgency": "normal"
+        }
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "clientFeatures": [],
+          "elicitationId": "el_14"
+        }
+      },
+      "route": "phone",
+      "story": "an unoffered choice"
+    }
+  ]
+}

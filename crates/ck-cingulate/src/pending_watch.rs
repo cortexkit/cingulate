@@ -369,7 +369,8 @@ impl Handler {
 
     /// One stream item for a card that changed at `version`. The card is
     /// projected by the operator `consent.get` path itself, so a changed
-    /// item's card is byte for byte what the phone would read there.
+    /// item's card is byte for byte what the phone would read there (with
+    /// `servedAtMs`, when `served-time` is declared, read at that call).
     async fn watch_item(
         &self,
         stamp: &Stamp,

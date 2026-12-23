@@ -1,0 +1,1979 @@
+{
+  "case": "tool_permission",
+  "steps": [
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "elicitation_id": "acc_1"
+        }
+      },
+      "request": {
+        "method": "consent.request",
+        "params": {
+          "args_hash": "hash-cedar-read-plan",
+          "call_key": "cedar-read-plan",
+          "kind": "tool_permission",
+          "operation": "read",
+          "paths": [
+            "/example/orchard/plan.md"
+          ],
+          "pattern": "/example/orchard/plan.md",
+          "reason": "Read the watering plan",
+          "tool": "read"
+        }
+      },
+      "route": "requester_aft",
+      "story": "a fonso's three choices"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "argsHash": "hash-cedar-read-plan",
+          "asker": {
+            "agent_id": "agent-cedar",
+            "scope_epoch": 7,
+            "scope_ref": "sc_cedar_head"
+          },
+          "callKey": "cedar-read-plan",
+          "createdAtMs": 1800000000000,
+          "default": "deny",
+          "elicitationId": "acc_1",
+          "facts": [
+            {
+              "label": "Action",
+              "value": "Reads files"
+            },
+            {
+              "label": "Paths",
+              "value": "/example/orchard/plan.md"
+            },
+            {
+              "label": "Reason",
+              "value": "Read the watering plan"
+            }
+          ],
+          "kind": "tool_permission",
+          "operation": "read",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "grant",
+              "id": "allow_scope",
+              "label": "Allow for this task"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "paths": [
+            "/example/orchard/plan.md"
+          ],
+          "pattern": "/example/orchard/plan.md",
+          "prompt": "Cedar wants to read 1 path: /example/orchard/plan.md",
+          "reason": "Read the watering plan",
+          "requesterLabel": "reserved:aft",
+          "requesterName": "Agent Foundational Toolkit",
+          "state": "pending",
+          "subject": {
+            "agentId": "agent-cedar",
+            "headAgentId": "agent-cedar",
+            "label": "Cedar"
+          },
+          "title": "Fonso permission",
+          "tool": "read"
+        }
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "clientFeatures": [],
+          "elicitationId": "acc_1"
+        }
+      },
+      "route": "phone",
+      "story": "a fonso's three choices"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "alreadyAnswered": false,
+          "elicitation": {
+            "answeredAtMs": 1800000000000,
+            "answeredBy": "user",
+            "answeredChoiceId": "allow_once",
+            "argsHash": "hash-cedar-read-plan",
+            "asker": {
+              "agent_id": "agent-cedar",
+              "scope_epoch": 7,
+              "scope_ref": "sc_cedar_head"
+            },
+            "callKey": "cedar-read-plan",
+            "createdAtMs": 1800000000000,
+            "default": "deny",
+            "elicitationId": "acc_1",
+            "facts": [
+              {
+                "label": "Action",
+                "value": "Reads files"
+              },
+              {
+                "label": "Paths",
+                "value": "/example/orchard/plan.md"
+              },
+              {
+                "label": "Reason",
+                "value": "Read the watering plan"
+              }
+            ],
+            "kind": "tool_permission",
+            "operation": "read",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "allow_once",
+                "label": "Allow once"
+              },
+              {
+                "effect": "grant",
+                "id": "allow_scope",
+                "label": "Allow for this task"
+              },
+              {
+                "effect": "decline",
+                "id": "deny",
+                "label": "Don't allow"
+              }
+            ],
+            "outcome": "allow_once",
+            "paths": [
+              "/example/orchard/plan.md"
+            ],
+            "pattern": "/example/orchard/plan.md",
+            "prompt": "Cedar wants to read 1 path: /example/orchard/plan.md",
+            "reason": "Read the watering plan",
+            "requesterLabel": "reserved:aft",
+            "requesterName": "Agent Foundational Toolkit",
+            "state": "answered",
+            "subject": {
+              "agentId": "agent-cedar",
+              "headAgentId": "agent-cedar",
+              "label": "Cedar"
+            },
+            "title": "Fonso permission",
+            "tool": "read"
+          },
+          "ok": true
+        }
+      },
+      "request": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "allow_once",
+          "clientFeatures": [],
+          "elicitationId": "acc_1"
+        }
+      },
+      "route": "phone",
+      "story": "a fonso's three choices"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "answered_at_ms": 1800000000000,
+          "answered_by": "user",
+          "answered_uptime_ms": 123456,
+          "args_hash": "hash-cedar-read-plan",
+          "asker": {
+            "agent_id": "agent-cedar",
+            "scope_epoch": 7,
+            "scope_ref": "sc_cedar_head"
+          },
+          "call_key": "cedar-read-plan",
+          "created_at_ms": 1800000000000,
+          "default": "deny",
+          "elicitation_id": "acc_1",
+          "kind": "tool_permission",
+          "operation": "read",
+          "options": [],
+          "outcome": "allow_once",
+          "paths": [
+            "/example/orchard/plan.md"
+          ],
+          "pattern": "/example/orchard/plan.md",
+          "reason": "Read the watering plan",
+          "requester_label": "reserved:aft",
+          "state": "settled",
+          "tool": "read"
+        }
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "elicitation_id": "acc_1"
+        }
+      },
+      "route": "requester_aft",
+      "story": "a fonso's three choices"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "elicitation_id": "acc_2"
+        }
+      },
+      "request": {
+        "method": "consent.request",
+        "params": {
+          "args_hash": "hash-cedar-write-notes",
+          "call_key": "cedar-write-notes",
+          "kind": "tool_permission",
+          "operation": "write",
+          "paths": [
+            "/example/orchard/notes.md"
+          ],
+          "pattern": "/example/orchard/notes.md",
+          "reason": "Update the harvest notes",
+          "tool": "write"
+        }
+      },
+      "route": "requester_aft",
+      "story": "a fonso's three choices"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "argsHash": "hash-cedar-write-notes",
+          "asker": {
+            "agent_id": "agent-cedar",
+            "scope_epoch": 7,
+            "scope_ref": "sc_cedar_head"
+          },
+          "callKey": "cedar-write-notes",
+          "createdAtMs": 1800000000000,
+          "default": "deny",
+          "elicitationId": "acc_2",
+          "facts": [
+            {
+              "label": "Action",
+              "value": "Changes files"
+            },
+            {
+              "label": "Paths",
+              "value": "/example/orchard/notes.md"
+            },
+            {
+              "label": "Reason",
+              "value": "Update the harvest notes"
+            }
+          ],
+          "kind": "tool_permission",
+          "operation": "write",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "grant",
+              "id": "allow_scope",
+              "label": "Allow for this task"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "paths": [
+            "/example/orchard/notes.md"
+          ],
+          "pattern": "/example/orchard/notes.md",
+          "prompt": "Cedar wants to write 1 path: /example/orchard/notes.md",
+          "reason": "Update the harvest notes",
+          "requesterLabel": "reserved:aft",
+          "requesterName": "Agent Foundational Toolkit",
+          "state": "pending",
+          "subject": {
+            "agentId": "agent-cedar",
+            "headAgentId": "agent-cedar",
+            "label": "Cedar"
+          },
+          "title": "Fonso permission",
+          "tool": "write"
+        }
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "clientFeatures": [],
+          "elicitationId": "acc_2"
+        }
+      },
+      "route": "phone",
+      "story": "a fonso's three choices"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "alreadyAnswered": false,
+          "elicitation": {
+            "answeredAtMs": 1800000000000,
+            "answeredBy": "user",
+            "answeredChoiceId": "allow_scope",
+            "argsHash": "hash-cedar-write-notes",
+            "asker": {
+              "agent_id": "agent-cedar",
+              "scope_epoch": 7,
+              "scope_ref": "sc_cedar_head"
+            },
+            "callKey": "cedar-write-notes",
+            "createdAtMs": 1800000000000,
+            "default": "deny",
+            "elicitationId": "acc_2",
+            "facts": [
+              {
+                "label": "Action",
+                "value": "Changes files"
+              },
+              {
+                "label": "Paths",
+                "value": "/example/orchard/notes.md"
+              },
+              {
+                "label": "Reason",
+                "value": "Update the harvest notes"
+              }
+            ],
+            "kind": "tool_permission",
+            "operation": "write",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "allow_once",
+                "label": "Allow once"
+              },
+              {
+                "effect": "grant",
+                "id": "allow_scope",
+                "label": "Allow for this task"
+              },
+              {
+                "effect": "decline",
+                "id": "deny",
+                "label": "Don't allow"
+              }
+            ],
+            "outcome": "allow_scope",
+            "paths": [
+              "/example/orchard/notes.md"
+            ],
+            "pattern": "/example/orchard/notes.md",
+            "prompt": "Cedar wants to write 1 path: /example/orchard/notes.md",
+            "reason": "Update the harvest notes",
+            "requesterLabel": "reserved:aft",
+            "requesterName": "Agent Foundational Toolkit",
+            "state": "answered",
+            "subject": {
+              "agentId": "agent-cedar",
+              "headAgentId": "agent-cedar",
+              "label": "Cedar"
+            },
+            "title": "Fonso permission",
+            "tool": "write"
+          },
+          "ok": true
+        }
+      },
+      "request": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "allow_scope",
+          "clientFeatures": [],
+          "elicitationId": "acc_2"
+        }
+      },
+      "route": "phone",
+      "story": "a fonso's three choices"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "answered_at_ms": 1800000000000,
+          "answered_by": "user",
+          "answered_uptime_ms": 123456,
+          "args_hash": "hash-cedar-write-notes",
+          "asker": {
+            "agent_id": "agent-cedar",
+            "scope_epoch": 7,
+            "scope_ref": "sc_cedar_head"
+          },
+          "call_key": "cedar-write-notes",
+          "created_at_ms": 1800000000000,
+          "default": "deny",
+          "elicitation_id": "acc_2",
+          "kind": "tool_permission",
+          "operation": "write",
+          "options": [],
+          "outcome": "allow_scope",
+          "paths": [
+            "/example/orchard/notes.md"
+          ],
+          "pattern": "/example/orchard/notes.md",
+          "reason": "Update the harvest notes",
+          "requester_label": "reserved:aft",
+          "state": "settled",
+          "tool": "write"
+        }
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "elicitation_id": "acc_2"
+        }
+      },
+      "route": "requester_aft",
+      "story": "a fonso's three choices"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "elicitation_id": "acc_3"
+        }
+      },
+      "request": {
+        "method": "consent.request",
+        "params": {
+          "args_hash": "hash-cedar-exec-prune",
+          "call_key": "cedar-exec-prune",
+          "command": "ls -la /example/cedar-orchard",
+          "kind": "tool_permission",
+          "operation": "exec",
+          "paths": [],
+          "pattern": "*",
+          "reason": "Prune the orchard branches",
+          "tool": "bash"
+        }
+      },
+      "route": "requester_aft",
+      "story": "a fonso's three choices"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "argsHash": "hash-cedar-exec-prune",
+          "asker": {
+            "agent_id": "agent-cedar",
+            "scope_epoch": 7,
+            "scope_ref": "sc_cedar_head"
+          },
+          "callKey": "cedar-exec-prune",
+          "command": "ls -la /example/cedar-orchard",
+          "createdAtMs": 1800000000000,
+          "default": "deny",
+          "elicitationId": "acc_3",
+          "facts": [
+            {
+              "label": "Action",
+              "value": "Runs a command"
+            },
+            {
+              "label": "Command",
+              "value": "ls -la /example/cedar-orchard"
+            },
+            {
+              "label": "Reason",
+              "value": "Prune the orchard branches"
+            },
+            {
+              "label": "Covers",
+              "value": "*"
+            }
+          ],
+          "kind": "tool_permission",
+          "operation": "exec",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "grant",
+              "id": "allow_scope",
+              "label": "Allow for this task"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "paths": [],
+          "pattern": "*",
+          "prompt": "Cedar wants to run: ls -la /example/cedar-orchard",
+          "reason": "Prune the orchard branches",
+          "requesterLabel": "reserved:aft",
+          "requesterName": "Agent Foundational Toolkit",
+          "state": "pending",
+          "subject": {
+            "agentId": "agent-cedar",
+            "headAgentId": "agent-cedar",
+            "label": "Cedar"
+          },
+          "title": "Fonso permission",
+          "tool": "bash"
+        }
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "clientFeatures": [],
+          "elicitationId": "acc_3"
+        }
+      },
+      "route": "phone",
+      "story": "a fonso's three choices"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "alreadyAnswered": false,
+          "elicitation": {
+            "answeredAtMs": 1800000000000,
+            "answeredBy": "user",
+            "answeredChoiceId": "deny",
+            "argsHash": "hash-cedar-exec-prune",
+            "asker": {
+              "agent_id": "agent-cedar",
+              "scope_epoch": 7,
+              "scope_ref": "sc_cedar_head"
+            },
+            "callKey": "cedar-exec-prune",
+            "code": "access_declined",
+            "command": "ls -la /example/cedar-orchard",
+            "createdAtMs": 1800000000000,
+            "default": "deny",
+            "elicitationId": "acc_3",
+            "facts": [
+              {
+                "label": "Action",
+                "value": "Runs a command"
+              },
+              {
+                "label": "Command",
+                "value": "ls -la /example/cedar-orchard"
+              },
+              {
+                "label": "Reason",
+                "value": "Prune the orchard branches"
+              },
+              {
+                "label": "Covers",
+                "value": "*"
+              }
+            ],
+            "kind": "tool_permission",
+            "operation": "exec",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "allow_once",
+                "label": "Allow once"
+              },
+              {
+                "effect": "grant",
+                "id": "allow_scope",
+                "label": "Allow for this task"
+              },
+              {
+                "effect": "decline",
+                "id": "deny",
+                "label": "Don't allow"
+              }
+            ],
+            "outcome": "deny",
+            "paths": [],
+            "pattern": "*",
+            "prompt": "Cedar wants to run: ls -la /example/cedar-orchard",
+            "reason": "Prune the orchard branches",
+            "requesterLabel": "reserved:aft",
+            "requesterName": "Agent Foundational Toolkit",
+            "state": "answered",
+            "subject": {
+              "agentId": "agent-cedar",
+              "headAgentId": "agent-cedar",
+              "label": "Cedar"
+            },
+            "title": "Fonso permission",
+            "tool": "bash"
+          },
+          "ok": true
+        }
+      },
+      "request": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "deny",
+          "clientFeatures": [],
+          "elicitationId": "acc_3"
+        }
+      },
+      "route": "phone",
+      "story": "a fonso's three choices"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "answered_at_ms": 1800000000000,
+          "answered_by": "user",
+          "answered_uptime_ms": 123456,
+          "args_hash": "hash-cedar-exec-prune",
+          "asker": {
+            "agent_id": "agent-cedar",
+            "scope_epoch": 7,
+            "scope_ref": "sc_cedar_head"
+          },
+          "call_key": "cedar-exec-prune",
+          "code": "access_declined",
+          "command": "ls -la /example/cedar-orchard",
+          "created_at_ms": 1800000000000,
+          "default": "deny",
+          "elicitation_id": "acc_3",
+          "kind": "tool_permission",
+          "operation": "exec",
+          "options": [],
+          "outcome": "deny",
+          "paths": [],
+          "pattern": "*",
+          "reason": "Prune the orchard branches",
+          "requester_label": "reserved:aft",
+          "state": "settled",
+          "tool": "bash"
+        }
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "elicitation_id": "acc_3"
+        }
+      },
+      "route": "requester_aft",
+      "story": "a fonso's three choices"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "elicitation_id": "acc_4"
+        }
+      },
+      "request": {
+        "method": "consent.request",
+        "params": {
+          "args_hash": "hash-river-read-seeds",
+          "call_key": "river-read-seeds",
+          "head_policy": "not_held",
+          "kind": "tool_permission",
+          "operation": "read",
+          "paths": [
+            "/example/orchard/seeds.csv"
+          ],
+          "pattern": "/example/orchard/seeds.csv",
+          "reason": "Read the seed inventory",
+          "tool": "read"
+        }
+      },
+      "route": "requester_aft_worker",
+      "story": "escalated by head with note"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "alreadyAnswered": false,
+          "elicitation": {
+            "args_hash": "hash-river-read-seeds",
+            "asker": {
+              "agent_id": "agent-river",
+              "scope_epoch": 3,
+              "scope_ref": "sc_river_worker"
+            },
+            "call_key": "river-read-seeds",
+            "created_at_ms": 1800000000000,
+            "default": "deny",
+            "elicitation_id": "acc_4",
+            "escalation_note": "River needs the seed inventory for the spring plan",
+            "head": {
+              "agent_id": "agent-cedar",
+              "scope_epoch": 7,
+              "scope_ref": "sc_cedar_head"
+            },
+            "head_policy": "not_held",
+            "kind": "tool_permission",
+            "operation": "read",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "allow_once",
+                "label": "allow_once"
+              },
+              {
+                "effect": "grant",
+                "id": "allow_scope",
+                "label": "allow_scope"
+              },
+              {
+                "effect": "decline",
+                "id": "deny",
+                "label": "deny"
+              }
+            ],
+            "paths": [
+              "/example/orchard/seeds.csv"
+            ],
+            "pattern": "/example/orchard/seeds.csv",
+            "reason": "Read the seed inventory",
+            "requester_label": "reserved:aft",
+            "state": "pending:user",
+            "tool": "read"
+          },
+          "ok": true
+        }
+      },
+      "request": {
+        "method": "consent.answer",
+        "params": {
+          "answer": "escalate",
+          "answered_by": {
+            "agent_id": "agent-cedar",
+            "scope_epoch": 7,
+            "scope_ref": "sc_cedar_head"
+          },
+          "elicitation_id": "acc_4",
+          "note": "River needs the seed inventory for the spring plan"
+        }
+      },
+      "route": "head_relay",
+      "story": "escalated by head with note"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "argsHash": "hash-river-read-seeds",
+          "asker": {
+            "agent_id": "agent-river",
+            "scope_epoch": 3,
+            "scope_ref": "sc_river_worker"
+          },
+          "callKey": "river-read-seeds",
+          "createdAtMs": 1800000000000,
+          "default": "deny",
+          "elicitationId": "acc_4",
+          "escalationNote": "River needs the seed inventory for the spring plan",
+          "facts": [
+            {
+              "label": "Action",
+              "value": "Reads files"
+            },
+            {
+              "label": "Paths",
+              "value": "/example/orchard/seeds.csv"
+            },
+            {
+              "label": "Reason",
+              "value": "Read the seed inventory"
+            },
+            {
+              "label": "Fonso's note",
+              "value": "River needs the seed inventory for the spring plan"
+            }
+          ],
+          "head": {
+            "agent_id": "agent-cedar",
+            "scope_epoch": 7,
+            "scope_ref": "sc_cedar_head"
+          },
+          "headPolicy": "not_held",
+          "kind": "tool_permission",
+          "operation": "read",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "grant",
+              "id": "allow_scope",
+              "label": "Allow for this task"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "paths": [
+            "/example/orchard/seeds.csv"
+          ],
+          "pattern": "/example/orchard/seeds.csv",
+          "prompt": "River wants to read 1 path: /example/orchard/seeds.csv",
+          "reason": "Read the seed inventory",
+          "requesterLabel": "reserved:aft",
+          "requesterName": "Agent Foundational Toolkit",
+          "state": "pending",
+          "subject": {
+            "agentId": "agent-cedar",
+            "headAgentId": "agent-cedar",
+            "label": "Cedar",
+            "viaWorker": true
+          },
+          "title": "Worker permission",
+          "tool": "read"
+        }
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "clientFeatures": [],
+          "elicitationId": "acc_4"
+        }
+      },
+      "route": "phone",
+      "story": "escalated by head with note"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "alreadyAnswered": false,
+          "elicitation": {
+            "answeredAtMs": 1800000000000,
+            "answeredBy": "user",
+            "answeredChoiceId": "allow_once",
+            "argsHash": "hash-river-read-seeds",
+            "asker": {
+              "agent_id": "agent-river",
+              "scope_epoch": 3,
+              "scope_ref": "sc_river_worker"
+            },
+            "callKey": "river-read-seeds",
+            "createdAtMs": 1800000000000,
+            "default": "deny",
+            "elicitationId": "acc_4",
+            "escalationNote": "River needs the seed inventory for the spring plan",
+            "facts": [
+              {
+                "label": "Action",
+                "value": "Reads files"
+              },
+              {
+                "label": "Paths",
+                "value": "/example/orchard/seeds.csv"
+              },
+              {
+                "label": "Reason",
+                "value": "Read the seed inventory"
+              },
+              {
+                "label": "Fonso's note",
+                "value": "River needs the seed inventory for the spring plan"
+              }
+            ],
+            "head": {
+              "agent_id": "agent-cedar",
+              "scope_epoch": 7,
+              "scope_ref": "sc_cedar_head"
+            },
+            "headPolicy": "not_held",
+            "kind": "tool_permission",
+            "operation": "read",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "allow_once",
+                "label": "Allow once"
+              },
+              {
+                "effect": "grant",
+                "id": "allow_scope",
+                "label": "Allow for this task"
+              },
+              {
+                "effect": "decline",
+                "id": "deny",
+                "label": "Don't allow"
+              }
+            ],
+            "outcome": "allow_once",
+            "paths": [
+              "/example/orchard/seeds.csv"
+            ],
+            "pattern": "/example/orchard/seeds.csv",
+            "prompt": "River wants to read 1 path: /example/orchard/seeds.csv",
+            "reason": "Read the seed inventory",
+            "requesterLabel": "reserved:aft",
+            "requesterName": "Agent Foundational Toolkit",
+            "state": "answered",
+            "subject": {
+              "agentId": "agent-cedar",
+              "headAgentId": "agent-cedar",
+              "label": "Cedar",
+              "viaWorker": true
+            },
+            "title": "Worker permission",
+            "tool": "read"
+          },
+          "ok": true
+        }
+      },
+      "request": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "allow_once",
+          "clientFeatures": [],
+          "elicitationId": "acc_4"
+        }
+      },
+      "route": "phone",
+      "story": "escalated by head with note"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "answered_at_ms": 1800000000000,
+          "answered_by": "user",
+          "answered_uptime_ms": 123456,
+          "args_hash": "hash-river-read-seeds",
+          "asker": {
+            "agent_id": "agent-river",
+            "scope_epoch": 3,
+            "scope_ref": "sc_river_worker"
+          },
+          "call_key": "river-read-seeds",
+          "created_at_ms": 1800000000000,
+          "default": "deny",
+          "elicitation_id": "acc_4",
+          "escalation_note": "River needs the seed inventory for the spring plan",
+          "head": {
+            "agent_id": "agent-cedar",
+            "scope_epoch": 7,
+            "scope_ref": "sc_cedar_head"
+          },
+          "head_policy": "not_held",
+          "kind": "tool_permission",
+          "operation": "read",
+          "options": [],
+          "outcome": "allow_once",
+          "paths": [
+            "/example/orchard/seeds.csv"
+          ],
+          "pattern": "/example/orchard/seeds.csv",
+          "reason": "Read the seed inventory",
+          "requester_label": "reserved:aft",
+          "state": "settled",
+          "tool": "read"
+        }
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "elicitation_id": "acc_4"
+        }
+      },
+      "route": "requester_aft_worker",
+      "story": "escalated by head with note"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "elicitation_id": "acc_5"
+        }
+      },
+      "request": {
+        "method": "consent.request",
+        "params": {
+          "args_hash": "hash-river-write-beds",
+          "call_key": "river-write-beds",
+          "head_policy": "not_held",
+          "kind": "tool_permission",
+          "operation": "write",
+          "paths": [
+            "/example/orchard/beds.csv"
+          ],
+          "pattern": "/example/orchard/beds.csv",
+          "reason": "Update the planting beds",
+          "tool": "write"
+        }
+      },
+      "route": "requester_aft_worker",
+      "story": "still on head leg"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "code": "elicitation_not_found",
+        "message": "ask is not on the user surface"
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "clientFeatures": [],
+          "elicitationId": "acc_5"
+        }
+      },
+      "route": "phone",
+      "story": "still on head leg"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "code": "access_wrong_leg",
+          "ok": false
+        }
+      },
+      "request": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "allow_once",
+          "clientFeatures": [],
+          "elicitationId": "acc_5"
+        }
+      },
+      "route": "phone",
+      "story": "still on head leg"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "args_hash": "hash-river-write-beds",
+          "asker": {
+            "agent_id": "agent-river",
+            "scope_epoch": 3,
+            "scope_ref": "sc_river_worker"
+          },
+          "call_key": "river-write-beds",
+          "created_at_ms": 1800000000000,
+          "default": "deny",
+          "elicitation_id": "acc_5",
+          "head": {
+            "agent_id": "agent-cedar",
+            "scope_epoch": 7,
+            "scope_ref": "sc_cedar_head"
+          },
+          "head_policy": "not_held",
+          "kind": "tool_permission",
+          "operation": "write",
+          "options": [
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "deny"
+            },
+            {
+              "effect": "escalate",
+              "id": "escalate",
+              "label": "escalate"
+            }
+          ],
+          "paths": [
+            "/example/orchard/beds.csv"
+          ],
+          "pattern": "/example/orchard/beds.csv",
+          "reason": "Update the planting beds",
+          "requester_label": "reserved:aft",
+          "state": "pending:head",
+          "tool": "write"
+        }
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "elicitation_id": "acc_5"
+        }
+      },
+      "route": "requester_aft_worker",
+      "story": "still on head leg"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "elicitation_id": "acc_6"
+        }
+      },
+      "request": {
+        "method": "consent.request",
+        "params": {
+          "args_hash": "hash-cedar-read-repeat",
+          "call_key": "cedar-read-repeat",
+          "kind": "tool_permission",
+          "operation": "read",
+          "paths": [
+            "/example/orchard/repeat.md"
+          ],
+          "pattern": "/example/orchard/repeat.md",
+          "reason": "Read the pruning notes",
+          "tool": "read"
+        }
+      },
+      "route": "requester_aft",
+      "story": "the same answer twice"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "alreadyAnswered": false,
+          "elicitation": {
+            "answeredAtMs": 1800000000000,
+            "answeredBy": "user",
+            "answeredChoiceId": "allow_once",
+            "argsHash": "hash-cedar-read-repeat",
+            "asker": {
+              "agent_id": "agent-cedar",
+              "scope_epoch": 7,
+              "scope_ref": "sc_cedar_head"
+            },
+            "callKey": "cedar-read-repeat",
+            "createdAtMs": 1800000000000,
+            "default": "deny",
+            "elicitationId": "acc_6",
+            "facts": [
+              {
+                "label": "Action",
+                "value": "Reads files"
+              },
+              {
+                "label": "Paths",
+                "value": "/example/orchard/repeat.md"
+              },
+              {
+                "label": "Reason",
+                "value": "Read the pruning notes"
+              }
+            ],
+            "kind": "tool_permission",
+            "operation": "read",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "allow_once",
+                "label": "Allow once"
+              },
+              {
+                "effect": "grant",
+                "id": "allow_scope",
+                "label": "Allow for this task"
+              },
+              {
+                "effect": "decline",
+                "id": "deny",
+                "label": "Don't allow"
+              }
+            ],
+            "outcome": "allow_once",
+            "paths": [
+              "/example/orchard/repeat.md"
+            ],
+            "pattern": "/example/orchard/repeat.md",
+            "prompt": "Cedar wants to read 1 path: /example/orchard/repeat.md",
+            "reason": "Read the pruning notes",
+            "requesterLabel": "reserved:aft",
+            "requesterName": "Agent Foundational Toolkit",
+            "state": "answered",
+            "subject": {
+              "agentId": "agent-cedar",
+              "headAgentId": "agent-cedar",
+              "label": "Cedar"
+            },
+            "title": "Fonso permission",
+            "tool": "read"
+          },
+          "ok": true
+        }
+      },
+      "request": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "allow_once",
+          "clientFeatures": [],
+          "elicitationId": "acc_6"
+        }
+      },
+      "route": "phone",
+      "story": "the same answer twice"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "code": "conflict",
+          "elicitation": {
+            "answeredAtMs": 1800000000000,
+            "answeredBy": "user",
+            "answeredChoiceId": "allow_once",
+            "argsHash": "hash-cedar-read-repeat",
+            "asker": {
+              "agent_id": "agent-cedar",
+              "scope_epoch": 7,
+              "scope_ref": "sc_cedar_head"
+            },
+            "callKey": "cedar-read-repeat",
+            "createdAtMs": 1800000000000,
+            "default": "deny",
+            "elicitationId": "acc_6",
+            "facts": [
+              {
+                "label": "Action",
+                "value": "Reads files"
+              },
+              {
+                "label": "Paths",
+                "value": "/example/orchard/repeat.md"
+              },
+              {
+                "label": "Reason",
+                "value": "Read the pruning notes"
+              }
+            ],
+            "kind": "tool_permission",
+            "operation": "read",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "allow_once",
+                "label": "Allow once"
+              },
+              {
+                "effect": "grant",
+                "id": "allow_scope",
+                "label": "Allow for this task"
+              },
+              {
+                "effect": "decline",
+                "id": "deny",
+                "label": "Don't allow"
+              }
+            ],
+            "outcome": "allow_once",
+            "paths": [
+              "/example/orchard/repeat.md"
+            ],
+            "pattern": "/example/orchard/repeat.md",
+            "prompt": "Cedar wants to read 1 path: /example/orchard/repeat.md",
+            "reason": "Read the pruning notes",
+            "requesterLabel": "reserved:aft",
+            "requesterName": "Agent Foundational Toolkit",
+            "state": "answered",
+            "subject": {
+              "agentId": "agent-cedar",
+              "headAgentId": "agent-cedar",
+              "label": "Cedar"
+            },
+            "title": "Fonso permission",
+            "tool": "read"
+          },
+          "ok": false
+        }
+      },
+      "request": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "allow_once",
+          "clientFeatures": [],
+          "elicitationId": "acc_6"
+        }
+      },
+      "route": "phone",
+      "story": "the same answer twice"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "elicitation_id": "acc_7"
+        }
+      },
+      "request": {
+        "method": "consent.request",
+        "params": {
+          "args_hash": "hash-cedar-read-withdrawn",
+          "call_key": "cedar-read-withdrawn",
+          "kind": "tool_permission",
+          "operation": "read",
+          "paths": [
+            "/example/orchard/withdrawn.md"
+          ],
+          "pattern": "/example/orchard/withdrawn.md",
+          "reason": "Read the compost log",
+          "tool": "read"
+        }
+      },
+      "route": "requester_aft",
+      "story": "withdrawn then answered"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "answered_at_ms": 1800000000000,
+          "args_hash": "hash-cedar-read-withdrawn",
+          "asker": {
+            "agent_id": "agent-cedar",
+            "scope_epoch": 7,
+            "scope_ref": "sc_cedar_head"
+          },
+          "call_key": "cedar-read-withdrawn",
+          "code": "access_withdrawn",
+          "created_at_ms": 1800000000000,
+          "default": "deny",
+          "elicitation_id": "acc_7",
+          "kind": "tool_permission",
+          "operation": "read",
+          "options": [],
+          "outcome": "access_withdrawn",
+          "paths": [
+            "/example/orchard/withdrawn.md"
+          ],
+          "pattern": "/example/orchard/withdrawn.md",
+          "reason": "Read the compost log",
+          "requester_label": "reserved:aft",
+          "state": "refused:access_withdrawn",
+          "tool": "read"
+        }
+      },
+      "request": {
+        "method": "consent.withdraw",
+        "params": {
+          "elicitation_id": "acc_7"
+        }
+      },
+      "route": "requester_aft",
+      "story": "withdrawn then answered"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "code": "conflict",
+          "elicitation": {
+            "answeredAtMs": 1800000000000,
+            "argsHash": "hash-cedar-read-withdrawn",
+            "asker": {
+              "agent_id": "agent-cedar",
+              "scope_epoch": 7,
+              "scope_ref": "sc_cedar_head"
+            },
+            "callKey": "cedar-read-withdrawn",
+            "code": "access_withdrawn",
+            "createdAtMs": 1800000000000,
+            "default": "deny",
+            "elicitationId": "acc_7",
+            "facts": [
+              {
+                "label": "Action",
+                "value": "Reads files"
+              },
+              {
+                "label": "Paths",
+                "value": "/example/orchard/withdrawn.md"
+              },
+              {
+                "label": "Reason",
+                "value": "Read the compost log"
+              }
+            ],
+            "kind": "tool_permission",
+            "operation": "read",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "allow_once",
+                "label": "Allow once"
+              },
+              {
+                "effect": "grant",
+                "id": "allow_scope",
+                "label": "Allow for this task"
+              },
+              {
+                "effect": "decline",
+                "id": "deny",
+                "label": "Don't allow"
+              }
+            ],
+            "outcome": "access_withdrawn",
+            "paths": [
+              "/example/orchard/withdrawn.md"
+            ],
+            "pattern": "/example/orchard/withdrawn.md",
+            "prompt": "Cedar wants to read 1 path: /example/orchard/withdrawn.md",
+            "reason": "Read the compost log",
+            "requesterLabel": "reserved:aft",
+            "requesterName": "Agent Foundational Toolkit",
+            "state": "withdrawn",
+            "subject": {
+              "agentId": "agent-cedar",
+              "headAgentId": "agent-cedar",
+              "label": "Cedar"
+            },
+            "title": "Fonso permission",
+            "tool": "read"
+          },
+          "ok": false
+        }
+      },
+      "request": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "allow_once",
+          "clientFeatures": [],
+          "elicitationId": "acc_7"
+        }
+      },
+      "route": "phone",
+      "story": "withdrawn then answered"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "elicitation_id": "acc_8"
+        }
+      },
+      "request": {
+        "method": "consent.request",
+        "params": {
+          "args_hash": "hash-quick-read-summary",
+          "call_key": "quick-read-summary",
+          "kind": "tool_permission",
+          "operation": "read",
+          "paths": [
+            "/example/orchard/summary.txt"
+          ],
+          "pattern": "/example/orchard/summary.txt",
+          "reason": "Read today's orchard summary",
+          "tool": "read"
+        }
+      },
+      "route": "requester_aft_quick",
+      "story": "quick session choices"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "argsHash": "hash-quick-read-summary",
+          "asker": {
+            "scope_epoch": 5,
+            "scope_ref": "sc_quick_session"
+          },
+          "callKey": "quick-read-summary",
+          "createdAtMs": 1800000000000,
+          "default": "deny",
+          "elicitationId": "acc_8",
+          "facts": [
+            {
+              "label": "Action",
+              "value": "Reads files"
+            },
+            {
+              "label": "Paths",
+              "value": "/example/orchard/summary.txt"
+            },
+            {
+              "label": "Reason",
+              "value": "Read today's orchard summary"
+            }
+          ],
+          "kind": "tool_permission",
+          "operation": "read",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "paths": [
+            "/example/orchard/summary.txt"
+          ],
+          "pattern": "/example/orchard/summary.txt",
+          "prompt": "A quick session wants to read 1 path: /example/orchard/summary.txt",
+          "reason": "Read today's orchard summary",
+          "requesterLabel": "reserved:aft",
+          "requesterName": "Agent Foundational Toolkit",
+          "state": "pending",
+          "subject": {
+            "agentId": "",
+            "headAgentId": "",
+            "label": "Quick session"
+          },
+          "title": "Session permission",
+          "tool": "read"
+        }
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "clientFeatures": [],
+          "elicitationId": "acc_8"
+        }
+      },
+      "route": "phone",
+      "story": "quick session choices"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "code": "elicitation_choice_not_offered",
+          "elicitation": {
+            "argsHash": "hash-quick-read-summary",
+            "asker": {
+              "scope_epoch": 5,
+              "scope_ref": "sc_quick_session"
+            },
+            "callKey": "quick-read-summary",
+            "createdAtMs": 1800000000000,
+            "default": "deny",
+            "elicitationId": "acc_8",
+            "facts": [
+              {
+                "label": "Action",
+                "value": "Reads files"
+              },
+              {
+                "label": "Paths",
+                "value": "/example/orchard/summary.txt"
+              },
+              {
+                "label": "Reason",
+                "value": "Read today's orchard summary"
+              }
+            ],
+            "kind": "tool_permission",
+            "operation": "read",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "allow_once",
+                "label": "Allow once"
+              },
+              {
+                "effect": "decline",
+                "id": "deny",
+                "label": "Don't allow"
+              }
+            ],
+            "paths": [
+              "/example/orchard/summary.txt"
+            ],
+            "pattern": "/example/orchard/summary.txt",
+            "prompt": "A quick session wants to read 1 path: /example/orchard/summary.txt",
+            "reason": "Read today's orchard summary",
+            "requesterLabel": "reserved:aft",
+            "requesterName": "Agent Foundational Toolkit",
+            "state": "pending",
+            "subject": {
+              "agentId": "",
+              "headAgentId": "",
+              "label": "Quick session"
+            },
+            "title": "Session permission",
+            "tool": "read"
+          },
+          "ok": false
+        }
+      },
+      "request": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "allow_scope",
+          "clientFeatures": [],
+          "elicitationId": "acc_8"
+        }
+      },
+      "route": "phone",
+      "story": "quick session choices"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "alreadyAnswered": false,
+          "elicitation": {
+            "answeredAtMs": 1800000000000,
+            "answeredBy": "user",
+            "answeredChoiceId": "allow_once",
+            "argsHash": "hash-quick-read-summary",
+            "asker": {
+              "scope_epoch": 5,
+              "scope_ref": "sc_quick_session"
+            },
+            "callKey": "quick-read-summary",
+            "createdAtMs": 1800000000000,
+            "default": "deny",
+            "elicitationId": "acc_8",
+            "facts": [
+              {
+                "label": "Action",
+                "value": "Reads files"
+              },
+              {
+                "label": "Paths",
+                "value": "/example/orchard/summary.txt"
+              },
+              {
+                "label": "Reason",
+                "value": "Read today's orchard summary"
+              }
+            ],
+            "kind": "tool_permission",
+            "operation": "read",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "allow_once",
+                "label": "Allow once"
+              },
+              {
+                "effect": "decline",
+                "id": "deny",
+                "label": "Don't allow"
+              }
+            ],
+            "outcome": "allow_once",
+            "paths": [
+              "/example/orchard/summary.txt"
+            ],
+            "pattern": "/example/orchard/summary.txt",
+            "prompt": "A quick session wants to read 1 path: /example/orchard/summary.txt",
+            "reason": "Read today's orchard summary",
+            "requesterLabel": "reserved:aft",
+            "requesterName": "Agent Foundational Toolkit",
+            "state": "answered",
+            "subject": {
+              "agentId": "",
+              "headAgentId": "",
+              "label": "Quick session"
+            },
+            "title": "Session permission",
+            "tool": "read"
+          },
+          "ok": true
+        }
+      },
+      "request": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "allow_once",
+          "clientFeatures": [],
+          "elicitationId": "acc_8"
+        }
+      },
+      "route": "phone",
+      "story": "quick session choices"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "elicitation_id": "acc_9"
+        }
+      },
+      "request": {
+        "method": "consent.request",
+        "params": {
+          "args_hash": "hash-cedar-write-presence",
+          "call_key": "cedar-write-presence",
+          "kind": "tool_permission",
+          "operation": "write",
+          "paths": [
+            "/example/orchard/irrigation.conf"
+          ],
+          "pattern": "/example/orchard/irrigation.conf",
+          "reason": "Change the irrigation configuration",
+          "require_presence": true,
+          "tool": "write"
+        }
+      },
+      "route": "requester_aft",
+      "story": "presence check on approval"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "argsHash": "hash-cedar-write-presence",
+          "asker": {
+            "agent_id": "agent-cedar",
+            "scope_epoch": 7,
+            "scope_ref": "sc_cedar_head"
+          },
+          "callKey": "cedar-write-presence",
+          "createdAtMs": 1800000000000,
+          "default": "deny",
+          "elicitationId": "acc_9",
+          "facts": [
+            {
+              "label": "Action",
+              "value": "Changes files"
+            },
+            {
+              "label": "Paths",
+              "value": "/example/orchard/irrigation.conf"
+            },
+            {
+              "label": "Reason",
+              "value": "Change the irrigation configuration"
+            }
+          ],
+          "kind": "tool_permission",
+          "operation": "write",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "grant",
+              "id": "allow_scope",
+              "label": "Allow for this task"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "paths": [
+            "/example/orchard/irrigation.conf"
+          ],
+          "pattern": "/example/orchard/irrigation.conf",
+          "prompt": "Cedar wants to write 1 path: /example/orchard/irrigation.conf",
+          "reason": "Change the irrigation configuration",
+          "requesterLabel": "reserved:aft",
+          "requesterName": "Agent Foundational Toolkit",
+          "requirePresence": true,
+          "state": "pending",
+          "subject": {
+            "agentId": "agent-cedar",
+            "headAgentId": "agent-cedar",
+            "label": "Cedar"
+          },
+          "title": "Fonso permission",
+          "tool": "write"
+        }
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "clientFeatures": [],
+          "elicitationId": "acc_9"
+        }
+      },
+      "route": "phone",
+      "story": "presence check on approval"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "code": "elicitation_presence_required",
+          "elicitation": {
+            "argsHash": "hash-cedar-write-presence",
+            "asker": {
+              "agent_id": "agent-cedar",
+              "scope_epoch": 7,
+              "scope_ref": "sc_cedar_head"
+            },
+            "callKey": "cedar-write-presence",
+            "createdAtMs": 1800000000000,
+            "default": "deny",
+            "elicitationId": "acc_9",
+            "facts": [
+              {
+                "label": "Action",
+                "value": "Changes files"
+              },
+              {
+                "label": "Paths",
+                "value": "/example/orchard/irrigation.conf"
+              },
+              {
+                "label": "Reason",
+                "value": "Change the irrigation configuration"
+              }
+            ],
+            "kind": "tool_permission",
+            "operation": "write",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "allow_once",
+                "label": "Allow once"
+              },
+              {
+                "effect": "grant",
+                "id": "allow_scope",
+                "label": "Allow for this task"
+              },
+              {
+                "effect": "decline",
+                "id": "deny",
+                "label": "Don't allow"
+              }
+            ],
+            "paths": [
+              "/example/orchard/irrigation.conf"
+            ],
+            "pattern": "/example/orchard/irrigation.conf",
+            "prompt": "Cedar wants to write 1 path: /example/orchard/irrigation.conf",
+            "reason": "Change the irrigation configuration",
+            "requesterLabel": "reserved:aft",
+            "requesterName": "Agent Foundational Toolkit",
+            "requirePresence": true,
+            "state": "pending",
+            "subject": {
+              "agentId": "agent-cedar",
+              "headAgentId": "agent-cedar",
+              "label": "Cedar"
+            },
+            "title": "Fonso permission",
+            "tool": "write"
+          },
+          "ok": false
+        }
+      },
+      "request": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "allow_once",
+          "clientFeatures": [],
+          "elicitationId": "acc_9"
+        }
+      },
+      "route": "phone",
+      "story": "presence check on approval"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "alreadyAnswered": false,
+          "elicitation": {
+            "answeredAtMs": 1800000000000,
+            "answeredBy": "user",
+            "answeredChoiceId": "allow_once",
+            "argsHash": "hash-cedar-write-presence",
+            "asker": {
+              "agent_id": "agent-cedar",
+              "scope_epoch": 7,
+              "scope_ref": "sc_cedar_head"
+            },
+            "callKey": "cedar-write-presence",
+            "createdAtMs": 1800000000000,
+            "default": "deny",
+            "elicitationId": "acc_9",
+            "facts": [
+              {
+                "label": "Action",
+                "value": "Changes files"
+              },
+              {
+                "label": "Paths",
+                "value": "/example/orchard/irrigation.conf"
+              },
+              {
+                "label": "Reason",
+                "value": "Change the irrigation configuration"
+              }
+            ],
+            "kind": "tool_permission",
+            "operation": "write",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "allow_once",
+                "label": "Allow once"
+              },
+              {
+                "effect": "grant",
+                "id": "allow_scope",
+                "label": "Allow for this task"
+              },
+              {
+                "effect": "decline",
+                "id": "deny",
+                "label": "Don't allow"
+              }
+            ],
+            "outcome": "allow_once",
+            "paths": [
+              "/example/orchard/irrigation.conf"
+            ],
+            "pattern": "/example/orchard/irrigation.conf",
+            "presence": "verified",
+            "prompt": "Cedar wants to write 1 path: /example/orchard/irrigation.conf",
+            "reason": "Change the irrigation configuration",
+            "requesterLabel": "reserved:aft",
+            "requesterName": "Agent Foundational Toolkit",
+            "requirePresence": true,
+            "state": "answered",
+            "subject": {
+              "agentId": "agent-cedar",
+              "headAgentId": "agent-cedar",
+              "label": "Cedar"
+            },
+            "title": "Fonso permission",
+            "tool": "write"
+          },
+          "ok": true
+        }
+      },
+      "request": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "allow_once",
+          "clientFeatures": [],
+          "elicitationId": "acc_9",
+          "userPresence": "verified"
+        }
+      },
+      "route": "phone",
+      "story": "presence check on approval"
+    }
+  ]
+}

@@ -1,0 +1,697 @@
+{
+  "case": "refusals",
+  "steps": [
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "elicitation_id": "el_1"
+        }
+      },
+      "request": {
+        "method": "consent.request",
+        "params": {
+          "default": "deny",
+          "expires_in_ms": 60000,
+          "facts": [
+            {
+              "label": "Site",
+              "value": "orchard.example"
+            }
+          ],
+          "kind": "consent",
+          "late_execution": "execute",
+          "material_damage": false,
+          "on_expiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "prompt": "Allow Cedar to open the orchard ledger?",
+          "scope": {
+            "site": "orchard.example"
+          },
+          "target": {
+            "kind": "browser",
+            "label": "Cedar Browser"
+          },
+          "title": "Open the orchard ledger?",
+          "urgency": "normal"
+        }
+      },
+      "route": "requester_cerebellum",
+      "story": "no operator rights"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "elicitation_id": "acc_2"
+        }
+      },
+      "request": {
+        "method": "consent.request",
+        "params": {
+          "args_hash": "hash-cedar-refusal-tool",
+          "call_key": "cedar-refusal-tool",
+          "kind": "tool_permission",
+          "operation": "read",
+          "paths": [
+            "/example/orchard/ledger.csv"
+          ],
+          "pattern": "/example/orchard/ledger.csv",
+          "reason": "Read the orchard ledger",
+          "tool": "read"
+        }
+      },
+      "route": "requester_aft",
+      "story": "no operator rights"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "code": "elicitation_operator_required",
+        "message": "operator surface required"
+      },
+      "request": {
+        "method": "consent.list_pending",
+        "params": {
+          "clientFeatures": []
+        }
+      },
+      "route": "non_operator_phone",
+      "story": "no operator rights"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "code": "elicitation_requester_refused",
+        "message": "requester reserved:callosum is refused"
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "clientFeatures": [],
+          "elicitationId": "el_1"
+        }
+      },
+      "route": "non_operator_phone",
+      "story": "no operator rights"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "code": "elicitation_operator_required",
+        "message": "operator surface required"
+      },
+      "request": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "allow_once",
+          "clientFeatures": [],
+          "elicitationId": "el_1"
+        }
+      },
+      "route": "non_operator_phone",
+      "story": "no operator rights"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "code": "elicitation_not_owner",
+        "message": "ask has no matching principal"
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "clientFeatures": [],
+          "elicitationId": "acc_2"
+        }
+      },
+      "route": "non_operator_phone",
+      "story": "no operator rights"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "code": "elicitation_operator_required",
+        "message": "answer requires an operator route or core relay"
+      },
+      "request": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "allow_once",
+          "clientFeatures": [],
+          "elicitationId": "acc_2"
+        }
+      },
+      "route": "non_operator_phone",
+      "story": "no operator rights"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "createdAtMs": 1800000000000,
+          "default": "deny",
+          "elicitationId": "el_1",
+          "expiresAtMs": 1800000060000,
+          "expiresInMs": 60000,
+          "facts": [
+            {
+              "label": "Site",
+              "value": "orchard.example"
+            }
+          ],
+          "kind": "consent",
+          "lateExecution": "execute",
+          "materialDamage": false,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "prompt": "Allow Cedar to open the orchard ledger?",
+          "requesterLabel": "reserved:cerebellum",
+          "requesterName": "Browser and Computer Use",
+          "scope": {
+            "site": "orchard.example"
+          },
+          "state": "pending",
+          "subject": {
+            "agentId": "agent-cedar",
+            "headAgentId": "agent-cedar",
+            "label": "Cedar"
+          },
+          "target": {
+            "kind": "browser",
+            "label": "Cedar Browser"
+          },
+          "title": "Open the orchard ledger?",
+          "urgency": "normal"
+        }
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "clientFeatures": [],
+          "elicitationId": "el_1"
+        }
+      },
+      "route": "phone",
+      "story": "no operator rights"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "argsHash": "hash-cedar-refusal-tool",
+          "asker": {
+            "agent_id": "agent-cedar",
+            "scope_epoch": 7,
+            "scope_ref": "sc_cedar_head"
+          },
+          "callKey": "cedar-refusal-tool",
+          "createdAtMs": 1800000000000,
+          "default": "deny",
+          "elicitationId": "acc_2",
+          "facts": [
+            {
+              "label": "Action",
+              "value": "Reads files"
+            },
+            {
+              "label": "Paths",
+              "value": "/example/orchard/ledger.csv"
+            },
+            {
+              "label": "Reason",
+              "value": "Read the orchard ledger"
+            }
+          ],
+          "kind": "tool_permission",
+          "operation": "read",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "grant",
+              "id": "allow_scope",
+              "label": "Allow for this task"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "paths": [
+            "/example/orchard/ledger.csv"
+          ],
+          "pattern": "/example/orchard/ledger.csv",
+          "prompt": "Cedar wants to read 1 path: /example/orchard/ledger.csv",
+          "reason": "Read the orchard ledger",
+          "requesterLabel": "reserved:aft",
+          "requesterName": "Agent Foundational Toolkit",
+          "state": "pending",
+          "subject": {
+            "agentId": "agent-cedar",
+            "headAgentId": "agent-cedar",
+            "label": "Cedar"
+          },
+          "title": "Fonso permission",
+          "tool": "read"
+        }
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "clientFeatures": [],
+          "elicitationId": "acc_2"
+        }
+      },
+      "route": "phone",
+      "story": "no operator rights"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "elicitation_id": "el_3"
+        }
+      },
+      "request": {
+        "method": "consent.request",
+        "params": {
+          "default": "deny",
+          "expires_in_ms": 60000,
+          "facts": [
+            {
+              "label": "Site",
+              "value": "orchard.example"
+            }
+          ],
+          "kind": "consent",
+          "late_execution": "execute",
+          "material_damage": false,
+          "on_expiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "prompt": "Allow Cedar to open the winter orchard ledger?",
+          "scope": {
+            "site": "orchard.example"
+          },
+          "target": {
+            "kind": "browser",
+            "label": "Cedar Browser"
+          },
+          "title": "Open the winter orchard ledger?",
+          "urgency": "normal"
+        }
+      },
+      "route": "requester_cerebellum",
+      "story": "malformed client features"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "code": "elicitation_invalid_request",
+        "message": "clientFeatures must be an array of strings"
+      },
+      "request": {
+        "method": "consent.list_pending",
+        "params": {
+          "clientFeatures": "sandbox-escape-approval"
+        }
+      },
+      "route": "phone",
+      "story": "malformed client features"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "code": "elicitation_invalid_request",
+        "message": "clientFeatures must be an array of strings"
+      },
+      "request": {
+        "method": "consent.list_pending",
+        "params": {
+          "clientFeatures": [
+            "sandbox-escape-approval",
+            7
+          ]
+        }
+      },
+      "route": "phone",
+      "story": "malformed client features"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "code": "elicitation_invalid_request",
+        "message": "clientFeatures must be an array of strings"
+      },
+      "request": {
+        "method": "consent.list_pending",
+        "params": {
+          "clientFeatures": null
+        }
+      },
+      "route": "phone",
+      "story": "malformed client features"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "code": "elicitation_invalid_request",
+        "message": "clientFeatures must be an array of strings"
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "clientFeatures": {
+            "sandbox-escape-approval": true
+          },
+          "elicitationId": "el_3"
+        }
+      },
+      "route": "phone",
+      "story": "malformed client features"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "code": "elicitation_invalid_request",
+        "message": "clientFeatures must be an array of strings"
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "clientFeatures": false,
+          "elicitationId": "el_3"
+        }
+      },
+      "route": "phone",
+      "story": "malformed client features"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "code": "elicitation_invalid_request",
+        "message": "clientFeatures must be an array of strings"
+      },
+      "request": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "allow_once",
+          "clientFeatures": "all",
+          "elicitationId": "el_3"
+        }
+      },
+      "route": "phone",
+      "story": "malformed client features"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "code": "elicitation_invalid_request",
+        "message": "clientFeatures must be an array of strings"
+      },
+      "request": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "allow_once",
+          "clientFeatures": [
+            true
+          ],
+          "elicitationId": "el_3"
+        }
+      },
+      "route": "phone",
+      "story": "malformed client features"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "createdAtMs": 1800000000000,
+          "default": "deny",
+          "elicitationId": "el_3",
+          "expiresAtMs": 1800000060000,
+          "expiresInMs": 60000,
+          "facts": [
+            {
+              "label": "Site",
+              "value": "orchard.example"
+            }
+          ],
+          "kind": "consent",
+          "lateExecution": "execute",
+          "materialDamage": false,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "prompt": "Allow Cedar to open the winter orchard ledger?",
+          "requesterLabel": "reserved:cerebellum",
+          "requesterName": "Browser and Computer Use",
+          "scope": {
+            "site": "orchard.example"
+          },
+          "state": "pending",
+          "subject": {
+            "agentId": "agent-cedar",
+            "headAgentId": "agent-cedar",
+            "label": "Cedar"
+          },
+          "target": {
+            "kind": "browser",
+            "label": "Cedar Browser"
+          },
+          "title": "Open the winter orchard ledger?",
+          "urgency": "normal"
+        }
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "clientFeatures": [],
+          "elicitationId": "el_3"
+        }
+      },
+      "route": "phone",
+      "story": "malformed client features"
+    },
+    {
+      "clockMs": 1800000000000,
+      "reply": {
+        "result": {
+          "records": [
+            {
+              "argsHash": "hash-cedar-refusal-tool",
+              "asker": {
+                "agent_id": "agent-cedar",
+                "scope_epoch": 7,
+                "scope_ref": "sc_cedar_head"
+              },
+              "callKey": "cedar-refusal-tool",
+              "createdAtMs": 1800000000000,
+              "default": "deny",
+              "elicitationId": "acc_2",
+              "facts": [
+                {
+                  "label": "Action",
+                  "value": "Reads files"
+                },
+                {
+                  "label": "Paths",
+                  "value": "/example/orchard/ledger.csv"
+                },
+                {
+                  "label": "Reason",
+                  "value": "Read the orchard ledger"
+                }
+              ],
+              "kind": "tool_permission",
+              "operation": "read",
+              "options": [
+                {
+                  "effect": "grant",
+                  "id": "allow_once",
+                  "label": "Allow once"
+                },
+                {
+                  "effect": "grant",
+                  "id": "allow_scope",
+                  "label": "Allow for this task"
+                },
+                {
+                  "effect": "decline",
+                  "id": "deny",
+                  "label": "Don't allow"
+                }
+              ],
+              "paths": [
+                "/example/orchard/ledger.csv"
+              ],
+              "pattern": "/example/orchard/ledger.csv",
+              "prompt": "Cedar wants to read 1 path: /example/orchard/ledger.csv",
+              "reason": "Read the orchard ledger",
+              "requesterLabel": "reserved:aft",
+              "requesterName": "Agent Foundational Toolkit",
+              "state": "pending",
+              "subject": {
+                "agentId": "agent-cedar",
+                "headAgentId": "agent-cedar",
+                "label": "Cedar"
+              },
+              "title": "Fonso permission",
+              "tool": "read"
+            },
+            {
+              "createdAtMs": 1800000000000,
+              "default": "deny",
+              "elicitationId": "el_1",
+              "expiresAtMs": 1800000060000,
+              "expiresInMs": 60000,
+              "facts": [
+                {
+                  "label": "Site",
+                  "value": "orchard.example"
+                }
+              ],
+              "kind": "consent",
+              "lateExecution": "execute",
+              "materialDamage": false,
+              "onExpiry": "deny",
+              "options": [
+                {
+                  "effect": "grant",
+                  "id": "allow_once",
+                  "label": "Allow once"
+                },
+                {
+                  "effect": "decline",
+                  "id": "deny",
+                  "label": "Don't allow"
+                }
+              ],
+              "prompt": "Allow Cedar to open the orchard ledger?",
+              "requesterLabel": "reserved:cerebellum",
+              "requesterName": "Browser and Computer Use",
+              "scope": {
+                "site": "orchard.example"
+              },
+              "state": "pending",
+              "subject": {
+                "agentId": "agent-cedar",
+                "headAgentId": "agent-cedar",
+                "label": "Cedar"
+              },
+              "target": {
+                "kind": "browser",
+                "label": "Cedar Browser"
+              },
+              "title": "Open the orchard ledger?",
+              "urgency": "normal"
+            },
+            {
+              "createdAtMs": 1800000000000,
+              "default": "deny",
+              "elicitationId": "el_3",
+              "expiresAtMs": 1800000060000,
+              "expiresInMs": 60000,
+              "facts": [
+                {
+                  "label": "Site",
+                  "value": "orchard.example"
+                }
+              ],
+              "kind": "consent",
+              "lateExecution": "execute",
+              "materialDamage": false,
+              "onExpiry": "deny",
+              "options": [
+                {
+                  "effect": "grant",
+                  "id": "allow_once",
+                  "label": "Allow once"
+                },
+                {
+                  "effect": "decline",
+                  "id": "deny",
+                  "label": "Don't allow"
+                }
+              ],
+              "prompt": "Allow Cedar to open the winter orchard ledger?",
+              "requesterLabel": "reserved:cerebellum",
+              "requesterName": "Browser and Computer Use",
+              "scope": {
+                "site": "orchard.example"
+              },
+              "state": "pending",
+              "subject": {
+                "agentId": "agent-cedar",
+                "headAgentId": "agent-cedar",
+                "label": "Cedar"
+              },
+              "target": {
+                "kind": "browser",
+                "label": "Cedar Browser"
+              },
+              "title": "Open the winter orchard ledger?",
+              "urgency": "normal"
+            }
+          ],
+          "revision": "pending-v1:3:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "request": {
+        "method": "consent.list_pending",
+        "params": {
+          "clientFeatures": []
+        }
+      },
+      "route": "phone",
+      "story": "malformed client features"
+    }
+  ]
+}

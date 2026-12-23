@@ -33,6 +33,8 @@ mod federated;
 mod flow_install_grants;
 #[path = "module/pending_visibility.rs"]
 mod pending_visibility;
+#[path = "module/served_time.rs"]
+mod served_time;
 #[path = "module/transient_preview.rs"]
 mod transient_preview;
 
@@ -700,7 +702,8 @@ async fn manifest_envelope_health_and_unknown_ops() {
             "deny-revoke-check/v1",
             "grant-revoke-without-bus/v1",
             "permissions-last-read/v1",
-            "permissions-incomplete/v1"
+            "permissions-incomplete/v1",
+            "served-time/v1"
         ]
     );
     assert!(capabilities.requires.is_empty() && capabilities.must_never_reach.is_empty());
@@ -921,7 +924,8 @@ fn route_bind_decodes_flow_attribute_without_declaring_flow_capability() {
             "deny-revoke-check/v1",
             "grant-revoke-without-bus/v1",
             "permissions-last-read/v1",
-            "permissions-incomplete/v1"
+            "permissions-incomplete/v1",
+            "served-time/v1"
         ]
     );
 }

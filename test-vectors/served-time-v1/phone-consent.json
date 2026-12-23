@@ -1,0 +1,556 @@
+{
+  "already_answered": {
+    "method": "consent.answer",
+    "params": {
+      "choiceId": "allow_once",
+      "clientFeatures": [
+        "served-time"
+      ],
+      "elicitationId": "el_1"
+    },
+    "reply": {
+      "result": {
+        "alreadyAnswered": true,
+        "elicitation": {
+          "answeredAtMs": 30000,
+          "answeredChoiceId": "allow_once",
+          "answeredDevice": "11111111111111111111111111111111",
+          "createdAtMs": 10000,
+          "default": "deny",
+          "elicitationId": "el_1",
+          "expiresAtMs": 610000,
+          "expiresInMs": 600000,
+          "facts": [],
+          "kind": "consent",
+          "lateExecution": "execute",
+          "materialDamage": true,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Not now"
+            }
+          ],
+          "prompt": "Allow interaction with this app?",
+          "requesterLabel": "reserved:plexus",
+          "requesterName": "Service Connections",
+          "scope": {
+            "app": "com.apple.TextEdit"
+          },
+          "servedAtMs": 35000,
+          "state": "answered",
+          "subject": {
+            "agentId": "agent-alf",
+            "headAgentId": "agent-alf",
+            "label": "ALF"
+          },
+          "target": {
+            "kind": "app",
+            "label": "TextEdit"
+          },
+          "title": "Allow app access",
+          "urgency": "normal"
+        },
+        "ok": true
+      }
+    },
+    "route": "phone"
+  },
+  "answer": {
+    "method": "consent.answer",
+    "params": {
+      "choiceId": "allow_once",
+      "clientFeatures": [
+        "served-time"
+      ],
+      "elicitationId": "el_1"
+    },
+    "reply": {
+      "result": {
+        "alreadyAnswered": false,
+        "elicitation": {
+          "answeredAtMs": 30000,
+          "answeredChoiceId": "allow_once",
+          "answeredDevice": "11111111111111111111111111111111",
+          "createdAtMs": 10000,
+          "default": "deny",
+          "elicitationId": "el_1",
+          "expiresAtMs": 610000,
+          "expiresInMs": 600000,
+          "facts": [],
+          "kind": "consent",
+          "lateExecution": "execute",
+          "materialDamage": true,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Not now"
+            }
+          ],
+          "prompt": "Allow interaction with this app?",
+          "requesterLabel": "reserved:plexus",
+          "requesterName": "Service Connections",
+          "scope": {
+            "app": "com.apple.TextEdit"
+          },
+          "servedAtMs": 30000,
+          "state": "answered",
+          "subject": {
+            "agentId": "agent-alf",
+            "headAgentId": "agent-alf",
+            "label": "ALF"
+          },
+          "target": {
+            "kind": "app",
+            "label": "TextEdit"
+          },
+          "title": "Allow app access",
+          "urgency": "normal"
+        },
+        "ok": true
+      }
+    },
+    "route": "phone"
+  },
+  "conflict": {
+    "method": "consent.answer",
+    "params": {
+      "choiceId": "deny",
+      "clientFeatures": [
+        "served-time"
+      ],
+      "elicitationId": "el_1"
+    },
+    "reply": {
+      "result": {
+        "code": "conflict",
+        "elicitation": {
+          "answeredAtMs": 30000,
+          "answeredChoiceId": "allow_once",
+          "answeredDevice": "11111111111111111111111111111111",
+          "createdAtMs": 10000,
+          "default": "deny",
+          "elicitationId": "el_1",
+          "expiresAtMs": 610000,
+          "expiresInMs": 600000,
+          "facts": [],
+          "kind": "consent",
+          "lateExecution": "execute",
+          "materialDamage": true,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Not now"
+            }
+          ],
+          "prompt": "Allow interaction with this app?",
+          "requesterLabel": "reserved:plexus",
+          "requesterName": "Service Connections",
+          "scope": {
+            "app": "com.apple.TextEdit"
+          },
+          "servedAtMs": 40000,
+          "state": "answered",
+          "subject": {
+            "agentId": "agent-alf",
+            "headAgentId": "agent-alf",
+            "label": "ALF"
+          },
+          "target": {
+            "kind": "app",
+            "label": "TextEdit"
+          },
+          "title": "Allow app access",
+          "urgency": "normal"
+        },
+        "ok": false
+      }
+    },
+    "route": "phone"
+  },
+  "file": {
+    "method": "consent.request",
+    "params": {
+      "default": "deny",
+      "expires_in_ms": 600000,
+      "kind": "consent",
+      "late_execution": "execute",
+      "material_damage": true,
+      "on_expiry": "deny",
+      "options": [
+        {
+          "effect": "grant",
+          "id": "allow_once",
+          "label": "Allow once"
+        },
+        {
+          "effect": "decline",
+          "id": "deny",
+          "label": "Not now"
+        }
+      ],
+      "prompt": "Allow interaction with this app?",
+      "scope": {
+        "app": "com.apple.TextEdit"
+      },
+      "target": {
+        "kind": "app",
+        "label": "TextEdit"
+      },
+      "title": "Allow app access",
+      "urgency": "normal"
+    },
+    "reply": {
+      "result": {
+        "elicitation_id": "el_1"
+      }
+    },
+    "route": "requester"
+  },
+  "get": {
+    "method": "consent.get",
+    "params": {
+      "clientFeatures": [
+        "served-time"
+      ],
+      "elicitationId": "el_1"
+    },
+    "reply": {
+      "result": {
+        "createdAtMs": 10000,
+        "default": "deny",
+        "elicitationId": "el_1",
+        "expiresAtMs": 610000,
+        "expiresInMs": 600000,
+        "facts": [],
+        "kind": "consent",
+        "lateExecution": "execute",
+        "materialDamage": true,
+        "onExpiry": "deny",
+        "options": [
+          {
+            "effect": "grant",
+            "id": "allow_once",
+            "label": "Allow once"
+          },
+          {
+            "effect": "decline",
+            "id": "deny",
+            "label": "Not now"
+          }
+        ],
+        "prompt": "Allow interaction with this app?",
+        "requesterLabel": "reserved:plexus",
+        "requesterName": "Service Connections",
+        "scope": {
+          "app": "com.apple.TextEdit"
+        },
+        "servedAtMs": 20000,
+        "state": "pending",
+        "subject": {
+          "agentId": "agent-alf",
+          "headAgentId": "agent-alf",
+          "label": "ALF"
+        },
+        "target": {
+          "kind": "app",
+          "label": "TextEdit"
+        },
+        "title": "Allow app access",
+        "urgency": "normal"
+      }
+    },
+    "route": "phone"
+  },
+  "get_without_feature": {
+    "method": "consent.get",
+    "params": {
+      "elicitationId": "el_1"
+    },
+    "reply": {
+      "result": {
+        "createdAtMs": 10000,
+        "default": "deny",
+        "elicitationId": "el_1",
+        "expiresAtMs": 610000,
+        "expiresInMs": 600000,
+        "facts": [],
+        "kind": "consent",
+        "lateExecution": "execute",
+        "materialDamage": true,
+        "onExpiry": "deny",
+        "options": [
+          {
+            "effect": "grant",
+            "id": "allow_once",
+            "label": "Allow once"
+          },
+          {
+            "effect": "decline",
+            "id": "deny",
+            "label": "Not now"
+          }
+        ],
+        "prompt": "Allow interaction with this app?",
+        "requesterLabel": "reserved:plexus",
+        "requesterName": "Service Connections",
+        "scope": {
+          "app": "com.apple.TextEdit"
+        },
+        "state": "pending",
+        "subject": {
+          "agentId": "agent-alf",
+          "headAgentId": "agent-alf",
+          "label": "ALF"
+        },
+        "target": {
+          "kind": "app",
+          "label": "TextEdit"
+        },
+        "title": "Allow app access",
+        "urgency": "normal"
+      }
+    },
+    "route": "phone"
+  },
+  "list": {
+    "method": "consent.list_pending",
+    "params": {
+      "clientFeatures": [
+        "served-time"
+      ]
+    },
+    "reply": {
+      "result": {
+        "records": [
+          {
+            "createdAtMs": 10000,
+            "default": "deny",
+            "elicitationId": "el_1",
+            "expiresAtMs": 610000,
+            "expiresInMs": 600000,
+            "facts": [],
+            "kind": "consent",
+            "lateExecution": "execute",
+            "materialDamage": true,
+            "onExpiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "allow_once",
+                "label": "Allow once"
+              },
+              {
+                "effect": "decline",
+                "id": "deny",
+                "label": "Not now"
+              }
+            ],
+            "prompt": "Allow interaction with this app?",
+            "requesterLabel": "reserved:plexus",
+            "requesterName": "Service Connections",
+            "scope": {
+              "app": "com.apple.TextEdit"
+            },
+            "servedAtMs": 15000,
+            "state": "pending",
+            "subject": {
+              "agentId": "agent-alf",
+              "headAgentId": "agent-alf",
+              "label": "ALF"
+            },
+            "target": {
+              "kind": "app",
+              "label": "TextEdit"
+            },
+            "title": "Allow app access",
+            "urgency": "normal"
+          }
+        ],
+        "revision": "pending-v1:1:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a:served-time"
+      }
+    },
+    "route": "phone"
+  },
+  "requester_await": {
+    "method": "consent.await",
+    "params": {
+      "clientFeatures": [
+        "served-time"
+      ],
+      "elicitation_id": "el_1",
+      "timeout_ms": 0
+    },
+    "reply": {
+      "result": {
+        "answered_at_ms": 30000,
+        "answered_choice_id": "allow_once",
+        "answered_device": "11111111111111111111111111111111",
+        "answered_uptime_ms": 0,
+        "created_at_ms": 10000,
+        "default": "deny",
+        "elicitation_id": "el_1",
+        "expires_at_ms": 610000,
+        "expires_in_ms": 600000,
+        "facts": [],
+        "kind": "consent",
+        "late_execution": "execute",
+        "material_damage": true,
+        "on_expiry": "deny",
+        "options": [
+          {
+            "effect": "grant",
+            "id": "allow_once",
+            "label": "Allow once"
+          },
+          {
+            "effect": "decline",
+            "id": "deny",
+            "label": "Not now"
+          }
+        ],
+        "prompt": "Allow interaction with this app?",
+        "requester_label": "reserved:plexus",
+        "scope": {
+          "app": "com.apple.TextEdit"
+        },
+        "state": "answered",
+        "subject": {
+          "agent_id": "agent-alf",
+          "head_agent_id": "agent-alf",
+          "label": "ALF"
+        },
+        "target": {
+          "kind": "app",
+          "label": "TextEdit"
+        },
+        "title": "Allow app access",
+        "urgency": "normal"
+      }
+    },
+    "route": "requester"
+  },
+  "requester_get": {
+    "method": "consent.get",
+    "params": {
+      "clientFeatures": [
+        "served-time"
+      ],
+      "elicitation_id": "el_1"
+    },
+    "reply": {
+      "result": {
+        "created_at_ms": 10000,
+        "default": "deny",
+        "elicitation_id": "el_1",
+        "expires_at_ms": 610000,
+        "expires_in_ms": 600000,
+        "facts": [],
+        "kind": "consent",
+        "late_execution": "execute",
+        "material_damage": true,
+        "on_expiry": "deny",
+        "options": [
+          {
+            "effect": "grant",
+            "id": "allow_once",
+            "label": "Allow once"
+          },
+          {
+            "effect": "decline",
+            "id": "deny",
+            "label": "Not now"
+          }
+        ],
+        "prompt": "Allow interaction with this app?",
+        "requester_label": "reserved:plexus",
+        "scope": {
+          "app": "com.apple.TextEdit"
+        },
+        "state": "pending",
+        "subject": {
+          "agent_id": "agent-alf",
+          "head_agent_id": "agent-alf",
+          "label": "ALF"
+        },
+        "target": {
+          "kind": "app",
+          "label": "TextEdit"
+        },
+        "title": "Allow app access",
+        "urgency": "normal"
+      }
+    },
+    "route": "requester"
+  },
+  "watch_item": {
+    "card": {
+      "createdAtMs": 10000,
+      "default": "deny",
+      "elicitationId": "el_1",
+      "expiresAtMs": 610000,
+      "expiresInMs": 600000,
+      "facts": [],
+      "kind": "consent",
+      "lateExecution": "execute",
+      "materialDamage": true,
+      "onExpiry": "deny",
+      "options": [
+        {
+          "effect": "grant",
+          "id": "allow_once",
+          "label": "Allow once"
+        },
+        {
+          "effect": "decline",
+          "id": "deny",
+          "label": "Not now"
+        }
+      ],
+      "prompt": "Allow interaction with this app?",
+      "requesterLabel": "reserved:plexus",
+      "requesterName": "Service Connections",
+      "scope": {
+        "app": "com.apple.TextEdit"
+      },
+      "servedAtMs": 10000,
+      "state": "pending",
+      "subject": {
+        "agentId": "agent-alf",
+        "headAgentId": "agent-alf",
+        "label": "ALF"
+      },
+      "target": {
+        "kind": "app",
+        "label": "TextEdit"
+      },
+      "title": "Allow app access",
+      "urgency": "normal"
+    },
+    "cursor": {
+      "instance": "0123456789abcdef0123456789abcdef",
+      "version": 1
+    },
+    "type": "changed"
+  }
+}
