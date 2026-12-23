@@ -1,11 +1,12 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use cingulate_grant::{Decision, GrantPayload, Holder, Row, SubjectKind};
+use cingulate_statements::{Body, Coverage, Retained, Statement, StatementError};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 use super::{decode_entry, invalid, invalid_answer, GrantCardBody};
-use crate::{secret_use, Refusal, SecretUse, SecretUseItem, UseStatement};
+use crate::{secret_use, Refusal, SecretUse, SecretUseItem};
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(untagged)]
@@ -94,8 +95,7 @@ impl GrantRequest {
         }
         if let Self::Alternatives(grant) = self {
             if let Some(encoded) = &grant.local_statement_b64url {
-                let (statement, _) = local_statement(encoded)?;
-                let expiry = statement.request_expires_at_ms as i64;
+                let expiry = local_statement(encoded)?.expires_at_ms() as i64;
                 if expiry <= now_ms || ttl_ms.is_some_and(|ttl| now_ms.saturating_add(ttl) > expiry)
                 {
                     return Err(invalid(
@@ -471,25 +471,30 @@ fn alternative_options(
     })).chain(backed.into_iter().map(|(_, option)| option)).collect())
 }
 
-fn local_statement(encoded: &str) -> Result<(UseStatement, Value), Refusal> {
-    let (statement, value): (UseStatement, _) = secret_use::parse_statement(
-        encoded,
-        || {
-            invalid(
-                "grant.local_statement_b64url",
-                "expected a canonical secret-use statement",
-            )
-        },
-        |problem| invalid("grant.local_statement_b64url", problem),
-    )?;
-    if statement.v != "ck-secret-use-statement/v4" {
-        return Err(Refusal::new(
+/// Read the statement of the local choices, which must be a fleet statement for
+/// a saved secret.
+fn local_statement(encoded: &str) -> Result<Statement, Refusal> {
+    let refusal = |problem: &str| invalid("grant.local_statement_b64url", problem);
+    Err(match Statement::decode_retained(encoded) {
+        Ok(Retained { statement, .. }) if matches!(statement.body(), Body::AgentSecret(body) if body.version == 4) =>
+        {
+            return Ok(statement);
+        }
+        Ok(_) | Err(StatementError::UnknownVersion) => Refusal::new(
             "elicitation_invalid_params",
             "grant.local_statement_b64url: expected ck-secret-use-statement/v4",
         )
-        .reason("statement_invalid"));
-    }
-    Ok((statement, value))
+        .reason("statement_invalid"),
+        Err(StatementError::NotCanonical) => {
+            refusal("bytes must equal their canonical JSON encoding")
+        }
+        Err(StatementError::Rules(problem)) => refusal(problem),
+        // Every member reads, but they contradict each other or the version.
+        Err(StatementError::Form | StatementError::Durations) => {
+            refusal(&secret_use::invalid().message)
+        }
+        Err(_) => refusal("expected a canonical secret-use statement"),
+    })
 }
 
 fn validate_local_statement(
@@ -497,28 +502,34 @@ fn validate_local_statement(
     choices: &[String],
     payload: &GrantPayload,
 ) -> Result<(), Refusal> {
-    let (statement, value) = local_statement(encoded)?;
+    let read = local_statement(encoded)?;
     SecretUse {
         items: vec![SecretUseItem {
-            request_id: statement.request_id.clone(),
+            request_id: read.request_id().to_owned(),
             statement_b64url: encoded.to_owned(),
         }],
     }
     .statements()
     .map_err(|error| invalid("grant.local_statement_b64url", error.message))?;
     let error = |field, message| invalid(&format!("grant.local_statement_b64url.{field}"), message);
-    if !choices
-        .iter()
-        .all(|choice| statement.durations.contains(choice))
-    {
+    let Body::AgentSecret(statement) = read.body() else {
+        unreachable!("`local_statement` reads only these")
+    };
+    if !choices.iter().all(|choice| {
+        statement
+            .durations
+            .iter()
+            .any(|duration| duration.as_str() == choice)
+    }) {
         return Err(error("durations", "must include every listed local choice"));
     }
-    if statement.scope.kind != "head" || statement.coverage != "scope" {
+    if statement.scope.kind != "head" || statement.coverage != Coverage::Scope {
         return Err(error(
             "scope",
             "expected a statement scoped to the head alone",
         ));
     }
+    let written: Value = serde_json::from_slice(read.bytes()).expect("a read statement is JSON");
     for row in payload.rows() {
         let Holder::Agent { agent_id, .. } = row.holder() else {
             unreachable!("validated alternative")
@@ -531,12 +542,12 @@ fn validate_local_statement(
             .destination
             .as_ref()
             .expect("validated secret row");
-        if !statement.secret.as_ref().is_some_and(|secret| {
-            secret.name == row.subject().id && secret.kind == destination.kind.as_str()
-        }) {
+        if statement.secret.name != row.subject().id
+            || statement.secret.kind != destination.kind.as_str()
+        {
             return Err(error("secret", "must match the alternatives' secret"));
         }
-        if value.get("use") != Some(&destination.r#use) || destination.machine_id.is_some() {
+        if written.get("use") != Some(&destination.r#use) || destination.machine_id.is_some() {
             return Err(error(
                 "use",
                 "must match the alternatives' secret destination",
@@ -563,7 +574,7 @@ impl GrantAlternatives {
             .local_statement_b64url
             .as_ref()
             .ok_or_else(|| invalid_answer("local choice requires a filed statement"))?;
-        let (statement, _) = local_statement(statement_b64url)?;
+        let statement = local_statement(statement_b64url)?;
         let envelope = params
             .get("envelope_b64url")
             .and_then(Value::as_str)
@@ -578,7 +589,7 @@ impl GrantAlternatives {
             })?;
         let body = SecretUse {
             items: vec![SecretUseItem {
-                request_id: statement.request_id,
+                request_id: statement.request_id().to_owned(),
                 statement_b64url: statement_b64url.clone(),
             }],
         };

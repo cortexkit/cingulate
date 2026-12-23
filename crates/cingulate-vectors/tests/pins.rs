@@ -607,6 +607,16 @@ fn served_time_manifest_covers_exact_bytes() {
 }
 
 #[test]
+fn vault_statements_manifest_is_pinned_and_covers_exact_bytes() {
+    let name = "vault-statements-v1";
+    pin(
+        name,
+        "017598610bba5931886e22ae5cb4bbec9018cc8216a3fd8472e4fcd97b17b225",
+    );
+    coverage(name, 4);
+}
+
+#[test]
 fn email_send_v1_3_recording_matches_its_checksum() {
     let input = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/inputs/email-send-v1.3");
     pin_at(

@@ -76,7 +76,10 @@ impl Handler {
         }
         // Every statement on a card names the same agent; the filing checks enforce it.
         let first = &statements[0];
-        let agent_id = first.agent_id.clone().filter(|id| !id.trim().is_empty());
+        let agent_id = first
+            .agent_id()
+            .filter(|id| !id.trim().is_empty())
+            .map(str::to_owned);
         let mut resolved_name = None;
         if let Some(agent_id) = &agent_id {
             if let Some(agent) = self
@@ -94,9 +97,9 @@ impl Handler {
                 resolved_name = agent.name;
             }
         }
-        let via_worker = agent_id.is_some() && first.scope.kind == "worker";
+        let via_worker = agent_id.is_some() && first.scope().kind == "worker";
         let worker_title = if via_worker {
-            self.worker_title(&first.scope.r#ref).await
+            self.worker_title(&first.scope().reference).await
         } else {
             None
         };

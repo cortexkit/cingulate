@@ -14,6 +14,7 @@ step "clippy"
 cargo clippy --workspace --all-targets --locked -- -D warnings
 step "tests"
 cargo test --workspace --all-targets --locked
+cargo test --workspace --doc --locked
 step "vector corpora match their generators"
 for example in \
   generate_vectors \
@@ -51,6 +52,7 @@ for example in \
   generate_transient_preview_vectors \
   generate_transient_preview_once_vectors \
   generate_vault_recovery_passkey_served_vectors \
+  generate_vault_statements_vectors \
   generate_watch_pending_vectors; do
   cargo run -q -p cingulate-vectors --example "$example" --locked -- --check
 done

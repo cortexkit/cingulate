@@ -9,6 +9,7 @@ description = "Closed wire decoding and fail-closed validation for consent reque
 [dependencies]
 base64 = "0.22"
 cingulate-grant = { version = "0.4", path = "../cingulate-grant" }
+cingulate-statements = { version = "0.1", path = "../cingulate-statements" }
 cortexkit-fleet-records = "0.2"
 regex = { version = "1", default-features = false, features = ["std", "unicode-gencat"] }
 serde = { version = "1", features = ["derive"] }

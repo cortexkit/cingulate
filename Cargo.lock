@@ -385,6 +385,7 @@ version = "0.37.0"
 dependencies = [
  "base64 0.22.1",
  "cingulate-grant 0.4.0",
+ "cingulate-statements",
  "cortexkit-fleet-records",
  "regex",
  "serde",
@@ -419,6 +420,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "cingulate-statements"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "cingulate-grant 0.4.0",
+ "serde",
+ "serde_jcs",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "cingulate-store"
 version = "0.33.0"
 dependencies = [
@@ -445,6 +458,7 @@ dependencies = [
  "cingulate-decode",
  "cingulate-grant 0.2.0",
  "cingulate-grant 0.4.0",
+ "cingulate-statements",
  "cingulate-store",
  "ck-cingulate",
  "cortexkit-bus-client",

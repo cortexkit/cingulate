@@ -1,0 +1,15 @@
+[package]
+name = "cingulate-statements"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/cortexkit/cingulate"
+description = "Closed readers for the Credential Vault's approval statements, and the envelope that approves them"
+
+[dependencies]
+base64 = "0.22"
+cingulate-grant = { version = "0.4", path = "../cingulate-grant" }
+serde = { version = "1", features = ["derive"] }
+serde_jcs = "0.2"
+serde_json = "1"
+sha2 = "0.10"

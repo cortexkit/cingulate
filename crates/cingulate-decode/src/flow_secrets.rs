@@ -2,28 +2,18 @@
 
 use std::collections::HashSet;
 
-use cingulate_grant::{secret_use as secret_scope, Decision, Holder};
-use serde::{Deserialize, Deserializer, Serialize};
+use cingulate_grant::{Decision, Holder};
+use cingulate_statements::{flow_identity_ok, Body, Retained, Statement, StatementError};
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use crate::{
-    lowercase_hex,
-    secret_use::{
-        parse_statement, present_string, statement_version_ok, EnvelopeScope, StatementRule,
-        StatementValidation,
-    },
+    secret_use::{read_statement, EnvelopeScope, StatementValidation},
     GrantCardBody, Refusal, SecretUse, SecretUseAnswer, SecretUseItem,
 };
 
-const USE_V2: &str = "ck-secret-use-statement/v2";
-const FLOW_V2: &str = "ck-secret-flow-statement/v2";
-const USE_V3: &str = "ck-secret-use-statement/v3";
-const FLOW_V3: &str = "ck-secret-flow-statement/v3";
-const CREDENTIAL_V1: &str = "ck-secret-flow-credential-statement/v1";
-const CONNECT_V1: &str = "ck-secret-flow-connect-statement/v1";
-const CREDENTIAL_V2: &str = "ck-secret-flow-credential-statement/v2";
-const CONNECT_V2: &str = "ck-secret-flow-connect-statement/v2";
-
+/// The identity a card names beside its statements. The statements carry it too,
+/// but the card's own is also what grant entries are compared with.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct FlowIdentity {
@@ -35,16 +25,22 @@ pub struct FlowIdentity {
 
 impl FlowIdentity {
     fn validate(&self) -> Result<(), Refusal> {
-        let printable =
-            |s: &str| (1..=256).contains(&s.len()) && s.bytes().all(|b| (0x20..=0x7e).contains(&b));
-        if !printable(&self.flow_id)
-            || !printable(&self.install_id)
-            || !(1..=(1 << 53) - 1).contains(&self.version)
-            || !lowercase_hex(&self.code_hash, 64)
-        {
+        if !flow_identity_ok(
+            &self.flow_id,
+            self.version,
+            &self.code_hash,
+            &self.install_id,
+        ) {
             return Err(invalid_identity());
         }
         Ok(())
+    }
+
+    fn names(&self, flow: &cingulate_statements::FlowIdentity) -> bool {
+        self.flow_id == flow.flow_id
+            && self.version == flow.version
+            && self.code_hash == flow.code_hash
+            && self.install_id == flow.install_id
     }
 }
 
@@ -58,164 +54,6 @@ fn invalid() -> Refusal {
         "invalid flow secret statements",
     )
     .reason("statement_invalid")
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct FlowStatement {
-    v: String,
-    #[serde(default, deserialize_with = "present_string")]
-    mode: Option<String>,
-    request_id: String,
-    member_id: String,
-    /// The paired computer the flow runs on; present exactly for forwarded
-    /// requests (v2, or forwarded v3).
-    #[serde(default, deserialize_with = "present_string")]
-    asking_member_id: Option<String>,
-    flow: FlowIdentity,
-    #[serde(default, deserialize_with = "present_subject")]
-    secret: Option<crate::secret_use::StatementSecret>,
-    #[serde(default, deserialize_with = "present_subject")]
-    credential: Option<StatementCredential>,
-    #[serde(default, deserialize_with = "present_subject")]
-    connect: Option<StatementConnect>,
-    r#use: FlowUse,
-    durations: Vec<String>,
-    request_expires_at_ms: u64,
-}
-
-// An unused subject key must be absent, not null.
-fn present_subject<'de, D: Deserializer<'de>, T: Deserialize<'de>>(
-    deserializer: D,
-) -> Result<Option<T>, D::Error> {
-    T::deserialize(deserializer).map(Some)
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct StatementCredential {
-    #[serde(rename = "id")]
-    _id: String,
-    #[serde(rename = "incarnation")]
-    _incarnation: String,
-    #[serde(rename = "name")]
-    _name: String,
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct StatementConnect {
-    #[serde(rename = "connect_ref")]
-    _connect_ref: String,
-    #[serde(rename = "name")]
-    _name: String,
-    #[serde(rename = "provider")]
-    _provider: String,
-}
-
-impl FlowStatement {
-    fn is_fleet_entry(&self) -> bool {
-        matches!(self.v.as_str(), CREDENTIAL_V2 | CONNECT_V2)
-    }
-
-    fn validate_shape(&self) -> Result<bool, Refusal> {
-        if self.mode.as_deref() != self.is_fleet_entry().then_some("fleet") {
-            return Err(invalid());
-        }
-        match (&self.secret, &self.credential, &self.connect) {
-            (None, Some(_), None) if matches!(self.v.as_str(), CREDENTIAL_V1 | CREDENTIAL_V2) => {
-                self.validate_entry_shape()
-            }
-            (None, None, Some(_)) if matches!(self.v.as_str(), CONNECT_V1 | CONNECT_V2) => {
-                self.validate_entry_shape()
-            }
-            (Some(secret), None, None)
-                if statement_version_ok(
-                    &self.v,
-                    "ck-secret-flow-statement",
-                    self.asking_member_id.as_deref(),
-                    &self.member_id,
-                ) && self.r#use.shape_ok(self.v == FLOW_V3, &secret.kind)
-                    // Extended scopes reserve the v3 tags even locally; every
-                    // forwarded request also reserves the legacy v2 tags.
-                    && !(self.v == FLOW_V3
-                        && matches!(self.flow.flow_id.as_str(), USE_V3 | FLOW_V3))
-                    && !(self.asking_member_id.is_some()
-                        && matches!(self.flow.flow_id.as_str(), USE_V2 | FLOW_V2)) =>
-            {
-                Ok(false)
-            }
-            _ => Err(invalid()),
-        }
-    }
-
-    fn validate_entry_shape(&self) -> Result<bool, Refusal> {
-        if self.asking_member_id.is_some() || !self.r#use.is_v1_shape() {
-            return Err(invalid());
-        }
-        Ok(true)
-    }
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(untagged, deny_unknown_fields)]
-enum FlowUse {
-    ApiKey {
-        host: String,
-        // Signed legacy statements always emit this key, using "" for no prefix.
-        path_prefix: String,
-        location: String,
-        methods: Vec<String>,
-    },
-    Login {
-        origin: String,
-    },
-    ExtendedApiKey {
-        rules: Vec<StatementRule>,
-        location: String,
-        methods: Vec<String>,
-    },
-    ExtendedLogin {
-        origins: Vec<String>,
-    },
-}
-
-impl FlowUse {
-    fn is_v1_shape(&self) -> bool {
-        matches!(self, Self::ApiKey { .. } | Self::Login { .. })
-    }
-
-    fn shape_ok(&self, v3: bool, kind: &str) -> bool {
-        match self {
-            Self::ApiKey { .. } | Self::Login { .. } => !v3,
-            Self::ExtendedApiKey { .. } => v3 && kind == "agent_api_key",
-            Self::ExtendedLogin { .. } => v3 && kind == "site_login",
-        }
-    }
-
-    fn validate_scope(&self) -> Result<(), &'static str> {
-        match self {
-            Self::ApiKey {
-                host,
-                path_prefix,
-                location,
-                ..
-            } => secret_scope::flat_api_key(host, path_prefix, location),
-            Self::ExtendedApiKey {
-                rules, location, ..
-            } => secret_scope::extended_api_key(rules, location),
-            Self::ExtendedLogin { origins } => secret_scope::origins(origins),
-            Self::Login { origin } => secret_scope::origin(origin),
-        }
-        .map_err(|error| error.message)
-    }
-
-    fn methods(&self) -> Option<&[String]> {
-        match self {
-            Self::ApiKey { methods, .. } | Self::ExtendedApiKey { methods, .. } => Some(methods),
-            Self::Login { .. } | Self::ExtendedLogin { .. } => None,
-        }
-    }
 }
 
 /// A grant entry on an automation install card: the vault's prepared, unsigned
@@ -510,83 +348,88 @@ impl FlowInstallSecrets {
         validation: StatementValidation,
     ) -> Result<(i64, bool, bool), Refusal> {
         let mut seen = HashSet::new();
-        // The asking computer of the first statement; every later statement
-        // must name the same one, or all must omit it.
-        let mut asking: Option<Option<String>> = None;
-        // One home vault holds the account's flow grants and agent secrets.
-        let mut member: Option<String> = None;
+        // One vault on one computer writes all statements of a card, for one
+        // asking computer or none, so each is compared with the first.
+        let mut first: Option<Statement> = None;
+        let mut earliest = i64::MAX;
         let mut requires_entry_statements = false;
-        let mut fleet = None;
-        self.approvals
-            .items
-            .iter()
-            .zip(&self.statement_indices)
-            .map(|(item, &index)| {
-                let refusal = |problem: &str| match validation {
-                    StatementValidation::Filing => Refusal::new(
-                        "elicitation_invalid_flow_secrets",
-                        format!("flow_install.secrets[{index}] statement {problem}"),
-                    )
-                    .reason("statement_invalid"),
-                    StatementValidation::Retained => invalid(),
-                };
-                let (statement, _): (FlowStatement, _) =
-                    parse_statement(&item.statement_b64url, invalid, refusal)?;
-                requires_entry_statements |= statement.validate_shape()?;
-                let is_fleet = statement.is_fleet_entry();
-                if *fleet.get_or_insert(is_fleet) != is_fleet {
+        for (item, &index) in self.approvals.items.iter().zip(&self.statement_indices) {
+            let refusal = |problem: &str| match validation {
+                StatementValidation::Filing => Refusal::new(
+                    "elicitation_invalid_flow_secrets",
+                    format!("flow_install.secrets[{index}] statement {problem}"),
+                )
+                .reason("statement_invalid"),
+                StatementValidation::Retained => invalid(),
+            };
+            let Retained { statement, broken } =
+                read_statement(&item.statement_b64url, invalid, refusal)?;
+            let (flow, entry) = match statement.body() {
+                Body::FlowSecret(body) => (&body.flow, false),
+                Body::FlowCredential(body) => (&body.flow, true),
+                Body::FlowConnection(body) => (&body.flow, true),
+                _ => return Err(invalid()),
+            };
+            requires_entry_statements |= entry;
+            if let Some(first) = &first {
+                let same = first.relation(&statement);
+                if !same.mode {
                     return Err(entry_field(
                         index,
                         "statement_b64url",
                         "fleet and home statements cannot appear on the same card",
                     ));
                 }
-                if *member.get_or_insert_with(|| statement.member_id.clone()) != statement.member_id
-                {
+                if !same.vault {
                     return Err(refusal("member_id must match the first statement"));
                 }
-                if *asking.get_or_insert_with(|| statement.asking_member_id.clone())
-                    != statement.asking_member_id
-                {
+                if !same.asking_computer {
                     return Err(refusal(
                         "asking_member_id must match the first statement, including when absent",
                     ));
                 }
-                if !super::secret_use::ulid(&item.request_id)
-                    || statement.request_id != item.request_id
-                {
-                    return Err(invalid());
-                }
-                if !seen.insert(&item.request_id) {
-                    return Err(Refusal::new(
-                        "elicitation_duplicate_request_id",
-                        "duplicate secret request id",
-                    ));
-                }
-                if statement.flow != self.identity {
-                    return Err(Refusal::new(
-                        "elicitation_flow_identity_mismatch",
-                        "statement flow must equal flow_identity",
-                    ));
-                }
-                if statement.durations != ["version"] {
+            }
+            if broken == Some(StatementError::RequestId)
+                || statement.request_id() != item.request_id
+            {
+                return Err(invalid());
+            }
+            if !seen.insert(&item.request_id) {
+                return Err(Refusal::new(
+                    "elicitation_duplicate_request_id",
+                    "duplicate secret request id",
+                ));
+            }
+            if !self.identity.names(flow) {
+                return Err(Refusal::new(
+                    "elicitation_flow_identity_mismatch",
+                    "statement flow must equal flow_identity",
+                ));
+            }
+            match broken {
+                Some(StatementError::Durations) => {
                     return Err(Refusal::new(
                         "elicitation_invalid_flow_durations",
                         "flow durations must be exactly version",
-                    ));
+                    ))
                 }
-                if let Some(methods) = statement.r#use.methods() {
-                    secret_scope::methods(methods)
-                        .map_err(|problem| refusal(problem).reason("methods_invalid"))?;
+                Some(StatementError::Methods(problem)) => {
+                    return Err(refusal(problem).reason("methods_invalid"))
                 }
-                if validation == StatementValidation::Filing {
-                    statement.r#use.validate_scope().map_err(refusal)?;
+                Some(StatementError::Destination(problem)) => {
+                    if validation == StatementValidation::Filing {
+                        return Err(refusal(problem));
+                    }
                 }
-                i64::try_from(statement.request_expires_at_ms)
-                    .map_err(|_| invalid().reason("expiry_invalid"))
-            })
-            .try_fold(i64::MAX, |earliest, expiry| Ok(earliest.min(expiry?)))
-            .map(|earliest| (earliest, requires_entry_statements, fleet == Some(true)))
+                Some(_) => return Err(invalid()),
+                None => {}
+            }
+            // A statement holds only whole numbers up to 2^53 - 1.
+            earliest = earliest.min(statement.expires_at_ms() as i64);
+            first.get_or_insert(statement);
+        }
+        let fleet = first.is_some_and(|statement| statement.is_fleet());
+        Ok((earliest, requires_entry_statements, fleet))
     }
 
     /// The earliest statement deadline, or `i64::MAX` when the card has only

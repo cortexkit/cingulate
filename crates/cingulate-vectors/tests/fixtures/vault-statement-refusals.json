@@ -1,0 +1,402 @@
+{
+  "01534fa6fcdeb9ead4ee9fee91c44496f1795567542f966e35bb572afb921e7f": {
+    "code": "elicitation_invalid_flow_secrets",
+    "message": "invalid flow secret statements",
+    "reason": "statement_invalid"
+  },
+  "050864d4a997bdb60fa55fa4865cc5f1a3460a44b1bb788a64c0d93c42287952": {
+    "code": "elicitation_invalid_request",
+    "message": "invalid secret approval statement or envelope",
+    "reason": "statement_invalid"
+  },
+  "059276b94fb5964c78e73ed96ec4c4761f8ef780a7b069bca1447dcda00d987a": {
+    "code": "elicitation_invalid_request",
+    "message": "invalid secret approval statement or envelope",
+    "reason": "statement_invalid"
+  },
+  "0820434a9cd61f5b26c48a512aa9adc07b4a4b4dc777b7c63fa3029cb38b487e": {
+    "code": "elicitation_invalid_flow_secrets",
+    "message": "invalid flow secret statements",
+    "reason": "statement_invalid"
+  },
+  "08909e5cfddb98ea07447b5b034c315999eb5b604967238fd811238aae950800": {
+    "code": "elicitation_invalid_request",
+    "message": "invalid secret approval statement or envelope",
+    "reason": "statement_invalid"
+  },
+  "0c9b2a1bcf132c83f1e561bf35ed01902c542ee409f6c25638951265f70610dc": {
+    "code": "elicitation_invalid_request",
+    "message": "invalid secret approval statement or envelope",
+    "reason": "statement_invalid"
+  },
+  "0db4fb3228a678f7e403efd7779e8f4c9e5da46719b469d7e062d33fc7f10a7b": {
+    "code": "elicitation_invalid_request",
+    "message": "invalid secret approval statement or envelope",
+    "reason": "statement_invalid"
+  },
+  "0de569d69db697c986a0f138bb5f648c3358061c838db4dcaf475269e89b1407": {
+    "code": "elicitation_invalid_request",
+    "message": "invalid secret approval statement or envelope",
+    "reason": "statement_invalid"
+  },
+  "117edde5bfd352183d9facbd94fb441f368ef11c6ddc1c20a691c36fd09fcb3f": {
+    "code": "elicitation_invalid_flow_secrets",
+    "message": "invalid flow secret statements",
+    "reason": "statement_invalid"
+  },
+  "14d1fd837d99ad3b5fcc1fb15af3c42ed8d5935ab781c18320ac479021f41c8a": {
+    "code": "elicitation_invalid_request",
+    "message": "invalid secret approval statement or envelope",
+    "reason": "statement_invalid"
+  },
+  "16d4b1a28aa03f95051a8700c69fb9df7077aa5715c7fea1d09f875e1d403e02": {
+    "code": "elicitation_invalid_request",
+    "message": "invalid secret approval statement or envelope",
+    "reason": "statement_invalid"
+  },
+  "1ae3295d53dbde6bc248b7cde9aa601c4414e8ed22aca768ebeae621399d6172": {
+    "code": "elicitation_invalid_request",
+    "message": "invalid secret approval statement or envelope",
+    "reason": "statement_invalid"
+  },
+  "1fbc1e65c65ca84b400224a21f5291df6ee11630118f5bef9085c25a5d34eb84": {
+    "code": "elicitation_invalid_request",
+    "message": "invalid secret approval statement or envelope",
+    "reason": "statement_invalid"
+  },
+  "20b3350ddc477fb15d9f40c4c1f45e684aa7d691d01d19a076501cc5cdafee65": {
+    "code": "elicitation_invalid_request",
+    "message": "invalid secret approval statement or envelope",
+    "reason": "statement_invalid"
+  },
+  "218aa5204d2416acf5e554918a1820f2856730c5bcb41552629db53e9d8eb67c": {
+    "code": "elicitation_invalid_request",
+    "message": "invalid secret approval statement or envelope",
+    "reason": "statement_invalid"
+  },
+  "263a00be552ca6cb441bf846030f5df7fd599b98c73b2ce66cacbae05588871a": {
+    "code": "elicitation_invalid_request",
+    "message": "invalid secret approval statement or envelope",
+    "reason": "statement_invalid"
+  },
+  "2d01738a30db1ac0853dd7ec5ac084515dfca4fb293113ab44052e63a3a3ca44": {
+    "code": "elicitation_invalid_request",
+    "message": "invalid secret approval statement or envelope",
+    "reason": "statement_invalid"
+  },
+  "2ee9c8a0104c05bd020c1063fc01855604e56a1562d7a14a58c468d6872f3c57": {
+    "code": "elicitation_invalid_flow_secrets",
+    "message": "invalid flow secret statements",
+    "reason": "statement_invalid"
+  },
+  "35ef57e93aef50327fb62f321ef83932e0acb347ffaeb267e329e8c486d9415a": {
+    "code": "elicitation_invalid_request",
+    "message": "secret_use.items[0] statement bytes must equal their canonical JSON encoding",
+    "reason": "statement_invalid"
+  },
+  "36869a3b20630f4ab48fedadb93a21c9517ab61dd6b386818095ba7144874788": {
+    "code": "elicitation_invalid_flow_secrets",
+    "message": "invalid flow secret statements",
+    "reason": "statement_invalid"
+  },
+  "3f348a1621933c8b8caca455d9fe4177bd640bbab36e6ff04762f389ab90a293": {
+    "code": "elicitation_invalid_request",
+    "message": "invalid secret approval statement or envelope",
+    "reason": "statement_invalid"
+  },
+  "406c0ca98e3bb3d619c3fcefde8fdf8b435d9a0d8fe90b30408cd281d631bf8a": {
+    "code": "elicitation_invalid_flow_secrets",
+    "message": "invalid flow secret statements",
+    "reason": "statement_invalid"
+  },
+  "46945139ba93f350dfbac04b11348f7040cb2f6b94e70d1587456043c2444624": {
+    "code": "elicitation_invalid_request",
+    "message": "invalid secret approval statement or envelope",
+    "reason": "statement_invalid"
+  },
+  "4f4d63b59f89f667ec46729c50aaf1231bdb37114e29989954cce827a94fbd7d": {
+    "code": "elicitation_invalid_request",
+    "message": "invalid secret approval statement or envelope",
+    "reason": "statement_invalid"
+  },
+  "517eed3fbf27150968b468743cd8612f7173be6bde58b5da1ed67eb888626b7c": {
+    "code": "elicitation_invalid_request",
+    "message": "invalid secret approval statement or envelope",
+    "reason": "statement_invalid"
+  },
+  "534e32507ca607c8b03375ce333b23886389ae6df1a6df72ee86159394ecb31a": {
+    "code": "elicitation_invalid_request",
+    "message": "invalid secret approval statement or envelope",
+    "reason": "statement_invalid"
+  },
+  "54174991aff7420d793ff0db503b391c55807d62d834824c06e53c1ef076bcb0": {
+    "code": "elicitation_invalid_flow_secrets",
+    "message": "invalid flow secret statements",
+    "reason": "statement_invalid"
+  },
+  "565547be24f92ac61fbd63d7a91fb07d3cf24d25ef72f839057120b7f9e81a34": {
+    "code": "elicitation_invalid_flow_secrets",
+    "message": "invalid flow secret statements",
+    "reason": "statement_invalid"
+  },
+  "5b2878f6f8b57948251adcc976cc78d5efdf3137b317bb70f038c4da53fb7243": {
+    "code": "elicitation_invalid_request",
+    "message": "invalid secret approval statement or envelope",
+    "reason": "statement_invalid"
+  },
+  "62f4888d610b5a85dc07d03e701e63a3f1981c180f066338ae55cc8bee1d5e4d": {
+    "code": "elicitation_invalid_flow_secrets",
+    "message": "invalid flow secret statements",
+    "reason": "statement_invalid"
+  },
+  "646917a50694b6ecc6a8f9ced0d926f9797e4c1d51a0cde0b37d7dad105705c9": {
+    "code": "elicitation_invalid_flow_secrets",
+    "message": "invalid flow secret statements",
+    "reason": "statement_invalid"
+  },
+  "64f99e2897f04dac778df7a2e62585ba9f82bbadcf6cccc458743a9b74e7c056": {
+    "code": "elicitation_invalid_request",
+    "message": "invalid secret approval statement or envelope",
+    "reason": "statement_invalid"
+  },
+  "6d96fb9186141ea10547c944c053710bce25bc7c79d774f36357989982bad459": {
+    "code": "elicitation_invalid_flow_secrets",
+    "message": "invalid flow secret statements",
+    "reason": "statement_invalid"
+  },
+  "738af69a78913eca5f4f3e79440097126d9e19ec3c6301b3b64696f2e8b2d237": {
+    "code": "elicitation_invalid_flow_secrets",
+    "message": "invalid flow secret statements",
+    "reason": "statement_invalid"
+  },
+  "73eb8ddd47f25a12c486b198a77cbf45d9a5300f8f3fe2313af0924b7253ae18": {
+    "code": "elicitation_invalid_request",
+    "message": "invalid secret approval statement or envelope",
+    "reason": "statement_invalid"
+  },
+  "7890d828dfbbd116a76e9103c580e22ac282f3bbeb2343981e344fb3a0d2fbb7": {
+    "code": "elicitation_invalid_flow_secrets",
+    "message": "invalid flow secret statements",
+    "reason": "statement_invalid"
+  },
+  "7ccdd90c187486ce9447278fade76574e294a080bcae52ee9596befc418c94c7": {
+    "code": "elicitation_invalid_request",
+    "message": "invalid secret approval statement or envelope",
+    "reason": "statement_invalid"
+  },
+  "7f83387966f602d8b7f799b15db72cae63560c84c9310d1e397a964aeb81c352": {
+    "code": "elicitation_invalid_flow_secrets",
+    "message": "invalid flow secret statements",
+    "reason": "statement_invalid"
+  },
+  "808150fb3b7c7308126134faa21a4c3bcb15daa9c9d12ef0b8c842320a2af52b": {
+    "code": "elicitation_invalid_request",
+    "message": "invalid secret approval statement or envelope",
+    "reason": "statement_invalid"
+  },
+  "84471f3a734a2348108b50c73a5dc578afb00c5cce9762c5e27a691ae5a46e0f": {
+    "code": "elicitation_invalid_flow_secrets",
+    "message": "invalid flow secret statements",
+    "reason": "statement_invalid"
+  },
+  "8484c1b2bd6fd284c8b4908c9296e42e9673a4962776f41969d9bceafa01554e": {
+    "code": "elicitation_invalid_request",
+    "message": "invalid secret approval statement or envelope",
+    "reason": "statement_invalid"
+  },
+  "86f6454674999b201e68dee3004d739d2546e27335c035b097111b1694f09a00": {
+    "code": "elicitation_invalid_flow_secrets",
+    "message": "invalid flow secret statements",
+    "reason": "statement_invalid"
+  },
+  "884b16267f278caca1f77cf5a0ed34f06c2503ee36defc9790f8e7208a64808f": {
+    "code": "elicitation_invalid_flow_durations",
+    "message": "flow durations must be exactly version",
+    "reason": null
+  },
+  "8d58bb03e482d93d1838f96f5103cf5eb3416cf8dbf15f91e48ba6da6e8d1d5c": {
+    "code": "elicitation_invalid_request",
+    "message": "invalid secret approval statement or envelope",
+    "reason": "statement_invalid"
+  },
+  "921182181e8ddc7dd30730cc09b610251bf895915c9c805aab164124f6286455": {
+    "code": "elicitation_invalid_request",
+    "message": "invalid secret approval statement or envelope",
+    "reason": "statement_invalid"
+  },
+  "9955add0bc10916196cc596b83d1138838ffcddab5502e6bf0935da0c6b90fc8": {
+    "code": "elicitation_invalid_flow_secrets",
+    "message": "invalid flow secret statements",
+    "reason": "statement_invalid"
+  },
+  "99b4b0df8a4a9b9232fffa6835c3a52cd63f73f1bddb843e823a57261f84c41d": {
+    "code": "elicitation_invalid_flow_secrets",
+    "message": "invalid flow secret statements",
+    "reason": "statement_invalid"
+  },
+  "a10bdf9699ba0d2b2e365f57094942f281a2bd04a920a1f2f5ad88d4bbe8880b": {
+    "code": "elicitation_invalid_request",
+    "message": "invalid secret approval statement or envelope",
+    "reason": "statement_invalid"
+  },
+  "a1cccb87259c9ef94e2f41ad05b98379f8cc42a255e58714f45b36b665146511": {
+    "code": "elicitation_invalid_request",
+    "message": "invalid secret approval statement or envelope",
+    "reason": "statement_invalid"
+  },
+  "a33c351ccbb60adc046bac27beeb36256e3fdbd496148e82f1dda0b6c2f09672": {
+    "code": "elicitation_invalid_request",
+    "message": "invalid secret approval statement or envelope",
+    "reason": "statement_invalid"
+  },
+  "a9846ec26ea3116204bfa59ad97e5f485f50d843486c638bd73c7d45a32e0681": {
+    "code": "elicitation_invalid_request",
+    "message": "invalid secret approval statement or envelope",
+    "reason": "statement_invalid"
+  },
+  "ad5ecef64944b6dc2ea15bfd45608f7a1780410a8de1fbfbdf127fbff2c52463": {
+    "code": "elicitation_invalid_flow_secrets",
+    "message": "invalid flow secret statements",
+    "reason": "statement_invalid"
+  },
+  "afc9b20869bce7b08226d0c676d184845a58e846699174c1a0b4d0e10eca5ba2": {
+    "code": "elicitation_invalid_request",
+    "message": "invalid secret approval statement or envelope",
+    "reason": "statement_invalid"
+  },
+  "b3363e9699d13858e897a73f89577aacbe840b2e6137b0d5339accd3c30f568c": {
+    "code": "elicitation_invalid_flow_secrets",
+    "message": "invalid flow secret statements",
+    "reason": "statement_invalid"
+  },
+  "b37cb980127a208d80770b87b1de5b0c57ad7dcb94c8b8241e1bb527af15e8d5": {
+    "code": "elicitation_invalid_request",
+    "message": "invalid secret approval statement or envelope",
+    "reason": "statement_invalid"
+  },
+  "b3ae541a3bb69f41716d26e94cb4b589b8dbe872cc56e9729fdbcacece486408": {
+    "code": "elicitation_invalid_request",
+    "message": "secret_use.items[0] statement use.host must be nonempty and contain no wildcard",
+    "reason": "statement_invalid"
+  },
+  "b5c34d1e23f408de7f1791030bb5ae3ad83c9fea6744a790ee1f7adc0e95b5b0": {
+    "code": "elicitation_invalid_request",
+    "message": "invalid secret approval statement or envelope",
+    "reason": "statement_invalid"
+  },
+  "bdec64d2fb99efc735725312cc1ad1aa1ed216f7e0170e89be094e0bae693852": {
+    "code": "elicitation_invalid_flow_durations",
+    "message": "flow durations must be exactly version",
+    "reason": null
+  },
+  "beac5492baef52af409167bcfcd7628e7dc693c554ca2a408087a60a1c9b30b0": {
+    "code": "elicitation_invalid_request",
+    "message": "invalid secret approval statement or envelope",
+    "reason": "statement_invalid"
+  },
+  "bedfb119dea1c0c04abc52384731ae0fcd858b0268b789657d3e588ca6133ee2": {
+    "code": "elicitation_invalid_flow_secrets",
+    "message": "flow_install.secrets[0] statement use.rules requires a wildcard host when there is only one rule",
+    "reason": "statement_invalid"
+  },
+  "c364551b40b560968ba6305e2ed06fbed84f80f49a96e68321d4cb812637d6d9": {
+    "code": "elicitation_invalid_request",
+    "message": "invalid secret approval statement or envelope",
+    "reason": "statement_invalid"
+  },
+  "c5a6dddd57ad5eb2871ef22c4889ea8f1504d42afd2340f817176c9da738efae": {
+    "code": "elicitation_invalid_request",
+    "message": "invalid secret approval statement or envelope",
+    "reason": "statement_invalid"
+  },
+  "c5c377ad6db193e9603827d7ab031a68a4ba16e3993260b698e482c917e49a7a": {
+    "code": "elicitation_invalid_request",
+    "message": "invalid secret approval statement or envelope",
+    "reason": "statement_invalid"
+  },
+  "c954140d69491d4529e7c50c9c764a1e0b7b595619892334ddeab8ce60350896": {
+    "code": "elicitation_invalid_request",
+    "message": "invalid vault_access statement_b64url",
+    "reason": "envelope_invalid"
+  },
+  "cc5a22f5ed8d2c76df8bdd16c753de1ef57b61dbb37c178a258a3a6395075c9d": {
+    "code": "elicitation_invalid_request",
+    "message": "invalid secret approval statement or envelope",
+    "reason": "statement_invalid"
+  },
+  "d0c2f78832dd044e6d584b74126d75373cfaef408c32fba7105d73677a4904c1": {
+    "code": "elicitation_invalid_flow_secrets",
+    "message": "invalid flow secret statements",
+    "reason": "statement_invalid"
+  },
+  "d3fabbffbed30bad7eba8273a8888de2b479fd35e980344134be1d8475d6b9bb": {
+    "code": "elicitation_invalid_request",
+    "message": "invalid secret approval statement or envelope",
+    "reason": "statement_invalid"
+  },
+  "d56d8a4e0e21d711631b7731ef40ba1b89c8d4d96cd181304cd500588de71f82": {
+    "code": "elicitation_invalid_request",
+    "message": "invalid secret approval statement or envelope",
+    "reason": "statement_invalid"
+  },
+  "d62b045a6a57374498f2a9dcb14546267dccdf59dff68aba4f447e701fc07861": {
+    "code": "elicitation_invalid_request",
+    "message": "invalid secret approval statement or envelope",
+    "reason": "statement_invalid"
+  },
+  "d88976fe2d4d7215458ce45d258e559f35ef2443b0aaf38df62e5fdf0ed87b5b": {
+    "code": "elicitation_invalid_request",
+    "message": "invalid secret approval statement or envelope",
+    "reason": "statement_invalid"
+  },
+  "dbe9f910f06aa676cb8556c250ba75de605cb95fe52dee6d1094036c150e4e63": {
+    "code": "elicitation_invalid_request",
+    "message": "invalid secret approval statement or envelope",
+    "reason": "statement_invalid"
+  },
+  "df2ba89dd7cef9c2b771d0ef5b51e0314449929ca06b44f9587c203cb29e3950": {
+    "code": "elicitation_invalid_flow_secrets",
+    "message": "invalid flow secret statements",
+    "reason": "statement_invalid"
+  },
+  "e662df64fc1c98eaadc662fe8f3dbdde7636fb065ec296205fc7cdbf32e6a725": {
+    "code": "elicitation_invalid_flow_secrets",
+    "message": "invalid flow secret statements",
+    "reason": "statement_invalid"
+  },
+  "ec091a4f8183f020d26f7ee9bfd42a8a3332e80eb584df7e5cc9d02067c6939e": {
+    "code": "elicitation_invalid_flow_secrets",
+    "message": "invalid flow secret statements",
+    "reason": "statement_invalid"
+  },
+  "ec3efd58d0c862869632fd0a6c2963cd0cdfb3912cf9cf6103c03b9043769f97": {
+    "code": "elicitation_invalid_flow_secrets",
+    "message": "invalid flow secret statements",
+    "reason": "statement_invalid"
+  },
+  "ed5c96c4a5758a44db0017dafd2b0652777d9a58b394caa570e08e1963c27dc6": {
+    "code": "elicitation_invalid_flow_secrets",
+    "message": "flow_install.secrets[0] statement use.rules requires a wildcard host when there is only one rule",
+    "reason": "statement_invalid"
+  },
+  "eea09af27d9b6eb9dad3b766fbc7c9b542abee79da97adc58373618606e21270": {
+    "code": "elicitation_invalid_request",
+    "message": "invalid secret approval statement or envelope",
+    "reason": "statement_invalid"
+  },
+  "f6dcace95925042f021270b67bde87c9435bebc87bc540c9df66ec8cf2136219": {
+    "code": "elicitation_invalid_request",
+    "message": "invalid secret approval statement or envelope",
+    "reason": "statement_invalid"
+  },
+  "f90b109d49f7d3a0098bd7b4b8f19d43456ee4200fe5fe6f5f901f4f3bd64706": {
+    "code": "elicitation_invalid_flow_secrets",
+    "message": "invalid flow secret statements",
+    "reason": "statement_invalid"
+  },
+  "fe272d642fe96f3fb763fb79a4285cded24b69f493ffc8fe25182f7d7ca1107a": {
+    "code": "elicitation_invalid_request",
+    "message": "invalid secret approval statement or envelope",
+    "reason": "statement_invalid"
+  }
+}

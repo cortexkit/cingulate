@@ -1,0 +1,109 @@
+//! How a card's vault statements are refused, and what a stored card may keep.
+
+use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
+use cingulate_decode::{Refusal, SecretUse, VaultAccess};
+use serde_json::{json, Value};
+
+const GENERIC: &str = "invalid secret approval statement or envelope";
+
+fn samples() -> Value {
+    serde_json::from_str(include_str!(
+        "../../../test-vectors/vault-statements-v1/statements.json"
+    ))
+    .unwrap()
+}
+
+/// A sample statement after `change`.
+fn changed(name: &str, change: impl FnOnce(&mut Value)) -> String {
+    let samples = samples();
+    let sample = samples["cases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|sample| sample["name"] == name)
+        .unwrap();
+    let bytes = URL_SAFE_NO_PAD
+        .decode(sample["statement_b64url"].as_str().unwrap())
+        .unwrap();
+    let mut statement = serde_json::from_slice(&bytes).unwrap();
+    change(&mut statement);
+    URL_SAFE_NO_PAD.encode(serde_jcs::to_vec(&statement).unwrap())
+}
+
+fn card(statement_b64url: &str) -> SecretUse {
+    serde_json::from_value(json!({"items": [
+        {"request_id": "01HF7YAT000000000000000001", "statement_b64url": statement_b64url},
+    ]}))
+    .unwrap()
+}
+
+fn assert_refused(refusal: Refusal, message: &str) {
+    assert_eq!(refusal.code, "elicitation_invalid_request");
+    assert_eq!(refusal.message, message);
+}
+
+#[test]
+fn a_stored_card_stays_answerable_although_a_new_one_would_refuse() {
+    for (name, member, value, message) in [
+        ("use-v1-api-key", "coverage", json!("everyone"), GENERIC),
+        ("use-v4-api-key", "durations", json!(["hour"]), GENERIC),
+        (
+            "use-v1-login",
+            "use",
+            json!({"origin": "http://x.test"}),
+            "secret_use.items[0] statement use.origin must be an HTTPS origin",
+        ),
+    ] {
+        let stored = card(&changed(name, |statement| statement[member] = value));
+        assert_refused(stored.statements().unwrap_err(), message);
+        assert_eq!(
+            stored.answer("decline", None, None).unwrap().decision,
+            "decline",
+            "{name}: {member}"
+        );
+    }
+}
+
+#[test]
+fn malformed_rules_are_named_and_an_unknown_version_is_not() {
+    let malformed = |v: &str| {
+        card(&changed("use-v3-several-rules", |statement| {
+            statement["v"] = json!(v);
+            statement["use"]["rules"] = json!("x.test");
+        }))
+    };
+    assert_refused(
+        malformed("ck-secret-use-statement/v3")
+            .statements()
+            .unwrap_err(),
+        "secret_use.items[0] statement use.rules must be an array",
+    );
+    assert_refused(
+        malformed("ck-secret-use-statement/v9")
+            .statements()
+            .unwrap_err(),
+        GENERIC,
+    );
+}
+
+#[test]
+fn vault_access_names_another_version_and_another_kind() {
+    let another_version = changed("vault-access-grant", |statement| {
+        statement["v"] = json!("ck-vault-access-statement/v2")
+    });
+    let unknown_member = changed("vault-access-grant", |statement| {
+        statement["note"] = json!("hello")
+    });
+    for (statement_b64url, problem) in [
+        (another_version, "statement version"),
+        (changed("use-v1-api-key", |_| {}), "statement version"),
+        (unknown_member, "statement_b64url"),
+        ("not base64".into(), "statement_b64url"),
+    ] {
+        let card = VaultAccess { statement_b64url };
+        assert_refused(
+            card.deadline_and_digest().unwrap_err(),
+            &format!("invalid vault_access {problem}"),
+        );
+    }
+}

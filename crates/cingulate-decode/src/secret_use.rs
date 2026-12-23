@@ -4,18 +4,16 @@
 use std::collections::HashSet;
 
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
-use serde::{de::DeserializeOwned, Deserialize, Deserializer, Serialize};
+use cingulate_statements::{Body, Retained, Scope, Statement, StatementError};
+use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
 use crate::{lowercase_hex, Refusal};
-use cingulate_grant::secret_use as secret_scope;
-pub use cingulate_grant::secret_use::StatementRule;
 
 pub(super) const MAX_SAFE_INTEGER: u64 = (1 << 53) - 1;
-const DURATIONS: [&str; 4] = ["once", "hour", "session", "permanent"];
 
-fn invalid() -> Refusal {
+pub(super) fn invalid() -> Refusal {
     Refusal::invalid("invalid secret approval statement or envelope").reason("statement_invalid")
 }
 
@@ -42,59 +40,6 @@ pub(super) fn ulid(value: &str) -> bool {
             .all(|b| b"0123456789ABCDEFGHJKMNPQRSTVWXYZ".contains(&b))
 }
 
-/// Accepts a key that is either absent (`None`) or a JSON string. A present
-/// `null` is refused, so "the key is there" and "the key is missing" can never
-/// be confused: a v1 statement must not carry `asking_member_id` at all.
-pub(super) fn present_string<'de, D: Deserializer<'de>>(
-    deserializer: D,
-) -> Result<Option<String>, D::Error> {
-    String::deserialize(deserializer).map(Some)
-}
-
-/// Checks a statement's `v` against its family and the presence of
-/// `asking_member_id`.
-///
-/// The vault writes v1 for a request made on the home computer that holds the
-/// vault with a legacy scope, and v2 for a forwarded legacy request. Extended
-/// scopes use v3 for both local and forwarded requests. Only forwarded requests
-/// carry `asking_member_id`, naming the computer that asked as `fed-computer:`
-/// and 32 lowercase hex characters. `member_id` still names the serving vault.
-/// `family` keeps secret_use and flow statements apart.
-///
-/// Cingulate deliberately does not compare `asking_member_id` with this
-/// computer's own identity. The home vault sets the field from the paired
-/// computer the forwarded request arrived from, as the local subc daemon
-/// stamps it on that route (never from the request's own parameters), and
-/// grants only a statement whose digest
-/// matches the request it stored, so the vault already binds it; a check here
-/// would need a call to another module on every card and add a failure mode.
-pub(super) fn statement_version_ok(
-    v: &str,
-    family: &str,
-    asking_member_id: Option<&str>,
-    member_id: &str,
-) -> bool {
-    let Some(version) = v.strip_prefix(family).and_then(|v| v.strip_prefix('/')) else {
-        return false;
-    };
-    match (version, asking_member_id) {
-        ("v1" | "v3", None) => true,
-        ("v2" | "v3", Some(asking)) => asking_member_ok(asking, member_id),
-        // Fleet agent-secret statements extend the v3 shape. The caller also
-        // checks mode and member_id; flow statements have no v4 version.
-        ("v4", None) => family == "ck-secret-use-statement",
-        _ => false,
-    }
-}
-
-fn asking_member_ok(asking: &str, member_id: &str) -> bool {
-    asking
-        .strip_prefix("fed-computer:")
-        .is_some_and(|hex| lowercase_hex(hex, 32))
-        // The home vault never forwards to itself.
-        && asking != member_id
-}
-
 fn safe_numbers(value: &Value) -> bool {
     match value {
         Value::Number(n) => n.as_u64().is_some_and(|n| n <= MAX_SAFE_INTEGER),
@@ -117,35 +62,31 @@ pub(super) fn check_canonical(value: &Value, bytes: &[u8]) -> Result<(), Refusal
     Ok(())
 }
 
-fn canonical_json(
-    encoded: &str,
-    invalid: fn() -> Refusal,
-    rule_refusal: impl Fn(&str) -> Refusal,
-) -> Result<(Value, Vec<u8>), Refusal> {
-    let (value, bytes) = decode_json(encoded).map_err(|_| invalid())?;
+pub(super) fn canonical<T: DeserializeOwned>(encoded: &str) -> Result<(T, Vec<u8>), Refusal> {
+    let (value, bytes) = decode_json(encoded)?;
     if !safe_numbers(&value) {
         return Err(invalid());
     }
-    check_canonical(&value, &bytes)
-        .map_err(|_| rule_refusal("bytes must equal their canonical JSON encoding"))?;
-    Ok((value, bytes))
-}
-
-pub(super) fn canonical<T: DeserializeOwned>(encoded: &str) -> Result<(T, Vec<u8>), Refusal> {
-    let (value, bytes) = canonical_json(encoded, invalid, |_| invalid())?;
+    check_canonical(&value, &bytes)?;
     let parsed = serde_json::from_value(value).map_err(|_| invalid())?;
     Ok((parsed, bytes))
 }
 
-pub(super) fn parse_statement<T: DeserializeOwned>(
+/// Read a statement by the rules for a stored card. The caller refuses a new
+/// card whose statement is `broken`, at the place where its own refusals come in
+/// order. `rule_refusal` words a broken rule that the filer can be told about.
+pub(super) fn read_statement(
     encoded: &str,
     invalid: fn() -> Refusal,
     rule_refusal: impl Fn(&str) -> Refusal,
-) -> Result<(T, Value), Refusal> {
-    let (value, _) = canonical_json(encoded, invalid, &rule_refusal)?;
-    let parsed = T::deserialize(&value)
-        .map_err(|_| secret_scope::shape_error(&value).map_or_else(invalid, rule_refusal))?;
-    Ok((parsed, value))
+) -> Result<Retained, Refusal> {
+    Statement::decode_retained(encoded).map_err(|error| match error {
+        StatementError::NotCanonical => {
+            rule_refusal("bytes must equal their canonical JSON encoding")
+        }
+        StatementError::Rules(problem) => rule_refusal(problem),
+        _ => invalid(),
+    })
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -161,311 +102,54 @@ pub struct SecretUse {
     pub items: Vec<SecretUseItem>,
 }
 
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct UseStatement {
-    pub v: String,
-    pub request_id: String,
-    pub member_id: String,
-    /// Fleet statements require `mode: "fleet"`; older versions omit the key.
-    #[serde(default, deserialize_with = "present_string")]
-    pub mode: Option<String>,
-    /// The paired computer the agent asked from; present exactly for forwarded
-    /// requests (v2, forwarded v3, or forwarded local-use v1).
-    #[serde(default, deserialize_with = "present_string")]
-    pub asking_member_id: Option<String>,
-    pub agent_id: Option<String>,
-    pub scope: StatementScope,
-    pub coverage: String,
-    pub secret: Option<StatementSecret>,
-    pub r#use: StatementUse,
-    pub durations: Vec<String>,
-    pub request_expires_at_ms: u64,
-    pub program: Option<LocalProgram>,
-    pub key: Option<StatementKey>,
-    pub target: Option<LocalTarget>,
-    pub command: Option<String>,
-    pub workdir: Option<String>,
-    pub purpose: Option<String>,
-    pub expects: Option<String>,
-    pub undoable: Option<Undoable>,
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(try_from = "String")]
-pub enum LocalProgram {
-    Sudo,
-    Ssh,
-}
-
-impl TryFrom<String> for LocalProgram {
-    type Error = &'static str;
-
-    fn try_from(value: String) -> Result<Self, Self::Error> {
-        match value.as_str() {
-            "sudo" => Ok(Self::Sudo),
-            "ssh" => Ok(Self::Ssh),
-            _ => Err("invalid local program"),
-        }
-    }
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(try_from = "String")]
-pub enum LocalUse {
-    SudoPassword,
-    SshSign,
-}
-
-impl TryFrom<String> for LocalUse {
-    type Error = &'static str;
-
-    fn try_from(value: String) -> Result<Self, Self::Error> {
-        match value.as_str() {
-            "sudo_password" => Ok(Self::SudoPassword),
-            "ssh_sign" => Ok(Self::SshSign),
-            _ => Err("invalid local use"),
-        }
-    }
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(try_from = "String")]
-pub enum Undoable {
-    Yes,
-    No,
-    Unknown,
-}
-
-impl TryFrom<String> for Undoable {
-    type Error = &'static str;
-
-    fn try_from(value: String) -> Result<Self, Self::Error> {
-        match value.as_str() {
-            "yes" => Ok(Self::Yes),
-            "no" => Ok(Self::No),
-            "unknown" => Ok(Self::Unknown),
-            _ => Err("invalid undoable value"),
-        }
-    }
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct StatementKey {
-    pub credential_id: String,
-    pub incarnation: String,
-    pub fingerprint: String,
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(untagged, deny_unknown_fields)]
-pub enum LocalTarget {
-    Sudo {
-        user: String,
-    },
-    Ssh {
-        user: String,
-        host: String,
-        port: u16,
-    },
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct StatementScope {
-    pub owner: String,
-    pub kind: String,
-    pub r#ref: String,
-    pub epoch: u64,
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct StatementSecret {
-    pub name: String,
-    pub kind: String,
-    pub incarnation: String,
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(untagged, deny_unknown_fields)]
-pub enum StatementUse {
-    Local(LocalUse),
-    ApiKey {
-        host: String,
-        // Signed legacy statements always emit this key, using "" for no prefix.
-        path_prefix: String,
-        location: String,
-    },
-    Login {
-        origin: String,
-    },
-    ExtendedApiKey {
-        rules: Vec<StatementRule>,
-        location: String,
-    },
-    ExtendedLogin {
-        origins: Vec<String>,
-    },
-}
-
-/// Which `use` shapes a statement version admits.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum UseForms {
-    /// v1 and v2: only the flat `{host, path_prefix, location}` and `{origin}`.
-    Flat,
-    /// v3: only `{rules, location}` and `{origins}`.
-    Extended,
-    /// Fleet v4: the vault writes the same `use` a v2 or v3 statement would
-    /// carry for the saved secret, so either family is accepted. The flat forms
-    /// must then also match the secret kind, as the extended forms always do.
-    Either,
-}
-
-impl StatementUse {
-    fn shape_ok(&self, forms: UseForms, kind: &str) -> bool {
-        match (self, forms) {
-            (Self::Local(_), _) => false,
-            (Self::ApiKey { .. } | Self::Login { .. }, UseForms::Flat) => true,
-            (Self::ApiKey { .. }, UseForms::Either) => kind == "agent_api_key",
-            (Self::Login { .. }, UseForms::Either) => kind == "site_login",
-            (Self::ApiKey { .. } | Self::Login { .. }, UseForms::Extended) => false,
-            (Self::ExtendedApiKey { .. }, UseForms::Extended | UseForms::Either) => {
-                kind == "agent_api_key"
-            }
-            (Self::ExtendedLogin { .. }, UseForms::Extended | UseForms::Either) => {
-                kind == "site_login"
-            }
-            (Self::ExtendedApiKey { .. } | Self::ExtendedLogin { .. }, UseForms::Flat) => false,
-        }
-    }
-
-    fn validate_scope(&self) -> Result<(), &'static str> {
-        match self {
-            Self::ApiKey {
-                host,
-                path_prefix,
-                location,
-            } => secret_scope::flat_api_key(host, path_prefix, location),
-            Self::ExtendedApiKey { rules, location } => {
-                secret_scope::extended_api_key(rules, location)
-            }
-            Self::ExtendedLogin { origins } => secret_scope::origins(origins),
-            Self::Login { origin } => secret_scope::origin(origin),
-            Self::Local(_) => Ok(()),
-        }
-        .map_err(|error| error.message)
-    }
-}
+/// One statement of a `secret_use` card. Such a card asks for a saved secret or
+/// for a program on one computer, and both name the Fonso that asked.
+#[derive(Debug)]
+pub struct UseStatement(Statement);
 
 impl UseStatement {
-    pub fn is_local(&self) -> bool {
+    fn new(statement: Statement) -> Option<Self> {
         matches!(
-            self.v.as_str(),
-            "ck-secret-local-use-statement/v1" | "ck-secret-local-use-statement/v2"
+            statement.body(),
+            Body::AgentSecret(_) | Body::LocalProgram(_)
         )
+        .then_some(Self(statement))
+    }
+
+    /// What the statement says.
+    pub fn statement(&self) -> &Statement {
+        &self.0
+    }
+
+    pub fn is_local(&self) -> bool {
+        matches!(self.0.body(), Body::LocalProgram(_))
     }
 
     pub fn is_fleet(&self) -> bool {
-        matches!(
-            self.v.as_str(),
-            "ck-secret-use-statement/v4" | "ck-secret-local-use-statement/v2"
-        )
+        self.0.is_fleet()
     }
 
-    fn fleet_shape_ok(&self) -> bool {
-        if self.is_fleet() {
-            self.mode.as_deref() == Some("fleet")
-                && self.asking_member_id.is_none()
-                && self
-                    .member_id
-                    .strip_prefix("fed-computer:")
-                    .is_some_and(|id| lowercase_hex(id, 32))
-        } else {
-            self.mode.is_none()
+    pub fn agent_id(&self) -> Option<&str> {
+        self.asker().0
+    }
+
+    pub fn scope(&self) -> &Scope {
+        self.asker().1
+    }
+
+    fn asker(&self) -> (Option<&str>, &Scope) {
+        match self.0.body() {
+            Body::AgentSecret(body) => (body.agent_id.as_deref(), &body.scope),
+            Body::LocalProgram(body) => (body.agent_id.as_deref(), &body.scope),
+            _ => unreachable!("`new` admits only these two"),
         }
     }
 
-    fn shape_ok(&self, value: &Value, validation: StatementValidation) -> bool {
-        const LOCAL_FIELDS: [&str; 8] = [
-            "program", "key", "target", "command", "workdir", "purpose", "expects", "undoable",
-        ];
-        if !self.fleet_shape_ok()
-            || (validation == StatementValidation::Filing
-                && self.is_fleet()
-                && self
-                    .durations
-                    .iter()
-                    .any(|duration| !["once", "session"].contains(&duration.as_str())))
-            || (validation == StatementValidation::Filing
-                && self.is_fleet()
-                && self.is_local()
-                && self.durations != ["once"])
-        {
-            return false;
-        }
-        if !self.is_local() {
-            return statement_version_ok(
-                &self.v,
-                "ck-secret-use-statement",
-                self.asking_member_id.as_deref(),
-                &self.member_id,
-            ) && self.secret.as_ref().is_some_and(|secret| {
-                let forms = match self.v.as_str() {
-                    "ck-secret-use-statement/v3" => UseForms::Extended,
-                    "ck-secret-use-statement/v4" => UseForms::Either,
-                    _ => UseForms::Flat,
-                };
-                self.r#use.shape_ok(forms, &secret.kind)
-            }) && LOCAL_FIELDS.iter().all(|field| value.get(field).is_none());
-        }
-
-        if self
-            .asking_member_id
-            .as_deref()
-            .is_some_and(|asking| !asking_member_ok(asking, &self.member_id))
-            || self.command.is_none()
-            || self.workdir.is_none()
-        {
-            return false;
-        }
-        // The vault owns text limits and target grammar. Only the signed
-        // member shapes and the closed program/use pairs are checked here.
-        match (&self.program, &self.r#use, &self.target) {
-            (
-                Some(LocalProgram::Sudo),
-                StatementUse::Local(LocalUse::SudoPassword),
-                Some(LocalTarget::Sudo { .. }),
-            ) => {
-                self.secret
-                    .as_ref()
-                    .is_some_and(|secret| secret.kind == "local_program")
-                    && value.get("key").is_none()
-                    && self
-                        .purpose
-                        .as_ref()
-                        .is_some_and(|purpose| !purpose.is_empty())
-                    && self.expects.is_some()
-                    && self.undoable.is_some()
-                    && self.durations == ["once"]
-            }
-            (
-                Some(LocalProgram::Ssh),
-                StatementUse::Local(LocalUse::SshSign),
-                Some(LocalTarget::Ssh { .. }),
-            ) => {
-                self.key.is_some()
-                    && ["secret", "expects", "undoable", "purpose"]
-                        .iter()
-                        .all(|field| value.get(field).is_none())
-                    && self
-                        .durations
-                        .iter()
-                        .all(|duration| ["once", "hour", "session"].contains(&duration.as_str()))
-                    && self.durations.iter().collect::<HashSet<_>>().len() == self.durations.len()
-            }
-            _ => false,
+    fn member_id(&self) -> &str {
+        match self.0.body() {
+            Body::AgentSecret(body) => &body.member_id,
+            Body::LocalProgram(body) => &body.member_id,
+            _ => unreachable!("`new` admits only these two"),
         }
     }
 }
@@ -561,38 +245,39 @@ impl SecretUse {
                 StatementValidation::Filing => invalid_statement(index, problem),
                 StatementValidation::Retained => invalid(),
             };
-            let (statement, value): (UseStatement, _) =
-                parse_statement(&item.statement_b64url, invalid, refusal)?;
-            // Every vault statement carries agent_id, using null for no agent.
-            if value.get("agent_id").is_none()
-                || !statement.shape_ok(&value, validation)
-                || !ulid(&item.request_id)
-                || statement.request_id != item.request_id
-                || !seen.insert(&item.request_id)
-                || statement.durations.is_empty()
-                || statement
-                    .durations
-                    .iter()
-                    .any(|d| !DURATIONS.contains(&d.as_str()))
-            {
+            let Retained { statement, broken } =
+                read_statement(&item.statement_b64url, invalid, refusal)?;
+            let statement = UseStatement::new(statement).ok_or_else(invalid)?;
+            let destination = match broken {
+                Some(StatementError::Destination(problem)) => Some(problem),
+                // Answerable on a stored card, but no new card may carry them.
+                Some(StatementError::Coverage | StatementError::Durations)
+                    if validation == StatementValidation::Retained =>
+                {
+                    None
+                }
+                Some(_) => return Err(invalid()),
+                None => None,
+            };
+            if statement.0.request_id() != item.request_id || !seen.insert(&item.request_id) {
                 return Err(invalid());
             }
             if let Some(first) = statements.first() {
-                if first.member_id != statement.member_id {
+                let same = first.0.relation(&statement.0);
+                if !same.vault {
                     return Err(refusal("member_id must match the first statement"));
                 }
-                if first.asking_member_id != statement.asking_member_id {
+                if !same.asking_computer {
                     return Err(refusal(
                         "asking_member_id must match the first statement, including when absent",
                     ));
                 }
-                if first.agent_id != statement.agent_id || first.is_local() != statement.is_local()
-                {
+                if !same.asker || !same.kind {
                     return Err(invalid());
                 }
             }
-            if validation == StatementValidation::Filing {
-                statement.r#use.validate_scope().map_err(refusal)?;
+            if let (Some(problem), StatementValidation::Filing) = (destination, validation) {
+                return Err(refusal(problem));
             }
             statements.push(statement);
         }
@@ -602,16 +287,16 @@ impl SecretUse {
     pub fn fleet_member_id(&self) -> Result<Option<String>, Refusal> {
         let statements = self.parse_statements(StatementValidation::Retained)?;
         Ok(statements
-            .into_iter()
+            .iter()
             .find(|statement| statement.is_fleet())
-            .map(|statement| statement.member_id))
+            .map(|statement| statement.member_id().to_owned()))
     }
 
     pub fn expires_at_ms(&self) -> Result<i64, Refusal> {
         Ok(self
             .statements()?
             .iter()
-            .map(|s| s.request_expires_at_ms)
+            .map(|s| s.0.expires_at_ms())
             .min()
             .ok_or_else(invalid)? as i64)
     }
@@ -738,7 +423,11 @@ impl SecretUse {
                         } else if !pairing_matches {
                             return Err(invalid_envelope());
                         }
-                        if !statement.durations.contains(&envelope.duration) {
+                        let offered = statement.0.durations();
+                        if !offered
+                            .iter()
+                            .any(|duration| duration.as_str() == envelope.duration)
+                        {
                             return Err(invalid_envelope());
                         }
                     }

@@ -832,6 +832,9 @@ signature:
   each naming a card item and the lowercase SHA-256 of its decoded statement;
 - `duration` is offered by every listed statement.
 
+The library [`cingulate-statements`](../../crates/cingulate-statements/README.md)
+reads the statements and builds this envelope and the one for vault access.
+
 Malformed or mismatched bindings refuse `elicitation_invalid_request` without
 recording an answer. Envelope params on kinds other than `secret_use`,
 `manifest_binding`, `broker_action` or secret-bearing `flow_install` refuse

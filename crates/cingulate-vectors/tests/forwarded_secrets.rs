@@ -348,8 +348,10 @@ async fn forwarded_v1_statements_still_file_without_asking_member() {
     assert!(statement.get("asking_member_id").is_none());
     let request = cingulate_decode::ConsentRequest::decode(body).unwrap();
     let statements = request.secret_use.unwrap().statements().unwrap();
-    assert_eq!(statements[0].asking_member_id, None);
-    assert_eq!(statements[0].v, "ck-secret-use-statement/v1");
+    let cingulate_statements::Body::AgentSecret(asked) = statements[0].statement().body() else {
+        panic!("{statements:?}")
+    };
+    assert_eq!((asked.version, &asked.asking_member_id), (1, &None));
 }
 
 async fn corpus_matches(corpus: &str, generated: std::collections::BTreeMap<String, Vec<u8>>) {

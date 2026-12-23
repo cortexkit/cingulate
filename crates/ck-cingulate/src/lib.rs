@@ -1742,9 +1742,10 @@ impl Handler {
             }
             if statements.iter().any(|s| {
                 if scope.kind == subc_protocol::scope::ScopeKind::Worker {
-                    s.agent_id.is_some() && s.agent_id != scope.attributes.on_behalf_of_agent
+                    s.agent_id().is_some()
+                        && s.agent_id() != scope.attributes.on_behalf_of_agent.as_deref()
                 } else {
-                    s.agent_id != scope.attributes.agent_id
+                    s.agent_id() != scope.attributes.agent_id.as_deref()
                 }
             }) {
                 return Err(

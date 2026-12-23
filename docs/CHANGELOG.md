@@ -5,6 +5,12 @@
 - The page that shows what a paired phone or app may do has readable names for Approvals' operations.
 - On Linux, Approvals shows its own name in `ps` and `top` instead of a number, and its data folder is
   closed to other accounts also when the log is opened first.
+- New library `cingulate-statements` 0.1.0 for apps: it reads the vault's statements about secrets,
+  local programs, automations and vault access, and builds the envelope that a device signs. Samples
+  for other languages are in `vault-statements-v1`.
+- Approvals reads the vault's statements with that library. A vault access card may now name an id that
+  the vault reserves for a certain program: the vault decides who may read it, and refuses the others
+  before there is a card. A statement whose `coverage` the vault doesn't know no longer files.
 - An app can ask for the computer's time on every card (`served-time`), so a phone with a wrong clock
   shows the right time left. Declares `served-time/v1`; samples in `served-time-v1`.
 - A card can no longer change between one computer and every computer while it is open: a refresh

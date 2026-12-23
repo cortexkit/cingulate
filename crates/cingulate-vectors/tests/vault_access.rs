@@ -391,16 +391,6 @@ async fn vault_access_refuses_each_invalid_filing_rule() {
     for (pointer, value) in [
         ("/grants/0/operation", json!("sign")),
         ("/grants/0/selector", json!("")),
-        ("/grants/0/selector", json!("signing:bus-leaf:42")),
-        ("/grants/0/selector", json!("kem:vault-transfer:42")),
-        ("/grants/0/selector", json!("kem:fleet-epoch-wrap:42")),
-        ("/grants/0/selector", json!("signing:fleet-record:42")),
-        ("/grants/0/selector", json!("kem:bus-seal:42")),
-        (
-            "/grants/0/selector",
-            json!("opaque:github-app-webhook:test"),
-        ),
-        ("/grants/0/selector", json!("kem:secret-deposit:test")),
         ("/grants/0/selector_kind", json!("category")), // `apikey:openai` isn't a category name.
         (
             "/grants/0",
@@ -459,6 +449,20 @@ async fn vault_access_refuses_each_invalid_filing_rule() {
         );
     }
     assert_eq!(f.rows(), before, "refusals must not file cards");
+
+    // Only the vault knows which program may read an id that it reserves, and it
+    // refuses the others before it files a card.
+    for selector in [
+        "signing:bus-leaf:42",
+        "signing:fleet-record:42",
+        "kem:vault-transfer:42",
+        "kem:secret-deposit:test",
+        "opaque:github-app-webhook:test",
+    ] {
+        let mut reserved = grant.clone();
+        reserved["grants"][0]["selector"] = json!(selector);
+        f.request(&owner, filing(&encode(&reserved))).await;
+    }
 
     let id = f.request(&owner, valid.clone()).await;
     f.clock.set(NOW + LIFETIME - 1);
