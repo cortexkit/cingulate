@@ -392,6 +392,25 @@ while the reader was not keeping up, the watch sends `reread` and ends; the
 phone reconnects. The store keeps the newest 4096 change-log rows; a cursor
 older than those gets `reread`.
 
+**What a reader may rely on:**
+
+- Within one stream, `version` always rises, and it skips numbers: for cards
+  that this reader's features hide, and because several changes of one card can
+  arrive as one item. A gap doesn't mean a lost item.
+- A stream doesn't leave items out. It delivers every change in order, sends a
+  `reread`, or ends. To resume, open a new watch with the last cursor received,
+  also when a `reread` came after it. Without a cursor, open it without one.
+- A `reread` can come at any time. After one that replaced a large item the
+  stream continues; after the other mid-stream causes it ends. Either way, read
+  the list and keep the stream for as long as it's open.
+- A `consent.list_pending` sent after a `reread` is at least as new as that
+  `reread`. Replace all pending cards with it and apply later items on top. An
+  item that was on its way can briefly show an older state of its card, but the
+  card's last item always carries its latest state.
+- `blockUntilMs` isn't stored, so a change of it alone sends no item. Any other
+  item of the card carries its current value. A new `round` on the same card is
+  an ordinary `changed` item with a higher `version`.
+
 Never infer an answer or a grant from a watch item's absence, a `removed` item,
 a `reread`, or the stream ending: those only say what to read again.
 
