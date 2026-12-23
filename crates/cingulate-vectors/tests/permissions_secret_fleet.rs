@@ -59,8 +59,9 @@ const SERVED_FRAME_FILES: [&str; 9] = [
 /// and the last test to finish lists every frame in `SHA256SUMS`.
 static EMITTED: Mutex<BTreeSet<&'static str>> = Mutex::new(BTreeSet::new());
 /// The capabilities the fake vault declares. The samples don't say whether the
-/// vault also takes durable revokes, so each revoke replay runs both ways; the
-/// request Approvals sends to the vault must be the same either way.
+/// vault also takes durable revokes, so each replay runs both ways; the request
+/// Approvals sends to the vault must be the same either way, while
+/// `fleet.revoke_all` in a listing depends on them.
 const DECLARATIONS: [(&str, &[&str]); 2] = [
     ("permissions/v1", &[]),
     (
@@ -68,6 +69,11 @@ const DECLARATIONS: [(&str, &[&str]); 2] = [
         &["grant-revoke/v1", "grant-revoke-fleet/v1"],
     ),
 ];
+
+/// Whether a vault capability set lets shared rows offer removal on all computers.
+fn offers_revoke_all(capabilities: &[&str]) -> bool {
+    capabilities.contains(&"grant-revoke-fleet/v1") && capabilities.contains(&"grant-revoke/v1")
+}
 
 fn corpus() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -89,13 +95,16 @@ fn served_frame(method: &str, request: Value, now_ms: i64, result: Result<Value,
     frame
 }
 
-/// Compare one served frame with its committed bytes. With
-/// `CK_EMIT_SERVED_FRAMES` set, rewrite the committed frame and the folder's
-/// `SHA256SUMS` instead. Replays with different provider capabilities must
-/// serve identical bytes, so a frame this run already wrote is compared, not
-/// replaced.
-fn check_served_frame(name: &'static str, frame: Value) {
+/// Compare one served frame with its committed bytes, or rewrite it with
+/// `CK_EMIT_SERVED_FRAMES=1`. Only the declaration that offers removal on all
+/// computers records the frames, because another declaration omits
+/// `fleet.revoke_all` and changes the listing hash. `check_list` and
+/// `check_revoke` verify every declaration's replies on each replay.
+fn check_served_frame(name: &'static str, frame: Value, revoke_all: bool) {
     assert!(SERVED_FRAME_FILES.contains(&name), "unknown frame {name}");
+    if !revoke_all {
+        return;
+    }
     let bytes = serde_json::to_string_pretty(&frame).unwrap() + "\n";
     let dir = corpus();
     let path = dir.join(name);
@@ -300,8 +309,8 @@ impl PermissionsRuntime for Vault {
 
 /// A recorded vault row as Approvals must serve it. A local row stays unchanged;
 /// in a fleet row, each machine id in `fleet.computers` becomes Connected Devices'
-/// status for it.
-fn joined(row: &Value) -> Value {
+/// status for it, and `revoke_all` adds the removal-on-all-computers offer.
+fn joined(row: &Value, revoke_all: bool) -> Value {
     let mut row = row.clone();
     if row.get("fleet").is_none() {
         return row;
@@ -317,6 +326,9 @@ fn joined(row: &Value) -> Value {
         })
         .collect();
     row["fleet"]["computers"] = json!(computers);
+    if revoke_all && row["revoke"]["scope"] != "all_computers" {
+        row["fleet"]["revoke_all"] = json!(true);
+    }
     row
 }
 
@@ -456,9 +468,10 @@ async fn check_list(
     handler: &Handler,
     request: Value,
     listing: &Value,
+    revoke_all: bool,
 ) -> Value {
     let recorded = grants(listing);
-    let expected: Vec<Value> = recorded.iter().map(joined).collect();
+    let expected: Vec<Value> = recorded.iter().map(|row| joined(row, revoke_all)).collect();
     let reply = permissions::call(
         handler,
         &permissions::phone(),
@@ -619,35 +632,53 @@ async fn vault_fleet_secret_rows_list_through_approvals_unchanged() {
     let agent = json!({"agent_id":"agent_example_a"});
     let list_agent = recorded_list(&cases["list_agent"], agent.clone());
     let mut table = Table::default();
-    let vault = Vault::new(
-        VAULT,
-        &[],
-        list.clone(),
-        vec![(agent.clone(), list_agent.clone())],
-        None,
-        vec![],
-    );
-    let fixture = DurableFixture::open_with_machine(vault.clone(), false, Some(VAULT)).await;
     let now = recorded_now(&list);
-    fixture.set_now(now);
-    let served = check_list(&mut table, "list", &fixture.handler, json!({}), &list).await;
-    check_served_frame(
-        "list-all.json",
-        served_frame("permissions.list_all", json!({}), now, Ok(served)),
-    );
-    let served = check_list(
-        &mut table,
-        "list_agent",
-        &fixture.handler,
-        agent.clone(),
-        &list_agent,
-    )
-    .await;
-    check_served_frame(
-        "list-all-agent.json",
-        served_frame("permissions.list_all", agent, now, Ok(served)),
-    );
-    unrecorded_row(&mut table, "list and list_agent", &vault);
+    for (declared, capabilities) in DECLARATIONS {
+        let revoke_all = offers_revoke_all(capabilities);
+        let vault = Vault::new(
+            VAULT,
+            capabilities,
+            list.clone(),
+            vec![(agent.clone(), list_agent.clone())],
+            None,
+            vec![],
+        );
+        let fixture = DurableFixture::open_with_machine(vault.clone(), false, Some(VAULT)).await;
+        fixture.set_now(now);
+        let served = check_list(
+            &mut table,
+            &format!("[{declared}] list"),
+            &fixture.handler,
+            json!({}),
+            &list,
+            revoke_all,
+        )
+        .await;
+        check_served_frame(
+            "list-all.json",
+            served_frame("permissions.list_all", json!({}), now, Ok(served)),
+            revoke_all,
+        );
+        let served = check_list(
+            &mut table,
+            &format!("[{declared}] list_agent"),
+            &fixture.handler,
+            agent.clone(),
+            &list_agent,
+            revoke_all,
+        )
+        .await;
+        check_served_frame(
+            "list-all-agent.json",
+            served_frame("permissions.list_all", agent.clone(), now, Ok(served)),
+            revoke_all,
+        );
+        unrecorded_row(
+            &mut table,
+            &format!("[{declared}] list and list_agent"),
+            &vault,
+        );
+    }
     table.finish("permissions-secret-fleet-v1 cases.json: list, list_agent");
 }
 
@@ -672,6 +703,7 @@ async fn vault_fleet_secret_revokes_through_approvals_map_the_recorded_replies()
     let now = recorded_now(&list);
     let mut table = Table::default();
     for (declared, capabilities) in DECLARATIONS {
+        let revoke_all = offers_revoke_all(capabilities);
         // The targets form, then both repeats.
         let vault = Vault::new(
             VAULT,
@@ -699,12 +731,13 @@ async fn vault_fleet_secret_revokes_through_approvals_map_the_recorded_replies()
             &fixture.handler,
             json!({}),
             &after,
+            revoke_all,
         )
         .await;
         let mut served = served_frame("permissions.revoke", targets.clone(), now, result.clone());
         served["list_after"] =
             served_frame("permissions.list_all", json!({}), now, Ok(served_after));
-        check_served_frame("revoke-targets-this-computer.json", served);
+        check_served_frame("revoke-targets-this-computer.json", served, revoke_all);
         // Approvals checks a reviewed fleet identity against the vault's
         // listing before it sends anything, so a repeat of the targets form
         // never reaches the vault once the row is gone. The refusal names the
@@ -761,6 +794,7 @@ async fn vault_fleet_secret_revokes_through_approvals_map_the_recorded_replies()
         check_served_frame(
             "revoke-legacy.json",
             served_frame("permissions.revoke", legacy.clone(), now, result.clone()),
+            revoke_all,
         );
         check_list(
             &mut table,
@@ -768,6 +802,7 @@ async fn vault_fleet_secret_revokes_through_approvals_map_the_recorded_replies()
             &fixture.handler,
             json!({}),
             &after,
+            revoke_all,
         )
         .await;
         let before = vault.revokes_sent().len();
@@ -783,6 +818,7 @@ async fn vault_fleet_secret_revokes_through_approvals_map_the_recorded_replies()
         check_served_frame(
             "revoke-repeated.json",
             served_frame("permissions.revoke", legacy.clone(), now, result.clone()),
+            revoke_all,
         );
         unrecorded_row(&mut table, &format!("[{declared}] legacy form"), &vault);
     }
@@ -812,6 +848,7 @@ async fn vault_local_secret_revoke_through_approvals_maps_the_recorded_reply() {
     let now = recorded_now(&list);
     let mut table = Table::default();
     for (declared, capabilities) in DECLARATIONS {
+        let revoke_all = offers_revoke_all(capabilities);
         let vault = Vault::new(
             VAULT,
             capabilities,
@@ -838,12 +875,13 @@ async fn vault_local_secret_revoke_through_approvals_maps_the_recorded_reply() {
             &fixture.handler,
             json!({}),
             &after,
+            revoke_all,
         )
         .await;
         let mut served = served_frame("permissions.revoke", targets.clone(), now, result.clone());
         served["list_after"] =
             served_frame("permissions.list_all", json!({}), now, Ok(served_after));
-        check_served_frame("revoke-local.json", served);
+        check_served_frame("revoke-local.json", served, revoke_all);
         unrecorded_row(
             &mut table,
             &format!("[{declared}] local targets form"),
@@ -875,12 +913,13 @@ async fn vault_local_secret_revoke_through_approvals_maps_the_recorded_reply() {
             &fixture.handler,
             json!({}),
             &after,
+            revoke_all,
         )
         .await;
         let mut served = served_frame("permissions.revoke", legacy.clone(), now, result.clone());
         served["list_after"] =
             served_frame("permissions.list_all", json!({}), now, Ok(served_after));
-        check_served_frame("revoke-local-legacy.json", served);
+        check_served_frame("revoke-local-legacy.json", served, revoke_all);
         unrecorded_row(
             &mut table,
             &format!("[{declared}] local legacy form"),
@@ -944,6 +983,7 @@ async fn check_fleet_not_home(tagged: bool) {
     let now = recorded_now(&listing);
     let mut table = Table::default();
     for (declared, capabilities) in DECLARATIONS {
+        let revoke_all = offers_revoke_all(capabilities);
         let vault = Vault::new(
             machine,
             capabilities,
@@ -960,6 +1000,7 @@ async fn check_fleet_not_home(tagged: bool) {
             &fixture.handler,
             json!({}),
             &listing,
+            revoke_all,
         )
         .await;
         let result = permissions::confirmed_phone_revoke(&fixture.handler, targets.clone()).await;
@@ -975,7 +1016,7 @@ async fn check_fleet_not_home(tagged: bool) {
         if tagged {
             let mut served = served_frame("permissions.list_all", json!({}), now, Ok(served_list));
             served["revoke"] = served_frame("permissions.revoke", targets.clone(), now, result);
-            check_served_frame("non-home-list-and-revoke.json", served);
+            check_served_frame("non-home-list-and-revoke.json", served, revoke_all);
         }
         unrecorded_row(&mut table, &format!("[{declared}] fleet-not-home"), &vault);
 
@@ -1004,13 +1045,14 @@ async fn check_fleet_not_home(tagged: bool) {
             &fixture.handler,
             json!({}),
             &after,
+            revoke_all,
         )
         .await;
         if tagged {
             let mut served = served_frame("permissions.revoke", legacy.clone(), now, result);
             served["list_after"] =
                 served_frame("permissions.list_all", json!({}), now, Ok(served_after));
-            check_served_frame("non-home-revoke-legacy.json", served);
+            check_served_frame("non-home-revoke-legacy.json", served, revoke_all);
         }
         unrecorded_row(
             &mut table,

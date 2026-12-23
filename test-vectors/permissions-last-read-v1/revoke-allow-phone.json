@@ -60,6 +60,7 @@
                 ],
                 "grant_id": "11111111111111111111111111111111",
                 "record_digest": "2222222222222222222222222222222222222222222222222222222222222222",
+                "revoke_all": true,
                 "row_key": "computer|connection:example|*"
               },
               "granted_at_ms": 1000000,
@@ -78,7 +79,7 @@
           "status": "ok"
         }
       ],
-      "version": "0cb7b40c967bcba08256418ec5515a63109a74c0f56d9589cca3605b1a0c6c3d"
+      "version": "9353450379065640a5084400970d05cc4affbff1911ed146d4bbcf301df7c046"
     },
     "request": {
       "clientFeatures": [
@@ -161,6 +162,7 @@
                   ],
                   "grant_id": "11111111111111111111111111111111",
                   "record_digest": "2222222222222222222222222222222222222222222222222222222222222222",
+                  "revoke_all": true,
                   "row_key": "computer|connection:example|*"
                 },
                 "granted_at_ms": 1000000,
@@ -181,7 +183,7 @@
           "status": "unreachable"
         }
       ],
-      "version": "06051ab5e7c56310d3ba34755bf17c78b15ab0b4d02a09f4b3a468f4d0843e94"
+      "version": "d9407f592b085224fa308d3fa0b2a681429e54c56597a24d1e878d43bec9f8ab"
     },
     "request": {
       "clientFeatures": [
@@ -343,6 +345,7 @@
                 ],
                 "grant_id": "11111111111111111111111111111111",
                 "record_digest": "2222222222222222222222222222222222222222222222222222222222222222",
+                "revoke_all": true,
                 "row_key": "computer|connection:example|*"
               },
               "granted_at_ms": 1000000,
@@ -361,7 +364,7 @@
           "status": "ok"
         }
       ],
-      "version": "8216d2056efa5a2a9b5c7a6911cb97241ceb18ba4816e77baed89994aaf1cd27"
+      "version": "8bfb24eab38cddfa0aa8d565f8a1f057b0bb17120b939bc251b6d2760c2b8f3d"
     },
     "request": {},
     "route": {
@@ -479,6 +482,7 @@
                   ],
                   "grant_id": "11111111111111111111111111111111",
                   "record_digest": "2222222222222222222222222222222222222222222222222222222222222222",
+                  "revoke_all": true,
                   "row_key": "computer|connection:example|*"
                 },
                 "granted_at_ms": 1000000,
@@ -499,7 +503,7 @@
           "status": "unreachable"
         }
       ],
-      "version": "13d462ab0231c204228ec71faee5026864184180752ed143e8da65774ff93878"
+      "version": "387243f34afc614f8c9ca66b76cfdcefc0a2ad30b8ffc28f4bc9990729b13dec"
     },
     "request": {
       "clientFeatures": [

@@ -23,6 +23,7 @@
               ],
               "grant_id": "00000000000000000000000000000001",
               "record_digest": "7a1583a9d5d371c8863852bdca0897330b20a3d99637e53bcda67505e684f370",
+              "revoke_all": true,
               "row_key": "computer|connection:example|*"
             },
             "granted_at_ms": 1000000,
@@ -41,7 +42,7 @@
         "status": "ok"
       }
     ],
-    "version": "33cab15017de0de48c110fc2b0d1ff015b7d4b44e113661bd41d4a4ae1143326"
+    "version": "383b2dee175ddcf7a957c24bc2172f2a6159401f21dcf72f2a0e5465597aefac"
   },
   "request": {},
   "route": {

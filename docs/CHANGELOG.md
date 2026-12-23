@@ -8,7 +8,8 @@
 - Approvals needs CortexKit's core 0.25.19. On a new computer, an older one doesn't recognise Approvals as
   CortexKit's own, and then a paired phone couldn't open its cards.
 - The Permissions list says for each shared permission whether it can be removed on all computers
-  (`fleet.revoke_all`), so an app doesn't have to offer it and then be refused.
+  (`fleet.revoke_all`), so an app doesn't have to offer it and then be refused. Declares
+  `permissions-revoke-all/v1`.
 
 ## 0.72.0 (ck-cingulate), 0.19.43 (cingulate-vectors)
 

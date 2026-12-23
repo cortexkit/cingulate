@@ -8,6 +8,9 @@ synthetic continuations. The statuses of a grant and its removal are separate.
 The completed removal sample shows `revoke.complete: true`; the retention expiry
 sample advances the clock past 24 hours and shows the row gone. Computer entries
 that match the daemon's HELLO machine id carry `this_computer: true`.
+Shared rows carry `fleet.revoke_all: true` when the guard provides both
+`grant-revoke-fleet/v1` and `grant-revoke/v1` and the message bus is not proven
+absent, except on a kept row whose removal on all computers was already asked for.
 
 The [local published answer](served-list-local-published.json) and its
 [higher-revision replacement](served-list-local-revision-replaced.json) use

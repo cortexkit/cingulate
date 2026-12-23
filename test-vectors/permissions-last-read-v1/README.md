@@ -9,6 +9,9 @@ Each recorded request includes the route, request body, reply, and any
 `operator.confirm` request and answer. `permissions.revoke` is the ordinary
 confirmation (silent on trusted routes); `permissions.unblock` is the device
 check shown as “Verify it's you”. `published` lists the durable events in order.
+Shared rows of this holder carry `fleet.revoke_all: true` in live and `last_read`
+listings because it provides `grant-revoke-fleet/v1` and `grant-revoke/v1` and the
+message bus is listed.
 
 | File | What it shows |
 | --- | --- |

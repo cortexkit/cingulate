@@ -701,6 +701,7 @@ async fn live_daemon_catalog_contains_consent_manifest() {
             "grant-revoke-without-bus/v1",
             "permissions-last-read/v1",
             "permissions-incomplete/v1",
+            "permissions-revoke-all/v1",
             "served-time/v1"
         ]
     );

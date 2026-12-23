@@ -175,6 +175,7 @@
                 ],
                 "grant_id": "11111111111111111111111111111111",
                 "record_digest": "2222222222222222222222222222222222222222222222222222222222222222",
+                "revoke_all": true,
                 "row_key": "computer|connection:example|*"
               },
               "granted_at_ms": 1000000,
@@ -193,7 +194,7 @@
           "status": "ok"
         }
       ],
-      "version": "300cc8b0a159b60514036224acef7281717fc323c9d881427be3daaebcd8b064"
+      "version": "98b1a806dd5675b7b92e006cf0f54e735c7571e65cd9f1273885203a9b40ba1c"
     },
     "request": {},
     "route": {
@@ -283,6 +284,7 @@
                   ],
                   "grant_id": "11111111111111111111111111111111",
                   "record_digest": "2222222222222222222222222222222222222222222222222222222222222222",
+                  "revoke_all": true,
                   "row_key": "computer|connection:example|*"
                 },
                 "granted_at_ms": 1000000,
@@ -303,7 +305,7 @@
           "status": "unreachable"
         }
       ],
-      "version": "0df98036b2095837fc9ed18982f8679a1525fef823f77b23b22bd0068954314c"
+      "version": "8b1204ebd486a919528881572097509ca673fdead7a4dbb1720498db497719f9"
     },
     "request": {
       "clientFeatures": [
@@ -367,6 +369,7 @@
                   ],
                   "grant_id": "11111111111111111111111111111111",
                   "record_digest": "2222222222222222222222222222222222222222222222222222222222222222",
+                  "revoke_all": true,
                   "row_key": "computer|connection:example|*"
                 },
                 "granted_at_ms": 1000000,
@@ -387,7 +390,7 @@
           "status": "unreachable"
         }
       ],
-      "version": "63d1e77e524dcca906b0c4d855e7ce7bb75efc72eb4ac7a169054d3732f1d2b3"
+      "version": "1525ac16828daa824bcf630ad4bb6fbc3170beaf8744715213069eabcfac38b3"
     },
     "request": {
       "agent_id": "agent-river",

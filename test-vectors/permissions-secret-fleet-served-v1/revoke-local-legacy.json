@@ -40,6 +40,7 @@
                 ],
                 "grant_id": "00000000000000000000000000000020",
                 "record_digest": "c56f48ae128b7b4d0a2bc3fc54b3794bb91b96b6540346d097e2dd1f09303bd2",
+                "revoke_all": true,
                 "row_key": "agent+workers:agent_example_a|secret:search-key|*"
               },
               "granted_at_ms": 1700000001000,
@@ -70,6 +71,7 @@
                 ],
                 "grant_id": "00000000000000000000000000000030",
                 "record_digest": "8a83fa8c119379e031e41b6c87d9a0f4f9e03df4bb04870e3c74834069deea89",
+                "revoke_all": true,
                 "row_key": "flow:0000000000000000000000000000000a:flow_web_index:flowinst_9c41d2:3:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc|secret:search-key|*"
               },
               "granted_at_ms": 1700000001000,
@@ -93,7 +95,7 @@
           "status": "ok"
         }
       ],
-      "version": "8c472afb25f2b328c39dc1d17783ffb7ee38c07abd590e240f2d3b5e4c3e2b2f"
+      "version": "49d9dc5bed82ca6950a6f0bdd0122bc16bdfb3e6678bb151dfb1a2644b5d35cb"
     },
     "request": {},
     "route": {

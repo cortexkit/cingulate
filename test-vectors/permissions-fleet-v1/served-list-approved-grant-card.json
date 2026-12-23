@@ -55,6 +55,7 @@
               ],
               "grant_id": "abcdef01000000000000000000000000",
               "record_digest": "67799643c51362ed66052cd682792f18a74b9721201f6e598b55d975da1cf672",
+              "revoke_all": true,
               "row_key": "agent:agent-example|connection:connection:notes|*"
             },
             "granted_at_ms": 1800000000000,
@@ -74,7 +75,7 @@
         "status": "ok"
       }
     ],
-    "version": "1feea99ac0ce30b181408a34fb6ad58f5416f94874dc1e9e481e8636c01a4938"
+    "version": "a7cff53045f6d6e36b98356c70a2642a4384309c3c95ab7cefc5e622beaa93fa"
   },
   "request": {},
   "route": {

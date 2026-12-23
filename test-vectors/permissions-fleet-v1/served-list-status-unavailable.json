@@ -41,6 +41,7 @@
               ],
               "grant_id": "00000000000000000000000000000002",
               "record_digest": "e52972b1e32512dee2762015727bed85737863b01f1f50a54f2fb7a03c321963",
+              "revoke_all": true,
               "row_key": "computer|connection:example|*"
             },
             "fleet_status_unavailable": true,
@@ -60,10 +61,10 @@
         "status": "ok"
       }
     ],
-    "version": "fefc0e28527ebaa1e11e7a4c92da5e564b057a7922407bf3a345806f9d3889de"
+    "version": "63e955cab41a08b0f88ea315f48b043de6f980465660f026b2cde613e15de47f"
   },
   "request": {
-    "since_version": "9d560a0a7ef75c5636a3cf996527158bf5c9bf1ab50a5a003ff1ba2dfcd1c193"
+    "since_version": "19585d1223a7926dffb889eb7ce8fb4817c0bb1649b4923df1bdc7ee3b6f755a"
   },
   "route": {
     "operator_surface": true,

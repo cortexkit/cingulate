@@ -434,6 +434,9 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 // Incomplete listings and last_read are served only to readers
                 // that declare incomplete-permissions.
                 permissions::INCOMPLETE_CAPABILITY.into(),
+                // Shared rows say beforehand whether they can be removed on all
+                // computers (`fleet.revoke_all`).
+                permissions::REVOKE_ALL_CAPABILITY.into(),
                 SERVED_TIME_CAPABILITY.into(),
             ],
             requires: vec![],

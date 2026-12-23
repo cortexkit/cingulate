@@ -15,6 +15,9 @@ recorded bytes, and a fake Connected Devices reports every listed fleet grant
 [`permissions-fleet-v1`](../permissions-fleet-v1/) served-vector shape: `tag`,
 `method`, `now_ms`, `request`, `route` (the paired phone) and `reply` or
 `error`.
+The recorded frames are served with the vault declaring `grant-revoke/v1` and
+`grant-revoke-fleet/v1`, so shared rows that can be removed on all computers carry
+`fleet.revoke_all: true` (omitted in the replay's `permissions/v1`-only run).
 
 | File | What Approvals serves |
 |---|---|

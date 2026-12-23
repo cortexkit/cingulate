@@ -906,8 +906,10 @@ and fall back to `Unknown computer ‹short id›` (`"unknown"`).
   `scope: "all_computers"` is accepted: its guard provides both
   `grant-revoke-fleet/v1` and `grant-revoke/v1`, and the computer has the message
   bus. Offer "On all computers" only on such a row. The member is missing
-  otherwise, also on a kept row whose removal on all computers was already asked
-  for. A guard can't set it; Approvals does.
+  otherwise. It is also missing on a kept row whose removal on all computers was
+  already asked for, and while the computer can't yet tell whether it has a
+  message bus. Approvals declares `permissions-revoke-all/v1`. Without it, a
+  missing member means nothing. A guard can't set it; Approvals does.
 - When a status read fails, affected rows carry `fleet_status_unavailable: true`.
   A still-listed grant can show `applied` on this computer based on the guard's
   inventory. A failed read does not infer a new `applied` or `removed` state for

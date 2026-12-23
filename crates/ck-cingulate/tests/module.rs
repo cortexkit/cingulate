@@ -715,6 +715,7 @@ async fn manifest_envelope_health_and_unknown_ops() {
             "grant-revoke-without-bus/v1",
             "permissions-last-read/v1",
             "permissions-incomplete/v1",
+            "permissions-revoke-all/v1",
             "served-time/v1"
         ]
     );
@@ -937,6 +938,7 @@ fn route_bind_decodes_flow_attribute_without_declaring_flow_capability() {
             "grant-revoke-without-bus/v1",
             "permissions-last-read/v1",
             "permissions-incomplete/v1",
+            "permissions-revoke-all/v1",
             "served-time/v1"
         ]
     );

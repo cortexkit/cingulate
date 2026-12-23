@@ -55,6 +55,7 @@
               ],
               "grant_id": "00000000000000000000000000000020",
               "record_digest": "c56f48ae128b7b4d0a2bc3fc54b3794bb91b96b6540346d097e2dd1f09303bd2",
+              "revoke_all": true,
               "row_key": "agent+workers:agent_example_a|secret:search-key|*"
             },
             "granted_at_ms": 1700000001000,
@@ -86,6 +87,7 @@
               ],
               "grant_id": "00000000000000000000000000000010",
               "record_digest": "a93d52f90ed6a3001b6d0c28797ec458ff3a721738d20291af50fd269b41ea4d",
+              "revoke_all": true,
               "row_key": "agent:agent_example_a|secret:search-key|*"
             },
             "granted_at_ms": 1700000001000,
@@ -116,6 +118,7 @@
               ],
               "grant_id": "00000000000000000000000000000030",
               "record_digest": "8a83fa8c119379e031e41b6c87d9a0f4f9e03df4bb04870e3c74834069deea89",
+              "revoke_all": true,
               "row_key": "flow:0000000000000000000000000000000a:flow_web_index:flowinst_9c41d2:3:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc|secret:search-key|*"
             },
             "granted_at_ms": 1700000001000,
@@ -139,7 +142,7 @@
         "status": "ok"
       }
     ],
-    "version": "34c24ff8c9c7d94daad17b8c603191cbd6910bfc3ba086637258f51fde3ad538"
+    "version": "51aad04dc05ef927f23328303d0de6dcc491bf931977dd6946481fb6b7d2c755"
   },
   "request": {},
   "route": {

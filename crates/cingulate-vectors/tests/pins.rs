@@ -95,7 +95,7 @@ fn permissions_last_read_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "permissions-last-read-v1";
     pin(
         name,
-        "822f591de796de3556caf2f70f84cc9de91362a87aca7420d3f557da8366913b",
+        "14eca96916d3fdab6344a414c14ef187e87031128ea8aa74bb9fb2c320ae72fc",
     );
     coverage(name, 15);
 }
@@ -292,7 +292,7 @@ fn permissions_secret_fleet_served_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "permissions-secret-fleet-served-v1";
     pin(
         name,
-        "8da26f486394542a5de1ce2f6e38b97cef962ba9d3496cd8079acd77ef4bd0a5",
+        "da6f10f18503541ce9093afb0ba5214d73b21a7eccdc10a08311bf05b0038e66",
     );
     coverage_beside(name, 10, &["inputs"]);
     let inputs = "permissions-secret-fleet-served-v1/inputs";

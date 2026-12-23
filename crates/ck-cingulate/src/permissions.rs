@@ -20,6 +20,7 @@ pub(super) const REVOKE: &str = "permissions.revoke";
 pub(super) const LAST_READ_CAPABILITY: &str = "permissions-last-read/v1";
 const LAST_READ_FEATURE: &str = "last-read-permissions";
 pub(super) const INCOMPLETE_CAPABILITY: &str = "permissions-incomplete/v1";
+pub(super) const REVOKE_ALL_CAPABILITY: &str = "permissions-revoke-all/v1";
 const INCOMPLETE_FEATURE: &str = "incomplete-permissions";
 const MESSAGE_BUS_MODULE: &str = "ckbus";
 static NEXT_ROUTE: AtomicU64 = AtomicU64::new(1);
