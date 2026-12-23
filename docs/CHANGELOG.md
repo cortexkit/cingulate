@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.74.0 (ck-cingulate), 0.19.45 (cingulate-vectors)
+
 - An approval card can carry a button that opens a service's sign-in again, for example "Cloudflare needs
   more access" with "Add access…" (`sign_in`, 0.74.0). The button is no answer: Approvals checks, keeps and
   serves its data. Only Service Connections may file it, from its own route. Declares `consent-sign-in/v1`;
