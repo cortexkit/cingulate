@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.71.0 (ck-cingulate), 0.19.42 (cingulate-vectors)
+
 - Every download starts with Approvals' own license.
 - The title and text of a release come from the step that all CortexKit modules share.
 - Apps can say that some of a module's permissions couldn't be read, instead of showing the rest as
