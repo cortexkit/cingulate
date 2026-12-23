@@ -551,3 +551,57 @@ async fn a_restart_keeps_the_card_and_its_button() {
     body["sign_in"]["scopes"] = json!(["workers:write"]);
     assert_eq!(f.request(&service(), body).await, id);
 }
+
+/// The filing module's own recorded requests, in the order in which they are sent.
+#[tokio::test]
+async fn the_modules_recorded_requests_file_change_and_close_one_card() {
+    let f = Fixture::open(Some("m1")).await;
+    let request = |text: &str| serde_json::from_str::<Value>(text).unwrap();
+    let mut ids = Vec::new();
+    for recorded in [
+        include_str!("../fixtures/service-more-access-v1/card-filed.json"),
+        include_str!("../fixtures/service-more-access-v1/card-signed-in-without.json"),
+        include_str!("../fixtures/service-more-access-v1/card-extended.json"),
+    ] {
+        let recorded = request(recorded);
+        assert_eq!(recorded["method"], "consent.request");
+        let reply = ok(
+            &f.handler,
+            &service(),
+            "consent.request",
+            recorded["params"].clone(),
+        )
+        .await;
+        let id = reply["elicitation_id"].as_str().unwrap().to_owned();
+        for app in [&local_desktop(), &paired_phone()] {
+            let card = app_get(&f, app, &id).await;
+            assert_eq!(card["state"], "pending");
+            assert_eq!(card["subject"]["label"], "Service Connections");
+            for (served, filed) in [
+                ("title", "title"),
+                ("prompt", "prompt"),
+                ("facts", "facts"),
+                ("signIn", "sign_in"),
+            ] {
+                assert_eq!(card[served], recorded["params"][filed], "{served}");
+            }
+        }
+        ids.push(id);
+    }
+    assert!(ids.iter().all(|id| *id == ids[0]), "one card: {ids:?}");
+
+    let recorded = request(include_str!(
+        "../fixtures/service-more-access-v1/card-closed-access-added.json"
+    ));
+    assert_eq!(recorded["params"]["elicitation_id"], ids[0].as_str());
+    let closed = ok(
+        &f.handler,
+        &service(),
+        recorded["method"].as_str().unwrap(),
+        recorded["params"].clone(),
+    )
+    .await;
+    assert_eq!(closed["state"], "withdrawn");
+    let card = app_get(&f, &paired_phone(), &ids[0]).await;
+    assert_eq!(card["withdrawnReason"], "access_added");
+}
