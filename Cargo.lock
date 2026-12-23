@@ -578,9 +578,9 @@ dependencies = [
 
 [[package]]
 name = "cortexkit-bus-client"
-version = "0.7.2"
+version = "0.7.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7ef73a0b5472c2093cd25fff40ac91aa1328cbbad432a05c214053288042c297"
+checksum = "059abf17d431ecd547c6926e4dc5b53fc31ebf0f7a04342e6b756df36917b9ee"
 dependencies = [
  "async-nats",
  "async-trait",
@@ -601,9 +601,9 @@ dependencies = [
 
 [[package]]
 name = "cortexkit-bus-naming"
-version = "0.5.29"
+version = "0.5.31"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d62b0288dc8c70d5f010dd38804fa6c04c4fa011cab7cb302f1c5aa464fbb118"
+checksum = "8e0c3cedeedaa519679f35ae6156b4dc9f932436b12c4ce1ba3d5071aec14c07"
 
 [[package]]
 name = "cortexkit-bus-nats"
@@ -732,9 +732,9 @@ dependencies = [
 
 [[package]]
 name = "cortexkit-release-index"
-version = "0.3.0"
+version = "0.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "76d8b0b02074c5b9037e9019e19305f1dd91b26c8eb858317b2429ba7a275058"
+checksum = "522f3f93e05c08463e9584763f6180bd7f907d15b090e67a568ab9f8c6c35c3c"
 dependencies = [
  "base64 0.22.1",
  "ed25519-dalek",
@@ -2407,18 +2407,18 @@ checksum = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
 
 [[package]]
 name = "subc-cgroup"
-version = "0.1.10"
+version = "0.1.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "48b426cbe0b4ddc0d5cd151fa8d9e25dcb7ddc4308b4143296da5aa80cd47bda"
+checksum = "9bbd017455137d0920a025f1c57a5ed3f106faac4ba17540052ea691279054ff"
 dependencies = [
  "tokio",
 ]
 
 [[package]]
 name = "subc-client-rs"
-version = "0.52.20"
+version = "0.52.21"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5c6e2392136e4878596e6986a0e1a6aface3c85675409dde70e4cc1ebbab2b7e"
+checksum = "4537c0be2c8b66d4e77f06d9874e1a87c6cf94f8fda86baa05bc1f7fbd0d3ebf"
 dependencies = [
  "async-trait",
  "futures-util",
@@ -2451,9 +2451,9 @@ dependencies = [
 
 [[package]]
 name = "subc-control"
-version = "0.52.11"
+version = "0.52.14"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0b4b9cbe29d67d3f135c0f8fb89605b668bf2f65d55b962a14a3b0d7b45db671"
+checksum = "828382fc5a9c1d0a7a92681e87a07e7d3a01f0a74591add8917cac235692606c"
 dependencies = [
  "serde",
  "serde_json",
@@ -2463,9 +2463,9 @@ dependencies = [
 
 [[package]]
 name = "subc-daemon"
-version = "0.68.31"
+version = "0.69.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "63ff6ccaede51a1f3226831980e44703c55cad3c098522f5a4160679cf2d3cfc"
+checksum = "f0f8489768cea8be8f0e41d7a1be63fb49799b4fbec267d2360e266cf82c6371"
 dependencies = [
  "base64 0.22.1",
  "cortexkit-fleet-records",
@@ -2524,9 +2524,9 @@ dependencies = [
 
 [[package]]
 name = "subc-os"
-version = "0.1.82"
+version = "0.1.84"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d32c7c3908e09090d6c2baa4b97e59e17597417ab07cb743e3d87336225ac516"
+checksum = "a4bbe296c01c4d1cff491fd462eb87d3151b1a902ba95f5e406c2d98ff944634"
 dependencies = [
  "libc",
  "plist",
@@ -2540,9 +2540,9 @@ dependencies = [
 
 [[package]]
 name = "subc-presence"
-version = "0.2.6"
+version = "0.2.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5b5db9e8d5a62b5a93ef429459f7449bdad658e0a7fd4e937a23dba288eaf2c3"
+checksum = "a6452ea45f0f52540e0bec4560ff16b5e3b7730f87346149d3e451dee3a64117"
 dependencies = [
  "block2",
  "objc2",
@@ -2558,9 +2558,9 @@ dependencies = [
 
 [[package]]
 name = "subc-protocol"
-version = "0.40.9"
+version = "0.40.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "77f22990297070668f774a32b898892ffcf504a73470b3101d629b7de72009c8"
+checksum = "9f678fedaeb9d6d14f6481ed787616f8562cc90f71f14e0ad986f5514de1e5f9"
 dependencies = [
  "base64 0.22.1",
  "serde",
@@ -2571,9 +2571,9 @@ dependencies = [
 
 [[package]]
 name = "subc-transport"
-version = "0.20.0"
+version = "0.20.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "87e247639c0321eab658879b7fdfbc2be79d27c5ea8be4e1f95e0238ddb9c79b"
+checksum = "d5cc63d4c87461e5705bafb2ab50d2e1cc8ffbdea38c09dddbd4d2583562b676"
 dependencies = [
  "getrandom 0.2.17",
  "hmac",

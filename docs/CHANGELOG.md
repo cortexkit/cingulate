@@ -7,6 +7,8 @@
   `grant-repository-owners-v1`.
 - The card for allowing a bot one single action (`broker_action`, `broker-action-approval/v1`) is gone. Nothing
   ever filed one. Such a filing is now refused as an unknown kind.
+- Newer shared libraries. When the message bus loses a change while a computer's own bus restarts, it is
+  noticed within five seconds instead of minutes later.
 
 ## 0.74.0 (ck-cingulate), 0.19.45 (cingulate-vectors)
 
