@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- On Linux, Approvals shows its own name in `ps` and `top` instead of a number, and its data folder is
+  closed to other accounts also when the log is opened first.
 - An app can ask for the computer's time on every card (`served-time`), so a phone with a wrong clock
   shows the right time left. Declares `served-time/v1`; samples in `served-time-v1`.
 - A card can no longer change between one computer and every computer while it is open: a refresh
