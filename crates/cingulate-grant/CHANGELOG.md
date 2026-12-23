@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **0.4.1:** Accept GitHub Enterprise Managed User owners in `github:` repository
+  keys and derived row keys: an owner may end with one `_` and 3–8 lowercase
+  letters or digits, and the whole owner stays at most 39 characters.
+
 - **0.4.0:** Render `keep_existing` as “Keep these permissions?” unless every
   row names a bot subject. Bot-only cards keep “Keep what your bots can do
   today?”. Signed payload bytes and validation are unchanged by this title rule.

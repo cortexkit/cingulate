@@ -51,6 +51,18 @@ The card shows the group's label and effect.
 A version 1 payload MUST NOT contain `groups`. A reader that supports version 2
 also decodes version 1 payloads exactly as before.
 
+### Repository keys
+
+A repository `resource.key` MUST match
+`github:[a-z0-9][a-z0-9-]{0,38}(_[a-z0-9]{3,8})?/[a-z0-9._-]{1,100}` with the
+whole owner at most 39 characters, not a numeric repository ID. Derived row keys
+and row-key checks (`valid_row_key`, Permissions `fleet.row_key`) apply the same
+repository key rule. The optional `_[a-z0-9]{3,8}` suffix admits GitHub
+Enterprise Managed User logins, which GitHub forms by appending an underscore
+and the company's 3–8 character short code to the account name while keeping
+the 39-character login limit (cingulate-grant 0.4.1). Vectors for these owners
+are in [`grant-repository-owners-v1`](../../test-vectors/grant-repository-owners-v1/).
+
 ### Refusal paths
 
 The following paths report `invalid_field`:

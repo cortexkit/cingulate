@@ -384,7 +384,7 @@ name = "cingulate-decode"
 version = "0.37.0"
 dependencies = [
  "base64 0.22.1",
- "cingulate-grant 0.4.0",
+ "cingulate-grant 0.4.1",
  "cingulate-statements",
  "cortexkit-fleet-records",
  "regex",
@@ -410,7 +410,7 @@ dependencies = [
 
 [[package]]
 name = "cingulate-grant"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "aft-secret-rules",
  "hex",
@@ -425,7 +425,7 @@ name = "cingulate-statements"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
- "cingulate-grant 0.4.0",
+ "cingulate-grant 0.4.1",
  "serde",
  "serde_jcs",
  "serde_json",
@@ -458,7 +458,7 @@ dependencies = [
  "base64 0.22.1",
  "cingulate-decode",
  "cingulate-grant 0.2.0",
- "cingulate-grant 0.4.0",
+ "cingulate-grant 0.4.1",
  "cingulate-statements",
  "cingulate-store",
  "ck-cingulate",
@@ -501,7 +501,7 @@ dependencies = [
  "async-trait",
  "base64 0.22.1",
  "cingulate-decode",
- "cingulate-grant 0.4.0",
+ "cingulate-grant 0.4.1",
  "cingulate-store",
  "cortexkit-agent-identity",
  "cortexkit-bus-client",

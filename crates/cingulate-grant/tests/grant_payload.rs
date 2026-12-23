@@ -740,3 +740,107 @@ fn decode_checks_size_canonical_form_and_digest_before_field_grammar() {
     let invalid = decode(&serde_jcs::to_vec(&json!({"grant_id": "wrong"})).unwrap()).unwrap_err();
     assert_eq!(invalid.code, "grant_id_mismatch");
 }
+
+fn repository_owner_payload(owner: &str) -> Vec<u8> {
+    serde_jcs::to_vec(&json!({
+        "kind": "grant-payload/v1",
+        "grant_id": GRANT_ID,
+        "issuer": "example-guard",
+        "decision": "use",
+        "rows": [{
+            "holder": {"kind": "agent", "agent_id": "agent-example"},
+            "subject": {"kind": "bot", "id": "github_app:20418"},
+            "resource": {
+                "kind": "repository",
+                "key": format!("github:{owner}/tools"),
+                "label": format!("{owner}/tools"),
+            },
+            "actions": [{
+                "id": "github.issues.read",
+                "definition_digest": "de".repeat(32),
+                "label": "Read issues",
+                "effect": "read",
+            }],
+        }],
+        "computers": [COMPUTER_A, COMPUTER_B, COMPUTER_C],
+        "expires_at_ms": null,
+        "replaces": [],
+    }))
+    .unwrap()
+}
+
+#[test]
+fn repository_owners_accept_one_company_code_suffix() {
+    let valid = [
+        "anna".to_owned(),
+        "example-org".to_owned(),
+        "anna_acme".to_owned(),
+        "acme_admin".to_owned(),
+        "a_123".to_owned(),
+        "1_a1b".to_owned(),
+        format!("{}_{}", "a".repeat(35), "b".repeat(3)),
+        format!("{}_{}", "a".repeat(30), "b".repeat(8)),
+        "a".repeat(39),
+    ];
+    for owner in valid {
+        let bytes = repository_owner_payload(&owner);
+        let payload = decode(&bytes).unwrap_or_else(|error| panic!("{owner} refused: {error}"));
+        let key =
+            format!("agent:agent-example|bot:github_app:20418|repository:github:{owner}/tools");
+        assert_eq!(payload.rows()[0].row_key(), key);
+        assert!(valid_row_key(&key), "{key}");
+
+        let mut body = input();
+        body.expires_at_ms = None;
+        body.replaces = Vec::new();
+        body.rows[0].holder = Holder::Agent {
+            agent_id: "agent-example".into(),
+            workers: None,
+        };
+        body.rows[0].subject = Subject {
+            kind: SubjectKind::Bot,
+            destination: None,
+            id: "github_app:20418".into(),
+        };
+        body.rows[0].resource = Some(Resource {
+            kind: ResourceKind::Repository,
+            key: format!("github:{owner}/tools"),
+            label: format!("{owner}/tools"),
+        });
+        body.rows[0].actions = vec![Action {
+            id: "github.issues.read".into(),
+            definition_digest: "de".repeat(32),
+            label: "Read issues".into(),
+            effect: Effect::Read,
+        }];
+        let encoded = GrantPayload::encode(body, 1000).unwrap();
+        assert_eq!(encoded.canonical_bytes(), bytes.as_slice());
+    }
+
+    let invalid = [
+        "anna_".to_owned(),
+        "_acme".to_owned(),
+        "anna_ac".to_owned(),
+        "anna_acmeacmea".to_owned(),
+        "anna_ac-me".to_owned(),
+        "anna_acme_x".to_owned(),
+        "anna__acme".to_owned(),
+        "anna_Acme".to_owned(),
+        "-anna_acme".to_owned(),
+        "a".repeat(40),
+        format!("{}_{}", "a".repeat(31), "b".repeat(8)),
+        format!("{}_{}", "a".repeat(36), "b".repeat(3)),
+    ];
+    for owner in invalid {
+        let bytes = repository_owner_payload(&owner);
+        let error = decode(&bytes).expect_err(owner.as_str());
+        assert_eq!(
+            (error.code, error.field.as_str()),
+            ("invalid_field", "rows[0].resource.key"),
+            "{owner}"
+        );
+        let key =
+            format!("agent:agent-example|bot:github_app:20418|repository:github:{owner}/tools");
+        assert!(!valid_row_key(&key), "{key}");
+    }
+}

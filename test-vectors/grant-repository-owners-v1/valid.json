@@ -1,0 +1,30 @@
+{
+  "cases": [
+    {
+      "case": "enterprise-managed-user-owner",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"ce310c7ef5212a8c72f74b8edde56e98794550b21ea99d4ee640669757539a07\",\"effect\":\"read\",\"id\":\"github.commit.check_runs\",\"label\":\"List checks on a commit\"}],\"holder\":{\"agent_id\":\"agent-example\",\"kind\":\"agent\"},\"resource\":{\"key\":\"github:anna_acme/tools\",\"kind\":\"repository\",\"label\":\"anna_acme/tools\"},\"subject\":{\"id\":\"github_app:20418\",\"kind\":\"bot\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1799999999000,
+        "payload_digest": "c4810bba7b45d5585f584ab4b57bd4de055f81e9ef1067a249e1c14b9de5b171"
+      },
+      "renders": [
+        {
+          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Unknown computer ‹10000000›\",\"name_source\":\"unknown\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"claustrum\",\"rows\":[{\"actions\":[{\"definition_digest\":\"ce310c7ef5212a8c72f74b8edde56e98794550b21ea99d4ee640669757539a07\",\"id\":\"github.commit.check_runs\"}],\"row_key\":\"agent:agent-example|bot:github_app:20418|repository:github:anna_acme/tools\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[],\"holder\":{\"id\":\"agent-example\",\"name\":\"agent-example\",\"name_source\":\"unknown\"},\"reads\":[\"List checks on a commit\"],\"resource\":{\"key\":\"github:anna_acme/tools\",\"label\":\"anna_acme/tools\"},\"row_key\":\"agent:agent-example|bot:github_app:20418|repository:github:anna_acme/tools\",\"sends\":[],\"subject\":{\"id\":\"github_app:20418\",\"name\":\"github_app:20418\",\"name_source\":\"unknown\"}}],\"title\":\"Allow this access?\"}",
+          "mode": "empty",
+          "names": {
+            "agents": {},
+            "computers": {},
+            "packages": {},
+            "projects": {},
+            "subjects": {}
+          }
+        }
+      ]
+    }
+  ],
+  "kind": "grant-repository-owners-v1"
+}

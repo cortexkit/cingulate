@@ -744,13 +744,31 @@ fn repository_key(key: &str) -> bool {
     else {
         return false;
     };
-    owner.as_bytes().first().copied().is_some_and(lower_alnum)
-        && owner.len() <= 39
-        && owner.bytes().all(|c| lower_alnum(c) || c == b'-')
+    repository_owner(owner)
         && (1..=100).contains(&name.len())
         && name
             .bytes()
             .all(|c| lower_alnum(c) || matches!(c, b'.' | b'_' | b'-'))
+}
+
+fn repository_owner(owner: &str) -> bool {
+    if owner.len() > 39 {
+        return false;
+    }
+    // GitHub Enterprise Managed User logins append `_` and the company's 3–8
+    // character short code to the account name. Splitting once means any second
+    // `_` lands in the code and is rejected by its lowercase-alphanumeric check.
+    let base = match owner.split_once('_') {
+        Some((base, code)) => {
+            if !(3..=8).contains(&code.len()) || !code.bytes().all(lower_alnum) {
+                return false;
+            }
+            base
+        }
+        None => owner,
+    };
+    base.as_bytes().first().copied().is_some_and(lower_alnum)
+        && base.bytes().all(|c| lower_alnum(c) || c == b'-')
 }
 
 fn stable_id(text: &str) -> bool {

@@ -178,6 +178,16 @@ fn grant_payload_v2_1_manifest_is_pinned_and_covers_exact_bytes() {
 }
 
 #[test]
+fn grant_repository_owners_v1_manifest_is_pinned_and_covers_exact_bytes() {
+    let name = "grant-repository-owners-v1";
+    pin(
+        name,
+        "8d11bf7e0e37b66a6b41ef1a12bbb4cbb51d9d6e1f26b65214a3d2a24aeb351e",
+    );
+    coverage(name, 3);
+}
+
+#[test]
 fn grant_card_v2_1_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "grant-card-v2.1";
     pin(

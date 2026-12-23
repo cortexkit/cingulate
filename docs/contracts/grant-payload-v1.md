@@ -73,13 +73,15 @@ substitute for absence.
 | --- | --- |
 | `holder` | One of `{kind: "agent", agent_id}`, `{kind: "project", project_root}`, `{kind: "package", name}` or `{kind: "computer"}`. `agent_id` and `name` are stable strings as defined below. `project_root` starts with `/`, is at most 1,024 UTF-8 bytes and contains no NUL. |
 | `subject` | `{kind, id}`. Kind is `bot`, `connection`, `package`, `ability` or `credential`. `id` is the guard's stable string. A bot ID MUST match `github_app:[1-9][0-9]{0,19}`, not a slug; a credential ID MUST have prefix `credential:` or `category:` with a nonempty suffix. |
-| `resource` | `{kind, key, label}`. Kind is `repository`, `account`, `mail_domain`, `host`, `folder` or `target`. `key` is a stable string. A repository key MUST match `github:[a-z0-9][a-z0-9-]{0,38}/[a-z0-9._-]{1,100}`, not a numeric repository ID. Renaming or transferring the repository requires a new card. |
+| `resource` | `{kind, key, label}`. Kind is `repository`, `account`, `mail_domain`, `host`, `folder` or `target`. `key` is a stable string. A repository key MUST match `github:[a-z0-9][a-z0-9-]{0,38}(_[a-z0-9]{3,8})?/[a-z0-9._-]{1,100}` with the whole owner at most 39 characters, not a numeric repository ID. Renaming or transferring the repository requires a new card. |
 | `actions` | 1–32 `{id, definition_digest, label, effect}` entries. `id` is 1–128 UTF-8 bytes; entries are sorted by ID and distinct by ID. `definition_digest` is exactly 64 lowercase hexadecimal digits. `effect` is `read`, `change` or `send`. |
 
 A stable string is 1–256 UTF-8 bytes. A `label` is 1–120 Unicode scalar values.
 Both MUST NOT contain control characters, line or paragraph separators
 (`U+2028`, `U+2029`), or bidi controls (`U+061C`, `U+200E`–`U+200F`,
 `U+202A`–`U+202E`, `U+2066`–`U+2069`).
+
+The optional `_[a-z0-9]{3,8}` suffix on a repository owner admits GitHub Enterprise Managed User logins, which GitHub forms by appending an underscore and the company's 3–8 character short code to the account name while keeping the 39-character login limit (cingulate-grant 0.4.1). Derived row keys and `valid_row_key` apply the same repository key rule.
 
 ### Row key
 

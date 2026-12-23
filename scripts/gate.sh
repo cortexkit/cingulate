@@ -38,6 +38,7 @@ for example in \
   generate_grant_card_batch_vectors \
   generate_grant_payload_vectors \
   generate_grant_payload_v2_vectors \
+  generate_grant_repository_owners_vectors \
   generate_no_expiry_vectors \
   generate_option_presence_vectors \
   generate_phone_ordinary_cards_vectors \

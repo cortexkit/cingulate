@@ -1,0 +1,101 @@
+{
+  "cases": [
+    {
+      "case": "owner-trailing-underscore",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"ce310c7ef5212a8c72f74b8edde56e98794550b21ea99d4ee640669757539a07\",\"effect\":\"read\",\"id\":\"github.commit.check_runs\",\"label\":\"List checks on a commit\"}],\"holder\":{\"agent_id\":\"agent-example\",\"kind\":\"agent\"},\"resource\":{\"key\":\"github:anna_/tools\",\"kind\":\"repository\",\"label\":\"anna_/tools\"},\"subject\":{\"id\":\"github_app:20418\",\"kind\":\"bot\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1799999999000,
+        "payload_digest": "ac74be03d0b0be6ddebd9947725793c5b5a016314cca3a7bc4e7f81f2698cd9f"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "owner-leading-underscore",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"ce310c7ef5212a8c72f74b8edde56e98794550b21ea99d4ee640669757539a07\",\"effect\":\"read\",\"id\":\"github.commit.check_runs\",\"label\":\"List checks on a commit\"}],\"holder\":{\"agent_id\":\"agent-example\",\"kind\":\"agent\"},\"resource\":{\"key\":\"github:_acme/tools\",\"kind\":\"repository\",\"label\":\"_acme/tools\"},\"subject\":{\"id\":\"github_app:20418\",\"kind\":\"bot\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1799999999000,
+        "payload_digest": "db5cf8873a86ee76514c52a7bb9a81f13758c2e32d4400ea00c96c3f32da8adb"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "owner-company-code-too-short",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"ce310c7ef5212a8c72f74b8edde56e98794550b21ea99d4ee640669757539a07\",\"effect\":\"read\",\"id\":\"github.commit.check_runs\",\"label\":\"List checks on a commit\"}],\"holder\":{\"agent_id\":\"agent-example\",\"kind\":\"agent\"},\"resource\":{\"key\":\"github:anna_ac/tools\",\"kind\":\"repository\",\"label\":\"anna_ac/tools\"},\"subject\":{\"id\":\"github_app:20418\",\"kind\":\"bot\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1799999999000,
+        "payload_digest": "05722ba09ff20d9bf0cc70a72126ef007d076159c0affa24ead37800f651e3cd"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "owner-company-code-too-long",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"ce310c7ef5212a8c72f74b8edde56e98794550b21ea99d4ee640669757539a07\",\"effect\":\"read\",\"id\":\"github.commit.check_runs\",\"label\":\"List checks on a commit\"}],\"holder\":{\"agent_id\":\"agent-example\",\"kind\":\"agent\"},\"resource\":{\"key\":\"github:anna_acmeacmea/tools\",\"kind\":\"repository\",\"label\":\"anna_acmeacmea/tools\"},\"subject\":{\"id\":\"github_app:20418\",\"kind\":\"bot\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1799999999000,
+        "payload_digest": "9ebbd6438402d1e6f70c0fcbfc708fdd4dc991b725eab05d33f29d252d3e6bcf"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "owner-hyphen-in-company-code",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"ce310c7ef5212a8c72f74b8edde56e98794550b21ea99d4ee640669757539a07\",\"effect\":\"read\",\"id\":\"github.commit.check_runs\",\"label\":\"List checks on a commit\"}],\"holder\":{\"agent_id\":\"agent-example\",\"kind\":\"agent\"},\"resource\":{\"key\":\"github:anna_ac-me/tools\",\"kind\":\"repository\",\"label\":\"anna_ac-me/tools\"},\"subject\":{\"id\":\"github_app:20418\",\"kind\":\"bot\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1799999999000,
+        "payload_digest": "d5280e25c30b319130e71336b2fcb479fc84fe45485bf2d37869fe347c3061ae"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "owner-second-underscore",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"ce310c7ef5212a8c72f74b8edde56e98794550b21ea99d4ee640669757539a07\",\"effect\":\"read\",\"id\":\"github.commit.check_runs\",\"label\":\"List checks on a commit\"}],\"holder\":{\"agent_id\":\"agent-example\",\"kind\":\"agent\"},\"resource\":{\"key\":\"github:anna_acme_x/tools\",\"kind\":\"repository\",\"label\":\"anna_acme_x/tools\"},\"subject\":{\"id\":\"github_app:20418\",\"kind\":\"bot\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1799999999000,
+        "payload_digest": "b1b5f58b65c3acc74c29e76733c80be6102af8f87fc05ebebcdf8e4d6b4e7ad1"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    }
+  ],
+  "kind": "grant-repository-owners-v1"
+}

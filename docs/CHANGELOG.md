@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Permission cards work for repositories of company accounts at GitHub, whose names end in an underscore
+  and a short code, for example `anna_acme` (`cingulate-grant` 0.4.1). Samples in
+  `grant-repository-owners-v1`.
+
 ## 0.74.0 (ck-cingulate), 0.19.45 (cingulate-vectors)
 
 - An approval card can carry a button that opens a service's sign-in again, for example "Cloudflare needs
