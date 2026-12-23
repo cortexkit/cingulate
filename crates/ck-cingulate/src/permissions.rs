@@ -1157,6 +1157,14 @@ impl Handler {
         let read_at = self
             .join_fleet_permissions(runtime.as_ref(), &mut modules, kept, agent_id)
             .await?;
+        if !no_bus && !bus_list_incomplete {
+            for module in &mut modules {
+                let id = module["module"].as_str().expect("inventory module id");
+                if providers[id].fleet && providers[id].durable {
+                    permissions_fleet::offer_all_computers(module);
+                }
+            }
+        }
         for module in &mut modules {
             if let Some(grants) = inventory_grants_mut(module) {
                 for fields in grants.iter_mut().filter_map(Value::as_object_mut) {

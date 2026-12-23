@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The Permissions list says for each shared permission whether it can be removed on all computers
+  (`fleet.revoke_all`), so an app doesn't have to offer it and then be refused.
+
 ## 0.72.0 (ck-cingulate), 0.19.43 (cingulate-vectors)
 
 - The page that shows what a paired phone or app may do has readable names for Approvals' operations.

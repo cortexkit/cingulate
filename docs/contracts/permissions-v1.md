@@ -902,6 +902,12 @@ and fall back to `Unknown computer ‹short id›` (`"unknown"`).
 - States and reasons pass through as given by Connected Devices; readers
   must not assume a closed vocabulary. A missing target answer is
   `unconfirmed`. Missing reason, signed result time or revision is `null`.
+- **(next)** `fleet.revoke_all: true` says that a revoke of this row with
+  `scope: "all_computers"` is accepted: its guard provides both
+  `grant-revoke-fleet/v1` and `grant-revoke/v1`, and the computer has the message
+  bus. Offer "On all computers" only on such a row. The member is missing
+  otherwise, also on a kept row whose removal on all computers was already asked
+  for. A guard can't set it; Approvals does.
 - When a status read fails, affected rows carry `fleet_status_unavailable: true`.
   A still-listed grant can show `applied` on this computer based on the guard's
   inventory. A failed read does not infer a new `applied` or `removed` state for

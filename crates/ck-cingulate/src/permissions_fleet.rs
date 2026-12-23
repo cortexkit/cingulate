@@ -482,6 +482,19 @@ impl Handler {
     }
 }
 
+/// Mark the shared rows of a guard that takes a removal on all computers, so an
+/// app can offer it instead of learning from `scope_unsupported`. A kept row
+/// whose removal everywhere was already asked for has nothing left to offer.
+pub(super) fn offer_all_computers(module: &mut Value) {
+    for row in inventory_grants_mut(module).into_iter().flatten() {
+        if row["revoke"]["scope"] != "all_computers" {
+            if let Some(fleet) = row.get_mut("fleet").and_then(Value::as_object_mut) {
+                fleet.insert("revoke_all".into(), json!(true));
+            }
+        }
+    }
+}
+
 fn join_grant(
     row: &mut Value,
     fleet: &Fleet,
