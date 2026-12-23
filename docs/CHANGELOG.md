@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- An approval card can carry a button that opens a service's sign-in again, for example "Cloudflare needs
+  more access" with "Add access…" (`sign_in`, 0.74.0). The button is no answer: Approvals checks, keeps and
+  serves its data. Only Service Connections may file it, from its own route. Declares `consent-sign-in/v1`;
+  samples in `consent-sign-in-v1`.
+- While such a card is open, a new text or button updates it under the same id and tells nobody again.
+  Other cards with a changed text are still replaced.
+- `consent.withdraw` takes `reason: "access_added"` for such a card, and apps read it as
+  `withdrawnReason`. On any other card `reason` is refused; before, it was ignored.
+
 ## 0.73.0 (ck-cingulate), 0.19.44 (cingulate-vectors)
 
 - A permission card says in its second line what it's about, for example "cedar-bot in

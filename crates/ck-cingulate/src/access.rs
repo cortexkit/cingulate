@@ -668,6 +668,11 @@ impl Handler {
                                 "ask has no matching principal",
                             ));
                         }
+                        if method == "consent.withdraw" && params.get("reason").is_some() {
+                            return Err(invalid(
+                                "reason access_added requires a card with sign_in",
+                            ));
+                        }
                         match method {
                             // Detach applies only to cards whose `kind` is
                             // `consent`. A permission ask already reaches its

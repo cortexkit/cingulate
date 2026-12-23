@@ -27,7 +27,7 @@ and migration 2 seeds the persistent `el_` id counter. Later migrations in
   only newly settled records. Request and execution reporting do not run global
   sweeps. A rejected request must not settle unrelated cards.
 - `create` consumes an accepted `ConsentRequest`. `created == false` is a
-  refresh: wake all waiters for the record, but send no pointer. For a new card,
+  refresh, or a new text on a card with a sign-in button: wake all waiters for the record, but send no pointer. For a new card,
   await retractions in `settlements` order, then the new delivery.
 - `answer` and `withdraw` return a `Mutation` with committed settlement events;
   retries and conflicts produce no new events. `answer` accepts the stamped

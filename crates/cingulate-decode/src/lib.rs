@@ -20,6 +20,7 @@ mod manifest_binding;
 mod sandbox_escape;
 mod sealed_text;
 mod secret_use;
+pub mod sign_in;
 pub mod transient_preview;
 mod vault_access;
 mod vault_recovery_passkey;
@@ -45,6 +46,7 @@ pub use sealed_text::{
 };
 pub use secret_use::closed_body_refusal as secret_use_closed_body_refusal;
 pub use secret_use::{SecretUse, SecretUseAnswer, SecretUseItem, UseStatement};
+pub use sign_in::SignIn;
 pub use transient_preview::TransientPreview;
 pub use vault_access::VaultAccess;
 pub use vault_recovery_passkey::VaultRecoveryPasskey;
@@ -292,6 +294,9 @@ pub struct ConsentRequest {
     /// The filer's assertion that the temporary preview covers the whole content.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub preview_complete: bool,
+    /// The button that opens a service's sign-in again. It isn't an answer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sign_in: Option<SignIn>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub expires_in_ms: Option<i64>,
     /// Checked against the option ids, then cleared by `decode`. Never serialized
@@ -480,6 +485,7 @@ impl ConsentRequest {
     /// Decode a filing and return its temporary preview separately. The
     /// returned request carries its digest and completeness, never its label or text.
     pub fn decode_filing(mut body: Value) -> Result<(Self, Option<TransientPreview>), Refusal> {
+        sign_in::validate_fields(&body)?;
         let transient = TransientPreview::take(&mut body)?;
         let complete = transient.as_ref().is_some_and(|preview| preview.complete);
         transient_preview::validate_once(&body, complete)?;

@@ -161,7 +161,8 @@ and Backup and Restore files as `reserved:engram` only when it advertises
 Requester and subject identity come only from the daemon's route stamp, never
 from body fields. A nonblank carried agent id is required for reserved requesters
 except for the worker admission rule below, `manifest_binding` as described
-in its dedicated section, `reserved:astrocyte` and `reserved:engram`, whose
+in its dedicated section, a card with `sign_in` ([its rules](#sign-in-button-0740)
+refuse one; 0.74.0), `reserved:astrocyte` and `reserved:engram`, whose
 cards carry no subject agent. A `reserved:colliculus` card names the
 daemon-stamped carried agent, like the other Carried requesters; a
 `reserved:astrocyte` card names the spender and a `reserved:engram` card names
@@ -535,7 +536,8 @@ records which content was decided without keeping the content.
 
 A `dedup_key` refresh with the same digest keeps the card (and the
 challenges devices already hold). A different digest withdraws the card and
-files a new one, as for any changed content. A filer that wants every call
+files a new one, as for any changed content on a card that can be allowed. A
+filer that wants every call
 decided on its own card sends no `dedup_key`. Approvals never returns the
 text to the filer; the filer holds its own copy of whatever it will run.
 
@@ -551,10 +553,11 @@ If Approvals restarts while such a card is pending, its text is gone. At
 startup Approvals withdraws every pending card with a `preview_digest` whose
 text it doesn't hold, through the ordinary withdrawal path (state
 `withdrawn`, retraction pointer and `withdrawn` notice). Requester reads of
-that card add `withdrawn_reason: "preview_unavailable"`; it is the only
-value, it appears only on such cards, and operator reads, notices and
-`card-settled` events never carry it. The filer decides whether to file
-again.
+that card add `withdrawn_reason: "preview_unavailable"`. It appears only on
+such cards, and operator reads, notices and `card-settled` events never carry
+it. The only other value is `access_added`, which operator reads do carry (see
+[Sign-in button](#sign-in-button-0740); 0.74.0). The filer decides whether to
+file again.
 
 The person's side (marker, `consent.preview_open` and the answer challenge)
 is in [the phone contract](consent-phone-v2.md#temporary-previews-0500). See
@@ -623,6 +626,101 @@ A bad member refuses `elicitation_invalid_request`:
 Changing the member on a `dedup_key` refresh replaces the card. See the
 [reader contract](consent-phone-v2.md#a-choice-with-its-own-check-0700) and the
 [served samples](../../test-vectors/option-presence-v1/README.md).
+
+## Sign-in button (0.74.0)
+
+When a service behind a plugin refuses a call because the saved sign-in lacks a
+permission, the module that runs the service can file a card whose button opens
+that sign-in again. The button is no answer. Approvals stores, checks and serves
+its data, and never starts a sign-in. File it only if the serving `cingulate`
+module's `capabilities.provides` in `catalog.list` contains
+`consent-sign-in/v1`.
+
+A `kind: "consent"` filing takes the optional closed object `sign_in`:
+
+```json
+{"sign_in":{
+  "label":"Add access…",
+  "provider":"mcp",
+  "id":"oauth:mcp:mcp.cloudflare.com-08594bff",
+  "resource":"https://mcp.cloudflare.com/mcp",
+  "scopes":["account:read","user:read","workers:read","workers:write"]}}
+```
+
+All five members are required:
+
+| Member | Rule |
+|---|---|
+| `label` | The button's text: 1–64 characters, not blank, without control characters. Like an option's label, it is stored with [hidden characters](#hidden-characters-in-card-text-0700) replaced. |
+| `provider` | Exactly `mcp`. |
+| `id` | The saved sign-in in the vault: starts with `oauth:mcp:`, at most 200 printable ASCII characters, without space. |
+| `resource` | An absolute `https` URL with a host: at most 2,048 printable ASCII characters, without user info and without a fragment. A space or a backslash isn't part of a URL and is refused. Stored as filed, not normalized. |
+| `scopes` | 1–512 different strings, each 1–256 characters of RFC 6749's `scope-token` (`%x21 / %x23-5B / %x5D-7E`), together at most 16,384 bytes. Approvals keeps their order. |
+
+### Who may file it, and from where
+
+Only `reserved:plexus` may file `sign_in`, and only from the module's own route:
+a route without a session scope and without a carried agent. An agent's scope and
+the scope of a paired computer are refused. Both refusals are
+`elicitation_requester_refused`, before the filing is decoded.
+
+`dedup_key` and `consent.withdraw` count per owner, and each scope is an owner of
+its own. Filed on agents' scopes, one missing permission would give one card per
+agent, and the module couldn't close them together when the access is there. Use
+one `dedup_key` per saved sign-in.
+
+The card is about the module, not about an agent: its `subject` is
+`{"label":"Service Connections"}` without agent ids. Name the agent that met the
+refusal in `prompt`. The module's `consent` cards without `sign_in` still need an
+agent.
+
+### Rules for the rest of the card
+
+Each of these refuses `elicitation_invalid_request`. No message quotes what was
+filed.
+
+| Message | Cause |
+|---|---|
+| `sign_in requires consent kind` | Any other `kind`. |
+| `sign_in cannot be combined with <member>` | The filing also has `card_picks`, `picks_digest`, `transient_preview`, `preview_digest`, `require_presence` (on the card or as `options[].require_presence`) or `applies_to`, whatever its value. |
+| `sign_in requires every options[].effect to be decline` | An option could allow something. |
+| `sign_in must be an object with exactly label, provider, id, resource and scopes` | Wrong shape, or a missing or unknown member. |
+| `sign_in.<member> …` | The member breaks its rule in the table above. |
+
+### Changing the open card
+
+A second filing with the same `dedup_key`, when both the open card and the
+filing have `sign_in`, updates the card under its id if only `title`, `prompt`,
+`facts` or `sign_in` differ. This is the one exception to the rule that
+[changed content gets a new card](consent-requester-v1.md#updating-or-withdrawing-an-open-card).
+The reason: no answer on such a card allows anything, so nobody can say yes to a
+text that they haven't read. Every other difference that replaces a card, for
+example in `options`, `target`, `scope` or `urgency`, still replaces it, and so
+does adding or removing `sign_in`.
+
+The pending list's revision moves on, and `consent.watch_pending` sends a
+`changed` item with the new content. The change tells nobody again: Approvals sends
+no second pointer and queues no second `escalated` notice, because the person
+often comes straight from the sign-in page.
+
+### Closing it with a reason
+
+When the access is there, call `consent.withdraw` with
+`reason: "access_added"`. The pending card becomes `withdrawn`, requester reads
+carry `withdrawn_reason: "access_added"`, and operator reads carry
+`withdrawnReason: "access_added"`, so an app can say what happened. Without
+`reason` a withdrawal looks as before.
+
+`access_added` is the only value, and only a card with `sign_in` takes it.
+Every other value or type, and `reason` on any other card or permission ask,
+refuses `elicitation_invalid_request` and changes nothing. A card that is already
+settled comes back unchanged, and a card past its deadline expires without a
+reason.
+
+Both answers are declines, need no "Verify it's you" and settle the card.
+Requester reads return `sign_in` as stored. What the apps do with the button is in
+the [reader contract](consent-phone-v2.md#sign-in-button-0740). See the
+[served samples](../../test-vectors/consent-sign-in-v1/README.md).
 
 ## Hidden characters in card text (0.70.0)
 

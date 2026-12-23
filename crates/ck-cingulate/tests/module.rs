@@ -35,6 +35,8 @@ mod flow_install_grants;
 mod pending_visibility;
 #[path = "module/served_time.rs"]
 mod served_time;
+#[path = "module/sign_in.rs"]
+mod sign_in;
 #[path = "module/transient_preview.rs"]
 mod transient_preview;
 
@@ -676,6 +678,7 @@ async fn manifest_envelope_health_and_unknown_ops() {
             "card-presence/v1",
             "card-no-answer/v1",
             "card-applies-to/v1",
+            "consent-sign-in/v1",
             "answer-uptime/v1",
             "card-requester-colliculus/v1",
             "card-requester-astrocyte/v1",
@@ -899,6 +902,7 @@ fn route_bind_decodes_flow_attribute_without_declaring_flow_capability() {
             "card-presence/v1",
             "card-no-answer/v1",
             "card-applies-to/v1",
+            "consent-sign-in/v1",
             "answer-uptime/v1",
             "card-requester-colliculus/v1",
             "card-requester-astrocyte/v1",

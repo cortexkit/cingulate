@@ -50,7 +50,9 @@ pub use grant_revoke::{
     FleetStatusTarget, GrantRevoke, PendingRevoke, RevokeCheck, RevokeConfirmation,
 };
 use person_notice::enqueue_person_notice;
-pub use record::{ElicitationRecord, FlowGrantContainer, State, Subject, LATE_ANSWER_PURPOSE};
+pub use record::{
+    ElicitationRecord, FlowGrantContainer, State, Subject, ACCESS_ADDED, LATE_ANSWER_PURPOSE,
+};
 
 pub const RETENTION_MS: i64 = 86_400_000;
 
@@ -627,8 +629,10 @@ impl ConsentStore {
     }
 
     /// Insert or refresh one already-accepted request. A due dedup match is
-    /// expired, and changed content withdraws the old card; replacement and id
-    /// minting share that settlement's transaction and roll back together.
+    /// expired, and changed content withdraws the old card (a card with a
+    /// sign-in button takes a changed text in place, see `same_content`);
+    /// replacement and id minting share that settlement's transaction and roll
+    /// back together.
     pub fn create(
         &self,
         identity: &RequestIdentity,
@@ -1513,14 +1517,42 @@ impl ConsentStore {
         id: &str,
         now_ms: i64,
     ) -> Result<Mutation<ElicitationRecord>> {
+        self.withdraw_with_reason(owner, id, None, now_ms)
+    }
+
+    /// Withdraw a card and keep the requester's reason on it. Only this call's
+    /// own withdrawal records one: a card that was already settled, or that is
+    /// past its deadline, keeps the outcome it has.
+    pub fn withdraw_with_reason(
+        &self,
+        owner: &str,
+        id: &str,
+        reason: Option<&str>,
+        now_ms: i64,
+    ) -> Result<Mutation<ElicitationRecord>> {
         self.transaction(|tx| {
             let mut record = owned(tx, owner, id, now_ms)?;
+            if let Some(reason) = reason {
+                if reason != ACCESS_ADDED {
+                    return Err(refuse(
+                        "elicitation_invalid_request",
+                        "reason must be access_added or omitted",
+                    ));
+                }
+                if record.request.sign_in.is_none() {
+                    return Err(refuse(
+                        "elicitation_invalid_request",
+                        "reason access_added requires a card with sign_in",
+                    ));
+                }
+            }
             release_inputs(tx, id)?;
             let mut settlements = Vec::new();
             if record.state == State::Pending {
                 if record.expires_at_ms.is_some_and(|expiry| expiry <= now_ms) {
                     expire(tx, &mut record)?;
                 } else {
+                    record.withdrawn_reason = reason.map(str::to_owned);
                     terminal(tx, &mut record, State::Withdrawn, None, now_ms)?;
                 }
                 settlements.push(record.clone());
@@ -2094,6 +2126,15 @@ fn same_content(old: &ElicitationRecord, request: &ConsentRequest, subject: &Sub
     next.expires_in_ms = None;
     previous.requested_schema = None;
     next.requested_schema = None;
+    // Changed text normally gets a new card, so that nobody allows something
+    // they haven't read. A card with a sign-in button has no answer that allows
+    // something, so its text can follow what the service asks for next.
+    if previous.sign_in.is_some() && next.sign_in.is_some() {
+        previous.title.clone_from(&next.title);
+        previous.prompt.clone_from(&next.prompt);
+        previous.facts.clone_from(&next.facts);
+        previous.sign_in.clone_from(&next.sign_in);
+    }
     previous == next
         && old.subject.agent_id == subject.agent_id
         && old.subject.head_agent_id == subject.head_agent_id

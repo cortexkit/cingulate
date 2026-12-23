@@ -96,6 +96,9 @@ impl ConsentRequest {
                 *detail = replace_sentence_hidden(detail);
             }
         }
+        if let Some(sign_in) = &mut self.sign_in {
+            sign_in.label = replace_sentence_hidden(&sign_in.label);
+        }
         if let Some(preview) = &mut self.preview {
             preview.label = replace_sentence_hidden(&preview.label);
             preview.text = replace_sentence_hidden(&preview.text);

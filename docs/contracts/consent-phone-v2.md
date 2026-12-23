@@ -60,7 +60,11 @@ Four members predate this rule and go to every app. An app must know them:
 
 **An answer belongs to the content that its `elicitationId` had on the screen.**
 Changed content gets a new card with a new id; the old card becomes `withdrawn`,
-and an answer to it returns `conflict`. Under the same id only these change:
+and an answer to it returns `conflict`. The one exception is a card with
+[`signIn`](#sign-in-button-0740) (0.74.0): its `title`, `prompt`, `facts` and
+`signIn` can change under the same id. None of its answers allows anything, so
+nobody can say yes to a text that they haven't read. Otherwise only these change
+under the same id:
 
 - `expiresAtMs`, `blockUntilMs`, `servedAtMs`, `noAnswer` and displayed names
 - `requirePresence`: without the check, the approval is refused
@@ -625,6 +629,50 @@ approval applies to this option, too.
 
 See the [filer contract](consent-requester-v2.md#a-choice-with-its-own-check-0700)
 and the [served samples](../../test-vectors/option-presence-v1/README.md).
+
+## Sign-in button (0.74.0)
+
+Cingulate advertises `consent-sign-in/v1`. A `consent` card can carry `signIn`:
+the data for a button that opens a service's sign-in again, because the saved one
+lacks a permission. Every operator read has it, on every route and without a client
+feature:
+
+```json
+{"signIn":{
+  "label":"Add access…",
+  "provider":"mcp",
+  "id":"oauth:mcp:mcp.cloudflare.com-08594bff",
+  "resource":"https://mcp.cloudflare.com/mcp",
+  "scopes":["account:read","user:read","workers:read","workers:write"]}}
+```
+
+- **The button is no answer.** Pressing it sends nothing to Approvals, and the
+  card stays pending. The filing module closes it when the access is there.
+- **On the computer whose card it is,** draw a button with `label`. It calls the
+  vault's `login.start` with `provider`, `id`, `resource` and `scopes` as they
+  stand on the card at that moment, and `replace: true`. Take them from the newest
+  read or watch item, because they can change while the card is open.
+- **Every other app,** on a phone or on another computer, shows where the sign-in
+  is done instead of the button.
+- **Only while the card is pending.** A settled card can still carry `signIn`; show
+  neither the button nor the place then.
+
+The options are answers as on any card. All of them are declines, and none needs
+"Verify it's you".
+
+**The card can change while it is open.** `title`, `prompt`, `facts` and `signIn`
+can change under the same `elicitationId`. The list's revision moves on, and
+`consent.watch_pending` sends a `changed` item. No new pointer or notice comes for
+it. Draw the new content in place.
+
+**Why it was closed.** A `withdrawn` card can carry
+`withdrawnReason: "access_added"`: the person gave the access, so say "Access
+added". Without the member, say what the app says today for a withdrawn card. It is
+the only value that apps get.
+
+An app that doesn't know `signIn` still offers the card's answers. See the
+[filer contract](consent-requester-v2.md#sign-in-button-0740) and the
+[served samples](../../test-vectors/consent-sign-in-v1/README.md).
 
 ## Manifest-binding approvals (0.18.0)
 

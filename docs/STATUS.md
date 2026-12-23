@@ -115,7 +115,9 @@ tombstones until pruned. The store's own contract is in
 - Expiry is applied by a sweep on a timer, on open (downtime expiry), and before
   every read or answer.
 - A `dedup_key` refreshes a matching pending card instead of filing a new one; a
-  content change withdraws the old card and files the new one atomically.
+  content change withdraws the old card and files the new one atomically. Only a
+  card with a sign-in button takes a new text in place, because none of its answers
+  allows anything (0.74.0).
 - Each new card and each settlement sends a pointer (`{elicitationId, kind,
   eventAtMs, machineId?}`, never card content) through the `Notifier`, only after
   the commit (`Handler::pointer`, `lib.rs:472-482`).

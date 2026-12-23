@@ -919,6 +919,8 @@ fn a_new_card_member_needs_a_decision_about_old_apps() {
             warnings: _,
             comparison: _,
             capabilities: _,
+            // Its button is no answer, and every option beside it is a decline.
+            sign_in: _,
             kind: _,
             title: _,
             prompt: _,

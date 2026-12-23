@@ -392,6 +392,7 @@ dependencies = [
  "serde_jcs",
  "serde_json",
  "sha2",
+ "url",
 ]
 
 [[package]]

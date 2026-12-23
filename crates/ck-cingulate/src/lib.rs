@@ -65,6 +65,7 @@ pub use permissions::{PermissionsCallError, PermissionsCatalog, PermissionsRunti
 mod operator_app_tests;
 mod pending_watch;
 mod presence;
+mod sign_in;
 mod transient_preview;
 mod worker_title;
 pub use pending_watch::{WatchSink, ITEM_LIMIT_BYTES, MAX_BACKLOG, MAX_WATCHES, WATCH_PENDING};
@@ -390,6 +391,7 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 "card-presence/v1".into(),
                 "card-no-answer/v1".into(),
                 "card-applies-to/v1".into(),
+                sign_in::CAPABILITY.into(),
                 "answer-uptime/v1".into(),
                 "card-requester-colliculus/v1".into(),
                 "card-requester-astrocyte/v1".into(),
@@ -1709,7 +1711,8 @@ impl Handler {
                 quick_session: false,
             });
         }
-        if request.kind == "config_plan" || request.grant.is_some() {
+        // The subject of these cards is the filing module itself, never an agent.
+        if request.kind == "config_plan" || request.grant.is_some() || request.sign_in.is_some() {
             return Ok(RequestIdentity {
                 owner: stamp.owner(),
                 requester: stamp.label().into(),
@@ -2231,6 +2234,7 @@ impl Handler {
             {
                 return Err(stamp.refuse());
             }
+            sign_in::admit(stamp, &params)?;
             let (mut request, transient) = ConsentRequest::decode_filing(params)?;
             // Only the issuing vault may key a `secret_use` card for resends;
             // AFT and Cerebellum keep their closed body.
@@ -2912,8 +2916,12 @@ impl Handler {
                     false,
                 ),
                 "consent.withdraw" => {
+                    let reason = params
+                        .get("reason")
+                        .map(|_| text(&params, "reason"))
+                        .transpose()?;
                     let mutation = store
-                        .withdraw(&stamp.owner(), id.expect("withdraw id"), now)
+                        .withdraw_with_reason(&stamp.owner(), id.expect("withdraw id"), reason, now)
                         .map_err(store_error)?;
                     events.extend(mutation.settlements);
                     // A card that was already answered comes back unchanged,

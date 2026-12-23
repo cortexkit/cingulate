@@ -662,6 +662,7 @@ async fn live_daemon_catalog_contains_consent_manifest() {
             "card-presence/v1",
             "card-no-answer/v1",
             "card-applies-to/v1",
+            "consent-sign-in/v1",
             "answer-uptime/v1",
             "card-requester-colliculus/v1",
             "card-requester-astrocyte/v1",

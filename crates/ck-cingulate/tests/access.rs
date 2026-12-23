@@ -1079,6 +1079,25 @@ async fn escalated_phone_non_user_endings_are_readable_without_a_choice() {
 }
 
 #[tokio::test]
+async fn a_permission_ask_cannot_be_withdrawn_with_a_reason() {
+    let f = Fixture::new(true).await;
+    let worker = stamp("aft", ScopeKind::Worker);
+    let id = f.ask(&worker, request(Some("allow"))).await;
+    let reply = f
+        .call(
+            &worker,
+            "consent.withdraw",
+            json!({"elicitation_id":id,"reason":"access_added"}),
+        )
+        .await;
+    assert_eq!(reply.unwrap_err(), "elicitation_invalid_request");
+    let record = f
+        .ok(&worker, "consent.get", json!({"elicitation_id":id}))
+        .await;
+    assert_eq!(record["state"], "pending:head");
+}
+
+#[tokio::test]
 async fn informational_phone_card_stays_readable_after_withdrawal() {
     let f = Fixture::new(true).await;
     let worker = stamp("aft", ScopeKind::Worker);

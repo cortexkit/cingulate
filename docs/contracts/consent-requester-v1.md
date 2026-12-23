@@ -386,7 +386,9 @@ all other request data and subject agent/head ids:
   update. Waiters wake; no new-card pointer is delivered. The phone's revision
   changes when persisted pending content/expiry changes, so it receives the
   refreshed card on its next poll.
-* Changed content: old card becomes `withdrawn`, then a new pending card with a
+* Changed content: except for the text of a card with a
+  [sign-in button](consent-requester-v2.md#sign-in-button-0740) (0.74.0), which
+  changes in place, the old card becomes `withdrawn`, then a new pending card with a
   new id is created in the **same transaction**. Reply is the new id. Old
   waiters wake; old-card retraction precedes new-card notification, after commit.
   The phone's next list has the new card instead of the old and a new revision;
@@ -442,8 +444,9 @@ A wait that times out may return a pending card and never implies approval;
 cancelling a wait removes its registration. Execution reporting records the
 requester's outcome without executing an action, and is refused for decision
 cards. Partial answer pages advance only through returned rows. Dedup refresh
-preserves the card id, while changed content atomically withdraws the old card
-and creates its replacement. Withdrawal cannot reverse an answer. Acknowledged
+preserves the card id, while changed content (other than the text of a card with a
+sign-in button, 0.74.0) atomically withdraws the old card and creates its
+replacement. Withdrawal cannot reverse an answer. Acknowledged
 or no-longer-retained cards are unavailable to requester reads. Availability and
 principal admission are checked before request decoding; the per-kind requester
 check follows decoding. These behaviors are also checked by the requester,

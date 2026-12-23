@@ -46,6 +46,17 @@ pub struct Subject {
     pub federated: Option<Value>,
 }
 
+/// The requester's reason for closing a card with a sign-in button: the person
+/// gave the service more access.
+pub const ACCESS_ADDED: &str = "access_added";
+
+/// Whether an app may show why a card was withdrawn. This names the reasons that
+/// are meant for people. Any other one, such as `preview_unavailable`, says what
+/// went wrong inside Approvals; a person sees an ordinary withdrawal then.
+fn withdrawn_reason_is_for_people(reason: &str) -> bool {
+    reason == ACCESS_ADDED
+}
+
 /// One signed grant container of an approved automation install card, keyed
 /// by the vault's request id for the entry that carried it.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -126,9 +137,12 @@ pub struct ElicitationRecord {
     pub execution: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub execution_reason: Option<String>,
-    /// Why Approvals withdrew the card itself, when it did. The only value is
-    /// `preview_unavailable`: the card's temporary preview text was lost when
-    /// Approvals restarted. Shown on requester reads only.
+    /// Why the card was withdrawn, when a reason is known.
+    /// `preview_unavailable`: Approvals closed the card itself, because its
+    /// temporary preview text was lost when Approvals restarted. Requester
+    /// reads only.
+    /// `access_added`: the requester closed a card with a sign-in button,
+    /// because the person gave more access. Apps show this one to people.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub withdrawn_reason: Option<String>,
     pub requester: String,
@@ -194,8 +208,15 @@ impl ElicitationRecord {
         object.remove("noticeRound");
         if phone {
             // Operator reads carry the preview's marker instead (added by the
-            // module while the text is held), and never the withdrawal reason.
-            object.remove("withdrawnReason");
+            // module while the text is held), and only a withdrawal reason that
+            // is meant for people.
+            if !self
+                .withdrawn_reason
+                .as_deref()
+                .is_some_and(withdrawn_reason_is_for_people)
+            {
+                object.remove("withdrawnReason");
+            }
         }
         if self.notice_round > 0 {
             object.insert("round".into(), json!(self.notice_round));

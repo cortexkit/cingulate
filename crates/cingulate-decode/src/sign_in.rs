@@ -1,0 +1,195 @@
+//! The button on a card that opens a service's sign-in again.
+//!
+//! A service behind a plugin can refuse a call because the saved sign-in lacks
+//! a permission. The card about it carries what the vault needs to start that
+//! sign-in once more. Pressing the button isn't an answer, so nothing on such a
+//! card may allow anything: every option has to be a decline.
+
+use std::collections::HashSet;
+
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use url::Url;
+
+use crate::Refusal;
+
+/// The filing member that carries the button.
+pub const FIELD: &str = "sign_in";
+/// Longest button label, counted in Unicode scalar values.
+pub const LABEL_MAX_CHARS: usize = 64;
+pub const PROVIDER: &str = "mcp";
+pub const ID_PREFIX: &str = "oauth:mcp:";
+pub const ID_MAX_BYTES: usize = 200;
+pub const RESOURCE_MAX_BYTES: usize = 2_048;
+pub const MAX_SCOPES: usize = 512;
+pub const SCOPE_MAX_BYTES: usize = 256;
+/// Bound on the scopes of one card together.
+pub const SCOPES_MAX_BYTES: usize = 16_384;
+
+const MEMBERS: [&str; 5] = ["label", "provider", "id", "resource", "scopes"];
+const SHAPE: &str =
+    "sign_in must be an object with exactly label, provider, id, resource and scopes";
+
+/// Members that make no sense beside the button: picks and checks belong to a
+/// choice that allows something, a temporary preview to a content that gets
+/// approved, and `applies_to` to a permission that is saved.
+const EXCLUDED: [&str; 6] = [
+    "card_picks",
+    "picks_digest",
+    "transient_preview",
+    "preview_digest",
+    "require_presence",
+    "applies_to",
+];
+
+/// What the vault needs to open the sign-in again. Approvals checks and serves
+/// it and never acts on it.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct SignIn {
+    pub label: String,
+    pub provider: String,
+    pub id: String,
+    pub resource: String,
+    /// In the filer's order.
+    pub scopes: Vec<String>,
+}
+
+/// Check the button on the raw filing, before other decoding removes members
+/// that may not stand beside it. Refusals name the member and never quote it.
+pub(crate) fn validate_fields(body: &Value) -> Result<(), Refusal> {
+    let Some(value) = body.get(FIELD) else {
+        return Ok(());
+    };
+    if body.get("kind").and_then(Value::as_str) != Some("consent") {
+        return Err(invalid("sign_in requires consent kind"));
+    }
+    for member in EXCLUDED {
+        if body.get(member).is_some() {
+            return Err(invalid(format!("sign_in cannot be combined with {member}")));
+        }
+    }
+    for option in body
+        .get("options")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        if option.get("require_presence").is_some() {
+            return Err(invalid(
+                "sign_in cannot be combined with options[].require_presence",
+            ));
+        }
+        if option.get("effect").and_then(Value::as_str) != Some("decline") {
+            return Err(invalid(
+                "sign_in requires every options[].effect to be decline",
+            ));
+        }
+    }
+    validate(value)
+}
+
+fn validate(value: &Value) -> Result<(), Refusal> {
+    let object = value
+        .as_object()
+        .filter(|object| {
+            object.len() == MEMBERS.len()
+                && MEMBERS.iter().all(|member| object.contains_key(*member))
+        })
+        .ok_or_else(|| invalid(SHAPE))?;
+    let text = |member: &str| object[member].as_str();
+
+    // The same rules as for an option's label, with a shorter limit.
+    if !text("label").is_some_and(|label| {
+        !label.trim().is_empty()
+            && label.chars().count() <= LABEL_MAX_CHARS
+            && !label.chars().any(char::is_control)
+    }) {
+        return Err(invalid(
+            "sign_in.label must be 1 to 64 characters, nonblank and without control characters",
+        ));
+    }
+    if text("provider") != Some(PROVIDER) {
+        return Err(invalid("sign_in.provider must be mcp"));
+    }
+    if !text("id").is_some_and(|id| {
+        id.len() <= ID_MAX_BYTES
+            && id.starts_with(ID_PREFIX)
+            && id.bytes().all(|byte| byte.is_ascii_graphic())
+    }) {
+        return Err(invalid(
+            "sign_in.id must start with oauth:mcp: and be at most 200 printable ASCII characters without space",
+        ));
+    }
+    if !text("resource").is_some_and(is_resource) {
+        return Err(invalid(
+            "sign_in.resource must be an absolute https URL with a host, at most 2048 printable ASCII characters, without user info or fragment",
+        ));
+    }
+    validate_scopes(&object["scopes"])
+}
+
+/// Whether the text is an absolute `https` URL that every parser reads alike.
+///
+/// The parser follows the browsers' rules, which repair what RFC 3986 doesn't
+/// allow: spaces are cut off, a backslash counts as a slash, missing or extra
+/// slashes before the host are accepted, and an empty user name disappears. The
+/// vault could read such a text as another host, so it is refused here.
+fn is_resource(resource: &str) -> bool {
+    if resource.len() > RESOURCE_MAX_BYTES
+        || !resource
+            .bytes()
+            .all(|byte| byte.is_ascii_graphic() && byte != b'\\')
+    {
+        return false;
+    }
+    let Some((scheme, rest)) = resource.split_once("://") else {
+        return false;
+    };
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or_default();
+    !authority.is_empty()
+        && !authority.contains('@')
+        && scheme.eq_ignore_ascii_case("https")
+        && Url::parse(resource)
+            .is_ok_and(|url| url.scheme() == "https" && url.has_host() && url.fragment().is_none())
+}
+
+fn validate_scopes(value: &Value) -> Result<(), Refusal> {
+    let scopes = value
+        .as_array()
+        .filter(|scopes| (1..=MAX_SCOPES).contains(&scopes.len()))
+        .ok_or_else(|| invalid("sign_in.scopes must be an array of 1 to 512 strings"))?;
+    let mut seen = HashSet::new();
+    let mut bytes = 0;
+    for scope in scopes {
+        let scope = scope
+            .as_str()
+            .filter(|scope| {
+                (1..=SCOPE_MAX_BYTES).contains(&scope.len()) && scope.bytes().all(is_scope_byte)
+            })
+            .ok_or_else(|| {
+                invalid(
+                    "sign_in.scopes entries must be 1 to 256 characters of RFC 6749's scope-token",
+                )
+            })?;
+        if !seen.insert(scope) {
+            return Err(invalid("sign_in.scopes entries must be different"));
+        }
+        bytes += scope.len();
+    }
+    if bytes > SCOPES_MAX_BYTES {
+        return Err(invalid(
+            "sign_in.scopes must be at most 16384 bytes together",
+        ));
+    }
+    Ok(())
+}
+
+/// `NQCHAR` of RFC 6749: printable ASCII without space, quote and backslash.
+fn is_scope_byte(byte: u8) -> bool {
+    matches!(byte, 0x21 | 0x23..=0x5b | 0x5d..=0x7e)
+}
+
+fn invalid(message: impl Into<String>) -> Refusal {
+    Refusal::new("elicitation_invalid_request", message).reason("sign_in_invalid")
+}

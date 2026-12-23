@@ -587,6 +587,16 @@ fn option_presence_manifest_covers_exact_bytes() {
 }
 
 #[test]
+fn consent_sign_in_manifest_covers_exact_bytes() {
+    let name = "consent-sign-in-v1";
+    pin(
+        name,
+        "1dd4bcbbabef88f44e0b81d8f3cf997f26dbc0f80a341f170413aef4e3fcbcbc",
+    );
+    coverage(name, 8);
+}
+
+#[test]
 fn phone_ordinary_cards_manifest_covers_exact_bytes() {
     let name = "phone-ordinary-cards-v1";
     pin(
