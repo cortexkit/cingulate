@@ -902,7 +902,7 @@ and fall back to `Unknown computer ‹short id›` (`"unknown"`).
 - States and reasons pass through as given by Connected Devices; readers
   must not assume a closed vocabulary. A missing target answer is
   `unconfirmed`. Missing reason, signed result time or revision is `null`.
-- **(next)** `fleet.revoke_all: true` says that a revoke of this row with
+- **0.73.0:** `fleet.revoke_all: true` says that a revoke of this row with
   `scope: "all_computers"` is accepted: its guard provides both
   `grant-revoke-fleet/v1` and `grant-revoke/v1`, and the computer has the message
   bus. Offer "On all computers" only on such a row. The member is missing

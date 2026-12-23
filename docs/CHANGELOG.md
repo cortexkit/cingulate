@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.73.0 (ck-cingulate), 0.19.44 (cingulate-vectors)
+
 - A permission card says in its second line what it's about, for example "cedar-bot in
   example-org/repo-00: read, change and send. For Cedar, on Studio." Before, it said only "Review 1 access
   row(s) on 1 computer(s).", so four cards in a list looked the same.
