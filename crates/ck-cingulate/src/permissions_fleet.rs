@@ -14,10 +14,42 @@ const STATUS_BATCH: usize = 64;
 /// all computers without a removal record and without saying why.
 const NO_REMOVAL_RECORD: &str = "no_removal_record";
 
+/// Warnings about the rows of a module, each given once per module: a page
+/// reads every row every few seconds.
 #[derive(Default)]
-pub(super) struct ModuleWarnings(Mutex<HashSet<String>>);
+pub(super) struct ModuleWarnings {
+    bound: Mutex<HashSet<String>>,
+    fleet: Mutex<HashSet<String>>,
+}
 
 impl ModuleWarnings {
+    /// Take off what only Approvals may say about a row, and `fleet` metadata
+    /// that it can't read, for example from a module that is newer.
+    pub(super) fn sanitize(&self, module: &str, row: &mut Value) {
+        let Some(fields) = row.as_object_mut() else {
+            return;
+        };
+        fields.remove("fleet_status_unavailable");
+        fields.remove("revoke");
+        let malformed = fields.get("fleet").is_some_and(|fleet| {
+            !serde_json::from_value::<Fleet>(fleet.clone()).is_ok_and(|fleet| fleet.valid())
+        });
+        if malformed {
+            fields.remove("fleet");
+            let first = self
+                .fleet
+                .lock()
+                .expect("fleet warnings lock")
+                .insert(module.to_owned());
+            if first {
+                tracing::warn!(
+                    module,
+                    "dropping malformed provider fleet permission metadata"
+                );
+            }
+        }
+    }
+
     pub(super) fn bind(&self, module: &str, row: &mut Value) {
         let Some(fields) = row.as_object_mut() else {
             return;
@@ -27,7 +59,7 @@ impl ModuleWarnings {
             .and_then(Value::as_str)
             .is_some_and(|sent| !sent.is_empty() && sent != module)
             && self
-                .0
+                .bound
                 .lock()
                 .expect("module warnings lock")
                 .insert(module.to_owned())
@@ -84,6 +116,23 @@ mod module_warning_tests {
             assert_eq!(count.load(Ordering::SeqCst), 2);
         });
     }
+
+    #[test]
+    fn unreadable_fleet_metadata_is_dropped_from_every_row_and_warns_once_per_module() {
+        let count = Arc::new(AtomicUsize::new(0));
+        let subscriber = tracing_subscriber::registry().with(CountWarnings(count.clone()));
+        tracing::subscriber::with_default(subscriber, || {
+            let warnings = ModuleWarnings::default();
+            for (read, module) in ["newer", "newer", "other"].into_iter().enumerate() {
+                for id in ["a", "b"] {
+                    let mut row = json!({"id":id,"fleet":{"row_key":"a new kind"},"revoke":{}});
+                    warnings.sanitize(module, &mut row);
+                    assert_eq!(row, json!({"id":id}), "read {read}");
+                }
+            }
+            assert_eq!(count.load(Ordering::SeqCst), 2);
+        });
+    }
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -134,25 +183,6 @@ impl Fleet {
             record: None,
             completion: None,
             fleet_error_code: None,
-        }
-    }
-}
-
-pub(super) fn sanitize_rows(module: &str, rows: &mut [Value]) {
-    for row in rows {
-        let Some(fields) = row.as_object_mut() else {
-            continue;
-        };
-        fields.remove("fleet_status_unavailable");
-        fields.remove("revoke");
-        if fields.get("fleet").is_some_and(|fleet| {
-            !serde_json::from_value::<Fleet>(fleet.clone()).is_ok_and(|fleet| fleet.valid())
-        }) {
-            tracing::warn!(
-                module,
-                "dropping malformed provider fleet permission metadata"
-            );
-            fields.remove("fleet");
         }
     }
 }

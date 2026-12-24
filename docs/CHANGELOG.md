@@ -40,6 +40,8 @@
   ever and a second removal did nothing (`revoke.failed` with `no_removal_record`). In
   `permissions-fleet-v1` the three samples `served-list-kept-malformed-confirmation-*` gain that member,
   and with it another `version`.
+- Data about shared permissions that Approvals can't read, for example from a newer module, is logged once
+  per module instead of once per permission on every read of the page.
 - Newer shared libraries. When the message bus loses a change while a computer's own bus restarts, it is
   noticed within five seconds instead of minutes later.
 

@@ -3,7 +3,7 @@
 use super::*;
 use crate::permissions_deny_check::{self as deny_check, NeedsCheck};
 use crate::permissions_email_scope as email_scope;
-use crate::permissions_fleet::{sanitize_rows, Fleet};
+use crate::permissions_fleet::Fleet;
 use crate::permissions_list_warnings::Cause as ListFailure;
 use cingulate_store::FleetRevokeRow;
 use std::{collections::BTreeMap, sync::atomic::AtomicU64};
@@ -277,8 +277,8 @@ async fn provider_list(
             inner
                 .permissions_list_warnings
                 .observe(module, None, started_ms, now_ms);
-            sanitize_rows(module, &mut rows);
             for row in rows.iter_mut() {
+                inner.module_warnings.sanitize(module, row);
                 inner.email_scope_warnings.sanitize(module, row);
                 inner.module_warnings.bind(module, row);
             }
