@@ -1626,6 +1626,27 @@ async fn a_lift_after_restart_still_has_a_history_entry_without_a_sentence() {
 }
 
 #[tokio::test]
+async fn a_name_from_the_denials_own_record_comes_before_the_callers() {
+    let (_dir, page) = Page::with_store().await;
+    let deny = Refused::new(1);
+    let row = page.denied("plexus", &deny);
+    page.named_denial(&row, &deny);
+    let prepared = page.prepare("lift", &[row]).await.unwrap();
+    page.call(
+        "fleet.record_publish",
+        json!({"containers_b64url":[signed_history_lift(&prepared)],
+        "subject_names": {MAIL:"Another name"}}),
+    )
+    .await
+    .unwrap();
+    let result = page.call("consent.history", json!({})).await.unwrap();
+    assert_eq!(
+        result["entries"][0]["summary"],
+        "Took back: \"No Fonso may use Gmail for press@example.com.\""
+    );
+}
+
+#[tokio::test]
 async fn a_lift_stores_the_agent_placeholder_and_reads_todays_name() {
     struct Names(StdMutex<&'static str>);
     #[async_trait]

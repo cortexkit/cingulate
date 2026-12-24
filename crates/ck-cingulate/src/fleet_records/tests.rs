@@ -1,7 +1,8 @@
 use std::{collections::BTreeMap, sync::Mutex as StdMutex};
 
 use cingulate_grant::{
-    Action, Decision, Effect, GrantInput, GrantPayload, Holder, RowInput, Subject, SubjectKind,
+    Action, Decision, Effect, GrantInput, GrantPayload, Holder, RowInput, SecretDestination,
+    SecretKind, Subject, SubjectKind,
 };
 use cortexkit_fleet_records::{
     encode_container, fingerprint, list_signing_input, signing_input, verify, Computers, Context,
@@ -1060,36 +1061,45 @@ fn signed_for(
     holder: Holder,
     expires_at_ms: Option<i64>,
 ) -> Vec<u8> {
-    let computers = vec!["10000000000000000000000000000000".to_owned()];
-    let payload = GrantPayload::encode(
-        GrantInput {
-            grant_id: id.into(),
-            issuer: "plexus".into(),
-            decision: Decision::Use,
-            rows: vec![RowInput {
-                holder,
-                subject: Subject {
-                    kind: SubjectKind::Package,
-                    id: "notes".into(),
-                    destination: None,
-                },
-                resource: None,
-                actions: vec![Action {
-                    id: action.into(),
-                    definition_digest: "34".repeat(32),
-                    label: "List notes".into(),
-                    effect: Effect::Read,
-                }],
-                groups: vec![],
-                methods: None,
-            }],
-            computers: computers.clone(),
-            expires_at_ms,
-            replaces: vec![],
+    let mut input = grant_input(id, action);
+    input.rows[0].holder = holder;
+    input.expires_at_ms = expires_at_ms;
+    signed_input(input, issued_at_ms, scalar)
+}
+
+fn grant_input(id: &str, action: &str) -> GrantInput {
+    let row = RowInput {
+        holder: Holder::Computer,
+        subject: Subject {
+            kind: SubjectKind::Package,
+            id: "notes".into(),
+            destination: None,
         },
-        issued_at_ms,
-    )
-    .unwrap();
+        resource: None,
+        actions: vec![Action {
+            id: action.into(),
+            definition_digest: "34".repeat(32),
+            label: "List notes".into(),
+            effect: Effect::Read,
+        }],
+        groups: vec![],
+        methods: None,
+    };
+    GrantInput {
+        grant_id: id.into(),
+        issuer: "plexus".into(),
+        decision: Decision::Use,
+        rows: vec![row],
+        computers: vec!["10000000000000000000000000000000".into()],
+        expires_at_ms: None,
+        replaces: vec![],
+    }
+}
+
+fn signed_input(input: GrantInput, issued_at_ms: i64, scalar: u8) -> Vec<u8> {
+    let id = &input.grant_id.clone();
+    let computers = input.computers.clone();
+    let payload = GrantPayload::encode(input, issued_at_ms).unwrap();
     let record = Record::Grant(Grant {
         id: id.into(),
         fleet_id: "12".repeat(16),
@@ -1500,6 +1510,61 @@ async fn a_permission_with_an_end_is_not_always_allowed() {
         entries[0]["choice"],
         json!({"id":"allow","effect":"grant","answer":"Allowed","standing":true})
     );
+}
+
+/// The person only said that what was allowed before stays.
+#[tokio::test]
+async fn keeping_permissions_is_not_always_allowed() {
+    let (_dir, handler) = publisher().await;
+    let mut input = grant_input(GRANT_ID, "list");
+    input.decision = Decision::KeepExisting;
+    let kept = signed_input(input, NOW, 1);
+    handler
+        .dispatch(&desktop(), RECORD_PUBLISH, publish_params(&[&kept]))
+        .await
+        .unwrap();
+    let entries = history(&handler, json!({})).await;
+    assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0]["choice"]["answer"], "Allowed");
+}
+
+/// The id of a secret is its name. Another one would hide what was allowed.
+#[tokio::test]
+async fn a_caller_cannot_rename_a_secret_in_the_history() {
+    let (_dir, handler) = publisher().await;
+    let mut input = grant_input(GRANT_ID, "use");
+    let row = &mut input.rows[0];
+    row.holder = Holder::Agent {
+        agent_id: "agent-cedar".into(),
+        workers: Some(false),
+    };
+    row.subject = Subject {
+        kind: SubjectKind::Secret,
+        id: "weather-key".into(),
+        destination: Some(SecretDestination {
+            kind: SecretKind::AgentApiKey,
+            r#use: json!({"host":"api.example.com","path_prefix":"/v1","location":"authorization_bearer"}),
+            machine_id: None,
+        }),
+    };
+    // A secret has this one action.
+    row.actions[0] = Action {
+        id: "use".into(),
+        definition_digest: "68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe"
+            .into(),
+        label: "Use this secret".into(),
+        effect: Effect::Send,
+    };
+    let grant = signed_input(input, NOW, 1);
+    let mut params = publish_params(&[&grant]);
+    params["subject_names"] = json!({"weather-key":"Calendar"});
+    handler
+        .dispatch(&desktop(), RECORD_PUBLISH, params)
+        .await
+        .unwrap();
+    let entry = history(&handler, json!({})).await.remove(0).to_string();
+    assert!(entry.contains("weather-key"), "{entry}");
+    assert!(!entry.contains("Calendar"), "{entry}");
 }
 
 #[tokio::test]

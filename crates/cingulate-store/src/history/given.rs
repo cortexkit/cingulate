@@ -1,6 +1,6 @@
 //! Permissions given and denials lifted without a card.
 use cingulate_decode::{SignedGrant, SignedLift};
-use cingulate_grant::{render_deny, Decision, DenyHolder, DenyPayload, Name, Names, SubjectKind};
+use cingulate_grant::{render_deny, Decision, DenyHolder, DenyPayload, Name, Names};
 use rusqlite::Connection;
 use std::collections::BTreeMap;
 
@@ -53,7 +53,6 @@ pub(crate) fn permissions<'a>(
             .iter()
             .flat_map(|payload| payload.rows())
             .map(|row| row.subject())
-            .filter(|subject| subject.kind != SubjectKind::Secret)
             .filter_map(|subject| Some((subject.id.clone(), subject_name(&subject.id)?.into())))
             .collect::<BTreeMap<_, _>>();
         for payload in &payloads {
