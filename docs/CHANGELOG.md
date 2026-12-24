@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.76.0 (ck-cingulate), 0.19.47 (cingulate-vectors)
+
 - On Windows, permission requests and cards for a command outside the sandbox reach a person. Approvals
   accepted only paths that start with `/`, so every such filing there was refused. It now also takes
   `C:\Users\zoe\report.txt` and `\\server\share\folder\a.txt`, on every system alike, and shows them as
