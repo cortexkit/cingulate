@@ -150,7 +150,10 @@ impl Handler {
                     && (!grant.alternatives() || reader.alternatives)
                     && (!grant.batch() || reader.batch)
                 {
-                    let payloads = grant.payloads()?;
+                    // The list leaves such a card out; its projection fails too.
+                    let Ok(payloads) = grant.payloads() else {
+                        continue;
+                    };
                     if (reader.groups
                         || !payloads.iter().any(GrantPayload::requires_groups_feature))
                         && (reader.secrets
@@ -165,7 +168,9 @@ impl Handler {
             }
             if reader.flow_install_grants {
                 for grant in flow_grants(&record) {
-                    payload_machine_ids(&grant.body.payload()?, &mut machine_ids);
+                    if let Ok(payload) = grant.body.payload() {
+                        payload_machine_ids(&payload, &mut machine_ids);
+                    }
                 }
             }
         }

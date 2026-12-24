@@ -264,6 +264,38 @@ async fn a_batch_cannot_repeat_a_record_of_another_card() {
     conflict(&f, &guard, batch).await;
 }
 
+#[tokio::test]
+async fn a_grant_card_with_a_payload_this_version_refuses_does_not_hide_the_others() {
+    use grant_card::{filer, filing, fixture, phone, DELIVERY, FEATURE};
+    let f = fixture().await;
+    let refused = f
+        .request(&filer("plexus"), filing("plexus", DELIVERY))
+        .await;
+    f.sql()
+        .execute(
+            "UPDATE elicitation_records SET \
+             record_json=json_set(record_json,'$.request.grant.payload_b64url','e30')",
+            [],
+        )
+        .unwrap();
+    let shown = f
+        .request(&filer("claustrum"), filing("claustrum", DELIVERY))
+        .await;
+    let features = json!({"clientFeatures":[FEATURE]});
+    let list = f.ok(&phone(), "consent.list_pending", features).await;
+    assert_eq!(list["records"].as_array().unwrap().len(), 1, "{list}");
+    assert_eq!(list["records"][0]["elicitationId"], shown);
+    let error = f
+        .call(
+            &phone(),
+            "consent.get",
+            json!({"elicitationId":refused,"clientFeatures":[FEATURE]}),
+        )
+        .await
+        .unwrap_err();
+    assert_eq!(error["code"], "elicitation_not_found");
+}
+
 /// Older versions let two cards with the same record wait side by side.
 #[tokio::test]
 async fn the_second_approval_of_one_record_is_refused_without_a_database_error() {

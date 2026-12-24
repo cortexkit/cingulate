@@ -927,19 +927,13 @@ async fn store_failure_after_the_first_item_ends_with_a_reread_not_an_error() {
 async fn card_projection_failure_after_the_first_item_ends_with_a_reread_not_an_error() {
     let fixture = open_fixture(cingulate_store::CHANGE_LOG_ROWS).await;
     let watch = live(&fixture).await;
-    // A card whose stored record cannot be decoded makes consent.get fail
-    // with a store error rather than not-found.
+    // Reading a card starts with a sweep, which fails without this table. The
+    // change log itself can still be read, and cards can still be filed.
     fixture
         .sql()
-        .execute(
-            "INSERT INTO elicitation_records(elicitation_id,owner,record_json,state) \
-             VALUES ('el_broken','[]','not json','pending')",
-            [],
-        )
+        .execute_batch("DROP TABLE fleet_revoke_rows")
         .unwrap();
-    // A write through the module wakes the watch, which reads the broken card
-    // first.
-    fixture.request(&stamp("direct"), app_body()).await;
+    let id = fixture.request(&stamp("direct"), app_body()).await;
     let (items, outcome) = watch.drain().await;
     assert_eq!(items, [json!({"type":"reread"})]);
     assert_eq!(outcome, HandlerOutcome::Streamed);
@@ -948,7 +942,7 @@ async fn card_projection_failure_after_the_first_item_ends_with_a_reread_not_an_
             .call(
                 &phone::phone_stamp(),
                 "consent.get",
-                json!({"elicitationId":"el_broken"})
+                json!({"elicitationId":id})
             )
             .await
             .unwrap_err()["code"],
@@ -970,4 +964,33 @@ async fn failure_before_the_first_item_stays_an_error_reply() {
         matches!(&outcome, HandlerOutcome::Error { code, .. } if code == "elicitation_store_error"),
         "{outcome:?}"
     );
+}
+
+/// After going back to an older version, a card with a member it doesn't know.
+#[tokio::test]
+async fn a_card_this_version_cannot_read_is_removed_and_the_watch_goes_on() {
+    let fixture = open_fixture(cingulate_store::CHANGE_LOG_ROWS).await;
+    let mut watch = live(&fixture).await;
+    let newer = fixture.request(&stamp("direct"), app_body()).await;
+    let start = watch.next_value().await["cursor"].clone();
+    fixture
+        .sql()
+        .execute(
+            "UPDATE elicitation_records SET record_json=json_set(record_json,'$.request.newer_member',1)",
+            [],
+        )
+        .unwrap();
+    let known = fixture.request(&stamp("direct"), app_body()).await;
+    let phone = phone::phone_stamp();
+    let list = fixture.ok(&phone, "consent.list_pending", json!({})).await;
+    assert_eq!(list["records"].as_array().unwrap().len(), 1);
+    assert_eq!(list["records"][0]["elicitationId"], known);
+    close(watch).await;
+    let mut replay = Watch::open(&fixture.handler, &phone, json!({"cursor":start}));
+    let removed = replay.next_value().await;
+    assert_eq!(removed["type"], "removed");
+    assert_eq!(removed["elicitation_id"], newer);
+    assert_eq!(card_id(&replay.next_value().await), known);
+    replay.quiet().await;
+    close(replay).await;
 }

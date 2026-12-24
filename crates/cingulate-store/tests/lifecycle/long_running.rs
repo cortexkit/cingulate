@@ -203,10 +203,10 @@ fn closed_cards_nobody_acknowledged_are_removed_after_thirty_days() {
     assert!(feed.cursor > last);
 }
 
-#[test]
-fn permission_requests_stay_when_their_notices_are_removed() {
-    let scratch = Scratch::new();
-    let (store, _) = scratch.open(0);
+fn file_request(
+    store: &ConsentStore,
+    key: &str,
+) -> Result<cingulate_store::AccessMutation, cingulate_store::Error> {
     let asker = cingulate_store::AccessIdentity {
         principal: "reserved:aft".into(),
         scope_owner: Some("reserved:prefrontal-core".into()),
@@ -219,18 +219,19 @@ fn permission_requests_stay_when_their_notices_are_removed() {
         harness: "test".into(),
         head: None,
     };
-    let ask = |key: &str| {
-        let request = cingulate_decode::AccessRequest::decode(json!({
-            "kind":"tool_permission","call_key":key,"tool":"read","operation":"read",
-            "paths":["/tmp/file"],"reason":"Read file","args_hash":"hash","pattern":"/tmp/file"
-        }))
-        .unwrap();
-        store
-            .access_create(asker.clone(), request, 0)
-            .unwrap()
-            .record
-            .elicitation_id
-    };
+    let request = cingulate_decode::AccessRequest::decode(json!({
+        "kind":"tool_permission","call_key":key,"tool":"read","operation":"read",
+        "paths":["/tmp/file"],"reason":"Read file","args_hash":"hash","pattern":"/tmp/file"
+    }))
+    .unwrap();
+    store.access_create(asker, request, 0)
+}
+
+#[test]
+fn permission_requests_stay_when_their_notices_are_removed() {
+    let scratch = Scratch::new();
+    let (store, _) = scratch.open(0);
+    let ask = |key: &str| file_request(&store, key).unwrap().record.elicitation_id;
     let (closed, open) = (ask("closed"), ask("open"));
     for notice in store.access_notices(1).unwrap() {
         store.access_notice_result(&notice, "ok", 1).unwrap();
@@ -480,4 +481,124 @@ fn a_card_that_expired_during_a_long_sleep_can_still_be_read_for_a_day() {
     assert!(store.get_phone(&id, last + 1).unwrap().is_none());
     let tombstone = store.answers(&owner.owner, 0, last + 1).unwrap();
     assert_eq!(tombstone.records[0]["settled_at"], awake);
+}
+
+/// As a newer version would have stored it.
+fn add_unknown_member(conn: &Connection, table: &str, id: &str) {
+    let changed = conn
+        .execute(
+            &format!(
+                "UPDATE {table} SET record_json=json_set(record_json,'$.request.newer_member','x') \
+                 WHERE elicitation_id=?1"
+            ),
+            [id],
+        )
+        .unwrap();
+    assert_eq!(changed, 1);
+}
+
+#[test]
+fn a_card_from_a_newer_version_is_left_out_and_still_ends_at_its_deadline() {
+    let scratch = Scratch::new();
+    let (store, _) = scratch.open(0);
+    let owner = identity("reserved:aft", "s");
+    let file = |store: &ConsentStore| {
+        store
+            .create(&owner, request(), 0)
+            .unwrap()
+            .record
+            .elicitation_id
+    };
+    let (newer, known) = (file(&store), file(&store));
+    let conn = scratch.sql();
+    add_unknown_member(&conn, "elicitation_records", &newer);
+    let listed = |store: &ConsentStore| -> Vec<String> {
+        let cards = store.pending().unwrap();
+        cards.into_iter().map(|card| card.elicitation_id).collect()
+    };
+    assert_eq!(listed(&store), [known.as_str()]);
+    assert!(store.get_phone(&newer, 1).unwrap().is_none());
+    assert_eq!(
+        store.answer(&newer, "allow_once", 1).unwrap().value,
+        AnswerOutcome::NotFound
+    );
+    // A restart backfills notices and sweeps, neither of which may fail.
+    conn.execute("DELETE FROM access_notices", []).unwrap();
+    drop(store);
+    let (store, _) = scratch.open(1);
+    assert_eq!(listed(&store), [known.as_str()]);
+
+    let expired: Vec<_> = store
+        .sweep(60_000)
+        .unwrap()
+        .into_iter()
+        .map(|card| card.elicitation_id)
+        .collect();
+    assert_eq!(expired, [known.as_str()]);
+    let feed = store.answers(&owner.owner, 0, 60_000).unwrap();
+    assert_eq!(
+        feed.records[0],
+        json!({"elicitation_id":newer,"state":"expired","settled_at":60_000})
+    );
+    assert_eq!(feed.records[1]["elicitation_id"], known);
+    assert_eq!(store.outcomes(0, 60_000).unwrap().records.len(), 2);
+    let hints = store.card_settled_pending_for_reader("aft", 64).unwrap();
+    assert_eq!(hints.len(), 2);
+    // A newer version finds its own card closed, with nothing lost.
+    let row: (String, String, i64, String) = conn
+        .query_row(
+            "SELECT state,record_json->>'$.state',record_json->>'$.answeredAtMs', \
+             record_json->>'$.request.newer_member' FROM elicitation_records WHERE elicitation_id=?1",
+            [&newer],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+        )
+        .unwrap();
+    assert_eq!(
+        row,
+        ("expired".into(), "expired".into(), 60_000, "x".into())
+    );
+}
+
+#[test]
+fn filing_again_replaces_a_card_from_a_newer_version() {
+    let scratch = Scratch::new();
+    let (store, _) = scratch.open(0);
+    let owner = identity("direct", "s");
+    let mut keyed = request();
+    keyed.dedup_key = Some("again".into());
+    let newer = store.create(&owner, keyed.clone(), 0).unwrap().record;
+    let conn = scratch.sql();
+    add_unknown_member(&conn, "elicitation_records", &newer.elicitation_id);
+    let filed = store.create(&owner, keyed, 1).unwrap();
+    assert!(filed.created);
+    assert_ne!(filed.record.elicitation_id, newer.elicitation_id);
+    let state: String = conn
+        .query_row(
+            "SELECT state FROM elicitation_records WHERE elicitation_id=?1",
+            [&newer.elicitation_id],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(state, "withdrawn");
+}
+
+#[test]
+fn a_permission_request_from_a_newer_version_leaves_the_others_usable() {
+    let scratch = Scratch::new();
+    let (store, _) = scratch.open(0);
+    let file = |key: &str| file_request(&store, key);
+    let newer = file("newer").unwrap().record.elicitation_id;
+    let known = file("known").unwrap().record.elicitation_id;
+    let notices = store.access_notices(1).unwrap();
+    add_unknown_member(&scratch.sql(), "access_asks", &newer);
+    let open = store.access_pending().unwrap();
+    assert_eq!(open.len(), 1);
+    assert_eq!(open[0].elicitation_id, known);
+    assert_eq!(store.access_pending_page(None, 16).unwrap().len(), 1);
+    assert!(store.access_get(&newer).unwrap().is_none());
+    // The requester's retry is refused, not answered with a card nobody sees.
+    assert_eq!(file("newer").unwrap_err().code(), "elicitation_store_error");
+    // Its notice can still be finished.
+    store.access_notice_result(&notices[0], "ok", 1).unwrap();
+    assert_eq!(store.access_notices(1).unwrap().len(), 1);
 }

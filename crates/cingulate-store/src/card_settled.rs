@@ -1,7 +1,7 @@
 use rusqlite::{params, Connection};
 use serde::Serialize;
 
-use crate::{ConsentStore, ElicitationRecord, Result, State};
+use crate::{ConsentStore, Result, State};
 
 pub const CARD_SETTLED_READERS: [&str; 5] = ["aft", "plexus", "basal", "broca", "prefrontal"];
 pub const CARD_SETTLED_PENDING_CAP: i64 = 16_384;
@@ -45,26 +45,24 @@ pub struct CardSettledCounts {
     pub dropped: u64,
 }
 
-pub(crate) fn enqueue(conn: &Connection, record: &ElicitationRecord) -> Result<()> {
+pub(crate) fn enqueue(conn: &Connection, id: &str, requester: &str, state: State) -> Result<()> {
     let seq: i64 = conn.query_row(
         "SELECT cursor FROM elicitation_answers WHERE elicitation_id=?1",
-        [&record.elicitation_id],
+        [id],
         |row| row.get(0),
     )?;
-    // requester is the stored daemon-stamped principal, not request.requester_ref
-    // or owner (which also includes session coordinates).
-    let filer = record.requester.strip_prefix("reserved:");
+    let filer = requester.strip_prefix("reserved:");
     for reader in CARD_SETTLED_READERS {
         let feed = if reader == "prefrontal" {
             "outcomes"
-        } else if filer == Some(reader) && record.state != State::Withdrawn {
+        } else if filer == Some(reader) && state != State::Withdrawn {
             "answers"
         } else {
             continue;
         };
         conn.execute(
             "INSERT INTO card_settled_outbox(elicitation_id,reader,feed,seq) VALUES (?1,?2,?3,?4)",
-            params![record.elicitation_id, reader, feed, seq],
+            params![id, reader, feed, seq],
         )?;
         cap_reader(conn, reader, CARD_SETTLED_PENDING_CAP)?;
     }

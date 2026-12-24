@@ -21,6 +21,11 @@ built against those.
 - **Identity comes only from the subc daemon's route stamp,** never from a request body. That
   holds for the requester, the subject agent and the answering surface.
 - **Tests use scratch stores under a temporary directory,** never a real data directory.
+- **The previous release can still read every stored card.** Stored cards refuse unknown
+  members, so a new member in a stored card or permission request comes with a store migration,
+  which an older version refuses with a way out. Without a migration, show in the pull request
+  that the previous release reads such a row. A version leaves out a card it can't read, but the
+  person then can't answer that card.
 - **Cingulate depends on no orchestrator.** `cargo tree --workspace --edges normal` must list
   no `prefrontal-*` crate.
 - **Test data is invented.** Vectors and fixtures use made-up agents, devices, keys and ids.

@@ -442,7 +442,7 @@ same meaning as on `consent.list_pending` and `consent.get`.
 |---|---|
 | `{"type":"reread"}` | First item when the request has no usable cursor; also replaces an item that would exceed 192 KiB, and closes a watch whose reader fell too far behind. The phone reads `consent.list_pending` once. |
 | `{"type":"changed","cursor":C,"card":Card}` | A phone-visible card was created, answered, withdrawn, expired or settled (an execution report), or a permission ask changed. `card` is byte for byte the phone `consent.get` projection of that card with the watch's `clientFeatures`, package bodies included; only `servedAtMs` has its own time. |
-| `{"type":"removed","cursor":C,"elicitation_id":Id}` | The card is no longer readable by phone `consent.get`: retention pruned it, or it is a permission ask that never reached the user. |
+| `{"type":"removed","cursor":C,"elicitation_id":Id}` | The card is no longer readable by phone `consent.get`: retention pruned it, it is a permission ask that never reached the user, or a newer version stored it and this one can't read it. |
 
 There is no snapshot message. A usable cursor is one that this store's change log
 still contains, or the newest one it has removed. Any other cursor gets `reread` as
@@ -466,8 +466,8 @@ between the two.
 unsubscribes, the route closes, or ck-cingulate starts draining or loses its
 daemon connection; none of these sends a final item, and after a restart the
 phone's last cursor still replays. Refusals come only before the first item.
-Once an item has been sent, an internal error (a store failure, or a card
-that cannot be projected) ends the stream with a final `reread` and a clean
+Once an item has been sent, an internal error such as a store failure
+ends the stream with a final `reread` and a clean
 end, never an error reply. A watch keeps only its position in the store's change log,
 never a queue of changes. If more than 256 cards changed after that position
 while the reader was not keeping up, the watch sends `reread` and ends; the

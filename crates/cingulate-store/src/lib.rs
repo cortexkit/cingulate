@@ -37,6 +37,8 @@ pub use card_settled::{
 mod numbers;
 pub use numbers::NumberFloor;
 mod person_notice;
+mod unreadable;
+pub use unreadable::report_unreadable;
 mod principal;
 pub use principal::{
     is_prefrontal_module, is_prefrontal_principal, requester_name, REQUESTER_NAMES,
@@ -824,8 +826,18 @@ impl ConsentStore {
                 None => None,
             };
             let mut settlements = Vec::new();
-            if let Some(id) = matched {
-                let mut old = load(tx, &id)?.ok_or(rusqlite::Error::QueryReturnedNoRows)?;
+            let matched = match matched {
+                Some(id) => {
+                    let old = load(tx, &id)?;
+                    if old.is_none() {
+                        // This filing can't be compared with it, so it takes its place.
+                        unreadable::settle(tx, &id, State::Withdrawn, now_ms)?;
+                    }
+                    old
+                }
+                None => None,
+            };
+            if let Some(mut old) = matched {
                 if old.expires_at_ms.is_some_and(|expiry| expiry <= now_ms) {
                     expire(tx, &mut old, now_ms)?;
                     settlements.push(old);
@@ -1058,10 +1070,7 @@ impl ConsentStore {
                 [],
             )?;
             ids.iter()
-                .map(|id| {
-                    load(conn, id)?
-                        .ok_or_else(|| Error::Sqlite(rusqlite::Error::QueryReturnedNoRows))
-                })
+                .filter_map(|id| load(conn, id).transpose())
                 .collect()
         })
     }
@@ -1071,12 +1080,8 @@ impl ConsentStore {
     /// holding the store lock, then projects the list.
     pub fn pending_grants(&self, now_ms: i64) -> Result<Vec<ElicitationRecord>> {
         self.read(|conn| {
-            let mut query = conn.prepare(
-                "SELECT record_json FROM elicitation_records \
-                 WHERE state='pending' AND (grant_card=1 OR flow_install_grants=1) AND expires_at_ms>?1",
-            )?;
-            let rows = query.query_map([now_ms], |row| row.get::<_, String>(0))?;
-            rows.map(|row| Ok(serde_json::from_str(&row?)?)).collect()
+            readable(conn, "SELECT elicitation_id,record_json FROM elicitation_records \
+                 WHERE state='pending' AND (grant_card=1 OR flow_install_grants=1) AND expires_at_ms>?1", [now_ms])
         })
     }
 
@@ -1084,12 +1089,12 @@ impl ConsentStore {
     /// read. The caller resolves names without holding the store lock.
     pub fn pending_secret_use_envelope(&self, now_ms: i64) -> Result<Vec<ElicitationRecord>> {
         self.read(|conn| {
-            let mut query = conn.prepare(
-                "SELECT record_json FROM elicitation_records \
+            readable(
+                conn,
+                "SELECT elicitation_id,record_json FROM elicitation_records \
                  WHERE state='pending' AND secret_use_envelope=1 AND expires_at_ms>?1",
-            )?;
-            let rows = query.query_map([now_ms], |row| row.get::<_, String>(0))?;
-            rows.map(|row| Ok(serde_json::from_str(&row?)?)).collect()
+                [now_ms],
+            )
         })
     }
 
@@ -1774,7 +1779,10 @@ impl ConsentStore {
             )?;
             let mut settlements = Vec::new();
             for id in ids.into_iter().filter(|id| !held(id)) {
-                let mut record = load(tx, &id)?.ok_or(rusqlite::Error::QueryReturnedNoRows)?;
+                let Some(mut record) = load(tx, &id)? else {
+                    unreadable::settle(tx, &id, State::Withdrawn, now_ms)?;
+                    continue;
+                };
                 record.withdrawn_reason = Some("preview_unavailable".into());
                 terminal(tx, &mut record, State::Withdrawn, None, now_ms, now_ms)?;
                 settlements.push(record);
@@ -1796,7 +1804,10 @@ impl ConsentStore {
             )?;
             let mut settlements = Vec::new();
             for id in ids {
-                let mut record = load(tx, &id)?.ok_or(rusqlite::Error::QueryReturnedNoRows)?;
+                let Some(mut record) = load(tx, &id)? else {
+                    unreadable::settle(tx, &id, State::Expired, now_ms)?;
+                    continue;
+                };
                 expire(tx, &mut record, now_ms)?;
                 settlements.push(record);
             }
@@ -1842,9 +1853,11 @@ impl ConsentStore {
             let mut last_cursor = since;
             let mut continuation = None;
             for (id, at, raw, row_cursor) in rows {
-                let mut value = match raw.filter(|_| now_ms.saturating_sub(at) < RETENTION_MS) {
-                    Some(raw) => {
-                        let mut record: ElicitationRecord = serde_json::from_str(&raw)?;
+                let retained = raw
+                    .filter(|_| now_ms.saturating_sub(at) < RETENTION_MS)
+                    .and_then(|raw| unreadable::decode::<ElicitationRecord>(&id, &raw));
+                let mut value = match retained {
+                    Some(mut record) => {
                         if owner.is_none() {
                             record.outcome_wire()
                         } else {
@@ -1914,6 +1927,8 @@ const ANSWERED_WITH_CONTENT: &str = "SELECT elicitation_id FROM elicitation_reco
      WHERE state='answered' AND record_json IS NOT NULL \
      AND elicitation_id>COALESCE(?1,'') ORDER BY elicitation_id LIMIT ?2";
 
+/// `None` if there is no such card, if its content is gone, or if this version
+/// can't read it.
 fn load(conn: &Connection, id: &str) -> Result<Option<ElicitationRecord>> {
     let raw: Option<Option<String>> = conn
         .query_row(
@@ -1922,9 +1937,24 @@ fn load(conn: &Connection, id: &str) -> Result<Option<ElicitationRecord>> {
             |row| row.get(0),
         )
         .optional()?;
-    raw.flatten()
-        .map(|raw| serde_json::from_str(&raw).map_err(Error::from))
-        .transpose()
+    Ok(raw.flatten().and_then(|raw| unreadable::decode(id, &raw)))
+}
+
+/// Run a query for `elicitation_id,record_json` and decode the rows, without the
+/// ones this version can't read.
+fn readable<T: serde::de::DeserializeOwned, P: rusqlite::Params>(
+    conn: &Connection,
+    sql: &str,
+    params: P,
+) -> Result<Vec<T>> {
+    let mut stmt = conn.prepare(sql)?;
+    let mut rows = stmt.query(params)?;
+    let mut records = Vec::new();
+    while let Some(row) = rows.next()? {
+        let (id, raw): (String, String) = (row.get(0)?, row.get(1)?);
+        records.extend(unreadable::decode(&id, &raw));
+    }
+    Ok(records)
 }
 
 /// The grant signatures an answer carries. Only an approval of a card that
@@ -2267,18 +2297,10 @@ fn terminal(
         },
     )?;
     save(conn, record)?;
-    conn.execute(
-        "UPDATE elicitation_records SET settled_at_ms=?2 WHERE elicitation_id=?1",
-        params![record.elicitation_id, now_ms],
-    )?;
-    conn.execute(
-        "INSERT INTO elicitation_answers(cursor,elicitation_id,owner,settled_at_ms) \
-         SELECT max(cingulate_number_floor(),COALESCE((SELECT seq FROM sqlite_sequence \
-                WHERE name='elicitation_answers'),0)+1),elicitation_id,owner,settled_at_ms \
-         FROM elicitation_records WHERE elicitation_id=?1",
-        [&record.elicitation_id],
-    )?;
-    card_settled::enqueue(conn, record)?;
+    record_settlement(conn, &record.elicitation_id, now_ms)?;
+    // The stored daemon-stamped principal, not request.requester_ref or the owner,
+    // which also includes session coordinates.
+    card_settled::enqueue(conn, &record.elicitation_id, &record.requester, state)?;
     if record.detached {
         // A card settled after its requester stopped holding the call: queue the
         // late answer for the agent's session in this same transaction. The
@@ -2314,6 +2336,23 @@ fn close_notices(conn: &Connection, id: &str, now_ms: i64) -> Result<()> {
     conn.execute(
         "UPDATE access_notices SET closed_at_ms=?2 WHERE elicitation_id=?1",
         params![id, now_ms],
+    )?;
+    Ok(())
+}
+
+/// Give a card that was just closed its time of recording and its position in the
+/// answer feeds.
+fn record_settlement(conn: &Connection, id: &str, now_ms: i64) -> Result<()> {
+    conn.execute(
+        "UPDATE elicitation_records SET settled_at_ms=?2 WHERE elicitation_id=?1",
+        params![id, now_ms],
+    )?;
+    conn.execute(
+        "INSERT INTO elicitation_answers(cursor,elicitation_id,owner,settled_at_ms) \
+         SELECT max(cingulate_number_floor(),COALESCE((SELECT seq FROM sqlite_sequence \
+                WHERE name='elicitation_answers'),0)+1),elicitation_id,owner,settled_at_ms \
+         FROM elicitation_records WHERE elicitation_id=?1",
+        [id],
     )?;
     Ok(())
 }

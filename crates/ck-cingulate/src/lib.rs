@@ -2886,7 +2886,12 @@ impl Handler {
                     );
                     let mut value = surface_options(
                         secret_use::project(
-                            grant_card::project(value, &record, &grant_names)?,
+                            // Stored by another version, with a payload that this
+                            // one refuses. A watch then reports the card as removed.
+                            grant_card::project(value, &record, &grant_names).map_err(|_| {
+                                cingulate_store::report_unreadable(&record.elicitation_id);
+                                Refusal::new("elicitation_not_found", "elicitation not found")
+                            })?,
                             &record,
                             &secret_use_names,
                         ),
@@ -3161,11 +3166,16 @@ impl Handler {
                                         blocks.get(&record.elicitation_id).copied(),
                                         preview_once,
                                     );
-                                    let mut value = secret_use::project(
-                                        grant_card::project(value, &record, &grant_names)?,
-                                        &record,
-                                        &secret_use_names,
-                                    );
+                                    // One card that this version refuses must not
+                                    // take the others off the list.
+                                    let Ok(value) =
+                                        grant_card::project(value, &record, &grant_names)
+                                    else {
+                                        cingulate_store::report_unreadable(&record.elicitation_id);
+                                        return Ok(None);
+                                    };
+                                    let mut value =
+                                        secret_use::project(value, &record, &secret_use_names);
                                     signature_list::mark(&mut value, &record, &list_modules);
                                     surface_options(value, shown)
                                 }

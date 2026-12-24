@@ -530,9 +530,9 @@ pub struct Notice {
     pub failed_before: bool,
 }
 
-pub(crate) const OPEN_REQUESTS: &str = "SELECT record_json FROM access_asks \
+pub(crate) const OPEN_REQUESTS: &str = "SELECT elicitation_id,record_json FROM access_asks \
      WHERE state>='pending:' AND state<'pending;' ORDER BY elicitation_id";
-pub(crate) const OPEN_REQUESTS_PAGE: &str = "SELECT record_json FROM access_asks \
+pub(crate) const OPEN_REQUESTS_PAGE: &str = "SELECT elicitation_id,record_json FROM access_asks \
      WHERE state>='pending:' AND state<'pending;' AND elicitation_id>COALESCE(?1,'') \
      ORDER BY elicitation_id LIMIT ?2";
 pub(crate) const DUE_NOTICES: &str =
@@ -550,8 +550,7 @@ fn load(conn: &Connection, id: &str) -> Result<Option<AccessRecord>> {
             |r| r.get(0),
         )
         .optional()?;
-    raw.map(|raw| serde_json::from_str(&raw).map_err(Into::into))
-        .transpose()
+    Ok(raw.and_then(|raw| crate::unreadable::decode(id, &raw)))
 }
 fn save(conn: &Connection, record: &AccessRecord) -> Result<()> {
     conn.execute(
@@ -609,7 +608,9 @@ impl ConsentStore {
                 AccessRequest::MacosPermission { folder, program, .. } => tx.query_row("SELECT elicitation_id FROM access_asks WHERE folder=?1 AND program=?2 AND state='pending:user'", params![folder, program], |r| r.get(0)).optional()?,
             };
             if let Some(id) = matched {
-                let mut record = load(tx, &id)?.expect("matched access row");
+                let mut record = load(tx, &id)?.ok_or_else(|| {
+                    crate::refuse("elicitation_store_error", "this permission request was filed by a newer version")
+                })?;
                 // Several sessions can wait for the same folder on one card, and
                 // the card closes when its asker ends. The session that asked
                 // last is the one that still needs it.
@@ -640,30 +641,14 @@ impl ConsentStore {
         self.read(|conn| load(conn, id))
     }
     pub fn access_pending(&self) -> Result<Vec<AccessRecord>> {
-        self.read(|conn| {
-            let mut stmt = conn.prepare(OPEN_REQUESTS)?;
-            let rows = stmt
-                .query_map([], |r| r.get::<_, String>(0))?
-                .collect::<std::result::Result<Vec<_>, _>>()?;
-            rows.into_iter()
-                .map(|s| serde_json::from_str(&s).map_err(Into::into))
-                .collect()
-        })
+        self.read(|conn| crate::readable(conn, OPEN_REQUESTS, []))
     }
     pub fn access_pending_page(
         &self,
         after: Option<&str>,
         limit: usize,
     ) -> Result<Vec<AccessRecord>> {
-        self.read(|conn| {
-            let mut stmt = conn.prepare(OPEN_REQUESTS_PAGE)?;
-            let rows = stmt
-                .query_map(params![after, limit as i64], |r| r.get::<_, String>(0))?
-                .collect::<std::result::Result<Vec<_>, _>>()?;
-            rows.into_iter()
-                .map(|s| serde_json::from_str(&s).map_err(Into::into))
-                .collect()
-        })
+        self.read(|conn| crate::readable(conn, OPEN_REQUESTS_PAGE, params![after, limit as i64]))
     }
     pub fn access_answer(
         &self,
