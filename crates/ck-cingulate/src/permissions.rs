@@ -508,7 +508,9 @@ async fn preflight(
         if scoped.all && !(provider.fleet && provider.durable && !no_bus) {
             return Err(refused("scope_unsupported"));
         }
-        if no_bus && !provider.ready {
+        // No removal can reach this module now, so nobody is asked to verify
+        // who they are for it.
+        if !provider.ready && !(provider.durable && !no_bus) {
             return Err(json!({"outcome":"module_unreachable"}));
         }
         if let std::collections::btree_map::Entry::Vacant(slot) = inventories.entry(target.module) {

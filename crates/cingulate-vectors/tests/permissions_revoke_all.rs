@@ -798,3 +798,23 @@ async fn last_read_marker_and_scope_unsupported_agree() {
         }
     }
 }
+
+#[tokio::test]
+async fn a_removal_that_no_stopped_guard_can_receive_asks_nobody_to_verify() {
+    for bus in [Bus::Listed, Bus::Unmarked, Bus::ProvablyAbsent] {
+        let plain = row(MODULE, "plain", "agent-alf");
+        let runtime = runtime(vec![plain], false, false, false, bus, &new_statuses());
+        let fixture = open_fixture(runtime).await;
+        let request = json!({"scope":"this_computer","targets":[{"module":MODULE,"id":"plain"}]});
+        // `None`: the fixture fails if the daemon is asked to confirm anything.
+        let reply = routed_revoke(&fixture.handler, phone_bind(), request, None)
+            .await
+            .unwrap();
+        assert_eq!(
+            reply["results"][0]["outcome"],
+            "module_unreachable",
+            "{}",
+            bus.label()
+        );
+    }
+}

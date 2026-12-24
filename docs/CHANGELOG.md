@@ -29,6 +29,8 @@
   While the message bus was down, it said "Revoke pending" and couldn't be removed.
 - A removal that a module refuses at first, for example because it's busy, reads as pending. Before, it
   read as refused, although it was kept and removed the permission later.
+- Removing a permission of a stopped module that can't be told later no longer asks for "Verify it's you"
+  first, only to say that the module can't be reached.
 - Newer shared libraries. When the message bus loses a change while a computer's own bus restarts, it is
   noticed within five seconds instead of minutes later.
 
