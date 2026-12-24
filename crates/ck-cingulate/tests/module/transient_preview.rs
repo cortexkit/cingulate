@@ -220,6 +220,26 @@ async fn changing_either_preview_flag_replaces_the_pending_card() {
     assert!(card["options"][0].get("once").is_none());
 }
 
+/// A newer module may file an effect that this version doesn't know. Such a
+/// choice still allows something, so the text must have been opened.
+#[tokio::test]
+async fn a_choice_with_an_unknown_effect_needs_the_opened_preview() {
+    let f = Fixture::open(Some("m1")).await;
+    let mut filing = preview_body(TEXT);
+    filing["options"] = json!([
+        {"id": "send", "label": "Send", "effect": "grant"},
+        {"id": "always", "label": "Always send", "effect": "grant_always"},
+        {"id": "deny", "label": "Don't send", "effect": "decline"}
+    ]);
+    let id = f.request(&direct(), filing).await;
+    let phone = paired_phone();
+    let missing = answer(&f, &phone, &id, "always", None).await;
+    assert_pending_refusal(&missing, "elicitation_preview_required");
+    let challenge = open(&f, &phone, &id).await["challenge"].clone();
+    let accepted = answer(&f, &phone, &id, "always", Some(&challenge)).await;
+    assert_eq!(accepted["ok"], true, "{accepted}");
+}
+
 #[tokio::test]
 async fn send_once_requires_a_device_challenge_and_never_waives_presence() {
     let f = Fixture::open(Some("m1")).await;

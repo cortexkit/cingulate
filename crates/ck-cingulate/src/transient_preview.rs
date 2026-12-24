@@ -183,14 +183,14 @@ impl Previews {
     }
 }
 
-/// Whether `choice` approves: on a generic consent card, an option with
-/// effect `grant`.
+/// Whether `choice` approves. A newer filer may send an effect that isn't known
+/// here, so only a decline doesn't.
 fn approves(record: &ElicitationRecord, choice: &str) -> bool {
     record
         .request
         .options
         .iter()
-        .any(|option| option.id == choice && option.effect == "grant")
+        .any(|option| option.id == choice && option.effect != "decline")
 }
 
 /// Refuse a `previewChallenge` member where it has no meaning: on a card

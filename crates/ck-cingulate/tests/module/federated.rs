@@ -567,6 +567,34 @@ async fn card_survives_route_loss_and_subject_identity_controls_collection() {
 }
 
 #[tokio::test]
+async fn run_card_has_one_allowing_choice_whatever_the_others_are_called() {
+    let f = Fixture::open(Some("m1")).await;
+    let run = subject(facts(Some(RemoteClaim::run("Sage"))));
+    let grant = json!({"id":"allow", "label":"Allow", "effect":"grant"});
+    let decline = json!({"id":"deny", "label":"Deny", "effect":"decline"});
+    let unknown = json!({"id":"always", "label":"Always", "effect":"grant_always"});
+    for (options, accepted) in [
+        (json!([grant, decline]), true),
+        (json!([grant, unknown, decline]), false),
+        (json!([unknown, decline]), false),
+        (json!([decline]), false),
+    ] {
+        let mut body = request();
+        body["options"] = options;
+        body["default"] = json!("deny");
+        match outcome(&f.handler, &run, "consent.request", body.clone()).await {
+            HandlerOutcome::Response(_) => assert!(accepted, "{body}"),
+            HandlerOutcome::Error { code, message } => {
+                assert!(!accepted, "{message}");
+                assert_eq!(code, "elicitation_invalid_request");
+                assert_eq!(message, "a run card requires exactly one grant choice");
+            }
+            other => panic!("{other:?}"),
+        }
+    }
+}
+
+#[tokio::test]
 async fn run_answer_is_immutable_recoverable_and_single_use() {
     let fixture = Fixture::open(None).await;
     let stamp = subject(facts(Some(RemoteClaim::run("Sage"))));

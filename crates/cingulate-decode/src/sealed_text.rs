@@ -79,7 +79,7 @@ impl ConsentRequest {
         let approving = self
             .options
             .iter()
-            .any(|option| option.id == choice && option.effect == "grant");
+            .any(|option| option.id == choice && option.effect != "decline");
         let required = self
             .inputs
             .as_ref()

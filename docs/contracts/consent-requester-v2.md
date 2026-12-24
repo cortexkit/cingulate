@@ -133,7 +133,8 @@ optional `requester_ref` / private `binding`) to that call and MUST NOT reuse it
 answer for another call. Answer recovery remains idempotent until normal ack or
 retention: a lost reply may be read again. `requester_ref` is still correlation,
 not a dedup key or credential. Cingulate sets `single_use: true`, removes
-`duration`, requires exactly one `effect: "grant"` option, and labels that option
+`duration`, requires exactly one `effect: "grant"` option and otherwise only
+`decline` options, and labels the grant
 `Allow this time`, with no provider-authored detail. More than one or no grant
 choice is refused. The provider's own `effect: "decline"` options and the card's
 default are passed through as sent, so a run card's default is still a decline;

@@ -236,6 +236,10 @@ pub fn holder_selects(holder: &Value, scope: Option<&ScopeStamp>) -> bool {
     }
 }
 
+fn one_grant() -> Refusal {
+    invalid("a run card requires exactly one grant choice").reason("grant_choices_invalid")
+}
+
 pub(crate) fn prepare(
     facts: &FederatedAttributes,
     request: &mut ConsentRequest,
@@ -261,25 +265,22 @@ pub(crate) fn prepare(
     );
     if matches!(facts.remote_claim, Some(RemoteClaim::Run { .. })) {
         request.prompt.push_str(" (this time only)");
-        if request
-            .options
-            .iter()
-            .filter(|option| option.effect == "grant")
-            .count()
-            != 1
-        {
-            return Err(invalid("a run card requires exactly one grant choice")
-                .reason("grant_choices_invalid"));
-        }
-        request.single_use = Some(true);
-        request.duration = None;
-        let grant = request
+        // The label below names the one choice that allows something, so no other
+        // choice may allow anything, whatever its effect is called.
+        let mut allowing = request
             .options
             .iter_mut()
-            .find(|option| option.effect == "grant")
-            .expect("one grant choice");
+            .filter(|option| option.effect != "decline");
+        let (Some(grant), None) = (allowing.next(), allowing.next()) else {
+            return Err(one_grant());
+        };
+        if grant.effect != "grant" {
+            return Err(one_grant());
+        }
         grant.label = "Allow this time".into();
         grant.detail = None;
+        request.single_use = Some(true);
+        request.duration = None;
     }
     Ok(())
 }

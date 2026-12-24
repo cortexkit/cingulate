@@ -43,6 +43,24 @@ fn sealed_payload(fixture: &Fixture) -> Option<String> {
         .unwrap()
 }
 
+/// A newer module may use an effect that isn't known here. Only a decline may
+/// come without the text that the card asks for.
+#[test]
+fn a_choice_with_an_unknown_effect_needs_the_sealed_text() {
+    let mut body = request(&key());
+    body["options"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({"id":"always", "label":"Always allow", "effect":"grant_always"}));
+    let request = ConsentRequest::decode(body).unwrap();
+    let error = request.answer_inputs("always", None).unwrap_err();
+    assert_eq!(error.code, "elicitation_invalid_answer");
+    let inputs = json!([input()]);
+    assert!(request.answer_inputs("always", Some(&inputs)).is_ok());
+    let decline = request.default.clone();
+    assert!(request.answer_inputs(&decline, None).is_ok());
+}
+
 #[tokio::test]
 async fn sealed_text_request_validation_is_closed_and_precedes_creation() {
     let fixture = Fixture::open(None).await;
