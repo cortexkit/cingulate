@@ -42,7 +42,7 @@ fn current_subc_releases_are_exactly_pinned_and_locked() {
     for pin in [
         "subc-client-rs = { version = \"=0.52.21\", features = [\"test-support\"] }",
         "subc-daemon = { version = \"=0.69.1\", features = [\"test-support\"] }",
-        "subc-transport = \"=0.20.0\"",
+        "subc-transport = \"=0.20.1\"",
         "cortexkit-test-support = \"=0.1.18\"",
     ] {
         assert!(
