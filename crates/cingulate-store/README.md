@@ -15,7 +15,8 @@ new ids and positions are chosen). Later migrations in
   `sqlite_store_path(data_home, "ck-cingulate")`, with module id `cingulate`.
 - `ConsentStore::open(&descriptor, now_ms)` migrates and sweeps, returning
   `(store, settlements)`. Await retractions for those settlements before serving
-  ops. Retry only `Error::is_lease_held()`; other errors are not contention.
+  ops. Only `Error::is_lease_held()` is contention. `Error::trouble()` says
+  whether trying again can help.
   A store ahead of this binary's schema chain is refused.
 - The answer transaction samples this computer's suspend-inclusive uptime. For
   deterministic tests, install a clock with `set_uptime_clock` before answering.

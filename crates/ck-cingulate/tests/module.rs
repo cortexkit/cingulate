@@ -416,6 +416,25 @@ impl Fixture {
             ..Options::default()
         })
     }
+    /// Let the module try the `n`th time again to open its store, and wait until
+    /// it has either opened or waits for the next try.
+    async fn next_open_try(&self, n: usize) {
+        let mut sleeps = self.clock.sleeps.subscribe();
+        let until = *bounded(sleeps.wait_for(|all| all.len() == n))
+            .await
+            .unwrap()
+            .last()
+            .unwrap();
+        self.clock.set(until);
+        bounded(async {
+            while self.clock.sleeps.borrow().len() == n
+                && self.handler.health_report().status != HealthStatus::Ok
+            {
+                tokio::task::yield_now().await;
+            }
+        })
+        .await;
+    }
     async fn open(machine: Option<&str>) -> Self {
         let fixture = Self::unopened();
         fixture.handler.hello_ack(&fixture.ack(machine)).await;
@@ -989,18 +1008,143 @@ async fn lease_retry_recovers_promptly_and_exhaustion_fails_closed() {
     assert_eq!(f.clock.now_ms(), 1050);
     f.request(&direct(), body()).await;
 
+    // A process that keeps the store longer than one that is being replaced
+    // counts as a failure, but the store still opens once it is free.
     let g = Fixture::unopened();
-    let (_holder, _) = ConsentStore::open(&g.descriptor, g.clock.now_ms()).unwrap();
+    let (holder, _) = ConsentStore::open(&g.descriptor, g.clock.now_ms()).unwrap();
     g.handler.hello_ack(&g.ack(None)).await;
-    g.clock.sleeping_at(1050).await;
-    g.clock.set(11_000);
-    bounded(async {
-        while g.handler.health_report().status == HealthStatus::Degraded {
-            tokio::task::yield_now().await;
-        }
-    })
-    .await;
-    assert_eq!(g.handler.health_report().status, HealthStatus::Failing);
+    let mut tries = 1;
+    while g.handler.health_report().status == HealthStatus::Degraded {
+        g.next_open_try(tries).await;
+        tries += 1;
+    }
+    let report = g.handler.health_report();
+    assert_eq!(report.status, HealthStatus::Failing);
+    assert!((11_000..13_000).contains(&g.clock.now_ms()));
+    assert_eq!(
+        report.detail.unwrap(),
+        "consent store is not open: in_use; Approvals tries again by itself"
+    );
+    for _ in 0..20 {
+        g.next_open_try(tries).await;
+        tries += 1;
+    }
+    let before = g.clock.now_ms();
+    drop(holder);
+    g.next_open_try(tries).await;
+    assert_eq!(g.clock.now_ms() - before, 30_000);
+    assert_eq!(g.handler.health_report().status, HealthStatus::Ok);
+    g.request(&direct(), body()).await;
+}
+
+#[tokio::test]
+async fn a_store_that_could_not_be_opened_opens_when_the_cause_is_gone() {
+    let f = Fixture::unopened();
+    std::fs::create_dir(&f.recorder.path).unwrap();
+    f.handler.hello_ack(&f.ack(None)).await;
+    let report = f.handler.health_report();
+    assert_eq!(report.status, HealthStatus::Failing);
+    assert!(report.summary.unwrap().contains("tries again by itself"));
+    f.next_open_try(1).await;
+    assert_eq!(f.handler.health_report().status, HealthStatus::Failing);
+    std::fs::remove_dir(&f.recorder.path).unwrap();
+    f.next_open_try(2).await;
+    let report = f.handler.health_report();
+    assert_eq!(report.status, HealthStatus::Ok);
+    assert_eq!((report.detail, report.summary), (None, None));
+    f.request(&direct(), body()).await;
+}
+
+#[tokio::test]
+async fn a_newer_or_damaged_store_says_what_the_person_has_to_do() {
+    let newer = Fixture::unopened();
+    drop(ConsentStore::open(&newer.descriptor, 1000).unwrap());
+    newer
+        .db()
+        .execute(
+            "UPDATE cortexkit_schema_version SET version=version+1 \
+             WHERE version=(SELECT max(version) FROM cortexkit_schema_version)",
+            [],
+        )
+        .unwrap();
+    let damaged = Fixture::unopened();
+    std::fs::write(&damaged.recorder.path, "not a database\n".repeat(1000)).unwrap();
+    for (f, code, help) in [
+        (newer, "newer_than_program", "`ck upgrade`"),
+        (damaged, "damaged", "Backup & Restore"),
+    ] {
+        f.handler.hello_ack(&f.ack(None)).await;
+        let report = f.handler.health_report();
+        assert_eq!(report.status, HealthStatus::Failing);
+        assert_eq!(
+            report.detail.unwrap(),
+            format!("consent store is not open: {code}; a person has to repair this")
+        );
+        assert!(report.summary.unwrap().contains(help));
+        tokio::task::yield_now().await;
+        assert!(f.clock.sleeps.borrow().is_empty(), "not tried again");
+    }
+}
+
+#[tokio::test]
+async fn a_store_that_stops_working_shows_in_the_health_report_until_it_works_again() {
+    let f = Fixture::open(None).await;
+    // Nothing is due, so a tick alone would write nothing and notice nothing.
+    f.db()
+        .execute_batch(
+            "CREATE TRIGGER refuse BEFORE UPDATE ON cingulate_id_seq \
+             BEGIN SELECT RAISE(ABORT, 'refused'); END",
+        )
+        .unwrap();
+    f.handler.timer_tick().await.unwrap();
+    let filing = || async {
+        error(
+            &f.handler,
+            &direct(),
+            "consent.request",
+            body(),
+            "elicitation_store_error",
+        )
+        .await
+    };
+    filing().await;
+    for _ in 0..2 {
+        assert!(f.handler.timer_tick().await.is_err());
+        assert_eq!(f.handler.health_report().status, HealthStatus::Ok);
+    }
+    assert!(f.handler.timer_tick().await.is_err());
+    let report = f.handler.health_report();
+    assert_eq!(report.status, HealthStatus::Degraded);
+    assert_eq!(
+        report.detail.unwrap(),
+        "consent store fails: unavailable; Approvals tries again by itself"
+    );
+    // The store is still open, so requests still reach it.
+    filing().await;
+    f.db().execute_batch("DROP TRIGGER refuse").unwrap();
+    f.handler.timer_tick().await.unwrap();
+    assert_eq!(f.handler.health_report().status, HealthStatus::Ok);
+    f.request(&direct(), body()).await;
+}
+
+#[tokio::test]
+async fn a_sweep_that_keeps_failing_shows_in_the_health_report() {
+    let f = Fixture::open(None).await;
+    f.request(&direct(), body()).await;
+    f.db()
+        .execute_batch(
+            "CREATE TRIGGER refuse BEFORE INSERT ON elicitation_answers \
+             BEGIN SELECT RAISE(ABORT, 'refused'); END",
+        )
+        .unwrap();
+    f.clock.set(10_000_000);
+    for _ in 0..3 {
+        assert!(f.handler.timer_tick().await.is_err());
+    }
+    assert_eq!(f.handler.health_report().status, HealthStatus::Degraded);
+    f.db().execute_batch("DROP TRIGGER refuse").unwrap();
+    f.handler.timer_tick().await.unwrap();
+    assert_eq!(f.handler.health_report().status, HealthStatus::Ok);
 }
 
 #[tokio::test]

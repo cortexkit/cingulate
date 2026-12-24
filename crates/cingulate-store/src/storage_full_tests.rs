@@ -2,7 +2,7 @@ use cingulate_decode::ConsentRequest;
 
 use crate::{
     storage_descriptor, test_support::scratch_root, AnswerOutcome, ConsentStore, RequestIdentity,
-    State, Subject,
+    State, StoreTrouble, Subject,
 };
 
 #[test]
@@ -70,6 +70,7 @@ fn an_answer_that_does_not_fit_on_the_disk_is_refused_and_leaves_the_card_waitin
         error.to_string().contains("database or disk is full"),
         "{error}"
     );
+    assert_eq!(error.trouble(), StoreTrouble::Full);
     let waiting = store.get_phone(&id, 102).unwrap().unwrap();
     assert_eq!(waiting.state, State::Pending);
     assert_eq!(waiting.answered_at_ms, None);

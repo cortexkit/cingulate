@@ -151,7 +151,7 @@ page. A module's own rules still decide what it asks you about.
 
 Approvals has no `ck` commands of its own. Use these CortexKit commands:
 
-- `ck health cingulate` shows whether Approvals is ready.
+- `ck health cingulate` shows whether Approvals is ready, and if not, what helps.
 - `ck module logs cingulate` shows its log.
 - `ck doctor` checks the standard Approvals store without starting the module
   or changing the database. It checks for a missing or busy store, a database
@@ -182,9 +182,16 @@ Approvals has no `ck` commands of its own. Use these CortexKit commands:
   running, Doctor skips the database checks rather than opening a live store. A
   crash leaves files that look the same. If Approvals isn't running, start it with
   `ck module start cingulate` and check again.
+- **`ck health cingulate` says that Approvals can't open its database or can't
+  save.** Until that is solved, no card can be filed or answered, and nothing is
+  allowed. If the disk is full, free some space. If another program uses the
+  database, close it. Approvals tries again by itself, at the latest every 30
+  seconds, so you don't have to restart it. Only a newer or damaged database
+  needs you: see **Doctor reports a newer or damaged store** below.
 - **Doctor reports a newer or damaged store.** For a newer store, run
   `ck upgrade`. If the integrity check fails, restore Approvals from
-  **Backup & Restore** in the Alfonso desktop app.
+  **Backup & Restore** in the Alfonso desktop app, then run
+  `ck module restart cingulate`.
 - **Doctor warns about file permissions.** On macOS or Linux, run
   `chmod -R go-rwx` on the folder Doctor names to remove access for other
   accounts.

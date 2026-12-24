@@ -124,9 +124,16 @@ no time passage depends on real sleeping. `stop_timer` stops the recurring timer
 
 HELLO_ACK storage is deserialized and passed verbatim to `cingulate-store`.
 Absence alone selects the shared library's fallback path. Health remains Failing
-until open and the restart sweep's committed notifications complete. Lease
-contention alone starts an off-hook bounded exponential retry, marked Degraded.
-Other open failures and retry exhaustion remain Failing.
+until open and the restart sweep's committed notifications complete. While another
+process holds the lease, health is Degraded for the first ten seconds, then Failing.
+Every failure that can pass by itself (a held lease, a full disk, a folder that
+isn't there yet) is tried again off the hook, with pauses of up to 30 seconds,
+until the store opens. A newer or damaged store, or one that belongs to another
+module, stays Failing until a person repairs it. Once open, health is Degraded
+after three failed ticks in a row and Ok again after one that worked; a failed
+request makes the next tick write something, so that a full disk shows even when
+nothing is due. `summary` tells the person what is wrong and what helps, `detail`
+has the cause as a code for operators.
 
 The store owns SQLite, WAL, migrations and its lifetime lease. The handler owns
 authorization ordering, projections, waiter deadlines and post-commit delivery.

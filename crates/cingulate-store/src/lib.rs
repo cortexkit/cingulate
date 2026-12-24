@@ -243,15 +243,78 @@ pub enum Error {
     Json(serde_json::Error),
     Random(getrandom::Error),
     Refused(Refusal),
+    /// The store has a newer schema than this version knows.
+    Newer {
+        stored: u32,
+        known: u32,
+    },
+}
+
+/// Why the store can't be used, as far as it makes a difference for a person.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StoreTrouble {
+    InUse,
+    Full,
+    Damaged,
+    Newer,
+    /// The file belongs to another module.
+    Foreign,
+    /// Anything else, such as a folder that isn't there or can't be written.
+    Unavailable,
+}
+
+impl StoreTrouble {
+    pub fn code(self) -> &'static str {
+        match self {
+            Self::InUse => "in_use",
+            Self::Full => "disk_full",
+            Self::Damaged => "damaged",
+            Self::Newer => "newer_than_program",
+            Self::Foreign => "other_owner",
+            Self::Unavailable => "unavailable",
+        }
+    }
+
+    /// Whether trying again can help without anybody repairing the store.
+    pub fn may_pass(self) -> bool {
+        matches!(self, Self::InUse | Self::Full | Self::Unavailable)
+    }
 }
 
 impl Error {
-    /// Only lease contention should enter the module's bounded open retry.
+    /// Another process owns the store, for example one that is being replaced.
     pub fn is_lease_held(&self) -> bool {
         matches!(
             self,
             Self::Store(StoreError::Lease(LeaseError::Held { .. }))
         )
+    }
+
+    pub fn trouble(&self) -> StoreTrouble {
+        use rusqlite::ErrorCode;
+        use std::io::ErrorKind;
+        match self {
+            Self::Newer { .. } => StoreTrouble::Newer,
+            Self::Store(error) if error.is_storage_full() => StoreTrouble::Full,
+            Self::Store(error) if error.is_damaged() => StoreTrouble::Damaged,
+            Self::Store(StoreError::Lease(LeaseError::Held { .. })) => StoreTrouble::InUse,
+            Self::Store(StoreError::OwnershipMismatch { .. }) => StoreTrouble::Foreign,
+            Self::Store(StoreError::Io(error) | StoreError::Lease(LeaseError::Io(error)))
+                if matches!(
+                    error.kind(),
+                    ErrorKind::StorageFull | ErrorKind::QuotaExceeded
+                ) =>
+            {
+                StoreTrouble::Full
+            }
+            Self::Sqlite(error) => match error.sqlite_error_code() {
+                Some(ErrorCode::DiskFull) => StoreTrouble::Full,
+                Some(ErrorCode::DatabaseCorrupt | ErrorCode::NotADatabase) => StoreTrouble::Damaged,
+                Some(ErrorCode::DatabaseBusy | ErrorCode::DatabaseLocked) => StoreTrouble::InUse,
+                _ => StoreTrouble::Unavailable,
+            },
+            _ => StoreTrouble::Unavailable,
+        }
     }
 
     pub fn code(&self) -> &'static str {
@@ -270,6 +333,10 @@ impl fmt::Display for Error {
             Self::Json(e) => e.fmt(f),
             Self::Random(e) => write!(f, "could not generate a revoke ID: {e}"),
             Self::Refused(e) => e.fmt(f),
+            Self::Newer { stored, known } => write!(
+                f,
+                "cingulate store version {stored} is ahead of this binary's migration {known}"
+            ),
         }
     }
 }
@@ -523,10 +590,10 @@ impl ConsentStore {
             );
         }
         if outcome.store_ahead() {
-            return Err(Error::Store(StoreError::Migration(format!(
-                "cingulate store version {} is ahead of this binary's migration {}",
-                outcome.recorded, outcome.chain_max
-            ))));
+            return Err(Error::Newer {
+                stored: outcome.recorded,
+                known: outcome.chain_max,
+            });
         }
         db.with_conn(|conn| numbers::register(conn, number_floor))?;
         let store = Self {
@@ -538,6 +605,18 @@ impl ConsentStore {
         let settlements = store.sweep(now_ms)?;
         store.backfill_person_notices()?;
         Ok((store, settlements))
+    }
+
+    /// Write to the store without changing anything. After a failure this tells
+    /// whether writing works again when nothing else has to be written.
+    pub fn check_writable(&self) -> Result<()> {
+        self.transaction(|tx| {
+            tx.execute(
+                "UPDATE cingulate_id_seq SET value=value WHERE singleton=1",
+                [],
+            )?;
+            Ok(())
+        })
     }
 
     /// Change how many change-log rows each sweep keeps. Tests use a small

@@ -8,7 +8,7 @@ use std::{
     future::{ready, Future},
     path::PathBuf,
     sync::{
-        atomic::{AtomicBool, AtomicI64, AtomicU32, AtomicU64, AtomicU8, Ordering},
+        atomic::{AtomicBool, AtomicI64, AtomicU32, AtomicU64, Ordering},
         Arc, Mutex as StdMutex,
     },
     time::{Duration, SystemTime, UNIX_EPOCH},
@@ -34,7 +34,7 @@ use subc_protocol::{
         ManifestProvenance, ModuleManifest, OperationDelivery, ProviderRole,
     },
     provider_declarations::ProviderDeclarations,
-    session::{HealthReport, HealthStatus},
+    session::HealthReport,
     ModuleHelloAckBody, Principal,
 };
 use tokio::sync::{watch, Mutex};
@@ -73,6 +73,7 @@ mod presence;
 mod request_pools;
 mod sign_in;
 mod signature_list;
+mod store_health;
 mod transient_preview;
 mod worker_title;
 pub use pending_watch::{WatchSink, ITEM_LIMIT_BYTES, MAX_BACKLOG, MAX_WATCHES, WATCH_PENDING};
@@ -939,7 +940,9 @@ struct Inner {
     access_maintenance: Mutex<access::Maintenance>,
     options: Options,
     store: Mutex<Option<ConsentStore>>,
-    health: AtomicU8,
+    /// Held only to read or set it, never while the store works, so that a slow
+    /// store can't delay a health report.
+    store_health: StdMutex<store_health::StoreHealth>,
     machine_id: StdMutex<Option<String>>,
     waiters: StdMutex<Waiters>,
     routes: StdMutex<HashMap<RouteHandle, Stamp>>,
@@ -1292,6 +1295,9 @@ fn hide_config_plan_files(plan: &mut Map<String, Value>) {
     }
 }
 
+/// The code of a refusal that comes from the store itself.
+const STORE_ERROR: &str = "elicitation_store_error";
+
 fn store_error(error: cingulate_store::Error) -> Refusal {
     let mut refusal = Refusal::new(error.code(), error.to_string());
     if let cingulate_store::Error::Refused(error) = error {
@@ -1343,7 +1349,7 @@ impl Handler {
                 access_maintenance: Mutex::new(access::Maintenance::default()),
                 options,
                 store: Mutex::new(None),
-                health: AtomicU8::new(0),
+                store_health: StdMutex::default(),
                 machine_id: StdMutex::new(None),
                 waiters: StdMutex::new(Waiters::default()),
                 routes: StdMutex::new(HashMap::new()),
@@ -1374,17 +1380,14 @@ impl Handler {
         self.inner.previews.lock().expect("preview lock")
     }
 
-    /// Atomic-only: even a blocked card mutation cannot delay health.
+    fn store_health(&self) -> std::sync::MutexGuard<'_, store_health::StoreHealth> {
+        self.inner.store_health.lock().expect("store health lock")
+    }
+
     pub fn health_report(&self) -> HealthReport {
         HealthReport {
-            status: match self.inner.health.load(Ordering::Acquire) {
-                2 => HealthStatus::Ok,
-                1 => HealthStatus::Degraded,
-                _ => HealthStatus::Failing,
-            },
-            detail: None,
             metrics: Some(self.inner.bus_metrics.json()),
-            summary: None,
+            ..self.store_health().report()
         }
     }
 
@@ -1401,50 +1404,64 @@ impl Handler {
             }
             Err(error) => {
                 tracing::error!(%error, "invalid storage descriptor");
-                self.inner.health.store(0, Ordering::Release);
                 return;
             }
         };
         // Write the backup catalog before the store opens, so a first start on
         // a fresh machine has it even if the store is briefly held elsewhere.
         engram::bootstrap_catalog(&descriptor);
-        match self.try_open(&descriptor).await {
-            Ok(()) => {}
-            Err(error) if error.is_lease_held() => {
-                self.inner.health.store(1, Ordering::Release);
-                let weak = Arc::downgrade(&self.inner);
-                let clock = self.inner.options.clock.clone();
-                let budget = clock.now_ms().saturating_add(10_000);
-                let task = tokio::spawn(async move {
-                    let mut delay = 50;
-                    loop {
-                        clock
-                            .sleep_until(clock.now_ms().saturating_add(delay).min(budget))
-                            .await;
-                        let Some(inner) = weak.upgrade() else { return };
-                        let handler = Handler { inner };
-                        if clock.now_ms() >= budget {
-                            handler.inner.health.store(0, Ordering::Release);
+        if let Some(retry) = self.inner.retry.lock().expect("retry lock").take() {
+            retry.abort();
+        }
+        let mut retry = store_health::Retry::new();
+        let Err(error) = self.try_open(&descriptor).await else {
+            return;
+        };
+        if !self.open_failed(&error, retry.in_handover()) {
+            return;
+        }
+        // A full disk, a folder that isn't mounted yet or another process that
+        // still holds the store: all of them can pass without a restart.
+        let weak = Arc::downgrade(&self.inner);
+        let clock = self.inner.options.clock.clone();
+        let task = tokio::spawn(async move {
+            loop {
+                let wait = retry.wait_ms();
+                clock.sleep_until(clock.now_ms().saturating_add(wait)).await;
+                let Some(inner) = weak.upgrade() else { return };
+                let handler = Handler { inner };
+                if *handler.inner.stopping.borrow() {
+                    return;
+                }
+                match handler.try_open(&descriptor).await {
+                    Ok(()) => {
+                        // Its folder may not have been there the first time.
+                        engram::bootstrap_catalog(&descriptor);
+                        tracing::info!("consent store opened after earlier failures");
+                        return;
+                    }
+                    Err(error) => {
+                        if !handler.open_failed(&error, retry.in_handover()) {
                             return;
                         }
-                        match handler.try_open(&descriptor).await {
-                            Ok(()) => return,
-                            Err(error) if error.is_lease_held() => delay = (delay * 2).min(1000),
-                            Err(error) => {
-                                tracing::error!(%error, "consent store open failed");
-                                handler.inner.health.store(0, Ordering::Release);
-                                return;
-                            }
-                        }
                     }
-                });
-                *self.inner.retry.lock().expect("retry lock") = Some(task.abort_handle());
+                }
             }
-            Err(error) => {
-                tracing::error!(%error, "consent store open failed");
-                self.inner.health.store(0, Ordering::Release);
-            }
+        });
+        *self.inner.retry.lock().expect("retry lock") = Some(task.abort_handle());
+    }
+
+    /// Note why the store didn't open. Returns whether to try again.
+    fn open_failed(&self, error: &cingulate_store::Error, in_handover: bool) -> bool {
+        let trouble = error.trouble();
+        let handover = in_handover && error.is_lease_held();
+        let news = self.store_health().open_failed(trouble, handover);
+        let retry = trouble.may_pass();
+        // Once per reason, not once per try.
+        if news && !handover {
+            tracing::error!(%error, retry, "consent store open failed");
         }
+        retry
     }
 
     async fn try_open(&self, descriptor: &StorageDescriptor) -> Result<(), cingulate_store::Error> {
@@ -1474,7 +1491,7 @@ impl Handler {
         self.note_writes(&store);
         self.inner.bus_metrics.refresh(&store);
         *self.inner.store.lock().await = Some(store);
-        self.inner.health.store(2, Ordering::Release);
+        self.store_health().opened();
         self.inner.fleet_records.wake();
         self.spawn_pending_notices().await;
         if self.inner.options.sweep_timer {
@@ -1488,11 +1505,22 @@ impl Handler {
         let weak = Arc::downgrade(&self.inner);
         let clock = self.inner.options.clock.clone();
         let task = tokio::spawn(async move {
+            let mut failing = false;
             loop {
                 clock.sleep_until(clock.now_ms().saturating_add(1000)).await;
                 let Some(inner) = weak.upgrade() else { return };
-                if let Err(error) = (Handler { inner }).timer_tick().await {
-                    tracing::error!(%error, "consent sweep failed");
+                // One line per outage: on a full disk, a line per second makes
+                // it worse.
+                match (Handler { inner }).timer_tick().await {
+                    Err(error) if !failing => {
+                        tracing::error!(%error, "consent sweep failed; will retry every second");
+                        failing = true;
+                    }
+                    Ok(()) if failing => {
+                        tracing::info!("consent sweep works again");
+                        failing = false;
+                    }
+                    _ => {}
                 }
             }
         });
@@ -1508,8 +1536,26 @@ impl Handler {
     /// The timer and deterministic tests use exactly the same sweep path.
     pub async fn timer_tick(&self) -> Result<(), Refusal> {
         self.available()?;
+        let result = self.tick().await;
+        let mut health = self.store_health();
+        match &result {
+            Ok(()) => health.tick_passed(),
+            Err(error) if error.code == STORE_ERROR => health.tick_failed(),
+            Err(_) => {}
+        }
+        drop(health);
+        result
+    }
+
+    async fn tick(&self) -> Result<(), Refusal> {
+        let check = self.store_health().take_check();
         let settlements = self
-            .with_store(|store| store.sweep(self.inner.options.clock.now_ms()))
+            .with_store(|store| {
+                if check {
+                    store.check_writable()?;
+                }
+                store.sweep(self.inner.options.clock.now_ms())
+            })
             .await?;
         self.settlements(&settlements).await;
         self.purge_previews().await?;
@@ -1544,7 +1590,7 @@ impl Handler {
     }
 
     fn available(&self) -> Result<(), Refusal> {
-        if self.inner.health.load(Ordering::Acquire) == 2 {
+        if self.store_health().is_open() {
             Ok(())
         } else {
             Err(Refusal::new(
@@ -1562,9 +1608,14 @@ impl Handler {
         let store = guard
             .as_ref()
             .ok_or_else(|| Refusal::new("consent_unavailable", "consent store is not open"))?;
-        let result = f(store).map_err(store_error);
+        let result = f(store);
         self.note_writes(store);
-        result
+        result.map_err(|error| {
+            if error.code() == STORE_ERROR {
+                self.store_health().failed_with(error.trouble());
+            }
+            store_error(error)
+        })
     }
 
     fn block_until(&self, id: &str) -> Option<i64> {
@@ -2076,7 +2127,12 @@ impl Handler {
             && checked_feature_declared(&params, SERVED_TIME_FEATURE).unwrap_or(false);
         let mut reply = self
             .dispatch_with_context_inner(stamp, method, params, ctx, confirm_card)
-            .await?;
+            .await
+            .inspect_err(|error| {
+                if error.code == STORE_ERROR {
+                    self.store_health().suspect();
+                }
+            })?;
         if served_time {
             self.add_served_time(method, &mut reply);
         }
@@ -3625,7 +3681,7 @@ impl ModuleHandler for Handler {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use subc_protocol::{BindIdentity, RouteTarget};
+    use subc_protocol::{session::HealthStatus, BindIdentity, RouteTarget};
 
     #[derive(Clone)]
     struct LogBuffer(std::sync::Arc<std::sync::Mutex<Vec<u8>>>);
@@ -3793,6 +3849,42 @@ mod tests {
                 assert!(!log.contains(private), "private data in log: {log}");
             }
             bytes.lock().unwrap().clear();
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn an_outage_of_the_store_logs_its_start_and_its_end_only() {
+        let bytes = Arc::new(StdMutex::new(Vec::new()));
+        let buffer = LogBuffer(bytes.clone());
+        let subscriber = tracing_subscriber::fmt()
+            .without_time()
+            .with_ansi(false)
+            .with_writer(move || buffer.clone())
+            .finish();
+        let _guard = tracing::subscriber::set_default(subscriber);
+        let dir = tempfile::tempdir().expect("scratch directory");
+        let descriptor = storage_descriptor(None, dir.path().to_str().unwrap());
+        let handler = Handler::new(Options::default());
+        handler.try_open(&descriptor).await.unwrap();
+        let path = cingulate_store::sqlite_store_path(dir.path().to_str().unwrap(), "ck-cingulate");
+        let other = rusqlite::Connection::open(path).unwrap();
+        let count = |text: &str| {
+            let log = String::from_utf8(bytes.lock().unwrap().clone()).unwrap();
+            log.lines().filter(|line| line.contains(text)).count()
+        };
+        for outage in 1..=2 {
+            other
+                .execute_batch("ALTER TABLE access_notices RENAME TO away")
+                .unwrap();
+            tokio::time::sleep(Duration::from_secs(60)).await;
+            assert_eq!(count("consent sweep failed"), outage);
+            assert_eq!(handler.health_report().status, HealthStatus::Degraded);
+            other
+                .execute_batch("ALTER TABLE away RENAME TO access_notices")
+                .unwrap();
+            tokio::time::sleep(Duration::from_secs(60)).await;
+            assert_eq!(count("consent sweep works again"), outage);
+            assert_eq!(handler.health_report().status, HealthStatus::Ok);
         }
     }
 
