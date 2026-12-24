@@ -1869,14 +1869,11 @@ impl Handler {
             },
             async {
                 let project_id = stamp.scope.as_ref()?.project_id.as_deref()?;
-                Some(
-                    self.inner
-                        .options
-                        .resolver
-                        .project_name(project_id)
-                        .await
-                        .unwrap_or_else(|| project_id.to_owned()),
-                )
+                let name = self.inner.options.resolver.project_name(project_id).await;
+                Some((
+                    name.is_some(),
+                    name.unwrap_or_else(|| project_id.to_owned()),
+                ))
             }
         );
         let mut resolved_name = None;
@@ -1925,7 +1922,8 @@ impl Handler {
             subject.label = "Service Connections".into();
             resolved_name = None;
         }
-        if let Some(project) = project {
+        if let Some((project_named, project)) = project {
+            let named = project_named && (!has_agent || resolved_name.is_some());
             // An app shows the module's name in place of a bare caller id. With a
             // project behind it the id is no longer recognised as one, so the
             // words for people have to stand here.
@@ -1938,8 +1936,10 @@ impl Handler {
                 .into();
             }
             subject.label = format!("{} in project {project}", subject.label);
-            // The store uses this display value for both new cards and dedup refreshes.
-            resolved_name = Some(subject.label.clone());
+            // The store writes a resolved name over the label of a card that is
+            // already open. A label with an id in it must not replace the names
+            // that the person has been reading there.
+            resolved_name = named.then(|| subject.label.clone());
         }
         Ok(RequestIdentity {
             owner: stamp.owner(),

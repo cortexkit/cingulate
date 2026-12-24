@@ -177,6 +177,61 @@ async fn stamped_project_name_is_stored_served_and_refreshed() {
     );
 }
 
+#[tokio::test(start_paused = true)]
+async fn a_refresh_without_an_answer_from_the_registry_keeps_the_names() {
+    let (f, projects) = fixture();
+    projects
+        .enumerations
+        .lock()
+        .unwrap()
+        .push_back(registry(&[("pj-one", "Cingulate")]));
+    let descriptor = cingulate_store::storage_descriptor(None, f._dir.path().to_str().unwrap());
+    let (store, _) = ConsentStore::open(&descriptor, 0).unwrap();
+    let mut request = request();
+    request.dedup_key = Some("project-subject".into());
+    let file = |identity| store.create(&identity, request.clone(), 0).unwrap().record;
+    let first = file(
+        f.handler
+            .identity(&stamp(Some("pj-one")), &request)
+            .await
+            .unwrap(),
+    );
+    assert_eq!(first.subject.label, "Alfonso in project Cingulate");
+
+    f.clock.advance(CACHE_MS);
+    projects.hang_resolve.store(true, Ordering::Relaxed);
+    let identity = f
+        .handler
+        .identity(&stamp(Some("pj-one")), &request)
+        .await
+        .unwrap();
+    // A new card shows the id, because it has no better label yet.
+    assert_eq!(identity.subject.label, "Alfonso in project pj-one");
+    assert_eq!(identity.resolved_name, None);
+    let refreshed = file(identity);
+    assert_eq!(refreshed.elicitation_id, first.elicitation_id);
+    assert_eq!(refreshed.subject.label, "Alfonso in project Cingulate");
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_label_with_an_unknown_agent_is_not_a_resolved_name() {
+    let (f, projects) = fixture();
+    f.names.hang.store(true, Ordering::Relaxed);
+    f.runtime.hang.store(true, Ordering::Relaxed);
+    projects
+        .enumerations
+        .lock()
+        .unwrap()
+        .push_back(registry(&[("pj-one", "Cingulate")]));
+    let identity = f
+        .handler
+        .identity(&stamp(Some("pj-one")), &request())
+        .await
+        .unwrap();
+    assert_eq!(identity.subject.label, "agent-alf in project Cingulate");
+    assert_eq!(identity.resolved_name, None);
+}
+
 #[tokio::test]
 async fn alias_uses_current_project_name() {
     let (f, projects) = fixture();
