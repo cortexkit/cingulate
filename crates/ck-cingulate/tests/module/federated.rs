@@ -6,7 +6,7 @@ use subc_protocol::scope::{
     ScopeStamp,
 };
 
-fn facts(claim: Option<RemoteClaim>) -> FederatedAttributes {
+pub(super) fn facts(claim: Option<RemoteClaim>) -> FederatedAttributes {
     FederatedAttributes::new(
         FederatedPeerClass::Computer,
         "a".repeat(32),
@@ -47,7 +47,7 @@ fn bind(
     )
 }
 
-fn subject(facts: FederatedAttributes) -> Stamp {
+pub(super) fn subject(facts: FederatedAttributes) -> Stamp {
     Stamp::from_bind(&bind(facts, "plexus", "claim-invented-1", 1))
 }
 

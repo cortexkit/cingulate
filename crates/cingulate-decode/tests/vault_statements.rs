@@ -1,7 +1,7 @@
 //! How a card's vault statements are refused, and what a stored card may keep.
 
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
-use cingulate_decode::{Refusal, SecretUse, VaultAccess};
+use cingulate_decode::{ConsentRequest, Refusal, SecretUse, VaultAccess};
 use serde_json::{json, Value};
 
 const GENERIC: &str = "invalid secret approval statement or envelope";
@@ -106,4 +106,25 @@ fn vault_access_names_another_version_and_another_kind() {
             &format!("invalid vault_access {problem}"),
         );
     }
+}
+
+/// Two uses on one card can come from one chat only. Otherwise a late answer has
+/// no chat that could be told.
+#[test]
+fn a_card_for_two_chats_names_none() {
+    let filing: Value = serde_json::from_str(include_str!(
+        "../../../test-vectors/secret-use-approval-v2/filer-request.json"
+    ))
+    .unwrap();
+    let mut card = filing["params"].clone();
+    let request = ConsentRequest::decode(card.clone()).unwrap();
+    assert_eq!(request.asking_scope().unwrap().reference, "H");
+
+    let second = &mut card["secret_use"]["items"][1]["statement_b64url"];
+    let bytes = URL_SAFE_NO_PAD.decode(second.as_str().unwrap()).unwrap();
+    let mut statement: Value = serde_json::from_slice(&bytes).unwrap();
+    statement["scope"]["ref"] = json!("another-chat");
+    *second = json!(URL_SAFE_NO_PAD.encode(serde_json::to_vec(&statement).unwrap()));
+    let request = ConsentRequest::decode(card).unwrap();
+    assert_eq!(request.asking_scope(), None);
 }

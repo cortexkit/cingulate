@@ -446,6 +446,19 @@ async fn only_the_filer_or_the_provider_of_a_section_may_issue() {
 }
 
 #[tokio::test]
+async fn a_paired_computer_cannot_file_a_permission_to_sign() {
+    let c = Cards::open().await;
+    let paired = federated::subject(federated::facts(None));
+    for card in [always(), install()] {
+        let message = c.refuse(&paired, card).await;
+        assert_eq!(
+            message,
+            "grant: a paired computer can't file permissions to sign"
+        );
+    }
+}
+
+#[tokio::test]
 async fn one_signed_choice_queues_its_container_for_every_reader() {
     let c = Cards::open().await;
     let id = c.file(always()).await;

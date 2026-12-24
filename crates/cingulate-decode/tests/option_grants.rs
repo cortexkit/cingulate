@@ -79,6 +79,21 @@ fn an_option_and_sections_give_their_permissions_in_signing_order() {
 }
 
 #[test]
+fn two_options_need_two_permissions() {
+    let mut card = email_card(permission(1).filed());
+    let mut other = card["options"][1].clone();
+    other["id"] = json!("always_again");
+    card["options"].as_array_mut().unwrap().insert(2, other);
+    let refusal = ConsentRequest::decode(card.clone()).unwrap_err();
+    assert_eq!(
+        refusal.message,
+        "options[2].grant.payload_b64url.grant_id: repeats an earlier grant id"
+    );
+    card["options"][2]["grant"] = permission(2).filed();
+    ConsentRequest::decode(card).unwrap();
+}
+
+#[test]
 fn the_grant_and_the_local_label_of_an_option_are_checked() {
     let card = || email_card(permission(1).filed());
     let filed = |change: &dyn Fn(&mut Permission)| {

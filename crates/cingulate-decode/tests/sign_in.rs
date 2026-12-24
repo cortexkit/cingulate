@@ -53,6 +53,16 @@ fn accepted(body: Value) -> SignIn {
         .expect("the button is kept")
 }
 
+#[test]
+fn only_a_card_with_the_button_names_who_asked() {
+    let mut body = filing();
+    body["asked_by"] = json!({"agent_id": "agent-cedar"});
+    let request = ConsentRequest::decode(body.clone()).unwrap();
+    assert_eq!(request.asked_by.unwrap().agent_id, "agent-cedar");
+    body.as_object_mut().unwrap().remove(FIELD);
+    refused(body, "asked_by is only for a card with sign_in");
+}
+
 #[track_caller]
 fn refused(body: Value, message: &str) {
     let error = ConsentRequest::decode(body).unwrap_err();
