@@ -1188,11 +1188,7 @@ impl ConsentStore {
                 )?;
                 record.sealed_inputs = raw.map(|raw| serde_json::from_str(&raw)).transpose()?;
             }
-            record.grant_container_b64url =
-                load_grant_container(conn, &record)?.map(|bytes| URL_SAFE_NO_PAD.encode(bytes));
-            record.grant_containers = flow_grant_container_wire(conn, &record)?;
-            record.batch_grant_containers = grant_cards::batch_wire(conn, &record)?;
-            record.option_grant_containers = option_grants::load(conn, &record)?;
+            load_containers(conn, &mut record)?;
             Ok(record)
         })
     }
@@ -1854,6 +1850,9 @@ impl ConsentStore {
                     save(tx, &record)?;
                 }
             }
+            // A card answered just before is handed over with this reply. Its
+            // requester has let go of the call and may not read it again.
+            load_containers(tx, &mut record)?;
             Ok(Mutation {
                 value: record,
                 settlements,
@@ -2061,11 +2060,7 @@ impl ConsentStore {
                         if owner.is_none() {
                             record.outcome_wire()
                         } else {
-                            record.grant_container_b64url = load_grant_container(&tx, &record)?
-                                .map(|bytes| URL_SAFE_NO_PAD.encode(bytes));
-                            record.grant_containers = flow_grant_container_wire(&tx, &record)?;
-                            record.batch_grant_containers = grant_cards::batch_wire(&tx, &record)?;
-                            record.option_grant_containers = option_grants::load(&tx, &record)?;
+                            load_containers(&tx, &mut record)?;
                             record.requester_read_wire(None)
                         }
                     }
@@ -2276,6 +2271,17 @@ fn flow_grant_container_wire(
             })
             .collect()
     }))
+}
+
+/// Add the signed permissions of an answered card, which only its requester gets.
+/// They stay in the outbox, so load them after the last `save` of the record.
+fn load_containers(conn: &Connection, record: &mut ElicitationRecord) -> Result<()> {
+    record.grant_container_b64url =
+        load_grant_container(conn, record)?.map(|bytes| URL_SAFE_NO_PAD.encode(bytes));
+    record.grant_containers = flow_grant_container_wire(conn, record)?;
+    record.batch_grant_containers = grant_cards::batch_wire(conn, record)?;
+    record.option_grant_containers = option_grants::load(conn, record)?;
+    Ok(())
 }
 
 fn load_grant_container(conn: &Connection, record: &ElicitationRecord) -> Result<Option<Vec<u8>>> {

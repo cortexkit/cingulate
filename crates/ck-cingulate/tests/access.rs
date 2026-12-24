@@ -694,15 +694,7 @@ async fn a_card_without_a_fonso_never_shows_the_callers_id_as_a_name() {
             "Quick session in project Garden",
             None,
         ),
-        // Apps know the bare id and show the module's name for it.
-        (
-            "aft",
-            false,
-            &sandbox,
-            false,
-            "reserved:aft",
-            Some("Quick session"),
-        ),
+        ("aft", false, &sandbox, false, "Quick session", None),
         // This module's cards never name an agent, even when its session has one.
         (
             "astrocyte",

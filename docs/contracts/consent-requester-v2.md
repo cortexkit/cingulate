@@ -1378,7 +1378,7 @@ refusals.
 - **Pending card:** detach commits, and the reply is the card record with
   `detached: true`.
 - **Already settled card:** detach changes nothing and returns the settled
-  record. The requester then returns that answer in the held call, and no notice
+  record, with the signed permissions as in `consent.get` (0.78.0). The requester then returns that answer in the held call, and no notice
   is ever sent for the card.
 - **Repeated detach:** always returns the card's current record: still pending
   with `detached: true`, or settled if it settled in between. It never undoes
