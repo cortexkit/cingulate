@@ -137,8 +137,16 @@ pub fn routes() -> [(&'static str, Stamp, u8); 3] {
 }
 
 /// Approve and read what the filer reads. With a connection on the card, the
-/// app sends the vault's part first, under the same signature.
-async fn approved(card: &Card, operator: &Stamp, device: &Device, each: Option<u8>) -> Value {
+/// app sends the vault's part first, under the same signature. `await_read`
+/// also records `consent.await` beside `consent.get`, which only the real-form
+/// cards carry so the older files keep their recorded parts.
+async fn approved(
+    card: &Card,
+    operator: &Stamp,
+    device: &Device,
+    each: Option<u8>,
+    await_read: bool,
+) -> Value {
     let (f, id) = card.file().await;
     let envelope = card.vault_envelope(device);
     let things = card.signed_things(envelope.as_ref());
@@ -172,6 +180,17 @@ async fn approved(card: &Card, operator: &Stamp, device: &Device, each: Option<u
     let again = f.ok(operator, "consent.answer", params.clone()).await;
     assert_eq!(again["alreadyAnswered"], true, "{again}");
     let mut value = json!({"answer":answer,"filer_get":read});
+    if await_read {
+        let awaited = exchange(
+            &f,
+            &basal(),
+            "consent.await",
+            json!({"elicitation_id":id,"timeout_ms":0}),
+        )
+        .await;
+        assert_eq!(awaited["reply"], read["reply"], "{awaited}");
+        value["filer_await"] = awaited;
+    }
     if let Some(envelope) = &envelope {
         verify_envelope(envelope.bytes(), list, device);
         let text: Value = serde_json::from_slice(envelope.bytes()).unwrap();
@@ -217,7 +236,7 @@ async fn member(card: &Card, one_key: &Card) -> Value {
     Value::Object(cases)
 }
 
-async fn served(card: &Card, each: bool) -> Value {
+async fn served(card: &Card, each: bool, await_read: bool) -> Value {
     let f = card.store(Modules::Current).await;
     let filing = exchange(&f, &basal(), "consent.request", card.body.clone()).await;
     let id = filing["reply"]["elicitation_id"].as_str().unwrap();
@@ -225,13 +244,16 @@ async fn served(card: &Card, each: bool) -> Value {
     let get = read(&f, card, id).await;
     let member = get["reply"].get("signatureList");
     assert_eq!(member, (!each).then_some(&json!(true)));
+    if await_read {
+        assert_eq!(get["reply"]["expiresAtMs"], card.expires_at_ms);
+    }
     let served = get["reply"]["flowInstall"]["secrets"].as_array().unwrap();
     let filed = card.body["flow_install"]["secrets"].as_array().unwrap();
     assert_eq!(served.len(), filed.len());
     let mut approvals = serde_json::Map::new();
     for (route, operator, scalar) in routes() {
         let device = Device::p256(scalar);
-        let approval = approved(card, &operator, &device, each.then_some(scalar)).await;
+        let approval = approved(card, &operator, &device, each.then_some(scalar), await_read).await;
         approvals.insert(route.into(), approval);
     }
     let decline = card.choose(id, "decline");
@@ -241,12 +263,176 @@ async fn served(card: &Card, each: bool) -> Value {
     assert_eq!(read["reply"]["answered_choice_id"], "decline");
     assert!(read["reply"].get("grant_containers").is_none());
     assert!(outbox(&f).is_empty());
+    let mut declined = json!({"answer":answer,"filer_get":read});
+    if await_read {
+        let awaited = exchange(
+            &f,
+            &basal(),
+            "consent.await",
+            json!({"elicitation_id":id,"timeout_ms":0}),
+        )
+        .await;
+        assert_eq!(awaited["reply"], read["reply"], "{awaited}");
+        declined["filer_await"] = awaited;
+    }
     json!({
         "filing":filing,
         "get":get,
         "approve":approvals,
-        "decline":{"answer":answer,"filer_get":read},
+        "decline":declined,
     })
+}
+
+/// The filing `params` of the v1 mixed fleet recording, read from that file so
+/// the real-form card files exactly what the requester sent there.
+fn real_mixed_filing() -> Value {
+    let path = corpus("flow-install-grants-v1").join("fleet-mixed-flow-and-connection-batch.json");
+    let recorded: Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
+    let params = &recorded["routes"]["paired-phone"]["file"]["params"];
+    for route in ["paired-desktop", "local-desktop"] {
+        assert_eq!(&recorded["routes"][route]["file"]["params"], params);
+    }
+    params.clone()
+}
+
+/// A second saved-key grant for the same automation in the recorded vault
+/// grant's shape. The vault's recordings only hold one saved-key credential
+/// for this automation, so this entry's subject id, request id and grant id
+/// are chosen here and must not be read as vault recordings; its holder,
+/// machine, fleet, destination, methods, action, issuer and deadlines all
+/// come from the recorded grant so no rule of the vault's or the filer's is
+/// bent to fit it.
+fn second_saved_key(recorded: &Prepared, identity: &Value) -> Prepared {
+    let first_record: Value = serde_json::from_slice(&recorded.record_bytes).unwrap();
+    let first_payload: Value = serde_json::from_slice(&recorded.payload_bytes).unwrap();
+    let first_row = &first_payload["rows"][0];
+    let machine_id = first_record["computers"][0].as_str().unwrap();
+    assert_eq!(machine_id, FLEET_LOCAL);
+    assert_eq!(
+        first_row["subject"]["destination"]["kind"]
+            .as_str()
+            .unwrap(),
+        "agent_api_key"
+    );
+    let holder = Holder::Flow {
+        machine_id: machine_id.into(),
+        flow_id: identity["flow_id"].as_str().unwrap().into(),
+        install_id: identity["install_id"].as_str().unwrap().into(),
+        version: identity["version"].as_i64().unwrap(),
+        code_hash: identity["code_hash"].as_str().unwrap().into(),
+    };
+    let row = RowInput {
+        holder,
+        subject: Subject {
+            kind: SubjectKind::Credential,
+            // A specific saved API key (`apikey:`), as the vault writes for a
+            // saved key: a `category:` id on a flow row is refused.
+            id: "credential:apikey:openai:example-team".into(),
+            destination: Some(SecretDestination {
+                kind: SecretKind::AgentApiKey,
+                r#use: first_row["subject"]["destination"]["use"].clone(),
+                machine_id: None,
+            }),
+        },
+        actions: vec![action(
+            "use",
+            "Use this secret",
+            Effect::Send,
+            first_row["actions"][0]["definition_digest"]
+                .as_str()
+                .unwrap(),
+        )],
+        groups: vec![],
+        methods: Some(
+            first_row["methods"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|method| method.as_str().unwrap().to_owned())
+                .collect(),
+        ),
+        resource: None,
+    };
+    let issued_at_ms = first_record["issued_at_ms"].as_i64().unwrap();
+    assert_eq!(issued_at_ms as u64, NOW);
+    let payload = GrantPayload::encode(
+        GrantInput {
+            grant_id: "00000000000000000000000002020001".into(),
+            issuer: first_payload["issuer"].as_str().unwrap().into(),
+            decision: Decision::Use,
+            rows: vec![row],
+            computers: vec![machine_id.into()],
+            expires_at_ms: None,
+            replaces: vec![],
+        },
+        issued_at_ms,
+    )
+    .unwrap();
+    let payload_bytes = payload.canonical_bytes().to_vec();
+    let record = Grant {
+        id: payload.grant_id().into(),
+        fleet_id: first_record["fleet_id"].as_str().unwrap().into(),
+        issuer: payload.issuer().into(),
+        computers: Computers::Listed(vec![machine_id.into()]),
+        payload_digest: payload.payload_digest(),
+        issued_at_ms: issued_at_ms as u64,
+        deliver_until_ms: first_record["deliver_until_ms"].as_u64().unwrap(),
+    };
+    let record_bytes = Record::Grant(record.clone()).canonical_bytes().unwrap();
+    let prepared = Prepared {
+        request_id: "01MCC5RM000000000000104002".into(),
+        record,
+        record_bytes,
+        payload_bytes,
+    };
+    let encoded: Value = serde_json::from_slice(&prepared.payload_bytes).unwrap();
+    assert_eq!(encoded["rows"][0]["actions"], first_row["actions"]);
+    assert_eq!(encoded["rows"][0]["methods"], first_row["methods"]);
+    assert_ne!(prepared.request_id, recorded.request_id);
+    assert_ne!(prepared.record.id, recorded.record.id);
+    prepared
+}
+
+/// Two cards in the real automation install form (`approve`/`decline`,
+/// manifest, `binding` and `dedup_key`): one with a saved key and a new
+/// connection, and one with two saved keys and no connection.
+fn real_cards() -> [(&'static str, Card); 2] {
+    let source = connect_flow_samples::source(true);
+    let calls = connect_flow_samples::requests(&source, "mixed-flow-and-connection-batch");
+    let body = real_mixed_filing();
+    let first_grant = Prepared::from_vault(&calls[0]["reply"]);
+    assert_eq!(body["flow_install"]["secrets"][0], first_grant.entry());
+    assert_eq!(
+        body["flow_install"]["secrets"][1],
+        fleet_statement(&calls[1]["reply"])
+    );
+    let expiry = first_grant
+        .record
+        .deliver_until_ms
+        .min(calls[1]["reply"]["expires_at_ms"].as_u64().unwrap());
+    let mixed = Card {
+        body: body.clone(),
+        grants: vec![(0, first_grant)],
+        approve: "approve",
+        expires_at_ms: expiry,
+        features: vec![SECRET, GRANTS, ENTRIES, FLEET],
+        this_computer: FLEET_LOCAL,
+    };
+    let second = second_saved_key(&mixed.grants[0].1, &body["flow_install"]["flow_identity"]);
+    let mut two_body = body;
+    two_body["flow_install"]["secrets"] = json!([mixed.grants[0].1.entry(), second.entry(),]);
+    let two_keys = Card {
+        body: two_body,
+        grants: vec![(0, Prepared::from_vault(&calls[0]["reply"])), (1, second)],
+        approve: "approve",
+        expires_at_ms: expiry,
+        features: vec![SECRET, GRANTS],
+        this_computer: FLEET_LOCAL,
+    };
+    [
+        ("real-mixed-flow-and-connection", mixed),
+        ("real-two-keys", two_keys),
+    ]
 }
 
 async fn refusals(cards: &[(&'static str, Card); 4]) -> Value {
@@ -353,7 +539,7 @@ pub async fn generate() -> BTreeMap<String, Vec<u8>> {
     let rsa = Device::rsa();
     for (name, card) in &cards {
         let each = *name == "one-key";
-        values.insert(format!("{name}.json"), served(card, each).await);
+        values.insert(format!("{name}.json"), served(card, each, false).await);
         if each {
             continue;
         }
@@ -374,9 +560,24 @@ pub async fn generate() -> BTreeMap<String, Vec<u8>> {
         }
         inputs.insert((*name).into(), Value::Object(signed));
     }
+    // New keys only: the entries for the cards above keep their exact values.
+    for (name, card) in &real_cards() {
+        values.insert(format!("{name}.json"), served(card, false, true).await);
+        let mut signed = serde_json::Map::new();
+        for (route, _, scalar) in routes() {
+            let device = Device::p256(scalar);
+            let envelope = card.vault_envelope(&device);
+            let mut input = device.signing_input(&card.signed_things(envelope.as_ref()));
+            if let Some(envelope) = envelope {
+                input["vault_envelope_b64url"] = json!(encode(envelope.bytes()));
+            }
+            signed.insert(route.into(), input);
+        }
+        inputs.insert((*name).into(), Value::Object(signed));
+    }
     values.insert("signing-input.json".into(), Value::Object(inputs));
     let (name, card) = &cards[1];
-    let answer = approved(card, &grant_card::paired_desktop(), &rsa, None).await;
+    let answer = approved(card, &grant_card::paired_desktop(), &rsa, None, false).await;
     values.insert(
         "rsa-answer.json".into(),
         json!({"card":name,"paired-desktop-rsa":answer}),

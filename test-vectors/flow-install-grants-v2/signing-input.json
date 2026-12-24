@@ -55,6 +55,115 @@
       "vault_envelope_b64url": "eyJkZWNpc2lvbiI6ImFsbG93IiwiZGV2aWNlX2ZpbmdlcnByaW50IjoiYzhmMTkzZTY3OGU3NjJmOWM0YjI4ZmM5ZTExYTZlNDNkNWNkNzkyZDJlMWUzNzZlNTZiODBhNzZmMjI3NDRhYyIsImR1cmF0aW9uIjoidmVyc2lvbiIsImdyYW50X2V4cGlyZXNfYXRfbXMiOjAsImlzc3VlZF9hdF9tcyI6MTgwMDAwMDAwMDAwMCwiaXRlbXMiOlt7InJlcXVlc3RfaWQiOiIwMU1DQzVSTTAwMDAwMDAwMDAwMDAwMDAwMSIsInN0YXRlbWVudF9zaGEyNTYiOiIyODljYTk1Y2NjYmIwNjBiYzE2NDVjODFkYjA5YTViZDJlYmI4NWUzYzJjOGJjYTNhZTlmYmQ4MTg4NTRlMDk1In1dLCJ2IjoiY2stc2VjcmV0LXVzZS1lbnZlbG9wZS92MSJ9"
     }
   },
+  "real-mixed-flow-and-connection": {
+    "local-desktop": {
+      "algorithm": "p256",
+      "digests": [
+        {
+          "digest": "9c808967f1145c4c4a0cefe7f844b2eb04f118f5b7db8509d5a6235a21b33602",
+          "of": "flow_install.secrets[0].grant"
+        },
+        {
+          "digest": "b0c6c878f05bbe3ef85abb6dc8a493787c5814e2a7964d5366970b93a749e7c2",
+          "of": "vault_envelope"
+        }
+      ],
+      "public_key_b64url": "BFcHhZtBuRiVO85jcKKl0XnoPuxZ-KMhpWhbU0UpSu0qBOQKuGXt-JkwQRzWFeQDVzBX7FzYaemr6VKa8ObC8FY",
+      "public_key_form": "uncompressed SEC1 point",
+      "signature_b64url": "MEUCIQCKESM0HNLiNNaA4ykJhNqCU6Q3u0P9x1J4qa-r97ufbwIgHdpWC2oatvHl-jVfuycaUuMYSB0b1d42NWk5OTdd44Y",
+      "text_b64url": "eyJkaWdlc3RzIjpbIjljODA4OTY3ZjExNDVjNGM0YTBjZWZlN2Y4NDRiMmViMDRmMTE4ZjViN2RiODUwOWQ1YTYyMzVhMjFiMzM2MDIiLCJiMGM2Yzg3OGYwNWJiZTNlZjg1YWJiNmRjOGE0OTM3ODdjNTgxNGUyYTc5NjRkNTM2Njk3MGI5M2E3NDllN2MyIl0sImtpbmQiOiJzaWduYXR1cmUtbGlzdC92MSIsInNpZ25lciI6eyJmaW5nZXJwcmludCI6IjIzNDUxMzM1OTkwOGU1ZGVhNDg4YWIzMWVlOWE0Y2ZhNWMwYjc0NDg1MTA3ZjA5MGNhNmQ5YTg2OWFkOWI0N2QiLCJrZXkiOiJkZXZpY2UifX0",
+      "vault_envelope_b64url": "eyJkZWNpc2lvbiI6ImFsbG93IiwiZGV2aWNlX2ZpbmdlcnByaW50IjoiMjM0NTEzMzU5OTA4ZTVkZWE0ODhhYjMxZWU5YTRjZmE1YzBiNzQ0ODUxMDdmMDkwY2E2ZDlhODY5YWQ5YjQ3ZCIsImR1cmF0aW9uIjoidmVyc2lvbiIsImdyYW50X2V4cGlyZXNfYXRfbXMiOjAsImlzc3VlZF9hdF9tcyI6MTgwMDAwMDAwMDAwMCwiaXRlbXMiOlt7InJlcXVlc3RfaWQiOiIwMU1DQzVSTTAwMDAwMDAwMDAwMDAwMDAwMSIsInN0YXRlbWVudF9zaGEyNTYiOiIyODljYTk1Y2NjYmIwNjBiYzE2NDVjODFkYjA5YTViZDJlYmI4NWUzYzJjOGJjYTNhZTlmYmQ4MTg4NTRlMDk1In1dLCJ2IjoiY2stc2VjcmV0LXVzZS1lbnZlbG9wZS92MSJ9"
+    },
+    "paired-desktop": {
+      "algorithm": "p256",
+      "digests": [
+        {
+          "digest": "6630b5749fd1e6b8b3b5c8c024c73bdb3457aba38929620e64c420e1c2619100",
+          "of": "vault_envelope"
+        },
+        {
+          "digest": "9c808967f1145c4c4a0cefe7f844b2eb04f118f5b7db8509d5a6235a21b33602",
+          "of": "flow_install.secrets[0].grant"
+        }
+      ],
+      "public_key_b64url": "BAIX5hfwtkQ5KCePlpmeaaI6TywVK99tbN9m5bgCgtTtGUp968uXcS0t2jyoWqh2Wlb0X8dYWZZS8ol8ZTBuV5Q",
+      "public_key_form": "uncompressed SEC1 point",
+      "signature_b64url": "MEUCIQD1OrV_LjPJlmDIaWiCJ8mbQ0vg95ZqKaUmBYdzV8GkIwIgXvjU52omSluaVtOX2h44GjQ0q06qHGdv7Nnt_-YDP4c",
+      "text_b64url": "eyJkaWdlc3RzIjpbIjY2MzBiNTc0OWZkMWU2YjhiM2I1YzhjMDI0YzczYmRiMzQ1N2FiYTM4OTI5NjIwZTY0YzQyMGUxYzI2MTkxMDAiLCI5YzgwODk2N2YxMTQ1YzRjNGEwY2VmZTdmODQ0YjJlYjA0ZjExOGY1YjdkYjg1MDlkNWE2MjM1YTIxYjMzNjAyIl0sImtpbmQiOiJzaWduYXR1cmUtbGlzdC92MSIsInNpZ25lciI6eyJmaW5nZXJwcmludCI6IjJiYWQwZmQ2MTBkOTllYWU0NDNlOTMyYTI2MTQyYmNhMWU1ZmE5OTViNDUxODQ1MjgyN2U3OGVmMWYzMTdmZjAiLCJrZXkiOiJkZXZpY2UifX0",
+      "vault_envelope_b64url": "eyJkZWNpc2lvbiI6ImFsbG93IiwiZGV2aWNlX2ZpbmdlcnByaW50IjoiMmJhZDBmZDYxMGQ5OWVhZTQ0M2U5MzJhMjYxNDJiY2ExZTVmYTk5NWI0NTE4NDUyODI3ZTc4ZWYxZjMxN2ZmMCIsImR1cmF0aW9uIjoidmVyc2lvbiIsImdyYW50X2V4cGlyZXNfYXRfbXMiOjAsImlzc3VlZF9hdF9tcyI6MTgwMDAwMDAwMDAwMCwiaXRlbXMiOlt7InJlcXVlc3RfaWQiOiIwMU1DQzVSTTAwMDAwMDAwMDAwMDAwMDAwMSIsInN0YXRlbWVudF9zaGEyNTYiOiIyODljYTk1Y2NjYmIwNjBiYzE2NDVjODFkYjA5YTViZDJlYmI4NWUzYzJjOGJjYTNhZTlmYmQ4MTg4NTRlMDk1In1dLCJ2IjoiY2stc2VjcmV0LXVzZS1lbnZlbG9wZS92MSJ9"
+    },
+    "paired-phone": {
+      "algorithm": "p256",
+      "digests": [
+        {
+          "digest": "9c808967f1145c4c4a0cefe7f844b2eb04f118f5b7db8509d5a6235a21b33602",
+          "of": "flow_install.secrets[0].grant"
+        },
+        {
+          "digest": "b725518c1a1756b25465d6fd25209b62364e7759d16382814813c6703a330270",
+          "of": "vault_envelope"
+        }
+      ],
+      "public_key_b64url": "BB4YUy_UdUwC8wQdnHXOszuD_9gax85P6ILMscmLxYlupGwxHE4v9A3ZajZT5uRURdMt_khuztdcepDGoYiBwKM",
+      "public_key_form": "uncompressed SEC1 point",
+      "signature_b64url": "MEUCIQDnUl2VjZJjQWJ_780NXMt7z_wYmHzQYxV3HClBQis6TQIgK1t4_jfZvlHDSsBkrBeObL-iLSy0QW8XS11PWVHlfWM",
+      "text_b64url": "eyJkaWdlc3RzIjpbIjljODA4OTY3ZjExNDVjNGM0YTBjZWZlN2Y4NDRiMmViMDRmMTE4ZjViN2RiODUwOWQ1YTYyMzVhMjFiMzM2MDIiLCJiNzI1NTE4YzFhMTc1NmIyNTQ2NWQ2ZmQyNTIwOWI2MjM2NGU3NzU5ZDE2MzgyODE0ODEzYzY3MDNhMzMwMjcwIl0sImtpbmQiOiJzaWduYXR1cmUtbGlzdC92MSIsInNpZ25lciI6eyJmaW5nZXJwcmludCI6ImM4ZjE5M2U2NzhlNzYyZjljNGIyOGZjOWUxMWE2ZTQzZDVjZDc5MmQyZTFlMzc2ZTU2YjgwYTc2ZjIyNzQ0YWMiLCJrZXkiOiJkZXZpY2UifX0",
+      "vault_envelope_b64url": "eyJkZWNpc2lvbiI6ImFsbG93IiwiZGV2aWNlX2ZpbmdlcnByaW50IjoiYzhmMTkzZTY3OGU3NjJmOWM0YjI4ZmM5ZTExYTZlNDNkNWNkNzkyZDJlMWUzNzZlNTZiODBhNzZmMjI3NDRhYyIsImR1cmF0aW9uIjoidmVyc2lvbiIsImdyYW50X2V4cGlyZXNfYXRfbXMiOjAsImlzc3VlZF9hdF9tcyI6MTgwMDAwMDAwMDAwMCwiaXRlbXMiOlt7InJlcXVlc3RfaWQiOiIwMU1DQzVSTTAwMDAwMDAwMDAwMDAwMDAwMSIsInN0YXRlbWVudF9zaGEyNTYiOiIyODljYTk1Y2NjYmIwNjBiYzE2NDVjODFkYjA5YTViZDJlYmI4NWUzYzJjOGJjYTNhZTlmYmQ4MTg4NTRlMDk1In1dLCJ2IjoiY2stc2VjcmV0LXVzZS1lbnZlbG9wZS92MSJ9"
+    }
+  },
+  "real-two-keys": {
+    "local-desktop": {
+      "algorithm": "p256",
+      "digests": [
+        {
+          "digest": "22406800a4d5996c9e02ab4fed6eb01a464a0e65bb2d266331fa71a5d42d1976",
+          "of": "flow_install.secrets[1].grant"
+        },
+        {
+          "digest": "9c808967f1145c4c4a0cefe7f844b2eb04f118f5b7db8509d5a6235a21b33602",
+          "of": "flow_install.secrets[0].grant"
+        }
+      ],
+      "public_key_b64url": "BFcHhZtBuRiVO85jcKKl0XnoPuxZ-KMhpWhbU0UpSu0qBOQKuGXt-JkwQRzWFeQDVzBX7FzYaemr6VKa8ObC8FY",
+      "public_key_form": "uncompressed SEC1 point",
+      "signature_b64url": "MEUCIQDvTSxOcLT22SzHFs-ren9qeID4vIkLrVews3XH-zSgbwIgBOirG4awBl4DXmjwGV_h_3udtVD9YMczd7cn82Lvhzs",
+      "text_b64url": "eyJkaWdlc3RzIjpbIjIyNDA2ODAwYTRkNTk5NmM5ZTAyYWI0ZmVkNmViMDFhNDY0YTBlNjViYjJkMjY2MzMxZmE3MWE1ZDQyZDE5NzYiLCI5YzgwODk2N2YxMTQ1YzRjNGEwY2VmZTdmODQ0YjJlYjA0ZjExOGY1YjdkYjg1MDlkNWE2MjM1YTIxYjMzNjAyIl0sImtpbmQiOiJzaWduYXR1cmUtbGlzdC92MSIsInNpZ25lciI6eyJmaW5nZXJwcmludCI6IjIzNDUxMzM1OTkwOGU1ZGVhNDg4YWIzMWVlOWE0Y2ZhNWMwYjc0NDg1MTA3ZjA5MGNhNmQ5YTg2OWFkOWI0N2QiLCJrZXkiOiJkZXZpY2UifX0"
+    },
+    "paired-desktop": {
+      "algorithm": "p256",
+      "digests": [
+        {
+          "digest": "22406800a4d5996c9e02ab4fed6eb01a464a0e65bb2d266331fa71a5d42d1976",
+          "of": "flow_install.secrets[1].grant"
+        },
+        {
+          "digest": "9c808967f1145c4c4a0cefe7f844b2eb04f118f5b7db8509d5a6235a21b33602",
+          "of": "flow_install.secrets[0].grant"
+        }
+      ],
+      "public_key_b64url": "BAIX5hfwtkQ5KCePlpmeaaI6TywVK99tbN9m5bgCgtTtGUp968uXcS0t2jyoWqh2Wlb0X8dYWZZS8ol8ZTBuV5Q",
+      "public_key_form": "uncompressed SEC1 point",
+      "signature_b64url": "MEQCICkQHvCbhHYZDHVsAwfsCeBG3wsWldlFI0FD_6ThQGQ2AiA8g90KfwDY10-F9qjXzZw2Abop8pUkOGnviOiQqAo2EA",
+      "text_b64url": "eyJkaWdlc3RzIjpbIjIyNDA2ODAwYTRkNTk5NmM5ZTAyYWI0ZmVkNmViMDFhNDY0YTBlNjViYjJkMjY2MzMxZmE3MWE1ZDQyZDE5NzYiLCI5YzgwODk2N2YxMTQ1YzRjNGEwY2VmZTdmODQ0YjJlYjA0ZjExOGY1YjdkYjg1MDlkNWE2MjM1YTIxYjMzNjAyIl0sImtpbmQiOiJzaWduYXR1cmUtbGlzdC92MSIsInNpZ25lciI6eyJmaW5nZXJwcmludCI6IjJiYWQwZmQ2MTBkOTllYWU0NDNlOTMyYTI2MTQyYmNhMWU1ZmE5OTViNDUxODQ1MjgyN2U3OGVmMWYzMTdmZjAiLCJrZXkiOiJkZXZpY2UifX0"
+    },
+    "paired-phone": {
+      "algorithm": "p256",
+      "digests": [
+        {
+          "digest": "22406800a4d5996c9e02ab4fed6eb01a464a0e65bb2d266331fa71a5d42d1976",
+          "of": "flow_install.secrets[1].grant"
+        },
+        {
+          "digest": "9c808967f1145c4c4a0cefe7f844b2eb04f118f5b7db8509d5a6235a21b33602",
+          "of": "flow_install.secrets[0].grant"
+        }
+      ],
+      "public_key_b64url": "BB4YUy_UdUwC8wQdnHXOszuD_9gax85P6ILMscmLxYlupGwxHE4v9A3ZajZT5uRURdMt_khuztdcepDGoYiBwKM",
+      "public_key_form": "uncompressed SEC1 point",
+      "signature_b64url": "MEUCIQD6yz_LouGR4HP-D6j2vtoHEGnOhd1YXG8Lu4MBiln6AQIgNKp9SLIBU6OuXE5RFHmpOvEycWeQG_7I9Ve4VJgVeoU",
+      "text_b64url": "eyJkaWdlc3RzIjpbIjIyNDA2ODAwYTRkNTk5NmM5ZTAyYWI0ZmVkNmViMDFhNDY0YTBlNjViYjJkMjY2MzMxZmE3MWE1ZDQyZDE5NzYiLCI5YzgwODk2N2YxMTQ1YzRjNGEwY2VmZTdmODQ0YjJlYjA0ZjExOGY1YjdkYjg1MDlkNWE2MjM1YTIxYjMzNjAyIl0sImtpbmQiOiJzaWduYXR1cmUtbGlzdC92MSIsInNpZ25lciI6eyJmaW5nZXJwcmludCI6ImM4ZjE5M2U2NzhlNzYyZjljNGIyOGZjOWUxMWE2ZTQzZDVjZDc5MmQyZTFlMzc2ZTU2YjgwYTc2ZjIyNzQ0YWMiLCJrZXkiOiJkZXZpY2UifX0"
+    }
+  },
   "two-keys": {
     "local-desktop": {
       "algorithm": "p256",
