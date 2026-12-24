@@ -695,6 +695,7 @@ async fn manifest_envelope_health_and_unknown_ops() {
             "permissions-incomplete/v1",
             "permissions-revoke-all/v1",
             "served-time/v1",
+            "consent-detach-vault/v1",
             "card-check-setting/v1"
         ]
     );
@@ -929,6 +930,7 @@ fn route_bind_decodes_flow_attribute_without_declaring_flow_capability() {
             "permissions-incomplete/v1",
             "permissions-revoke-all/v1",
             "served-time/v1",
+            "consent-detach-vault/v1",
             "card-check-setting/v1"
         ]
     );

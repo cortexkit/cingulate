@@ -1029,3 +1029,10 @@ fn deny_payload_v1_manifest_is_pinned_and_covers_exact_bytes() {
     );
     coverage(name, 4);
 }
+
+#[test]
+fn vault_late_answers_v1_manifest_is_pinned_and_covers_exact_bytes() {
+    let name = "vault-late-answers-v1";
+    pin(name, "PIN");
+    coverage(name, 3);
+}

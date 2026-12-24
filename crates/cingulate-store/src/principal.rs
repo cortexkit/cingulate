@@ -10,13 +10,16 @@ pub fn is_prefrontal_principal(label: &str) -> bool {
         .is_some_and(is_prefrontal_module)
 }
 
+/// The Credential Vault. It files on a route of its own, which belongs to no chat.
+pub const VAULT: &str = "reserved:claustrum";
+
 /// The names that people read for the callers that may file a card, on the card
 /// (`requesterName`) and in its notice. Both module ids of prefrontal have the one
 /// name.
 pub const REQUESTER_NAMES: [(&str, &str); 12] = [
     ("reserved:callosum", "This computer's settings"),
     ("reserved:cerebellum", "Browser and Computer Use"),
-    ("reserved:claustrum", "Credential Vault"),
+    (VAULT, "Credential Vault"),
     ("reserved:plexus", "Service Connections"),
     ("reserved:broca", "Model Runner"),
     ("reserved:entorhinal", "Fonsos and Projects"),

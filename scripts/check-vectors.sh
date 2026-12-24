@@ -57,6 +57,7 @@ for example in \
   generate_session_ended_vectors \
   generate_transient_preview_once_vectors \
   generate_transient_preview_vectors \
+  generate_vault_late_answers_vectors \
   generate_vault_recovery_passkey_served_vectors \
   generate_vault_statements_vectors \
   generate_watch_pending_vectors \

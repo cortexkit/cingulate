@@ -1764,10 +1764,11 @@ impl ConsentStore {
     ) -> Result<Mutation<ElicitationRecord>> {
         self.transaction(|tx| {
             let mut record = owned(tx, owner, id, now_ms)?;
-            if record.request.kind != "consent" {
+            let vault_card = record.requester == VAULT && record.late_answer_chat().is_some();
+            if record.request.kind != "consent" && !vault_card {
                 return Err(refuse(
                     "elicitation_requester_refused",
-                    "consent.detach is admitted only for kind consent",
+                    "consent.detach is admitted only for kind consent, and for the vault's cards about a saved secret",
                 ));
             }
             let mut settlements = Vec::new();

@@ -452,6 +452,8 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 // computers (`fleet.revoke_all`).
                 permissions::REVOKE_ALL_CAPABILITY.into(),
                 SERVED_TIME_CAPABILITY.into(),
+                // The vault may call `consent.detach` for its cards about a saved secret.
+                "consent-detach-vault/v1".into(),
                 settings::CAPABILITY.into(),
             ],
             requires: vec![],

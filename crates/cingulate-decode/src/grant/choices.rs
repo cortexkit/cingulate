@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use cingulate_grant::{Decision, GrantPayload, Holder, Row, SubjectKind};
-use cingulate_statements::{Body, Coverage, Retained, Statement, StatementError};
+use cingulate_statements::{Body, Coverage, Retained, Scope, Statement, StatementError};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
@@ -128,6 +128,18 @@ impl GrantRequest {
             }
         }
         Ok(deadline)
+    }
+
+    /// The chat that asked, as the statement of the local choices names it.
+    pub(crate) fn asking_scope(&self) -> Option<Scope> {
+        let Self::Alternatives(grant) = self else {
+            return None;
+        };
+        let statement = local_statement(grant.local_statement_b64url.as_deref()?).ok()?;
+        match statement.body() {
+            Body::AgentSecret(body) => Some(body.scope.clone()),
+            _ => None,
+        }
     }
 
     pub fn grant_ids(&self) -> Result<Vec<String>, Refusal> {

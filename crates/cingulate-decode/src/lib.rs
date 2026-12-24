@@ -5,6 +5,7 @@
 
 use std::{collections::HashSet, fmt};
 
+use cingulate_statements::Scope;
 use serde::{de, Deserialize, Deserializer, Serialize};
 use serde_json::{Map, Value};
 
@@ -968,6 +969,21 @@ impl ConsentRequest {
 
     pub fn is_everyday(&self) -> bool {
         self.everyday == Some(true)
+    }
+
+    /// The chat that asked for a saved secret, as the vault's statement on the
+    /// card names it. `None` if the card has no such statement, or several that
+    /// name different chats.
+    pub fn asking_scope(&self) -> Option<Scope> {
+        if let Some(grant) = &self.grant {
+            return grant.asking_scope();
+        }
+        let statements = self.secret_use.as_ref()?.statements().ok()?;
+        let first = statements.first()?.scope();
+        (statements
+            .iter()
+            .all(|statement| statement.scope() == first))
+        .then(|| first.clone())
     }
 
     pub fn is_secret_card(&self) -> bool {

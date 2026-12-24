@@ -1213,7 +1213,7 @@ desktop attempt read from the durable audit.
 
 This detached-call definition does not authorize answers after a deadline.
 `secret_use` is refused after its earliest statement expiry, for both allow and
-decline; it does not support `consent.detach`.
+decline. It supports `consent.detach` only when the [vault files it](#the-vaults-cards-0780).
 
 A requester that raises a generic `consent` card while holding an agent's tool
 call usually waits on `consent.await` and returns the answer in that call. When
@@ -1234,7 +1234,7 @@ or its program ended.
 ### `consent.detach {id}`
 
 Admitted only from the principal that raised the card, and only for kind
-`consent`. Other kinds refuse `elicitation_requester_refused`; an unknown id or a
+`consent` or for [the vault's cards about a saved secret](#the-vaults-cards-0780). Other kinds refuse `elicitation_requester_refused`; an unknown id or a
 card raised by another principal answers with the existing not-found and owner
 refusals.
 
@@ -1301,6 +1301,22 @@ The target bytes are pinned in
 [`test-vectors/consent-late-answer-v1/`](../../test-vectors/consent-late-answer-v1/README.md).
 Cingulate's implementation must produce them byte for byte, and core decodes
 them.
+
+### The vault's cards (0.78.0)
+
+The vault (`reserved:claustrum`) files the cards for saved secrets itself, on a route
+that belongs to no chat. The chat that asked stands in its signed statement. When
+`catalog.list` advertises `consent-detach-vault/v1`, the vault may call
+`consent.detach` for these cards, too, with the rules above:
+
+- **`secret_use`** cards, unless their statements name different chats.
+- **`grant`** cards with `local_statement_b64url`.
+
+The `consent_answered` notice then goes to the `scope` of the statement (`ref` and
+`epoch`): the Fonso's chat, or the worker whose call needed the secret. `requester` is
+`claustrum`. A card without a statement, such as a permission for a bot, refuses
+`elicitation_requester_refused`, and so does `secret_use` from every other requester.
+See the [recorded samples](../../test-vectors/vault-late-answers-v1/README.md).
 
 ## Manifest-binding requester (0.18.0)
 

@@ -809,6 +809,7 @@ async fn live_daemon_catalog_contains_consent_manifest() {
             "permissions-incomplete/v1",
             "permissions-revoke-all/v1",
             "served-time/v1",
+            "consent-detach-vault/v1",
             "card-check-setting/v1"
         ]
     );

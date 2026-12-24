@@ -59,7 +59,7 @@ fn encoded(value: &Value) -> String {
     URL_SAFE_NO_PAD.encode(serde_jcs::to_vec(value).unwrap())
 }
 
-fn filing() -> Value {
+pub fn filing() -> Value {
     let entries = alternatives().map(|input| entry(input, DELIVERY));
     // The full filing intentionally uses a different order than the options.
     json!({"kind":"grant","grant":{

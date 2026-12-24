@@ -2,7 +2,7 @@ use cingulate_decode::{hidden_characters::replace_line_hidden, ConsentRequest};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 
-use crate::ScopeIdentity;
+use crate::{principal::VAULT, ScopeIdentity};
 
 /// The `session.notice` purpose for an answer that arrives after the requester
 /// stopped holding the agent's call.
@@ -440,12 +440,30 @@ struct LateAnswerFields<'a> {
 }
 
 impl ElicitationRecord {
+    /// The chat that a late answer goes to: the one that the daemon stamped on the
+    /// requester's route. The vault files on a route of its own, which belongs to
+    /// no chat, and names the one that asked in its statement.
+    pub(crate) fn late_answer_chat(&self) -> Option<ScopeIdentity> {
+        if self.asker.is_some() {
+            return self.asker.clone();
+        }
+        if self.requester != VAULT {
+            return None;
+        }
+        let scope = self.request.asking_scope()?;
+        Some(ScopeIdentity {
+            scope_ref: scope.reference,
+            scope_epoch: scope.epoch,
+            agent_id: None,
+        })
+    }
+
     /// The exact `session.notice` body for a settled detached card, or `None`
-    /// for a pending card or one raised on a route with no stamped session.
+    /// for a pending card or one with no chat to tell.
     /// It carries only the outcome: never `requester_ref`, the prompt, facts
     /// or any other request content.
     pub fn late_answer_notice(&self) -> Option<String> {
-        let asker = self.asker.as_ref()?;
+        let asker = self.late_answer_chat()?;
         let settled_at_ms = self.answered_at_ms?;
         let outcome = match self.state {
             State::Pending => return None,

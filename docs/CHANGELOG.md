@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- When you allow a saved secret after the Fonso has stopped waiting for it, the Fonso now hears of your answer,
+  as with other cards. The vault marks the card with `consent.detach` (`consent-detach-vault/v1`); samples in
+  `vault-late-answers-v1`.
 - When you allow a command outside the sandbox from another of your computers, "Verify it's you" now comes
   only when the setting or the safety level asks for it, as on your phone and on the computer that asked.
   Until now it always came there.
