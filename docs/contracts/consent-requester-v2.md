@@ -1508,8 +1508,10 @@ receive the map itself. A map that isn't one of strings, or an ID that no row
 has, refuses `elicitation_invalid_request`. So does the name of a secret,
 because the payload already carries it. A name that is empty, longer than 64
 characters, or has control, format or separator characters is ignored, and the
-card shows the ID. `consent.get` returns the filing's `grant` unchanged. Send the
-same names on a `dedup_key` refresh; other names replace the card.
+card shows the ID. `consent.get` returns the `grant` as filed. (0.76.0) Names
+don't count when a filing is repeated: the open card stays, takes over the names
+of the new filing and keeps earlier ones that are missing in it. Before, other
+names replaced the card.
 
 The record's `deliver_until_ms` may be at most 7 days after its `issued_at_ms`.
 Since 0.70.0 a longer window refuses `elicitation_invalid_request`, because apps

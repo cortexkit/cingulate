@@ -204,3 +204,58 @@ async fn batch_that_grants_new_access_is_refused_at_filing() {
         "grant.records[0].payload_b64url.decision: a batch must be keep_existing"
     );
 }
+
+/// The names on the open card, as the vault reads them.
+async fn filed_names(fixture: &Fixture, id: &Value) -> Value {
+    let get = json!({"elicitation_id": id});
+    let vault = grant_card::filer("claustrum");
+    let card = fixture.call(&vault, "consent.get", get).await.unwrap();
+    assert_eq!(card["state"], "pending");
+    card["grant"]["subject_names"].clone()
+}
+
+/// The vault looks its names up for every filing. One that lost the reply repeats
+/// it, and by then a bot can have another name, or none was found.
+#[tokio::test]
+async fn a_repeated_filing_with_other_names_keeps_the_open_card() {
+    for (name, other) in [
+        (MIGRATION, PROPOSAL),
+        (PROPOSAL, SECRETS_SWITCH),
+        (SECRETS_SWITCH, MIGRATION),
+    ] {
+        let filing: Value = serde_json::from_slice(&sample_bytes(name)).unwrap();
+        assert!(filing["dedup_key"].is_string(), "{name}");
+        let fixture = Fixture::open(Some("0000000000000000000000000000000a")).await;
+        fixture.clock.set(FILED_AT_MS);
+        let vault = grant_card::filer("claustrum");
+        let file = |request: Value| {
+            let (fixture, vault) = (&fixture, &vault);
+            async move {
+                let filed = fixture.call(vault, "consent.request", request).await;
+                filed.unwrap()["elicitation_id"].clone()
+            }
+        };
+        let id = file(filing.clone()).await;
+        let mut names = filing["grant"]["subject_names"].clone();
+        assert_eq!(filed_names(&fixture, &id).await, names, "{name}");
+
+        let renamed = names.as_object().unwrap().keys().next().unwrap().clone();
+        let mut repeated = filing.clone();
+        repeated["grant"]["subject_names"] = json!({renamed.as_str(): "Another name"});
+        assert_eq!(file(repeated).await, id, "{name}");
+        names[&renamed] = json!("Another name");
+        assert_eq!(filed_names(&fixture, &id).await, names, "{name}");
+
+        let mut repeated = filing.clone();
+        let grant = repeated["grant"].as_object_mut().unwrap();
+        grant.remove("subject_names");
+        assert_eq!(file(repeated).await, id, "{name}");
+        assert_eq!(filed_names(&fixture, &id).await, names, "{name}");
+
+        // Other records are another question.
+        let other: Value = serde_json::from_slice(&sample_bytes(other)).unwrap();
+        let mut changed = filing.clone();
+        changed["grant"] = other["grant"].clone();
+        assert_ne!(file(changed).await, id, "{name}");
+    }
+}

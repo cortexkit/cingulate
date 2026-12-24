@@ -69,6 +69,29 @@ impl GrantRequest {
         }
     }
 
+    /// Take over the names of an earlier filing for the subjects this one doesn't
+    /// name. The names are unsigned and only for display.
+    pub fn keep_subject_names(&mut self, earlier: Option<&BTreeMap<String, String>>) {
+        let Some(earlier) = earlier else { return };
+        let names = match self {
+            Self::Single(grant) => &mut grant.subject_names,
+            Self::Alternatives(_) => return,
+            Self::Batch(grant) => &mut grant.subject_names,
+        }
+        .get_or_insert_default();
+        for (id, name) in earlier {
+            names.entry(id.clone()).or_insert_with(|| name.clone());
+        }
+    }
+
+    pub fn clear_subject_names(&mut self) {
+        match self {
+            Self::Single(grant) => grant.subject_names = None,
+            Self::Alternatives(_) => {}
+            Self::Batch(grant) => grant.subject_names = None,
+        }
+    }
+
     pub fn entry_path(&self, index: usize) -> String {
         match self {
             Self::Single(_) => "grant".to_owned(),
