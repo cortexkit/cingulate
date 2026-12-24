@@ -50,6 +50,7 @@ pub use grant_outbox::{GrantOutboxResult, PendingGrant};
 pub use grant_revoke::{
     Confirmation, FleetRecordRef, FleetRevoke, FleetRevokeCompletion, FleetRevokeRow, FleetScope,
     FleetStatusTarget, GrantRevoke, PendingRevoke, RevokeCheck, RevokeConfirmation,
+    UnconfirmedRevoke,
 };
 use person_notice::enqueue_person_notice;
 pub use record::{

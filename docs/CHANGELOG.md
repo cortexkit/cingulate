@@ -25,6 +25,8 @@
 - A computer whose name has a joined emoji or another hidden character keeps its name on cards and on the
   Permissions page, without that character. Names of more than 64 characters are shortened.
 - The line under a card's title marks characters in a project's folder name that would disguise the path.
+- A permission that was removed and then given again is an ordinary permission on the Permissions page.
+  While the message bus was down, it said "Revoke pending" and couldn't be removed.
 - Newer shared libraries. When the message bus loses a change while a computer's own bus restarts, it is
   noticed within five seconds instead of minutes later.
 

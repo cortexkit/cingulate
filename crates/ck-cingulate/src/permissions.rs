@@ -14,6 +14,8 @@ use subc_protocol::{BindIdentity, RouteTarget};
 
 #[cfg(test)]
 mod list_tests;
+mod pending;
+use pending::PendingRevokes;
 
 pub(super) const PROVIDER_TIMEOUT: Duration = Duration::from_secs(5);
 pub(super) const REVOKE: &str = "permissions.revoke";
@@ -1067,13 +1069,7 @@ impl Handler {
                 Refusal::new("permissions_unavailable", "pending grant revokes could not be read")
             })?
             .unwrap_or_default();
-        let mut pending_by_module = BTreeMap::<_, Vec<_>>::new();
-        for event in &pending {
-            pending_by_module
-                .entry(event.module.as_str())
-                .or_default()
-                .push(event);
-        }
+        let pending = PendingRevokes::new(pending);
         for module in &mut modules {
             let module_id = module["module"]
                 .as_str()
@@ -1111,33 +1107,8 @@ impl Handler {
                     agent_id.is_some(),
                 );
             }
-            let pending = pending_by_module.get(module_id.as_str());
             for grant in grants {
-                if let Some(fields) = grant.as_object_mut() {
-                    fields.remove("revoke_pending");
-                    if let Some(requested_at_ms) =
-                        fields.get("id").and_then(Value::as_str).and_then(|id| {
-                            pending?
-                                .iter()
-                                .filter(|event| {
-                                    event.grant_id == id
-                                        && event.fleet.as_ref().is_none_or(|fleet| {
-                                            fields.get("fleet").is_some_and(|row| {
-                                                row["grant_id"] == fleet.grant_id
-                                                    && row["row_key"] == fleet.row_key
-                                            })
-                                        })
-                                })
-                                .map(|event| event.requested_at_ms)
-                                .max()
-                        })
-                    {
-                        fields.insert(
-                            "revoke_pending".into(),
-                            json!({"requested_at_ms":requested_at_ms}),
-                        );
-                    }
-                }
+                pending.mark(&module_id, grant);
                 let Some(holder) = grant.get_mut("holder").and_then(Value::as_object_mut) else {
                     continue;
                 };

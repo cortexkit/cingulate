@@ -1057,7 +1057,12 @@ async fn renewed_revoke_replaces_a_confirmation_that_does_not_cover_the_newest_r
         )
         .await
         .unwrap();
-        assert_eq!(inventory["modules"][0]["grants"][0]["id"], "computer-1");
+        let given_again = &inventory["modules"][0]["grants"][0];
+        assert_eq!(given_again["id"], "computer-1");
+        assert!(
+            given_again.get("revoke_pending").is_none(),
+            "the holder will keep what was given after the removal"
+        );
 
         // T3: the direct reply is lost, so the new request reuses the pending
         // revoke. A denial also adds its newly passed device check, which is

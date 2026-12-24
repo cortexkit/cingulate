@@ -55,7 +55,10 @@ fn delayed_confirmation_after_restore_does_not_clear_new_revoke() {
         1,
         "the regranted row's revoke must stay pending"
     );
-    assert_eq!(pending[0].requested_at_ms, second.event.requested_at_ms);
+    assert_eq!(
+        pending[0].event.requested_at_ms,
+        second.event.requested_at_ms
+    );
     assert_ne!(first.event.revoke_id, second.event.revoke_id);
     assert_eq!(store.grant_revokes_due(201).unwrap(), [second]);
     assert_eq!(confirmation, Confirmation::UnknownRevoke);
@@ -126,10 +129,14 @@ fn checked_revoke_is_kept_across_reopen_and_upgrades_an_unchecked_pending_revoke
         .unwrap();
     assert_eq!(again.event.check, Some(RevokeCheck::Device));
     assert_eq!(again.last_published_at_ms, Some(103));
+    // The event keeps its request time; the newest one is read beside it.
+    let unconfirmed = store.pending_permission_revokes().unwrap();
+    assert_eq!(unconfirmed[0].event.requested_at_ms, 100);
+    assert_eq!(unconfirmed[0].last_requested_at_ms, 110);
     // The daily republish reads the check back too.
     assert_eq!(store.grant_revokes_due(103).unwrap(), [again]);
     assert_eq!(
-        store.pending_permission_revokes().unwrap()[0].check,
+        store.pending_permission_revokes().unwrap()[0].event.check,
         Some(RevokeCheck::Device)
     );
 }

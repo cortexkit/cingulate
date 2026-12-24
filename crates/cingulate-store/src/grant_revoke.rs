@@ -87,6 +87,15 @@ pub struct PendingRevoke {
     pub last_published_at_ms: Option<i64>,
 }
 
+/// A removal that its holder hasn't confirmed, as the Permissions page needs it.
+#[derive(Debug, PartialEq, Eq)]
+pub struct UnconfirmedRevoke {
+    pub event: GrantRevoke,
+    /// When the person last asked for it. A repeated request keeps the event,
+    /// and with it the event's own request time.
+    pub last_requested_at_ms: i64,
+}
+
 #[derive(Debug)]
 pub struct RevokeConfirmation {
     pub revoke_id: String,
@@ -556,13 +565,19 @@ impl ConsentStore {
         })
     }
 
-    pub fn pending_permission_revokes(&self) -> Result<Vec<GrantRevoke>> {
+    pub fn pending_permission_revokes(&self) -> Result<Vec<UnconfirmedRevoke>> {
         self.read(|conn| {
             let mut stmt = conn.prepare(
-                "SELECT revoke_id,module,grant_id,granted_at_ms,requested_at_ms,last_published_at_ms,fleet,device_check \
+                "SELECT revoke_id,module,grant_id,granted_at_ms,requested_at_ms,last_published_at_ms,fleet,device_check, \
+                        max(coalesce(renewed_at_ms,requested_at_ms),requested_at_ms) \
                  FROM grant_revokes WHERE confirmed_at_ms IS NULL",
             )?;
-            let rows = stmt.query_map([], |row| Ok(read_pending(row)?.event))?;
+            let rows = stmt.query_map([], |row| {
+                Ok(UnconfirmedRevoke {
+                    event: read_pending(row)?.event,
+                    last_requested_at_ms: row.get(8)?,
+                })
+            })?;
             Ok(rows.collect::<rusqlite::Result<_>>()?)
         })
     }

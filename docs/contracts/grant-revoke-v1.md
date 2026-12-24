@@ -139,7 +139,10 @@ stream's seven-day retention never drops one. It keeps confirmed revokes for 30 
 
 `permissions.list_all` adds `revoke_pending: {requested_at_ms}` to each row with an unconfirmed
 revoke. Surfaces show "Revoke pending" in place of the Revoke action. A reader that does not know the
-member ignores it; a second revoke it sends is harmless.
+member ignores it; a second revoke it sends is harmless. **(0.75.0)** A row whose `granted_at_ms` is
+later than the newest request time doesn't carry it, except for a revoke with a `fleet` payload, which
+names one exact grant: the permission was given again after the removal, so by the
+[apply rule](#apply-rule) the holder keeps it, and it can be removed like any other.
 
 ## A computer without the message bus (0.70.0)
 
