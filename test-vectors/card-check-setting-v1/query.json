@@ -1,0 +1,100 @@
+{
+  "refused": {
+    "agent": {
+      "method": "consent.card_check",
+      "params": {},
+      "reply": {
+        "error": {
+          "code": "elicitation_requester_refused",
+          "message": "requester reserved:aft is refused"
+        }
+      },
+      "route": "session_of_a_fonso"
+    },
+    "local_desktop": {
+      "method": "consent.card_check",
+      "params": {},
+      "reply": {
+        "error": {
+          "code": "elicitation_requester_refused",
+          "message": "requester direct is refused"
+        }
+      },
+      "route": "local_desktop"
+    },
+    "local_program": {
+      "method": "consent.card_check",
+      "params": {},
+      "reply": {
+        "error": {
+          "code": "elicitation_requester_refused",
+          "message": "requester direct is refused"
+        }
+      },
+      "route": "local_program"
+    },
+    "operator": {
+      "method": "consent.card_check",
+      "params": {},
+      "reply": {
+        "error": {
+          "code": "elicitation_requester_refused",
+          "message": "requester reserved:callosum is refused"
+        }
+      },
+      "route": "operator"
+    },
+    "paired_desktop": {
+      "method": "consent.card_check",
+      "params": {},
+      "reply": {
+        "error": {
+          "code": "elicitation_requester_refused",
+          "message": "requester reserved:callosum is refused"
+        }
+      },
+      "route": "paired_desktop"
+    },
+    "phone": {
+      "method": "consent.card_check",
+      "params": {},
+      "reply": {
+        "error": {
+          "code": "elicitation_requester_refused",
+          "message": "requester reserved:callosum is refused"
+        }
+      },
+      "route": "phone"
+    }
+  },
+  "settings_not_read": {
+    "method": "consent.card_check",
+    "params": {},
+    "reply": {
+      "result": {
+        "card_check": "tap_and_check"
+      }
+    },
+    "route": "module"
+  },
+  "tap": {
+    "method": "consent.card_check",
+    "params": {},
+    "reply": {
+      "result": {
+        "card_check": "tap"
+      }
+    },
+    "route": "module"
+  },
+  "tap_and_check": {
+    "method": "consent.card_check",
+    "params": {},
+    "reply": {
+      "result": {
+        "card_check": "tap_and_check"
+      }
+    },
+    "route": "module"
+  }
+}

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Approvals has its first setting: "Verify it's you for approvals" decides whether a tap is enough for
+  everyday approvals, such as a website, a file or a command. It counts for every module that marks such a card
+  with `everyday: true`. New: capability `card-check-setting/v1`, query `consent.card_check`, samples in
+  `card-check-setting-v1`. While Approvals can't read its settings, the check is needed.
 - Approvals keeps a short history of every answer: when it was given, for which Fonso, what was asked, what
   the answer was, and from which device. Until now a card's content was gone 24 hours after it closed. The
   history can name commands, paths and saved secrets. What a person types, temporary previews, scripts and

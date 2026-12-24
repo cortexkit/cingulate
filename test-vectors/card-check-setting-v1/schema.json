@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "card_check": {
+      "default": "tap",
+      "description": "Choose whether a tap is enough when you allow something everyday, such as a website, a file or a command, or whether you verify it's you first. Saved secrets, your bots and everything else that always asks aren't affected.",
+      "oneOf": [
+        {
+          "const": "tap",
+          "title": "Tap to approve"
+        },
+        {
+          "const": "tap_and_check",
+          "title": "Verify it's you to approve"
+        }
+      ],
+      "title": "Verify it's you for approvals",
+      "type": "string",
+      "x-ck-apply": "live",
+      "x-ck-bound": "raise_only",
+      "x-ck-layers": [
+        "user"
+      ],
+      "x-ck-level": "simple",
+      "x-ck-ordering": [
+        "tap",
+        "tap_and_check"
+      ],
+      "x-ck-safety": {
+        "balanced": {
+          "line": "Everyday approvals need a tap",
+          "value": "tap"
+        },
+        "careful": {
+          "line": "Everyday approvals need you to verify it's you",
+          "value": "tap_and_check"
+        },
+        "locked": {
+          "line": "Everyday approvals need you to verify it's you",
+          "value": "tap_and_check"
+        },
+        "open": {
+          "line": "Everyday approvals need a tap",
+          "value": "tap"
+        }
+      }
+    }
+  },
+  "title": "Approvals",
+  "type": "object",
+  "unevaluatedProperties": false
+}

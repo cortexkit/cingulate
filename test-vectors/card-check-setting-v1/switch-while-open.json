@@ -1,0 +1,623 @@
+{
+  "steps": [
+    {
+      "setting": {
+        "card_check": "tap"
+      }
+    },
+    {
+      "method": "consent.request",
+      "params": {
+        "default": "deny",
+        "everyday": true,
+        "expires_in_ms": 600000,
+        "kind": "consent",
+        "late_execution": "notify_only",
+        "material_damage": false,
+        "on_expiry": "deny",
+        "options": [
+          {
+            "effect": "grant",
+            "id": "allow",
+            "label": "Allow"
+          },
+          {
+            "effect": "decline",
+            "id": "deny",
+            "label": "Don't allow"
+          }
+        ],
+        "prompt": "Let ALF browse garden.example?",
+        "scope": {
+          "site": "garden.example"
+        },
+        "target": {
+          "kind": "website",
+          "label": "garden.example"
+        },
+        "title": "Use garden.example",
+        "urgency": "normal"
+      },
+      "reply": {
+        "result": {
+          "elicitation_id": "el_1"
+        }
+      },
+      "route": "requester"
+    },
+    {
+      "watch_item": {
+        "type": "reread"
+      }
+    },
+    {
+      "method": "consent.list_pending",
+      "params": {},
+      "reply": {
+        "result": {
+          "records": [
+            {
+              "createdAtMs": 10000,
+              "default": "deny",
+              "elicitationId": "el_1",
+              "expiresAtMs": 610000,
+              "expiresInMs": 600000,
+              "facts": [],
+              "kind": "consent",
+              "lateExecution": "notify_only",
+              "materialDamage": false,
+              "onExpiry": "deny",
+              "options": [
+                {
+                  "effect": "grant",
+                  "id": "allow",
+                  "label": "Allow"
+                },
+                {
+                  "effect": "decline",
+                  "id": "deny",
+                  "label": "Don't allow"
+                }
+              ],
+              "prompt": "Let ALF browse garden.example?",
+              "requesterLabel": "reserved:cerebellum",
+              "requesterName": "Browser and Computer Use",
+              "scope": {
+                "site": "garden.example"
+              },
+              "state": "pending",
+              "subject": {
+                "agentId": "agent-alf",
+                "headAgentId": "agent-alf",
+                "label": "ALF"
+              },
+              "target": {
+                "kind": "website",
+                "label": "garden.example"
+              },
+              "title": "Use garden.example",
+              "urgency": "normal"
+            }
+          ],
+          "revision": "pending-v1:1:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "route": "phone"
+    },
+    {
+      "setting": {
+        "card_check": "tap_and_check"
+      }
+    },
+    {
+      "watch_item": {
+        "card": {
+          "createdAtMs": 10000,
+          "default": "deny",
+          "elicitationId": "el_1",
+          "expiresAtMs": 610000,
+          "expiresInMs": 600000,
+          "facts": [],
+          "kind": "consent",
+          "lateExecution": "notify_only",
+          "materialDamage": false,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow",
+              "label": "Allow"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "prompt": "Let ALF browse garden.example?",
+          "requesterLabel": "reserved:cerebellum",
+          "requesterName": "Browser and Computer Use",
+          "requirePresence": true,
+          "scope": {
+            "site": "garden.example"
+          },
+          "state": "pending",
+          "subject": {
+            "agentId": "agent-alf",
+            "headAgentId": "agent-alf",
+            "label": "ALF"
+          },
+          "target": {
+            "kind": "website",
+            "label": "garden.example"
+          },
+          "title": "Use garden.example",
+          "urgency": "normal"
+        },
+        "cursor": {
+          "instance": "0123456789abcdef0123456789abcdef",
+          "version": 2
+        },
+        "type": "changed"
+      }
+    },
+    {
+      "method": "consent.list_pending",
+      "params": {
+        "if_revision": "pending-v1:1:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+      },
+      "reply": {
+        "result": {
+          "records": [
+            {
+              "createdAtMs": 10000,
+              "default": "deny",
+              "elicitationId": "el_1",
+              "expiresAtMs": 610000,
+              "expiresInMs": 600000,
+              "facts": [],
+              "kind": "consent",
+              "lateExecution": "notify_only",
+              "materialDamage": false,
+              "onExpiry": "deny",
+              "options": [
+                {
+                  "effect": "grant",
+                  "id": "allow",
+                  "label": "Allow"
+                },
+                {
+                  "effect": "decline",
+                  "id": "deny",
+                  "label": "Don't allow"
+                }
+              ],
+              "prompt": "Let ALF browse garden.example?",
+              "requesterLabel": "reserved:cerebellum",
+              "requesterName": "Browser and Computer Use",
+              "requirePresence": true,
+              "scope": {
+                "site": "garden.example"
+              },
+              "state": "pending",
+              "subject": {
+                "agentId": "agent-alf",
+                "headAgentId": "agent-alf",
+                "label": "ALF"
+              },
+              "target": {
+                "kind": "website",
+                "label": "garden.example"
+              },
+              "title": "Use garden.example",
+              "urgency": "normal"
+            }
+          ],
+          "revision": "pending-v1:2:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "route": "phone"
+    },
+    {
+      "setting": {
+        "card_check": "tap"
+      }
+    },
+    {
+      "watch_item": {
+        "card": {
+          "createdAtMs": 10000,
+          "default": "deny",
+          "elicitationId": "el_1",
+          "expiresAtMs": 610000,
+          "expiresInMs": 600000,
+          "facts": [],
+          "kind": "consent",
+          "lateExecution": "notify_only",
+          "materialDamage": false,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow",
+              "label": "Allow"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "prompt": "Let ALF browse garden.example?",
+          "requesterLabel": "reserved:cerebellum",
+          "requesterName": "Browser and Computer Use",
+          "scope": {
+            "site": "garden.example"
+          },
+          "state": "pending",
+          "subject": {
+            "agentId": "agent-alf",
+            "headAgentId": "agent-alf",
+            "label": "ALF"
+          },
+          "target": {
+            "kind": "website",
+            "label": "garden.example"
+          },
+          "title": "Use garden.example",
+          "urgency": "normal"
+        },
+        "cursor": {
+          "instance": "0123456789abcdef0123456789abcdef",
+          "version": 3
+        },
+        "type": "changed"
+      }
+    },
+    {
+      "method": "consent.list_pending",
+      "params": {
+        "if_revision": "pending-v1:2:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+      },
+      "reply": {
+        "result": {
+          "records": [
+            {
+              "createdAtMs": 10000,
+              "default": "deny",
+              "elicitationId": "el_1",
+              "expiresAtMs": 610000,
+              "expiresInMs": 600000,
+              "facts": [],
+              "kind": "consent",
+              "lateExecution": "notify_only",
+              "materialDamage": false,
+              "onExpiry": "deny",
+              "options": [
+                {
+                  "effect": "grant",
+                  "id": "allow",
+                  "label": "Allow"
+                },
+                {
+                  "effect": "decline",
+                  "id": "deny",
+                  "label": "Don't allow"
+                }
+              ],
+              "prompt": "Let ALF browse garden.example?",
+              "requesterLabel": "reserved:cerebellum",
+              "requesterName": "Browser and Computer Use",
+              "scope": {
+                "site": "garden.example"
+              },
+              "state": "pending",
+              "subject": {
+                "agentId": "agent-alf",
+                "headAgentId": "agent-alf",
+                "label": "ALF"
+              },
+              "target": {
+                "kind": "website",
+                "label": "garden.example"
+              },
+              "title": "Use garden.example",
+              "urgency": "normal"
+            }
+          ],
+          "revision": "pending-v1:3:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "route": "phone"
+    },
+    {
+      "setting": {
+        "card_check": "tap_and_check"
+      }
+    },
+    {
+      "watch_item": {
+        "card": {
+          "createdAtMs": 10000,
+          "default": "deny",
+          "elicitationId": "el_1",
+          "expiresAtMs": 610000,
+          "expiresInMs": 600000,
+          "facts": [],
+          "kind": "consent",
+          "lateExecution": "notify_only",
+          "materialDamage": false,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow",
+              "label": "Allow"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "prompt": "Let ALF browse garden.example?",
+          "requesterLabel": "reserved:cerebellum",
+          "requesterName": "Browser and Computer Use",
+          "requirePresence": true,
+          "scope": {
+            "site": "garden.example"
+          },
+          "state": "pending",
+          "subject": {
+            "agentId": "agent-alf",
+            "headAgentId": "agent-alf",
+            "label": "ALF"
+          },
+          "target": {
+            "kind": "website",
+            "label": "garden.example"
+          },
+          "title": "Use garden.example",
+          "urgency": "normal"
+        },
+        "cursor": {
+          "instance": "0123456789abcdef0123456789abcdef",
+          "version": 4
+        },
+        "type": "changed"
+      }
+    },
+    {
+      "method": "consent.list_pending",
+      "params": {
+        "if_revision": "pending-v1:3:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+      },
+      "reply": {
+        "result": {
+          "records": [
+            {
+              "createdAtMs": 10000,
+              "default": "deny",
+              "elicitationId": "el_1",
+              "expiresAtMs": 610000,
+              "expiresInMs": 600000,
+              "facts": [],
+              "kind": "consent",
+              "lateExecution": "notify_only",
+              "materialDamage": false,
+              "onExpiry": "deny",
+              "options": [
+                {
+                  "effect": "grant",
+                  "id": "allow",
+                  "label": "Allow"
+                },
+                {
+                  "effect": "decline",
+                  "id": "deny",
+                  "label": "Don't allow"
+                }
+              ],
+              "prompt": "Let ALF browse garden.example?",
+              "requesterLabel": "reserved:cerebellum",
+              "requesterName": "Browser and Computer Use",
+              "requirePresence": true,
+              "scope": {
+                "site": "garden.example"
+              },
+              "state": "pending",
+              "subject": {
+                "agentId": "agent-alf",
+                "headAgentId": "agent-alf",
+                "label": "ALF"
+              },
+              "target": {
+                "kind": "website",
+                "label": "garden.example"
+              },
+              "title": "Use garden.example",
+              "urgency": "normal"
+            }
+          ],
+          "revision": "pending-v1:4:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "route": "phone"
+    },
+    {
+      "method": "consent.answer",
+      "params": {
+        "choiceId": "allow",
+        "elicitationId": "el_1"
+      },
+      "reply": {
+        "result": {
+          "code": "elicitation_presence_required",
+          "elicitation": {
+            "createdAtMs": 10000,
+            "default": "deny",
+            "elicitationId": "el_1",
+            "expiresAtMs": 610000,
+            "expiresInMs": 600000,
+            "facts": [],
+            "kind": "consent",
+            "lateExecution": "notify_only",
+            "materialDamage": false,
+            "onExpiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "allow",
+                "label": "Allow"
+              },
+              {
+                "effect": "decline",
+                "id": "deny",
+                "label": "Don't allow"
+              }
+            ],
+            "prompt": "Let ALF browse garden.example?",
+            "requesterLabel": "reserved:cerebellum",
+            "requesterName": "Browser and Computer Use",
+            "requirePresence": true,
+            "scope": {
+              "site": "garden.example"
+            },
+            "state": "pending",
+            "subject": {
+              "agentId": "agent-alf",
+              "headAgentId": "agent-alf",
+              "label": "ALF"
+            },
+            "target": {
+              "kind": "website",
+              "label": "garden.example"
+            },
+            "title": "Use garden.example",
+            "urgency": "normal"
+          },
+          "ok": false
+        }
+      },
+      "route": "phone"
+    },
+    {
+      "method": "consent.answer",
+      "params": {
+        "choiceId": "allow",
+        "elicitationId": "el_1",
+        "userPresence": "verified"
+      },
+      "reply": {
+        "result": {
+          "alreadyAnswered": false,
+          "elicitation": {
+            "answeredAtMs": 10000,
+            "answeredChoiceId": "allow",
+            "answeredDevice": "11111111111111111111111111111111",
+            "createdAtMs": 10000,
+            "default": "deny",
+            "elicitationId": "el_1",
+            "expiresAtMs": 610000,
+            "expiresInMs": 600000,
+            "facts": [],
+            "kind": "consent",
+            "lateExecution": "notify_only",
+            "materialDamage": false,
+            "onExpiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "allow",
+                "label": "Allow"
+              },
+              {
+                "effect": "decline",
+                "id": "deny",
+                "label": "Don't allow"
+              }
+            ],
+            "presence": "verified",
+            "prompt": "Let ALF browse garden.example?",
+            "requesterLabel": "reserved:cerebellum",
+            "requesterName": "Browser and Computer Use",
+            "requirePresence": true,
+            "scope": {
+              "site": "garden.example"
+            },
+            "state": "answered",
+            "subject": {
+              "agentId": "agent-alf",
+              "headAgentId": "agent-alf",
+              "label": "ALF"
+            },
+            "target": {
+              "kind": "website",
+              "label": "garden.example"
+            },
+            "title": "Use garden.example",
+            "urgency": "normal"
+          },
+          "ok": true
+        }
+      },
+      "route": "phone"
+    },
+    {
+      "watch_item": {
+        "card": {
+          "answeredAtMs": 10000,
+          "answeredChoiceId": "allow",
+          "answeredDevice": "11111111111111111111111111111111",
+          "createdAtMs": 10000,
+          "default": "deny",
+          "elicitationId": "el_1",
+          "expiresAtMs": 610000,
+          "expiresInMs": 600000,
+          "facts": [],
+          "kind": "consent",
+          "lateExecution": "notify_only",
+          "materialDamage": false,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow",
+              "label": "Allow"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "presence": "verified",
+          "prompt": "Let ALF browse garden.example?",
+          "requesterLabel": "reserved:cerebellum",
+          "requesterName": "Browser and Computer Use",
+          "requirePresence": true,
+          "scope": {
+            "site": "garden.example"
+          },
+          "state": "answered",
+          "subject": {
+            "agentId": "agent-alf",
+            "headAgentId": "agent-alf",
+            "label": "ALF"
+          },
+          "target": {
+            "kind": "website",
+            "label": "garden.example"
+          },
+          "title": "Use garden.example",
+          "urgency": "normal"
+        },
+        "cursor": {
+          "instance": "0123456789abcdef0123456789abcdef",
+          "version": 5
+        },
+        "type": "changed"
+      }
+    }
+  ]
+}

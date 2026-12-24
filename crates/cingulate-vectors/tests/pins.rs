@@ -637,6 +637,16 @@ fn option_presence_manifest_covers_exact_bytes() {
 }
 
 #[test]
+fn card_check_setting_manifest_covers_exact_bytes() {
+    let name = "card-check-setting-v1";
+    pin(
+        name,
+        "1ddba0aec1433b850ada9801bbf78f59293571cde45516f6c31832fcbbd68b12",
+    );
+    coverage(name, 9);
+}
+
+#[test]
 fn consent_sign_in_manifest_covers_exact_bytes() {
     let name = "consent-sign-in-v1";
     pin(

@@ -1,0 +1,201 @@
+{
+  "sandbox": {
+    "null": {
+      "method": "consent.request",
+      "params": {
+        "everyday": null,
+        "kind": "sandbox_escape",
+        "sandbox_escape": {
+          "background": false,
+          "call_key": "inventory",
+          "command": "printf 'Garden inventory'",
+          "cwd": "/example/orchard",
+          "escapes_level": "standard",
+          "expires_in_ms": 600000,
+          "reason": "Show the inventory of the example folder.",
+          "shell": "/example/bin/sh"
+        }
+      },
+      "reply": {
+        "error": {
+          "code": "elicitation_invalid_request",
+          "message": "everyday must be a boolean"
+        }
+      },
+      "route": "requester"
+    },
+    "number": {
+      "method": "consent.request",
+      "params": {
+        "everyday": 1,
+        "kind": "sandbox_escape",
+        "sandbox_escape": {
+          "background": false,
+          "call_key": "inventory",
+          "command": "printf 'Garden inventory'",
+          "cwd": "/example/orchard",
+          "escapes_level": "standard",
+          "expires_in_ms": 600000,
+          "reason": "Show the inventory of the example folder.",
+          "shell": "/example/bin/sh"
+        }
+      },
+      "reply": {
+        "error": {
+          "code": "elicitation_invalid_request",
+          "message": "everyday must be a boolean"
+        }
+      },
+      "route": "requester"
+    },
+    "string": {
+      "method": "consent.request",
+      "params": {
+        "everyday": "true",
+        "kind": "sandbox_escape",
+        "sandbox_escape": {
+          "background": false,
+          "call_key": "inventory",
+          "command": "printf 'Garden inventory'",
+          "cwd": "/example/orchard",
+          "escapes_level": "standard",
+          "expires_in_ms": 600000,
+          "reason": "Show the inventory of the example folder.",
+          "shell": "/example/bin/sh"
+        }
+      },
+      "reply": {
+        "error": {
+          "code": "elicitation_invalid_request",
+          "message": "everyday must be a boolean"
+        }
+      },
+      "route": "requester"
+    }
+  },
+  "website": {
+    "null": {
+      "method": "consent.request",
+      "params": {
+        "default": "deny",
+        "everyday": null,
+        "expires_in_ms": 600000,
+        "kind": "consent",
+        "late_execution": "notify_only",
+        "material_damage": false,
+        "on_expiry": "deny",
+        "options": [
+          {
+            "effect": "grant",
+            "id": "allow",
+            "label": "Allow"
+          },
+          {
+            "effect": "decline",
+            "id": "deny",
+            "label": "Don't allow"
+          }
+        ],
+        "prompt": "Let ALF browse garden.example?",
+        "scope": {
+          "site": "garden.example"
+        },
+        "target": {
+          "kind": "website",
+          "label": "garden.example"
+        },
+        "title": "Use garden.example",
+        "urgency": "normal"
+      },
+      "reply": {
+        "error": {
+          "code": "elicitation_invalid_request",
+          "message": "everyday must be a boolean"
+        }
+      },
+      "route": "requester"
+    },
+    "number": {
+      "method": "consent.request",
+      "params": {
+        "default": "deny",
+        "everyday": 1,
+        "expires_in_ms": 600000,
+        "kind": "consent",
+        "late_execution": "notify_only",
+        "material_damage": false,
+        "on_expiry": "deny",
+        "options": [
+          {
+            "effect": "grant",
+            "id": "allow",
+            "label": "Allow"
+          },
+          {
+            "effect": "decline",
+            "id": "deny",
+            "label": "Don't allow"
+          }
+        ],
+        "prompt": "Let ALF browse garden.example?",
+        "scope": {
+          "site": "garden.example"
+        },
+        "target": {
+          "kind": "website",
+          "label": "garden.example"
+        },
+        "title": "Use garden.example",
+        "urgency": "normal"
+      },
+      "reply": {
+        "error": {
+          "code": "elicitation_invalid_request",
+          "message": "everyday must be a boolean"
+        }
+      },
+      "route": "requester"
+    },
+    "string": {
+      "method": "consent.request",
+      "params": {
+        "default": "deny",
+        "everyday": "true",
+        "expires_in_ms": 600000,
+        "kind": "consent",
+        "late_execution": "notify_only",
+        "material_damage": false,
+        "on_expiry": "deny",
+        "options": [
+          {
+            "effect": "grant",
+            "id": "allow",
+            "label": "Allow"
+          },
+          {
+            "effect": "decline",
+            "id": "deny",
+            "label": "Don't allow"
+          }
+        ],
+        "prompt": "Let ALF browse garden.example?",
+        "scope": {
+          "site": "garden.example"
+        },
+        "target": {
+          "kind": "website",
+          "label": "garden.example"
+        },
+        "title": "Use garden.example",
+        "urgency": "normal"
+      },
+      "reply": {
+        "error": {
+          "code": "elicitation_invalid_request",
+          "message": "everyday must be a boolean"
+        }
+      },
+      "route": "requester"
+    }
+  }
+}

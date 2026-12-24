@@ -10,6 +10,7 @@ for example in \
   generate_vectors \
   generate_answer_uptime_vectors \
   generate_bot_grants_served_vectors \
+  generate_card_check_setting_vectors \
   generate_config_plan_desktop_vectors \
   generate_config_plan_files_vectors \
   generate_config_plan_waiting_vectors \

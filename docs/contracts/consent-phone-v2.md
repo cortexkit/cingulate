@@ -429,6 +429,27 @@ These refusals record nothing and return the current card, which stays pending:
 A settled card keeps its `picksDigest` and adds the recorded `selections` and
 `presence: "verified"` when they were recorded.
 
+### Everyday cards (0.78.0)
+
+A module can mark a card as an everyday one, and the person's setting in Approvals
+decides whether allowing it needs "Verify it's you". Cingulate advertises
+`card-check-setting/v1`. An app needs nothing new for it: such a card carries
+`requirePresence: true` exactly while the check is needed, and every rule above
+applies. The mark itself is never served to an app.
+
+The setting can change while a card is open. The list's `revision` then moves on, and
+`consent.watch_pending` sends a `changed` item for every open everyday card. No push
+comes for that. An answer that was given before the app heard of it
+returns `elicitation_presence_required` with the current card, which stays pending. Draw
+that card again and ask the person for the check. A `userPresence: "verified"` that
+turned out not to be needed does no harm. A settled card keeps `requirePresence` as it
+was when it was answered.
+
+Apps can't ask Approvals for the setting. They show and change it on the settings
+page, like the settings of every module. See the
+[filer contract](consent-requester-v2.md#everyday-cards-0780) and the
+[served samples](../../test-vectors/card-check-setting-v1/README.md).
+
 ## consent.watch_pending
 
 `consent.watch_pending` replaces polling `consent.list_pending`. It is a

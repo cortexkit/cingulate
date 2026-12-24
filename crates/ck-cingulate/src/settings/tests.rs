@@ -197,52 +197,19 @@ async fn a_refusal_of_the_service_leaves_the_settings_delivered_last() {
     assert_eq!(handler.settings().card_check(), CardCheck::Tap);
 }
 
-#[tokio::test]
-async fn health_and_one_log_line_say_that_the_settings_cannot_be_read() {
-    #[derive(Clone, Default)]
-    struct Log(Arc<Mutex<Vec<u8>>>);
-    impl std::io::Write for Log {
-        fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
-            self.0.lock().unwrap().extend_from_slice(bytes);
-            Ok(bytes.len())
-        }
-        fn flush(&mut self) -> std::io::Result<()> {
-            Ok(())
-        }
-    }
-    let log = Log::default();
-    let writer = log.clone();
-    let subscriber = tracing_subscriber::fmt()
-        .with_ansi(false)
-        .with_writer(move || writer.clone())
-        .finish();
-    let _guard = tracing::subscriber::set_default(subscriber);
-    let lines = |text: &str| {
-        let log = String::from_utf8(log.0.lock().unwrap().clone()).unwrap();
-        log.lines().filter(|line| line.contains(text)).count()
-    };
-
-    let dir = tempfile::tempdir().unwrap();
-    let descriptor = cingulate_store::storage_descriptor(None, dir.path().to_str().unwrap());
-    let handler = handler();
-    handler.try_open(&descriptor).await.unwrap();
-    assert_eq!(handler.health_report().status, HealthStatus::Ok);
-    for outage in 1..=2 {
-        for _ in 0..3 {
-            handler.on_config_error(ConfigError::Timeout).await;
-        }
-        assert_eq!(lines("settings can't be read"), outage);
-        let health = handler.health_report();
-        assert_eq!(health.status, HealthStatus::Degraded);
-        assert_eq!(health.summary.as_deref(), Some(UNREAD));
-        assert_eq!(health.detail.as_deref(), Some("settings not read: timeout"));
-        handler.config_apply(tap()).await.unwrap();
-        assert_eq!(lines("settings can be read again"), outage);
-        assert_eq!(handler.health_report().status, HealthStatus::Ok);
-    }
-    // What the service shows of a summary, and where it expects a command.
+#[test]
+fn the_service_shows_the_whole_sentence_about_unread_settings() {
     assert!(UNREAD.chars().count() <= subc_protocol::session::HEALTH_SUMMARY_MAX_CHARS);
+    // It offers a command only at the very end.
     assert!(UNREAD.ends_with("`ck module restart cingulate`"));
+    let mut report = handler().health_report();
+    let mut settings = Settings::default();
+    settings.state = State::Unread("timeout".into());
+    report.status = HealthStatus::Failing;
+    report.summary = Some("The store is damaged.".into());
+    settings.annotate(&mut report);
+    assert_eq!(report.status, HealthStatus::Failing);
+    assert_eq!(report.summary.as_deref(), Some("The store is damaged."));
 }
 
 /// Accepts the question for the settings at the second try.

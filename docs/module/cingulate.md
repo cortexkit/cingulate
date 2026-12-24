@@ -58,7 +58,8 @@ later requests of the same kind.
 
 **Verify it's you when asked.** Some choices ask for Touch ID, Face ID, Windows Hello,
 a passcode or a password. Saying no never does. If the check fails or times out,
-nothing is allowed, and you can try again while the card is open.
+nothing is allowed, and you can try again while the card is open. You decide in the
+[settings](#settings) whether everyday approvals ask for it, too.
 
 **Take a permission back.** Open the Permissions page, pick the permission and choose
 **Revoke**. Taking back a **Don't allow** rule loosens a restriction, so that asks you
@@ -116,8 +117,34 @@ the list of your permissions, but can't change it without asking you.
 
 ## Settings
 
-Approvals has no settings. Each module decides by its own rules when it asks you. You
-manage lasting permissions on the Permissions page.
+Approvals has one setting (0.78.0). You find it in the Alfonso app under **Settings**,
+**Approvals**. It counts at once, also for cards that are already open.
+
+**Verify it's you for approvals.** Choose what it takes when you allow something
+everyday, such as a website, a file or a command:
+
+| Choice | What happens | Value in the file |
+| --- | --- | --- |
+| **Tap to approve** (the default) | One tap or click is enough. | `tap` |
+| **Verify it's you to approve** | You also use Touch ID, Face ID, Windows Hello, a passcode or a password. | `tap_and_check` |
+
+Saved secrets, your bots and everything else that always asks aren't affected: they
+ask for the check either way. Saying no never needs it.
+
+- **Safety levels:** Open and Balanced choose the tap, Careful and Locked the check.
+- **Only you can change it.** The settings file of a project can't.
+- **If Approvals can't read its settings,** everyday approvals ask you to verify it's
+  you until it can.
+
+If you prefer a file, write this into `~/.config/cortexkit/cingulate.jsonc` (on
+Windows `%APPDATA%\cortexkit\cingulate.jsonc`):
+
+```jsonc
+{ "card_check": "tap_and_check" }
+```
+
+Each module decides by its own rules when it asks you. You manage lasting permissions
+on the Permissions page.
 
 ## Commands
 
@@ -144,6 +171,10 @@ Run these in a terminal on the computer where CortexKit runs:
   disk is full, free some space. If another program uses the database, close it.
   Approvals tries again by itself every 30 seconds at the latest, so you don't have to
   restart it.
+- **`ck health cingulate` says that Approvals can't read its settings.** (0.78.0)
+  Everyday approvals ask you to verify it's you until it can, whatever you chose.
+  Approvals tries again by itself. If it stays that way, run
+  `ck module restart cingulate`.
 - **`ck doctor` says that Approvals' store is missing or was skipped.** "Missing" can
   mean that Approvals hasn't started yet on this computer. While Approvals is running,
   the check skips its store. If it isn't running, start it with
@@ -173,6 +204,10 @@ Run these in a terminal on the computer where CortexKit runs:
   kept for 14 days. `ck module logs cingulate` shows them together with the output
   that the service captured. If the folder can't be opened, Approvals logs to that
   output only. `CK_LOG` in Approvals' environment changes the level (default `INFO`).
+- **Settings:** the member `card_check`, `tap` or `tap_and_check`. The CortexKit
+  service reads the file and tells Approvals the value. If that fails, the log says
+  `settings can't be read` once with the cause, and `settings can be read again`
+  when it works.
 - **A module's permissions can't be read:** the log says
   `provider permissions.list failed` with the module's id, the cause and the time it
   took, and `provider permissions.list recovered` when it works again. A module that

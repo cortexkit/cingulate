@@ -569,6 +569,64 @@ no presence. A requester that asked for the check should refuse an approving
 settlement without that mark: it is the record that the check ran. See the
 [handler-generated flow-install samples](../../test-vectors/consent-requester-v2/README.md).
 
+## Everyday cards (0.78.0)
+
+The person decides once, in the settings of Approvals, whether allowing something
+everyday (such as a website, a file or a command) needs "Verify it's you" or only
+a tap. A module doesn't keep such a setting of its own. It only says that a card is
+an everyday one:
+
+```json
+{"kind":"consent","title":"Use garden.example","everyday":true}
+```
+
+Every kind that takes [`require_presence`](#verify-its-you-on-any-card-0350) takes the
+optional top-level boolean `everyday`, even in filing bodies that are otherwise
+closed. A `grant` card and a card with `sign_in` take neither. Absence means false;
+`null` and other non-boolean values refuse `elicitation_invalid_request` with
+`everyday must be a boolean`. Send it only if the serving `cingulate` module's
+`capabilities.provides` in `catalog.list` contains `card-check-setting/v1`.
+
+| Filing | `card_check` is `tap` | `card_check` is `tap_and_check` |
+|---|---|---|
+| `everyday: true` | No check | As with `require_presence: true`, on every device and when a head answers for its worker |
+| `require_presence: true`, with or without `everyday` | Check | Check |
+| Neither | No check | No check |
+
+Never mark a card that must always ask for the check, such as one about a saved
+secret; file that one with `require_presence: true`.
+
+- **The setting counts when a card is read and when it is answered,** not when it is
+  filed. If the setting changes while a card is open, the card changes with it. An
+  answer without a check that is needed by then refuses
+  `elicitation_presence_required`, and the card stays open.
+- **Unknown means the stricter value.** Until Approvals has read its settings, and
+  whenever it can't, everyday cards need the check.
+- **Requester reads return `everyday` as filed,** and never what the setting says.
+  `presence: "verified"` is there if the check was needed and passed. An approval of
+  an everyday card without it is valid: the person's setting didn't ask for more.
+- **A `dedup_key` refresh** that adds or removes `everyday` changes the open card in
+  place, like a change of `require_presence`. A check that was passed on a computer
+  for the card before it refuses `elicitation_card_changed`.
+
+### `consent.card_check {}`
+
+For a module that checks signed permissions itself and has to know whether the
+signature must come with a check:
+
+```json
+{"card_check":"tap"}
+```
+
+The value is `tap` or `tap_and_check`; it is `tap_and_check` while Approvals can't
+read its settings. Ask each time and don't keep the answer. If the call fails, act as
+for `tap_and_check`. Only a reserved module (stamped `reserved:<module id>` by the
+daemon) may ask, on a route of its own without a session scope. An agent's session, a local program, an app and a paired device are
+refused with `elicitation_requester_refused`.
+
+See the [phone contract](consent-phone-v2.md#everyday-cards-0780) and the
+[served samples](../../test-vectors/card-check-setting-v1/README.md).
+
 ## No-answer display text (0.40.0)
 
 Every `consent.request` card kind except `grant` accepts optional top-level
@@ -813,7 +871,7 @@ filed.
 | Message | Cause |
 |---|---|
 | `sign_in requires consent kind` | Any other `kind`. |
-| `sign_in cannot be combined with <member>` | The filing also has `card_picks`, `picks_digest`, `transient_preview`, `preview_digest`, `require_presence` (on the card or as `options[].require_presence`) or `applies_to`, whatever its value. |
+| `sign_in cannot be combined with <member>` | The filing also has `card_picks`, `picks_digest`, `transient_preview`, `preview_digest`, `require_presence` (on the card or as `options[].require_presence`), `everyday` (0.78.0) or `applies_to`, whatever its value. |
 | `sign_in requires every options[].effect to be decline` | An option could allow something. |
 | `sign_in must be an object with exactly label, provider, id, resource and scopes` | Wrong shape, or a missing or unknown member, when `provider` is `mcp` or anything other than `google-workspace` or `slack` (so this is also the refusal when `resource` is missing on `mcp`). |
 | `sign_in must be an object with exactly label, provider, id and scopes, plus resource for mcp` | Wrong shape, or a missing or unknown member other than `resource`, on a `google-workspace` or `slack` button. |

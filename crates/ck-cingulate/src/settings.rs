@@ -57,7 +57,7 @@ enum State {
     Waiting,
     Read(CardCheck),
     /// The last try to read the settings failed.
-    Unread(&'static str),
+    Unread(String),
 }
 
 impl Settings {
@@ -79,7 +79,7 @@ impl Settings {
     /// Add to the report that the settings can't be read. A store that fails too is
     /// the worse news, so its own sentence stays.
     pub(crate) fn annotate(&self, report: &mut HealthReport) {
-        let State::Unread(cause) = self.state else {
+        let State::Unread(cause) = &self.state else {
             return;
         };
         if report.status == HealthStatus::Ok {
@@ -270,7 +270,7 @@ impl Handler {
         let value = read(view);
         self.settings_became(match value {
             Ok(value) => State::Read(value),
-            Err(cause) => State::Unread(cause),
+            Err(cause) => State::Unread(cause.into()),
         })
         .await;
         value.map(|_| ()).map_err(|cause| vec![cause.into()])
@@ -278,16 +278,17 @@ impl Handler {
 
     /// The daemon has no settings for Approvals, or can't be asked for them.
     pub(crate) async fn settings_state(&self, state: &ConfigState) {
-        let (view, cause) = match state {
-            ConfigState::ConfigGated { view, .. } => (view, "config_gated"),
-            ConfigState::NotDeliveryTarget { view, .. } => (view, "not_delivery_target"),
-            ConfigState::AnchorPending { view, .. } => (view, "anchor_pending"),
+        let (ConfigState::ConfigGated { view, refusal }
+        | ConfigState::NotDeliveryTarget { view, refusal }
+        | ConfigState::AnchorPending { view, refusal }) = state
+        else {
             // A delivered view has been through `settings_delivered`.
-            _ => return,
+            return;
         };
         // Otherwise the settings delivered last still count.
         if matches!(view, ConfigAvailability::NoApprovedConfig) {
-            self.settings_became(State::Unread(cause)).await;
+            self.settings_became(State::Unread(refusal.code.clone()))
+                .await;
         }
     }
 
@@ -297,18 +298,19 @@ impl Handler {
         let cause = match error {
             // The module ends together with its connection.
             ConfigError::ConnectionClosed => return,
-            ConfigError::Refused(_) => "refused",
+            ConfigError::Refused(refusal) => refusal.code.as_str(),
             ConfigError::Timeout => "timeout",
             _ => "protocol",
         };
-        self.settings_became(State::Unread(cause)).await;
+        self.settings_became(State::Unread(cause.into())).await;
         self.reread_settings_later();
     }
 
     /// The daemon is too old to deliver settings.
     pub(crate) async fn settings_unsupported(&self) {
         if matches!(self.settings().state, State::Waiting) {
-            self.settings_became(State::Unread("not_supported")).await;
+            self.settings_became(State::Unread("not_supported".into()))
+                .await;
         }
     }
 
@@ -322,7 +324,7 @@ impl Handler {
                 // One line per outage.
                 (State::Unread(_), State::Unread(_)) => {}
                 (_, State::Unread(cause)) => tracing::warn!(
-                    cause = *cause,
+                    %cause,
                     "settings can't be read; everyday approvals need the check until they can"
                 ),
                 (State::Unread(_), State::Read(_)) => tracing::info!("settings can be read again"),

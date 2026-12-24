@@ -1,0 +1,1340 @@
+{
+  "sandbox": {
+    "tap": {
+      "answer": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "run_once",
+          "clientFeatures": [
+            "sandbox-escape-approval"
+          ],
+          "elicitationId": "el_1"
+        },
+        "reply": {
+          "result": {
+            "alreadyAnswered": false,
+            "elicitation": {
+              "answeredAtMs": 10000,
+              "answeredChoiceId": "run_once",
+              "answeredDevice": "11111111111111111111111111111111",
+              "createdAtMs": 10000,
+              "default": "decline",
+              "elicitationId": "el_1",
+              "expiresAtMs": 610000,
+              "facts": [],
+              "kind": "sandbox_escape",
+              "lateExecution": "notify_only",
+              "materialDamage": false,
+              "onExpiry": "deny",
+              "options": [
+                {
+                  "effect": "grant",
+                  "id": "run_once",
+                  "label": "Run once"
+                },
+                {
+                  "effect": "decline",
+                  "id": "decline",
+                  "label": "Don't run"
+                }
+              ],
+              "prompt": "Runs outside the standard sandbox, with full access to your logins and files.",
+              "requesterLabel": "reserved:aft",
+              "requesterName": "Agent Foundational Toolkit",
+              "sandboxEscape": {
+                "background": false,
+                "call_key": "inventory",
+                "command": "printf 'Garden inventory'",
+                "cwd": "/example/orchard",
+                "escapes_level": "standard",
+                "expires_in_ms": 600000,
+                "reason": "Show the inventory of the example folder.",
+                "shell": "/example/bin/sh"
+              },
+              "scope": {},
+              "state": "answered",
+              "subject": {
+                "agentId": "agent-alf",
+                "headAgentId": "agent-alf",
+                "label": "ALF"
+              },
+              "target": {
+                "kind": "sandbox_escape",
+                "label": "Shell command"
+              },
+              "title": "Run one command outside the sandbox?",
+              "urgency": "normal"
+            },
+            "ok": true
+          }
+        },
+        "route": "paired_desktop"
+      },
+      "answer_without_check_refused": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "run_once",
+          "clientFeatures": [
+            "sandbox-escape-approval"
+          ],
+          "elicitationId": "el_1"
+        },
+        "reply": {
+          "result": {
+            "code": "elicitation_presence_required",
+            "elicitation": {
+              "createdAtMs": 10000,
+              "default": "decline",
+              "elicitationId": "el_1",
+              "expiresAtMs": 610000,
+              "facts": [],
+              "kind": "sandbox_escape",
+              "lateExecution": "notify_only",
+              "materialDamage": false,
+              "onExpiry": "deny",
+              "options": [
+                {
+                  "effect": "grant",
+                  "id": "run_once",
+                  "label": "Run once"
+                },
+                {
+                  "effect": "decline",
+                  "id": "decline",
+                  "label": "Don't run"
+                }
+              ],
+              "prompt": "Runs outside the standard sandbox, with full access to your logins and files.",
+              "requesterLabel": "reserved:aft",
+              "requesterName": "Agent Foundational Toolkit",
+              "sandboxEscape": {
+                "background": false,
+                "call_key": "inventory",
+                "command": "printf 'Garden inventory'",
+                "cwd": "/example/orchard",
+                "escapes_level": "standard",
+                "expires_in_ms": 600000,
+                "reason": "Show the inventory of the example folder.",
+                "shell": "/example/bin/sh"
+              },
+              "scope": {},
+              "state": "pending",
+              "subject": {
+                "agentId": "agent-alf",
+                "headAgentId": "agent-alf",
+                "label": "ALF"
+              },
+              "target": {
+                "kind": "sandbox_escape",
+                "label": "Shell command"
+              },
+              "title": "Run one command outside the sandbox?",
+              "urgency": "normal"
+            },
+            "ok": false
+          }
+        },
+        "route": "paired_desktop"
+      },
+      "file": {
+        "method": "consent.request",
+        "params": {
+          "everyday": true,
+          "kind": "sandbox_escape",
+          "sandbox_escape": {
+            "background": false,
+            "call_key": "inventory",
+            "command": "printf 'Garden inventory'",
+            "cwd": "/example/orchard",
+            "escapes_level": "standard",
+            "expires_in_ms": 600000,
+            "reason": "Show the inventory of the example folder.",
+            "shell": "/example/bin/sh"
+          }
+        },
+        "reply": {
+          "result": {
+            "elicitation_id": "el_1"
+          }
+        },
+        "route": "requester"
+      },
+      "get": {
+        "method": "consent.get",
+        "params": {
+          "clientFeatures": [
+            "sandbox-escape-approval"
+          ],
+          "elicitationId": "el_1"
+        },
+        "reply": {
+          "result": {
+            "createdAtMs": 10000,
+            "default": "decline",
+            "elicitationId": "el_1",
+            "expiresAtMs": 610000,
+            "facts": [],
+            "kind": "sandbox_escape",
+            "lateExecution": "notify_only",
+            "materialDamage": false,
+            "onExpiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "run_once",
+                "label": "Run once"
+              },
+              {
+                "effect": "decline",
+                "id": "decline",
+                "label": "Don't run"
+              }
+            ],
+            "prompt": "Runs outside the standard sandbox, with full access to your logins and files.",
+            "requesterLabel": "reserved:aft",
+            "requesterName": "Agent Foundational Toolkit",
+            "sandboxEscape": {
+              "background": false,
+              "call_key": "inventory",
+              "command": "printf 'Garden inventory'",
+              "cwd": "/example/orchard",
+              "escapes_level": "standard",
+              "expires_in_ms": 600000,
+              "reason": "Show the inventory of the example folder.",
+              "shell": "/example/bin/sh"
+            },
+            "scope": {},
+            "state": "pending",
+            "subject": {
+              "agentId": "agent-alf",
+              "headAgentId": "agent-alf",
+              "label": "ALF"
+            },
+            "target": {
+              "kind": "sandbox_escape",
+              "label": "Shell command"
+            },
+            "title": "Run one command outside the sandbox?",
+            "urgency": "normal"
+          }
+        },
+        "route": "paired_desktop"
+      },
+      "list": {
+        "method": "consent.list_pending",
+        "params": {
+          "clientFeatures": [
+            "sandbox-escape-approval"
+          ]
+        },
+        "reply": {
+          "result": {
+            "records": [
+              {
+                "createdAtMs": 10000,
+                "default": "decline",
+                "elicitationId": "el_1",
+                "expiresAtMs": 610000,
+                "facts": [],
+                "kind": "sandbox_escape",
+                "lateExecution": "notify_only",
+                "materialDamage": false,
+                "onExpiry": "deny",
+                "options": [
+                  {
+                    "effect": "grant",
+                    "id": "run_once",
+                    "label": "Run once"
+                  },
+                  {
+                    "effect": "decline",
+                    "id": "decline",
+                    "label": "Don't run"
+                  }
+                ],
+                "prompt": "Runs outside the standard sandbox, with full access to your logins and files.",
+                "requesterLabel": "reserved:aft",
+                "requesterName": "Agent Foundational Toolkit",
+                "sandboxEscape": {
+                  "background": false,
+                  "call_key": "inventory",
+                  "command": "printf 'Garden inventory'",
+                  "cwd": "/example/orchard",
+                  "escapes_level": "standard",
+                  "expires_in_ms": 600000,
+                  "reason": "Show the inventory of the example folder.",
+                  "shell": "/example/bin/sh"
+                },
+                "scope": {},
+                "state": "pending",
+                "subject": {
+                  "agentId": "agent-alf",
+                  "headAgentId": "agent-alf",
+                  "label": "ALF"
+                },
+                "target": {
+                  "kind": "sandbox_escape",
+                  "label": "Shell command"
+                },
+                "title": "Run one command outside the sandbox?",
+                "urgency": "normal"
+              }
+            ],
+            "revision": "pending-v1:1:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a:sandbox-escape"
+          }
+        },
+        "route": "paired_desktop"
+      },
+      "operator_confirms": [
+        "Run the command shown in Alfonso once, outside the sandbox",
+        "Run the command shown in Alfonso once, outside the sandbox"
+      ],
+      "requester_get": {
+        "method": "consent.get",
+        "params": {
+          "elicitation_id": "el_1"
+        },
+        "reply": {
+          "result": {
+            "answered_at_ms": 10000,
+            "answered_choice_id": "run_once",
+            "answered_device": "11111111111111111111111111111111",
+            "answered_uptime_ms": 5000,
+            "created_at_ms": 10000,
+            "default": "decline",
+            "elicitation_id": "el_1",
+            "everyday": true,
+            "expires_at_ms": 610000,
+            "facts": [],
+            "kind": "sandbox_escape",
+            "late_execution": "notify_only",
+            "material_damage": false,
+            "on_expiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "run_once",
+                "label": "Run once"
+              },
+              {
+                "effect": "decline",
+                "id": "decline",
+                "label": "Don't run"
+              }
+            ],
+            "prompt": "Runs outside the standard sandbox, with full access to your logins and files.",
+            "requester_label": "reserved:aft",
+            "sandbox_escape": {
+              "background": false,
+              "call_key": "inventory",
+              "command": "printf 'Garden inventory'",
+              "cwd": "/example/orchard",
+              "escapes_level": "standard",
+              "expires_in_ms": 600000,
+              "reason": "Show the inventory of the example folder.",
+              "shell": "/example/bin/sh"
+            },
+            "scope": {},
+            "state": "answered",
+            "subject": {
+              "agent_id": "agent-alf",
+              "head_agent_id": "agent-alf",
+              "label": "ALF"
+            },
+            "target": {
+              "kind": "sandbox_escape",
+              "label": "Shell command"
+            },
+            "title": "Run one command outside the sandbox?",
+            "urgency": "normal"
+          }
+        },
+        "route": "requester"
+      },
+      "setting": {
+        "card_check": "tap"
+      }
+    },
+    "tap_and_check": {
+      "answer": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "run_once",
+          "clientFeatures": [
+            "sandbox-escape-approval"
+          ],
+          "elicitationId": "el_1"
+        },
+        "reply": {
+          "result": {
+            "alreadyAnswered": false,
+            "elicitation": {
+              "answeredAtMs": 10000,
+              "answeredChoiceId": "run_once",
+              "answeredDevice": "11111111111111111111111111111111",
+              "createdAtMs": 10000,
+              "default": "decline",
+              "elicitationId": "el_1",
+              "expiresAtMs": 610000,
+              "facts": [],
+              "kind": "sandbox_escape",
+              "lateExecution": "notify_only",
+              "materialDamage": false,
+              "onExpiry": "deny",
+              "options": [
+                {
+                  "effect": "grant",
+                  "id": "run_once",
+                  "label": "Run once"
+                },
+                {
+                  "effect": "decline",
+                  "id": "decline",
+                  "label": "Don't run"
+                }
+              ],
+              "presence": "verified",
+              "prompt": "Runs outside the standard sandbox, with full access to your logins and files.",
+              "requesterLabel": "reserved:aft",
+              "requesterName": "Agent Foundational Toolkit",
+              "requirePresence": true,
+              "sandboxEscape": {
+                "background": false,
+                "call_key": "inventory",
+                "command": "printf 'Garden inventory'",
+                "cwd": "/example/orchard",
+                "escapes_level": "standard",
+                "expires_in_ms": 600000,
+                "reason": "Show the inventory of the example folder.",
+                "shell": "/example/bin/sh"
+              },
+              "scope": {},
+              "state": "answered",
+              "subject": {
+                "agentId": "agent-alf",
+                "headAgentId": "agent-alf",
+                "label": "ALF"
+              },
+              "target": {
+                "kind": "sandbox_escape",
+                "label": "Shell command"
+              },
+              "title": "Run one command outside the sandbox?",
+              "urgency": "normal"
+            },
+            "ok": true
+          }
+        },
+        "route": "paired_desktop"
+      },
+      "answer_without_check_refused": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "run_once",
+          "clientFeatures": [
+            "sandbox-escape-approval"
+          ],
+          "elicitationId": "el_1"
+        },
+        "reply": {
+          "result": {
+            "code": "elicitation_presence_required",
+            "elicitation": {
+              "createdAtMs": 10000,
+              "default": "decline",
+              "elicitationId": "el_1",
+              "expiresAtMs": 610000,
+              "facts": [],
+              "kind": "sandbox_escape",
+              "lateExecution": "notify_only",
+              "materialDamage": false,
+              "onExpiry": "deny",
+              "options": [
+                {
+                  "effect": "grant",
+                  "id": "run_once",
+                  "label": "Run once"
+                },
+                {
+                  "effect": "decline",
+                  "id": "decline",
+                  "label": "Don't run"
+                }
+              ],
+              "prompt": "Runs outside the standard sandbox, with full access to your logins and files.",
+              "requesterLabel": "reserved:aft",
+              "requesterName": "Agent Foundational Toolkit",
+              "requirePresence": true,
+              "sandboxEscape": {
+                "background": false,
+                "call_key": "inventory",
+                "command": "printf 'Garden inventory'",
+                "cwd": "/example/orchard",
+                "escapes_level": "standard",
+                "expires_in_ms": 600000,
+                "reason": "Show the inventory of the example folder.",
+                "shell": "/example/bin/sh"
+              },
+              "scope": {},
+              "state": "pending",
+              "subject": {
+                "agentId": "agent-alf",
+                "headAgentId": "agent-alf",
+                "label": "ALF"
+              },
+              "target": {
+                "kind": "sandbox_escape",
+                "label": "Shell command"
+              },
+              "title": "Run one command outside the sandbox?",
+              "urgency": "normal"
+            },
+            "ok": false
+          }
+        },
+        "route": "paired_desktop"
+      },
+      "file": {
+        "method": "consent.request",
+        "params": {
+          "everyday": true,
+          "kind": "sandbox_escape",
+          "sandbox_escape": {
+            "background": false,
+            "call_key": "inventory",
+            "command": "printf 'Garden inventory'",
+            "cwd": "/example/orchard",
+            "escapes_level": "standard",
+            "expires_in_ms": 600000,
+            "reason": "Show the inventory of the example folder.",
+            "shell": "/example/bin/sh"
+          }
+        },
+        "reply": {
+          "result": {
+            "elicitation_id": "el_1"
+          }
+        },
+        "route": "requester"
+      },
+      "get": {
+        "method": "consent.get",
+        "params": {
+          "clientFeatures": [
+            "sandbox-escape-approval"
+          ],
+          "elicitationId": "el_1"
+        },
+        "reply": {
+          "result": {
+            "createdAtMs": 10000,
+            "default": "decline",
+            "elicitationId": "el_1",
+            "expiresAtMs": 610000,
+            "facts": [],
+            "kind": "sandbox_escape",
+            "lateExecution": "notify_only",
+            "materialDamage": false,
+            "onExpiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "run_once",
+                "label": "Run once"
+              },
+              {
+                "effect": "decline",
+                "id": "decline",
+                "label": "Don't run"
+              }
+            ],
+            "prompt": "Runs outside the standard sandbox, with full access to your logins and files.",
+            "requesterLabel": "reserved:aft",
+            "requesterName": "Agent Foundational Toolkit",
+            "requirePresence": true,
+            "sandboxEscape": {
+              "background": false,
+              "call_key": "inventory",
+              "command": "printf 'Garden inventory'",
+              "cwd": "/example/orchard",
+              "escapes_level": "standard",
+              "expires_in_ms": 600000,
+              "reason": "Show the inventory of the example folder.",
+              "shell": "/example/bin/sh"
+            },
+            "scope": {},
+            "state": "pending",
+            "subject": {
+              "agentId": "agent-alf",
+              "headAgentId": "agent-alf",
+              "label": "ALF"
+            },
+            "target": {
+              "kind": "sandbox_escape",
+              "label": "Shell command"
+            },
+            "title": "Run one command outside the sandbox?",
+            "urgency": "normal"
+          }
+        },
+        "route": "paired_desktop"
+      },
+      "list": {
+        "method": "consent.list_pending",
+        "params": {
+          "clientFeatures": [
+            "sandbox-escape-approval"
+          ]
+        },
+        "reply": {
+          "result": {
+            "records": [
+              {
+                "createdAtMs": 10000,
+                "default": "decline",
+                "elicitationId": "el_1",
+                "expiresAtMs": 610000,
+                "facts": [],
+                "kind": "sandbox_escape",
+                "lateExecution": "notify_only",
+                "materialDamage": false,
+                "onExpiry": "deny",
+                "options": [
+                  {
+                    "effect": "grant",
+                    "id": "run_once",
+                    "label": "Run once"
+                  },
+                  {
+                    "effect": "decline",
+                    "id": "decline",
+                    "label": "Don't run"
+                  }
+                ],
+                "prompt": "Runs outside the standard sandbox, with full access to your logins and files.",
+                "requesterLabel": "reserved:aft",
+                "requesterName": "Agent Foundational Toolkit",
+                "requirePresence": true,
+                "sandboxEscape": {
+                  "background": false,
+                  "call_key": "inventory",
+                  "command": "printf 'Garden inventory'",
+                  "cwd": "/example/orchard",
+                  "escapes_level": "standard",
+                  "expires_in_ms": 600000,
+                  "reason": "Show the inventory of the example folder.",
+                  "shell": "/example/bin/sh"
+                },
+                "scope": {},
+                "state": "pending",
+                "subject": {
+                  "agentId": "agent-alf",
+                  "headAgentId": "agent-alf",
+                  "label": "ALF"
+                },
+                "target": {
+                  "kind": "sandbox_escape",
+                  "label": "Shell command"
+                },
+                "title": "Run one command outside the sandbox?",
+                "urgency": "normal"
+              }
+            ],
+            "revision": "pending-v1:1:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a:sandbox-escape"
+          }
+        },
+        "route": "paired_desktop"
+      },
+      "operator_confirms": [
+        "Run the command shown in Alfonso once, outside the sandbox",
+        "Run the command shown in Alfonso once, outside the sandbox"
+      ],
+      "requester_get": {
+        "method": "consent.get",
+        "params": {
+          "elicitation_id": "el_1"
+        },
+        "reply": {
+          "result": {
+            "answered_at_ms": 10000,
+            "answered_choice_id": "run_once",
+            "answered_device": "11111111111111111111111111111111",
+            "answered_uptime_ms": 5000,
+            "created_at_ms": 10000,
+            "default": "decline",
+            "elicitation_id": "el_1",
+            "everyday": true,
+            "expires_at_ms": 610000,
+            "facts": [],
+            "kind": "sandbox_escape",
+            "late_execution": "notify_only",
+            "material_damage": false,
+            "on_expiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "run_once",
+                "label": "Run once"
+              },
+              {
+                "effect": "decline",
+                "id": "decline",
+                "label": "Don't run"
+              }
+            ],
+            "presence": "verified",
+            "prompt": "Runs outside the standard sandbox, with full access to your logins and files.",
+            "requester_label": "reserved:aft",
+            "sandbox_escape": {
+              "background": false,
+              "call_key": "inventory",
+              "command": "printf 'Garden inventory'",
+              "cwd": "/example/orchard",
+              "escapes_level": "standard",
+              "expires_in_ms": 600000,
+              "reason": "Show the inventory of the example folder.",
+              "shell": "/example/bin/sh"
+            },
+            "scope": {},
+            "state": "answered",
+            "subject": {
+              "agent_id": "agent-alf",
+              "head_agent_id": "agent-alf",
+              "label": "ALF"
+            },
+            "target": {
+              "kind": "sandbox_escape",
+              "label": "Shell command"
+            },
+            "title": "Run one command outside the sandbox?",
+            "urgency": "normal"
+          }
+        },
+        "route": "requester"
+      },
+      "setting": {
+        "card_check": "tap_and_check"
+      }
+    }
+  },
+  "website": {
+    "tap": {
+      "answer": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "allow",
+          "clientFeatures": [
+            "sandbox-escape-approval"
+          ],
+          "elicitationId": "el_1"
+        },
+        "reply": {
+          "result": {
+            "alreadyAnswered": false,
+            "elicitation": {
+              "answeredAtMs": 10000,
+              "answeredChoiceId": "allow",
+              "answeredDevice": "11111111111111111111111111111111",
+              "createdAtMs": 10000,
+              "default": "deny",
+              "elicitationId": "el_1",
+              "expiresAtMs": 610000,
+              "expiresInMs": 600000,
+              "facts": [],
+              "kind": "consent",
+              "lateExecution": "notify_only",
+              "materialDamage": false,
+              "onExpiry": "deny",
+              "options": [
+                {
+                  "effect": "grant",
+                  "id": "allow",
+                  "label": "Allow"
+                },
+                {
+                  "effect": "decline",
+                  "id": "deny",
+                  "label": "Don't allow"
+                }
+              ],
+              "prompt": "Let ALF browse garden.example?",
+              "requesterLabel": "reserved:cerebellum",
+              "requesterName": "Browser and Computer Use",
+              "scope": {
+                "site": "garden.example"
+              },
+              "state": "answered",
+              "subject": {
+                "agentId": "agent-alf",
+                "headAgentId": "agent-alf",
+                "label": "ALF"
+              },
+              "target": {
+                "kind": "website",
+                "label": "garden.example"
+              },
+              "title": "Use garden.example",
+              "urgency": "normal"
+            },
+            "ok": true
+          }
+        },
+        "route": "paired_desktop"
+      },
+      "file": {
+        "method": "consent.request",
+        "params": {
+          "default": "deny",
+          "everyday": true,
+          "expires_in_ms": 600000,
+          "kind": "consent",
+          "late_execution": "notify_only",
+          "material_damage": false,
+          "on_expiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow",
+              "label": "Allow"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "prompt": "Let ALF browse garden.example?",
+          "scope": {
+            "site": "garden.example"
+          },
+          "target": {
+            "kind": "website",
+            "label": "garden.example"
+          },
+          "title": "Use garden.example",
+          "urgency": "normal"
+        },
+        "reply": {
+          "result": {
+            "elicitation_id": "el_1"
+          }
+        },
+        "route": "requester"
+      },
+      "get": {
+        "method": "consent.get",
+        "params": {
+          "clientFeatures": [
+            "sandbox-escape-approval"
+          ],
+          "elicitationId": "el_1"
+        },
+        "reply": {
+          "result": {
+            "createdAtMs": 10000,
+            "default": "deny",
+            "elicitationId": "el_1",
+            "expiresAtMs": 610000,
+            "expiresInMs": 600000,
+            "facts": [],
+            "kind": "consent",
+            "lateExecution": "notify_only",
+            "materialDamage": false,
+            "onExpiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "allow",
+                "label": "Allow"
+              },
+              {
+                "effect": "decline",
+                "id": "deny",
+                "label": "Don't allow"
+              }
+            ],
+            "prompt": "Let ALF browse garden.example?",
+            "requesterLabel": "reserved:cerebellum",
+            "requesterName": "Browser and Computer Use",
+            "scope": {
+              "site": "garden.example"
+            },
+            "state": "pending",
+            "subject": {
+              "agentId": "agent-alf",
+              "headAgentId": "agent-alf",
+              "label": "ALF"
+            },
+            "target": {
+              "kind": "website",
+              "label": "garden.example"
+            },
+            "title": "Use garden.example",
+            "urgency": "normal"
+          }
+        },
+        "route": "paired_desktop"
+      },
+      "list": {
+        "method": "consent.list_pending",
+        "params": {
+          "clientFeatures": [
+            "sandbox-escape-approval"
+          ]
+        },
+        "reply": {
+          "result": {
+            "records": [
+              {
+                "createdAtMs": 10000,
+                "default": "deny",
+                "elicitationId": "el_1",
+                "expiresAtMs": 610000,
+                "expiresInMs": 600000,
+                "facts": [],
+                "kind": "consent",
+                "lateExecution": "notify_only",
+                "materialDamage": false,
+                "onExpiry": "deny",
+                "options": [
+                  {
+                    "effect": "grant",
+                    "id": "allow",
+                    "label": "Allow"
+                  },
+                  {
+                    "effect": "decline",
+                    "id": "deny",
+                    "label": "Don't allow"
+                  }
+                ],
+                "prompt": "Let ALF browse garden.example?",
+                "requesterLabel": "reserved:cerebellum",
+                "requesterName": "Browser and Computer Use",
+                "scope": {
+                  "site": "garden.example"
+                },
+                "state": "pending",
+                "subject": {
+                  "agentId": "agent-alf",
+                  "headAgentId": "agent-alf",
+                  "label": "ALF"
+                },
+                "target": {
+                  "kind": "website",
+                  "label": "garden.example"
+                },
+                "title": "Use garden.example",
+                "urgency": "normal"
+              }
+            ],
+            "revision": "pending-v1:1:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a:sandbox-escape"
+          }
+        },
+        "route": "paired_desktop"
+      },
+      "operator_confirms": [],
+      "requester_get": {
+        "method": "consent.get",
+        "params": {
+          "elicitation_id": "el_1"
+        },
+        "reply": {
+          "result": {
+            "answered_at_ms": 10000,
+            "answered_choice_id": "allow",
+            "answered_device": "11111111111111111111111111111111",
+            "answered_uptime_ms": 5000,
+            "created_at_ms": 10000,
+            "default": "deny",
+            "elicitation_id": "el_1",
+            "everyday": true,
+            "expires_at_ms": 610000,
+            "expires_in_ms": 600000,
+            "facts": [],
+            "kind": "consent",
+            "late_execution": "notify_only",
+            "material_damage": false,
+            "on_expiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "allow",
+                "label": "Allow"
+              },
+              {
+                "effect": "decline",
+                "id": "deny",
+                "label": "Don't allow"
+              }
+            ],
+            "prompt": "Let ALF browse garden.example?",
+            "requester_label": "reserved:cerebellum",
+            "scope": {
+              "site": "garden.example"
+            },
+            "state": "answered",
+            "subject": {
+              "agent_id": "agent-alf",
+              "head_agent_id": "agent-alf",
+              "label": "ALF"
+            },
+            "target": {
+              "kind": "website",
+              "label": "garden.example"
+            },
+            "title": "Use garden.example",
+            "urgency": "normal"
+          }
+        },
+        "route": "requester"
+      },
+      "setting": {
+        "card_check": "tap"
+      }
+    },
+    "tap_and_check": {
+      "answer": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "allow",
+          "clientFeatures": [
+            "sandbox-escape-approval"
+          ],
+          "elicitationId": "el_1"
+        },
+        "reply": {
+          "result": {
+            "alreadyAnswered": false,
+            "elicitation": {
+              "answeredAtMs": 10000,
+              "answeredChoiceId": "allow",
+              "answeredDevice": "11111111111111111111111111111111",
+              "createdAtMs": 10000,
+              "default": "deny",
+              "elicitationId": "el_1",
+              "expiresAtMs": 610000,
+              "expiresInMs": 600000,
+              "facts": [],
+              "kind": "consent",
+              "lateExecution": "notify_only",
+              "materialDamage": false,
+              "onExpiry": "deny",
+              "options": [
+                {
+                  "effect": "grant",
+                  "id": "allow",
+                  "label": "Allow"
+                },
+                {
+                  "effect": "decline",
+                  "id": "deny",
+                  "label": "Don't allow"
+                }
+              ],
+              "presence": "verified",
+              "prompt": "Let ALF browse garden.example?",
+              "requesterLabel": "reserved:cerebellum",
+              "requesterName": "Browser and Computer Use",
+              "requirePresence": true,
+              "scope": {
+                "site": "garden.example"
+              },
+              "state": "answered",
+              "subject": {
+                "agentId": "agent-alf",
+                "headAgentId": "agent-alf",
+                "label": "ALF"
+              },
+              "target": {
+                "kind": "website",
+                "label": "garden.example"
+              },
+              "title": "Use garden.example",
+              "urgency": "normal"
+            },
+            "ok": true
+          }
+        },
+        "route": "paired_desktop"
+      },
+      "answer_without_check_refused": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "allow",
+          "clientFeatures": [
+            "sandbox-escape-approval"
+          ],
+          "elicitationId": "el_1"
+        },
+        "reply": {
+          "result": {
+            "code": "elicitation_presence_required",
+            "elicitation": {
+              "createdAtMs": 10000,
+              "default": "deny",
+              "elicitationId": "el_1",
+              "expiresAtMs": 610000,
+              "expiresInMs": 600000,
+              "facts": [],
+              "kind": "consent",
+              "lateExecution": "notify_only",
+              "materialDamage": false,
+              "onExpiry": "deny",
+              "options": [
+                {
+                  "effect": "grant",
+                  "id": "allow",
+                  "label": "Allow"
+                },
+                {
+                  "effect": "decline",
+                  "id": "deny",
+                  "label": "Don't allow"
+                }
+              ],
+              "prompt": "Let ALF browse garden.example?",
+              "requesterLabel": "reserved:cerebellum",
+              "requesterName": "Browser and Computer Use",
+              "requirePresence": true,
+              "scope": {
+                "site": "garden.example"
+              },
+              "state": "pending",
+              "subject": {
+                "agentId": "agent-alf",
+                "headAgentId": "agent-alf",
+                "label": "ALF"
+              },
+              "target": {
+                "kind": "website",
+                "label": "garden.example"
+              },
+              "title": "Use garden.example",
+              "urgency": "normal"
+            },
+            "ok": false
+          }
+        },
+        "route": "paired_desktop"
+      },
+      "file": {
+        "method": "consent.request",
+        "params": {
+          "default": "deny",
+          "everyday": true,
+          "expires_in_ms": 600000,
+          "kind": "consent",
+          "late_execution": "notify_only",
+          "material_damage": false,
+          "on_expiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow",
+              "label": "Allow"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "prompt": "Let ALF browse garden.example?",
+          "scope": {
+            "site": "garden.example"
+          },
+          "target": {
+            "kind": "website",
+            "label": "garden.example"
+          },
+          "title": "Use garden.example",
+          "urgency": "normal"
+        },
+        "reply": {
+          "result": {
+            "elicitation_id": "el_1"
+          }
+        },
+        "route": "requester"
+      },
+      "get": {
+        "method": "consent.get",
+        "params": {
+          "clientFeatures": [
+            "sandbox-escape-approval"
+          ],
+          "elicitationId": "el_1"
+        },
+        "reply": {
+          "result": {
+            "createdAtMs": 10000,
+            "default": "deny",
+            "elicitationId": "el_1",
+            "expiresAtMs": 610000,
+            "expiresInMs": 600000,
+            "facts": [],
+            "kind": "consent",
+            "lateExecution": "notify_only",
+            "materialDamage": false,
+            "onExpiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "allow",
+                "label": "Allow"
+              },
+              {
+                "effect": "decline",
+                "id": "deny",
+                "label": "Don't allow"
+              }
+            ],
+            "prompt": "Let ALF browse garden.example?",
+            "requesterLabel": "reserved:cerebellum",
+            "requesterName": "Browser and Computer Use",
+            "requirePresence": true,
+            "scope": {
+              "site": "garden.example"
+            },
+            "state": "pending",
+            "subject": {
+              "agentId": "agent-alf",
+              "headAgentId": "agent-alf",
+              "label": "ALF"
+            },
+            "target": {
+              "kind": "website",
+              "label": "garden.example"
+            },
+            "title": "Use garden.example",
+            "urgency": "normal"
+          }
+        },
+        "route": "paired_desktop"
+      },
+      "list": {
+        "method": "consent.list_pending",
+        "params": {
+          "clientFeatures": [
+            "sandbox-escape-approval"
+          ]
+        },
+        "reply": {
+          "result": {
+            "records": [
+              {
+                "createdAtMs": 10000,
+                "default": "deny",
+                "elicitationId": "el_1",
+                "expiresAtMs": 610000,
+                "expiresInMs": 600000,
+                "facts": [],
+                "kind": "consent",
+                "lateExecution": "notify_only",
+                "materialDamage": false,
+                "onExpiry": "deny",
+                "options": [
+                  {
+                    "effect": "grant",
+                    "id": "allow",
+                    "label": "Allow"
+                  },
+                  {
+                    "effect": "decline",
+                    "id": "deny",
+                    "label": "Don't allow"
+                  }
+                ],
+                "prompt": "Let ALF browse garden.example?",
+                "requesterLabel": "reserved:cerebellum",
+                "requesterName": "Browser and Computer Use",
+                "requirePresence": true,
+                "scope": {
+                  "site": "garden.example"
+                },
+                "state": "pending",
+                "subject": {
+                  "agentId": "agent-alf",
+                  "headAgentId": "agent-alf",
+                  "label": "ALF"
+                },
+                "target": {
+                  "kind": "website",
+                  "label": "garden.example"
+                },
+                "title": "Use garden.example",
+                "urgency": "normal"
+              }
+            ],
+            "revision": "pending-v1:1:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a:sandbox-escape"
+          }
+        },
+        "route": "paired_desktop"
+      },
+      "operator_confirms": [
+        "Use garden.example",
+        "Use garden.example"
+      ],
+      "requester_get": {
+        "method": "consent.get",
+        "params": {
+          "elicitation_id": "el_1"
+        },
+        "reply": {
+          "result": {
+            "answered_at_ms": 10000,
+            "answered_choice_id": "allow",
+            "answered_device": "11111111111111111111111111111111",
+            "answered_uptime_ms": 5000,
+            "created_at_ms": 10000,
+            "default": "deny",
+            "elicitation_id": "el_1",
+            "everyday": true,
+            "expires_at_ms": 610000,
+            "expires_in_ms": 600000,
+            "facts": [],
+            "kind": "consent",
+            "late_execution": "notify_only",
+            "material_damage": false,
+            "on_expiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "allow",
+                "label": "Allow"
+              },
+              {
+                "effect": "decline",
+                "id": "deny",
+                "label": "Don't allow"
+              }
+            ],
+            "presence": "verified",
+            "prompt": "Let ALF browse garden.example?",
+            "requester_label": "reserved:cerebellum",
+            "scope": {
+              "site": "garden.example"
+            },
+            "state": "answered",
+            "subject": {
+              "agent_id": "agent-alf",
+              "head_agent_id": "agent-alf",
+              "label": "ALF"
+            },
+            "target": {
+              "kind": "website",
+              "label": "garden.example"
+            },
+            "title": "Use garden.example",
+            "urgency": "normal"
+          }
+        },
+        "route": "requester"
+      },
+      "setting": {
+        "card_check": "tap_and_check"
+      }
+    }
+  }
+}

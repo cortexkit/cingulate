@@ -133,7 +133,8 @@ module, stays Failing until a person repairs it. Once open, health is Degraded
 after three failed ticks in a row and Ok again after one that worked; a failed
 request makes the next tick write something, so that a full disk shows even when
 nothing is due. `summary` tells the person what is wrong and what helps, `detail`
-has the cause as a code for operators.
+has the cause as a code for operators. While the settings can't be read, health is
+Degraded, too, and everyday cards need the check.
 
 The store owns SQLite, WAL, migrations and its lifetime lease. The handler owns
 authorization ordering, projections, waiter deadlines and post-commit delivery.
