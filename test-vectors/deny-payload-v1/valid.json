@@ -1,0 +1,536 @@
+{
+  "cases": [
+    {
+      "case": "every-agent-one-address",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"kind\":\"every_agent\"},\"resource\":{\"key\":\"exact:press@example.com\",\"kind\":\"email\",\"label\":\"press@example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "4d12b0c4988123c1f57b7a3e22d35191258f8ca5edc6011878f622758713da70"
+      },
+      "renders": [
+        {
+          "card_jcs": "{\"computers\":\"fleet\",\"rows\":[{\"actions\":[\"Send email\"],\"holder\":{\"id\":\"every_agent\",\"name\":\"Every Fonso\",\"name_source\":\"fixed\"},\"line\":\"No Fonso may send email with Gmail to press@example.com.\",\"resource\":{\"key\":\"exact:press@example.com\",\"label\":\"press@example.com\"},\"row_key\":\"every_agent|connection:mail-1|email:exact:press@example.com\",\"subject\":{\"id\":\"mail-1\",\"name\":\"Gmail\",\"name_source\":\"catalog\"}}]}",
+          "mode": "full",
+          "names": {
+            "agents": {
+              "agent-cedar": {
+                "name": "Cedar",
+                "source": "directory"
+              }
+            },
+            "computers": {
+              "deadbeef100000000000000000000000": {
+                "name": "Studio computer",
+                "source": "paired"
+              },
+              "deadbeef200000000000000000000000": {
+                "name": "Studio computer",
+                "source": "fleet"
+              }
+            },
+            "packages": {},
+            "projects": {
+              "/work/garden": {
+                "name": "Garden",
+                "source": "directory"
+              }
+            },
+            "subjects": {
+              "github_app:20418": {
+                "name": "Example bot",
+                "source": "catalog"
+              },
+              "mail-1": {
+                "name": "Gmail",
+                "source": "catalog"
+              },
+              "notes": {
+                "name": "Example Notes",
+                "source": "catalog"
+              }
+            }
+          }
+        },
+        {
+          "card_jcs": "{\"computers\":\"fleet\",\"rows\":[{\"actions\":[\"Send email\"],\"holder\":{\"id\":\"every_agent\",\"name\":\"Every Fonso\",\"name_source\":\"fixed\"},\"line\":\"No Fonso may send email with mail-1 to press@example.com.\",\"resource\":{\"key\":\"exact:press@example.com\",\"label\":\"press@example.com\"},\"row_key\":\"every_agent|connection:mail-1|email:exact:press@example.com\",\"subject\":{\"id\":\"mail-1\",\"name\":\"mail-1\",\"name_source\":\"unknown\"}}]}",
+          "mode": "empty",
+          "names": {
+            "agents": {},
+            "computers": {},
+            "packages": {},
+            "projects": {},
+            "subjects": {}
+          }
+        }
+      ]
+    },
+    {
+      "case": "email-keys-and-several-actions",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.forward\",\"label\":\"Forward email\"},{\"id\":\"mail.reply\",\"label\":\"Reply\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"anyone\",\"kind\":\"email\",\"label\":\"anyone\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.org\",\"kind\":\"email\",\"label\":\"anyone at example.org\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "3cd11310d3ed23d9d35baf8efbcc96a3634cb46ac9759f403731ab31d46f060d"
+      },
+      "renders": [
+        {
+          "card_jcs": "{\"computers\":\"fleet\",\"rows\":[{\"actions\":[\"Forward email\",\"Reply\",\"Send email\"],\"holder\":{\"id\":\"agent-cedar\",\"name\":\"Cedar\",\"name_source\":\"directory\"},\"line\":\"Cedar may not forward email, reply or send email with Gmail to anyone.\",\"resource\":{\"key\":\"anyone\",\"label\":\"anyone\"},\"row_key\":\"agent:agent-cedar|connection:mail-1|email:anyone\",\"subject\":{\"id\":\"mail-1\",\"name\":\"Gmail\",\"name_source\":\"catalog\"}},{\"actions\":[\"Send email\"],\"holder\":{\"id\":\"agent-cedar\",\"name\":\"Cedar\",\"name_source\":\"directory\"},\"line\":\"Cedar may not send email with Gmail to anyone at example.com.\",\"resource\":{\"key\":\"domain:example.com\",\"label\":\"anyone at example.com\"},\"row_key\":\"agent:agent-cedar|connection:mail-1|email:domain:example.com\",\"subject\":{\"id\":\"mail-1\",\"name\":\"Gmail\",\"name_source\":\"catalog\"}},{\"actions\":null,\"holder\":{\"id\":\"agent-cedar\",\"name\":\"Cedar\",\"name_source\":\"directory\"},\"line\":\"Cedar may not use Gmail for anyone at example.org.\",\"resource\":{\"key\":\"domain:example.org\",\"label\":\"anyone at example.org\"},\"row_key\":\"agent:agent-cedar|connection:mail-1|email:domain:example.org\",\"subject\":{\"id\":\"mail-1\",\"name\":\"Gmail\",\"name_source\":\"catalog\"}}]}",
+          "mode": "full",
+          "names": {
+            "agents": {
+              "agent-cedar": {
+                "name": "Cedar",
+                "source": "directory"
+              }
+            },
+            "computers": {
+              "deadbeef100000000000000000000000": {
+                "name": "Studio computer",
+                "source": "paired"
+              },
+              "deadbeef200000000000000000000000": {
+                "name": "Studio computer",
+                "source": "fleet"
+              }
+            },
+            "packages": {},
+            "projects": {
+              "/work/garden": {
+                "name": "Garden",
+                "source": "directory"
+              }
+            },
+            "subjects": {
+              "github_app:20418": {
+                "name": "Example bot",
+                "source": "catalog"
+              },
+              "mail-1": {
+                "name": "Gmail",
+                "source": "catalog"
+              },
+              "notes": {
+                "name": "Example Notes",
+                "source": "catalog"
+              }
+            }
+          }
+        },
+        {
+          "card_jcs": "{\"computers\":\"fleet\",\"rows\":[{\"actions\":[\"Forward email\",\"Reply\",\"Send email\"],\"holder\":{\"id\":\"agent-cedar\",\"name\":\"agent-cedar\",\"name_source\":\"unknown\"},\"line\":\"agent-cedar may not forward email, reply or send email with mail-1 to anyone.\",\"resource\":{\"key\":\"anyone\",\"label\":\"anyone\"},\"row_key\":\"agent:agent-cedar|connection:mail-1|email:anyone\",\"subject\":{\"id\":\"mail-1\",\"name\":\"mail-1\",\"name_source\":\"unknown\"}},{\"actions\":[\"Send email\"],\"holder\":{\"id\":\"agent-cedar\",\"name\":\"agent-cedar\",\"name_source\":\"unknown\"},\"line\":\"agent-cedar may not send email with mail-1 to anyone at example.com.\",\"resource\":{\"key\":\"domain:example.com\",\"label\":\"anyone at example.com\"},\"row_key\":\"agent:agent-cedar|connection:mail-1|email:domain:example.com\",\"subject\":{\"id\":\"mail-1\",\"name\":\"mail-1\",\"name_source\":\"unknown\"}},{\"actions\":null,\"holder\":{\"id\":\"agent-cedar\",\"name\":\"agent-cedar\",\"name_source\":\"unknown\"},\"line\":\"agent-cedar may not use mail-1 for anyone at example.org.\",\"resource\":{\"key\":\"domain:example.org\",\"label\":\"anyone at example.org\"},\"row_key\":\"agent:agent-cedar|connection:mail-1|email:domain:example.org\",\"subject\":{\"id\":\"mail-1\",\"name\":\"mail-1\",\"name_source\":\"unknown\"}}]}",
+          "mode": "empty",
+          "names": {
+            "agents": {},
+            "computers": {},
+            "packages": {},
+            "projects": {},
+            "subjects": {}
+          }
+        }
+      ]
+    },
+    {
+      "case": "website-keys-without-actions",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"public\",\"kind\":\"website\",\"label\":\"all public websites\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}},{\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"notes\",\"kind\":\"connection\"}},{\"holder\":{\"kind\":\"every_agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}},{\"holder\":{\"kind\":\"every_agent\"},\"resource\":{\"key\":\"site:http://www.example.net:8080\",\"kind\":\"website\",\"label\":\"http://www.example.net:8080 only\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}},{\"holder\":{\"kind\":\"every_agent\"},\"resource\":{\"key\":\"site:https://www.example.org\",\"kind\":\"website\",\"label\":\"www.example.org only\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "5702cff9d45f63602861baa3d538889fdadade1fc6cf67ed42544b1731ba7537"
+      },
+      "renders": [
+        {
+          "card_jcs": "{\"computers\":\"fleet\",\"rows\":[{\"actions\":null,\"holder\":{\"id\":\"agent-cedar\",\"name\":\"Cedar\",\"name_source\":\"directory\"},\"line\":\"Cedar may not open any public website.\",\"resource\":{\"key\":\"public\",\"label\":\"all public websites\"},\"row_key\":\"agent:agent-cedar|ability:browser|website:public\",\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}},{\"actions\":null,\"holder\":{\"id\":\"agent-cedar\",\"name\":\"Cedar\",\"name_source\":\"directory\"},\"line\":\"Cedar may not open example.com and everything below it with Example Notes.\",\"resource\":{\"key\":\"domain:example.com\",\"label\":\"example.com and everything below it\"},\"row_key\":\"agent:agent-cedar|connection:notes|website:domain:example.com\",\"subject\":{\"id\":\"notes\",\"name\":\"Example Notes\",\"name_source\":\"catalog\"}},{\"actions\":null,\"holder\":{\"id\":\"every_agent\",\"name\":\"Every Fonso\",\"name_source\":\"fixed\"},\"line\":\"No Fonso may open example.com and everything below it.\",\"resource\":{\"key\":\"domain:example.com\",\"label\":\"example.com and everything below it\"},\"row_key\":\"every_agent|ability:browser|website:domain:example.com\",\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}},{\"actions\":null,\"holder\":{\"id\":\"every_agent\",\"name\":\"Every Fonso\",\"name_source\":\"fixed\"},\"line\":\"No Fonso may open www.example.net.\",\"resource\":{\"key\":\"site:http://www.example.net:8080\",\"label\":\"http://www.example.net:8080 only\"},\"row_key\":\"every_agent|ability:browser|website:site:http://www.example.net:8080\",\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}},{\"actions\":null,\"holder\":{\"id\":\"every_agent\",\"name\":\"Every Fonso\",\"name_source\":\"fixed\"},\"line\":\"No Fonso may open www.example.org.\",\"resource\":{\"key\":\"site:https://www.example.org\",\"label\":\"www.example.org only\"},\"row_key\":\"every_agent|ability:browser|website:site:https://www.example.org\",\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}}]}",
+          "mode": "full",
+          "names": {
+            "agents": {
+              "agent-cedar": {
+                "name": "Cedar",
+                "source": "directory"
+              }
+            },
+            "computers": {
+              "deadbeef100000000000000000000000": {
+                "name": "Studio computer",
+                "source": "paired"
+              },
+              "deadbeef200000000000000000000000": {
+                "name": "Studio computer",
+                "source": "fleet"
+              }
+            },
+            "packages": {},
+            "projects": {
+              "/work/garden": {
+                "name": "Garden",
+                "source": "directory"
+              }
+            },
+            "subjects": {
+              "github_app:20418": {
+                "name": "Example bot",
+                "source": "catalog"
+              },
+              "mail-1": {
+                "name": "Gmail",
+                "source": "catalog"
+              },
+              "notes": {
+                "name": "Example Notes",
+                "source": "catalog"
+              }
+            }
+          }
+        },
+        {
+          "card_jcs": "{\"computers\":\"fleet\",\"rows\":[{\"actions\":null,\"holder\":{\"id\":\"agent-cedar\",\"name\":\"agent-cedar\",\"name_source\":\"unknown\"},\"line\":\"agent-cedar may not open any public website.\",\"resource\":{\"key\":\"public\",\"label\":\"all public websites\"},\"row_key\":\"agent:agent-cedar|ability:browser|website:public\",\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}},{\"actions\":null,\"holder\":{\"id\":\"agent-cedar\",\"name\":\"agent-cedar\",\"name_source\":\"unknown\"},\"line\":\"agent-cedar may not open example.com and everything below it with notes.\",\"resource\":{\"key\":\"domain:example.com\",\"label\":\"example.com and everything below it\"},\"row_key\":\"agent:agent-cedar|connection:notes|website:domain:example.com\",\"subject\":{\"id\":\"notes\",\"name\":\"notes\",\"name_source\":\"unknown\"}},{\"actions\":null,\"holder\":{\"id\":\"every_agent\",\"name\":\"Every Fonso\",\"name_source\":\"fixed\"},\"line\":\"No Fonso may open example.com and everything below it.\",\"resource\":{\"key\":\"domain:example.com\",\"label\":\"example.com and everything below it\"},\"row_key\":\"every_agent|ability:browser|website:domain:example.com\",\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}},{\"actions\":null,\"holder\":{\"id\":\"every_agent\",\"name\":\"Every Fonso\",\"name_source\":\"fixed\"},\"line\":\"No Fonso may open www.example.net.\",\"resource\":{\"key\":\"site:http://www.example.net:8080\",\"label\":\"http://www.example.net:8080 only\"},\"row_key\":\"every_agent|ability:browser|website:site:http://www.example.net:8080\",\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}},{\"actions\":null,\"holder\":{\"id\":\"every_agent\",\"name\":\"Every Fonso\",\"name_source\":\"fixed\"},\"line\":\"No Fonso may open www.example.org.\",\"resource\":{\"key\":\"site:https://www.example.org\",\"label\":\"www.example.org only\"},\"row_key\":\"every_agent|ability:browser|website:site:https://www.example.org\",\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}}]}",
+          "mode": "empty",
+          "names": {
+            "agents": {},
+            "computers": {},
+            "packages": {},
+            "projects": {},
+            "subjects": {}
+          }
+        }
+      ]
+    },
+    {
+      "case": "website-with-actions",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"browser.upload\",\"label\":\"Upload files\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}},{\"actions\":[{\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"site:https://www.example.com\",\"kind\":\"website\",\"label\":\"www.example.com only\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "7fcc03b332b814e8ec9000ffc4762bd8120e56c1c05b799e3b7317bd7b4c5fa1"
+      },
+      "renders": [
+        {
+          "card_jcs": "{\"computers\":\"fleet\",\"rows\":[{\"actions\":[\"Upload files\"],\"holder\":{\"id\":\"agent-cedar\",\"name\":\"Cedar\",\"name_source\":\"directory\"},\"line\":\"Cedar may not upload files.\",\"resource\":null,\"row_key\":\"agent:agent-cedar|ability:browser|*\",\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}},{\"actions\":[\"Browse\"],\"holder\":{\"id\":\"agent-cedar\",\"name\":\"Cedar\",\"name_source\":\"directory\"},\"line\":\"Cedar may not browse on www.example.com.\",\"resource\":{\"key\":\"site:https://www.example.com\",\"label\":\"www.example.com only\"},\"row_key\":\"agent:agent-cedar|ability:browser|website:site:https://www.example.com\",\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}}]}",
+          "mode": "full",
+          "names": {
+            "agents": {
+              "agent-cedar": {
+                "name": "Cedar",
+                "source": "directory"
+              }
+            },
+            "computers": {
+              "deadbeef100000000000000000000000": {
+                "name": "Studio computer",
+                "source": "paired"
+              },
+              "deadbeef200000000000000000000000": {
+                "name": "Studio computer",
+                "source": "fleet"
+              }
+            },
+            "packages": {},
+            "projects": {
+              "/work/garden": {
+                "name": "Garden",
+                "source": "directory"
+              }
+            },
+            "subjects": {
+              "github_app:20418": {
+                "name": "Example bot",
+                "source": "catalog"
+              },
+              "mail-1": {
+                "name": "Gmail",
+                "source": "catalog"
+              },
+              "notes": {
+                "name": "Example Notes",
+                "source": "catalog"
+              }
+            }
+          }
+        },
+        {
+          "card_jcs": "{\"computers\":\"fleet\",\"rows\":[{\"actions\":[\"Upload files\"],\"holder\":{\"id\":\"agent-cedar\",\"name\":\"agent-cedar\",\"name_source\":\"unknown\"},\"line\":\"agent-cedar may not upload files.\",\"resource\":null,\"row_key\":\"agent:agent-cedar|ability:browser|*\",\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}},{\"actions\":[\"Browse\"],\"holder\":{\"id\":\"agent-cedar\",\"name\":\"agent-cedar\",\"name_source\":\"unknown\"},\"line\":\"agent-cedar may not browse on www.example.com.\",\"resource\":{\"key\":\"site:https://www.example.com\",\"label\":\"www.example.com only\"},\"row_key\":\"agent:agent-cedar|ability:browser|website:site:https://www.example.com\",\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}}]}",
+          "mode": "empty",
+          "names": {
+            "agents": {},
+            "computers": {},
+            "packages": {},
+            "projects": {},
+            "subjects": {}
+          }
+        }
+      ]
+    },
+    {
+      "case": "whole-subjects",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"subject\":{\"id\":\"notes\",\"kind\":\"connection\"}},{\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"subject\":{\"id\":\"github-token\",\"kind\":\"secret\"}},{\"holder\":{\"kind\":\"every_agent\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}},{\"holder\":{\"kind\":\"project\",\"project_root\":\"/work/garden\"},\"subject\":{\"id\":\"notes\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "7063812068dab18f4c38a49de2b8729d3bad9eb119a76c8d76bceb518f344bb6"
+      },
+      "renders": [
+        {
+          "card_jcs": "{\"computers\":\"fleet\",\"rows\":[{\"actions\":null,\"holder\":{\"id\":\"agent-cedar\",\"name\":\"Cedar\",\"name_source\":\"directory\"},\"line\":\"Cedar may not use Example Notes.\",\"resource\":null,\"row_key\":\"agent:agent-cedar|connection:notes|*\",\"subject\":{\"id\":\"notes\",\"name\":\"Example Notes\",\"name_source\":\"catalog\"}},{\"actions\":null,\"holder\":{\"id\":\"agent-cedar\",\"name\":\"Cedar\",\"name_source\":\"directory\"},\"line\":\"Cedar may not use Secret github-token.\",\"resource\":null,\"row_key\":\"agent:agent-cedar|secret:github-token|*\",\"subject\":{\"id\":\"github-token\",\"name\":\"Secret github-token\",\"name_source\":\"payload\"}},{\"actions\":null,\"holder\":{\"id\":\"every_agent\",\"name\":\"Every Fonso\",\"name_source\":\"fixed\"},\"line\":\"No Fonso may use Browser.\",\"resource\":null,\"row_key\":\"every_agent|ability:browser|*\",\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}},{\"actions\":null,\"holder\":{\"id\":\"/work/garden\",\"name\":\"Garden\",\"name_source\":\"directory\"},\"line\":\"No Fonso in Garden may use Example Notes.\",\"resource\":null,\"row_key\":\"project:/work/garden|connection:notes|*\",\"subject\":{\"id\":\"notes\",\"name\":\"Example Notes\",\"name_source\":\"catalog\"}}]}",
+          "mode": "full",
+          "names": {
+            "agents": {
+              "agent-cedar": {
+                "name": "Cedar",
+                "source": "directory"
+              }
+            },
+            "computers": {
+              "deadbeef100000000000000000000000": {
+                "name": "Studio computer",
+                "source": "paired"
+              },
+              "deadbeef200000000000000000000000": {
+                "name": "Studio computer",
+                "source": "fleet"
+              }
+            },
+            "packages": {},
+            "projects": {
+              "/work/garden": {
+                "name": "Garden",
+                "source": "directory"
+              }
+            },
+            "subjects": {
+              "github_app:20418": {
+                "name": "Example bot",
+                "source": "catalog"
+              },
+              "mail-1": {
+                "name": "Gmail",
+                "source": "catalog"
+              },
+              "notes": {
+                "name": "Example Notes",
+                "source": "catalog"
+              }
+            }
+          }
+        },
+        {
+          "card_jcs": "{\"computers\":\"fleet\",\"rows\":[{\"actions\":null,\"holder\":{\"id\":\"agent-cedar\",\"name\":\"agent-cedar\",\"name_source\":\"unknown\"},\"line\":\"agent-cedar may not use notes.\",\"resource\":null,\"row_key\":\"agent:agent-cedar|connection:notes|*\",\"subject\":{\"id\":\"notes\",\"name\":\"notes\",\"name_source\":\"unknown\"}},{\"actions\":null,\"holder\":{\"id\":\"agent-cedar\",\"name\":\"agent-cedar\",\"name_source\":\"unknown\"},\"line\":\"agent-cedar may not use Secret github-token.\",\"resource\":null,\"row_key\":\"agent:agent-cedar|secret:github-token|*\",\"subject\":{\"id\":\"github-token\",\"name\":\"Secret github-token\",\"name_source\":\"payload\"}},{\"actions\":null,\"holder\":{\"id\":\"every_agent\",\"name\":\"Every Fonso\",\"name_source\":\"fixed\"},\"line\":\"No Fonso may use Browser.\",\"resource\":null,\"row_key\":\"every_agent|ability:browser|*\",\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}},{\"actions\":null,\"holder\":{\"id\":\"/work/garden\",\"name\":\"/work/garden\",\"name_source\":\"unknown\"},\"line\":\"No Fonso in /work/garden may use notes.\",\"resource\":null,\"row_key\":\"project:/work/garden|connection:notes|*\",\"subject\":{\"id\":\"notes\",\"name\":\"notes\",\"name_source\":\"unknown\"}}]}",
+          "mode": "empty",
+          "names": {
+            "agents": {},
+            "computers": {},
+            "packages": {},
+            "projects": {},
+            "subjects": {}
+          }
+        }
+      ]
+    },
+    {
+      "case": "other-resources",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"holder\":{\"kind\":\"every_agent\"},\"resource\":{\"key\":\"acct-42\",\"kind\":\"account\",\"label\":\"acct-42\"},\"subject\":{\"id\":\"github_app:20418\",\"kind\":\"bot\"}},{\"actions\":[{\"id\":\"github.issues.close\",\"label\":\"Close issues\"}],\"holder\":{\"kind\":\"project\",\"project_root\":\"/work/garden\"},\"resource\":{\"key\":\"github:example-org/demo\",\"kind\":\"repository\",\"label\":\"github:example-org/demo\"},\"subject\":{\"id\":\"github_app:20418\",\"kind\":\"bot\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "6b886f1e3274657bd50d3518d5394020cb601b0e24f2956fce6e6cf3d3344b4e"
+      },
+      "renders": [
+        {
+          "card_jcs": "{\"computers\":\"fleet\",\"rows\":[{\"actions\":null,\"holder\":{\"id\":\"every_agent\",\"name\":\"Every Fonso\",\"name_source\":\"fixed\"},\"line\":\"No Fonso may use Example bot on acct-42.\",\"resource\":{\"key\":\"acct-42\",\"label\":\"acct-42\"},\"row_key\":\"every_agent|bot:github_app:20418|account:acct-42\",\"subject\":{\"id\":\"github_app:20418\",\"name\":\"Example bot\",\"name_source\":\"catalog\"}},{\"actions\":[\"Close issues\"],\"holder\":{\"id\":\"/work/garden\",\"name\":\"Garden\",\"name_source\":\"directory\"},\"line\":\"No Fonso in Garden may close issues with Example bot on github:example-org/demo.\",\"resource\":{\"key\":\"github:example-org/demo\",\"label\":\"github:example-org/demo\"},\"row_key\":\"project:/work/garden|bot:github_app:20418|repository:github:example-org/demo\",\"subject\":{\"id\":\"github_app:20418\",\"name\":\"Example bot\",\"name_source\":\"catalog\"}}]}",
+          "mode": "full",
+          "names": {
+            "agents": {
+              "agent-cedar": {
+                "name": "Cedar",
+                "source": "directory"
+              }
+            },
+            "computers": {
+              "deadbeef100000000000000000000000": {
+                "name": "Studio computer",
+                "source": "paired"
+              },
+              "deadbeef200000000000000000000000": {
+                "name": "Studio computer",
+                "source": "fleet"
+              }
+            },
+            "packages": {},
+            "projects": {
+              "/work/garden": {
+                "name": "Garden",
+                "source": "directory"
+              }
+            },
+            "subjects": {
+              "github_app:20418": {
+                "name": "Example bot",
+                "source": "catalog"
+              },
+              "mail-1": {
+                "name": "Gmail",
+                "source": "catalog"
+              },
+              "notes": {
+                "name": "Example Notes",
+                "source": "catalog"
+              }
+            }
+          }
+        },
+        {
+          "card_jcs": "{\"computers\":\"fleet\",\"rows\":[{\"actions\":null,\"holder\":{\"id\":\"every_agent\",\"name\":\"Every Fonso\",\"name_source\":\"fixed\"},\"line\":\"No Fonso may use github_app:20418 on acct-42.\",\"resource\":{\"key\":\"acct-42\",\"label\":\"acct-42\"},\"row_key\":\"every_agent|bot:github_app:20418|account:acct-42\",\"subject\":{\"id\":\"github_app:20418\",\"name\":\"github_app:20418\",\"name_source\":\"unknown\"}},{\"actions\":[\"Close issues\"],\"holder\":{\"id\":\"/work/garden\",\"name\":\"/work/garden\",\"name_source\":\"unknown\"},\"line\":\"No Fonso in /work/garden may close issues with github_app:20418 on github:example-org/demo.\",\"resource\":{\"key\":\"github:example-org/demo\",\"label\":\"github:example-org/demo\"},\"row_key\":\"project:/work/garden|bot:github_app:20418|repository:github:example-org/demo\",\"subject\":{\"id\":\"github_app:20418\",\"name\":\"github_app:20418\",\"name_source\":\"unknown\"}}]}",
+          "mode": "empty",
+          "names": {
+            "agents": {},
+            "computers": {},
+            "packages": {},
+            "projects": {},
+            "subjects": {}
+          }
+        }
+      ]
+    },
+    {
+      "case": "listed-computers",
+      "payload_utf8": "{\"computers\":[\"deadbeef100000000000000000000000\",\"deadbeef200000000000000000000000\"],\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"subject\":{\"id\":\"notes\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": [
+          "deadbeef100000000000000000000000",
+          "deadbeef200000000000000000000000"
+        ],
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "1006036deb756f3ed1984aad3db0f80dbb9179f8aad6a7b76d3da71284b56950"
+      },
+      "renders": [
+        {
+          "card_jcs": "{\"computers\":[{\"clash\":true,\"machine_id\":\"deadbeef100000000000000000000000\",\"name\":\"Studio computer\",\"name_source\":\"paired\",\"short_id\":\"deadbeef1\"},{\"clash\":true,\"machine_id\":\"deadbeef200000000000000000000000\",\"name\":\"Studio computer\",\"name_source\":\"fleet\",\"short_id\":\"deadbeef2\"}],\"rows\":[{\"actions\":null,\"holder\":{\"id\":\"agent-cedar\",\"name\":\"Cedar\",\"name_source\":\"directory\"},\"line\":\"Cedar may not use Example Notes.\",\"resource\":null,\"row_key\":\"agent:agent-cedar|connection:notes|*\",\"subject\":{\"id\":\"notes\",\"name\":\"Example Notes\",\"name_source\":\"catalog\"}}]}",
+          "mode": "full",
+          "names": {
+            "agents": {
+              "agent-cedar": {
+                "name": "Cedar",
+                "source": "directory"
+              }
+            },
+            "computers": {
+              "deadbeef100000000000000000000000": {
+                "name": "Studio computer",
+                "source": "paired"
+              },
+              "deadbeef200000000000000000000000": {
+                "name": "Studio computer",
+                "source": "fleet"
+              }
+            },
+            "packages": {},
+            "projects": {
+              "/work/garden": {
+                "name": "Garden",
+                "source": "directory"
+              }
+            },
+            "subjects": {
+              "github_app:20418": {
+                "name": "Example bot",
+                "source": "catalog"
+              },
+              "mail-1": {
+                "name": "Gmail",
+                "source": "catalog"
+              },
+              "notes": {
+                "name": "Example Notes",
+                "source": "catalog"
+              }
+            }
+          }
+        },
+        {
+          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"deadbeef100000000000000000000000\",\"name\":\"Unknown computer ‹deadbeef1›\",\"name_source\":\"unknown\",\"short_id\":\"deadbeef1\"},{\"clash\":false,\"machine_id\":\"deadbeef200000000000000000000000\",\"name\":\"Unknown computer ‹deadbeef2›\",\"name_source\":\"unknown\",\"short_id\":\"deadbeef2\"}],\"rows\":[{\"actions\":null,\"holder\":{\"id\":\"agent-cedar\",\"name\":\"agent-cedar\",\"name_source\":\"unknown\"},\"line\":\"agent-cedar may not use notes.\",\"resource\":null,\"row_key\":\"agent:agent-cedar|connection:notes|*\",\"subject\":{\"id\":\"notes\",\"name\":\"notes\",\"name_source\":\"unknown\"}}]}",
+          "mode": "empty",
+          "names": {
+            "agents": {},
+            "computers": {},
+            "packages": {},
+            "projects": {},
+            "subjects": {}
+          }
+        }
+      ]
+    },
+    {
+      "case": "line-leaves-out-labels",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.move-1\",\"label\":\"Move email with attachments to folder number 1\"},{\"id\":\"mail.move-2\",\"label\":\"Move email with attachments to folder number 2\"},{\"id\":\"mail.move-3\",\"label\":\"Move email with attachments to folder number 3\"},{\"id\":\"mail.move-4\",\"label\":\"Move email with attachments to folder number 4\"},{\"id\":\"mail.move-5\",\"label\":\"Move email with attachments to folder number 5\"},{\"id\":\"mail.move-6\",\"label\":\"Move email with attachments to folder number 6\"},{\"id\":\"mail.move-7\",\"label\":\"Move email with attachments to folder number 7\"},{\"id\":\"mail.move-8\",\"label\":\"Move email with attachments to folder number 8\"},{\"id\":\"mail.move-9\",\"label\":\"Move email with attachments to folder number 9\"}],\"holder\":{\"kind\":\"every_agent\"},\"resource\":{\"key\":\"exact:press@example.com\",\"kind\":\"email\",\"label\":\"press@example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "67c221c94954cead4db93edee208de578b386929a56b43c90b4763efaf048911"
+      },
+      "renders": [
+        {
+          "card_jcs": "{\"computers\":\"fleet\",\"rows\":[{\"actions\":[\"Move email with attachments to folder number 1\",\"Move email with attachments to folder number 2\",\"Move email with attachments to folder number 3\",\"Move email with attachments to folder number 4\",\"Move email with attachments to folder number 5\",\"Move email with attachments to folder number 6\",\"Move email with attachments to folder number 7\",\"Move email with attachments to folder number 8\",\"Move email with attachments to folder number 9\"],\"holder\":{\"id\":\"every_agent\",\"name\":\"Every Fonso\",\"name_source\":\"fixed\"},\"line\":\"No Fonso may move email with attachments to folder number 1, move email with attachments to folder number 2, move email with attachments to folder number 3, move email with attachments to folder number 4, move email with attachments to folder number 5, move email with attachments to folder number 6, move email with attachments to folder number 7 or 2 others with Gmail to press@example.com.\",\"resource\":{\"key\":\"exact:press@example.com\",\"label\":\"press@example.com\"},\"row_key\":\"every_agent|connection:mail-1|email:exact:press@example.com\",\"subject\":{\"id\":\"mail-1\",\"name\":\"Gmail\",\"name_source\":\"catalog\"}}]}",
+          "mode": "full",
+          "names": {
+            "agents": {
+              "agent-cedar": {
+                "name": "Cedar",
+                "source": "directory"
+              }
+            },
+            "computers": {
+              "deadbeef100000000000000000000000": {
+                "name": "Studio computer",
+                "source": "paired"
+              },
+              "deadbeef200000000000000000000000": {
+                "name": "Studio computer",
+                "source": "fleet"
+              }
+            },
+            "packages": {},
+            "projects": {
+              "/work/garden": {
+                "name": "Garden",
+                "source": "directory"
+              }
+            },
+            "subjects": {
+              "github_app:20418": {
+                "name": "Example bot",
+                "source": "catalog"
+              },
+              "mail-1": {
+                "name": "Gmail",
+                "source": "catalog"
+              },
+              "notes": {
+                "name": "Example Notes",
+                "source": "catalog"
+              }
+            }
+          }
+        },
+        {
+          "card_jcs": "{\"computers\":\"fleet\",\"rows\":[{\"actions\":[\"Move email with attachments to folder number 1\",\"Move email with attachments to folder number 2\",\"Move email with attachments to folder number 3\",\"Move email with attachments to folder number 4\",\"Move email with attachments to folder number 5\",\"Move email with attachments to folder number 6\",\"Move email with attachments to folder number 7\",\"Move email with attachments to folder number 8\",\"Move email with attachments to folder number 9\"],\"holder\":{\"id\":\"every_agent\",\"name\":\"Every Fonso\",\"name_source\":\"fixed\"},\"line\":\"No Fonso may move email with attachments to folder number 1, move email with attachments to folder number 2, move email with attachments to folder number 3, move email with attachments to folder number 4, move email with attachments to folder number 5, move email with attachments to folder number 6, move email with attachments to folder number 7 or 2 others with mail-1 to press@example.com.\",\"resource\":{\"key\":\"exact:press@example.com\",\"label\":\"press@example.com\"},\"row_key\":\"every_agent|connection:mail-1|email:exact:press@example.com\",\"subject\":{\"id\":\"mail-1\",\"name\":\"mail-1\",\"name_source\":\"unknown\"}}]}",
+          "mode": "empty",
+          "names": {
+            "agents": {},
+            "computers": {},
+            "packages": {},
+            "projects": {},
+            "subjects": {}
+          }
+        }
+      ]
+    }
+  ],
+  "kind": "deny-payload-v1"
+}

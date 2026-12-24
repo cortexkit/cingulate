@@ -1,0 +1,2453 @@
+{
+  "cases": [
+    {
+      "case": "website-domain-empty",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "c12fc6f874bfbd55fce40b3b7e43d0f583bfdb5d4530017a07c87572dea5454e"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-site-empty",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"site:https://\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "3b1cd617bace03be9aaf3d54e92f6e98d09df0528a9a05313202cf0300283301"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-domain-empty",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "ce45ca55286ddc79f7ec65a4660a0c9a03697f2a39a4569da2c8a789002a2743"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-address-empty",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"exact:boss@\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "b4137f6dc3149cf8f7247dd4ed84c560458acd46f0bfa7d773736f4f36a4c82d"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-domain-one-label",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "a2b8b721289511f6cd0006a0363b52735bc8f733df3747e85b175f67c5fdd535"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-site-one-label",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"site:https://example\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "339b6d432e0dc7c455ea8bb9d2077ec9fa7d6e2493cfc8e8a1dcf02cdc56727e"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-domain-one-label",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "ed57053b7303fb42e94032ce32ae5c988f3fd9914b5e690ca340fd24e4878609"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-address-one-label",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"exact:boss@example\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "b4c480bd3de54b37eef9b8ff5e7b768dcd9e9c600f1f6413931e580c80d04650"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-domain-localhost",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:localhost\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "dd0060fec114890fef6af4e4ff6416d0b219662d1ea2cecc93f78be93fe5dd83"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-site-localhost",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"site:https://localhost\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "813f0e39d326d9b99687c03de5d3331eafebdd74e70716d055e5196fda00f857"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-domain-localhost",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:localhost\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "fee36ea25cb89a29e62d13cddf5fced582eeabebe5d63e164ed945b9a9b67571"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-address-localhost",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"exact:boss@localhost\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "2008a0b3eb0f644980faf1f64a275dc4db5561204561b7a390b3aadd67dd9e70"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-domain-below-localhost",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:app.localhost\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "78da3adc30c77fb5384f09ae2d77230781d8ffa103a617571cc9db9448e502d5"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-site-below-localhost",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"site:https://app.localhost\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "76316c2c20676f71ac42dbc499fb160027ed04e5e47730c20bb77448a645216b"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-domain-below-localhost",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:app.localhost\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "c1ec99edcb60e548a2fc3ec564da3b44aaefe0c6b8ba361d5e0ac6ea57242c7f"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-address-below-localhost",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"exact:boss@app.localhost\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "11ae665ad183d1db066528c7cef42310535446909abf067e6f7a1727fc5c35a4"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-domain-dot-at-the-end",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com.\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "c85034033135fc06b81564ae97f3a7c2f53408a4277f65d6ad333112a90b0e6b"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-site-dot-at-the-end",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"site:https://example.com.\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "2001910d738505867980a594109b3954f28f916dd8ff8626b1b1841d2a9d50e1"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-domain-dot-at-the-end",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com.\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "342148b97aa16abd1e222ac7143b2075f89740705fa42219489bc0e2ec64455e"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-address-dot-at-the-end",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"exact:boss@example.com.\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "e152c4315711869071f4dceb39c5a1c560b0285f9b6a98f866878c2fb637eee0"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-domain-dot-at-the-start",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:.example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "0b5a5a1a8ec49f37fcc0a0120adaf143ae073490ca2a18070f10745e277de6d8"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-site-dot-at-the-start",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"site:https://.example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "221ff09f47fbb8a816293cbcc90dee08b5e0d12e862c52d05d174273f461e52b"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-domain-dot-at-the-start",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:.example.com\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "2a41c6e8fc3ebc92efee53e82a0a3f14d8dabc6351655bce3ecb0488226e24f2"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-address-dot-at-the-start",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"exact:boss@.example.com\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "261002114f0447b6a5ab1aa642c9dfc4f3aa4f7b73f8861f21e108b073d9a8ca"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-domain-empty-label",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:www..example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "400207c497ba6a32fbf101f22a1ab78232b1ab4eb3dcc8d66fe468d5b9c49a53"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-site-empty-label",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"site:https://www..example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "106c571f62ed90ca2a618e02914d506effeb606f22d0bf51ef784d162c9f2b44"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-domain-empty-label",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:www..example.com\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "6bb1771b63805992963c39b0be1807f61f5ba8d95f2bccc01990b9d09d3fef37"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-address-empty-label",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"exact:boss@www..example.com\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "2c56ae523e944e231cd76f799a8e271660cb6328d8d855a524ca725e601478b3"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-domain-upper-case",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:Example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "c47230c9078b62c4c3fc8bebc6695d8589947e7cc8fe62ac85d72e822a2e9130"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-site-upper-case",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"site:https://Example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "446779889b0d3693556e411b92d5719b6ba9d3dd8fb248fd88575628ea7d6c69"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-domain-upper-case",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:Example.com\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "3fe25cf91fa5f91c7bcf3e83cd246108c533e8459d7935b1136aff20da6139c3"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-address-upper-case",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"exact:boss@Example.com\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "b3b01faf805cfeca0453017bff70d533eb08500abf078513b1cba5497e2cd2db"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-domain-space",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:exam ple.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "a0ae49ef7261762aa27bac3ad6926f17558a053298ef513079f3def56f3cfd23"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-site-space",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"site:https://exam ple.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "d1ef9385ba852ab29b176483733d4bd6a16d3c8e692cc91fa9a3b80a4ad64d69"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-domain-space",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:exam ple.com\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "0112442111e0748ff76a02ff4c3039c7ed99465aa9ce703e293778f30ac9fa7d"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-address-space",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"exact:boss@exam ple.com\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "94b8d0ce663573366d29b32bf7d4afce97a89ab34a7cb18d8a6af0411267c8e9"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-domain-not-ascii",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:bücher.example\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "9b48cab303c921dca94c585c47820109a576ebf1fc353a36debd160b61e326da"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-site-not-ascii",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"site:https://bücher.example\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "95b7e3456e9a20950b5806a7e4c8020ae4a2fa377c31dd6605791f9ace211576"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-domain-not-ascii",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:bücher.example\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "763f4ef8f097468dfcbcd0b2415ba2afde22a8128e109ed118e734aa471e2150"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-address-not-ascii",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"exact:boss@bücher.example\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "fa2f0936b0918f301b96e71a28cc0cac3d5aeaf70ef833cb5cff98a9816acdc0"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-domain-underscore",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:exam_ple.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "c52482aef8ebe864d8a6ad910d0ef7fd24ec034b5aa0ff91fe49e9a455448b7c"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-site-underscore",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"site:https://exam_ple.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "1ac3d6c59cbf93ba995c4b9cf7d5b311dfa57da8fcba40d0f7a7ba88e59534c6"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-domain-underscore",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:exam_ple.com\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "eb878bae35fe09987bdb67ad87154d8ef97df9389e9c56163319e9e86748d02c"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-address-underscore",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"exact:boss@exam_ple.com\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "7f6b8d7f53c7775bbb3d8ec95bec6c7eeaa0b07d8a4592c456ba566455eae638"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-domain-hyphen-at-the-start",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:-www.example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "99d44b4cc08d09a6ce98d069e529547fd1d378b54582be7779be6117b86c6ba3"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-site-hyphen-at-the-start",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"site:https://-www.example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "584141dfcbf9453a48499162ebdd5a069c52657d5fa6b3bd2b845b7a1db52cea"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-domain-hyphen-at-the-start",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:-www.example.com\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "e2dc3d23a69b02da5542179cff3f363d6cf383138d2046287ee5ee4c77dd562c"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-address-hyphen-at-the-start",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"exact:boss@-www.example.com\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "d64a3060ae24a5fa8857844832be75cb1eb67355e48fe3e5f908c9a18074079f"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-domain-hyphen-at-the-end",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:www-.example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "71fe32ea51c7cc907005b94d4951b3c466299eea587e99dad8596965e3f90148"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-site-hyphen-at-the-end",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"site:https://www-.example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "45c987873e3b792269fd44c0ac543edd171f67082c6c72e3092242e1ac435a19"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-domain-hyphen-at-the-end",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:www-.example.com\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "56f9398c16f6385760deca76207d8d4e20d50bd9438734bc71475a1901df54ec"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-address-hyphen-at-the-end",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"exact:boss@www-.example.com\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "4407d7ab4685cbfda16e0bf10dd6e64db9f1cf802a630780f57fc9b499807e1b"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-domain-label-of-64-characters",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "da3724e0f784fe8a534a1686d76e956fb68daa10acbe17161f9babc5340f906c"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-site-label-of-64-characters",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"site:https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "495d5c36db63c23cf716d0603387c1200bf8c446b3ef311ac3835721db1a4ed2"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-domain-label-of-64-characters",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "8f26a91562354b74d4a9a3c24d63bc3267189d8e4ef24e7b65f765ecb761191c"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-address-label-of-64-characters",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"exact:boss@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "fabfc43ec97bb4c58c4f78afe3c42f54d20035eee472b5efa8d362c381c14fbf"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-domain-domain-of-255-characters",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "52a37f7cb5b0fc02c6cf75d6d49e95d45ae28dd0c3e19f056fcb54da3fb44e84"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-site-domain-of-255-characters",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"site:https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "616626b5124afc695a67cbca2736a75a873448fdff10f7a715b95ac118d63b32"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-domain-domain-of-255-characters",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "6377a4b0373b4099ce8e7d4b62ad22feb2b886778ecb7307b33dfefd51cff7cc"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-address-domain-of-255-characters",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"exact:boss@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "1827ab0f0710dcdbead382366491a29e1a1c59c5f72120f8a239fe19019a7135"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-domain-wildcard",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:*.example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "51be43ec95ff7e4bea76c119986971e926ebd7346c81b174a813d6354fbb2e43"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-site-wildcard",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"site:https://*.example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "9a9e6d8abe9409595f9463ecabb30ed5d4e248fa941bf4879ee9b6ee57891992"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-domain-wildcard",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:*.example.com\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "954a05f3c07940e155d3a9aa4ac1c09da5164cd16d50b167e3fea9d2b52cb970"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-address-wildcard",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"exact:boss@*.example.com\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "01295faf38802184052e2e46e6442653801c43326d9f51b6361ae22b7048f07c"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-domain-percent-escape",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:%65xample.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "7f95a755b45888ad92958340ba8698d0f5afae59e75f178d725073d352622d4e"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-site-percent-escape",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"site:https://%65xample.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "8737228be4cdf4be039edb53e6fe42db0cd7a08c15836c3fcff3806e83fcccdb"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-domain-percent-escape",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:%65xample.com\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "87fe1097b9fc6646497b2cc7e4fa99818590791dd6d18e24795f5569cb937dd4"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-address-percent-escape",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"exact:boss@%65xample.com\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "bfa38d49a5e75ad6375331d056c42bde1d33ef7eee965c4bb34cc85d40d9bd45"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-domain-ipv4-address",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:192.0.2.10\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "c9404192397748dbab5f823279161fd6b458dd822fbecc8a40437b8d924eff4b"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-site-ipv4-address",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"site:https://192.0.2.10\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "cc98ddcf80d4112ccc27d3d89349c75f00c07c1aa72b07e7644d3f3972e13d0f"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-domain-ipv4-address",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:192.0.2.10\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "35ecf8645a7adaf339407fe1a9fa53a92f14b9669218712db1e322d600af3f9b"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-address-ipv4-address",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"exact:boss@192.0.2.10\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "37fc94be73b07bb2db41c2a73f494309dbfb294673e5db60e9592912aced1ea1"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-domain-short-ipv4-address",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:127.1\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "90000ac06b6732750be5138a539e738f4a3b5c48dd08c829f37037c9891e0b54"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-site-short-ipv4-address",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"site:https://127.1\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "31768e6958150dd39bd21843022dbe2811f26501cbdbaefa4b7263cd1d89d161"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-domain-short-ipv4-address",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:127.1\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "c144ae3e1cecf9492e7f7949ad1ecac10cb575b339f84cff429841c5251672e3"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-address-short-ipv4-address",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"exact:boss@127.1\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "e994a567e2e7ff20875979b59170d8c0636379cc13473aadb408f15135939478"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-domain-hexadecimal-ipv4-address",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:0x7f.1\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "a3d7c23b562cd5dbf554d954ee64b14c3de9306c874d5cb7cf8c6ba944e78132"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-site-hexadecimal-ipv4-address",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"site:https://0x7f.1\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "b51620042c70ce3dfacb3aa392cb16ba3598ecedfd46e824272828485677982b"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-domain-hexadecimal-ipv4-address",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:0x7f.1\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "c41233ee2013f2f5c3ca0f8df063bbff94fd873858452305e83c84a7e35502d9"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-address-hexadecimal-ipv4-address",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"exact:boss@0x7f.1\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "bf1796816cbcd47f1e2e931e744f036efea2c19257e66a3a5a9da1b92806d664"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-domain-number-as-last-label",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.1\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "6b2f02e3abf40d13eeb017816fe97c91dff6fa5407f026736443880be54f9076"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-site-number-as-last-label",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"site:https://example.1\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "e694de38afc12f653eecf77ae76338f01f6b8ebb8c200256b9418beee894d402"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-domain-number-as-last-label",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.1\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "7c3c52318c0e9f0fab96cc4abef009c02bf2cd12532e787e6a6b466c93f0ba05"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-address-number-as-last-label",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"exact:boss@example.1\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "2c033cb0b2b406165e04073a7dc5d1f027fbd4b57861391a04a9825ed8a94b5c"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-domain-ipv6-address",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:[2001:db8::1]\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "a8fa1293ac89f6809738f93d66d6e063b718518d25e988fab6dd67ea4bf31f20"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-site-ipv6-address",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"site:https://[2001:db8::1]\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "4fd180a5b9c43fdaec9b3a156c2a3b1e5ae8814f517f50850d7b8e31bc2a3a05"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-domain-ipv6-address",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:[2001:db8::1]\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "7ac73cdfa5b41930ebc3059c18d626be3aa2e258e28a0b03fd7ba3c0fd5dd9a1"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-address-ipv6-address",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"exact:boss@[2001:db8::1]\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "75a9c5c00fe680df7aeaa7da129c5beed6fa6df71e38c35cdede33311f6ec787"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-domain-user-info",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:anna@example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "5318277d2f9ce0615f9d85ab45689b86a820c5e0e8939fdcb9bbc93912cf5cc6"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-site-user-info",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"site:https://anna@example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "29bc446e54a7a402b0ddd389a145d0dfa13316405a8c03152f644e2705fd74c8"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-domain-user-info",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:anna@example.com\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "b13a60822895e225f65cffbb65bd49c76a768ccb7c1474f646503992fcf6ad7b"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-address-user-info",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"exact:boss@anna@example.com\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "996c8047dac0df6d1c451757f766c9f9ebf4aef30bf79c6aad5ccb9191a3a336"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-domain-path",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com/\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "758afc493baf084c8cdbc9de1b55703dc77f1350bc44b503b53ecd8ae85db8eb"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-site-path",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"site:https://example.com/\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "6774eef8db979f8facf3d7522b8560f065b1d34acc7c9675dc7001b85c6a199a"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-domain-path",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com/\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "3a925ac46996a45d5617bb1c0eadd5e78dd0f1b0d03a905daa388bce11c68d45"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-address-path",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"exact:boss@example.com/\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "bde841b5fa3fe1bffeb505ad05d12ac9a861423df2194a132227435ac723c18a"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-domain-backslash",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\\\\\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "9e1ed935b03ad2577e2715aff52db861c05d7f3ae86801b75532a4328be032d7"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-site-backslash",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"site:https://example.com\\\\\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "d279fff2cac1c33007ecccb8f57c5ff14367b2426d52605f78ca4655883a7127"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-domain-backslash",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\\\\\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "3cd85ea9980d36332dd4afcc0e39499ff2ba3f8a25894f463070f2e2f0fbbf96"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-address-backslash",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"exact:boss@example.com\\\\\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "83b6aa02e1ce69e5572ad82822df1344a90444d8b32ff4fc68fdc21d306c813b"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-domain-query",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com?a\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "2e104eb47555b3e3bdbcba1222c43d037c472c668b908fd87cb05814dc467397"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-site-query",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"site:https://example.com?a\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "2d161c19b90fc36bf5f8f3fd8e1992a303c69fe5fcc6fce931a4ae523e32e36a"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-domain-query",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com?a\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "13478dab9eb926f2c820b5a3c1b5870c2be40ceffdc5790e896a7f859a8070e3"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-address-query",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"exact:boss@example.com?a\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "c6399e8b0d10be3228e1063f0f6ab515192d0cb1373f672a346b8e7b61e73a7a"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-domain-fragment",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com#a\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "88b4b257aa4ce146a6c04cd990f76f905881e52ea1d562c830b6aaaf7db31525"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-site-fragment",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"site:https://example.com#a\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "57db461d862a63f60f62d481a97dd04f595f0d96c7219dc621d0aba1254ff9ac"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-domain-fragment",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com#a\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "dfc7b22d210d2674fd978188e5d4c993ca7d1ef505ca56f881232bd9258e683b"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-address-fragment",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"exact:boss@example.com#a\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "a33f25c05bafcdaae88f6f80c44324be0c94e6fcb2b174df8f08ae3431cae4bc"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-missing-slash",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"site:https:/www.example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "ab7ab0d3d95707fceee14682692ce8315703e2d95c92566a6b48f7925092ce15"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-missing-slashes",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"site:https:www.example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "c55a2384a3cbc6d8ede16b574070186bd56a2ba3da540ab0ae7d9fd1006dedc8"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-extra-slash",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"site:https:///www.example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "afb3bb65422cc22d204ac045c9fbb63077dabc889fca4e0a13aa610e7c5fc62c"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-backslashes",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"site:https:\\\\\\\\www.example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "c4fced4a32e3366659dcc344860e0173361e6fcc76943d55df5570143e6e67b8"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-no-scheme",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"site:www.example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "868e35e846c83d366c3bd4c01857b17658a73d773f213249735844da249a20f0"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-upper-case-scheme",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"site:HTTPS://www.example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "cbfb891663e6b6627b5be93f78980d036ba519d2a7a242aac9810276479ce9ba"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-other-scheme",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"site:ftp://www.example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "adcd4327cd6316fc70f3624dc697e4283d841d1811f1ed2e1e55d654fe7b9b4d"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-space-before",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"site: https://www.example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "05391bd2d4d3228388924a0efd3e86b177f801316d0fc7290fa4445c3f94eb28"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-default-port-https",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"site:https://www.example.com:443\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "d3935a90195798f56d8bd1a2dd6e530fc2ce73d1c4d6f20456ffb7421e04f745"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-default-port-http",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"site:http://www.example.com:80\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "239dc205299dc175ad0b443d51e731fd28c32884792bb7560622c0fa733f7265"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-empty-port",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"site:https://www.example.com:\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "20882a54fdb06d37447a414e0b6308fee7ff614a23e587fe25384fd8921f3fa3"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-port-zero",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"site:https://www.example.com:0\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "4c23b2d85b4be09058307eeac87f3fd6305b139dd4508a2010e690241f736d4f"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-port-with-leading-zero",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"site:https://www.example.com:08443\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "ebff02e03eab599581cac7645bd43a5eaf4f19808196c7a5c08a7c3360917ace"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-port-too-large",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"site:https://www.example.com:65536\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "e813a1135552c43db99bfa0d62ede3c42d10b57d2aee03613e9f3c3e711bd1fc"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-port-with-sign",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"site:https://www.example.com:+8443\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "446d2fdd24e776c20790a0795942aa76524cff50833e551c028270b13d62cc72"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-path-after-port",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"site:https://www.example.com:8443/\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "2f8df5b06553cba43160d49ef7eb1f5081c43dd49752af2ec1ed926d08b02068"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-without-local-part",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"exact:@example.com\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "9cd079a58234e0072f45ac3de45d6c2895980f8c7f2b750fb0cd04899459e2ae"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-without-at",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"exact:anna\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "5669a822363d7988374c40db41f564b2c42bdfb1c0911e479aeea651489ee237"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-two-ats",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"exact:anna@b@example.com\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "8053dc8ca2d7759b7e213c69f4c9cc89726a97781f55f6bb72cf3f83e5bd9bc5"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-quoted",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"exact:\\\"anna b\\\"@example.com\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "842e8175c3795774d8cd2fc730f9f90cbe247133be4f3a84585abf6232d2abad"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-double-quote",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"exact:anna\\\"b@example.com\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "c4412e21dbc2d83aca805858665a6d675ac7ee44ae41d8b48b63d4c503b7f83b"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-space",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"exact:an na@example.com\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "7102350318d461140742cd471867f38a676137ceac8abcec1d44049c20f09fa5"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-not-ascii",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"exact:änna@example.com\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "f2a4e5f037de9062a498081156ff409efd0e26d82025cb98602d8ae65de2883b"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-comma",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"exact:anna,ben@example.com\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "1482f7f1b0314f7f93719e7a5612dcec538c0fa39e346b2fd08f5807ab839ccb"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-semicolon",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"exact:anna;ben@example.com\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "478c76b7e730a48c481d5adf19429fe80617c5b3508558fe95cf62c1b0a6d8c8"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-with-name",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"exact:Anna <anna@example.com>\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "319402069dc6021833ab50bd76cd12caa5235f00383e009fda4d1a54d6139f8c"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-of-255-characters",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"exact:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@example.com\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "813e67e0a829a7688df22b284fc857f088ca5c55bf343c9b1464bddb06a74a3d"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-without-prefix",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"anna@example.com\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "db0436a4af82065e5be0c62f4d2ea6a5e6c23367f4356555105fdb08cf929ffe"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-public",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"public\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "25aa1d687dd2b9c703e9b12d57e2f0b123ca40ba9e63b80596eaa060a6565624"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-anyone-in-upper-case",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"Anyone\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "7f5b96085a8b71adb3592da54ef1f81a224e46de59ec0b272cb8f49e25368575"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-without-prefix",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "87b332758830cc5087425acab13d865658d87b19f0d98a2fcce7dd3b31a9122d"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-anyone",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"anyone\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "d24603e54a83bd967a759ff6251261a45dc82e89e7ae77c59c0bc22de1ca962f"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-public-in-upper-case",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"Public\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "ef37e7c422c6f690c502d021edeec3ec5ef742451cd73523531defccec4d320d"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-exact",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"exact:https://www.example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "23256122a9fbfbb46b936a928d5034985d8d4386c08c47da81e3ad27f4a7548b"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "website-label-of-a-domain",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "3e855e1865d1cf9b3e7b89dc7293be31d2f9ffdec2b8f130f06260970efa95d3"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.label"
+      }
+    },
+    {
+      "case": "website-label-empty",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "b127ba72e5ad440e6c6c872af4728c2f20369fd1093a63c238b51210e7a7885b"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.label"
+      }
+    },
+    {
+      "case": "website-label-of-a-site",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"site:https://www.example.com\",\"kind\":\"website\",\"label\":\"https://www.example.com only\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "2b9ef1ce87b170b043e92e05110cb981c5044f08a9e5460da5df9d0ab0616e25"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.label"
+      }
+    },
+    {
+      "case": "website-label-of-http",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"site:http://www.example.com\",\"kind\":\"website\",\"label\":\"www.example.com only\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "f39137f315f6d9d20d6ea5001decc0f98501966a036321b9f1afdf0cc98fbb02"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.label"
+      }
+    },
+    {
+      "case": "website-label-of-public",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"public\",\"kind\":\"website\",\"label\":\"All public websites\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "471db89f3fe59a34948f8b3df7d79bbee9debf77da100e60c48e486f45c184a5"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.label"
+      }
+    },
+    {
+      "case": "email-label-of-an-address",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"exact:anna@example.com\",\"kind\":\"email\",\"label\":\"Anna\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "2d3e38b104bdaede7e85bb1a5b4e2f7bd376ae476176591bbf3232b8a85d0c7e"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.label"
+      }
+    },
+    {
+      "case": "email-label-in-another-case",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"exact:Anna@example.com\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "38744be5ca3d911812d6901ab3dbf3d51cfc194754f867d5d4307cec2bc590da"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.label"
+      }
+    },
+    {
+      "case": "email-label-of-a-domain",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"example.com\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "b771936e85b53b088006fb10469d9b41235f5b882adf5aa3ddcf9972d068d3a8"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.label"
+      }
+    },
+    {
+      "case": "email-label-of-anyone",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"anyone\",\"kind\":\"email\",\"label\":\"everyone\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "dfe486c525c3d6c3b851bd25aba63b02bfec5bb5ab81b66e9081b81ca13a4144"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.label"
+      }
+    },
+    {
+      "case": "holder-of-a-deny",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"kind\":\"every_agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "d13f9e1be69ebb355c4901f5cb8263c76b8a4b1ff05a4f2c701027db05932fc6"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].holder.kind"
+      }
+    },
+    {
+      "case": "a-deny-payload",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"deny_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"holder\":{\"kind\":\"every_agent\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "a66007b3688d6ef708df2f76c82770d126a49f4a5000d06cc91315e57a81c607"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "grant_id"
+      }
+    }
+  ],
+  "kind": "grant-places-v1"
+}

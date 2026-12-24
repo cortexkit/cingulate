@@ -6,6 +6,48 @@ Canonical grant payloads and deterministic card rendering. The crate decodes
 of a carrying fleet grant record. It does not verify signatures or enforce
 permissions.
 
+It also decodes [`deny-payload/v1`](../../docs/contracts/deny-payload-v1.md), what
+a person doesn't allow, and answers whether such a refusal stands against a request:
+
+```rust
+use cingulate_grant::{
+    covers, resource_label, AccessRequest, Covers, DenyComputers, DenyHolder, DenyInput,
+    DenyPayload, DenyRowInput, DenySubject, RequestedResource, RequestedSubject, Resource,
+    ResourceKind, SubjectKind,
+};
+
+let key = "domain:example.com";
+let deny = DenyPayload::encode(DenyInput {
+    deny_id: "d0".repeat(16),
+    issuer: "example-guard".into(),
+    computers: DenyComputers::Fleet,
+    rows: vec![DenyRowInput {
+        holder: DenyHolder::EveryAgent,
+        subject: DenySubject { kind: SubjectKind::Ability, id: "browser".into() },
+        resource: Some(Resource {
+            kind: ResourceKind::Website,
+            key: key.into(),
+            label: resource_label(ResourceKind::Website, key).unwrap(),
+        }),
+        actions: None,
+    }],
+})
+.unwrap();
+
+let answer = covers(&deny, &AccessRequest {
+    agent_id: "agent-cedar",
+    project_root: Some("/work/garden"),
+    subject: RequestedSubject { kind: SubjectKind::Ability, id: "browser" },
+    resource: Some(RequestedResource {
+        kind: ResourceKind::Website,
+        key: "site:https://www.example.com",
+    }),
+    action_id: "browser.browse",
+});
+// Go on only after `No`. `CannotTell` refuses the request like `Yes`.
+assert_eq!(answer, Covers::Yes);
+```
+
 Version 0.4.0 changes three things:
 
 - A `keep_existing` card is titled “Keep what your bots can do today?” only
@@ -25,5 +67,10 @@ company code, with the whole owner still at most 39 characters.
 Version 0.5.0 accepts a `port` and IP addresses in the rules of an API key, and
 makes `rule_text` public: the text that a card shows for one rule, such as
 `nas.home.example:8443/api` or `[2001:db8::1]/v1`.
+
+Version 0.6.0 adds the resource kinds `email` and `website`, refusals
+(`DenyPayload`, `covers`, `render_deny`), and `permission_lines`, one plain sentence
+for each row of a permission, such as "Cedar may send email with Gmail to
+anna@example.com."
 
 See the [changelog](CHANGELOG.md) for other version changes.

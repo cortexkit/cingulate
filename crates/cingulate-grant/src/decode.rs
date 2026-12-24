@@ -3,9 +3,9 @@ use std::collections::BTreeMap;
 use serde_json::{json, Map, Value};
 
 use super::{
-    check_worker_expiry, derive_row_key, digest, secret_use, valid_flow_version, Action, Decision,
-    Effect, GrantPayload, Group, Holder, PayloadKind, RecordFacts, Refusal, Resource, ResourceKind,
-    Row, RowInput, SecretDestination, SecretKind, Subject, SubjectKind, MAX_BYTES,
+    check_worker_expiry, derive_row_key, digest, place, secret_use, valid_flow_version, Action,
+    Decision, Effect, GrantPayload, Group, Holder, PayloadKind, RecordFacts, Refusal, Resource,
+    ResourceKind, Row, RowInput, SecretDestination, SecretKind, Subject, SubjectKind, MAX_BYTES,
     MAX_SAFE_INTEGER,
 };
 
@@ -15,46 +15,14 @@ const MAX_LOCAL_USER_BYTES: usize = 64;
 impl GrantPayload {
     /// Decode bytes only if they are canonical and match the carrying record.
     pub fn decode(bytes: &[u8], record: RecordFacts<'_>) -> Result<Self, Refusal> {
-        if bytes.len() > MAX_BYTES {
-            return Err(Refusal::new("payload_too_large", "$"));
-        }
-        let canonical_bytes = super::canonicalize(bytes)?;
-        // Canonicalization already validated the bytes as JSON, so this parse
-        // cannot fail; keep the invalid JSON mapping for safety.
-        let value: Value =
-            serde_json::from_slice(bytes).map_err(|_| Refusal::new("invalid_json", "$"))?;
-        // Parsing into Value collapses duplicate object keys. Reserializing can
-        // never reproduce such input, so it too fails this byte comparison.
-        if canonical_bytes != bytes {
-            return Err(Refusal::new("payload_not_canonical", "$"));
-        }
-        if digest(bytes) != record.payload_digest {
-            return Err(Refusal::new("payload_digest_mismatch", "payload_digest"));
-        }
-
-        let root = Node {
-            value: &value,
-            path: String::new(),
-        }
-        .object()?;
+        let (canonical_bytes, value) = verified_value(bytes, record.payload_digest)?;
+        let root = Node::root(&value).object()?;
         let grant_id = root.member("grant_id")?.string()?;
         if grant_id != record.id {
             return Err(Refusal::new("grant_id_mismatch", "grant_id"));
         }
         let computers = root.member("computers")?;
-        if !computers
-            .array()?
-            .iter()
-            .map(Value::as_str)
-            .eq(record.computers.iter().map(|id| Some(id.as_str())))
-        {
-            // Report the field of a malformed element rather than treating it
-            // as a different machine ID.
-            for (index, value) in computers.array()?.iter().enumerate() {
-                computers.element(value, index).string()?;
-            }
-            return Err(Refusal::new("computers_mismatch", "computers"));
-        }
+        same_computers(&computers, Some(record.computers))?;
 
         root.closed(&[
             "kind",
@@ -75,10 +43,7 @@ impl GrantPayload {
         let expires_at_ms = root.member("expires_at_ms")?;
         check_worker_expiry(rows.iter().map(Row::holder), !expires_at_ms.value.is_null())?;
         let expires_at_ms = expires_at_ms.expiration(record.issued_at_ms)?;
-        let computers = computers.list(1, 64, |node| {
-            node.checked_string(|id| lower_hex(id, 32))
-                .map(str::to_owned)
-        })?;
+        let computers = computer_ids(&computers)?;
         let replaces = root.member("replaces")?.list(0, 16, |node| {
             node.checked_string(|id| lower_hex(id, 32))
                 .map(str::to_owned)
@@ -121,13 +86,73 @@ impl GrantPayload {
     }
 }
 
-struct Node<'a> {
-    value: &'a Value,
+/// Check a detached payload's size, its canonical form and the digest that the
+/// record carries, in this order. Returns the canonical bytes and their value.
+pub(super) fn verified_value(
+    bytes: &[u8],
+    payload_digest: &str,
+) -> Result<(Vec<u8>, Value), Refusal> {
+    if bytes.len() > MAX_BYTES {
+        return Err(Refusal::new("payload_too_large", "$"));
+    }
+    let canonical_bytes = super::canonicalize(bytes)?;
+    // Canonicalization already validated the bytes as JSON, so this parse
+    // cannot fail; keep the invalid JSON mapping for safety.
+    let value: Value =
+        serde_json::from_slice(bytes).map_err(|_| Refusal::new("invalid_json", "$"))?;
+    // Parsing into Value collapses duplicate object keys. Reserializing can
+    // never reproduce such input, so it too fails this byte comparison.
+    if canonical_bytes != bytes {
+        return Err(Refusal::new("payload_not_canonical", "$"));
+    }
+    if digest(bytes) != payload_digest {
+        return Err(Refusal::new("payload_digest_mismatch", "payload_digest"));
+    }
+    Ok((canonical_bytes, value))
+}
+
+/// Compare a payload's list of computers with the record's. `None` means that
+/// the record has no list, so that any well-formed one differs.
+pub(super) fn same_computers(node: &Node<'_>, record: Option<&[String]>) -> Result<(), Refusal> {
+    let computers = node.array()?;
+    if record.is_some_and(|record| {
+        computers
+            .iter()
+            .map(Value::as_str)
+            .eq(record.iter().map(|id| Some(id.as_str())))
+    }) {
+        return Ok(());
+    }
+    // Report the field of a malformed element rather than treating it
+    // as a different machine ID.
+    for (index, value) in computers.iter().enumerate() {
+        node.element(value, index).string()?;
+    }
+    Err(Refusal::new("computers_mismatch", "computers"))
+}
+
+/// Read the machine IDs of a payload. The caller checks their order.
+pub(super) fn computer_ids(node: &Node<'_>) -> Result<Vec<String>, Refusal> {
+    node.list(1, 64, |node| {
+        node.checked_string(|id| lower_hex(id, 32))
+            .map(str::to_owned)
+    })
+}
+
+pub(super) struct Node<'a> {
+    pub(super) value: &'a Value,
     path: String,
 }
 
 impl<'a> Node<'a> {
-    fn invalid(&self) -> Refusal {
+    pub(super) fn root(value: &'a Value) -> Self {
+        Self {
+            value,
+            path: String::new(),
+        }
+    }
+
+    pub(super) fn invalid(&self) -> Refusal {
         Refusal::invalid(if self.path.is_empty() {
             "$"
         } else {
@@ -135,7 +160,7 @@ impl<'a> Node<'a> {
         })
     }
 
-    fn object(self) -> Result<Object<'a>, Refusal> {
+    pub(super) fn object(self) -> Result<Object<'a>, Refusal> {
         let map = self.value.as_object().ok_or_else(|| self.invalid())?;
         Ok(Object {
             map,
@@ -143,11 +168,14 @@ impl<'a> Node<'a> {
         })
     }
 
-    fn string(&self) -> Result<&'a str, Refusal> {
+    pub(super) fn string(&self) -> Result<&'a str, Refusal> {
         self.value.as_str().ok_or_else(|| self.invalid())
     }
 
-    fn checked_string(&self, check: impl FnOnce(&str) -> bool) -> Result<&'a str, Refusal> {
+    pub(super) fn checked_string(
+        &self,
+        check: impl FnOnce(&str) -> bool,
+    ) -> Result<&'a str, Refusal> {
         let value = self.string()?;
         if check(value) {
             Ok(value)
@@ -156,11 +184,11 @@ impl<'a> Node<'a> {
         }
     }
 
-    fn parse<T>(&self, parse: impl FnOnce(&str) -> Option<T>) -> Result<T, Refusal> {
+    pub(super) fn parse<T>(&self, parse: impl FnOnce(&str) -> Option<T>) -> Result<T, Refusal> {
         parse(self.string()?).ok_or_else(|| self.invalid())
     }
 
-    fn array(&self) -> Result<&'a [Value], Refusal> {
+    pub(super) fn array(&self) -> Result<&'a [Value], Refusal> {
         self.value
             .as_array()
             .map(Vec::as_slice)
@@ -174,7 +202,7 @@ impl<'a> Node<'a> {
         }
     }
 
-    fn list<T>(
+    pub(super) fn list<T>(
         &self,
         min: usize,
         max: usize,
@@ -202,7 +230,7 @@ impl<'a> Node<'a> {
     }
 }
 
-struct Object<'a> {
+pub(super) struct Object<'a> {
     map: &'a Map<String, Value>,
     path: String,
 }
@@ -225,7 +253,7 @@ impl<'a> Object<'a> {
         }
     }
 
-    fn closed(&self, allowed: &[&str]) -> Result<(), Refusal> {
+    pub(super) fn closed(&self, allowed: &[&str]) -> Result<(), Refusal> {
         if let Some(key) = self
             .map
             .keys()
@@ -237,14 +265,14 @@ impl<'a> Object<'a> {
         Ok(())
     }
 
-    fn optional(&self, key: &str) -> Option<Node<'a>> {
+    pub(super) fn optional(&self, key: &str) -> Option<Node<'a>> {
         self.map.get(key).map(|value| Node {
             value,
             path: self.path(key),
         })
     }
 
-    fn member(&self, key: &str) -> Result<Node<'a>, Refusal> {
+    pub(super) fn member(&self, key: &str) -> Result<Node<'a>, Refusal> {
         self.optional(key)
             .ok_or_else(|| Refusal::invalid(self.path(key)))
     }
@@ -327,13 +355,13 @@ fn row(node: Node<'_>, kind: PayloadKind) -> Result<Row, Refusal> {
     Ok(Row { input, row_key })
 }
 
-fn forbid(object: &Object<'_>, key: &str) -> Result<(), Refusal> {
+pub(super) fn forbid(object: &Object<'_>, key: &str) -> Result<(), Refusal> {
     object
         .optional(key)
         .map_or(Ok(()), |node| Err(node.invalid()))
 }
 
-fn ordered_list<T>(
+pub(super) fn ordered_list<T>(
     node: Option<Node<'_>>,
     max: usize,
     parse: impl Fn(Node<'_>) -> Result<T, Refusal>,
@@ -357,7 +385,7 @@ fn holder(node: Node<'_>, payload_kind: PayloadKind, secret: bool) -> Result<Hol
             } else {
                 &["kind", "agent_id"]
             })?;
-            let agent_id = object.member("agent_id")?.checked_string(stable_id)?.into();
+            let agent_id = holder_agent(&object)?;
             let workers = if secret {
                 let node = object.member("workers")?;
                 Some(node.value.as_bool().ok_or_else(|| node.invalid())?)
@@ -368,11 +396,9 @@ fn holder(node: Node<'_>, payload_kind: PayloadKind, secret: bool) -> Result<Hol
         }
         "project" => {
             object.closed(&["kind", "project_root"])?;
-            let project_root = object
-                .member("project_root")?
-                .checked_string(project_root)?
-                .into();
-            Holder::Project { project_root }
+            Holder::Project {
+                project_root: holder_project(&object)?,
+            }
         }
         "package" => {
             object.closed(&["kind", "name"])?;
@@ -413,6 +439,20 @@ fn holder(node: Node<'_>, payload_kind: PayloadKind, secret: bool) -> Result<Hol
         }
         _ => return Err(kind.invalid()),
     })
+}
+
+pub(super) fn holder_agent(holder: &Object<'_>) -> Result<String, Refusal> {
+    holder
+        .member("agent_id")?
+        .checked_string(stable_id)
+        .map(str::to_owned)
+}
+
+pub(super) fn holder_project(holder: &Object<'_>) -> Result<String, Refusal> {
+    holder
+        .member("project_root")?
+        .checked_string(project_root)
+        .map(str::to_owned)
 }
 
 /// `flow` says whether the row's holder is an automation. Only a flow-held
@@ -560,19 +600,28 @@ fn statement_rule(object: &Object<'_>) -> Result<secret_use::StatementRule, Refu
     })
 }
 
-fn resource(node: Node<'_>) -> Result<Resource, Refusal> {
+pub(super) fn resource(node: Node<'_>) -> Result<Resource, Refusal> {
     let object = node.object()?;
     object.closed(&["kind", "key", "label"])?;
     let kind = object.member("kind")?.parse(ResourceKind::parse)?;
     let key = object
         .member("key")?
-        .checked_string(|key| resource_key(kind, key))?
+        .checked_string(|key| resource_key(kind, key))?;
+    let label = object
+        .member("label")?
+        .checked_string(|text| match place::resource_label(kind, key) {
+            Some(expected) => text == expected,
+            None => label(text),
+        })?
         .into();
-    let label = object.member("label")?.checked_string(label)?.into();
-    Ok(Resource { kind, key, label })
+    Ok(Resource {
+        kind,
+        key: key.into(),
+        label,
+    })
 }
 
-fn subject_id(kind: SubjectKind, id: &str) -> bool {
+pub(super) fn subject_id(kind: SubjectKind, id: &str) -> bool {
     stable_id(id)
         && match kind {
             SubjectKind::Bot => id.strip_prefix("github_app:").is_some_and(|id| {
@@ -597,8 +646,13 @@ fn subject_id(kind: SubjectKind, id: &str) -> bool {
         }
 }
 
-fn resource_key(kind: ResourceKind, key: &str) -> bool {
-    stable_id(key) && (kind != ResourceKind::Repository || repository_key(key))
+pub(super) fn resource_key(kind: ResourceKind, key: &str) -> bool {
+    match kind {
+        // An address or a domain can be longer than a stable string may be.
+        ResourceKind::Email | ResourceKind::Website => place::parse(kind, key).is_some(),
+        ResourceKind::Repository => repository_key(key),
+        _ => stable_id(key),
+    }
 }
 
 fn project_root(path: &str) -> bool {
@@ -679,18 +733,29 @@ fn flow_id(id: &str) -> bool {
     (1..=256).contains(&id.len()) && id.bytes().all(|c| (b' '..=b'~').contains(&c))
 }
 
+pub(super) fn action_id(action: &Object<'_>) -> Result<String, Refusal> {
+    action
+        .member("id")?
+        .checked_string(|id| (1..=128).contains(&id.len()))
+        .map(str::to_owned)
+}
+
+pub(super) fn action_label(action: &Object<'_>) -> Result<String, Refusal> {
+    action
+        .member("label")?
+        .checked_string(label)
+        .map(str::to_owned)
+}
+
 fn action(node: Node<'_>) -> Result<Action, Refusal> {
     let object = node.object()?;
     object.closed(&["id", "definition_digest", "label", "effect"])?;
-    let id = object
-        .member("id")?
-        .checked_string(|id| (1..=128).contains(&id.len()))?
-        .into();
+    let id = action_id(&object)?;
     let definition_digest = object
         .member("definition_digest")?
         .checked_string(|value| lower_hex(value, 64))?
         .into();
-    let label = object.member("label")?.checked_string(label)?.into();
+    let label = action_label(&object)?;
     let effect = object.member("effect")?.parse(Effect::parse)?;
     Ok(Action {
         id,
@@ -717,7 +782,7 @@ fn group(node: Node<'_>) -> Result<Group, Refusal> {
     })
 }
 
-fn ordered<T>(
+pub(super) fn ordered<T>(
     items: &[T],
     key: impl Fn(&T) -> &str,
     path: impl Fn(usize) -> String,
@@ -730,7 +795,7 @@ fn ordered<T>(
     Ok(())
 }
 
-fn lower_hex(value: &str, len: usize) -> bool {
+pub(super) fn lower_hex(value: &str, len: usize) -> bool {
     value.len() == len
         && value
             .bytes()
@@ -741,7 +806,7 @@ fn lower_alnum(c: u8) -> bool {
     c.is_ascii_lowercase() || c.is_ascii_digit()
 }
 
-fn module_id(value: &str) -> bool {
+pub(super) fn module_id(value: &str) -> bool {
     value.as_bytes().first().is_some_and(u8::is_ascii_lowercase)
         && value.len() <= 64
         && value.bytes().all(|c| lower_alnum(c) || c == b'-')
@@ -790,8 +855,11 @@ fn label(text: &str) -> bool {
 }
 
 fn clean_text(text: &str) -> bool {
-    text.chars()
-        .all(|c| !c.is_control() && !bidi(c) && !matches!(c, '\u{2028}' | '\u{2029}'))
+    text.chars().all(clean_char)
+}
+
+pub(super) fn clean_char(c: char) -> bool {
+    !c.is_control() && !bidi(c) && !matches!(c, '\u{2028}' | '\u{2029}')
 }
 
 // Keep this bidi-control set in sync with cingulate-decode's sandbox_escape validator.

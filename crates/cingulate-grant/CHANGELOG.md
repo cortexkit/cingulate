@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- **0.6.0:** Permissions for emails and websites, and refusals.
+  - The resource kinds `email` (`exact:`, `domain:`, `anyone`) and `website`
+    (`site:`, `domain:`, `public`) in both payload versions. Their `label` has to be
+    the text that the new `resource_label` gives for the key; another one is refused at
+    `rows[i].resource.label`.
+  - [deny-payload/v1](../../docs/contracts/deny-payload-v1.md): `DenyPayload` encodes
+    and decodes what a person doesn't allow, and `render_deny` gives its card with one
+    sentence for each row. `covers` says whether a refusal stands against a request.
+    Treat its `CannotTell` like `Yes`.
+  - `permission_lines` gives one sentence for each row of a permission. `render` and
+    its cards don't contain them.
+  - The ability `browser` is always named "Browser" on a card, with
+    `name_source: "fixed"`.
+  - Breaking: `ResourceKind` has two new variants. Every payload that was valid before
+    keeps its bytes, digest and row keys, and its card unless it names `browser`.
+
 - **0.5.0:** An API key's rule may name a `port`, and its host may be an IP address,
   in both `agent_api_key` forms. A missing port means 443; a written 443 is refused
   at the exact `port` member. `rule_text` gives the text for people,

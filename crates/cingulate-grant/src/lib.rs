@@ -1,8 +1,14 @@
-//! Canonical grant payload encoding and deterministic card rendering.
+//! Canonical payloads of permissions and refusals, and deterministic card rendering.
 //!
-//! Verify the carrying record before calling [`GrantPayload::decode`]. This crate
-//! checks the payload against the record, not the record's signature or the guard's
-//! current action definitions, resource labels, or migration policy.
+//! A [`GrantPayload`] says what a person allows, a [`DenyPayload`] what a person
+//! doesn't allow. Verify the carrying record before calling [`GrantPayload::decode`]
+//! or [`DenyPayload::decode`]. This crate checks the payload against the record, not
+//! the record's signature or the guard's current action definitions, resource labels,
+//! or migration policy. It does check the labels of the resource kinds `email` and
+//! `website`: [`resource_label`] gives the only one it accepts.
+//!
+//! Before a guard uses a permission, it asks [`covers`] whether a refusal stands
+//! against the request.
 //!
 //! # Refusal codes
 //!
@@ -13,16 +19,29 @@
 //! - `payload_digest_mismatch` (`payload_digest`): the record does not carry the
 //!   lowercase SHA-256 digest of the bytes.
 //! - `grant_id_mismatch` (`grant_id`): the payload and record grant IDs differ.
+//! - `deny_id_mismatch` (`deny_id`): the payload and record refusal IDs differ.
+//! - `issuer_mismatch` (`issuer`): the payload and record of a refusal name
+//!   different issuers.
 //! - `computers_mismatch` (`computers`): the payload and record computer lists differ.
 //! - `invalid_field`: an unknown, missing, or invalid member or array element.
 //!   Paths use dots for member names and zero-based brackets for array indices.
 
 mod decode;
+mod deny;
+mod lines;
+mod place;
 mod render;
 
 use std::{collections::BTreeSet, fmt};
 
 pub use decode::valid_row_key;
+pub use deny::{
+    covers, render_deny, AccessRequest, Covers, DenyAction, DenyCard, DenyCardComputers,
+    DenyCardRow, DenyComputers, DenyHolder, DenyInput, DenyPayload, DenyRecordFacts, DenyRow,
+    DenyRowInput, DenySubject, RequestedResource, RequestedSubject, DENY_PAYLOAD_KIND,
+};
+pub use lines::permission_lines;
+pub use place::resource_label;
 pub use render::{
     render, render_computers, rule_text, short_id, CardComputer, CardComputerName, CardExpert,
     CardFlow, CardGroup, CardResource, CardRow, ExpertAction, ExpertGroup, ExpertRow, GrantCard,
@@ -31,6 +50,11 @@ pub use render::{
 pub use secret_use::{SecretDestination, SecretKind};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
+
+// Compiles and runs the example in the README.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct Readme;
 
 const MAX_BYTES: usize = 64 * 1024;
 const MAX_SAFE_INTEGER: i64 = (1 << 53) - 1;
@@ -114,6 +138,8 @@ wire_enum!(ResourceKind {
     Host => "host",
     Folder => "folder",
     Target => "target",
+    Email => "email",
+    Website => "website",
 });
 
 wire_enum!(Effect { Read => "read", Change => "change", Send => "send" });
@@ -463,21 +489,21 @@ fn check_worker_expiry<'a>(
     Ok(())
 }
 
-fn derive_row_key(row: &RowInput) -> String {
-    fn escape(value: &str, flow: bool) -> String {
-        let mut escaped = String::with_capacity(value.len());
-        for ch in value.chars() {
-            match ch {
-                '%' => escaped.push_str("%25"),
-                '|' => escaped.push_str("%7C"),
-                '*' => escaped.push_str("%2A"),
-                ':' if flow => escaped.push_str("%3A"),
-                _ => escaped.push(ch),
-            }
+fn escape(value: &str, flow: bool) -> String {
+    let mut escaped = String::with_capacity(value.len());
+    for ch in value.chars() {
+        match ch {
+            '%' => escaped.push_str("%25"),
+            '|' => escaped.push_str("%7C"),
+            '*' => escaped.push_str("%2A"),
+            ':' if flow => escaped.push_str("%3A"),
+            _ => escaped.push(ch),
         }
-        escaped
     }
+    escaped
+}
 
+fn derive_row_key(row: &RowInput) -> String {
     let holder = match &row.holder {
         Holder::Agent { agent_id, workers } => {
             let kind = if row.subject.kind == SubjectKind::Secret && *workers == Some(true) {
@@ -502,13 +528,28 @@ fn derive_row_key(row: &RowInput) -> String {
             escape(install_id, true)
         ),
     };
-    let resource = row.resource.as_ref().map_or_else(
+    join_row_key(
+        &holder,
+        row.subject.kind,
+        &row.subject.id,
+        row.resource.as_ref(),
+    )
+}
+
+/// `holder` is the escaped first part of the key.
+fn join_row_key(
+    holder: &str,
+    subject: SubjectKind,
+    id: &str,
+    resource: Option<&Resource>,
+) -> String {
+    let resource = resource.map_or_else(
         || "*".into(),
         |r| format!("{}:{}", r.kind.as_str(), escape(&r.key, false)),
     );
     format!(
         "{holder}|{}:{}|{resource}",
-        row.subject.kind.as_str(),
-        escape(&row.subject.id, false)
+        subject.as_str(),
+        escape(id, false)
     )
 }

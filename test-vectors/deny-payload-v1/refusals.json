@@ -1,0 +1,996 @@
+{
+  "cases": [
+    {
+      "case": "permission-kind",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "f78b6aef869e9e7722471e9061d4335e2bfa81a3790923583aab6ee322174f92"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "kind"
+      }
+    },
+    {
+      "case": "later-kind",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v2\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "40c28dd6db89a6f10a741b74560404e724d9b38fc07b1cd85747631e56fac9a0"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "kind"
+      }
+    },
+    {
+      "case": "malformed-deny-id",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"ABCDEF\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "ABCDEF",
+        "issuer": "example-guard",
+        "payload_digest": "029e4670ac3511c0251366a8c9e88ee02a2c27471358db584a3745da34dbf07a"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "deny_id"
+      }
+    },
+    {
+      "case": "deny-id-is-a-number",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":1,\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "7e1255c467f9e2f01305cae69e93305fe79f05695f1c1f8217eb02c1bef355d2"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "deny_id"
+      }
+    },
+    {
+      "case": "malformed-issuer",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"Example_Guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "Example_Guard",
+        "payload_digest": "1164c2209489e1aaee55a486deee77c365ea7c04451e69dbe61e30cd97c4f29a"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "issuer"
+      }
+    },
+    {
+      "case": "other-word-for-computers",
+      "payload_utf8": "{\"computers\":\"all\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "dea827f19aa23696590cb0e240a6492e825e362e75c83830d3d179173fa3dc31"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "computers"
+      }
+    },
+    {
+      "case": "fleet-in-a-list",
+      "payload_utf8": "{\"computers\":[\"fleet\"],\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": [
+          "fleet"
+        ],
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "e25feedf05b099292ebac783808895cc0905a878e970c09b7054836c9e76fc60"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "computers[0]"
+      }
+    },
+    {
+      "case": "no-computers",
+      "payload_utf8": "{\"computers\":[],\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": [],
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "864187aaaf5f73f39016ddd6bf212dcb39d76d4b75fdee7d412db9d8a391caa4"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "computers"
+      }
+    },
+    {
+      "case": "too-many-computers",
+      "payload_utf8": "{\"computers\":[\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\"],\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": [
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000"
+        ],
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "8cddc8c8f9b0048ef9e1795474ab1607fe4cbd2a49323c3426859992c2319147"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "computers"
+      }
+    },
+    {
+      "case": "wrong-computer-type",
+      "payload_utf8": "{\"computers\":[1],\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "0e2c14773367c1745070d64b22894f57253763bb30796fd3ede9e70697544443"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "computers[0]"
+      }
+    },
+    {
+      "case": "unsorted-computers",
+      "payload_utf8": "{\"computers\":[\"deadbeef200000000000000000000000\",\"deadbeef100000000000000000000000\"],\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": [
+          "deadbeef200000000000000000000000",
+          "deadbeef100000000000000000000000"
+        ],
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "41972c5929ba850c539e6a65b5ce9a27f777cdf2719059f45e109282761d5bf7"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "computers[1]"
+      }
+    },
+    {
+      "case": "duplicate-computers",
+      "payload_utf8": "{\"computers\":[\"deadbeef100000000000000000000000\",\"deadbeef100000000000000000000000\"],\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": [
+          "deadbeef100000000000000000000000",
+          "deadbeef100000000000000000000000"
+        ],
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "739f9c783aba95ba0ba11bee6c1ac302e9476f3db6b12b65aba56c0dfdb39312"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "computers[1]"
+      }
+    },
+    {
+      "case": "no-rows",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "a4ed4d0399b3a9d5e6bbfaecc3592ffe5f9289c9d2b6d0ec77034061377cb6ec"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows"
+      }
+    },
+    {
+      "case": "too-many-rows",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "29b2a62ebe5a02184dc52722bcdf0cce44938dad306544fe6b54bbcfb86f0f08"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows"
+      }
+    },
+    {
+      "case": "duplicate-row",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "ced0341daabe1c93e32adea572dda5750e79b6e2b1eeb6b0ce48e4f16f4e89db"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[1]"
+      }
+    },
+    {
+      "case": "package-holder",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"kind\":\"package\",\"name\":\"example.tools\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "5a27187f33fc2bab9f71aeb8dcfa7ea64ae6609376a0fce7100f9d86e199bdff"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].holder.kind"
+      }
+    },
+    {
+      "case": "computer-holder",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"kind\":\"computer\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "e7ae11ba0e8d094207daff01c3b9b02659532cd31517d47cce5aa87045dc8377"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].holder.kind"
+      }
+    },
+    {
+      "case": "automation-holder",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"kind\":\"flow\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "ccac9f45bc0147d64def4216838598a7bcd29d1b287d413ec9014062a30a4d80"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].holder.kind"
+      }
+    },
+    {
+      "case": "every-agent-with-an-id",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"every_agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "061abb860af6890c5d5f79716bdb20b7fdebebfefaa003b55b1531e0e10e39e9"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].holder.agent_id"
+      }
+    },
+    {
+      "case": "agent-with-workers",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\",\"workers\":false},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "f80c8e84b8cdf07bd077e771c2ce5257673bcc914f635a7b666c9d5ac3f14bed"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].holder.workers"
+      }
+    },
+    {
+      "case": "relative-project-root",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"kind\":\"project\",\"project_root\":\"garden\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "a6dcb795a721650ecad88e6857ce873318a05986fb2294a10040341ed4f131bb"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].holder.project_root"
+      }
+    },
+    {
+      "case": "unknown-subject",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"service\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "f0ecc6face524dbf37ed1d95340650366185c5f05367a12ac1a41dcaf3cc0626"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].subject.kind"
+      }
+    },
+    {
+      "case": "bot-slug",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"github_app:demo-bot\",\"kind\":\"bot\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "4b22edcc1b2e57cd46bb387e8dfdfe4566091ac77ddddcd4457397f7b0904da7"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].subject.id"
+      }
+    },
+    {
+      "case": "secret-with-destination",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"destination\":{},\"id\":\"github-token\",\"kind\":\"secret\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "b992e792e7e35f30a524b0f3f26f87d8e362d2bcf0b1524f2b3601285918fc2f"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].subject.destination"
+      }
+    },
+    {
+      "case": "secret-with-resource",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"github-token\",\"kind\":\"secret\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "c56ced8fd304fa64a613cd55827074a0b36a448989b79afa681f15e8be4d32bb"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource"
+      }
+    },
+    {
+      "case": "null-resource",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":null,\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "3403250eb7c545543163b1e64f1bd682b9ac1adbd514518ce1487f0e13a45c2d"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource"
+      }
+    },
+    {
+      "case": "unknown-resource",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"phone\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "b4c9e9a67f19cd75dd91d67a1fdf16b5b8c1002ea7c5e16d6848343af2dc048a"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.kind"
+      }
+    },
+    {
+      "case": "email-key-in-upper-case",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:Example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "e6a5434ae6268f0bd98c701a62044ddf8004802eb59c642b2c94dc766c3edbc5"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.key"
+      }
+    },
+    {
+      "case": "email-with-its-own-label",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "1fab6d8e281880b334431d8f67ba0cfcc768a143178782f89876b8c0d2befb0b"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.label"
+      }
+    },
+    {
+      "case": "no-actions",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "70433b8080423825bce84be81d90e165432cda7fdd6fb08fc31525623686d7bd"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].actions"
+      }
+    },
+    {
+      "case": "null-actions",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":null,\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "3225a3ba0cb0fc6ebfc3dd26b2b0424de441fda8993120a3e3e33cef7152ca53"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].actions"
+      }
+    },
+    {
+      "case": "too-many-actions",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.read\",\"label\":\"Read email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "adb8c4bab81fcd71c5a9b3c7a4cf1566c9f439899abc9c91ab3ca02480314967"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].actions"
+      }
+    },
+    {
+      "case": "unsorted-actions",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"b\",\"label\":\"B\"},{\"id\":\"a\",\"label\":\"A\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "d74f44d5dddb3585dffb5d73ecf11585aabf0eb425521cd19248011cf16b6890"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].actions[1].id"
+      }
+    },
+    {
+      "case": "duplicate-action",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.read\",\"label\":\"Read email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "9664437cfdd6008224da856adae79c357c4976c3986739de691b36e49afe651e"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].actions[1].id"
+      }
+    },
+    {
+      "case": "action-id-too-long",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "37176719325cbd888442a1df0aa1e9dcfd60dcf35c96f5e317570c49a50df21e"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].actions[0].id"
+      }
+    },
+    {
+      "case": "action-label-with-line-break",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read\\nemail\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "35c05d69517c945d07ad88cc172801be6bc12b2d5d0df2759e416f3c3cf47a58"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].actions[0].label"
+      }
+    },
+    {
+      "case": "member-decision",
+      "payload_utf8": "{\"computers\":\"fleet\",\"decision\":\"use\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "59db4d654e0dcfcdac20cadb84f353996d194c92f0ca2bad53fe17b9edefa66c"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "decision"
+      }
+    },
+    {
+      "case": "member-replaces",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "77db4796267a796618356229c32b79f24d62c9f5b6ccfdc3a631811580b49d53"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "replaces"
+      }
+    },
+    {
+      "case": "member-expiry",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"expires_at_ms\":null,\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "492c605facd2bc53a8237179701f154cc8fe14d24d28214845f97c0dede52a77"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "expires_at_ms"
+      }
+    },
+    {
+      "case": "member-grant-id",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"grant_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "3e247ad881d4a6e6955936a12e35d1430c4f487de36b0a4fdfb6db88b70f00af"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "grant_id"
+      }
+    },
+    {
+      "case": "member-effect-of-a-row",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"effect\":\"deny\",\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "d377e93df652e8858eb0e2640634fd735f282a2a41ca94f8575975ba93328eca"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].effect"
+      }
+    },
+    {
+      "case": "member-groups",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"groups\":[],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "13aa93185264e2d76854f7fe7351b648247717a6c46d64bf0e2d3cd5d812f5cc"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].groups"
+      }
+    },
+    {
+      "case": "member-methods",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"methods\":[\"GET\"],\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "878f1191755fce9d1f89dd64808d524fa92681f026eab3bfe36f4720cf3a6ebd"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].methods"
+      }
+    },
+    {
+      "case": "member-effect-of-an-action",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"effect\":\"read\",\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "d68f448a331ea8f8557966b378083533f8ceb4094a5046bf6d9d0ac9574f1884"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].actions[0].effect"
+      }
+    },
+    {
+      "case": "member-definition-digest",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "621a541fa4d03c74824cf028156aa768392440a1206041a78d3bec07bb890dfe"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].actions[0].definition_digest"
+      }
+    },
+    {
+      "case": "missing-kind",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "1bba9ff75fe5c8c43911fd4f00e5b890748510dfd92b52c185284aac2d28f095"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "kind"
+      }
+    },
+    {
+      "case": "missing-deny-id",
+      "payload_utf8": "{\"computers\":\"fleet\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "fc53cba459f9ab2a48bb7a466b42e04068d4cb52d7319b68ec666367fa7ff551"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "deny_id"
+      }
+    },
+    {
+      "case": "missing-issuer",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "e44c8cea7c80211866e1c81322bb9a420abc8f5823b38e623075c573c3c5b2ff"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "issuer"
+      }
+    },
+    {
+      "case": "missing-computers",
+      "payload_utf8": "{\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "e135fb044aa447fda3eacc611f1b48972e902e0a122e4d6b4d2cbced3ddfd7b1"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "computers"
+      }
+    },
+    {
+      "case": "missing-rows",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\"}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "1aa141c9852febd1ccd8f0286907bd98f356a201bf4f8993e1b21918173a9ec7"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows"
+      }
+    },
+    {
+      "case": "missing-holder",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "22b4163d1b14ae7a0f2cd193692637ffd0c755a510b7b20babbc8df0141d7bda"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].holder"
+      }
+    },
+    {
+      "case": "missing-subject",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "4936c6c46c5d954478efb6e67d37bf3322e3be9f56f9fd04ebac8276080e9a50"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].subject"
+      }
+    },
+    {
+      "case": "missing-label",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "0bdb2f4d97109ff7db276a500f808eef9e73b40624019a262426f4c104b1bba0"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].resource.label"
+      }
+    },
+    {
+      "case": "unsorted-rows",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-zinnia\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "f35fc91cc20916a919cc7e3351c6d72c0282428f764471202c152c6248506065"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[1]"
+      }
+    },
+    {
+      "case": "malformed-json",
+      "payload_utf8": "{",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "021fb596db81e6d02bf3d2586ee3981fe519f275c0ac9ca76bbcf2ebb4097d96"
+      },
+      "refusal": {
+        "code": "invalid_json",
+        "field": "$"
+      }
+    },
+    {
+      "case": "invalid-utf8",
+      "payload_hex": "22ff22",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "2c1ba6ac713bfc21e74f3429be952fca3e7a796734394fd18a48eb6713880d89"
+      },
+      "refusal": {
+        "code": "invalid_json",
+        "field": "$"
+      }
+    },
+    {
+      "case": "whitespace-at-the-end",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}\n",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "1389dbe9b2aa396420b180e50d012e250febf5dfad6a2d92e4b8a7a066e1befe"
+      },
+      "refusal": {
+        "code": "payload_not_canonical",
+        "field": "$"
+      }
+    },
+    {
+      "case": "duplicate-json-member",
+      "payload_utf8": "{\"kind\":\"deny-payload/v1\",\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "889c53e1e5bc725a0eff8ee5448bf5a8db92c3a7a5f13ccaf977b6bbff031a63"
+      },
+      "refusal": {
+        "code": "payload_not_canonical",
+        "field": "$"
+      }
+    },
+    {
+      "case": "over-size-limit",
+      "payload_repeat": {
+        "count": 65537,
+        "utf8": " "
+      },
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "76c002eec0c9da854ca2ee5dae9fb0069a622274b6638ab712fcb70384304899"
+      },
+      "refusal": {
+        "code": "payload_too_large",
+        "field": "$"
+      }
+    },
+    {
+      "case": "digest-mismatch",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "refusal": {
+        "code": "payload_digest_mismatch",
+        "field": "payload_digest"
+      }
+    },
+    {
+      "case": "deny-id-mismatch",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+        "issuer": "example-guard",
+        "payload_digest": "c08b4e83ac35b4bf1663f48179ca7475967f7a20e1eaf0082dba4b0d10747ccd"
+      },
+      "refusal": {
+        "code": "deny_id_mismatch",
+        "field": "deny_id"
+      }
+    },
+    {
+      "case": "issuer-mismatch",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "other-guard",
+        "payload_digest": "c08b4e83ac35b4bf1663f48179ca7475967f7a20e1eaf0082dba4b0d10747ccd"
+      },
+      "refusal": {
+        "code": "issuer_mismatch",
+        "field": "issuer"
+      }
+    },
+    {
+      "case": "fleet-but-listed-in-the-record",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": [
+          "deadbeef100000000000000000000000"
+        ],
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "c08b4e83ac35b4bf1663f48179ca7475967f7a20e1eaf0082dba4b0d10747ccd"
+      },
+      "refusal": {
+        "code": "computers_mismatch",
+        "field": "computers"
+      }
+    },
+    {
+      "case": "listed-but-fleet-in-the-record",
+      "payload_utf8": "{\"computers\":[\"deadbeef100000000000000000000000\"],\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "da047b109bf0dd40f0f87995e20e36c7066f3c38e4d0cbdd9f89797218746ef3"
+      },
+      "refusal": {
+        "code": "computers_mismatch",
+        "field": "computers"
+      }
+    },
+    {
+      "case": "other-list-in-the-record",
+      "payload_utf8": "{\"computers\":[\"deadbeef100000000000000000000000\"],\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.read\",\"label\":\"Read email\"},{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": [
+          "deadbeef200000000000000000000000"
+        ],
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "da047b109bf0dd40f0f87995e20e36c7066f3c38e4d0cbdd9f89797218746ef3"
+      },
+      "refusal": {
+        "code": "computers_mismatch",
+        "field": "computers"
+      }
+    }
+  ],
+  "kind": "deny-payload-v1"
+}

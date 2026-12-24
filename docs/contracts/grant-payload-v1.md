@@ -1,9 +1,12 @@
 # grant-payload/v1: signed grant facts and the grant card
 
-Vectors: [`grant-payload-v1`](../../test-vectors/grant-payload-v1/).
+Vectors: [`grant-payload-v1`](../../test-vectors/grant-payload-v1/), and
+[`grant-places-v1`](../../test-vectors/grant-places-v1/) for emails, websites and
+the sentences.
 The key words MUST, MUST NOT and MAY are normative.
 
-For action groups, see [grant-payload/v2 (0.47.0)](grant-payload-v2.md).
+For action groups, see [grant-payload/v2 (0.47.0)](grant-payload-v2.md). For what a
+person doesn't allow, see [deny-payload/v1](deny-payload-v1.md).
 
 ## Roles
 
@@ -14,7 +17,9 @@ answer MUST NOT grant access. The decoder does not verify the record signature.
 
 The enforcing guard MUST check each action's definition digest, label and
 effect against its own vocabulary and recompute each resource label from its
-key. `keep_existing` is only for the credential vault's one-time migration:
+key. (The decoder itself checks the labels of `email` and `website`.) Before it
+applies a permission, the guard MUST ask whether a
+[refusal covers the request](deny-payload-v1.md#does-a-refusal-cover-a-request). `keep_existing` is only for the credential vault's one-time migration:
 the vault MUST refuse it as `keep_existing_not_covered` unless migration is in
 progress and every row is covered by the frozen policy for that batch. These
 are guard checks, not payload decoder checks.
@@ -73,7 +78,7 @@ substitute for absence.
 | --- | --- |
 | `holder` | One of `{kind: "agent", agent_id}`, `{kind: "project", project_root}`, `{kind: "package", name}` or `{kind: "computer"}`. `agent_id` and `name` are stable strings as defined below. `project_root` starts with `/`, is at most 1,024 UTF-8 bytes and contains no NUL. |
 | `subject` | `{kind, id}`. Kind is `bot`, `connection`, `package`, `ability` or `credential`. `id` is the guard's stable string. A bot ID MUST match `github_app:[1-9][0-9]{0,19}`, not a slug; a credential ID MUST have prefix `credential:` or `category:` with a nonempty suffix. |
-| `resource` | `{kind, key, label}`. Kind is `repository`, `account`, `mail_domain`, `host`, `folder` or `target`. `key` is a stable string. A repository key MUST match `github:[a-z0-9][a-z0-9-]{0,38}(_[a-z0-9]{3,8})?/[a-z0-9._-]{1,100}` with the whole owner at most 39 characters, not a numeric repository ID. Renaming or transferring the repository requires a new card. |
+| `resource` | `{kind, key, label}`. Kind is `repository`, `account`, `mail_domain`, `host`, `folder` or `target`, and since `cingulate-grant` 0.6.0 [`email` or `website`](#emails-and-websites). `key` is a stable string, except for these two. A repository key MUST match `github:[a-z0-9][a-z0-9-]{0,38}(_[a-z0-9]{3,8})?/[a-z0-9._-]{1,100}` with the whole owner at most 39 characters, not a numeric repository ID. Renaming or transferring the repository requires a new card. |
 | `actions` | 1–32 `{id, definition_digest, label, effect}` entries. `id` is 1–128 UTF-8 bytes; entries are sorted by ID and distinct by ID. `definition_digest` is exactly 64 lowercase hexadecimal digits. `effect` is `read`, `change` or `send`. |
 
 A stable string is 1–256 UTF-8 bytes. A `label` is 1–120 Unicode scalar values.
@@ -82,6 +87,46 @@ Both MUST NOT contain control characters, line or paragraph separators
 `U+202A`–`U+202E`, `U+2066`–`U+2069`).
 
 The optional `_[a-z0-9]{3,8}` suffix on a repository owner admits GitHub Enterprise Managed User logins, which GitHub forms by appending an underscore and the company's 3–8 character short code to the account name while keeping the 39-character login limit (cingulate-grant 0.4.1). Derived row keys and `valid_row_key` apply the same repository key rule.
+
+### Emails and websites
+
+Since `cingulate-grant` 0.6.0. The `key` has one of these forms, and `label` MUST be
+the text beside it, character for character:
+
+| Kind | `key` | `label` |
+| --- | --- | --- |
+| `email` | `exact:anna@example.com` | anna@example.com |
+| | `domain:example.com` | anyone at example.com |
+| | `anyone` | anyone |
+| `website` | `site:https://www.example.com` | www.example.com only |
+| | `domain:example.com` | example.com and everything below it |
+| | `public` | all public websites |
+
+The function `resource_label` gives the label for a key. Use it and never write the
+text yourself. The label is signed like every other, and another text is refused at
+`rows[i].resource.label`. It may be longer than 120 characters, and the key longer
+than 256 bytes.
+
+A key has exactly one spelling. The decoder repairs nothing that a browser or a mail
+program would repair, and refuses it at `rows[i].resource.key`:
+
+- **Domain:** 1–253 characters in at least two labels, separated by dots. A label has
+  1–63 lowercase ASCII letters, digits and hyphens, with no hyphen at either end.
+  Write other alphabets in Punycode. No dot at the end. No IP address: a browser reads
+  `example.1` and `0x7f.1` as one, so the last label MUST NOT be a decimal number or
+  one that starts with `0x`. Neither `localhost` nor a name below it.
+- **Address:** 3–254 printable ASCII characters with exactly one `@`, something before
+  it and a domain after it. No space, `"`, `,`, `;`, `<` or `>`. The part before the
+  `@` keeps its case; the domain is lowercase. An address with a quoted part, or with
+  other than ASCII characters, can't be written, so such a permission stays on one
+  computer.
+- **Site:** `https://` or `http://`, a domain, and optionally `:` and a port from 1 to
+  65535 without leading zeros. The scheme's own port is left out. No path, user name,
+  query or fragment. The label leaves out the scheme only for `https` without a port;
+  otherwise it shows the whole origin: "http://www.example.com only".
+
+The decoder doesn't know whether a website is public. The guard decides that.
+A decoder before 0.6.0 refuses both kinds at `rows[i].resource.kind`.
 
 ### Row key
 
@@ -97,7 +142,11 @@ The holder is `agent:<escaped agent_id>`, `project:<escaped project_root>`,
 Escape each free-form component in one pass: `%` becomes `%25`, `|` becomes
 `%7C` and `*` becomes `%2A`. Other characters are unchanged. This keeps row
 identity distinct even when IDs contain separators or two resource kinds use
-the same key. A removal uses this same derived key.
+the same key. A removal uses this same derived key. For example:
+
+```text
+agent:agent-cedar|ability:browser|website:domain:example.com
+```
 
 ## Rendering
 
@@ -130,6 +179,9 @@ with `name_source: "unknown"`, except that a computer renders as
 `Unknown computer ‹short id›`. A `computer` holder always renders as
 `{id: "computer", name: "This computer", name_source: "fixed"}`. It holds the
 grant on each listed computer, not just on the device showing the card.
+Since `cingulate-grant` 0.6.0 the subject `ability` with the ID `browser` always
+renders as `{id: "browser", name: "Browser", name_source: "fixed"}`, whatever name
+the caller supplies.
 
 The `short_id` is the shortest prefix of at least eight hexadecimal digits
 that no other listed computer shares. `clash` is true if another listed
@@ -140,3 +192,42 @@ reads, changes and sends as plain lines, plus the computers and duration.
 Advanced adds action detail and expert adds the expert facts. Levels may add
 detail; they MUST NOT hide a fact shown at a simpler level. Implementations
 must match the vector card outputs byte for byte as canonical JSON.
+
+### One sentence for each row
+
+Since `cingulate-grant` 0.6.0. The function `permission_lines` takes the payload and
+the same names as the card. It gives one sentence for each row, in payload order, so
+that every app shows the same words for what a person signs. The card itself doesn't
+contain them and stays as it was.
+
+- "Cedar may send email with Gmail to anna@example.com."
+- "Cedar may browse on example.com and everything below it."
+- "Everybody in Garden may read notes with Example Notes."
+
+A sentence has these parts:
+
+1. The holder: an agent's or a package's name, "Everybody in ‹project›", "This
+   computer", or in a [grant-payload/v2](grant-payload-v2.md) "‹agent› and its
+   workers" and "The automation ‹flow_id›".
+2. "may", and the labels of the row's groups and then of its actions, each with a
+   lowercase first letter, joined with commas and "and".
+3. "with ‹subject›". It is left out for the ability `browser`.
+4. The resource's label, after "to" for `email` and after "on" for every other kind.
+5. For a subject with a destination, a comma and the card's `destination_line` with a
+   lowercase first letter: ", sent only to api.example.com/v1".
+
+A sentence has at most 400 characters. A longer one is shortened in this order, each
+step only if the one before isn't enough:
+
+1. It names fewer labels and says how many are missing: "Cedar may read email, search
+   email and 6 more with Gmail to anna@example.com."
+2. It names one label and fewer destinations, again with the number.
+3. It cuts the names of the holder and the subject to 60 characters, and tries the
+   steps above again.
+4. It cuts the one label, then shorter names, then the one destination.
+
+A cut text ends in "…". The resource is always complete. A character that a label may
+not contain is shown as `U+FFFD` when it comes from a name.
+
+The sentences don't replace the card. They mention neither the computers nor how long
+the permission counts nor an automation's HTTP methods.

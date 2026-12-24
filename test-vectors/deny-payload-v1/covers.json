@@ -1,0 +1,6284 @@
+{
+  "cases": [
+    {
+      "case": "holder-every-agent",
+      "covers": "yes",
+      "request": {
+        "action_id": "mail.send",
+        "agent_id": "agent-cedar",
+        "project_root": "/work/garden",
+        "resource": {
+          "key": "exact:boss@example.org",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "mail-1",
+          "kind": "connection"
+        }
+      },
+      "rows": [
+        {
+          "actions": [
+            {
+              "id": "mail.send",
+              "label": "Send email"
+            }
+          ],
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "exact:boss@example.org",
+            "kind": "email",
+            "label": "boss@example.org"
+          },
+          "subject": {
+            "id": "mail-1",
+            "kind": "connection"
+          }
+        }
+      ]
+    },
+    {
+      "case": "holder-same-agent",
+      "covers": "yes",
+      "request": {
+        "action_id": "mail.send",
+        "agent_id": "agent-cedar",
+        "project_root": "/work/garden",
+        "resource": {
+          "key": "exact:boss@example.org",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "mail-1",
+          "kind": "connection"
+        }
+      },
+      "rows": [
+        {
+          "actions": [
+            {
+              "id": "mail.send",
+              "label": "Send email"
+            }
+          ],
+          "holder": {
+            "agent_id": "agent-cedar",
+            "kind": "agent"
+          },
+          "resource": {
+            "key": "exact:boss@example.org",
+            "kind": "email",
+            "label": "boss@example.org"
+          },
+          "subject": {
+            "id": "mail-1",
+            "kind": "connection"
+          }
+        }
+      ]
+    },
+    {
+      "case": "holder-other-agent",
+      "covers": "no",
+      "request": {
+        "action_id": "mail.send",
+        "agent_id": "agent-cedar",
+        "project_root": "/work/garden",
+        "resource": {
+          "key": "exact:boss@example.org",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "mail-1",
+          "kind": "connection"
+        }
+      },
+      "rows": [
+        {
+          "actions": [
+            {
+              "id": "mail.send",
+              "label": "Send email"
+            }
+          ],
+          "holder": {
+            "agent_id": "agent-maple",
+            "kind": "agent"
+          },
+          "resource": {
+            "key": "exact:boss@example.org",
+            "kind": "email",
+            "label": "boss@example.org"
+          },
+          "subject": {
+            "id": "mail-1",
+            "kind": "connection"
+          }
+        }
+      ]
+    },
+    {
+      "case": "holder-agent-id-in-another-case",
+      "covers": "no",
+      "request": {
+        "action_id": "mail.send",
+        "agent_id": "agent-cedar",
+        "project_root": "/work/garden",
+        "resource": {
+          "key": "exact:boss@example.org",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "mail-1",
+          "kind": "connection"
+        }
+      },
+      "rows": [
+        {
+          "actions": [
+            {
+              "id": "mail.send",
+              "label": "Send email"
+            }
+          ],
+          "holder": {
+            "agent_id": "Agent-Cedar",
+            "kind": "agent"
+          },
+          "resource": {
+            "key": "exact:boss@example.org",
+            "kind": "email",
+            "label": "boss@example.org"
+          },
+          "subject": {
+            "id": "mail-1",
+            "kind": "connection"
+          }
+        }
+      ]
+    },
+    {
+      "case": "holder-same-project",
+      "covers": "yes",
+      "request": {
+        "action_id": "mail.send",
+        "agent_id": "agent-cedar",
+        "project_root": "/work/garden",
+        "resource": {
+          "key": "exact:boss@example.org",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "mail-1",
+          "kind": "connection"
+        }
+      },
+      "rows": [
+        {
+          "actions": [
+            {
+              "id": "mail.send",
+              "label": "Send email"
+            }
+          ],
+          "holder": {
+            "kind": "project",
+            "project_root": "/work/garden"
+          },
+          "resource": {
+            "key": "exact:boss@example.org",
+            "kind": "email",
+            "label": "boss@example.org"
+          },
+          "subject": {
+            "id": "mail-1",
+            "kind": "connection"
+          }
+        }
+      ]
+    },
+    {
+      "case": "holder-other-project",
+      "covers": "no",
+      "request": {
+        "action_id": "mail.send",
+        "agent_id": "agent-cedar",
+        "project_root": "/work/orchard",
+        "resource": {
+          "key": "exact:boss@example.org",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "mail-1",
+          "kind": "connection"
+        }
+      },
+      "rows": [
+        {
+          "actions": [
+            {
+              "id": "mail.send",
+              "label": "Send email"
+            }
+          ],
+          "holder": {
+            "kind": "project",
+            "project_root": "/work/garden"
+          },
+          "resource": {
+            "key": "exact:boss@example.org",
+            "kind": "email",
+            "label": "boss@example.org"
+          },
+          "subject": {
+            "id": "mail-1",
+            "kind": "connection"
+          }
+        }
+      ]
+    },
+    {
+      "case": "holder-folder-below-the-project",
+      "covers": "no",
+      "request": {
+        "action_id": "mail.send",
+        "agent_id": "agent-cedar",
+        "project_root": "/work/garden/beds",
+        "resource": {
+          "key": "exact:boss@example.org",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "mail-1",
+          "kind": "connection"
+        }
+      },
+      "rows": [
+        {
+          "actions": [
+            {
+              "id": "mail.send",
+              "label": "Send email"
+            }
+          ],
+          "holder": {
+            "kind": "project",
+            "project_root": "/work/garden"
+          },
+          "resource": {
+            "key": "exact:boss@example.org",
+            "kind": "email",
+            "label": "boss@example.org"
+          },
+          "subject": {
+            "id": "mail-1",
+            "kind": "connection"
+          }
+        }
+      ]
+    },
+    {
+      "case": "holder-project-but-request-names-none",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "mail.send",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "exact:boss@example.org",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "mail-1",
+          "kind": "connection"
+        }
+      },
+      "rows": [
+        {
+          "actions": [
+            {
+              "id": "mail.send",
+              "label": "Send email"
+            }
+          ],
+          "holder": {
+            "kind": "project",
+            "project_root": "/work/garden"
+          },
+          "resource": {
+            "key": "exact:boss@example.org",
+            "kind": "email",
+            "label": "boss@example.org"
+          },
+          "subject": {
+            "id": "mail-1",
+            "kind": "connection"
+          }
+        }
+      ]
+    },
+    {
+      "case": "subject-and-action-same",
+      "covers": "yes",
+      "request": {
+        "action_id": "mail.send",
+        "agent_id": "agent-cedar",
+        "project_root": "/work/garden",
+        "resource": {
+          "key": "exact:boss@example.org",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "mail-1",
+          "kind": "connection"
+        }
+      },
+      "rows": [
+        {
+          "actions": [
+            {
+              "id": "mail.send",
+              "label": "Send email"
+            }
+          ],
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "exact:boss@example.org",
+            "kind": "email",
+            "label": "boss@example.org"
+          },
+          "subject": {
+            "id": "mail-1",
+            "kind": "connection"
+          }
+        }
+      ]
+    },
+    {
+      "case": "subject-other-id",
+      "covers": "no",
+      "request": {
+        "action_id": "mail.send",
+        "agent_id": "agent-cedar",
+        "project_root": "/work/garden",
+        "resource": {
+          "key": "exact:boss@example.org",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "mail-1",
+          "kind": "connection"
+        }
+      },
+      "rows": [
+        {
+          "actions": [
+            {
+              "id": "mail.send",
+              "label": "Send email"
+            }
+          ],
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "exact:boss@example.org",
+            "kind": "email",
+            "label": "boss@example.org"
+          },
+          "subject": {
+            "id": "notes",
+            "kind": "connection"
+          }
+        }
+      ]
+    },
+    {
+      "case": "subject-other-kind",
+      "covers": "no",
+      "request": {
+        "action_id": "mail.send",
+        "agent_id": "agent-cedar",
+        "project_root": "/work/garden",
+        "resource": {
+          "key": "exact:boss@example.org",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "mail-1",
+          "kind": "connection"
+        }
+      },
+      "rows": [
+        {
+          "actions": [
+            {
+              "id": "mail.send",
+              "label": "Send email"
+            }
+          ],
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "exact:boss@example.org",
+            "kind": "email",
+            "label": "boss@example.org"
+          },
+          "subject": {
+            "id": "mail-1",
+            "kind": "package"
+          }
+        }
+      ]
+    },
+    {
+      "case": "action-not-listed",
+      "covers": "no",
+      "request": {
+        "action_id": "mail.send",
+        "agent_id": "agent-cedar",
+        "project_root": "/work/garden",
+        "resource": {
+          "key": "exact:boss@example.org",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "mail-1",
+          "kind": "connection"
+        }
+      },
+      "rows": [
+        {
+          "actions": [
+            {
+              "id": "mail.read",
+              "label": "Read email"
+            }
+          ],
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "exact:boss@example.org",
+            "kind": "email",
+            "label": "boss@example.org"
+          },
+          "subject": {
+            "id": "mail-1",
+            "kind": "connection"
+          }
+        }
+      ]
+    },
+    {
+      "case": "action-one-of-several",
+      "covers": "yes",
+      "request": {
+        "action_id": "mail.send",
+        "agent_id": "agent-cedar",
+        "project_root": "/work/garden",
+        "resource": {
+          "key": "exact:boss@example.org",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "mail-1",
+          "kind": "connection"
+        }
+      },
+      "rows": [
+        {
+          "actions": [
+            {
+              "id": "mail.read",
+              "label": "Read email"
+            },
+            {
+              "id": "mail.send",
+              "label": "Send email"
+            }
+          ],
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "exact:boss@example.org",
+            "kind": "email",
+            "label": "boss@example.org"
+          },
+          "subject": {
+            "id": "mail-1",
+            "kind": "connection"
+          }
+        }
+      ]
+    },
+    {
+      "case": "action-every-one",
+      "covers": "yes",
+      "request": {
+        "action_id": "mail.send",
+        "agent_id": "agent-cedar",
+        "project_root": "/work/garden",
+        "resource": {
+          "key": "exact:boss@example.org",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "mail-1",
+          "kind": "connection"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "exact:boss@example.org",
+            "kind": "email",
+            "label": "boss@example.org"
+          },
+          "subject": {
+            "id": "mail-1",
+            "kind": "connection"
+          }
+        }
+      ]
+    },
+    {
+      "case": "resource-absent-in-the-deny",
+      "covers": "yes",
+      "request": {
+        "action_id": "mail.send",
+        "agent_id": "agent-cedar",
+        "project_root": "/work/garden",
+        "resource": {
+          "key": "exact:boss@example.org",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "mail-1",
+          "kind": "connection"
+        }
+      },
+      "rows": [
+        {
+          "actions": [
+            {
+              "id": "mail.send",
+              "label": "Send email"
+            }
+          ],
+          "holder": {
+            "kind": "every_agent"
+          },
+          "subject": {
+            "id": "mail-1",
+            "kind": "connection"
+          }
+        }
+      ]
+    },
+    {
+      "case": "resource-absent-in-both",
+      "covers": "yes",
+      "request": {
+        "action_id": "mail.send",
+        "agent_id": "agent-cedar",
+        "project_root": "/work/garden",
+        "subject": {
+          "id": "mail-1",
+          "kind": "connection"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "subject": {
+            "id": "mail-1",
+            "kind": "connection"
+          }
+        }
+      ]
+    },
+    {
+      "case": "resource-absent-in-the-deny-and-unreadable-in-the-request",
+      "covers": "yes",
+      "request": {
+        "action_id": "mail.send",
+        "agent_id": "agent-cedar",
+        "project_root": "/work/garden",
+        "resource": {
+          "key": "exact:\"the boss\"@example.org",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "mail-1",
+          "kind": "connection"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "subject": {
+            "id": "mail-1",
+            "kind": "connection"
+          }
+        }
+      ]
+    },
+    {
+      "case": "resource-absent-in-the-request",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "mail.send",
+        "agent_id": "agent-cedar",
+        "project_root": "/work/garden",
+        "subject": {
+          "id": "mail-1",
+          "kind": "connection"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "exact:boss@example.org",
+            "kind": "email",
+            "label": "boss@example.org"
+          },
+          "subject": {
+            "id": "mail-1",
+            "kind": "connection"
+          }
+        }
+      ]
+    },
+    {
+      "case": "one-part-says-no-although-the-resource-is-absent",
+      "covers": "no",
+      "request": {
+        "action_id": "mail.send",
+        "agent_id": "agent-cedar",
+        "project_root": "/work/garden",
+        "subject": {
+          "id": "mail-1",
+          "kind": "connection"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "exact:boss@example.org",
+            "kind": "email",
+            "label": "boss@example.org"
+          },
+          "subject": {
+            "id": "notes",
+            "kind": "connection"
+          }
+        }
+      ]
+    },
+    {
+      "case": "one-part-says-no-although-the-project-is-absent",
+      "covers": "no",
+      "request": {
+        "action_id": "mail.send",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "exact:boss@example.org",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "mail-1",
+          "kind": "connection"
+        }
+      },
+      "rows": [
+        {
+          "actions": [
+            {
+              "id": "mail.read",
+              "label": "Read email"
+            }
+          ],
+          "holder": {
+            "kind": "project",
+            "project_root": "/work/garden"
+          },
+          "resource": {
+            "key": "anyone",
+            "kind": "email",
+            "label": "anyone"
+          },
+          "subject": {
+            "id": "mail-1",
+            "kind": "connection"
+          }
+        }
+      ]
+    },
+    {
+      "case": "two-rows-one-covers",
+      "covers": "yes",
+      "request": {
+        "action_id": "mail.send",
+        "agent_id": "agent-cedar",
+        "project_root": "/work/garden",
+        "resource": {
+          "key": "exact:boss@example.org",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "mail-1",
+          "kind": "connection"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "agent_id": "agent-maple",
+            "kind": "agent"
+          },
+          "subject": {
+            "id": "mail-1",
+            "kind": "connection"
+          }
+        },
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.org",
+            "kind": "email",
+            "label": "anyone at example.org"
+          },
+          "subject": {
+            "id": "mail-1",
+            "kind": "connection"
+          }
+        }
+      ]
+    },
+    {
+      "case": "two-rows-one-covers-and-one-cannot-tell",
+      "covers": "yes",
+      "request": {
+        "action_id": "mail.send",
+        "agent_id": "agent-cedar",
+        "project_root": "/work/garden",
+        "resource": {
+          "key": "exact:boss@example.org",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "mail-1",
+          "kind": "connection"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "exact:boss@example.org",
+            "kind": "email",
+            "label": "boss@example.org"
+          },
+          "subject": {
+            "id": "mail-1",
+            "kind": "connection"
+          }
+        },
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "shared-reports",
+            "kind": "folder",
+            "label": "shared-reports"
+          },
+          "subject": {
+            "id": "mail-1",
+            "kind": "connection"
+          }
+        }
+      ]
+    },
+    {
+      "case": "two-rows-one-cannot-tell",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "mail.send",
+        "agent_id": "agent-cedar",
+        "project_root": "/work/garden",
+        "resource": {
+          "key": "exact:boss@example.org",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "mail-1",
+          "kind": "connection"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "shared-reports",
+            "kind": "folder",
+            "label": "shared-reports"
+          },
+          "subject": {
+            "id": "mail-1",
+            "kind": "connection"
+          }
+        },
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "subject": {
+            "id": "notes",
+            "kind": "connection"
+          }
+        }
+      ]
+    },
+    {
+      "case": "two-rows-none-covers",
+      "covers": "no",
+      "request": {
+        "action_id": "mail.send",
+        "agent_id": "agent-cedar",
+        "project_root": "/work/garden",
+        "resource": {
+          "key": "exact:boss@example.org",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "mail-1",
+          "kind": "connection"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "agent_id": "agent-maple",
+            "kind": "agent"
+          },
+          "subject": {
+            "id": "mail-1",
+            "kind": "connection"
+          }
+        },
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "subject": {
+            "id": "notes",
+            "kind": "connection"
+          }
+        }
+      ]
+    },
+    {
+      "case": "email exact:boss@example.org / email exact:boss@example.org",
+      "covers": "yes",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "exact:boss@example.org",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "exact:boss@example.org",
+            "kind": "email",
+            "label": "boss@example.org"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "email exact:boss@example.org / email exact:BOSS@Example.ORG",
+      "covers": "yes",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "exact:BOSS@Example.ORG",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "exact:boss@example.org",
+            "kind": "email",
+            "label": "boss@example.org"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "email exact:boss@example.org / email exact:boss+x@example.org",
+      "covers": "yes",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "exact:boss+x@example.org",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "exact:boss@example.org",
+            "kind": "email",
+            "label": "boss@example.org"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "email exact:Boss+first@example.org / email exact:boss+x+y@example.org",
+      "covers": "yes",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "exact:boss+x+y@example.org",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "exact:Boss+first@example.org",
+            "kind": "email",
+            "label": "Boss+first@example.org"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "email exact:boss+first@example.org / email exact:boss@example.org",
+      "covers": "yes",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "exact:boss@example.org",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "exact:boss+first@example.org",
+            "kind": "email",
+            "label": "boss+first@example.org"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "email exact:boss@example.org / email exact:b.oss@example.org",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "exact:b.oss@example.org",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "exact:boss@example.org",
+            "kind": "email",
+            "label": "boss@example.org"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "email exact:boss@example.org / email exact:boss2+boss@example.org",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "exact:boss2+boss@example.org",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "exact:boss@example.org",
+            "kind": "email",
+            "label": "boss@example.org"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "email exact:boss@example.org / email exact:boss+x@mail.example.org",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "exact:boss+x@mail.example.org",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "exact:boss@example.org",
+            "kind": "email",
+            "label": "boss@example.org"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "email exact:boss@mail.example.org / email exact:boss@example.org",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "exact:boss@example.org",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "exact:boss@mail.example.org",
+            "kind": "email",
+            "label": "boss@mail.example.org"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "email exact:b.oss@gmail.com / email exact:bo.ss@gmail.com",
+      "covers": "yes",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "exact:bo.ss@gmail.com",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "exact:b.oss@gmail.com",
+            "kind": "email",
+            "label": "b.oss@gmail.com"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "email exact:b.oss@gmail.com / email exact:boss+x@googlemail.com",
+      "covers": "yes",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "exact:boss+x@googlemail.com",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "exact:b.oss@gmail.com",
+            "kind": "email",
+            "label": "b.oss@gmail.com"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "email exact:boss@googlemail.com / email exact:B.O.S.S+x@Gmail.com",
+      "covers": "yes",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "exact:B.O.S.S+x@Gmail.com",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "exact:boss@googlemail.com",
+            "kind": "email",
+            "label": "boss@googlemail.com"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "email exact:boss@gmail.com / email exact:boss2@gmail.com",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "exact:boss2@gmail.com",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "exact:boss@gmail.com",
+            "kind": "email",
+            "label": "boss@gmail.com"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "email exact:boss@gmail.com / email exact:b.oss@mail.gmail.com",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "exact:b.oss@mail.gmail.com",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "exact:boss@gmail.com",
+            "kind": "email",
+            "label": "boss@gmail.com"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "email domain:example.org / email exact:boss@example.org",
+      "covers": "yes",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "exact:boss@example.org",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.org",
+            "kind": "email",
+            "label": "anyone at example.org"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "email domain:example.org / email exact:Boss+x@Mail.Example.org",
+      "covers": "yes",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "exact:Boss+x@Mail.Example.org",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.org",
+            "kind": "email",
+            "label": "anyone at example.org"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "email domain:mail.example.org / email exact:boss@example.org",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "exact:boss@example.org",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:mail.example.org",
+            "kind": "email",
+            "label": "anyone at mail.example.org"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "email domain:example.org / email exact:boss@notexample.org",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "exact:boss@notexample.org",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.org",
+            "kind": "email",
+            "label": "anyone at example.org"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "email domain:example.org / email exact:boss@example.org.example.com",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "exact:boss@example.org.example.com",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.org",
+            "kind": "email",
+            "label": "anyone at example.org"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "email domain:example.org / email exact:example.org@example.com",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "exact:example.org@example.com",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.org",
+            "kind": "email",
+            "label": "anyone at example.org"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "email domain:gmail.com / email exact:boss@googlemail.com",
+      "covers": "yes",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "exact:boss@googlemail.com",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:gmail.com",
+            "kind": "email",
+            "label": "anyone at gmail.com"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "email domain:googlemail.com / email exact:boss@gmail.com",
+      "covers": "yes",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "exact:boss@gmail.com",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:googlemail.com",
+            "kind": "email",
+            "label": "anyone at googlemail.com"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "email domain:googlemail.com / email exact:boss@mail.googlemail.com",
+      "covers": "yes",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "exact:boss@mail.googlemail.com",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:googlemail.com",
+            "kind": "email",
+            "label": "anyone at googlemail.com"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "email anyone / email exact:boss@example.org",
+      "covers": "yes",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "exact:boss@example.org",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "anyone",
+            "kind": "email",
+            "label": "anyone"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "email anyone / email exact:\"the boss\"@example.org",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "exact:\"the boss\"@example.org",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "anyone",
+            "kind": "email",
+            "label": "anyone"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "email anyone / email anyone",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "anyone",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "anyone",
+            "kind": "email",
+            "label": "anyone"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "email domain:example.org / email domain:example.org",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "domain:example.org",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.org",
+            "kind": "email",
+            "label": "anyone at example.org"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "email domain:example.org / email exact:boss@example.org.",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "exact:boss@example.org.",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.org",
+            "kind": "email",
+            "label": "anyone at example.org"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "email exact:boss@example.org / email exact:böss@example.org",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "exact:böss@example.org",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "exact:boss@example.org",
+            "kind": "email",
+            "label": "boss@example.org"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "email exact:boss@example.org / email exact:Boss <boss@example.org>",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "exact:Boss <boss@example.org>",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "exact:boss@example.org",
+            "kind": "email",
+            "label": "boss@example.org"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "email exact:boss@example.org / email exact:boss@example.org,ben@example.com",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "exact:boss@example.org,ben@example.com",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "exact:boss@example.org",
+            "kind": "email",
+            "label": "boss@example.org"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "email exact:boss@example.org / email exact:boss@localhost",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "exact:boss@localhost",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "exact:boss@example.org",
+            "kind": "email",
+            "label": "boss@example.org"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "email exact:boss@example.org / email exact:boss@[192.0.2.10]",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "exact:boss@[192.0.2.10]",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "exact:boss@example.org",
+            "kind": "email",
+            "label": "boss@example.org"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "email exact:boss@example.org / email exact:boss",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "exact:boss",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "exact:boss@example.org",
+            "kind": "email",
+            "label": "boss@example.org"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "email exact:boss@example.org / email boss@example.org",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "boss@example.org",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "exact:boss@example.org",
+            "kind": "email",
+            "label": "boss@example.org"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "email exact:boss@example.org / email ",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "exact:boss@example.org",
+            "kind": "email",
+            "label": "boss@example.org"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website domain:example.com / website site:https://example.com",
+      "covers": "yes",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https://example.com",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.com",
+            "kind": "website",
+            "label": "example.com and everything below it"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website domain:example.com / website site:https://www.example.com",
+      "covers": "yes",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https://www.example.com",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.com",
+            "kind": "website",
+            "label": "example.com and everything below it"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website domain:example.com / website site:http://a.b.example.com:8080",
+      "covers": "yes",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:http://a.b.example.com:8080",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.com",
+            "kind": "website",
+            "label": "example.com and everything below it"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website domain:example.com / website site:HTTPS://WWW.Example.COM",
+      "covers": "yes",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:HTTPS://WWW.Example.COM",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.com",
+            "kind": "website",
+            "label": "example.com and everything below it"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website domain:example.com / website site:https://www.example.com.",
+      "covers": "yes",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https://www.example.com.",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.com",
+            "kind": "website",
+            "label": "example.com and everything below it"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website domain:example.com / website site:https://example.com.:8443",
+      "covers": "yes",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https://example.com.:8443",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.com",
+            "kind": "website",
+            "label": "example.com and everything below it"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website domain:example.com / website site:https://example.com:443",
+      "covers": "yes",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https://example.com:443",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.com",
+            "kind": "website",
+            "label": "example.com and everything below it"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website domain:example.com / website site:https://notexample.com",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https://notexample.com",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.com",
+            "kind": "website",
+            "label": "example.com and everything below it"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website domain:example.com / website site:https://example.com.example.org",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https://example.com.example.org",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.com",
+            "kind": "website",
+            "label": "example.com and everything below it"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website domain:example.com / website site:https://example.org",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https://example.org",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.com",
+            "kind": "website",
+            "label": "example.com and everything below it"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website domain:mail.example.com / website site:https://www.example.com",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https://www.example.com",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:mail.example.com",
+            "kind": "website",
+            "label": "mail.example.com and everything below it"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website domain:mail.example.com / website site:https://example.com",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https://example.com",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:mail.example.com",
+            "kind": "website",
+            "label": "mail.example.com and everything below it"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website site:https://www.example.com / website site:https://www.example.com",
+      "covers": "yes",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https://www.example.com",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "site:https://www.example.com",
+            "kind": "website",
+            "label": "www.example.com only"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website site:https://www.example.com / website site:http://www.example.com:8080",
+      "covers": "yes",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:http://www.example.com:8080",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "site:https://www.example.com",
+            "kind": "website",
+            "label": "www.example.com only"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website site:https://www.example.com / website site:https://WWW.example.com.",
+      "covers": "yes",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https://WWW.example.com.",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "site:https://www.example.com",
+            "kind": "website",
+            "label": "www.example.com only"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website site:http://www.example.com:8080 / website site:https://www.example.com",
+      "covers": "yes",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https://www.example.com",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "site:http://www.example.com:8080",
+            "kind": "website",
+            "label": "http://www.example.com:8080 only"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website site:https://www.example.com / website site:https://example.com",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https://example.com",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "site:https://www.example.com",
+            "kind": "website",
+            "label": "www.example.com only"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website site:https://www.example.com / website site:https://a.www.example.com",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https://a.www.example.com",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "site:https://www.example.com",
+            "kind": "website",
+            "label": "www.example.com only"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website site:https://www.example.com / website site:https://www.example.org",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https://www.example.org",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "site:https://www.example.com",
+            "kind": "website",
+            "label": "www.example.com only"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website public / website site:https://www.example.com",
+      "covers": "yes",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https://www.example.com",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "public",
+            "kind": "website",
+            "label": "all public websites"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website public / website public",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "public",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "public",
+            "kind": "website",
+            "label": "all public websites"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website domain:example.com / website domain:example.com",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "domain:example.com",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.com",
+            "kind": "website",
+            "label": "example.com and everything below it"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website site:https://www.example.com / website https://www.example.com",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "https://www.example.com",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "site:https://www.example.com",
+            "kind": "website",
+            "label": "www.example.com only"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website site:https://www.example.com / website ",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "site:https://www.example.com",
+            "kind": "website",
+            "label": "www.example.com only"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website site:https://www.example.com / website site:http://localhost",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:http://localhost",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "site:https://www.example.com",
+            "kind": "website",
+            "label": "www.example.com only"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website domain:example.com / website site:http://localhost",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:http://localhost",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.com",
+            "kind": "website",
+            "label": "example.com and everything below it"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website public / website site:http://localhost",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:http://localhost",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "public",
+            "kind": "website",
+            "label": "all public websites"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website site:https://www.example.com / website site:http://localhost:3000",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:http://localhost:3000",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "site:https://www.example.com",
+            "kind": "website",
+            "label": "www.example.com only"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website domain:example.com / website site:http://localhost:3000",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:http://localhost:3000",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.com",
+            "kind": "website",
+            "label": "example.com and everything below it"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website public / website site:http://localhost:3000",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:http://localhost:3000",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "public",
+            "kind": "website",
+            "label": "all public websites"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website site:https://www.example.com / website site:http://LOCALHOST.:3000",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:http://LOCALHOST.:3000",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "site:https://www.example.com",
+            "kind": "website",
+            "label": "www.example.com only"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website domain:example.com / website site:http://LOCALHOST.:3000",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:http://LOCALHOST.:3000",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.com",
+            "kind": "website",
+            "label": "example.com and everything below it"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website public / website site:http://LOCALHOST.:3000",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:http://LOCALHOST.:3000",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "public",
+            "kind": "website",
+            "label": "all public websites"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website site:https://www.example.com / website site:http://app.localhost:3000",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:http://app.localhost:3000",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "site:https://www.example.com",
+            "kind": "website",
+            "label": "www.example.com only"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website domain:example.com / website site:http://app.localhost:3000",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:http://app.localhost:3000",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.com",
+            "kind": "website",
+            "label": "example.com and everything below it"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website public / website site:http://app.localhost:3000",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:http://app.localhost:3000",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "public",
+            "kind": "website",
+            "label": "all public websites"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website site:https://www.example.com / website site:http://127.0.0.1:3000",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:http://127.0.0.1:3000",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "site:https://www.example.com",
+            "kind": "website",
+            "label": "www.example.com only"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website domain:example.com / website site:http://127.0.0.1:3000",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:http://127.0.0.1:3000",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.com",
+            "kind": "website",
+            "label": "example.com and everything below it"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website public / website site:http://127.0.0.1:3000",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:http://127.0.0.1:3000",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "public",
+            "kind": "website",
+            "label": "all public websites"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website site:https://www.example.com / website site:http://127.9.8.7",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:http://127.9.8.7",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "site:https://www.example.com",
+            "kind": "website",
+            "label": "www.example.com only"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website domain:example.com / website site:http://127.9.8.7",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:http://127.9.8.7",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.com",
+            "kind": "website",
+            "label": "example.com and everything below it"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website public / website site:http://127.9.8.7",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:http://127.9.8.7",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "public",
+            "kind": "website",
+            "label": "all public websites"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website site:https://www.example.com / website site:http://[::1]:3000",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:http://[::1]:3000",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "site:https://www.example.com",
+            "kind": "website",
+            "label": "www.example.com only"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website domain:example.com / website site:http://[::1]:3000",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:http://[::1]:3000",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.com",
+            "kind": "website",
+            "label": "example.com and everything below it"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website public / website site:http://[::1]:3000",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:http://[::1]:3000",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "public",
+            "kind": "website",
+            "label": "all public websites"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website site:https://www.example.com / website site:http://[::ffff:127.0.0.1]",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:http://[::ffff:127.0.0.1]",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "site:https://www.example.com",
+            "kind": "website",
+            "label": "www.example.com only"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website domain:example.com / website site:http://[::ffff:127.0.0.1]",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:http://[::ffff:127.0.0.1]",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.com",
+            "kind": "website",
+            "label": "example.com and everything below it"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website public / website site:http://[::ffff:127.0.0.1]",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:http://[::ffff:127.0.0.1]",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "public",
+            "kind": "website",
+            "label": "all public websites"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website site:https://www.example.com / website site:http://192.168.1.5",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:http://192.168.1.5",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "site:https://www.example.com",
+            "kind": "website",
+            "label": "www.example.com only"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website domain:example.com / website site:http://192.168.1.5",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:http://192.168.1.5",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.com",
+            "kind": "website",
+            "label": "example.com and everything below it"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website public / website site:http://192.168.1.5",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:http://192.168.1.5",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "public",
+            "kind": "website",
+            "label": "all public websites"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website site:https://www.example.com / website site:https://192.0.2.10:8443",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https://192.0.2.10:8443",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "site:https://www.example.com",
+            "kind": "website",
+            "label": "www.example.com only"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website domain:example.com / website site:https://192.0.2.10:8443",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https://192.0.2.10:8443",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.com",
+            "kind": "website",
+            "label": "example.com and everything below it"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website public / website site:https://192.0.2.10:8443",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https://192.0.2.10:8443",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "public",
+            "kind": "website",
+            "label": "all public websites"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website site:https://www.example.com / website site:https://[2001:db8::1]",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https://[2001:db8::1]",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "site:https://www.example.com",
+            "kind": "website",
+            "label": "www.example.com only"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website domain:example.com / website site:https://[2001:db8::1]",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https://[2001:db8::1]",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.com",
+            "kind": "website",
+            "label": "example.com and everything below it"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website public / website site:https://[2001:db8::1]",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https://[2001:db8::1]",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "public",
+            "kind": "website",
+            "label": "all public websites"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website site:https://www.example.com / website site:http://router",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:http://router",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "site:https://www.example.com",
+            "kind": "website",
+            "label": "www.example.com only"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website domain:example.com / website site:http://router",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:http://router",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.com",
+            "kind": "website",
+            "label": "example.com and everything below it"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website public / website site:http://router",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:http://router",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "public",
+            "kind": "website",
+            "label": "all public websites"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website site:https://www.example.com / website site:http://router.:8080",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:http://router.:8080",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "site:https://www.example.com",
+            "kind": "website",
+            "label": "www.example.com only"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website domain:example.com / website site:http://router.:8080",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:http://router.:8080",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.com",
+            "kind": "website",
+            "label": "example.com and everything below it"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website public / website site:http://router.:8080",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:http://router.:8080",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "public",
+            "kind": "website",
+            "label": "all public websites"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website site:https://www.example.com / website site:http://0x7f.1",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:http://0x7f.1",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "site:https://www.example.com",
+            "kind": "website",
+            "label": "www.example.com only"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website domain:example.com / website site:http://0x7f.1",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:http://0x7f.1",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.com",
+            "kind": "website",
+            "label": "example.com and everything below it"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website public / website site:http://0x7f.1",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:http://0x7f.1",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "public",
+            "kind": "website",
+            "label": "all public websites"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website site:https://www.example.com / website site:http://127.1",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:http://127.1",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "site:https://www.example.com",
+            "kind": "website",
+            "label": "www.example.com only"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website domain:example.com / website site:http://127.1",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:http://127.1",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.com",
+            "kind": "website",
+            "label": "example.com and everything below it"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website public / website site:http://127.1",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:http://127.1",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "public",
+            "kind": "website",
+            "label": "all public websites"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website site:https://www.example.com / website site:http://2130706433",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:http://2130706433",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "site:https://www.example.com",
+            "kind": "website",
+            "label": "www.example.com only"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website domain:example.com / website site:http://2130706433",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:http://2130706433",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.com",
+            "kind": "website",
+            "label": "example.com and everything below it"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website public / website site:http://2130706433",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:http://2130706433",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "public",
+            "kind": "website",
+            "label": "all public websites"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website site:https://www.example.com / website site:http://127.0.0.01",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:http://127.0.0.01",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "site:https://www.example.com",
+            "kind": "website",
+            "label": "www.example.com only"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website domain:example.com / website site:http://127.0.0.01",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:http://127.0.0.01",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.com",
+            "kind": "website",
+            "label": "example.com and everything below it"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website public / website site:http://127.0.0.01",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:http://127.0.0.01",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "public",
+            "kind": "website",
+            "label": "all public websites"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website site:https://www.example.com / website site:https://www.example.org..",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https://www.example.org..",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "site:https://www.example.com",
+            "kind": "website",
+            "label": "www.example.com only"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website domain:example.com / website site:https://www.example.org..",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https://www.example.org..",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.com",
+            "kind": "website",
+            "label": "example.com and everything below it"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website public / website site:https://www.example.org..",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https://www.example.org..",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "public",
+            "kind": "website",
+            "label": "all public websites"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website site:https://www.example.com / website site:https://www.example.org/",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https://www.example.org/",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "site:https://www.example.com",
+            "kind": "website",
+            "label": "www.example.com only"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website domain:example.com / website site:https://www.example.org/",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https://www.example.org/",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.com",
+            "kind": "website",
+            "label": "example.com and everything below it"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website public / website site:https://www.example.org/",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https://www.example.org/",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "public",
+            "kind": "website",
+            "label": "all public websites"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website site:https://www.example.com / website site:https:\\\\www.example.org",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https:\\\\www.example.org",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "site:https://www.example.com",
+            "kind": "website",
+            "label": "www.example.com only"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website domain:example.com / website site:https:\\\\www.example.org",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https:\\\\www.example.org",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.com",
+            "kind": "website",
+            "label": "example.com and everything below it"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website public / website site:https:\\\\www.example.org",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https:\\\\www.example.org",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "public",
+            "kind": "website",
+            "label": "all public websites"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website site:https://www.example.com / website site:https://www.example.org\\@example.net",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https://www.example.org\\@example.net",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "site:https://www.example.com",
+            "kind": "website",
+            "label": "www.example.com only"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website domain:example.com / website site:https://www.example.org\\@example.net",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https://www.example.org\\@example.net",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.com",
+            "kind": "website",
+            "label": "example.com and everything below it"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website public / website site:https://www.example.org\\@example.net",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https://www.example.org\\@example.net",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "public",
+            "kind": "website",
+            "label": "all public websites"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website site:https://www.example.com / website site:https:/www.example.org",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https:/www.example.org",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "site:https://www.example.com",
+            "kind": "website",
+            "label": "www.example.com only"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website domain:example.com / website site:https:/www.example.org",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https:/www.example.org",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.com",
+            "kind": "website",
+            "label": "example.com and everything below it"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website public / website site:https:/www.example.org",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https:/www.example.org",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "public",
+            "kind": "website",
+            "label": "all public websites"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website site:https://www.example.com / website site:https://www.exam ple.org",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https://www.exam ple.org",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "site:https://www.example.com",
+            "kind": "website",
+            "label": "www.example.com only"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website domain:example.com / website site:https://www.exam ple.org",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https://www.exam ple.org",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.com",
+            "kind": "website",
+            "label": "example.com and everything below it"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website public / website site:https://www.exam ple.org",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https://www.exam ple.org",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "public",
+            "kind": "website",
+            "label": "all public websites"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website site:https://www.example.com / website site:https://anna@www.example.org",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https://anna@www.example.org",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "site:https://www.example.com",
+            "kind": "website",
+            "label": "www.example.com only"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website domain:example.com / website site:https://anna@www.example.org",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https://anna@www.example.org",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.com",
+            "kind": "website",
+            "label": "example.com and everything below it"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website public / website site:https://anna@www.example.org",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https://anna@www.example.org",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "public",
+            "kind": "website",
+            "label": "all public websites"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website site:https://www.example.com / website site:https://www.example.org:0",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https://www.example.org:0",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "site:https://www.example.com",
+            "kind": "website",
+            "label": "www.example.com only"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website domain:example.com / website site:https://www.example.org:0",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https://www.example.org:0",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.com",
+            "kind": "website",
+            "label": "example.com and everything below it"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website public / website site:https://www.example.org:0",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https://www.example.org:0",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "public",
+            "kind": "website",
+            "label": "all public websites"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website site:https://www.example.com / website site:https://www.example.org:",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https://www.example.org:",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "site:https://www.example.com",
+            "kind": "website",
+            "label": "www.example.com only"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website domain:example.com / website site:https://www.example.org:",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https://www.example.org:",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.com",
+            "kind": "website",
+            "label": "example.com and everything below it"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website public / website site:https://www.example.org:",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https://www.example.org:",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "public",
+            "kind": "website",
+            "label": "all public websites"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website site:https://www.example.com / website site:https://bücher.example",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https://bücher.example",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "site:https://www.example.com",
+            "kind": "website",
+            "label": "www.example.com only"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website domain:example.com / website site:https://bücher.example",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https://bücher.example",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.com",
+            "kind": "website",
+            "label": "example.com and everything below it"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website public / website site:https://bücher.example",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https://bücher.example",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "public",
+            "kind": "website",
+            "label": "all public websites"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website site:https://www.example.com / website site:https://exam_ple.org",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https://exam_ple.org",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "site:https://www.example.com",
+            "kind": "website",
+            "label": "www.example.com only"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website domain:example.com / website site:https://exam_ple.org",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https://exam_ple.org",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.com",
+            "kind": "website",
+            "label": "example.com and everything below it"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website public / website site:https://exam_ple.org",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:https://exam_ple.org",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "public",
+            "kind": "website",
+            "label": "all public websites"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website site:https://www.example.com / website site:ftp://www.example.org",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:ftp://www.example.org",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "site:https://www.example.com",
+            "kind": "website",
+            "label": "www.example.com only"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website domain:example.com / website site:ftp://www.example.org",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:ftp://www.example.org",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.com",
+            "kind": "website",
+            "label": "example.com and everything below it"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website public / website site:ftp://www.example.org",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:ftp://www.example.org",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "public",
+            "kind": "website",
+            "label": "all public websites"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website site:https://www.example.com / website site:www.example.org",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:www.example.org",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "site:https://www.example.com",
+            "kind": "website",
+            "label": "www.example.com only"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website domain:example.com / website site:www.example.org",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:www.example.org",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.com",
+            "kind": "website",
+            "label": "example.com and everything below it"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website public / website site:www.example.org",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "site:www.example.org",
+          "kind": "website"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "public",
+            "kind": "website",
+            "label": "all public websites"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "repository github:example-org/demo / repository github:example-org/demo",
+      "covers": "yes",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "github:example-org/demo",
+          "kind": "repository"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "github:example-org/demo",
+            "kind": "repository",
+            "label": "github:example-org/demo"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "repository github:example-org/demo / repository github:example-org/tools",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "github:example-org/tools",
+          "kind": "repository"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "github:example-org/demo",
+            "kind": "repository",
+            "label": "github:example-org/demo"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "repository github:example-org/demo / repository github:Example-Org/Demo",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "github:Example-Org/Demo",
+          "kind": "repository"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "github:example-org/demo",
+            "kind": "repository",
+            "label": "github:example-org/demo"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "account acct-42 / account acct-42",
+      "covers": "yes",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "acct-42",
+          "kind": "account"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "acct-42",
+            "kind": "account",
+            "label": "acct-42"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "account acct-42 / account acct-43",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "acct-43",
+          "kind": "account"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "acct-42",
+            "kind": "account",
+            "label": "acct-42"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "account acct-42 / account ",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "",
+          "kind": "account"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "acct-42",
+            "kind": "account",
+            "label": "acct-42"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "mail_domain example.org / mail_domain example.org",
+      "covers": "yes",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "example.org",
+          "kind": "mail_domain"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "example.org",
+            "kind": "mail_domain",
+            "label": "example.org"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "mail_domain example.org / mail_domain example.com",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "example.com",
+          "kind": "mail_domain"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "example.org",
+            "kind": "mail_domain",
+            "label": "example.org"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "host www.example.com / host www.example.com",
+      "covers": "yes",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "www.example.com",
+          "kind": "host"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "www.example.com",
+            "kind": "host",
+            "label": "www.example.com"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "host www.example.com / host example.com",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "example.com",
+          "kind": "host"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "www.example.com",
+            "kind": "host",
+            "label": "www.example.com"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "folder reports / folder reports",
+      "covers": "yes",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "reports",
+          "kind": "folder"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "reports",
+            "kind": "folder",
+            "label": "reports"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "folder reports / folder photos",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "photos",
+          "kind": "folder"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "reports",
+            "kind": "folder",
+            "label": "reports"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "target sandbox / target sandbox",
+      "covers": "yes",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "sandbox",
+          "kind": "target"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "sandbox",
+            "kind": "target",
+            "label": "sandbox"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "target sandbox / target release",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "release",
+          "kind": "target"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "sandbox",
+            "kind": "target",
+            "label": "sandbox"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "email domain:example.org / mail_domain example.org",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "example.org",
+          "kind": "mail_domain"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.org",
+            "kind": "email",
+            "label": "anyone at example.org"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "mail_domain example.org / email exact:boss@example.org",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "exact:boss@example.org",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "example.org",
+            "kind": "mail_domain",
+            "label": "example.org"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website public / host www.example.com",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "www.example.com",
+          "kind": "host"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "public",
+            "kind": "website",
+            "label": "all public websites"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "website domain:example.com / email exact:boss@example.com",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "exact:boss@example.com",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.com",
+            "kind": "website",
+            "label": "example.com and everything below it"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    }
+  ],
+  "kind": "deny-payload-v1"
+}

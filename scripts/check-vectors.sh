@@ -20,6 +20,7 @@ for example in \
   generate_consent_requester_prefrontal_vectors \
   generate_consent_sign_in_v2_vectors \
   generate_consent_sign_in_vectors \
+  generate_deny_payload_vectors \
   generate_desktop_answers_requester_vectors \
   generate_fleet_setting_publish_vectors \
   generate_flow_entry_statements_vectors \
@@ -35,6 +36,7 @@ for example in \
   generate_grant_card_vectors \
   generate_grant_payload_v2_vectors \
   generate_grant_payload_vectors \
+  generate_grant_places_vectors \
   generate_grant_repository_owners_vectors \
   generate_no_expiry_vectors \
   generate_option_presence_vectors \

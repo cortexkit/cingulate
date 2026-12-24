@@ -14,7 +14,7 @@ cortexkit-fleet-records = "0.2"
 base64 = "0.22"
 async-nats = { version = "0.50", default-features = false, features = ["jetstream", "kv", "nkeys", "nuid", "ring", "server_2_10"] }
 cingulate-decode = { path = "../cingulate-decode" }
-cingulate-grant = { version = "0.5.0", path = "../cingulate-grant" }
+cingulate-grant = { version = "0.6.0", path = "../cingulate-grant" }
 cortexkit-presence = "0.1.0"
 cingulate-store = { path = "../cingulate-store" }
 cortexkit-agent-identity = "=0.2.0"

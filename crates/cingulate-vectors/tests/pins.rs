@@ -999,3 +999,23 @@ fn flow_install_grants_v2_manifest_is_pinned_and_covers_exact_bytes() {
     );
     coverage(name, 12);
 }
+
+#[test]
+fn grant_places_v1_manifest_is_pinned_and_covers_exact_bytes() {
+    let name = "grant-places-v1";
+    pin(
+        name,
+        "b2a5bb0e0c490bba7e579fb4af9036074a3767093c06ee955767662b836f2d84",
+    );
+    coverage(name, 3);
+}
+
+#[test]
+fn deny_payload_v1_manifest_is_pinned_and_covers_exact_bytes() {
+    let name = "deny-payload-v1";
+    pin(
+        name,
+        "c218552da381b21437b979da96d6bdd35338eb5a017b9c31e9205a423ad7fc01",
+    );
+    coverage(name, 4);
+}

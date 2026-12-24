@@ -12,7 +12,11 @@ actions, so a large existing permission set fits one card.
 
 Everything that version 1 says applies unchanged unless this document says
 otherwise: roles, canonical bytes, record checks, refusal codes, limits, row
-keys, names and rendering levels.
+keys, names and rendering levels. That includes the resource kinds
+[`email` and `website`](grant-payload-v1.md#emails-and-websites) and the
+[sentence for each row](grant-payload-v1.md#one-sentence-for-each-row), both since
+`cingulate-grant` 0.6.0, with samples in
+[`grant-places-v1`](../../test-vectors/grant-places-v1/).
 
 ## Why a new kind
 

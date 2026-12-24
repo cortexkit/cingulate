@@ -32,6 +32,11 @@
   address: "Sent only to nas.home.example:8443/api", "Sent only to [2001:db8::1]/v1". Keys without a port
   stay exactly as they were. New capability `secret-rule-port/v1`; samples in `secret-rule-port-v1`.
 - `cingulate-grant` 0.5.0 and `cingulate-statements` 0.2.0 read these keys, and give apps the text for them.
+- `cingulate-grant` 0.6.0 reads permissions for emails and websites, such as "anyone at example.com" or
+  "example.com and everything below it", and payloads of a "Don't allow" that can count on all of a
+  person's computers. It answers whether such a refusal covers a request, and gives every app the same
+  sentence for a permission: "Cedar may send email with Gmail to anna@example.com." Contracts
+  `deny-payload-v1.md` and `grant-payload-v1.md`; samples in `deny-payload-v1` and `grant-places-v1`.
 - New page `test-vectors/README.md`: how to read the recorded samples, and where a live reply differs from them.
 - A worker's request to read, change or run something names the job that the worker was started for
   (`subject.workerTitle`), as cards for commands outside the sandbox already do.

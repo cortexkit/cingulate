@@ -1,0 +1,990 @@
+{
+  "cases": [
+    {
+      "case": "website-keys",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}},{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:xn--bcher-kva.example\",\"kind\":\"website\",\"label\":\"xn--bcher-kva.example and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}},{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"public\",\"kind\":\"website\",\"label\":\"all public websites\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}},{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"site:http://www.example.com\",\"kind\":\"website\",\"label\":\"http://www.example.com only\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}},{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"site:http://www.example.com:443\",\"kind\":\"website\",\"label\":\"http://www.example.com:443 only\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}},{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"site:https://www.example.com\",\"kind\":\"website\",\"label\":\"www.example.com only\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}},{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"site:https://www.example.com:8443\",\"kind\":\"website\",\"label\":\"https://www.example.com:8443 only\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "4a0ae2eafb38fceb7ee437e02557b5858f4765dba3a9b5a75ff69ae0867106e2"
+      },
+      "renders": [
+        {
+          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Study computer\",\"name_source\":\"paired\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"browser.browse\"}],\"row_key\":\"agent:agent-cedar|ability:browser|website:domain:example.com\"},{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"browser.browse\"}],\"row_key\":\"agent:agent-cedar|ability:browser|website:domain:xn--bcher-kva.example\"},{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"browser.browse\"}],\"row_key\":\"agent:agent-cedar|ability:browser|website:public\"},{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"browser.browse\"}],\"row_key\":\"agent:agent-cedar|ability:browser|website:site:http://www.example.com\"},{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"browser.browse\"}],\"row_key\":\"agent:agent-cedar|ability:browser|website:site:http://www.example.com:443\"},{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"browser.browse\"}],\"row_key\":\"agent:agent-cedar|ability:browser|website:site:https://www.example.com\"},{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"browser.browse\"}],\"row_key\":\"agent:agent-cedar|ability:browser|website:site:https://www.example.com:8443\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[\"Browse\"],\"holder\":{\"id\":\"agent-cedar\",\"name\":\"Cedar\",\"name_source\":\"directory\"},\"reads\":[],\"resource\":{\"key\":\"domain:example.com\",\"label\":\"example.com and everything below it\"},\"row_key\":\"agent:agent-cedar|ability:browser|website:domain:example.com\",\"sends\":[],\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}},{\"changes\":[\"Browse\"],\"holder\":{\"id\":\"agent-cedar\",\"name\":\"Cedar\",\"name_source\":\"directory\"},\"reads\":[],\"resource\":{\"key\":\"domain:xn--bcher-kva.example\",\"label\":\"xn--bcher-kva.example and everything below it\"},\"row_key\":\"agent:agent-cedar|ability:browser|website:domain:xn--bcher-kva.example\",\"sends\":[],\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}},{\"changes\":[\"Browse\"],\"holder\":{\"id\":\"agent-cedar\",\"name\":\"Cedar\",\"name_source\":\"directory\"},\"reads\":[],\"resource\":{\"key\":\"public\",\"label\":\"all public websites\"},\"row_key\":\"agent:agent-cedar|ability:browser|website:public\",\"sends\":[],\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}},{\"changes\":[\"Browse\"],\"holder\":{\"id\":\"agent-cedar\",\"name\":\"Cedar\",\"name_source\":\"directory\"},\"reads\":[],\"resource\":{\"key\":\"site:http://www.example.com\",\"label\":\"http://www.example.com only\"},\"row_key\":\"agent:agent-cedar|ability:browser|website:site:http://www.example.com\",\"sends\":[],\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}},{\"changes\":[\"Browse\"],\"holder\":{\"id\":\"agent-cedar\",\"name\":\"Cedar\",\"name_source\":\"directory\"},\"reads\":[],\"resource\":{\"key\":\"site:http://www.example.com:443\",\"label\":\"http://www.example.com:443 only\"},\"row_key\":\"agent:agent-cedar|ability:browser|website:site:http://www.example.com:443\",\"sends\":[],\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}},{\"changes\":[\"Browse\"],\"holder\":{\"id\":\"agent-cedar\",\"name\":\"Cedar\",\"name_source\":\"directory\"},\"reads\":[],\"resource\":{\"key\":\"site:https://www.example.com\",\"label\":\"www.example.com only\"},\"row_key\":\"agent:agent-cedar|ability:browser|website:site:https://www.example.com\",\"sends\":[],\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}},{\"changes\":[\"Browse\"],\"holder\":{\"id\":\"agent-cedar\",\"name\":\"Cedar\",\"name_source\":\"directory\"},\"reads\":[],\"resource\":{\"key\":\"site:https://www.example.com:8443\",\"label\":\"https://www.example.com:8443 only\"},\"row_key\":\"agent:agent-cedar|ability:browser|website:site:https://www.example.com:8443\",\"sends\":[],\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}}],\"title\":\"Allow this access?\"}",
+          "lines": [
+            "Cedar may browse on example.com and everything below it.",
+            "Cedar may browse on xn--bcher-kva.example and everything below it.",
+            "Cedar may browse on all public websites.",
+            "Cedar may browse on http://www.example.com only.",
+            "Cedar may browse on http://www.example.com:443 only.",
+            "Cedar may browse on www.example.com only.",
+            "Cedar may browse on https://www.example.com:8443 only."
+          ],
+          "mode": "full",
+          "names": {
+            "agents": {
+              "agent-A": {
+                "name": "Cedar",
+                "source": "directory"
+              },
+              "agent-cedar": {
+                "name": "Cedar",
+                "source": "directory"
+              }
+            },
+            "computers": {
+              "10000000000000000000000000000000": {
+                "name": "Study computer",
+                "source": "paired"
+              }
+            },
+            "packages": {
+              "example.tools": {
+                "name": "Example tools",
+                "source": "catalog"
+              }
+            },
+            "projects": {
+              "/work/garden": {
+                "name": "Garden",
+                "source": "directory"
+              }
+            },
+            "subjects": {
+              "browser": {
+                "name": "Not this name",
+                "source": "catalog"
+              },
+              "credential:tokenkey:appstoreconnect": {
+                "name": "App Store Connect key",
+                "source": "vault"
+              },
+              "github_app:20418": {
+                "name": "Example bot",
+                "source": "catalog"
+              },
+              "mail-1": {
+                "name": "Gmail",
+                "source": "catalog"
+              },
+              "notes": {
+                "name": "Example Notes",
+                "source": "catalog"
+              }
+            }
+          }
+        },
+        {
+          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Unknown computer ‹10000000›\",\"name_source\":\"unknown\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"browser.browse\"}],\"row_key\":\"agent:agent-cedar|ability:browser|website:domain:example.com\"},{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"browser.browse\"}],\"row_key\":\"agent:agent-cedar|ability:browser|website:domain:xn--bcher-kva.example\"},{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"browser.browse\"}],\"row_key\":\"agent:agent-cedar|ability:browser|website:public\"},{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"browser.browse\"}],\"row_key\":\"agent:agent-cedar|ability:browser|website:site:http://www.example.com\"},{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"browser.browse\"}],\"row_key\":\"agent:agent-cedar|ability:browser|website:site:http://www.example.com:443\"},{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"browser.browse\"}],\"row_key\":\"agent:agent-cedar|ability:browser|website:site:https://www.example.com\"},{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"browser.browse\"}],\"row_key\":\"agent:agent-cedar|ability:browser|website:site:https://www.example.com:8443\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[\"Browse\"],\"holder\":{\"id\":\"agent-cedar\",\"name\":\"agent-cedar\",\"name_source\":\"unknown\"},\"reads\":[],\"resource\":{\"key\":\"domain:example.com\",\"label\":\"example.com and everything below it\"},\"row_key\":\"agent:agent-cedar|ability:browser|website:domain:example.com\",\"sends\":[],\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}},{\"changes\":[\"Browse\"],\"holder\":{\"id\":\"agent-cedar\",\"name\":\"agent-cedar\",\"name_source\":\"unknown\"},\"reads\":[],\"resource\":{\"key\":\"domain:xn--bcher-kva.example\",\"label\":\"xn--bcher-kva.example and everything below it\"},\"row_key\":\"agent:agent-cedar|ability:browser|website:domain:xn--bcher-kva.example\",\"sends\":[],\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}},{\"changes\":[\"Browse\"],\"holder\":{\"id\":\"agent-cedar\",\"name\":\"agent-cedar\",\"name_source\":\"unknown\"},\"reads\":[],\"resource\":{\"key\":\"public\",\"label\":\"all public websites\"},\"row_key\":\"agent:agent-cedar|ability:browser|website:public\",\"sends\":[],\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}},{\"changes\":[\"Browse\"],\"holder\":{\"id\":\"agent-cedar\",\"name\":\"agent-cedar\",\"name_source\":\"unknown\"},\"reads\":[],\"resource\":{\"key\":\"site:http://www.example.com\",\"label\":\"http://www.example.com only\"},\"row_key\":\"agent:agent-cedar|ability:browser|website:site:http://www.example.com\",\"sends\":[],\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}},{\"changes\":[\"Browse\"],\"holder\":{\"id\":\"agent-cedar\",\"name\":\"agent-cedar\",\"name_source\":\"unknown\"},\"reads\":[],\"resource\":{\"key\":\"site:http://www.example.com:443\",\"label\":\"http://www.example.com:443 only\"},\"row_key\":\"agent:agent-cedar|ability:browser|website:site:http://www.example.com:443\",\"sends\":[],\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}},{\"changes\":[\"Browse\"],\"holder\":{\"id\":\"agent-cedar\",\"name\":\"agent-cedar\",\"name_source\":\"unknown\"},\"reads\":[],\"resource\":{\"key\":\"site:https://www.example.com\",\"label\":\"www.example.com only\"},\"row_key\":\"agent:agent-cedar|ability:browser|website:site:https://www.example.com\",\"sends\":[],\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}},{\"changes\":[\"Browse\"],\"holder\":{\"id\":\"agent-cedar\",\"name\":\"agent-cedar\",\"name_source\":\"unknown\"},\"reads\":[],\"resource\":{\"key\":\"site:https://www.example.com:8443\",\"label\":\"https://www.example.com:8443 only\"},\"row_key\":\"agent:agent-cedar|ability:browser|website:site:https://www.example.com:8443\",\"sends\":[],\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}}],\"title\":\"Allow this access?\"}",
+          "lines": [
+            "agent-cedar may browse on example.com and everything below it.",
+            "agent-cedar may browse on xn--bcher-kva.example and everything below it.",
+            "agent-cedar may browse on all public websites.",
+            "agent-cedar may browse on http://www.example.com only.",
+            "agent-cedar may browse on http://www.example.com:443 only.",
+            "agent-cedar may browse on www.example.com only.",
+            "agent-cedar may browse on https://www.example.com:8443 only."
+          ],
+          "mode": "empty",
+          "names": {
+            "agents": {},
+            "computers": {},
+            "packages": {},
+            "projects": {},
+            "subjects": {}
+          }
+        }
+      ]
+    },
+    {
+      "case": "email-keys",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"send\",\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"anyone\",\"kind\":\"email\",\"label\":\"anyone\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"send\",\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"send\",\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"exact:Anna.B+news@example.com\",\"kind\":\"email\",\"label\":\"Anna.B+news@example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"send\",\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"exact:anna@example.com\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"send\",\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"exact:o'brien@example.com\",\"kind\":\"email\",\"label\":\"o'brien@example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}},{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"send\",\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"exact:odd%|*@example.com\",\"kind\":\"email\",\"label\":\"odd%|*@example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "cc72259c01cfe2060b326a87141df326566c5c9f2efc0d498be72f0fefaada1b"
+      },
+      "renders": [
+        {
+          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Study computer\",\"name_source\":\"paired\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"mail.send\"}],\"row_key\":\"agent:agent-cedar|connection:mail-1|email:anyone\"},{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"mail.send\"}],\"row_key\":\"agent:agent-cedar|connection:mail-1|email:domain:example.com\"},{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"mail.send\"}],\"row_key\":\"agent:agent-cedar|connection:mail-1|email:exact:Anna.B+news@example.com\"},{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"mail.send\"}],\"row_key\":\"agent:agent-cedar|connection:mail-1|email:exact:anna@example.com\"},{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"mail.send\"}],\"row_key\":\"agent:agent-cedar|connection:mail-1|email:exact:o'brien@example.com\"},{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"mail.send\"}],\"row_key\":\"agent:agent-cedar|connection:mail-1|email:exact:odd%25%7C%2A@example.com\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[],\"holder\":{\"id\":\"agent-cedar\",\"name\":\"Cedar\",\"name_source\":\"directory\"},\"reads\":[],\"resource\":{\"key\":\"anyone\",\"label\":\"anyone\"},\"row_key\":\"agent:agent-cedar|connection:mail-1|email:anyone\",\"sends\":[\"Send email\"],\"subject\":{\"id\":\"mail-1\",\"name\":\"Gmail\",\"name_source\":\"catalog\"}},{\"changes\":[],\"holder\":{\"id\":\"agent-cedar\",\"name\":\"Cedar\",\"name_source\":\"directory\"},\"reads\":[],\"resource\":{\"key\":\"domain:example.com\",\"label\":\"anyone at example.com\"},\"row_key\":\"agent:agent-cedar|connection:mail-1|email:domain:example.com\",\"sends\":[\"Send email\"],\"subject\":{\"id\":\"mail-1\",\"name\":\"Gmail\",\"name_source\":\"catalog\"}},{\"changes\":[],\"holder\":{\"id\":\"agent-cedar\",\"name\":\"Cedar\",\"name_source\":\"directory\"},\"reads\":[],\"resource\":{\"key\":\"exact:Anna.B+news@example.com\",\"label\":\"Anna.B+news@example.com\"},\"row_key\":\"agent:agent-cedar|connection:mail-1|email:exact:Anna.B+news@example.com\",\"sends\":[\"Send email\"],\"subject\":{\"id\":\"mail-1\",\"name\":\"Gmail\",\"name_source\":\"catalog\"}},{\"changes\":[],\"holder\":{\"id\":\"agent-cedar\",\"name\":\"Cedar\",\"name_source\":\"directory\"},\"reads\":[],\"resource\":{\"key\":\"exact:anna@example.com\",\"label\":\"anna@example.com\"},\"row_key\":\"agent:agent-cedar|connection:mail-1|email:exact:anna@example.com\",\"sends\":[\"Send email\"],\"subject\":{\"id\":\"mail-1\",\"name\":\"Gmail\",\"name_source\":\"catalog\"}},{\"changes\":[],\"holder\":{\"id\":\"agent-cedar\",\"name\":\"Cedar\",\"name_source\":\"directory\"},\"reads\":[],\"resource\":{\"key\":\"exact:o'brien@example.com\",\"label\":\"o'brien@example.com\"},\"row_key\":\"agent:agent-cedar|connection:mail-1|email:exact:o'brien@example.com\",\"sends\":[\"Send email\"],\"subject\":{\"id\":\"mail-1\",\"name\":\"Gmail\",\"name_source\":\"catalog\"}},{\"changes\":[],\"holder\":{\"id\":\"agent-cedar\",\"name\":\"Cedar\",\"name_source\":\"directory\"},\"reads\":[],\"resource\":{\"key\":\"exact:odd%|*@example.com\",\"label\":\"odd%|*@example.com\"},\"row_key\":\"agent:agent-cedar|connection:mail-1|email:exact:odd%25%7C%2A@example.com\",\"sends\":[\"Send email\"],\"subject\":{\"id\":\"mail-1\",\"name\":\"Gmail\",\"name_source\":\"catalog\"}}],\"title\":\"Allow this access?\"}",
+          "lines": [
+            "Cedar may send email with Gmail to anyone.",
+            "Cedar may send email with Gmail to anyone at example.com.",
+            "Cedar may send email with Gmail to Anna.B+news@example.com.",
+            "Cedar may send email with Gmail to anna@example.com.",
+            "Cedar may send email with Gmail to o'brien@example.com.",
+            "Cedar may send email with Gmail to odd%|*@example.com."
+          ],
+          "mode": "full",
+          "names": {
+            "agents": {
+              "agent-A": {
+                "name": "Cedar",
+                "source": "directory"
+              },
+              "agent-cedar": {
+                "name": "Cedar",
+                "source": "directory"
+              }
+            },
+            "computers": {
+              "10000000000000000000000000000000": {
+                "name": "Study computer",
+                "source": "paired"
+              }
+            },
+            "packages": {
+              "example.tools": {
+                "name": "Example tools",
+                "source": "catalog"
+              }
+            },
+            "projects": {
+              "/work/garden": {
+                "name": "Garden",
+                "source": "directory"
+              }
+            },
+            "subjects": {
+              "browser": {
+                "name": "Not this name",
+                "source": "catalog"
+              },
+              "credential:tokenkey:appstoreconnect": {
+                "name": "App Store Connect key",
+                "source": "vault"
+              },
+              "github_app:20418": {
+                "name": "Example bot",
+                "source": "catalog"
+              },
+              "mail-1": {
+                "name": "Gmail",
+                "source": "catalog"
+              },
+              "notes": {
+                "name": "Example Notes",
+                "source": "catalog"
+              }
+            }
+          }
+        },
+        {
+          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Unknown computer ‹10000000›\",\"name_source\":\"unknown\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"mail.send\"}],\"row_key\":\"agent:agent-cedar|connection:mail-1|email:anyone\"},{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"mail.send\"}],\"row_key\":\"agent:agent-cedar|connection:mail-1|email:domain:example.com\"},{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"mail.send\"}],\"row_key\":\"agent:agent-cedar|connection:mail-1|email:exact:Anna.B+news@example.com\"},{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"mail.send\"}],\"row_key\":\"agent:agent-cedar|connection:mail-1|email:exact:anna@example.com\"},{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"mail.send\"}],\"row_key\":\"agent:agent-cedar|connection:mail-1|email:exact:o'brien@example.com\"},{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"mail.send\"}],\"row_key\":\"agent:agent-cedar|connection:mail-1|email:exact:odd%25%7C%2A@example.com\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[],\"holder\":{\"id\":\"agent-cedar\",\"name\":\"agent-cedar\",\"name_source\":\"unknown\"},\"reads\":[],\"resource\":{\"key\":\"anyone\",\"label\":\"anyone\"},\"row_key\":\"agent:agent-cedar|connection:mail-1|email:anyone\",\"sends\":[\"Send email\"],\"subject\":{\"id\":\"mail-1\",\"name\":\"mail-1\",\"name_source\":\"unknown\"}},{\"changes\":[],\"holder\":{\"id\":\"agent-cedar\",\"name\":\"agent-cedar\",\"name_source\":\"unknown\"},\"reads\":[],\"resource\":{\"key\":\"domain:example.com\",\"label\":\"anyone at example.com\"},\"row_key\":\"agent:agent-cedar|connection:mail-1|email:domain:example.com\",\"sends\":[\"Send email\"],\"subject\":{\"id\":\"mail-1\",\"name\":\"mail-1\",\"name_source\":\"unknown\"}},{\"changes\":[],\"holder\":{\"id\":\"agent-cedar\",\"name\":\"agent-cedar\",\"name_source\":\"unknown\"},\"reads\":[],\"resource\":{\"key\":\"exact:Anna.B+news@example.com\",\"label\":\"Anna.B+news@example.com\"},\"row_key\":\"agent:agent-cedar|connection:mail-1|email:exact:Anna.B+news@example.com\",\"sends\":[\"Send email\"],\"subject\":{\"id\":\"mail-1\",\"name\":\"mail-1\",\"name_source\":\"unknown\"}},{\"changes\":[],\"holder\":{\"id\":\"agent-cedar\",\"name\":\"agent-cedar\",\"name_source\":\"unknown\"},\"reads\":[],\"resource\":{\"key\":\"exact:anna@example.com\",\"label\":\"anna@example.com\"},\"row_key\":\"agent:agent-cedar|connection:mail-1|email:exact:anna@example.com\",\"sends\":[\"Send email\"],\"subject\":{\"id\":\"mail-1\",\"name\":\"mail-1\",\"name_source\":\"unknown\"}},{\"changes\":[],\"holder\":{\"id\":\"agent-cedar\",\"name\":\"agent-cedar\",\"name_source\":\"unknown\"},\"reads\":[],\"resource\":{\"key\":\"exact:o'brien@example.com\",\"label\":\"o'brien@example.com\"},\"row_key\":\"agent:agent-cedar|connection:mail-1|email:exact:o'brien@example.com\",\"sends\":[\"Send email\"],\"subject\":{\"id\":\"mail-1\",\"name\":\"mail-1\",\"name_source\":\"unknown\"}},{\"changes\":[],\"holder\":{\"id\":\"agent-cedar\",\"name\":\"agent-cedar\",\"name_source\":\"unknown\"},\"reads\":[],\"resource\":{\"key\":\"exact:odd%|*@example.com\",\"label\":\"odd%|*@example.com\"},\"row_key\":\"agent:agent-cedar|connection:mail-1|email:exact:odd%25%7C%2A@example.com\",\"sends\":[\"Send email\"],\"subject\":{\"id\":\"mail-1\",\"name\":\"mail-1\",\"name_source\":\"unknown\"}}],\"title\":\"Allow this access?\"}",
+          "lines": [
+            "agent-cedar may send email with mail-1 to anyone.",
+            "agent-cedar may send email with mail-1 to anyone at example.com.",
+            "agent-cedar may send email with mail-1 to Anna.B+news@example.com.",
+            "agent-cedar may send email with mail-1 to anna@example.com.",
+            "agent-cedar may send email with mail-1 to o'brien@example.com.",
+            "agent-cedar may send email with mail-1 to odd%|*@example.com."
+          ],
+          "mode": "empty",
+          "names": {
+            "agents": {},
+            "computers": {},
+            "packages": {},
+            "projects": {},
+            "subjects": {}
+          }
+        }
+      ]
+    },
+    {
+      "case": "label-longer-than-120-characters",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"send\",\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example\",\"kind\":\"email\",\"label\":\"anyone at aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "ca16516854842df1b610eff47b3f7d1228533b19a9308fe868f655f419ef0f52"
+      },
+      "renders": [
+        {
+          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Study computer\",\"name_source\":\"paired\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"mail.send\"}],\"row_key\":\"agent:agent-cedar|connection:mail-1|email:domain:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[],\"holder\":{\"id\":\"agent-cedar\",\"name\":\"Cedar\",\"name_source\":\"directory\"},\"reads\":[],\"resource\":{\"key\":\"domain:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example\",\"label\":\"anyone at aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example\"},\"row_key\":\"agent:agent-cedar|connection:mail-1|email:domain:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example\",\"sends\":[\"Send email\"],\"subject\":{\"id\":\"mail-1\",\"name\":\"Gmail\",\"name_source\":\"catalog\"}}],\"title\":\"Allow this access?\"}",
+          "lines": [
+            "Cedar may send email with Gmail to anyone at aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example."
+          ],
+          "mode": "full",
+          "names": {
+            "agents": {
+              "agent-A": {
+                "name": "Cedar",
+                "source": "directory"
+              },
+              "agent-cedar": {
+                "name": "Cedar",
+                "source": "directory"
+              }
+            },
+            "computers": {
+              "10000000000000000000000000000000": {
+                "name": "Study computer",
+                "source": "paired"
+              }
+            },
+            "packages": {
+              "example.tools": {
+                "name": "Example tools",
+                "source": "catalog"
+              }
+            },
+            "projects": {
+              "/work/garden": {
+                "name": "Garden",
+                "source": "directory"
+              }
+            },
+            "subjects": {
+              "browser": {
+                "name": "Not this name",
+                "source": "catalog"
+              },
+              "credential:tokenkey:appstoreconnect": {
+                "name": "App Store Connect key",
+                "source": "vault"
+              },
+              "github_app:20418": {
+                "name": "Example bot",
+                "source": "catalog"
+              },
+              "mail-1": {
+                "name": "Gmail",
+                "source": "catalog"
+              },
+              "notes": {
+                "name": "Example Notes",
+                "source": "catalog"
+              }
+            }
+          }
+        },
+        {
+          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Unknown computer ‹10000000›\",\"name_source\":\"unknown\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"mail.send\"}],\"row_key\":\"agent:agent-cedar|connection:mail-1|email:domain:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[],\"holder\":{\"id\":\"agent-cedar\",\"name\":\"agent-cedar\",\"name_source\":\"unknown\"},\"reads\":[],\"resource\":{\"key\":\"domain:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example\",\"label\":\"anyone at aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example\"},\"row_key\":\"agent:agent-cedar|connection:mail-1|email:domain:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example\",\"sends\":[\"Send email\"],\"subject\":{\"id\":\"mail-1\",\"name\":\"mail-1\",\"name_source\":\"unknown\"}}],\"title\":\"Allow this access?\"}",
+          "lines": [
+            "agent-cedar may send email with mail-1 to anyone at aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example."
+          ],
+          "mode": "empty",
+          "names": {
+            "agents": {},
+            "computers": {},
+            "packages": {},
+            "projects": {},
+            "subjects": {}
+          }
+        }
+      ]
+    },
+    {
+      "case": "holders",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"kind\":\"computer\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}},{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"kind\":\"package\",\"name\":\"example.tools\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}},{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"kind\":\"project\",\"project_root\":\"/work/garden\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "6cc7dd334d93104cb230d0457678d3cb4d5482499e526f1a7dc7b989ebedb923"
+      },
+      "renders": [
+        {
+          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Study computer\",\"name_source\":\"paired\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"browser.browse\"}],\"row_key\":\"computer|ability:browser|website:domain:example.com\"},{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"browser.browse\"}],\"row_key\":\"package:example.tools|ability:browser|website:domain:example.com\"},{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"browser.browse\"}],\"row_key\":\"project:/work/garden|ability:browser|website:domain:example.com\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[\"Browse\"],\"holder\":{\"id\":\"computer\",\"name\":\"This computer\",\"name_source\":\"fixed\"},\"reads\":[],\"resource\":{\"key\":\"domain:example.com\",\"label\":\"example.com and everything below it\"},\"row_key\":\"computer|ability:browser|website:domain:example.com\",\"sends\":[],\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}},{\"changes\":[\"Browse\"],\"holder\":{\"id\":\"example.tools\",\"name\":\"Example tools\",\"name_source\":\"catalog\"},\"reads\":[],\"resource\":{\"key\":\"domain:example.com\",\"label\":\"example.com and everything below it\"},\"row_key\":\"package:example.tools|ability:browser|website:domain:example.com\",\"sends\":[],\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}},{\"changes\":[\"Browse\"],\"holder\":{\"id\":\"/work/garden\",\"name\":\"Garden\",\"name_source\":\"directory\"},\"reads\":[],\"resource\":{\"key\":\"domain:example.com\",\"label\":\"example.com and everything below it\"},\"row_key\":\"project:/work/garden|ability:browser|website:domain:example.com\",\"sends\":[],\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}}],\"title\":\"Allow this access?\"}",
+          "lines": [
+            "This computer may browse on example.com and everything below it.",
+            "Example tools may browse on example.com and everything below it.",
+            "Everybody in Garden may browse on example.com and everything below it."
+          ],
+          "mode": "full",
+          "names": {
+            "agents": {
+              "agent-A": {
+                "name": "Cedar",
+                "source": "directory"
+              },
+              "agent-cedar": {
+                "name": "Cedar",
+                "source": "directory"
+              }
+            },
+            "computers": {
+              "10000000000000000000000000000000": {
+                "name": "Study computer",
+                "source": "paired"
+              }
+            },
+            "packages": {
+              "example.tools": {
+                "name": "Example tools",
+                "source": "catalog"
+              }
+            },
+            "projects": {
+              "/work/garden": {
+                "name": "Garden",
+                "source": "directory"
+              }
+            },
+            "subjects": {
+              "browser": {
+                "name": "Not this name",
+                "source": "catalog"
+              },
+              "credential:tokenkey:appstoreconnect": {
+                "name": "App Store Connect key",
+                "source": "vault"
+              },
+              "github_app:20418": {
+                "name": "Example bot",
+                "source": "catalog"
+              },
+              "mail-1": {
+                "name": "Gmail",
+                "source": "catalog"
+              },
+              "notes": {
+                "name": "Example Notes",
+                "source": "catalog"
+              }
+            }
+          }
+        },
+        {
+          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Unknown computer ‹10000000›\",\"name_source\":\"unknown\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"browser.browse\"}],\"row_key\":\"computer|ability:browser|website:domain:example.com\"},{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"browser.browse\"}],\"row_key\":\"package:example.tools|ability:browser|website:domain:example.com\"},{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"browser.browse\"}],\"row_key\":\"project:/work/garden|ability:browser|website:domain:example.com\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[\"Browse\"],\"holder\":{\"id\":\"computer\",\"name\":\"This computer\",\"name_source\":\"fixed\"},\"reads\":[],\"resource\":{\"key\":\"domain:example.com\",\"label\":\"example.com and everything below it\"},\"row_key\":\"computer|ability:browser|website:domain:example.com\",\"sends\":[],\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}},{\"changes\":[\"Browse\"],\"holder\":{\"id\":\"example.tools\",\"name\":\"example.tools\",\"name_source\":\"unknown\"},\"reads\":[],\"resource\":{\"key\":\"domain:example.com\",\"label\":\"example.com and everything below it\"},\"row_key\":\"package:example.tools|ability:browser|website:domain:example.com\",\"sends\":[],\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}},{\"changes\":[\"Browse\"],\"holder\":{\"id\":\"/work/garden\",\"name\":\"/work/garden\",\"name_source\":\"unknown\"},\"reads\":[],\"resource\":{\"key\":\"domain:example.com\",\"label\":\"example.com and everything below it\"},\"row_key\":\"project:/work/garden|ability:browser|website:domain:example.com\",\"sends\":[],\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}}],\"title\":\"Allow this access?\"}",
+          "lines": [
+            "This computer may browse on example.com and everything below it.",
+            "example.tools may browse on example.com and everything below it.",
+            "Everybody in /work/garden may browse on example.com and everything below it."
+          ],
+          "mode": "empty",
+          "names": {
+            "agents": {},
+            "computers": {},
+            "packages": {},
+            "projects": {},
+            "subjects": {}
+          }
+        }
+      ]
+    },
+    {
+      "case": "version-2-with-a-group",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"mail.draft\",\"label\":\"Write drafts\"},{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"send\",\"id\":\"mail.send\",\"label\":\"Send email\"}],\"groups\":[{\"digest\":\"dadadadadadadadadadadadadadadadadadadadadadadadadadadadadadadada\",\"effect\":\"read\",\"id\":\"mail.read\",\"label\":\"Read\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "247b30d813c37ba6277bbef9368e75131799660223aa9c3e4dd506fdc7146035"
+      },
+      "renders": [
+        {
+          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Study computer\",\"name_source\":\"paired\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"mail.draft\"},{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"mail.send\"}],\"groups\":[{\"digest\":\"dadadadadadadadadadadadadadadadadadadadadadadadadadadadadadadada\",\"id\":\"mail.read\"}],\"row_key\":\"agent:agent-cedar|connection:mail-1|email:domain:example.com\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[\"Write drafts\"],\"groups\":[{\"effect\":\"read\",\"label\":\"Read\"}],\"holder\":{\"id\":\"agent-cedar\",\"name\":\"Cedar\",\"name_source\":\"directory\"},\"reads\":[\"Read\"],\"resource\":{\"key\":\"domain:example.com\",\"label\":\"anyone at example.com\"},\"row_key\":\"agent:agent-cedar|connection:mail-1|email:domain:example.com\",\"sends\":[\"Send email\"],\"subject\":{\"id\":\"mail-1\",\"name\":\"Gmail\",\"name_source\":\"catalog\"}}],\"title\":\"Allow this access?\"}",
+          "lines": [
+            "Cedar may read, write drafts and send email with Gmail to anyone at example.com."
+          ],
+          "mode": "full",
+          "names": {
+            "agents": {
+              "agent-A": {
+                "name": "Cedar",
+                "source": "directory"
+              },
+              "agent-cedar": {
+                "name": "Cedar",
+                "source": "directory"
+              }
+            },
+            "computers": {
+              "10000000000000000000000000000000": {
+                "name": "Study computer",
+                "source": "paired"
+              }
+            },
+            "packages": {
+              "example.tools": {
+                "name": "Example tools",
+                "source": "catalog"
+              }
+            },
+            "projects": {
+              "/work/garden": {
+                "name": "Garden",
+                "source": "directory"
+              }
+            },
+            "subjects": {
+              "browser": {
+                "name": "Not this name",
+                "source": "catalog"
+              },
+              "credential:tokenkey:appstoreconnect": {
+                "name": "App Store Connect key",
+                "source": "vault"
+              },
+              "github_app:20418": {
+                "name": "Example bot",
+                "source": "catalog"
+              },
+              "mail-1": {
+                "name": "Gmail",
+                "source": "catalog"
+              },
+              "notes": {
+                "name": "Example Notes",
+                "source": "catalog"
+              }
+            }
+          }
+        },
+        {
+          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Unknown computer ‹10000000›\",\"name_source\":\"unknown\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"mail.draft\"},{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"mail.send\"}],\"groups\":[{\"digest\":\"dadadadadadadadadadadadadadadadadadadadadadadadadadadadadadadada\",\"id\":\"mail.read\"}],\"row_key\":\"agent:agent-cedar|connection:mail-1|email:domain:example.com\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[\"Write drafts\"],\"groups\":[{\"effect\":\"read\",\"label\":\"Read\"}],\"holder\":{\"id\":\"agent-cedar\",\"name\":\"agent-cedar\",\"name_source\":\"unknown\"},\"reads\":[\"Read\"],\"resource\":{\"key\":\"domain:example.com\",\"label\":\"anyone at example.com\"},\"row_key\":\"agent:agent-cedar|connection:mail-1|email:domain:example.com\",\"sends\":[\"Send email\"],\"subject\":{\"id\":\"mail-1\",\"name\":\"mail-1\",\"name_source\":\"unknown\"}}],\"title\":\"Allow this access?\"}",
+          "lines": [
+            "agent-cedar may read, write drafts and send email with mail-1 to anyone at example.com."
+          ],
+          "mode": "empty",
+          "names": {
+            "agents": {},
+            "computers": {},
+            "packages": {},
+            "projects": {},
+            "subjects": {}
+          }
+        }
+      ]
+    },
+    {
+      "case": "older-kinds",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"github.issues.close\",\"label\":\"Close issues\"},{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"read\",\"id\":\"github.issues.read\",\"label\":\"Read issues\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"github:example-org/demo\",\"kind\":\"repository\",\"label\":\"example-org/demo\"},\"subject\":{\"id\":\"github_app:20418\",\"kind\":\"bot\"}},{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"read\",\"id\":\"notes.read\",\"label\":\"Read notes\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"subject\":{\"id\":\"notes\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "b63cb17d53650502f5fe1b4d694e1586bf2e2f1455c43ae5ee0764a65d8ebf2e"
+      },
+      "renders": [
+        {
+          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Study computer\",\"name_source\":\"paired\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"github.issues.close\"},{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"github.issues.read\"}],\"row_key\":\"agent:agent-cedar|bot:github_app:20418|repository:github:example-org/demo\"},{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"notes.read\"}],\"row_key\":\"agent:agent-cedar|connection:notes|*\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[\"Close issues\"],\"holder\":{\"id\":\"agent-cedar\",\"name\":\"Cedar\",\"name_source\":\"directory\"},\"reads\":[\"Read issues\"],\"resource\":{\"key\":\"github:example-org/demo\",\"label\":\"example-org/demo\"},\"row_key\":\"agent:agent-cedar|bot:github_app:20418|repository:github:example-org/demo\",\"sends\":[],\"subject\":{\"id\":\"github_app:20418\",\"name\":\"Example bot\",\"name_source\":\"catalog\"}},{\"changes\":[],\"holder\":{\"id\":\"agent-cedar\",\"name\":\"Cedar\",\"name_source\":\"directory\"},\"reads\":[\"Read notes\"],\"resource\":null,\"row_key\":\"agent:agent-cedar|connection:notes|*\",\"sends\":[],\"subject\":{\"id\":\"notes\",\"name\":\"Example Notes\",\"name_source\":\"catalog\"}}],\"title\":\"Allow this access?\"}",
+          "lines": [
+            "Cedar may close issues and read issues with Example bot on example-org/demo.",
+            "Cedar may read notes with Example Notes."
+          ],
+          "mode": "full",
+          "names": {
+            "agents": {
+              "agent-A": {
+                "name": "Cedar",
+                "source": "directory"
+              },
+              "agent-cedar": {
+                "name": "Cedar",
+                "source": "directory"
+              }
+            },
+            "computers": {
+              "10000000000000000000000000000000": {
+                "name": "Study computer",
+                "source": "paired"
+              }
+            },
+            "packages": {
+              "example.tools": {
+                "name": "Example tools",
+                "source": "catalog"
+              }
+            },
+            "projects": {
+              "/work/garden": {
+                "name": "Garden",
+                "source": "directory"
+              }
+            },
+            "subjects": {
+              "browser": {
+                "name": "Not this name",
+                "source": "catalog"
+              },
+              "credential:tokenkey:appstoreconnect": {
+                "name": "App Store Connect key",
+                "source": "vault"
+              },
+              "github_app:20418": {
+                "name": "Example bot",
+                "source": "catalog"
+              },
+              "mail-1": {
+                "name": "Gmail",
+                "source": "catalog"
+              },
+              "notes": {
+                "name": "Example Notes",
+                "source": "catalog"
+              }
+            }
+          }
+        },
+        {
+          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Unknown computer ‹10000000›\",\"name_source\":\"unknown\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"github.issues.close\"},{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"github.issues.read\"}],\"row_key\":\"agent:agent-cedar|bot:github_app:20418|repository:github:example-org/demo\"},{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"notes.read\"}],\"row_key\":\"agent:agent-cedar|connection:notes|*\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[\"Close issues\"],\"holder\":{\"id\":\"agent-cedar\",\"name\":\"agent-cedar\",\"name_source\":\"unknown\"},\"reads\":[\"Read issues\"],\"resource\":{\"key\":\"github:example-org/demo\",\"label\":\"example-org/demo\"},\"row_key\":\"agent:agent-cedar|bot:github_app:20418|repository:github:example-org/demo\",\"sends\":[],\"subject\":{\"id\":\"github_app:20418\",\"name\":\"github_app:20418\",\"name_source\":\"unknown\"}},{\"changes\":[],\"holder\":{\"id\":\"agent-cedar\",\"name\":\"agent-cedar\",\"name_source\":\"unknown\"},\"reads\":[\"Read notes\"],\"resource\":null,\"row_key\":\"agent:agent-cedar|connection:notes|*\",\"sends\":[],\"subject\":{\"id\":\"notes\",\"name\":\"notes\",\"name_source\":\"unknown\"}}],\"title\":\"Allow this access?\"}",
+          "lines": [
+            "agent-cedar may close issues and read issues with github_app:20418 on example-org/demo.",
+            "agent-cedar may read notes with notes."
+          ],
+          "mode": "empty",
+          "names": {
+            "agents": {},
+            "computers": {},
+            "packages": {},
+            "projects": {},
+            "subjects": {}
+          }
+        }
+      ]
+    },
+    {
+      "case": "older-agent-secret-with-workers",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"23232323232323232323232323232323\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"agent_id\":\"agent-A\",\"kind\":\"agent\",\"workers\":true},\"subject\":{\"destination\":{\"kind\":\"agent_api_key\",\"use\":{\"host\":\"api.github.com\",\"location\":\"authorization_bearer\",\"path_prefix\":\"/repos\"}},\"id\":\"github-token\",\"kind\":\"secret\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "23232323232323232323232323232323",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "5b966ad09afeb9cd60d205f2ae8981a2c3a9ce2395946e423b64633d49748416"
+      },
+      "renders": [
+        {
+          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Study computer\",\"name_source\":\"paired\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"23232323232323232323232323232323\",\"issuer\":\"claustrum\",\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"id\":\"use\"}],\"row_key\":\"agent+workers:agent-A|secret:github-token|*\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[],\"holder\":{\"id\":\"agent-A\",\"name\":\"Cedar\",\"name_source\":\"directory\",\"workers\":true},\"reads\":[],\"resource\":null,\"row_key\":\"agent+workers:agent-A|secret:github-token|*\",\"sends\":[\"Use this secret\"],\"subject\":{\"destination\":{\"kind\":\"agent_api_key\",\"use\":{\"host\":\"api.github.com\",\"location\":\"authorization_bearer\",\"path_prefix\":\"/repos\"}},\"destination_line\":\"Sent only to api.github.com/repos\",\"id\":\"github-token\",\"name\":\"Secret github-token\",\"name_source\":\"payload\"}}],\"title\":\"Allow this access?\"}",
+          "lines": [
+            "Cedar and its workers may use this secret with Secret github-token, sent only to api.github.com/repos."
+          ],
+          "mode": "full",
+          "names": {
+            "agents": {
+              "agent-A": {
+                "name": "Cedar",
+                "source": "directory"
+              },
+              "agent-cedar": {
+                "name": "Cedar",
+                "source": "directory"
+              }
+            },
+            "computers": {
+              "10000000000000000000000000000000": {
+                "name": "Study computer",
+                "source": "paired"
+              }
+            },
+            "packages": {
+              "example.tools": {
+                "name": "Example tools",
+                "source": "catalog"
+              }
+            },
+            "projects": {
+              "/work/garden": {
+                "name": "Garden",
+                "source": "directory"
+              }
+            },
+            "subjects": {
+              "browser": {
+                "name": "Not this name",
+                "source": "catalog"
+              },
+              "credential:tokenkey:appstoreconnect": {
+                "name": "App Store Connect key",
+                "source": "vault"
+              },
+              "github_app:20418": {
+                "name": "Example bot",
+                "source": "catalog"
+              },
+              "mail-1": {
+                "name": "Gmail",
+                "source": "catalog"
+              },
+              "notes": {
+                "name": "Example Notes",
+                "source": "catalog"
+              }
+            }
+          }
+        },
+        {
+          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Unknown computer ‹10000000›\",\"name_source\":\"unknown\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"23232323232323232323232323232323\",\"issuer\":\"claustrum\",\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"id\":\"use\"}],\"row_key\":\"agent+workers:agent-A|secret:github-token|*\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[],\"holder\":{\"id\":\"agent-A\",\"name\":\"agent-A\",\"name_source\":\"unknown\",\"workers\":true},\"reads\":[],\"resource\":null,\"row_key\":\"agent+workers:agent-A|secret:github-token|*\",\"sends\":[\"Use this secret\"],\"subject\":{\"destination\":{\"kind\":\"agent_api_key\",\"use\":{\"host\":\"api.github.com\",\"location\":\"authorization_bearer\",\"path_prefix\":\"/repos\"}},\"destination_line\":\"Sent only to api.github.com/repos\",\"id\":\"github-token\",\"name\":\"Secret github-token\",\"name_source\":\"payload\"}}],\"title\":\"Allow this access?\"}",
+          "lines": [
+            "agent-A and its workers may use this secret with Secret github-token, sent only to api.github.com/repos."
+          ],
+          "mode": "empty",
+          "names": {
+            "agents": {},
+            "computers": {},
+            "packages": {},
+            "projects": {},
+            "subjects": {}
+          }
+        }
+      ]
+    },
+    {
+      "case": "older-local-program",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"17171717171717171717171717171717\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"agent_id\":\"agent-A\",\"kind\":\"agent\",\"workers\":false},\"subject\":{\"destination\":{\"kind\":\"local_program\",\"machine_id\":\"10000000000000000000000000000000\",\"use\":{\"program\":\"sudo\",\"targets\":[{\"user\":\"root\"}],\"use\":\"sudo_password\"}},\"id\":\"sudo-password\",\"kind\":\"secret\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "17171717171717171717171717171717",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "4b74948a62f2ffe75b9e48b4bb6c2c14b3cd53e052bd713c34bbb88767f05548"
+      },
+      "renders": [
+        {
+          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Study computer\",\"name_source\":\"paired\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"17171717171717171717171717171717\",\"issuer\":\"claustrum\",\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"id\":\"use\"}],\"row_key\":\"agent:agent-A|secret:sudo-password|*\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[],\"holder\":{\"id\":\"agent-A\",\"name\":\"Cedar\",\"name_source\":\"directory\",\"workers\":false},\"reads\":[],\"resource\":null,\"row_key\":\"agent:agent-A|secret:sudo-password|*\",\"sends\":[\"Use this secret\"],\"subject\":{\"destination\":{\"kind\":\"local_program\",\"machine_id\":\"10000000000000000000000000000000\",\"use\":{\"program\":\"sudo\",\"targets\":[{\"user\":\"root\"}],\"use\":\"sudo_password\"}},\"destination_computer\":{\"name\":\"Study computer\",\"name_source\":\"paired\"},\"destination_line\":\"Used by sudo on Study computer\",\"id\":\"sudo-password\",\"name\":\"Secret sudo-password\",\"name_source\":\"payload\"}}],\"title\":\"Allow this access?\"}",
+          "lines": [
+            "Cedar may use this secret with Secret sudo-password, used by sudo on Study computer."
+          ],
+          "mode": "full",
+          "names": {
+            "agents": {
+              "agent-A": {
+                "name": "Cedar",
+                "source": "directory"
+              },
+              "agent-cedar": {
+                "name": "Cedar",
+                "source": "directory"
+              }
+            },
+            "computers": {
+              "10000000000000000000000000000000": {
+                "name": "Study computer",
+                "source": "paired"
+              }
+            },
+            "packages": {
+              "example.tools": {
+                "name": "Example tools",
+                "source": "catalog"
+              }
+            },
+            "projects": {
+              "/work/garden": {
+                "name": "Garden",
+                "source": "directory"
+              }
+            },
+            "subjects": {
+              "browser": {
+                "name": "Not this name",
+                "source": "catalog"
+              },
+              "credential:tokenkey:appstoreconnect": {
+                "name": "App Store Connect key",
+                "source": "vault"
+              },
+              "github_app:20418": {
+                "name": "Example bot",
+                "source": "catalog"
+              },
+              "mail-1": {
+                "name": "Gmail",
+                "source": "catalog"
+              },
+              "notes": {
+                "name": "Example Notes",
+                "source": "catalog"
+              }
+            }
+          }
+        },
+        {
+          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Unknown computer ‹10000000›\",\"name_source\":\"unknown\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"17171717171717171717171717171717\",\"issuer\":\"claustrum\",\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"id\":\"use\"}],\"row_key\":\"agent:agent-A|secret:sudo-password|*\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[],\"holder\":{\"id\":\"agent-A\",\"name\":\"agent-A\",\"name_source\":\"unknown\",\"workers\":false},\"reads\":[],\"resource\":null,\"row_key\":\"agent:agent-A|secret:sudo-password|*\",\"sends\":[\"Use this secret\"],\"subject\":{\"destination\":{\"kind\":\"local_program\",\"machine_id\":\"10000000000000000000000000000000\",\"use\":{\"program\":\"sudo\",\"targets\":[{\"user\":\"root\"}],\"use\":\"sudo_password\"}},\"destination_computer\":{\"name\":\"Unknown computer ‹10000000›\",\"name_source\":\"unknown\"},\"destination_line\":\"Used by sudo on Unknown computer ‹10000000›\",\"id\":\"sudo-password\",\"name\":\"Secret sudo-password\",\"name_source\":\"payload\"}}],\"title\":\"Allow this access?\"}",
+          "lines": [
+            "agent-A may use this secret with Secret sudo-password, used by sudo on Unknown computer ‹10000000›."
+          ],
+          "mode": "empty",
+          "names": {
+            "agents": {},
+            "computers": {},
+            "packages": {},
+            "projects": {},
+            "subjects": {}
+          }
+        }
+      ]
+    },
+    {
+      "case": "older-automation-with-groups",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"20202020202020202020202020202020\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"abababababababababababababababababababababababababababababababab\",\"effect\":\"send\",\"id\":\"use-token\",\"label\":\"Use App Store Connect key\"}],\"groups\":[{\"digest\":\"cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd\",\"effect\":\"read\",\"id\":\"token.read\",\"label\":\"List apps\"}],\"holder\":{\"code_hash\":\"abababababababababababababababababababababababababababababababab\",\"flow_id\":\"daily-fetch\",\"install_id\":\"install-A\",\"kind\":\"flow\",\"machine_id\":\"10000000000000000000000000000000\",\"version\":7},\"methods\":[\"GET\"],\"subject\":{\"destination\":{\"kind\":\"agent_api_key\",\"use\":{\"host\":\"api.appstoreconnect.apple.com\",\"location\":\"authorization_bearer\",\"path_prefix\":\"/v1\"}},\"id\":\"credential:tokenkey:appstoreconnect\",\"kind\":\"credential\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "20202020202020202020202020202020",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "705503cec107b748b9d0f9e19d38d8e31fef251690dbb91687d81ce0fb2b8a06"
+      },
+      "renders": [
+        {
+          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Study computer\",\"name_source\":\"paired\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"20202020202020202020202020202020\",\"issuer\":\"claustrum\",\"rows\":[{\"actions\":[{\"definition_digest\":\"abababababababababababababababababababababababababababababababab\",\"id\":\"use-token\"}],\"groups\":[{\"digest\":\"cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd\",\"id\":\"token.read\"}],\"row_key\":\"flow:10000000000000000000000000000000:daily-fetch:install-A:7:abababababababababababababababababababababababababababababababab|credential:credential:tokenkey:appstoreconnect|*\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[],\"groups\":[{\"effect\":\"read\",\"label\":\"List apps\"}],\"holder\":{\"flow\":{\"code_hash_short\":\"abababababab\",\"computer\":{\"name\":\"Study computer\",\"name_source\":\"paired\"},\"flow_id\":\"daily-fetch\",\"install_id\":\"install-A\",\"machine_id\":\"10000000000000000000000000000000\",\"version\":7},\"id\":\"daily-fetch\",\"name\":\"daily-fetch\",\"name_source\":\"payload\"},\"methods\":[\"GET\"],\"reads\":[\"List apps\"],\"resource\":null,\"row_key\":\"flow:10000000000000000000000000000000:daily-fetch:install-A:7:abababababababababababababababababababababababababababababababab|credential:credential:tokenkey:appstoreconnect|*\",\"sends\":[\"Use App Store Connect key\"],\"subject\":{\"destination\":{\"kind\":\"agent_api_key\",\"use\":{\"host\":\"api.appstoreconnect.apple.com\",\"location\":\"authorization_bearer\",\"path_prefix\":\"/v1\"}},\"destination_line\":\"Sent only to api.appstoreconnect.apple.com/v1\",\"id\":\"credential:tokenkey:appstoreconnect\",\"name\":\"App Store Connect key\",\"name_source\":\"vault\"}}],\"title\":\"Allow this access?\"}",
+          "lines": [
+            "The automation daily-fetch may list apps and use App Store Connect key with App Store Connect key, sent only to api.appstoreconnect.apple.com/v1."
+          ],
+          "mode": "full",
+          "names": {
+            "agents": {
+              "agent-A": {
+                "name": "Cedar",
+                "source": "directory"
+              },
+              "agent-cedar": {
+                "name": "Cedar",
+                "source": "directory"
+              }
+            },
+            "computers": {
+              "10000000000000000000000000000000": {
+                "name": "Study computer",
+                "source": "paired"
+              }
+            },
+            "packages": {
+              "example.tools": {
+                "name": "Example tools",
+                "source": "catalog"
+              }
+            },
+            "projects": {
+              "/work/garden": {
+                "name": "Garden",
+                "source": "directory"
+              }
+            },
+            "subjects": {
+              "browser": {
+                "name": "Not this name",
+                "source": "catalog"
+              },
+              "credential:tokenkey:appstoreconnect": {
+                "name": "App Store Connect key",
+                "source": "vault"
+              },
+              "github_app:20418": {
+                "name": "Example bot",
+                "source": "catalog"
+              },
+              "mail-1": {
+                "name": "Gmail",
+                "source": "catalog"
+              },
+              "notes": {
+                "name": "Example Notes",
+                "source": "catalog"
+              }
+            }
+          }
+        },
+        {
+          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Unknown computer ‹10000000›\",\"name_source\":\"unknown\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"20202020202020202020202020202020\",\"issuer\":\"claustrum\",\"rows\":[{\"actions\":[{\"definition_digest\":\"abababababababababababababababababababababababababababababababab\",\"id\":\"use-token\"}],\"groups\":[{\"digest\":\"cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd\",\"id\":\"token.read\"}],\"row_key\":\"flow:10000000000000000000000000000000:daily-fetch:install-A:7:abababababababababababababababababababababababababababababababab|credential:credential:tokenkey:appstoreconnect|*\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[],\"groups\":[{\"effect\":\"read\",\"label\":\"List apps\"}],\"holder\":{\"flow\":{\"code_hash_short\":\"abababababab\",\"computer\":{\"name\":\"Unknown computer ‹10000000›\",\"name_source\":\"unknown\"},\"flow_id\":\"daily-fetch\",\"install_id\":\"install-A\",\"machine_id\":\"10000000000000000000000000000000\",\"version\":7},\"id\":\"daily-fetch\",\"name\":\"daily-fetch\",\"name_source\":\"payload\"},\"methods\":[\"GET\"],\"reads\":[\"List apps\"],\"resource\":null,\"row_key\":\"flow:10000000000000000000000000000000:daily-fetch:install-A:7:abababababababababababababababababababababababababababababababab|credential:credential:tokenkey:appstoreconnect|*\",\"sends\":[\"Use App Store Connect key\"],\"subject\":{\"destination\":{\"kind\":\"agent_api_key\",\"use\":{\"host\":\"api.appstoreconnect.apple.com\",\"location\":\"authorization_bearer\",\"path_prefix\":\"/v1\"}},\"destination_line\":\"Sent only to api.appstoreconnect.apple.com/v1\",\"id\":\"credential:tokenkey:appstoreconnect\",\"name\":\"credential:tokenkey:appstoreconnect\",\"name_source\":\"unknown\"}}],\"title\":\"Allow this access?\"}",
+          "lines": [
+            "The automation daily-fetch may list apps and use App Store Connect key with credential:tokenkey:appstoreconnect, sent only to api.appstoreconnect.apple.com/v1."
+          ],
+          "mode": "empty",
+          "names": {
+            "agents": {},
+            "computers": {},
+            "packages": {},
+            "projects": {},
+            "subjects": {}
+          }
+        }
+      ]
+    },
+    {
+      "case": "line-leaves-out-labels",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"mail.move-1\",\"label\":\"Move email with attachments to folder number 1\"},{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"mail.move-2\",\"label\":\"Move email with attachments to folder number 2\"},{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"mail.move-3\",\"label\":\"Move email with attachments to folder number 3\"},{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"mail.move-4\",\"label\":\"Move email with attachments to folder number 4\"},{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"mail.move-5\",\"label\":\"Move email with attachments to folder number 5\"},{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"mail.move-6\",\"label\":\"Move email with attachments to folder number 6\"},{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"mail.move-7\",\"label\":\"Move email with attachments to folder number 7\"},{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"mail.move-8\",\"label\":\"Move email with attachments to folder number 8\"},{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"effect\":\"change\",\"id\":\"mail.move-9\",\"label\":\"Move email with attachments to folder number 9\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"exact:anna@example.com\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "137ad653281e31ae44307802098c290ba1a9bbdff97f39266e2a4dcf2c289e89"
+      },
+      "renders": [
+        {
+          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Study computer\",\"name_source\":\"paired\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"mail.move-1\"},{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"mail.move-2\"},{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"mail.move-3\"},{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"mail.move-4\"},{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"mail.move-5\"},{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"mail.move-6\"},{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"mail.move-7\"},{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"mail.move-8\"},{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"mail.move-9\"}],\"row_key\":\"agent:agent-cedar|connection:mail-1|email:exact:anna@example.com\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[\"Move email with attachments to folder number 1\",\"Move email with attachments to folder number 2\",\"Move email with attachments to folder number 3\",\"Move email with attachments to folder number 4\",\"Move email with attachments to folder number 5\",\"Move email with attachments to folder number 6\",\"Move email with attachments to folder number 7\",\"Move email with attachments to folder number 8\",\"Move email with attachments to folder number 9\"],\"holder\":{\"id\":\"agent-cedar\",\"name\":\"Cedar\",\"name_source\":\"directory\"},\"reads\":[],\"resource\":{\"key\":\"exact:anna@example.com\",\"label\":\"anna@example.com\"},\"row_key\":\"agent:agent-cedar|connection:mail-1|email:exact:anna@example.com\",\"sends\":[],\"subject\":{\"id\":\"mail-1\",\"name\":\"Gmail\",\"name_source\":\"catalog\"}}],\"title\":\"Allow this access?\"}",
+          "lines": [
+            "Cedar may move email with attachments to folder number 1, move email with attachments to folder number 2, move email with attachments to folder number 3, move email with attachments to folder number 4, move email with attachments to folder number 5, move email with attachments to folder number 6, move email with attachments to folder number 7 and 2 more with Gmail to anna@example.com."
+          ],
+          "mode": "full",
+          "names": {
+            "agents": {
+              "agent-A": {
+                "name": "Cedar",
+                "source": "directory"
+              },
+              "agent-cedar": {
+                "name": "Cedar",
+                "source": "directory"
+              }
+            },
+            "computers": {
+              "10000000000000000000000000000000": {
+                "name": "Study computer",
+                "source": "paired"
+              }
+            },
+            "packages": {
+              "example.tools": {
+                "name": "Example tools",
+                "source": "catalog"
+              }
+            },
+            "projects": {
+              "/work/garden": {
+                "name": "Garden",
+                "source": "directory"
+              }
+            },
+            "subjects": {
+              "browser": {
+                "name": "Not this name",
+                "source": "catalog"
+              },
+              "credential:tokenkey:appstoreconnect": {
+                "name": "App Store Connect key",
+                "source": "vault"
+              },
+              "github_app:20418": {
+                "name": "Example bot",
+                "source": "catalog"
+              },
+              "mail-1": {
+                "name": "Gmail",
+                "source": "catalog"
+              },
+              "notes": {
+                "name": "Example Notes",
+                "source": "catalog"
+              }
+            }
+          }
+        },
+        {
+          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Unknown computer ‹10000000›\",\"name_source\":\"unknown\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"rows\":[{\"actions\":[{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"mail.move-1\"},{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"mail.move-2\"},{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"mail.move-3\"},{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"mail.move-4\"},{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"mail.move-5\"},{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"mail.move-6\"},{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"mail.move-7\"},{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"mail.move-8\"},{\"definition_digest\":\"d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7\",\"id\":\"mail.move-9\"}],\"row_key\":\"agent:agent-cedar|connection:mail-1|email:exact:anna@example.com\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[\"Move email with attachments to folder number 1\",\"Move email with attachments to folder number 2\",\"Move email with attachments to folder number 3\",\"Move email with attachments to folder number 4\",\"Move email with attachments to folder number 5\",\"Move email with attachments to folder number 6\",\"Move email with attachments to folder number 7\",\"Move email with attachments to folder number 8\",\"Move email with attachments to folder number 9\"],\"holder\":{\"id\":\"agent-cedar\",\"name\":\"agent-cedar\",\"name_source\":\"unknown\"},\"reads\":[],\"resource\":{\"key\":\"exact:anna@example.com\",\"label\":\"anna@example.com\"},\"row_key\":\"agent:agent-cedar|connection:mail-1|email:exact:anna@example.com\",\"sends\":[],\"subject\":{\"id\":\"mail-1\",\"name\":\"mail-1\",\"name_source\":\"unknown\"}}],\"title\":\"Allow this access?\"}",
+          "lines": [
+            "agent-cedar may move email with attachments to folder number 1, move email with attachments to folder number 2, move email with attachments to folder number 3, move email with attachments to folder number 4, move email with attachments to folder number 5, move email with attachments to folder number 6, move email with attachments to folder number 7 and 2 more with mail-1 to anna@example.com."
+          ],
+          "mode": "empty",
+          "names": {
+            "agents": {},
+            "computers": {},
+            "packages": {},
+            "projects": {},
+            "subjects": {}
+          }
+        }
+      ]
+    },
+    {
+      "case": "line-leaves-out-targets",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"16161616161616161616161616161616\",\"issuer\":\"claustrum\",\"kind\":\"grant-payload/v2\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"effect\":\"send\",\"id\":\"use\",\"label\":\"Use this secret\"}],\"holder\":{\"agent_id\":\"agent-A\",\"kind\":\"agent\",\"workers\":false},\"subject\":{\"destination\":{\"kind\":\"agent_api_key\",\"use\":{\"location\":\"authorization_bearer\",\"rules\":[{\"host\":\"server-1.a-rather-long-name.example.com\",\"path_prefix\":\"/version-1/part-1\"},{\"host\":\"server-2.a-rather-long-name.example.com\",\"path_prefix\":\"/version-1/part-2\"},{\"host\":\"server-3.a-rather-long-name.example.com\",\"path_prefix\":\"/version-1/part-3\"},{\"host\":\"server-4.a-rather-long-name.example.com\",\"path_prefix\":\"/version-1/part-4\"},{\"host\":\"server-5.a-rather-long-name.example.com\",\"path_prefix\":\"/version-1/part-5\"},{\"host\":\"server-6.a-rather-long-name.example.com\",\"path_prefix\":\"/version-1/part-6\"},{\"host\":\"server-7.a-rather-long-name.example.com\",\"path_prefix\":\"/version-1/part-7\"},{\"host\":\"server-8.a-rather-long-name.example.com\",\"path_prefix\":\"/version-1/part-8\"}]}},\"id\":\"github-token\",\"kind\":\"secret\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "16161616161616161616161616161616",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "7939f21f4880488f6c595d912d31bf5979805af4929849373a8403c0afab6d1b"
+      },
+      "renders": [
+        {
+          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Study computer\",\"name_source\":\"paired\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"16161616161616161616161616161616\",\"issuer\":\"claustrum\",\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"id\":\"use\"}],\"row_key\":\"agent:agent-A|secret:github-token|*\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[],\"holder\":{\"id\":\"agent-A\",\"name\":\"Cedar\",\"name_source\":\"directory\",\"workers\":false},\"reads\":[],\"resource\":null,\"row_key\":\"agent:agent-A|secret:github-token|*\",\"sends\":[\"Use this secret\"],\"subject\":{\"destination\":{\"kind\":\"agent_api_key\",\"use\":{\"location\":\"authorization_bearer\",\"rules\":[{\"host\":\"server-1.a-rather-long-name.example.com\",\"path_prefix\":\"/version-1/part-1\"},{\"host\":\"server-2.a-rather-long-name.example.com\",\"path_prefix\":\"/version-1/part-2\"},{\"host\":\"server-3.a-rather-long-name.example.com\",\"path_prefix\":\"/version-1/part-3\"},{\"host\":\"server-4.a-rather-long-name.example.com\",\"path_prefix\":\"/version-1/part-4\"},{\"host\":\"server-5.a-rather-long-name.example.com\",\"path_prefix\":\"/version-1/part-5\"},{\"host\":\"server-6.a-rather-long-name.example.com\",\"path_prefix\":\"/version-1/part-6\"},{\"host\":\"server-7.a-rather-long-name.example.com\",\"path_prefix\":\"/version-1/part-7\"},{\"host\":\"server-8.a-rather-long-name.example.com\",\"path_prefix\":\"/version-1/part-8\"}]}},\"destination_line\":\"Sent only to server-1.a-rather-long-name.example.com/version-1/part-1, server-2.a-rather-long-name.example.com/version-1/part-2, server-3.a-rather-long-name.example.com/version-1/part-3, server-4.a-rather-long-name.example.com/version-1/part-4, server-5.a-rather-long-name.example.com/version-1/part-5, server-6.a-rather-long-name.example.com/version-1/part-6, server-7.a-rather-long-name.example.com/version-1/part-7, server-8.a-rather-long-name.example.com/version-1/part-8\",\"id\":\"github-token\",\"name\":\"Secret github-token\",\"name_source\":\"payload\"}}],\"title\":\"Allow this access?\"}",
+          "lines": [
+            "Cedar may use this secret with Secret github-token, sent only to server-1.a-rather-long-name.example.com/version-1/part-1, server-2.a-rather-long-name.example.com/version-1/part-2, server-3.a-rather-long-name.example.com/version-1/part-3, server-4.a-rather-long-name.example.com/version-1/part-4, server-5.a-rather-long-name.example.com/version-1/part-5 and 3 more."
+          ],
+          "mode": "full",
+          "names": {
+            "agents": {
+              "agent-A": {
+                "name": "Cedar",
+                "source": "directory"
+              },
+              "agent-cedar": {
+                "name": "Cedar",
+                "source": "directory"
+              }
+            },
+            "computers": {
+              "10000000000000000000000000000000": {
+                "name": "Study computer",
+                "source": "paired"
+              }
+            },
+            "packages": {
+              "example.tools": {
+                "name": "Example tools",
+                "source": "catalog"
+              }
+            },
+            "projects": {
+              "/work/garden": {
+                "name": "Garden",
+                "source": "directory"
+              }
+            },
+            "subjects": {
+              "browser": {
+                "name": "Not this name",
+                "source": "catalog"
+              },
+              "credential:tokenkey:appstoreconnect": {
+                "name": "App Store Connect key",
+                "source": "vault"
+              },
+              "github_app:20418": {
+                "name": "Example bot",
+                "source": "catalog"
+              },
+              "mail-1": {
+                "name": "Gmail",
+                "source": "catalog"
+              },
+              "notes": {
+                "name": "Example Notes",
+                "source": "catalog"
+              }
+            }
+          }
+        },
+        {
+          "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Unknown computer ‹10000000›\",\"name_source\":\"unknown\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"16161616161616161616161616161616\",\"issuer\":\"claustrum\",\"rows\":[{\"actions\":[{\"definition_digest\":\"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe\",\"id\":\"use\"}],\"row_key\":\"agent:agent-A|secret:github-token|*\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[],\"holder\":{\"id\":\"agent-A\",\"name\":\"agent-A\",\"name_source\":\"unknown\",\"workers\":false},\"reads\":[],\"resource\":null,\"row_key\":\"agent:agent-A|secret:github-token|*\",\"sends\":[\"Use this secret\"],\"subject\":{\"destination\":{\"kind\":\"agent_api_key\",\"use\":{\"location\":\"authorization_bearer\",\"rules\":[{\"host\":\"server-1.a-rather-long-name.example.com\",\"path_prefix\":\"/version-1/part-1\"},{\"host\":\"server-2.a-rather-long-name.example.com\",\"path_prefix\":\"/version-1/part-2\"},{\"host\":\"server-3.a-rather-long-name.example.com\",\"path_prefix\":\"/version-1/part-3\"},{\"host\":\"server-4.a-rather-long-name.example.com\",\"path_prefix\":\"/version-1/part-4\"},{\"host\":\"server-5.a-rather-long-name.example.com\",\"path_prefix\":\"/version-1/part-5\"},{\"host\":\"server-6.a-rather-long-name.example.com\",\"path_prefix\":\"/version-1/part-6\"},{\"host\":\"server-7.a-rather-long-name.example.com\",\"path_prefix\":\"/version-1/part-7\"},{\"host\":\"server-8.a-rather-long-name.example.com\",\"path_prefix\":\"/version-1/part-8\"}]}},\"destination_line\":\"Sent only to server-1.a-rather-long-name.example.com/version-1/part-1, server-2.a-rather-long-name.example.com/version-1/part-2, server-3.a-rather-long-name.example.com/version-1/part-3, server-4.a-rather-long-name.example.com/version-1/part-4, server-5.a-rather-long-name.example.com/version-1/part-5, server-6.a-rather-long-name.example.com/version-1/part-6, server-7.a-rather-long-name.example.com/version-1/part-7, server-8.a-rather-long-name.example.com/version-1/part-8\",\"id\":\"github-token\",\"name\":\"Secret github-token\",\"name_source\":\"payload\"}}],\"title\":\"Allow this access?\"}",
+          "lines": [
+            "agent-A may use this secret with Secret github-token, sent only to server-1.a-rather-long-name.example.com/version-1/part-1, server-2.a-rather-long-name.example.com/version-1/part-2, server-3.a-rather-long-name.example.com/version-1/part-3, server-4.a-rather-long-name.example.com/version-1/part-4, server-5.a-rather-long-name.example.com/version-1/part-5 and 3 more."
+          ],
+          "mode": "empty",
+          "names": {
+            "agents": {},
+            "computers": {},
+            "packages": {},
+            "projects": {},
+            "subjects": {}
+          }
+        }
+      ]
+    }
+  ],
+  "kind": "grant-places-v1"
+}

@@ -4,6 +4,9 @@ use serde::{Deserialize, Serialize};
 
 use super::{Decision, Effect, GrantPayload, Holder, SecretDestination, SecretKind, SubjectKind};
 
+/// The ID of the ability to use the built-in browser.
+pub(super) const BROWSER: &str = "browser";
+
 /// Authority-supplied names, keyed by the raw IDs in the payload.
 #[derive(Clone, Debug, Default, Eq, PartialEq, Deserialize, Serialize)]
 pub struct Names {
@@ -182,16 +185,7 @@ pub fn render(payload: &GrantPayload, names: &Names) -> GrantCard {
             },
             Holder::Project { project_root } => named(project_root, &names.projects),
             Holder::Package { name } => named(name, &names.packages),
-            Holder::Computer => NamedId {
-                id: "computer".into(),
-                name: "This computer".into(),
-                name_source: "fixed".into(),
-                workers: None,
-                flow: None,
-                destination: None,
-                destination_line: None,
-                destination_computer: None,
-            },
+            Holder::Computer => fixed("computer", "This computer"),
             Holder::Flow {
                 machine_id,
                 flow_id,
@@ -217,17 +211,8 @@ pub fn render(payload: &GrantPayload, names: &Names) -> GrantCard {
             },
         };
         let subject = row.subject();
-        // A secret is named by the payload; a credential keeps the name its
-        // authority serves. Both show their signed destination the same way.
-        let mut card_subject = if subject.kind == SubjectKind::Secret {
-            NamedId {
-                name: format!("Secret {}", subject.id),
-                name_source: "payload".into(),
-                ..named(&subject.id, &BTreeMap::new())
-            }
-        } else {
-            named(&subject.id, &names.subjects)
-        };
+        let mut card_subject = subject_name(subject.kind, &subject.id, names);
+        // A secret and a credential show their signed destination the same way.
         if let Some(destination) = &subject.destination {
             let destination_computer = destination
                 .machine_id
@@ -295,7 +280,30 @@ pub fn render(payload: &GrantPayload, names: &Names) -> GrantCard {
     }
 }
 
-fn named(id: &str, names: &BTreeMap<String, Name>) -> NamedId {
+/// A secret is named by the payload, and the built-in browser has a fixed name
+/// that no catalog can change. Everything else, also a credential, has the name
+/// that its authority serves.
+pub(super) fn subject_name(kind: SubjectKind, id: &str, names: &Names) -> NamedId {
+    match kind {
+        SubjectKind::Secret => NamedId {
+            name: format!("Secret {id}"),
+            name_source: "payload".into(),
+            ..named(id, &BTreeMap::new())
+        },
+        SubjectKind::Ability if id == BROWSER => fixed(BROWSER, "Browser"),
+        _ => named(id, &names.subjects),
+    }
+}
+
+pub(super) fn fixed(id: &str, name: &str) -> NamedId {
+    NamedId {
+        name: name.into(),
+        name_source: "fixed".into(),
+        ..named(id, &BTreeMap::new())
+    }
+}
+
+pub(super) fn named(id: &str, names: &BTreeMap<String, Name>) -> NamedId {
     let (name, name_source) = names.get(id).map_or_else(
         || (id.into(), "unknown".into()),
         |name| (name.name.clone(), name.source.clone()),
@@ -330,6 +338,15 @@ fn destination_line(
     destination: &SecretDestination,
     computer: Option<&CardComputerName>,
 ) -> String {
+    let (verb, targets) = destination_parts(destination, computer);
+    format!("{verb}{}", targets.join(", "))
+}
+
+/// The beginning of the destination line and the targets that follow it.
+pub(super) fn destination_parts(
+    destination: &SecretDestination,
+    computer: Option<&CardComputerName>,
+) -> (&'static str, Vec<String>) {
     let value = &destination.r#use;
     // The decoder ensures all of these fields have their required shape.
     match destination.kind {
@@ -344,25 +361,20 @@ fn destination_line(
                 )
             };
             let targets = value["rules"].as_array().map_or_else(
-                || rule(value),
-                |rules| rules.iter().map(rule).collect::<Vec<_>>().join(", "),
+                || vec![rule(value)],
+                |rules| rules.iter().map(rule).collect(),
             );
-            format!("Sent only to {targets}")
+            ("Sent only to ", targets)
         }
         SecretKind::SiteLogin => {
+            let origin = |value: &serde_json::Value| value.as_str().unwrap().into();
             let targets = value["origins"].as_array().map_or_else(
-                || value["origin"].as_str().unwrap().into(),
-                |origins| {
-                    origins
-                        .iter()
-                        .map(|origin| origin.as_str().unwrap())
-                        .collect::<Vec<_>>()
-                        .join(", ")
-                },
+                || vec![origin(&value["origin"])],
+                |origins| origins.iter().map(origin).collect(),
             );
-            format!("Sent only to {targets}")
+            ("Sent only to ", targets)
         }
-        SecretKind::LocalProgram => format!("Used by sudo on {}", computer.unwrap().name),
+        SecretKind::LocalProgram => ("Used by sudo on ", vec![computer.unwrap().name.clone()]),
     }
 }
 

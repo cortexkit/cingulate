@@ -14,7 +14,7 @@ tracing-subscriber = { version = "0.3", features = ["fmt"] }
 base64 = "0.22"
 async-trait = "0.1"
 cingulate-decode = { path = "../cingulate-decode" }
-cingulate-grant = { version = "0.5.0", path = "../cingulate-grant" }
+cingulate-grant = { version = "0.6.0", path = "../cingulate-grant" }
 cingulate-grant-old = { package = "cingulate-grant", version = "=0.2.0" }
 cingulate-statements = { version = "0.2", path = "../cingulate-statements" }
 cingulate-store = { path = "../cingulate-store" }
