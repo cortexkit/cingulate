@@ -2483,14 +2483,14 @@ impl Handler {
         if method == "consent.list_pending" {
             // Resolve display names without holding the store lock, using the
             // same agent resolver as generic worker consent subjects.
-            for record in self.with_store(|store| store.access_pending()).await? {
-                if record.state == "pending:user" {
-                    access_names.insert(
-                        record.elicitation_id.clone(),
-                        self.access_phone_names(&record).await,
-                    );
-                }
-            }
+            let mut open = self.with_store(|store| store.access_pending()).await?;
+            open.retain(|record| record.state == "pending:user");
+            let agents = open.iter().flat_map(access::access_named_agents).collect();
+            let names = self.agent_names(agents).await;
+            access_names.extend(open.iter().map(|record| {
+                let names = access::AccessPhoneNames::new(record, &names);
+                (record.elicitation_id.clone(), names)
+            }));
         }
         let guard = self.inner.store.lock().await;
         let store = guard

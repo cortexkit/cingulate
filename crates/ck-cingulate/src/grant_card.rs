@@ -186,27 +186,15 @@ impl Handler {
         Ok((names, list_modules))
     }
 
-    /// Names found before the limit are kept; the rest show their id.
     async fn lookup_grant_agents(&self, agent_ids: BTreeSet<String>) -> BTreeMap<String, Name> {
-        let mut names = BTreeMap::new();
-        let deadline = tokio::time::Instant::now() + NAME_TIMEOUT;
-        for id in agent_ids {
-            // The first lookup reads the whole roster, so the others are quick.
-            let Ok(name) = tokio::time::timeout_at(deadline, self.access_agent_name(&id)).await
-            else {
-                break;
-            };
-            if let Some(name) = name.filter(|name| fit_to_show(name)) {
-                names.insert(
-                    id,
-                    Name {
-                        name,
-                        source: "directory".into(),
-                    },
-                );
-            }
-        }
+        let names = self.agent_names(agent_ids).await.into_iter();
         names
+            .filter(|(_, name)| fit_to_show(name))
+            .map(|(id, name)| {
+                let source = "directory".into();
+                (id, Name { name, source })
+            })
+            .collect()
     }
 
     /// An automation install's grant rows must be held on this computer, as

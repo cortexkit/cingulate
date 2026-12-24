@@ -862,6 +862,56 @@ async fn a_name_that_was_missing_changes_the_list_revision() {
     assert_eq!(poll(named["revision"].clone()).await["unchanged"], true);
 }
 
+/// Knows the lead's name, and hangs for everyone else.
+#[derive(Default)]
+struct StalledNames(Mutex<Vec<String>>);
+
+#[async_trait]
+impl Resolver for StalledNames {
+    async fn resolve(&self, agent_id: &str) -> Result<Option<ResolvedAgent>, String> {
+        self.0.lock().unwrap().push(agent_id.to_owned());
+        if agent_id == "agent-head" {
+            return PermissionNames.resolve(agent_id).await;
+        }
+        std::future::pending().await
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn the_list_waits_once_for_all_names_of_open_requests() {
+    let resolver = Arc::new(StalledNames::default());
+    let f = Fixture::with_options(
+        true,
+        Options {
+            resolver: resolver.clone(),
+            ..Options::default()
+        },
+    )
+    .await;
+    for n in 0..6 {
+        let mut asker = stamp("aft", ScopeKind::Head);
+        if n > 0 {
+            asker.scope.as_mut().unwrap().attributes.agent_id = Some(format!("agent-other-{n}"));
+        }
+        for call in 0..2 {
+            let mut body = request(None);
+            body["call_key"] = json!(format!("{n}-{call}"));
+            f.ask(&asker, body).await;
+        }
+    }
+    resolver.0.lock().unwrap().clear();
+    let started = tokio::time::Instant::now();
+    let list = f.ok(&phone(), "consent.list_pending", json!({})).await;
+    assert_eq!(started.elapsed(), Duration::from_millis(500));
+    assert_eq!(list["records"].as_array().unwrap().len(), 12);
+    let named = list["records"].as_array().unwrap().iter();
+    let named = named.filter(|card| card["subject"]["label"] == "Lead");
+    assert_eq!(named.count(), 2, "names that arrived are shown");
+    let mut asked = resolver.0.lock().unwrap().clone();
+    asked.dedup();
+    assert_eq!(asked, ["agent-head", "agent-other-1"], "once per agent");
+}
+
 async fn assert_permission_headline(kind: ScopeKind, agent_id: Option<&str>, headline: &str) {
     let f = Fixture::with_options(
         true,

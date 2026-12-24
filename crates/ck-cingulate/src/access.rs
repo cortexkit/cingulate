@@ -1,6 +1,8 @@
 //! Daemon scope liveness is independent of route connectivity: a reconnecting
 //! carrier must not make a live head look gone. Notices use a durable outbox and
 //! run off the request path so core outages never delay committing an answer.
+use std::collections::BTreeSet;
+
 use super::*;
 use cingulate_decode::{validate_note, AccessRequest, SignedThings};
 use cingulate_store::{
@@ -23,6 +25,7 @@ pub enum ScopeLife {
     Unknown,
 }
 
+pub(super) const NAMES_TIMEOUT: Duration = Duration::from_millis(500);
 const ASKER_BATCH_SIZE: usize = 16;
 const ASKER_PASS_BUDGET: Duration = Duration::from_secs(1);
 const ASKER_PROBE_BUDGET: Duration = Duration::from_millis(250);
@@ -67,6 +70,39 @@ impl AccessPhoneNames {
     pub(super) fn any(&self) -> bool {
         self.subject.is_some() || self.asker.is_some()
     }
+
+    pub(super) fn new(record: &AccessRecord, names: &BTreeMap<String, String>) -> Self {
+        if record.quick_session() {
+            return Self {
+                subject: None,
+                asker: None,
+            };
+        }
+        Self {
+            subject: names.get(access_phone_subject_id(record)).cloned(),
+            asker: access_phone_asker_id(record).and_then(|id| names.get(id).cloned()),
+        }
+    }
+}
+
+/// The agents whose names the request's card shows.
+pub(super) fn access_named_agents(record: &AccessRecord) -> BTreeSet<String> {
+    if record.quick_session() {
+        return BTreeSet::new();
+    }
+    std::iter::once(access_phone_subject_id(record))
+        .chain(access_phone_asker_id(record))
+        .map(str::to_owned)
+        .collect()
+}
+
+/// Worker cards are grouped under their lead agent, but the headline names the
+/// agent whose stamped scope opened the ask.
+fn access_phone_asker_id(record: &AccessRecord) -> Option<&str> {
+    let asker = record.identity.asker.agent_id.as_deref();
+    asker.filter(|id| {
+        !id.is_empty() && matches!(record.request, AccessRequest::ToolPermission { .. })
+    })
 }
 
 fn access_phone_subject_id(record: &AccessRecord) -> &str {
@@ -444,33 +480,27 @@ impl Handler {
             .and_then(|agent| agent.name)
     }
 
-    pub(super) async fn access_phone_names(&self, record: &AccessRecord) -> AccessPhoneNames {
-        if record.quick_session() {
-            return AccessPhoneNames {
-                subject: None,
-                asker: None,
+    /// The names of these agents, as far as they are found within one limit for all
+    /// of them. A card without a name shows the id.
+    pub(super) async fn agent_names(&self, ids: BTreeSet<String>) -> BTreeMap<String, String> {
+        let mut names = BTreeMap::new();
+        let deadline = tokio::time::Instant::now() + NAMES_TIMEOUT;
+        for id in ids {
+            // The first lookup reads the whole roster, so the others are quick.
+            let Ok(name) = tokio::time::timeout_at(deadline, self.access_agent_name(&id)).await
+            else {
+                break;
             };
-        }
-        let subject_id = access_phone_subject_id(record);
-        let subject = self.access_agent_name(subject_id).await;
-        // Worker cards are grouped under their lead agent, but the headline
-        // names the agent whose stamped scope opened the ask.
-        let asker = if matches!(record.request, AccessRequest::ToolPermission { .. }) {
-            match record
-                .identity
-                .asker
-                .agent_id
-                .as_deref()
-                .filter(|id| !id.is_empty())
-            {
-                Some(id) if id == subject_id => subject.clone(),
-                Some(id) => self.access_agent_name(id).await,
-                None => None,
+            if let Some(name) = name {
+                names.insert(id, name);
             }
-        } else {
-            None
-        };
-        AccessPhoneNames { subject, asker }
+        }
+        names
+    }
+
+    pub(super) async fn access_phone_names(&self, record: &AccessRecord) -> AccessPhoneNames {
+        let names = self.agent_names(access_named_agents(record)).await;
+        AccessPhoneNames::new(record, &names)
     }
 
     pub(super) fn access_phone_wire(
