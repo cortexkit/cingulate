@@ -253,8 +253,9 @@ approve button. AFT closes the card with withdrawal when access works again.
 
 There are no `expiresAtMs`, `expiresInMs`, `onExpiry` or timeout outcome fields.
 Phone lists keep the same 3 MiB page budget, package-body omission and revision
-protocol as v1. Permission cards need no large-body omission; their full framed
-request is capped at 1,310,720 bytes, so a card fits a page. All pending cards,
+protocol as v1. Permission cards need no large-body omission: a card of any kind
+is at most 2 MiB when it is filed (0.75.0), so it fits a page. A larger one that an
+older version accepted is left out of the list. All pending cards,
 including permission asks and generic cards with or without deadlines, sort
 oldest first by creation time, then lexicographic id. Continuations are JSON
 objects `{created_at_ms, elicitation_id}`. Copy them unchanged, including unknown

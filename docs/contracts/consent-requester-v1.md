@@ -155,6 +155,14 @@ on a decision request. Unknown top-level fields are refused. Optional null value
 decode as absent. The complete request envelope, including JSON framing, must be
 at most 1,310,720 bytes; overflow is refused, not truncated.
 
+**The card itself may be at most 2 MiB when it is read (0.75.0),** in JSON bytes and
+in each of its forms, the app's and the requester's. This holds for every kind.
+A card can be larger than its filing: a permission request repeats its paths in
+the sentence and in the facts, and U+FFFD takes three bytes where a
+[hidden character](consent-requester-v2.md#hidden-characters-in-card-text-0700)
+took one. A larger card refuses `elicitation_request_too_large`; nothing is
+filed, and an open card with the same `dedup_key` stays as it is.
+
 Success result is exactly `{elicitation_id: string}` for creation, in-place
 refresh and replacement. The reply alone does not distinguish those cases: a
 refresh preserves id, a replacement returns a new id. Use requester get or await
@@ -290,6 +298,10 @@ Success: `{records: RequesterRecord[], cursor: integer, continuation?: integer}`
   unacknowledged row is a tombstone: `{elicitation_id: string, state: "expired",
   settled_at: integer}`. That tombstone's `state` is a retention marker, not
   evidence of the original choice or terminal state.
+* A card that an older version accepted and that alone exceeds a page comes
+  without its content (0.75.0): `content_omitted: true`, the ids, times and
+  `requester_ref`, and everything about its outcome. This holds for
+  `consent.outcomes` too. `consent.get` returns the whole card.
 
 ## `consent.ack`: discard processed owner settlements
 
@@ -416,7 +428,7 @@ a cancelled mutation may already have committed, so read back before deciding.
 | Code | Requester-specific condition |
 |---|---|
 | `elicitation_requester_refused` | Principal not allowed, kind not allowed for it, or carrier missing an attested agent. |
-| `elicitation_invalid_request` | Closed envelope/type/range errors, unknown keys, invalid options/target/expiry/schema, missing decision object or scope/digest; bad operation params/cursors; or single record exceeding a page budget. |
+| `elicitation_invalid_request` | Closed envelope/type/range errors, unknown keys, invalid options/target/expiry/schema, missing decision object or scope/digest; or bad operation params/cursors. |
 | `elicitation_unknown_kind` | Unsupported request kind after decoding. |
 | `elicitation_too_many_open` | 500 cards of this owner are open, or 500 permission requests of the asking session (0.75.0). Nothing was filed. Try again when some of them are closed; use a `dedup_key` for repeats. A repeat of an open card is never refused. |
 | `elicitation_fail_closed_required` | Default is not a decline option, or `on_expiry` is not `deny`. |

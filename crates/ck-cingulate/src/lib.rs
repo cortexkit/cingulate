@@ -940,6 +940,7 @@ struct Inner {
     /// Temporary preview text and challenges, in memory only; see
     /// `transient_preview`.
     previews: StdMutex<transient_preview::Previews>,
+    unlisted: pending_list::Unlisted,
 }
 impl Drop for Inner {
     fn drop(&mut self) {
@@ -1338,6 +1339,7 @@ impl Handler {
                 presence: StdMutex::new(BTreeMap::new()),
                 presence_changes: watch::channel(()).0,
                 previews: StdMutex::new(transient_preview::Previews::default()),
+                unlisted: pending_list::Unlisted::default(),
             }),
         }
     }
@@ -3132,37 +3134,43 @@ impl Handler {
                     {
                         return Ok(json!({"unchanged":true,"revision":revision}));
                     }
-                    let page = pending_list::page(store, after.as_ref(), now, |listed| {
-                        let mut value = match listed {
-                            Listed::Card(record) if !stamp.card_visible(&record, &params) => {
-                                return Ok(None);
-                            }
-                            Listed::Card(record) => {
-                                let value = self.project_phone(
+                    let page = pending_list::page(
+                        store,
+                        after.as_ref(),
+                        now,
+                        &self.inner.unlisted,
+                        |listed| {
+                            let mut value = match listed {
+                                Listed::Card(record) if !stamp.card_visible(&record, &params) => {
+                                    return Ok(None);
+                                }
+                                Listed::Card(record) => {
+                                    let value = self.project_phone(
+                                        &record,
+                                        blocks.get(&record.elicitation_id).copied(),
+                                        preview_once,
+                                    );
+                                    let mut value = secret_use::project(
+                                        grant_card::project(value, &record, &grant_names)?,
+                                        &record,
+                                        &secret_use_names,
+                                    );
+                                    signature_list::mark(&mut value, &record, &list_modules);
+                                    surface_options(value, shown)
+                                }
+                                Listed::Ask(record) => Self::access_phone_wire(
                                     &record,
                                     blocks.get(&record.elicitation_id).copied(),
-                                    preview_once,
-                                );
-                                let mut value = secret_use::project(
-                                    grant_card::project(value, &record, &grant_names)?,
-                                    &record,
-                                    &secret_use_names,
-                                );
-                                signature_list::mark(&mut value, &record, &list_modules);
-                                surface_options(value, shown)
+                                    access_names.get(&record.elicitation_id),
+                                ),
+                            };
+                            cingulate_store::omit_package_bodies(&mut value);
+                            if served_time {
+                                value["servedAtMs"] = json!(now);
                             }
-                            Listed::Ask(record) => Self::access_phone_wire(
-                                &record,
-                                blocks.get(&record.elicitation_id).copied(),
-                                access_names.get(&record.elicitation_id),
-                            ),
-                        };
-                        cingulate_store::omit_package_bodies(&mut value);
-                        if served_time {
-                            value["servedAtMs"] = json!(now);
-                        }
-                        Ok(Some(value))
-                    })?;
+                            Ok(Some(value))
+                        },
+                    )?;
                     let mut reply = json!({"records":page.records,"revision":revision});
                     if let Some(continuation) = page.continuation {
                         reply["continuation"] = continuation;

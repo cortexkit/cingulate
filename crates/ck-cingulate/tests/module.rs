@@ -27,6 +27,8 @@ use tempfile::TempDir;
 use tokio::sync::mpsc;
 use tokio::sync::{watch, Semaphore};
 
+#[path = "module/card_size.rs"]
+mod card_size;
 #[path = "module/federated.rs"]
 mod federated;
 #[path = "module/flow_install_grants.rs"]
@@ -244,7 +246,8 @@ impl Notifier for Recorder {
         let id = pointer["elicitationId"].as_str().unwrap();
         let count: i64 = db
             .query_row(
-                "SELECT count(*) FROM elicitation_records WHERE elicitation_id=?1",
+                "SELECT (SELECT count(*) FROM elicitation_records WHERE elicitation_id=?1) \
+                      + (SELECT count(*) FROM access_asks WHERE elicitation_id=?1)",
                 [id],
                 |r| r.get(0),
             )

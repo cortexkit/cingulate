@@ -183,7 +183,7 @@ Refusals (in addition to shared transport/storage failures below):
 | Code | When |
 |---|---|
 | `elicitation_operator_required` | Route is not an operator route. |
-| `elicitation_invalid_request` | Non-null continuation is missing its fields or has wrong types/range; or a single projected card cannot fit the page budget. |
+| `elicitation_invalid_request` | Non-null continuation is missing its fields or has wrong types/range. |
 
 ## `consent.get`
 

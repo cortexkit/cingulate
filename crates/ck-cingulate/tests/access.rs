@@ -2804,7 +2804,7 @@ async fn permission_phone_pages_and_request_bodies_obey_shared_byte_budgets() {
     for n in 0..4 {
         let mut req = request(None);
         req["call_key"] = json!(format!("large-{n}"));
-        req["pattern"] = json!("p".repeat(1_100_000));
+        req["pattern"] = json!("p".repeat(1_000_000));
         f.ask(&asker, req).await;
     }
     let mut params = json!({});
@@ -2818,7 +2818,7 @@ async fn permission_phone_pages_and_request_bodies_obey_shared_byte_budgets() {
         let card = &page["records"][0];
         assert!(card.get("expiresAtMs").is_none());
         assert!(seen.insert(card["elicitationId"].as_str().unwrap().to_owned()));
-        assert_eq!(card["pattern"], "p".repeat(1_100_000));
+        assert_eq!(card["pattern"], "p".repeat(1_000_000));
         assert_eq!(
             card["facts"]
                 .as_array()
@@ -2826,7 +2826,7 @@ async fn permission_phone_pages_and_request_bodies_obey_shared_byte_budgets() {
                 .iter()
                 .find(|fact| fact["label"] == "Covers")
                 .unwrap()["value"],
-            "p".repeat(1_100_000)
+            "p".repeat(1_000_000)
         );
         if page_number == 3 {
             assert!(page.get("continuation").is_none());

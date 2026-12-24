@@ -88,7 +88,8 @@ Since 0.13.3, subjects append `in project <name>` using only the filing route's 
 cards.
 Package payloads are typed and closed; an invented sample package request is
 SHA-256 checked in `test-vectors/consent-package-card-v1/`. The consent envelope
-limit is 1,310,720 bytes with `elicitation_request_too_large` on overflow.
+limit is 1,310,720 bytes with `elicitation_request_too_large` on overflow, and a card
+may have at most 2 MiB when it is read.
 The phone's pending list omits package script and manifest bodies; answers and
 outcomes keep them, because their readers check the answered card against what
 they sent. All three page below 3 MiB, with continuations documented in

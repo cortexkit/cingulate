@@ -25,6 +25,7 @@ use serde_json::{json, Value};
 mod access;
 mod card_picks;
 mod card_settled;
+mod card_size;
 mod config_plan;
 mod grant_cards;
 mod grant_outbox;
@@ -48,6 +49,7 @@ pub use access::{
     ScopeIdentity, QUICK_SESSION,
 };
 pub use card_picks::{option_requires_presence, CardAnswerRefusal, CardPicksAnswer, PresenceProof};
+pub use card_size::MAX_SERVED_CARD_BYTES;
 pub use config_plan::{ConfigPlanAnswer, ConfigPlanAnswerRoute};
 pub use grant_outbox::{GrantOutboxResult, PendingGrant};
 pub use grant_revoke::{
@@ -795,6 +797,7 @@ impl ConsentStore {
                     // detach mark, or an answer delivered in that call would
                     // also be sent as a late-answer notice.
                     old.detached = false;
+                    card_size::check([old.phone(None), old.requester_read_wire(None)])?;
                     save(tx, &old)?;
                     return Ok(CreateResult {
                         record: old,
@@ -863,6 +866,7 @@ impl ConsentStore {
                 head: identity.head.clone(),
                 quick_session: identity.quick_session,
             };
+            card_size::check([record.phone(None), record.requester_read_wire(None)])?;
             // `broker_action` stays in the schema with default 0 so older
             // versions can still open the store, but this code never reads or
             // writes that column.
@@ -1788,7 +1792,7 @@ impl ConsentStore {
             let mut last_cursor = since;
             let mut continuation = None;
             for (id, at, raw, row_cursor) in rows {
-                let value = match raw.filter(|_| now_ms.saturating_sub(at) < RETENTION_MS) {
+                let mut value = match raw.filter(|_| now_ms.saturating_sub(at) < RETENTION_MS) {
                     Some(raw) => {
                         let mut record: ElicitationRecord = serde_json::from_str(&raw)?;
                         if owner.is_none() {
@@ -1805,13 +1809,14 @@ impl ConsentStore {
                 };
                 // Both feeds keep package bodies. Their only readers are the card's
                 // requester (answers) and prefrontal (outcomes), which check an answered
-                // card against the one that was sent. One card is at most the 1.25 MiB request
-                // cap, so it always fits a page; only phone-facing lists drop the bodies.
-                let size = serde_json::to_vec(&value)?.len() + 1;
+                // card against the one that was sent. Only phone-facing lists drop the
+                // bodies. A card that is filed now always fits a page.
+                let mut size = serde_json::to_vec(&value)?.len() + 1;
+                if size > PAGE_RECORD_BYTES {
+                    value = card_size::without_content(value);
+                    size = serde_json::to_vec(&value)?.len() + 1;
+                }
                 if bytes + size > PAGE_RECORD_BYTES {
-                    if records.is_empty() {
-                        return Err(refuse("elicitation_invalid_request", "card projection exceeds page budget"));
-                    }
                     // A page cursor may acknowledge only the rows actually returned.
                     cursor = last_cursor;
                     continuation = Some(last_cursor);

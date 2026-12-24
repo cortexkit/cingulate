@@ -90,13 +90,14 @@ A package payload is a closed object under `package`: string `package`, integer
 string `manifest_json`.
 It has exactly one grant and one decline option and a decline default.
 All consent envelopes are limited to 1,310,720 bytes, including JSON framing;
-excess bytes are refused as `elicitation_request_too_large`, never truncated.
+excess bytes are refused as `elicitation_request_too_large`, never truncated. So
+is a card of more than 2 MiB when it is read.
 
 `consent.list_pending`, which the phone reads, omits the package `script` and
 `manifest_json` bodies; a full card is returned by `consent.get`. `consent.answers`
 and `consent.outcomes` keep the bodies: their readers (the card's requester and
-prefrontal) check an answered card against the one they sent, and one card,
-at most the envelope limit, always fits a page. Core outcomes preserve an opaque
+prefrontal) check an answered card against the one they sent. A card filed since
+0.75.0 always fits a page; a larger, older one comes without its content. Core outcomes preserve an opaque
 `requester_ref`, include `single_use` only when true, and include `late: true` only
 when the card settled after a committed detach.
 Each serialized page, including its result envelope, is below 3 MiB. A pending

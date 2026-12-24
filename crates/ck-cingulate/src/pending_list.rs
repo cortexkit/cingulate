@@ -1,15 +1,30 @@
 //! One page of `consent.list_pending`.
 
+use std::{collections::HashSet, sync::Mutex};
+
 use cingulate_decode::Refusal;
 use cingulate_store::{AccessRecord, ConsentStore, ElicitationRecord, PAGE_RECORD_BYTES};
 use serde_json::{json, Value};
 
-use crate::{invalid, store_error};
+use crate::store_error;
 
 /// A card or permission ask that is about to be shown.
 pub(crate) enum Listed {
     Card(Box<ElicitationRecord>),
     Ask(Box<AccessRecord>),
+}
+
+/// The ids of cards that were too large to list, so that each is logged once
+/// and not at every read of the list.
+#[derive(Default)]
+pub(crate) struct Unlisted(Mutex<HashSet<String>>);
+
+impl Unlisted {
+    fn report(&self, id: &str, bytes: usize) {
+        if self.0.lock().expect("unlisted lock").insert(id.to_owned()) {
+            tracing::warn!(elicitation_id=%id, bytes, "card is too large to list, so apps don't show it");
+        }
+    }
 }
 
 /// The cards of a page and, if more follow, where the next one starts.
@@ -24,10 +39,15 @@ pub(crate) struct Page {
 /// projected when its turn comes, and none after the first that no longer fits,
 /// because the store stays locked meanwhile. `project` returns `None` for a card that
 /// this reader may not see.
+///
+/// A card that would fill a page by itself is left out. Filing refuses such
+/// cards, but an older version stored them, and the cards behind one must stay
+/// within reach.
 pub(crate) fn page(
     store: &ConsentStore,
     after: Option<&(i64, String)>,
     now_ms: i64,
+    unlisted: &Unlisted,
     mut project: impl FnMut(Listed) -> Result<Option<Value>, Refusal>,
 ) -> Result<Page, Refusal> {
     let mut page = Page {
@@ -61,10 +81,11 @@ pub(crate) fn page(
             .expect("projection serialization")
             .len()
             + 1;
+        if size > PAGE_RECORD_BYTES {
+            unlisted.report(id, size);
+            continue;
+        }
         if bytes + size > PAGE_RECORD_BYTES {
-            if page.records.is_empty() {
-                return Err(invalid("card projection exceeds page budget").reason("page_budget"));
-            }
             page.continuation = last;
             break;
         }
