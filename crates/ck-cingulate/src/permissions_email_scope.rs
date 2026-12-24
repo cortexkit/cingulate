@@ -343,7 +343,11 @@ mod tests {
 
     #[test]
     fn email_addresses_are_exact_and_bounded_by_bytes() {
-        for good in ["A@b".into(), format!("{}@b", "é".repeat(126))] {
+        for good in [
+            "A@b".into(),
+            "o'brien@example.com".into(),
+            format!("{}@b", "é".repeat(126)),
+        ] {
             assert!(address(&good), "{good:?}");
         }
         for bad in [
