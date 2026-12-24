@@ -186,9 +186,7 @@ async fn answered(
 
     let mut answer = read;
     answer["choiceId"] = json!(choice);
-    // A command outside the sandbox needs the check on a paired computer anyway.
-    let asks = required || (name == "paired_desktop" && choice == "run_once");
-    if asks {
+    if required {
         let refused = app.call("consent.answer", answer.clone()).await;
         case["answer_without_check_refused"] = refused;
         if name == "phone" {
@@ -203,7 +201,7 @@ async fn answered(
         required.then_some(&json!("verified"))
     );
     let checks = app.checks();
-    let expected = if asks && name != "phone" { 2 } else { 0 };
+    let expected = if required && name != "phone" { 2 } else { 0 };
     assert_eq!(checks.len(), expected, "{checks:?}");
     case["operator_confirms"] = json!(checks);
     let own = json!({"elicitation_id": id});

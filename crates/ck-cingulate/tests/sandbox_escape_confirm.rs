@@ -446,7 +446,15 @@ async fn the_daemon_never_gets_a_direction_mark_from_a_title() {
 }
 
 #[tokio::test]
-async fn paired_app_presence_is_required_for_sandbox_run_once_even_without_the_flag() {
+async fn paired_app_run_once_needs_the_check_exactly_when_the_card_asks_for_it() {
+    let mut fixture = Fixture::start([], false).await;
+    let app = fixture.paired_app().await;
+    let approved = result(fixture.answer(app, "run_once").await);
+    assert_eq!(approved["elicitation"]["answeredChoiceId"], "run_once");
+    assert_eq!(approved["elicitation"].get("presence"), None);
+    fixture.daemon.shutdown().await;
+    assert_eq!(fixture.daemon.confirm_requests().count(), 0);
+
     let mut fixture = Fixture::start(
         [
             OperatorAnswer::Refused {
@@ -455,7 +463,7 @@ async fn paired_app_presence_is_required_for_sandbox_run_once_even_without_the_f
             },
             OperatorAnswer::Confirmed,
         ],
-        false,
+        true,
     )
     .await;
     let app = fixture.paired_app().await;
@@ -519,9 +527,7 @@ async fn production_phone_always_programs_does_not_request_computer_confirmation
 async fn always_programs_uses_the_run_once_confirmation_route_for_each_desktop() {
     for paired in [false, true] {
         let mut request = always_request();
-        if !paired {
-            request["require_presence"] = json!(true);
-        }
+        request["require_presence"] = json!(true);
         let mut fixture = Fixture::start_with_request(
             [
                 OperatorAnswer::Refused {

@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- When you allow a command outside the sandbox from another of your computers, "Verify it's you" now comes
+  only when the setting or the safety level asks for it, as on your phone and on the computer that asked.
+  Until now it always came there.
+- A saved API key can name another port than 443 or an IP address, such as a server in the home network.
+  Approvals accepts such keys in permission cards and in the vault's statements, and shows the port and the
+  address: "Sent only to nas.home.example:8443/api", "Sent only to [2001:db8::1]/v1". Keys without a port
+  stay exactly as they were. New capability `secret-rule-port/v1`; samples in `secret-rule-port-v1`.
+- `cingulate-grant` 0.5.0 and `cingulate-statements` 0.2.0 read these keys, and give apps the text for them.
+- `cingulate-grant` 0.6.0 reads permissions for emails and websites, such as "anyone at example.com" or
+  "example.com and everything below it", and payloads of a "Don't allow" that can count on all of a
+  person's computers. It answers whether such a refusal covers a request, and gives every app the same
+  sentence for a permission: "Cedar may send email with Gmail to anna@example.com." Contracts
+  `deny-payload-v1.md` and `grant-payload-v1.md`; samples in `deny-payload-v1` and `grant-places-v1`. New
+  capability `grant-places/v1`: a guard waits for it before it files a card with such a permission.
+
 ## 0.77.0 (ck-cingulate), 0.19.48 (cingulate-vectors)
 
 - Approvals has its first setting: "Verify it's you for approvals" decides whether a tap is enough for
@@ -27,17 +42,6 @@
   the person removes a permission. Approvals passes both on, as it does with every member of a row.
 - The phone contract describes `flowInstall.author.agent_id`: the Fonso that asked for an automation, for the
   name and the place of its card only. Approvals passed it on before, too.
-- A saved API key can name another port than 443 or an IP address, such as a server in the home network.
-  Approvals accepts such keys in permission cards and in the vault's statements, and shows the port and the
-  address: "Sent only to nas.home.example:8443/api", "Sent only to [2001:db8::1]/v1". Keys without a port
-  stay exactly as they were. New capability `secret-rule-port/v1`; samples in `secret-rule-port-v1`.
-- `cingulate-grant` 0.5.0 and `cingulate-statements` 0.2.0 read these keys, and give apps the text for them.
-- `cingulate-grant` 0.6.0 reads permissions for emails and websites, such as "anyone at example.com" or
-  "example.com and everything below it", and payloads of a "Don't allow" that can count on all of a
-  person's computers. It answers whether such a refusal covers a request, and gives every app the same
-  sentence for a permission: "Cedar may send email with Gmail to anna@example.com." Contracts
-  `deny-payload-v1.md` and `grant-payload-v1.md`; samples in `deny-payload-v1` and `grant-places-v1`. New
-  capability `grant-places/v1`: a guard waits for it before it files a card with such a permission.
 - New page `test-vectors/README.md`: how to read the recorded samples, and where a live reply differs from them.
 - A worker's request to read, change or run something names the job that the worker was started for
   (`subject.workerTitle`), as cards for commands outside the sandbox already do.

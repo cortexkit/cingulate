@@ -327,12 +327,15 @@ async fn paired_app_can_decline_a_sandbox_escape_without_confirmation() {
             without_feature.unwrap_err().code,
             "elicitation_sandbox_escape_approval_required"
         );
-        let grant = handler
-            .dispatch(&app, "consent.answer", json!({"elicitationId":id,"choiceId":"run_once","userPresence":"verified","clientFeatures":features}))
-            .await
-            .unwrap();
-        assert_eq!(grant["code"], "elicitation_presence_required");
-        assert_eq!(grant["elicitation"]["state"], "pending");
+        if require_presence {
+            // The word of the app alone is no check.
+            let grant = handler
+                .dispatch(&app, "consent.answer", json!({"elicitationId":id,"choiceId":"run_once","userPresence":"verified","clientFeatures":features}))
+                .await
+                .unwrap();
+            assert_eq!(grant["code"], "elicitation_presence_required");
+            assert_eq!(grant["elicitation"]["state"], "pending");
+        }
         let decline = handler
             .dispatch(
                 &app,

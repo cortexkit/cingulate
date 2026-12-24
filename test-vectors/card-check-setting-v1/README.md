@@ -15,9 +15,8 @@ in the contracts.
   service delivered. `answer_without_check_refused` is the answer without a passed
   check: the phone sends no `userPresence`, and on a Desktop the first check is
   declined. `operator_confirms` holds the texts of the checks that Approvals asked
-  the service for. A paired Desktop checks for a command under both values, as it
-  did before; only under `tap_and_check` the answer records `presence`.
-  `requester_get` is what the module reads back, with `everyday` as filed.
+  the service for. `requester_get` is what the module reads back, with `everyday` as
+  filed.
 - `switch-while-open.json` is one card while the setting changes three times. Each
   change brings a watch item and moves the list's `revision` on. The app then
   answers as if a tap were still enough and is refused, the card stays open, and

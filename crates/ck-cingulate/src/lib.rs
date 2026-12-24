@@ -2866,10 +2866,7 @@ impl Handler {
                                 shown,
                             )
                         }
-                        Ok(required)
-                            if (required && stamp.is_alfonso_desktop())
-                                || (paired_app && (required || sandbox_approval)) =>
-                        {
+                        Ok(required) if required && (stamp.is_alfonso_desktop() || paired_app) => {
                             // Check the ordinary answer fields before asking the person.
                             if record.request.kind != "config_plan"
                                 && (params.get("statement").is_some()

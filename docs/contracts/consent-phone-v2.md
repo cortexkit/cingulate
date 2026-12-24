@@ -859,10 +859,12 @@ route without it the approval is refused with the transport error
 `peer_build_not_production`, or, on a card with `requirePresence: true`, with the
 result code `elicitation_presence_required`. The card stays pending; a phone with a
 release build of the app, or a desktop, can approve it.
-A paired desktop must pass `operator.confirm` on the answering route for
-`run_once`, even when `requirePresence` is absent. If "Verify it's you" does not confirm,
-the answer returns `elicitation_presence_required` and the live card stays open.
-Decline never prompts.
+On a paired desktop, Cingulate asks for "Verify it's you" (`operator.confirm` on the
+answering route) only when the card has `requirePresence: true`, as on every other
+device (0.78.0). If the check does not confirm, the answer returns
+`elicitation_presence_required` and the live card stays open. Decline never prompts.
+Before 0.78.0 a paired desktop was asked for every approval of a sandbox escape,
+whatever the card said.
 
 The renderer feature by itself is not approval authority. An answer from an
 operator surface without device authority or without the renderer feature refuses
@@ -888,7 +890,7 @@ failed or refused "Verify it's you" returns
 
 Without the capability, older services prompt for every local Desktop
 approval of a sandbox escape regardless of the card's `requirePresence`.
-Local Desktop declines never prompt. Phone and paired Desktop rules are unchanged.
+Local Desktop declines never prompt.
 
 ### Worker attribution (0.44.0)
 
@@ -1544,7 +1546,7 @@ Cingulate refuses kind/shape or version/shape mismatches and unknown or mixed
 fields. It also checks [scope readability at filing](consent-requester-v2.md#scope-checks-at-filing-ck-cingulate-0285);
 the vault owns host grammar, public-suffix policy and scope matching.
 
-(0.77.0) In every version of the use and flow statements, a rule or the flat
+(0.78.0) In every version of the use and flow statements, a rule or the flat
 single-host form may carry `port`, and `host` may be an IP address. A missing port
 means 443. **Always show the port: it is part of what the person allows.** Write a rule
 as `<host>[:<port>]<path_prefix>`, with an IPv6 address in brackets:
