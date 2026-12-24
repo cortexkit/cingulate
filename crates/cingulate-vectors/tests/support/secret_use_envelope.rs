@@ -197,6 +197,10 @@ impl PermissionsRuntime for ComputerNames {
         method: &str,
         params: Value,
     ) -> Result<Value, PermissionsCallError> {
+        // An answer also asks for the device's name. This set is older than that.
+        if method == "callosum.device_names" {
+            return Err(PermissionsCallError::Refused("unknown_method".into()));
+        }
         assert_eq!(module, "callosum");
         assert_eq!(method, "callosum.computers_read");
         // The paired computer's machine ID is also the fingerprint of an

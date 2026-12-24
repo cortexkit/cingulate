@@ -464,6 +464,10 @@ impl PermissionsRuntime for GrantInstallComputers {
         method: &str,
         _params: Value,
     ) -> Result<Value, PermissionsCallError> {
+        // An answer also asks for the device's name. This set is older than that.
+        if method == "callosum.device_names" {
+            return Err(PermissionsCallError::Refused("unknown_method".into()));
+        }
         assert_eq!((module, method), ("callosum", "callosum.computers_read"));
         Ok(json!({
             "self": {

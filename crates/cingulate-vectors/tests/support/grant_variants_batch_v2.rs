@@ -142,6 +142,10 @@ impl PermissionsRuntime for Computer {
         method: &str,
         params: Value,
     ) -> Result<Value, PermissionsCallError> {
+        // An answer also asks for the device's name. This set is older than that.
+        if method == "callosum.device_names" {
+            return Err(PermissionsCallError::Refused("unknown_method".into()));
+        }
         assert_eq!((module, method), ("callosum", "callosum.computers_read"));
         let [machine_id] = &params["machine_ids"].as_array().unwrap()[..] else {
             panic!("the cards of this set name one computer: {params}")
