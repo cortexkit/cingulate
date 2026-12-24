@@ -33,6 +33,8 @@ enum Answer {
 #[derive(Default)]
 struct CatalogShape {
     complete: Option<bool>,
+    /// From this many reads on, the list has the holder and is complete.
+    complete_from_read: Option<usize>,
     omit_holder: bool,
     bus_listed: bool,
 }
@@ -42,6 +44,7 @@ struct Runtime {
     state: StdMutex<Option<&'static str>>,
     answer: StdMutex<Answer>,
     list_calls: AtomicUsize,
+    catalog_reads: AtomicUsize,
     catalog_shape: StdMutex<CatalogShape>,
     revoke_outcome: StdMutex<Option<&'static str>>,
     revoke_reply: StdMutex<Option<Value>>,
@@ -71,7 +74,12 @@ impl PermissionsRuntime for Runtime {
         let mut modules = vec![
             json!({"module_id":"indexer","ready":true,"roles":[],"control_ops":[],"display_name":"Indexer"}),
         ];
-        let shape = self.catalog_shape.lock().unwrap();
+        let mut shape = self.catalog_shape.lock().unwrap();
+        let read = self.catalog_reads.fetch_add(1, Ordering::SeqCst) + 1;
+        if shape.complete_from_read.is_some_and(|from| read >= from) {
+            shape.complete = Some(true);
+            shape.omit_holder = false;
+        }
         if !shape.omit_holder {
             modules.push(json!({
             "module_id":MODULE,"ready":provider.ready,"state":*self.state.lock().unwrap(),"roles":[role],"control_ops":[],
@@ -183,6 +191,7 @@ impl Fixture {
             state: StdMutex::new(None),
             answer: StdMutex::new(Answer::Reply(json!({"grants":[]}))),
             list_calls: AtomicUsize::new(0),
+            catalog_reads: AtomicUsize::new(0),
             catalog_shape: StdMutex::new(CatalogShape::default()),
             revoke_outcome: StdMutex::new(None),
             revoke_reply: StdMutex::new(None),
@@ -1078,4 +1087,69 @@ async fn a_refused_direct_removal_is_pending_only_when_it_is_also_stored() {
     let text = log.text();
     assert_eq!(text.lines().count(), 1, "{text}");
     assert!(text.contains("grant_locked"), "{text}");
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_page_waits_a_moment_for_modules_missing_from_the_list() {
+    let fixture = Fixture::new();
+    fixture.rows(json!([{"id":"one"}]));
+    let missing = |complete_from_read| {
+        fixture.runtime.catalog_reads.store(0, Ordering::SeqCst);
+        *fixture.runtime.catalog_shape.lock().unwrap() = CatalogShape {
+            complete: Some(false),
+            complete_from_read,
+            omit_holder: true,
+            bus_listed: true,
+        };
+    };
+    let params = || json!({"clientFeatures":[CATALOG_STATE_FEATURE]});
+
+    missing(Some(3));
+    let started = Instant::now();
+    let reply = fixture.list(params()).await;
+    assert_eq!(reply["modules"][0]["grants"][0]["id"], "one");
+    assert!(reply.get("catalog_incomplete").is_none(), "{reply}");
+    assert!(started.elapsed() < Duration::from_secs(1));
+
+    missing(None);
+    let started = Instant::now();
+    let reply = fixture.list(params()).await;
+    assert_eq!(reply["modules"], json!([]));
+    assert_eq!(reply["catalog_incomplete"], true);
+    let took = started.elapsed();
+    assert!(took >= Duration::from_secs(3) && took < Duration::from_secs(4));
+
+    let mut unchanged = params();
+    unchanged["since_version"] = reply["version"].clone();
+    let unchanged = fixture.list(unchanged).await;
+    assert_eq!(
+        unchanged,
+        json!({"version":reply["version"],"unchanged":true,"catalog_incomplete":true})
+    );
+    // Any other reader gets the reply that it has always got.
+    assert_eq!(
+        fixture.list(json!({})).await,
+        json!({"version":reply["version"],"modules":[]})
+    );
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_module_missing_from_an_incomplete_list_keeps_its_last_read() {
+    let (_dir, fixture) = Fixture::durable().await;
+    fixture.rows(json!([{"id":"one"}]));
+    fixture.list(json!({})).await;
+    let set = |complete, omit_holder| {
+        *fixture.runtime.catalog_shape.lock().unwrap() = CatalogShape {
+            complete: Some(complete),
+            omit_holder,
+            bus_listed: true,
+            ..Default::default()
+        };
+    };
+    set(false, true);
+    assert_eq!(fixture.list(last_read_params()).await["modules"], json!([]));
+    set(true, false);
+    fixture.ready(false);
+    let listed = fixture.list(last_read_params()).await;
+    assert_eq!(remembered(&listed)["grants"][0]["id"], "one");
 }

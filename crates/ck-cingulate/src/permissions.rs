@@ -17,6 +17,8 @@ use subc_protocol::{BindIdentity, RouteTarget};
 
 #[cfg(test)]
 mod list_tests;
+mod module_list;
+use module_list::ModuleList;
 mod pending;
 pub(super) use pending::PendingRevokes;
 
@@ -27,6 +29,7 @@ const LAST_READ_FEATURE: &str = "last-read-permissions";
 pub(super) const INCOMPLETE_CAPABILITY: &str = "permissions-incomplete/v1";
 pub(super) const REVOKE_ALL_CAPABILITY: &str = "permissions-revoke-all/v1";
 const INCOMPLETE_FEATURE: &str = "incomplete-permissions";
+const CATALOG_STATE_FEATURE: &str = "permissions-catalog-state";
 const MESSAGE_BUS_MODULE: &str = "ckbus";
 static NEXT_ROUTE: AtomicU64 = AtomicU64::new(1);
 
@@ -845,6 +848,8 @@ impl Handler {
             && checked_feature_declared(params, LAST_READ_FEATURE)?;
         let show_incomplete = method == "permissions.list_all"
             && checked_feature_declared(params, INCOMPLETE_FEATURE)?;
+        let show_catalog_state = method == "permissions.list_all"
+            && checked_feature_declared(params, CATALOG_STATE_FEATURE)?;
         let scoped = if method == REVOKE && params.get("targets").is_some() {
             Some(ScopedRevoke::parse(params)?)
         } else {
@@ -856,11 +861,17 @@ impl Handler {
             None
         };
         let runtime = self.permissions_runtime();
-        let catalog_order = self.inner.grant_revokes.inventory_order();
-        let catalog = tokio::time::timeout(PROVIDER_TIMEOUT, runtime.catalog())
-            .await
-            .map_err(|_| unavailable())?
-            .map_err(|_| unavailable())?;
+        let inventory = &self.inner.grant_revokes;
+        let module_list = if method == "permissions.list_all" {
+            ModuleList::read_for_page(runtime.as_ref(), inventory).await?
+        } else {
+            ModuleList::read(runtime.as_ref(), inventory).await?
+        };
+        let modules_missing = module_list.incomplete();
+        let ModuleList {
+            order: catalog_order,
+            catalog,
+        } = module_list;
         // Only a complete catalog proves the bus is absent. An incomplete list
         // refuses durable removals below; an older reply without the marker
         // retains the established durable path.
@@ -1205,6 +1216,9 @@ impl Handler {
         };
         if let Some(read_at) = read_at {
             reply["fleet_status_read_at_ms"] = json!(read_at);
+        }
+        if show_catalog_state && modules_missing {
+            reply["catalog_incomplete"] = json!(true);
         }
         Ok(reply)
     }

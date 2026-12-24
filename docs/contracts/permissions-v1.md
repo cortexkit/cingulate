@@ -655,6 +655,37 @@ What to show (app authors):
 
 See the [incomplete-permissions vectors](../../test-vectors/permissions-incomplete-v1/README.md).
 
+### When modules are missing from the list (0.75.0)
+
+While modules start, stop or update, the daemon can say that its own module list isn't
+complete (`catalog_complete: false` in `catalog.list`). A module that isn't there yet
+has no entry in `modules`, not even an `unreachable` one, so without a hint the page
+would look as if its permissions didn't exist.
+
+- `permissions.list_all` then asks the daemon again for up to three seconds and answers
+  as soon as the list is complete.
+- If it still isn't, the reply has what is there, and `"catalog_incomplete": true` at
+  the top level for a request whose `clientFeatures` contains
+  `"permissions-catalog-state"`:
+
+  ```json
+  {"version":"<hex>","catalog_incomplete":true,"modules":[ ... ]}
+  ```
+
+- The member is only ever `true`. It is missing when the list is complete and when an
+  older daemon doesn't say. `version` doesn't cover it, so an `unchanged` reply carries
+  it too.
+- Approvals remembers nothing about the missing modules from such a reply: their
+  [last-read permissions](#permissions-last-read-0700) stay as they were.
+- `permissions.revoke` doesn't wait. What it does with an incomplete list is in
+  [grant-revoke/v1](grant-revoke-v1.md#a-computer-without-the-message-bus-0700).
+
+What to show (app authors): say that some modules are still starting and that their
+permissions are missing here. Never show an empty list as "no permissions" while the
+member is there. Read again after a few seconds.
+
+See the [samples](../../test-vectors/permissions-catalog-state-v1/README.md).
+
 ### Serving email rule scope (0.51.0)
 
 `permissions.list_all` accepts optional `clientFeatures`, an array of strings.

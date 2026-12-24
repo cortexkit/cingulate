@@ -277,7 +277,7 @@ fn approvals_declares_permissions_revoke_all_capability() {
         .any(|cap| cap == REVOKE_ALL_CAPABILITY));
 }
 
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn marker_present_on_live_last_read_and_local_kept_rows() {
     // Live row, plus a local row on the same guard that must not carry it.
     let live = fleet_row("shared-live", "sharedlive", 1);
@@ -350,7 +350,7 @@ async fn marker_present_on_live_last_read_and_local_kept_rows() {
     assert!(marker_present(kept_row));
 }
 
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn marker_missing_for_capability_bus_and_row_exclusions() {
     for (fleet_cap, durable_cap) in [(false, true), (true, false), (false, false)] {
         let fixture = open_fixture(runtime(
@@ -510,7 +510,7 @@ async fn kept_all_computers_fixture(state: &str) -> DurableFixture {
     fixture
 }
 
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn marker_missing_on_kept_all_computers_rows_pending_failed_complete() {
     for state in ["pending", "failed", "unrecorded", "complete"] {
         let fixture = kept_all_computers_fixture(state).await;
@@ -555,7 +555,7 @@ async fn marker_missing_on_kept_all_computers_rows_pending_failed_complete() {
     }
 }
 
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn guard_supplied_revoke_all_never_changes_the_listing() {
     // Eligible guard: provider-supplied true or false is replaced by Approvals'
     // own value, so the reply equals one from a guard that sent neither.
@@ -688,7 +688,7 @@ async fn guard_supplied_revoke_all_never_changes_the_listing() {
     }
 }
 
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn marker_and_scope_unsupported_agree_across_capabilities_and_bus() {
     let buses = [
         Bus::Listed,
@@ -748,7 +748,7 @@ async fn marker_and_scope_unsupported_agree_across_capabilities_and_bus() {
     }
 }
 
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn last_read_marker_and_scope_unsupported_agree() {
     // last_read is served only for durable guards when a complete catalog has
     // not proven the message bus absent and an unlisted incomplete catalog is
@@ -817,7 +817,7 @@ async fn last_read_marker_and_scope_unsupported_agree() {
     }
 }
 
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn a_removal_that_no_stopped_guard_can_receive_asks_nobody_to_verify() {
     for bus in [Bus::Listed, Bus::Unmarked, Bus::ProvablyAbsent] {
         let plain = row(MODULE, "plain", "agent-alf");
@@ -837,7 +837,7 @@ async fn a_removal_that_no_stopped_guard_can_receive_asks_nobody_to_verify() {
     }
 }
 
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn a_single_removal_keeps_the_permission_it_just_read() {
     // The page last read grant 60. The module that holds the permission has
     // replaced it by grant 61 since then.
@@ -866,7 +866,7 @@ async fn a_single_removal_keeps_the_permission_it_just_read() {
     }
 }
 
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn a_listed_permission_that_a_guard_kept_can_be_removed_everywhere_again() {
     let statuses = new_statuses();
     let kept = vec![fleet_row("shared", "shared", 70)];
@@ -890,7 +890,7 @@ async fn a_listed_permission_that_a_guard_kept_can_be_removed_everywhere_again()
     }
 }
 
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn a_kept_row_with_a_replacement_does_not_offer_removal_everywhere() {
     // The new grant has the same id, or only the same row key.
     for replacement_id in ["shared", "another-id"] {
@@ -919,7 +919,7 @@ async fn a_kept_row_with_a_replacement_does_not_offer_removal_everywhere() {
     }
 }
 
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn a_kept_row_leaves_the_page_when_its_permission_ends() {
     // PEER never reports anything, so nothing else would ever settle the row.
     for scope in ["this_computer", "all_computers"] {
@@ -945,7 +945,7 @@ async fn a_kept_row_leaves_the_page_when_its_permission_ends() {
     }
 }
 
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn a_partial_list_does_not_prove_a_removal() {
     for scope in ["this_computer", "all_computers"] {
         let statuses = new_statuses();

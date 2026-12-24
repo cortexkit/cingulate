@@ -44,6 +44,7 @@ for example in \
   generate_option_presence_vectors \
   generate_phone_ordinary_cards_vectors \
   generate_served_time_vectors \
+  generate_permissions_catalog_state_vectors \
   generate_permissions_deny_revoke_vectors \
   generate_permissions_incomplete_vectors \
   generate_permissions_last_read_vectors \

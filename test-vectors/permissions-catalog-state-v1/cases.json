@@ -1,0 +1,809 @@
+{
+  "cases": {
+    "no-module-local-desktop": [
+      {
+        "catalog": {
+          "catalog_complete": false,
+          "modules": []
+        },
+        "method": "permissions.list_all",
+        "params": {
+          "clientFeatures": [
+            "permissions-catalog-state"
+          ]
+        },
+        "reply": {
+          "catalog_incomplete": true,
+          "modules": [],
+          "version": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "step": "missing"
+      },
+      {
+        "catalog": {
+          "catalog_complete": false,
+          "modules": []
+        },
+        "method": "permissions.list_all",
+        "params": {
+          "clientFeatures": [
+            "permissions-catalog-state"
+          ],
+          "since_version": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "reply": {
+          "catalog_incomplete": true,
+          "unchanged": true,
+          "version": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "step": "missing-unchanged"
+      },
+      {
+        "catalog": {
+          "catalog_complete": false,
+          "modules": []
+        },
+        "method": "permissions.list_all",
+        "params": {},
+        "reply": {
+          "modules": [],
+          "version": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "step": "missing-without-the-feature"
+      },
+      {
+        "catalog": {
+          "catalog_complete": true,
+          "modules": [
+            "cerebellum",
+            "plexus"
+          ]
+        },
+        "method": "permissions.list_all",
+        "params": {
+          "clientFeatures": [
+            "permissions-catalog-state"
+          ]
+        },
+        "reply": {
+          "modules": [
+            {
+              "grants": [
+                {
+                  "agent_id": "agent-alf",
+                  "granted_at_ms": 1000000,
+                  "holder": {
+                    "agent_id": "agent-alf",
+                    "kind": "agent"
+                  },
+                  "id": "cerebellum-1",
+                  "module": "cerebellum",
+                  "scope": "app",
+                  "scope_label": "the app TextEdit",
+                  "subject_label": "TextEdit"
+                }
+              ],
+              "module": "cerebellum",
+              "status": "ok"
+            },
+            {
+              "grants": [
+                {
+                  "agent_id": "agent-alf",
+                  "granted_at_ms": 1000000,
+                  "holder": {
+                    "agent_id": "agent-alf",
+                    "kind": "agent"
+                  },
+                  "id": "plexus-1",
+                  "module": "plexus",
+                  "scope": "agent_hires",
+                  "scope_label": "hire helpers without asking again",
+                  "subject_label": "Hire helpers"
+                }
+              ],
+              "module": "plexus",
+              "status": "ok"
+            }
+          ],
+          "version": "fe3a8fc2ad8a4216327357ac087727a283abe7e387c1441bb336c16316286cc0"
+        },
+        "step": "complete"
+      }
+    ],
+    "no-module-paired-desktop": [
+      {
+        "catalog": {
+          "catalog_complete": false,
+          "modules": []
+        },
+        "method": "permissions.list_all",
+        "params": {
+          "clientFeatures": [
+            "permissions-catalog-state"
+          ]
+        },
+        "reply": {
+          "catalog_incomplete": true,
+          "modules": [],
+          "version": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "step": "missing"
+      },
+      {
+        "catalog": {
+          "catalog_complete": false,
+          "modules": []
+        },
+        "method": "permissions.list_all",
+        "params": {
+          "clientFeatures": [
+            "permissions-catalog-state"
+          ],
+          "since_version": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "reply": {
+          "catalog_incomplete": true,
+          "unchanged": true,
+          "version": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "step": "missing-unchanged"
+      },
+      {
+        "catalog": {
+          "catalog_complete": false,
+          "modules": []
+        },
+        "method": "permissions.list_all",
+        "params": {},
+        "reply": {
+          "modules": [],
+          "version": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "step": "missing-without-the-feature"
+      },
+      {
+        "catalog": {
+          "catalog_complete": true,
+          "modules": [
+            "cerebellum",
+            "plexus"
+          ]
+        },
+        "method": "permissions.list_all",
+        "params": {
+          "clientFeatures": [
+            "permissions-catalog-state"
+          ]
+        },
+        "reply": {
+          "modules": [
+            {
+              "grants": [
+                {
+                  "agent_id": "agent-alf",
+                  "granted_at_ms": 1000000,
+                  "holder": {
+                    "agent_id": "agent-alf",
+                    "kind": "agent"
+                  },
+                  "id": "cerebellum-1",
+                  "module": "cerebellum",
+                  "scope": "app",
+                  "scope_label": "the app TextEdit",
+                  "subject_label": "TextEdit"
+                }
+              ],
+              "module": "cerebellum",
+              "status": "ok"
+            },
+            {
+              "grants": [
+                {
+                  "agent_id": "agent-alf",
+                  "granted_at_ms": 1000000,
+                  "holder": {
+                    "agent_id": "agent-alf",
+                    "kind": "agent"
+                  },
+                  "id": "plexus-1",
+                  "module": "plexus",
+                  "scope": "agent_hires",
+                  "scope_label": "hire helpers without asking again",
+                  "subject_label": "Hire helpers"
+                }
+              ],
+              "module": "plexus",
+              "status": "ok"
+            }
+          ],
+          "version": "fe3a8fc2ad8a4216327357ac087727a283abe7e387c1441bb336c16316286cc0"
+        },
+        "step": "complete"
+      }
+    ],
+    "no-module-phone": [
+      {
+        "catalog": {
+          "catalog_complete": false,
+          "modules": []
+        },
+        "method": "permissions.list_all",
+        "params": {
+          "clientFeatures": [
+            "permissions-catalog-state"
+          ]
+        },
+        "reply": {
+          "catalog_incomplete": true,
+          "modules": [],
+          "version": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "step": "missing"
+      },
+      {
+        "catalog": {
+          "catalog_complete": false,
+          "modules": []
+        },
+        "method": "permissions.list_all",
+        "params": {
+          "clientFeatures": [
+            "permissions-catalog-state"
+          ],
+          "since_version": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "reply": {
+          "catalog_incomplete": true,
+          "unchanged": true,
+          "version": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "step": "missing-unchanged"
+      },
+      {
+        "catalog": {
+          "catalog_complete": false,
+          "modules": []
+        },
+        "method": "permissions.list_all",
+        "params": {},
+        "reply": {
+          "modules": [],
+          "version": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "step": "missing-without-the-feature"
+      },
+      {
+        "catalog": {
+          "catalog_complete": true,
+          "modules": [
+            "cerebellum",
+            "plexus"
+          ]
+        },
+        "method": "permissions.list_all",
+        "params": {
+          "clientFeatures": [
+            "permissions-catalog-state"
+          ]
+        },
+        "reply": {
+          "modules": [
+            {
+              "grants": [
+                {
+                  "agent_id": "agent-alf",
+                  "granted_at_ms": 1000000,
+                  "holder": {
+                    "agent_id": "agent-alf",
+                    "kind": "agent"
+                  },
+                  "id": "cerebellum-1",
+                  "module": "cerebellum",
+                  "scope": "app",
+                  "scope_label": "the app TextEdit",
+                  "subject_label": "TextEdit"
+                }
+              ],
+              "module": "cerebellum",
+              "status": "ok"
+            },
+            {
+              "grants": [
+                {
+                  "agent_id": "agent-alf",
+                  "granted_at_ms": 1000000,
+                  "holder": {
+                    "agent_id": "agent-alf",
+                    "kind": "agent"
+                  },
+                  "id": "plexus-1",
+                  "module": "plexus",
+                  "scope": "agent_hires",
+                  "scope_label": "hire helpers without asking again",
+                  "subject_label": "Hire helpers"
+                }
+              ],
+              "module": "plexus",
+              "status": "ok"
+            }
+          ],
+          "version": "fe3a8fc2ad8a4216327357ac087727a283abe7e387c1441bb336c16316286cc0"
+        },
+        "step": "complete"
+      }
+    ],
+    "one-module-local-desktop": [
+      {
+        "catalog": {
+          "catalog_complete": false,
+          "modules": [
+            "cerebellum"
+          ]
+        },
+        "method": "permissions.list_all",
+        "params": {
+          "clientFeatures": [
+            "permissions-catalog-state"
+          ]
+        },
+        "reply": {
+          "catalog_incomplete": true,
+          "modules": [
+            {
+              "grants": [
+                {
+                  "agent_id": "agent-alf",
+                  "granted_at_ms": 1000000,
+                  "holder": {
+                    "agent_id": "agent-alf",
+                    "kind": "agent"
+                  },
+                  "id": "cerebellum-1",
+                  "module": "cerebellum",
+                  "scope": "app",
+                  "scope_label": "the app TextEdit",
+                  "subject_label": "TextEdit"
+                }
+              ],
+              "module": "cerebellum",
+              "status": "ok"
+            }
+          ],
+          "version": "cb547bf2828640e141dfdb47425a3b66fdb17f7231af6584fe562a04a701a3c0"
+        },
+        "step": "missing"
+      },
+      {
+        "catalog": {
+          "catalog_complete": false,
+          "modules": [
+            "cerebellum"
+          ]
+        },
+        "method": "permissions.list_all",
+        "params": {
+          "clientFeatures": [
+            "permissions-catalog-state"
+          ],
+          "since_version": "cb547bf2828640e141dfdb47425a3b66fdb17f7231af6584fe562a04a701a3c0"
+        },
+        "reply": {
+          "catalog_incomplete": true,
+          "unchanged": true,
+          "version": "cb547bf2828640e141dfdb47425a3b66fdb17f7231af6584fe562a04a701a3c0"
+        },
+        "step": "missing-unchanged"
+      },
+      {
+        "catalog": {
+          "catalog_complete": false,
+          "modules": [
+            "cerebellum"
+          ]
+        },
+        "method": "permissions.list_all",
+        "params": {},
+        "reply": {
+          "modules": [
+            {
+              "grants": [
+                {
+                  "agent_id": "agent-alf",
+                  "granted_at_ms": 1000000,
+                  "holder": {
+                    "agent_id": "agent-alf",
+                    "kind": "agent"
+                  },
+                  "id": "cerebellum-1",
+                  "module": "cerebellum",
+                  "scope": "app",
+                  "scope_label": "the app TextEdit",
+                  "subject_label": "TextEdit"
+                }
+              ],
+              "module": "cerebellum",
+              "status": "ok"
+            }
+          ],
+          "version": "cb547bf2828640e141dfdb47425a3b66fdb17f7231af6584fe562a04a701a3c0"
+        },
+        "step": "missing-without-the-feature"
+      },
+      {
+        "catalog": {
+          "catalog_complete": true,
+          "modules": [
+            "cerebellum",
+            "plexus"
+          ]
+        },
+        "method": "permissions.list_all",
+        "params": {
+          "clientFeatures": [
+            "permissions-catalog-state"
+          ]
+        },
+        "reply": {
+          "modules": [
+            {
+              "grants": [
+                {
+                  "agent_id": "agent-alf",
+                  "granted_at_ms": 1000000,
+                  "holder": {
+                    "agent_id": "agent-alf",
+                    "kind": "agent"
+                  },
+                  "id": "cerebellum-1",
+                  "module": "cerebellum",
+                  "scope": "app",
+                  "scope_label": "the app TextEdit",
+                  "subject_label": "TextEdit"
+                }
+              ],
+              "module": "cerebellum",
+              "status": "ok"
+            },
+            {
+              "grants": [
+                {
+                  "agent_id": "agent-alf",
+                  "granted_at_ms": 1000000,
+                  "holder": {
+                    "agent_id": "agent-alf",
+                    "kind": "agent"
+                  },
+                  "id": "plexus-1",
+                  "module": "plexus",
+                  "scope": "agent_hires",
+                  "scope_label": "hire helpers without asking again",
+                  "subject_label": "Hire helpers"
+                }
+              ],
+              "module": "plexus",
+              "status": "ok"
+            }
+          ],
+          "version": "fe3a8fc2ad8a4216327357ac087727a283abe7e387c1441bb336c16316286cc0"
+        },
+        "step": "complete"
+      }
+    ],
+    "one-module-paired-desktop": [
+      {
+        "catalog": {
+          "catalog_complete": false,
+          "modules": [
+            "cerebellum"
+          ]
+        },
+        "method": "permissions.list_all",
+        "params": {
+          "clientFeatures": [
+            "permissions-catalog-state"
+          ]
+        },
+        "reply": {
+          "catalog_incomplete": true,
+          "modules": [
+            {
+              "grants": [
+                {
+                  "agent_id": "agent-alf",
+                  "granted_at_ms": 1000000,
+                  "holder": {
+                    "agent_id": "agent-alf",
+                    "kind": "agent"
+                  },
+                  "id": "cerebellum-1",
+                  "module": "cerebellum",
+                  "scope": "app",
+                  "scope_label": "the app TextEdit",
+                  "subject_label": "TextEdit"
+                }
+              ],
+              "module": "cerebellum",
+              "status": "ok"
+            }
+          ],
+          "version": "cb547bf2828640e141dfdb47425a3b66fdb17f7231af6584fe562a04a701a3c0"
+        },
+        "step": "missing"
+      },
+      {
+        "catalog": {
+          "catalog_complete": false,
+          "modules": [
+            "cerebellum"
+          ]
+        },
+        "method": "permissions.list_all",
+        "params": {
+          "clientFeatures": [
+            "permissions-catalog-state"
+          ],
+          "since_version": "cb547bf2828640e141dfdb47425a3b66fdb17f7231af6584fe562a04a701a3c0"
+        },
+        "reply": {
+          "catalog_incomplete": true,
+          "unchanged": true,
+          "version": "cb547bf2828640e141dfdb47425a3b66fdb17f7231af6584fe562a04a701a3c0"
+        },
+        "step": "missing-unchanged"
+      },
+      {
+        "catalog": {
+          "catalog_complete": false,
+          "modules": [
+            "cerebellum"
+          ]
+        },
+        "method": "permissions.list_all",
+        "params": {},
+        "reply": {
+          "modules": [
+            {
+              "grants": [
+                {
+                  "agent_id": "agent-alf",
+                  "granted_at_ms": 1000000,
+                  "holder": {
+                    "agent_id": "agent-alf",
+                    "kind": "agent"
+                  },
+                  "id": "cerebellum-1",
+                  "module": "cerebellum",
+                  "scope": "app",
+                  "scope_label": "the app TextEdit",
+                  "subject_label": "TextEdit"
+                }
+              ],
+              "module": "cerebellum",
+              "status": "ok"
+            }
+          ],
+          "version": "cb547bf2828640e141dfdb47425a3b66fdb17f7231af6584fe562a04a701a3c0"
+        },
+        "step": "missing-without-the-feature"
+      },
+      {
+        "catalog": {
+          "catalog_complete": true,
+          "modules": [
+            "cerebellum",
+            "plexus"
+          ]
+        },
+        "method": "permissions.list_all",
+        "params": {
+          "clientFeatures": [
+            "permissions-catalog-state"
+          ]
+        },
+        "reply": {
+          "modules": [
+            {
+              "grants": [
+                {
+                  "agent_id": "agent-alf",
+                  "granted_at_ms": 1000000,
+                  "holder": {
+                    "agent_id": "agent-alf",
+                    "kind": "agent"
+                  },
+                  "id": "cerebellum-1",
+                  "module": "cerebellum",
+                  "scope": "app",
+                  "scope_label": "the app TextEdit",
+                  "subject_label": "TextEdit"
+                }
+              ],
+              "module": "cerebellum",
+              "status": "ok"
+            },
+            {
+              "grants": [
+                {
+                  "agent_id": "agent-alf",
+                  "granted_at_ms": 1000000,
+                  "holder": {
+                    "agent_id": "agent-alf",
+                    "kind": "agent"
+                  },
+                  "id": "plexus-1",
+                  "module": "plexus",
+                  "scope": "agent_hires",
+                  "scope_label": "hire helpers without asking again",
+                  "subject_label": "Hire helpers"
+                }
+              ],
+              "module": "plexus",
+              "status": "ok"
+            }
+          ],
+          "version": "fe3a8fc2ad8a4216327357ac087727a283abe7e387c1441bb336c16316286cc0"
+        },
+        "step": "complete"
+      }
+    ],
+    "one-module-phone": [
+      {
+        "catalog": {
+          "catalog_complete": false,
+          "modules": [
+            "cerebellum"
+          ]
+        },
+        "method": "permissions.list_all",
+        "params": {
+          "clientFeatures": [
+            "permissions-catalog-state"
+          ]
+        },
+        "reply": {
+          "catalog_incomplete": true,
+          "modules": [
+            {
+              "grants": [
+                {
+                  "agent_id": "agent-alf",
+                  "granted_at_ms": 1000000,
+                  "holder": {
+                    "agent_id": "agent-alf",
+                    "kind": "agent"
+                  },
+                  "id": "cerebellum-1",
+                  "module": "cerebellum",
+                  "scope": "app",
+                  "scope_label": "the app TextEdit",
+                  "subject_label": "TextEdit"
+                }
+              ],
+              "module": "cerebellum",
+              "status": "ok"
+            }
+          ],
+          "version": "cb547bf2828640e141dfdb47425a3b66fdb17f7231af6584fe562a04a701a3c0"
+        },
+        "step": "missing"
+      },
+      {
+        "catalog": {
+          "catalog_complete": false,
+          "modules": [
+            "cerebellum"
+          ]
+        },
+        "method": "permissions.list_all",
+        "params": {
+          "clientFeatures": [
+            "permissions-catalog-state"
+          ],
+          "since_version": "cb547bf2828640e141dfdb47425a3b66fdb17f7231af6584fe562a04a701a3c0"
+        },
+        "reply": {
+          "catalog_incomplete": true,
+          "unchanged": true,
+          "version": "cb547bf2828640e141dfdb47425a3b66fdb17f7231af6584fe562a04a701a3c0"
+        },
+        "step": "missing-unchanged"
+      },
+      {
+        "catalog": {
+          "catalog_complete": false,
+          "modules": [
+            "cerebellum"
+          ]
+        },
+        "method": "permissions.list_all",
+        "params": {},
+        "reply": {
+          "modules": [
+            {
+              "grants": [
+                {
+                  "agent_id": "agent-alf",
+                  "granted_at_ms": 1000000,
+                  "holder": {
+                    "agent_id": "agent-alf",
+                    "kind": "agent"
+                  },
+                  "id": "cerebellum-1",
+                  "module": "cerebellum",
+                  "scope": "app",
+                  "scope_label": "the app TextEdit",
+                  "subject_label": "TextEdit"
+                }
+              ],
+              "module": "cerebellum",
+              "status": "ok"
+            }
+          ],
+          "version": "cb547bf2828640e141dfdb47425a3b66fdb17f7231af6584fe562a04a701a3c0"
+        },
+        "step": "missing-without-the-feature"
+      },
+      {
+        "catalog": {
+          "catalog_complete": true,
+          "modules": [
+            "cerebellum",
+            "plexus"
+          ]
+        },
+        "method": "permissions.list_all",
+        "params": {
+          "clientFeatures": [
+            "permissions-catalog-state"
+          ]
+        },
+        "reply": {
+          "modules": [
+            {
+              "grants": [
+                {
+                  "agent_id": "agent-alf",
+                  "granted_at_ms": 1000000,
+                  "holder": {
+                    "agent_id": "agent-alf",
+                    "kind": "agent"
+                  },
+                  "id": "cerebellum-1",
+                  "module": "cerebellum",
+                  "scope": "app",
+                  "scope_label": "the app TextEdit",
+                  "subject_label": "TextEdit"
+                }
+              ],
+              "module": "cerebellum",
+              "status": "ok"
+            },
+            {
+              "grants": [
+                {
+                  "agent_id": "agent-alf",
+                  "granted_at_ms": 1000000,
+                  "holder": {
+                    "agent_id": "agent-alf",
+                    "kind": "agent"
+                  },
+                  "id": "plexus-1",
+                  "module": "plexus",
+                  "scope": "agent_hires",
+                  "scope_label": "hire helpers without asking again",
+                  "subject_label": "Hire helpers"
+                }
+              ],
+              "module": "plexus",
+              "status": "ok"
+            }
+          ],
+          "version": "fe3a8fc2ad8a4216327357ac087727a283abe7e387c1441bb336c16316286cc0"
+        },
+        "step": "complete"
+      }
+    ]
+  },
+  "feature": "permissions-catalog-state"
+}

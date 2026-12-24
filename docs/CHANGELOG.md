@@ -50,6 +50,9 @@
   ever if one of its computers never answered again.
 - When a module can't read some of its permissions, the page no longer takes a removal as done only because
   the permission is missing from the list; it stays "Revoke pending" until the module confirms it.
+- While modules are still starting, the Permissions page waits up to three seconds for them. If some are
+  still missing then, an app that declares `permissions-catalog-state` is told (`catalog_incomplete`), so
+  that it doesn't show an empty page as "no permissions". Samples in `permissions-catalog-state-v1`.
 - Newer shared libraries. When the message bus loses a change while a computer's own bus restarts, it is
   noticed within five seconds instead of minutes later.
 

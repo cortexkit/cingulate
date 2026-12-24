@@ -111,6 +111,16 @@ fn permissions_no_bus_manifest_is_pinned_and_covers_exact_bytes() {
 }
 
 #[test]
+fn permissions_catalog_state_manifest_is_pinned_and_covers_exact_bytes() {
+    let name = "permissions-catalog-state-v1";
+    pin(
+        name,
+        "59e0ea6e07a88b6458d85dc483febac91b5f449e32bdf02e3b5ea671c31e355b",
+    );
+    coverage(name, 2);
+}
+
+#[test]
 fn permissions_save_unconfirmed_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "permissions-save-unconfirmed-v1";
     pin(
