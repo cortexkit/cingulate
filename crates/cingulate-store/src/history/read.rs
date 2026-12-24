@@ -239,7 +239,8 @@ fn wire(id: String, answered_at_ms: i64, stored: Map<String, Value>) -> Map<Stri
             continue;
         }
         let value = match (member.as_str(), value) {
-            // The members of `federated` keep their spelling, as on cards.
+            // `federated` says which paired computer asked. Apps read it from cards already,
+            // so its members keep the spelling that they have there.
             ("subject" | "answered_by", Value::Object(members)) => members
                 .into_iter()
                 .map(|(member, value)| (camel(&member), value))
@@ -331,7 +332,7 @@ impl HistoryEntry {
             if let Some(name) = &device.name {
                 by["deviceName"] = json!(name);
             }
-            // Alfonso on a paired computer is paired by itself, as `app`.
+            // The desktop app on a paired computer has a pairing of its own, of class `app`.
             let kind = match device.class.as_deref() {
                 Some("computer" | "app") => Some("computer"),
                 Some("phone") => Some("phone"),

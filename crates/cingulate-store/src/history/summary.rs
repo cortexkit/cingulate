@@ -158,7 +158,7 @@ fn secret_use(body: &SecretUse) -> Result<String> {
 fn one_secret(statement: &Statement) -> String {
     match statement.body() {
         Body::AgentSecret(body) => {
-            // Another port is another place, so it stands in the short line, too.
+            // Another port is another place, so the summary names it, too.
             let places: Vec<_> = match &body.destination {
                 Destination::ApiKey { rules, .. } => (rules.iter())
                     .map(|rule| rule_text(&rule.host, rule.port, ""))

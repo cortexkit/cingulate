@@ -365,7 +365,7 @@ pub struct ConsentRequest {
     /// The button that opens a service's sign-in again. It isn't an answer.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sign_in: Option<SignIn>,
-    /// The Fonso whose call led to the card. Only for showing who asks.
+    /// The agent whose call led to the card. Only for showing who asks.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub asked_by: Option<AskedBy>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

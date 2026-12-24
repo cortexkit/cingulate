@@ -35,7 +35,7 @@
   person's computers. It answers whether such a refusal covers a request, and gives every app the same
   sentence for a permission: "Cedar may send email with Gmail to anna@example.com." Contracts
   `deny-payload-v1.md` and `grant-payload-v1.md`; samples in `deny-payload-v1` and `grant-places-v1`. New
-  capability `grant-places/v1`: a guard waits for it before it files a card with such a permission.
+  capability `grant-places/v1`: the module that enforces such a permission waits for it before it files a card with one.
 - An ordinary card can now offer permissions that count on all of a person's computers, not only on the one
   that asked: behind an option ("Always allow emails to …") and behind the entries of a list ("Which Fonsos
   may use Gmail?"). The device signs them with one "Verify it's you". Older apps show the card with a choice

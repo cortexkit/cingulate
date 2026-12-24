@@ -979,7 +979,7 @@ impl ConsentStore {
                     old.request = request;
                     old.follow_everyday_check(self.everyday_check());
                     old.expires_at_ms = earliest(deadline, delivery);
-                    // A card with a sign-in button can pass to the next Fonso.
+                    // A card with a sign-in button can pass to the next agent that needs it.
                     if old.subject.agent_id != identity.subject.agent_id {
                         old.subject = identity.subject.clone();
                     }
@@ -2284,7 +2284,8 @@ fn flow_grant_container_wire(
 }
 
 /// Add the signed permissions of an answered card, which only its requester gets.
-/// They stay in the outbox, so load them after the last `save` of the record.
+/// They stay in `grant_card_outbox`, where they wait for the hub, so load them after
+/// the last `save` of the record.
 fn load_containers(conn: &Connection, record: &mut ElicitationRecord) -> Result<()> {
     record.grant_container_b64url =
         load_grant_container(conn, record)?.map(|bytes| URL_SAFE_NO_PAD.encode(bytes));
@@ -2497,7 +2498,7 @@ fn same_content(old: &ElicitationRecord, request: &ConsentRequest, subject: &Sub
     // Changed text normally gets a new card, so that nobody allows something
     // they haven't read. A card with a sign-in button has no answer that allows
     // something, so its text can follow what the service asks for next, and so
-    // can the Fonso that it names.
+    // can the agent that it names.
     let both_sign_in = previous.sign_in.is_some() && next.sign_in.is_some();
     if both_sign_in {
         previous.title.clone_from(&next.title);

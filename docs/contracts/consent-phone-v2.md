@@ -5,7 +5,8 @@ kinds, plus `tool_permission`, `macos_permission` and the feature-gated vault
 kinds `secret_use` and `manifest_binding` described below. It is a new version rather
 than claiming additive compatibility: these kinds have no lifetime
 fields, and late same-choice answers conflict. Clients pinned to v1 must not
-render unknown kinds as ordinary expiring approvals. The shared
+render unknown kinds as ordinary expiring approvals. A *Fonso*, here and in texts for
+people, is the long-lived AI agent that a person works with. The shared
 [served vectors](../../test-vectors/tool-permission-v1.1/README.md) pin both phone
 and requester bytes. The [requester v2 contract](consent-requester-v2.md) specifies
 admission, identity, state machine and core notices.
@@ -842,7 +843,8 @@ can't sign without the check may always sign with it. Treat an unknown value as
 
 **Without the feature,** the option has another `label`, which says that the choice
 counts on this computer, and neither member is there. The card is complete, and its
-answer is that choice. Revisions of the two lists differ.
+answer is that choice. `consent.list_pending` has another `revision` with the feature
+than without it, so keep a revision only for calls that name the same features.
 
 ### `consent.picked_grants`
 

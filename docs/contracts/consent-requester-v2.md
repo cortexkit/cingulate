@@ -14,6 +14,9 @@ and its `SHA256SUMS`; the phone projection is specified in
 retention tombstone, execution report, acknowledgment or settlement-feed entry:
 AFT uses durable request/get/await/withdraw and core receives notices.
 
+A *Fonso*, here and in texts for people, is the long-lived AI agent that a person works
+with.
+
 Package and flow-install `consent.request`/`consent.get` also support the optional
 [`explanation` and `changes` author texts](consent-card-explanations-v1.md) when
 `consent-card-explanations/v1` is declared. The same objects appear unchanged in
@@ -1061,7 +1064,7 @@ filing can name the Fonso that met the refusal, so that apps show its name and p
 {"asked_by":{"agent_id":"agent_5a3e000000000001"}}
 ```
 
-- The object is closed. `agent_id` has 1 to 128 letters, digits, `_` or `-`. It is
+- `asked_by` takes no other member. `agent_id` has 1 to 128 letters, digits, `_` or `-`. It is
   accepted only beside `sign_in`; anything else is refused with
   `elicitation_invalid_request`.
 - `subject` then has `agent_id` and `head_agent_id` with this id, and the Fonso's name
@@ -1519,7 +1522,7 @@ them.
 ### The vault's cards (0.78.0)
 
 The vault (`reserved:claustrum`) files the cards for saved secrets itself, on a route
-that belongs to no chat. The chat that asked stands in its signed statement. When
+that belongs to no chat. Its signed statement names the chat that asked. When
 `catalog.list` advertises `consent-detach-vault/v1`, the vault may call
 `consent.detach` for these cards, too, with the rules above:
 
@@ -1702,7 +1705,7 @@ reads use `subject.workerTitle`.
 Cingulate advertises `sandbox-escape-always/v1` in `catalog.list`. File the
 optional `sandbox_escape.always_programs` object only when that capability is
 present. An older Cingulate refuses the unknown member with
-`elicitation_invalid_request`. The object is closed:
+`elicitation_invalid_request`. The object takes no other members:
 
 | `always_programs` field | Rule |
 |---|---|

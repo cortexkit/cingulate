@@ -15,7 +15,7 @@ use crate::Refusal;
 
 /// The filing member that carries the button.
 pub const FIELD: &str = "sign_in";
-/// The filing member that names the Fonso beside the button.
+/// The filing member that names the agent beside the button.
 pub const ASKED_BY: &str = "asked_by";
 /// Longest button label, counted in Unicode scalar values.
 pub const LABEL_MAX_CHARS: usize = 64;
@@ -69,9 +69,9 @@ pub struct SignIn {
     pub scopes: Vec<String>,
 }
 
-/// The Fonso whose call met the missing permission.
+/// The agent whose call met the missing permission.
 ///
-/// The card belongs to the module and is about the sign-in that all Fonsos
+/// The card belongs to the module and is about the sign-in that all agents
 /// share. So this says only whose name and picture stand on it: no right, no
 /// owner and no notice follows from it.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]

@@ -77,7 +77,7 @@ impl Handler {
                 federated: None,
             };
             let mut resolved_name = None;
-            // The module may name the Fonso that met the missing permission. The
+            // The module may name the agent that met the missing permission. The
             // person then sees who asks, and the card stays the module's own.
             if let Some(asked_by) = &request.asked_by {
                 let agent_id = &asked_by.agent_id;
@@ -86,7 +86,7 @@ impl Handler {
                 if !agent.as_ref().is_some_and(|agent| agent.retired) {
                     subject.agent_id = Some(agent_id.clone());
                     subject.head_agent_id.clone_from(agent_id);
-                    // Without a name, the module's stays instead of a bare id.
+                    // Without a name, the card shows the module's name instead of a bare id.
                     resolved_name = agent.and_then(|agent| agent.name);
                 }
             }
@@ -167,7 +167,7 @@ impl Handler {
                 .map_or(SubjectAgent::Never, |admission| admission.agent)
         };
         // The card of a plain local program says that nothing vouches for it. A
-        // worker's scope lets the program run beside the worker, but the Fonso
+        // worker's scope lets the program run beside the worker, but the agent
         // didn't write its text.
         let unverified = stamp.label() == "direct";
         let carrier = agent_source == SubjectAgent::Carried;

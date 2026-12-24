@@ -234,7 +234,8 @@ fn config_plan(plan: &ConfigPlan, texts: &[ConfigFieldText], details: &mut Vec<P
         ));
     }
     for (index, change) in plan.changes.iter().enumerate() {
-        // Filing checked that a text stands at the place of its change.
+        // When the card was filed, each text was checked to stand at the place of its
+        // change.
         let name = texts.get(index).map_or(&change.path, |text| &text.title);
         let name = format!("{}: {}", module_name(&change.module_id), line(name));
         setting(match &change.project_id {
