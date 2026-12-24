@@ -620,6 +620,35 @@ async fn the_modules_recorded_requests_file_change_and_close_one_card() {
     assert_eq!(card["withdrawnReason"], "access_added");
 }
 
+/// The same for sign-ins at Google and Slack, whose button has no address.
+#[tokio::test]
+async fn recorded_requests_for_google_and_slack_file_change_and_close_a_card() {
+    let f = Fixture::open(Some("m1")).await;
+    let id = file_as_one_card(
+        &f,
+        &[
+            include_str!("../fixtures/service-more-access-google-v1/card-filed.json"),
+            include_str!("../fixtures/service-more-access-google-v1/card-extended.json"),
+            include_str!("../fixtures/service-more-access-google-v1/card-signed-in-without.json"),
+        ],
+    )
+    .await;
+    let close = recorded(include_str!(
+        "../fixtures/service-more-access-google-v1/card-closed-access-added.json"
+    ));
+    assert_eq!(close["params"]["elicitation_id"], id.as_str());
+    let method = close["method"].as_str().unwrap();
+    let closed = ok(&f.handler, &service(), method, close["params"].clone()).await;
+    assert_eq!(closed["withdrawn_reason"], "access_added");
+
+    for first in [
+        include_str!("../fixtures/service-more-access-google-v1/card-after-google-filed.json"),
+        include_str!("../fixtures/service-more-access-google-v1/card-filed-slack.json"),
+    ] {
+        file_as_one_card(&f, &[first]).await;
+    }
+}
+
 /// A service can leave out a tool that the sign-in doesn't allow. What is missing is then named
 /// in the words of the service's page, plain text with spaces, not as a permission.
 #[tokio::test]
