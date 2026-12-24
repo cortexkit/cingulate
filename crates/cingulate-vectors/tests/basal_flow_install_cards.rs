@@ -86,6 +86,59 @@ async fn assert_regenerates(input_dir: &Path, output_dir: &Path) {
     }
 }
 
+/// Who asked for an automation is Automations' own word. The apps get it as filed,
+/// and it never counts as what the connection proved.
+#[tokio::test]
+async fn an_automations_author_is_served_as_filed_and_is_part_of_the_card() {
+    let root = corpus("basal-flow-install-cards-v1.10");
+    let manifest = fs::read(root.join("SHA256SUMS")).unwrap();
+    assert_eq!(
+        format!("{:x}", Sha256::digest(&manifest)),
+        "1143a6630e25192d8b3d5002ccdc131a7c686f92fc4d4690f368f45e577626f7"
+    );
+    let filing = |card: &str| -> Value {
+        let bytes = fs::read(root.join(format!("{card}.json"))).unwrap();
+        let line = format!("{:x}  {card}.json", Sha256::digest(&bytes));
+        assert!(std::str::from_utf8(&manifest).unwrap().contains(&line));
+        let call: Value = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(call["method"], "consent.request");
+        call["params"].clone()
+    };
+    let fixture = Fixture::open(None).await;
+    fixture.clock.set(FILED_AT_MS);
+    let requester = Stamp::from_bind(
+        &flow_card_structure::bind("sample-flow-runner").with_principal(worker::principal("basal")),
+    );
+    let file = |params: Value| async {
+        let reply = fixture.call(&requester, "consent.request", params).await;
+        reply.unwrap()["elicitation_id"].clone()
+    };
+
+    // A card filed before Automations named the agent is found again only without its id.
+    let named = filing("agent");
+    assert!(named["flow_install"]["author"]["agent_id"].is_string());
+    let mut unnamed = named.clone();
+    let author = unnamed["flow_install"]["author"].as_object_mut().unwrap();
+    author.remove("agent_id");
+    let earlier = file(unnamed.clone()).await;
+    assert_eq!(file(unnamed).await, earlier);
+    assert_ne!(file(named.clone()).await, earlier);
+
+    for params in [named, filing("operator"), filing("local")] {
+        let author = params["flow_install"]["author"].clone();
+        let id = file(params).await;
+        for app in [
+            flow_card_structure::phone_stamp(),
+            flow_card_structure::desktop(),
+        ] {
+            let get = serde_json::json!({"elicitationId":id});
+            let card = fixture.call(&app, "consent.get", get).await.unwrap();
+            assert_eq!(card["flowInstall"]["author"], author);
+            assert!(card["subject"].get("agentId").is_none(), "{card}");
+        }
+    }
+}
+
 #[test]
 fn basal_flow_install_cards_served_v1_1_manifest_is_pinned_and_covers_exact_bytes() {
     assert_served_manifest(
