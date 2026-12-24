@@ -903,6 +903,11 @@ against the keys that Connected Devices knows for "Verify it's you":
 | It doesn't | `ok: false` with `elicitation_presence_required`. The card stays open. |
 | Connected Devices can't answer | The error `consent_unavailable`. Nothing is stored. Send the same answer again later, without a new signature. |
 
+The signature stands for the check of the whole answer, also for ticks without a
+permission to sign. The question of `operator.confirm` wouldn't say more: it shows at
+most the card's title, never the ticks. In both cases it's your app that answers for
+sending exactly what the person ticked.
+
 A `userPresence` beside a signature changes nothing. On a choice that needs no check,
 Cingulate looks only at the signature's form, and the answer has no `presence`. An
 answer that signs nothing goes through the check as before.
