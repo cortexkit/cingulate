@@ -88,6 +88,7 @@ fn hello_manifest_declares_exactly_the_management_operations_for_paired_clients(
                     {"surface": "management", "name": "consent.history_delete", "audience": ["phone", "app"]},
                     {"surface": "management", "name": "permissions.list_all", "audience": ["phone", "app"]},
                     {"surface": "management", "name": "permissions.revoke", "audience": ["phone", "app"]},
+                    {"surface": "management", "name": "permissions.prepare", "audience": ["phone", "app"]},
                     {"surface": "management", "name": "fleet.setting_publish", "audience": ["phone", "app"]},
                     {"surface": "management", "name": "fleet.record_publish", "audience": ["phone", "app"]},
                     {"surface": "management", "name": "presence.report", "audience": ["phone"]}
@@ -714,7 +715,8 @@ async fn manifest_envelope_health_and_unknown_ops() {
             "card-check-setting/v1",
             "answer-history/v1",
             "consent-app-features/v1",
-            "card-target-id/v1"
+            "card-target-id/v1",
+            "permissions-sign/v1"
         ]
     );
     assert!(capabilities.requires.is_empty() && capabilities.must_never_reach.is_empty());
@@ -753,6 +755,7 @@ async fn manifest_envelope_health_and_unknown_ops() {
         ("consent.app_features", false),
         ("permissions.list_all", false),
         ("permissions.revoke", true),
+        ("permissions.prepare", false),
         ("fleet.setting_publish", true),
         ("fleet.record_publish", true),
     ];
@@ -960,7 +963,8 @@ fn route_bind_decodes_flow_attribute_without_declaring_flow_capability() {
             "card-check-setting/v1",
             "answer-history/v1",
             "consent-app-features/v1",
-            "card-target-id/v1"
+            "card-target-id/v1",
+            "permissions-sign/v1"
         ]
     );
 }

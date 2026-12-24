@@ -109,8 +109,8 @@ than 256 bytes.
 
 A permission covers no more than its label says, and the guard keeps to that:
 
-- `exact:` is this one address. Case in the domain doesn't matter; another spelling
-  before the `@`, such as one with `+x`, is another address.
+- `exact:` is this one address. Case doesn't matter; another spelling before the `@`,
+  such as one with `+x`, is another address.
 - `domain:` of kind `email` is every address at exactly this domain. An address at
   `mail.example.com` isn't "anyone at example.com".
 - `domain:` of kind `website` is the domain and everything below it.

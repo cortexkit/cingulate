@@ -1,0 +1,271 @@
+{
+  "denials_of_other_computers": {
+    "prepare": {
+      "method": "permissions.prepare",
+      "module_records": [
+        {
+          "method": "permissions.record",
+          "module": "plexus",
+          "params": {
+            "id": "no-1"
+          },
+          "reply": {
+            "container_b64url": "eyJyZWNvcmQiOnsiY29tcHV0ZXJzIjoiZmxlZXQiLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiIwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMSIsImlzc3VlZF9hdF9tcyI6NjAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWRlbnkvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6ImY2MTc0MjQzZDE4NzEwMWE5MjY3ZDY4ZDAwZjljNDZjNmMxOWI0ODE1OGJiYWI0YjJhODkwODViNGVjNzFjMjkifSwic2lnbmVyIjp7ImtleSI6ImRldmljZSIsImZpbmdlcnByaW50IjoiMTZhZTg4Yjg0MDNkZTJiNDIzNjk4NTc0MjFlN2FkNDM0OTE2NTc2NTFmYzFhZjMwMWM4Y2M5YTViNzRhMjdkNiJ9LCJzaWduYXR1cmUiOiJNRVFDSUM4emg1TUE5S2hYalRjYU15ZzlTQ0VuQnpFTklxZjQ0Wk96bWJ0NDB4TW1BaUI0eVJUMkNUYVh2NDN1OVdkbjk0YU55aWI2S2pGLU4zMi1PR21hVDVVaThnIiwicGF5bG9hZCI6ImV5SmpiMjF3ZFhSbGNuTWlPaUptYkdWbGRDSXNJbVJsYm5sZmFXUWlPaUl3TVRBeE1ERXdNVEF4TURFd01UQXhNREV3TVRBeE1ERXdNVEF4TURFd01TSXNJbWx6YzNWbGNpSTZJbkJzWlhoMWN5SXNJbXRwYm1RaU9pSmtaVzU1TFhCaGVXeHZZV1F2ZGpFaUxDSnliM2R6SWpwYmV5SmhZM1JwYjI1eklqcGJleUpwWkNJNkltMWhhV3d1YzJWdVpDSXNJbXhoWW1Wc0lqb2lVMlZ1WkNCbGJXRnBiQ0o5WFN3aWFHOXNaR1Z5SWpwN0ltdHBibVFpT2lKbGRtVnllVjloWjJWdWRDSjlMQ0p5WlhOdmRYSmpaU0k2ZXlKclpYa2lPaUpsZUdGamREcHdjbVZ6YzBCbGVHRnRjR3hsTG1OdmJTSXNJbXRwYm1RaU9pSmxiV0ZwYkNJc0lteGhZbVZzSWpvaWNISmxjM05BWlhoaGJYQnNaUzVqYjIwaWZTd2ljM1ZpYW1WamRDSTZleUpwWkNJNkltTnZibTVsWTNScGIyNDZaMjFoYVd3dE1TSXNJbXRwYm1RaU9pSmpiMjV1WldOMGFXOXVJbjE5WFgwIn0",
+            "subject_names": {
+              "connection:gmail-1": "Gmail"
+            }
+          }
+        },
+        {
+          "method": "permissions.record",
+          "module": "plexus",
+          "params": {
+            "id": "no-2"
+          },
+          "reply": {
+            "container_b64url": "eyJyZWNvcmQiOnsiY29tcHV0ZXJzIjoiZmxlZXQiLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiIwMjAyMDIwMjAyMDIwMjAyMDIwMjAyMDIwMjAyMDIwMiIsImlzc3VlZF9hdF9tcyI6MTIwMDAsImlzc3VlciI6InBsZXh1cyIsImtpbmQiOiJmbGVldC1kZW55L3YxIiwicGF5bG9hZF9kaWdlc3QiOiIzYzMzZTY2ODUyNDU3NTgzNTQxMGE2ZWU3ZDNlNDIwMWY5YzY5YjBjMWUwNTFhZjMwYmRmNTRhMzc5MTI2ZmUyIn0sInNpZ25lciI6eyJrZXkiOiJkZXZpY2UiLCJmaW5nZXJwcmludCI6IjE2YWU4OGI4NDAzZGUyYjQyMzY5ODU3NDIxZTdhZDQzNDkxNjU3NjUxZmMxYWYzMDFjOGNjOWE1Yjc0YTI3ZDYifSwic2lnbmF0dXJlIjoiTUVRQ0lFUkNtLWppcGlqWHVKQ0liMkVfM0FEcEVmdVR5ajU5dzZMTHdXTXc4cG5zQWlBQWxyczltQmZ0M2xJY1lwZXNDbEhlUkowSWpLZGhteXdDRlQteGhTekNkdyIsInBheWxvYWQiOiJleUpqYjIxd2RYUmxjbk1pT2lKbWJHVmxkQ0lzSW1SbGJubGZhV1FpT2lJd01qQXlNREl3TWpBeU1ESXdNakF5TURJd01qQXlNREl3TWpBeU1ESXdNaUlzSW1semMzVmxjaUk2SW5Cc1pYaDFjeUlzSW10cGJtUWlPaUprWlc1NUxYQmhlV3h2WVdRdmRqRWlMQ0p5YjNkeklqcGJleUpoWTNScGIyNXpJanBiZXlKcFpDSTZJbTFoYVd3dWMyVnVaQ0lzSW14aFltVnNJam9pVTJWdVpDQmxiV0ZwYkNKOVhTd2lhRzlzWkdWeUlqcDdJbXRwYm1RaU9pSmxkbVZ5ZVY5aFoyVnVkQ0o5TENKeVpYTnZkWEpqWlNJNmV5SnJaWGtpT2lKbGVHRmpkRHB1WlhkelFHVjRZVzF3YkdVdVkyOXRJaXdpYTJsdVpDSTZJbVZ0WVdsc0lpd2liR0ZpWld3aU9pSnVaWGR6UUdWNFlXMXdiR1V1WTI5dEluMHNJbk4xWW1wbFkzUWlPbnNpYVdRaU9pSmpiMjV1WldOMGFXOXVPbWR0WVdsc0xURWlMQ0pyYVc1a0lqb2lZMjl1Ym1WamRHbHZiaUo5ZlN4N0ltRmpkR2x2Ym5NaU9sdDdJbWxrSWpvaWJXRnBiQzV6Wlc1a0lpd2liR0ZpWld3aU9pSlRaVzVrSUdWdFlXbHNJbjFkTENKb2IyeGtaWElpT25zaWEybHVaQ0k2SW1WMlpYSjVYMkZuWlc1MEluMHNJbkpsYzI5MWNtTmxJanA3SW10bGVTSTZJbVY0WVdOME9uTmhiR1Z6UUdWNFlXMXdiR1V1WTI5dElpd2lhMmx1WkNJNkltVnRZV2xzSWl3aWJHRmlaV3dpT2lKellXeGxjMEJsZUdGdGNHeGxMbU52YlNKOUxDSnpkV0pxWldOMElqcDdJbWxrSWpvaVkyOXVibVZqZEdsdmJqcG5iV0ZwYkMweElpd2lhMmx1WkNJNkltTnZibTVsWTNScGIyNGlmWDFkZlEifQ",
+            "subject_names": {
+              "connection:gmail-1": "Gmail"
+            }
+          }
+        },
+        {
+          "method": "permissions.record",
+          "module": "plexus",
+          "params": {
+            "id": "no-3"
+          },
+          "reply": {
+            "container_b64url": "eyJyZWNvcmQiOnsiY29tcHV0ZXJzIjpbIjIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIl0sImZsZWV0X2lkIjoiMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIiLCJpZCI6IjAzMDMwMzAzMDMwMzAzMDMwMzAzMDMwMzAzMDMwMzAzIiwiaXNzdWVkX2F0X21zIjo2MDAwLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZmxlZXQtZGVueS92MSIsInBheWxvYWRfZGlnZXN0IjoiMTAzZGRhNDkyOTRiODBjZTBmMWY0MDdjNWVjNTVjODU4ZWI3ZWM0OTkwYWMxZGI4MGFhYzFlMGY1MzJkOTFkMCJ9LCJzaWduZXIiOnsia2V5IjoiZGV2aWNlIiwiZmluZ2VycHJpbnQiOiIxNmFlODhiODQwM2RlMmI0MjM2OTg1NzQyMWU3YWQ0MzQ5MTY1NzY1MWZjMWFmMzAxYzhjYzlhNWI3NGEyN2Q2In0sInNpZ25hdHVyZSI6Ik1FVUNJUURwanRnb3oxSXBSUGI0ejUzY2I5eG1abkViVTNSbTdwWHgtOW9idndlZTZBSWdCM0diTEVFVnphSk4xb1JJYlRRdGNsT1BOQzRTNDlvWUlNbkNCS2lJSG93IiwicGF5bG9hZCI6ImV5SmpiMjF3ZFhSbGNuTWlPbHNpTWpBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQWlYU3dpWkdWdWVWOXBaQ0k2SWpBek1ETXdNekF6TURNd016QXpNRE13TXpBek1ETXdNekF6TURNd016QXpJaXdpYVhOemRXVnlJam9pY0d4bGVIVnpJaXdpYTJsdVpDSTZJbVJsYm5rdGNHRjViRzloWkM5Mk1TSXNJbkp2ZDNNaU9sdDdJbUZqZEdsdmJuTWlPbHQ3SW1sa0lqb2liV0ZwYkM1elpXNWtJaXdpYkdGaVpXd2lPaUpUWlc1a0lHVnRZV2xzSW4xZExDSm9iMnhrWlhJaU9uc2lhMmx1WkNJNkltVjJaWEo1WDJGblpXNTBJbjBzSW5KbGMyOTFjbU5sSWpwN0ltdGxlU0k2SW1WNFlXTjBPbUZ1Ym1GQVpYaGhiWEJzWlM1amIyMGlMQ0pyYVc1a0lqb2laVzFoYVd3aUxDSnNZV0psYkNJNkltRnVibUZBWlhoaGJYQnNaUzVqYjIwaWZTd2ljM1ZpYW1WamRDSTZleUpwWkNJNkltTnZibTVsWTNScGIyNDZaMjFoYVd3dE1TSXNJbXRwYm1RaU9pSmpiMjV1WldOMGFXOXVJbjE5WFgwIn0",
+            "subject_names": {
+              "connection:gmail-1": "Gmail"
+            }
+          }
+        }
+      ],
+      "params": {
+        "action": "lift",
+        "clientFeatures": [
+          "permissions-sign"
+        ],
+        "targets": [
+          {
+            "id": "no-1",
+            "module": "plexus",
+            "record_digest": "ed61e0f6ed1a6fee5cb7d7e0a78cdb2b6346da1ac0c52dc16e6537229b62b0ae"
+          },
+          {
+            "id": "no-2",
+            "module": "plexus",
+            "record_digest": "1e3c72fc2fa9435820d96fa17bd28a332895a664a2adc4436c91f2b7a69bbfe4"
+          },
+          {
+            "id": "no-3",
+            "module": "plexus",
+            "record_digest": "7263593762c693ef48467d1dfd47faeaa1c0d113a69371eb4d29c1e6ce8a203f"
+          }
+        ]
+      },
+      "reply": {
+        "computers": {
+          "20000000000000000000000000000000": {
+            "name": "Laptop",
+            "name_source": "paired"
+          }
+        },
+        "names": {},
+        "records": [
+          {
+            "denies": [
+              {
+                "deny_id": "01010101010101010101010101010101",
+                "lines": [
+                  "No Fonso may send email with Gmail to press@example.com."
+                ],
+                "payload_b64url": "eyJjb21wdXRlcnMiOiJmbGVldCIsImRlbnlfaWQiOiIwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMSIsImlzc3VlciI6InBsZXh1cyIsImtpbmQiOiJkZW55LXBheWxvYWQvdjEiLCJyb3dzIjpbeyJhY3Rpb25zIjpbeyJpZCI6Im1haWwuc2VuZCIsImxhYmVsIjoiU2VuZCBlbWFpbCJ9XSwiaG9sZGVyIjp7ImtpbmQiOiJldmVyeV9hZ2VudCJ9LCJyZXNvdXJjZSI6eyJrZXkiOiJleGFjdDpwcmVzc0BleGFtcGxlLmNvbSIsImtpbmQiOiJlbWFpbCIsImxhYmVsIjoicHJlc3NAZXhhbXBsZS5jb20ifSwic3ViamVjdCI6eyJpZCI6ImNvbm5lY3Rpb246Z21haWwtMSIsImtpbmQiOiJjb25uZWN0aW9uIn19XX0",
+                "record_b64url": "eyJjb21wdXRlcnMiOiJmbGVldCIsImZsZWV0X2lkIjoiMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIiLCJpZCI6IjAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxIiwiaXNzdWVkX2F0X21zIjo2MDAwLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZmxlZXQtZGVueS92MSIsInBheWxvYWRfZGlnZXN0IjoiZjYxNzQyNDNkMTg3MTAxYTkyNjdkNjhkMDBmOWM0NmM2YzE5YjQ4MTU4YmJhYjRiMmE4OTA4NWI0ZWM3MWMyOSJ9"
+              },
+              {
+                "deny_id": "02020202020202020202020202020202",
+                "lines": [
+                  "No Fonso may send email with Gmail to news@example.com.",
+                  "No Fonso may send email with Gmail to sales@example.com."
+                ],
+                "payload_b64url": "eyJjb21wdXRlcnMiOiJmbGVldCIsImRlbnlfaWQiOiIwMjAyMDIwMjAyMDIwMjAyMDIwMjAyMDIwMjAyMDIwMiIsImlzc3VlciI6InBsZXh1cyIsImtpbmQiOiJkZW55LXBheWxvYWQvdjEiLCJyb3dzIjpbeyJhY3Rpb25zIjpbeyJpZCI6Im1haWwuc2VuZCIsImxhYmVsIjoiU2VuZCBlbWFpbCJ9XSwiaG9sZGVyIjp7ImtpbmQiOiJldmVyeV9hZ2VudCJ9LCJyZXNvdXJjZSI6eyJrZXkiOiJleGFjdDpuZXdzQGV4YW1wbGUuY29tIiwia2luZCI6ImVtYWlsIiwibGFiZWwiOiJuZXdzQGV4YW1wbGUuY29tIn0sInN1YmplY3QiOnsiaWQiOiJjb25uZWN0aW9uOmdtYWlsLTEiLCJraW5kIjoiY29ubmVjdGlvbiJ9fSx7ImFjdGlvbnMiOlt7ImlkIjoibWFpbC5zZW5kIiwibGFiZWwiOiJTZW5kIGVtYWlsIn1dLCJob2xkZXIiOnsia2luZCI6ImV2ZXJ5X2FnZW50In0sInJlc291cmNlIjp7ImtleSI6ImV4YWN0OnNhbGVzQGV4YW1wbGUuY29tIiwia2luZCI6ImVtYWlsIiwibGFiZWwiOiJzYWxlc0BleGFtcGxlLmNvbSJ9LCJzdWJqZWN0Ijp7ImlkIjoiY29ubmVjdGlvbjpnbWFpbC0xIiwia2luZCI6ImNvbm5lY3Rpb24ifX1dfQ",
+                "record_b64url": "eyJjb21wdXRlcnMiOiJmbGVldCIsImZsZWV0X2lkIjoiMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIiLCJpZCI6IjAyMDIwMjAyMDIwMjAyMDIwMjAyMDIwMjAyMDIwMjAyIiwiaXNzdWVkX2F0X21zIjoxMjAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWRlbnkvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjNjMzNlNjY4NTI0NTc1ODM1NDEwYTZlZTdkM2U0MjAxZjljNjliMGMxZTA1MWFmMzBiZGY1NGEzNzkxMjZmZTIifQ"
+              }
+            ],
+            "lines": [
+              "No Fonso may send email with Gmail to press@example.com.",
+              "No Fonso may send email with Gmail to news@example.com.",
+              "No Fonso may send email with Gmail to sales@example.com."
+            ],
+            "record_b64url": "eyJjb21wdXRlcnMiOiJmbGVldCIsImZsZWV0X2lkIjoiMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIiLCJpZCI6ImYxZjFmMWYxZjFmMWYxZjFmMWYxZjFmMWYxZjFmMWYxIiwiaXNzdWVkX2F0X21zIjoxMjAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWRlbnktbGlmdC92MSIsImxpZnRzIjpbeyJkZW55X2RpZ2VzdCI6ImVkNjFlMGY2ZWQxYTZmZWU1Y2I3ZDdlMGE3OGNkYjJiNjM0NmRhMWFjMGM1MmRjMTZlNjUzNzIyOWI2MmIwYWUiLCJkZW55X2lkIjoiMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEifSx7ImRlbnlfZGlnZXN0IjoiMWUzYzcyZmMyZmE5NDM1ODIwZDk2ZmExN2JkMjhhMzMyODk1YTY2NGEyYWRjNDQzNmM5MWYyYjdhNjliYmZlNCIsImRlbnlfaWQiOiIwMjAyMDIwMjAyMDIwMjAyMDIwMjAyMDIwMjAyMDIwMiJ9XX0"
+          },
+          {
+            "denies": [
+              {
+                "deny_id": "03030303030303030303030303030303",
+                "lines": [
+                  "No Fonso may send email with Gmail to anna@example.com."
+                ],
+                "payload_b64url": "eyJjb21wdXRlcnMiOlsiMjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVueV9pZCI6IjAzMDMwMzAzMDMwMzAzMDMwMzAzMDMwMzAzMDMwMzAzIiwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImRlbnktcGF5bG9hZC92MSIsInJvd3MiOlt7ImFjdGlvbnMiOlt7ImlkIjoibWFpbC5zZW5kIiwibGFiZWwiOiJTZW5kIGVtYWlsIn1dLCJob2xkZXIiOnsia2luZCI6ImV2ZXJ5X2FnZW50In0sInJlc291cmNlIjp7ImtleSI6ImV4YWN0OmFubmFAZXhhbXBsZS5jb20iLCJraW5kIjoiZW1haWwiLCJsYWJlbCI6ImFubmFAZXhhbXBsZS5jb20ifSwic3ViamVjdCI6eyJpZCI6ImNvbm5lY3Rpb246Z21haWwtMSIsImtpbmQiOiJjb25uZWN0aW9uIn19XX0",
+                "record_b64url": "eyJjb21wdXRlcnMiOlsiMjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZmxlZXRfaWQiOiIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMiIsImlkIjoiMDMwMzAzMDMwMzAzMDMwMzAzMDMwMzAzMDMwMzAzMDMiLCJpc3N1ZWRfYXRfbXMiOjYwMDAsImlzc3VlciI6InBsZXh1cyIsImtpbmQiOiJmbGVldC1kZW55L3YxIiwicGF5bG9hZF9kaWdlc3QiOiIxMDNkZGE0OTI5NGI4MGNlMGYxZjQwN2M1ZWM1NWM4NThlYjdlYzQ5OTBhYzFkYjgwYWFjMWUwZjUzMmQ5MWQwIn0"
+              }
+            ],
+            "lines": [
+              "No Fonso may send email with Gmail to anna@example.com."
+            ],
+            "record_b64url": "eyJjb21wdXRlcnMiOlsiMjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZmxlZXRfaWQiOiIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMiIsImlkIjoiZjJmMmYyZjJmMmYyZjJmMmYyZjJmMmYyZjJmMmYyZjIiLCJpc3N1ZWRfYXRfbXMiOjEwMDAwLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZmxlZXQtZGVueS1saWZ0L3YxIiwibGlmdHMiOlt7ImRlbnlfZGlnZXN0IjoiNzI2MzU5Mzc2MmM2OTNlZjQ4NDY3ZDFkZmQ0N2ZhZWFhMWMwZDExM2E2OTM3MWViNGQyOWMxZTZjZThhMjAzZiIsImRlbnlfaWQiOiIwMzAzMDMwMzAzMDMwMzAzMDMwMzAzMDMwMzAzMDMwMyJ9XX0"
+          }
+        ],
+        "subject_names": {
+          "connection:gmail-1": "Gmail"
+        }
+      }
+    },
+    "publish": {
+      "method": "fleet.record_publish",
+      "params": {
+        "containers_b64url": [
+          "eyJyZWNvcmQiOnsiY29tcHV0ZXJzIjoiZmxlZXQiLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJmMWYxZjFmMWYxZjFmMWYxZjFmMWYxZjFmMWYxZjFmMSIsImlzc3VlZF9hdF9tcyI6MTIwMDAsImlzc3VlciI6InBsZXh1cyIsImtpbmQiOiJmbGVldC1kZW55LWxpZnQvdjEiLCJsaWZ0cyI6W3siZGVueV9kaWdlc3QiOiJlZDYxZTBmNmVkMWE2ZmVlNWNiN2Q3ZTBhNzhjZGIyYjYzNDZkYTFhYzBjNTJkYzE2ZTY1MzcyMjliNjJiMGFlIiwiZGVueV9pZCI6IjAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxIn0seyJkZW55X2RpZ2VzdCI6IjFlM2M3MmZjMmZhOTQzNTgyMGQ5NmZhMTdiZDI4YTMzMjg5NWE2NjRhMmFkYzQ0MzZjOTFmMmI3YTY5YmJmZTQiLCJkZW55X2lkIjoiMDIwMjAyMDIwMjAyMDIwMjAyMDIwMjAyMDIwMjAyMDIifV19LCJzaWduZXIiOnsia2V5IjoiZGV2aWNlIiwiZmluZ2VycHJpbnQiOiJjOGYxOTNlNjc4ZTc2MmY5YzRiMjhmYzllMTFhNmU0M2Q1Y2Q3OTJkMmUxZTM3NmU1NmI4MGE3NmYyMjc0NGFjIn0sInNpZ25hdHVyZSI6Ik1FUUNJRUF2dmpxNnJTNk4yc0Y2RnRPQVFiOXZVZERydVlXRndZVVNsX3FMZHl5M0FpQmhhTEdDbC14bnJEUDFsV19EUy1wbW5iNS1XQ29kajlrS2ZjSGpGbTVacWcifQ",
+          "eyJyZWNvcmQiOnsiY29tcHV0ZXJzIjpbIjIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIl0sImZsZWV0X2lkIjoiMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIiLCJpZCI6ImYyZjJmMmYyZjJmMmYyZjJmMmYyZjJmMmYyZjJmMmYyIiwiaXNzdWVkX2F0X21zIjoxMDAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWRlbnktbGlmdC92MSIsImxpZnRzIjpbeyJkZW55X2RpZ2VzdCI6IjcyNjM1OTM3NjJjNjkzZWY0ODQ2N2QxZGZkNDdmYWVhYTFjMGQxMTNhNjkzNzFlYjRkMjljMWU2Y2U4YTIwM2YiLCJkZW55X2lkIjoiMDMwMzAzMDMwMzAzMDMwMzAzMDMwMzAzMDMwMzAzMDMifV19LCJzaWduZXIiOnsia2V5IjoiZGV2aWNlIiwiZmluZ2VycHJpbnQiOiJjOGYxOTNlNjc4ZTc2MmY5YzRiMjhmYzllMTFhNmU0M2Q1Y2Q3OTJkMmUxZTM3NmU1NmI4MGE3NmYyMjc0NGFjIn0sInNpZ25hdHVyZSI6Ik1FUUNJQzF5Rzh3MUFvSTdxZkpEcy0wcC1qRnFPcjZGb2lqY19HSm9JLTg4TkJuWUFpQnBIVXpxdW5fUDA1ZFdSWWlMOGhIckdaLTVIejdEdlREZ1JMdU5UMlZFaGcifQ"
+        ]
+      },
+      "reply": {
+        "records": [
+          {
+            "id": "f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1",
+            "record_digest": "ccab4a528dd365a265aedd530313968a3b407954ff22a8534109dbf279265567",
+            "state": "queued"
+          },
+          {
+            "id": "f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2",
+            "record_digest": "c2cf290f5e954b0ecec1523bc697b93ebd5e7c6a5ea3a8de139b6989245ebe97",
+            "state": "queued"
+          }
+        ]
+      },
+      "signed": [
+        {
+          "record_digest": "ccab4a528dd365a265aedd530313968a3b407954ff22a8534109dbf279265567",
+          "text_b64url": "eyJraW5kIjoiZmxlZXQtc2lnbmF0dXJlL3YxIiwicmVjb3JkX2RpZ2VzdCI6ImNjYWI0YTUyOGRkMzY1YTI2NWFlZGQ1MzAzMTM5NjhhM2I0MDc5NTRmZjIyYTg1MzQxMDlkYmYyNzkyNjU1NjciLCJzaWduZXIiOnsiZmluZ2VycHJpbnQiOiJjOGYxOTNlNjc4ZTc2MmY5YzRiMjhmYzllMTFhNmU0M2Q1Y2Q3OTJkMmUxZTM3NmU1NmI4MGE3NmYyMjc0NGFjIiwia2V5IjoiZGV2aWNlIn19"
+        },
+        {
+          "record_digest": "c2cf290f5e954b0ecec1523bc697b93ebd5e7c6a5ea3a8de139b6989245ebe97",
+          "text_b64url": "eyJraW5kIjoiZmxlZXQtc2lnbmF0dXJlL3YxIiwicmVjb3JkX2RpZ2VzdCI6ImMyY2YyOTBmNWU5NTRiMGVjZWMxNTIzYmM2OTdiOTNlYmQ1ZTdjNmE1ZWEzYThkZTEzOWI2OTg5MjQ1ZWJlOTciLCJzaWduZXIiOnsiZmluZ2VycHJpbnQiOiJjOGYxOTNlNjc4ZTc2MmY5YzRiMjhmYzllMTFhNmU0M2Q1Y2Q3OTJkMmUxZTM3NmU1NmI4MGE3NmYyMjc0NGFjIiwia2V5IjoiZGV2aWNlIn19"
+        }
+      ]
+    }
+  },
+  "two_denials_of_the_same_computers": {
+    "prepare": {
+      "method": "permissions.prepare",
+      "module_records": [
+        {
+          "method": "permissions.record",
+          "module": "plexus",
+          "params": {
+            "id": "no-1"
+          },
+          "reply": {
+            "container_b64url": "eyJyZWNvcmQiOnsiY29tcHV0ZXJzIjoiZmxlZXQiLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiIwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMSIsImlzc3VlZF9hdF9tcyI6NjAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWRlbnkvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6ImY2MTc0MjQzZDE4NzEwMWE5MjY3ZDY4ZDAwZjljNDZjNmMxOWI0ODE1OGJiYWI0YjJhODkwODViNGVjNzFjMjkifSwic2lnbmVyIjp7ImtleSI6ImRldmljZSIsImZpbmdlcnByaW50IjoiMTZhZTg4Yjg0MDNkZTJiNDIzNjk4NTc0MjFlN2FkNDM0OTE2NTc2NTFmYzFhZjMwMWM4Y2M5YTViNzRhMjdkNiJ9LCJzaWduYXR1cmUiOiJNRVFDSUM4emg1TUE5S2hYalRjYU15ZzlTQ0VuQnpFTklxZjQ0Wk96bWJ0NDB4TW1BaUI0eVJUMkNUYVh2NDN1OVdkbjk0YU55aWI2S2pGLU4zMi1PR21hVDVVaThnIiwicGF5bG9hZCI6ImV5SmpiMjF3ZFhSbGNuTWlPaUptYkdWbGRDSXNJbVJsYm5sZmFXUWlPaUl3TVRBeE1ERXdNVEF4TURFd01UQXhNREV3TVRBeE1ERXdNVEF4TURFd01TSXNJbWx6YzNWbGNpSTZJbkJzWlhoMWN5SXNJbXRwYm1RaU9pSmtaVzU1TFhCaGVXeHZZV1F2ZGpFaUxDSnliM2R6SWpwYmV5SmhZM1JwYjI1eklqcGJleUpwWkNJNkltMWhhV3d1YzJWdVpDSXNJbXhoWW1Wc0lqb2lVMlZ1WkNCbGJXRnBiQ0o5WFN3aWFHOXNaR1Z5SWpwN0ltdHBibVFpT2lKbGRtVnllVjloWjJWdWRDSjlMQ0p5WlhOdmRYSmpaU0k2ZXlKclpYa2lPaUpsZUdGamREcHdjbVZ6YzBCbGVHRnRjR3hsTG1OdmJTSXNJbXRwYm1RaU9pSmxiV0ZwYkNJc0lteGhZbVZzSWpvaWNISmxjM05BWlhoaGJYQnNaUzVqYjIwaWZTd2ljM1ZpYW1WamRDSTZleUpwWkNJNkltTnZibTVsWTNScGIyNDZaMjFoYVd3dE1TSXNJbXRwYm1RaU9pSmpiMjV1WldOMGFXOXVJbjE5WFgwIn0",
+            "subject_names": {
+              "connection:gmail-1": "Gmail"
+            }
+          }
+        },
+        {
+          "method": "permissions.record",
+          "module": "plexus",
+          "params": {
+            "id": "no-2"
+          },
+          "reply": {
+            "container_b64url": "eyJyZWNvcmQiOnsiY29tcHV0ZXJzIjoiZmxlZXQiLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiIwMjAyMDIwMjAyMDIwMjAyMDIwMjAyMDIwMjAyMDIwMiIsImlzc3VlZF9hdF9tcyI6MTIwMDAsImlzc3VlciI6InBsZXh1cyIsImtpbmQiOiJmbGVldC1kZW55L3YxIiwicGF5bG9hZF9kaWdlc3QiOiIzYzMzZTY2ODUyNDU3NTgzNTQxMGE2ZWU3ZDNlNDIwMWY5YzY5YjBjMWUwNTFhZjMwYmRmNTRhMzc5MTI2ZmUyIn0sInNpZ25lciI6eyJrZXkiOiJkZXZpY2UiLCJmaW5nZXJwcmludCI6IjE2YWU4OGI4NDAzZGUyYjQyMzY5ODU3NDIxZTdhZDQzNDkxNjU3NjUxZmMxYWYzMDFjOGNjOWE1Yjc0YTI3ZDYifSwic2lnbmF0dXJlIjoiTUVRQ0lFUkNtLWppcGlqWHVKQ0liMkVfM0FEcEVmdVR5ajU5dzZMTHdXTXc4cG5zQWlBQWxyczltQmZ0M2xJY1lwZXNDbEhlUkowSWpLZGhteXdDRlQteGhTekNkdyIsInBheWxvYWQiOiJleUpqYjIxd2RYUmxjbk1pT2lKbWJHVmxkQ0lzSW1SbGJubGZhV1FpT2lJd01qQXlNREl3TWpBeU1ESXdNakF5TURJd01qQXlNREl3TWpBeU1ESXdNaUlzSW1semMzVmxjaUk2SW5Cc1pYaDFjeUlzSW10cGJtUWlPaUprWlc1NUxYQmhlV3h2WVdRdmRqRWlMQ0p5YjNkeklqcGJleUpoWTNScGIyNXpJanBiZXlKcFpDSTZJbTFoYVd3dWMyVnVaQ0lzSW14aFltVnNJam9pVTJWdVpDQmxiV0ZwYkNKOVhTd2lhRzlzWkdWeUlqcDdJbXRwYm1RaU9pSmxkbVZ5ZVY5aFoyVnVkQ0o5TENKeVpYTnZkWEpqWlNJNmV5SnJaWGtpT2lKbGVHRmpkRHB1WlhkelFHVjRZVzF3YkdVdVkyOXRJaXdpYTJsdVpDSTZJbVZ0WVdsc0lpd2liR0ZpWld3aU9pSnVaWGR6UUdWNFlXMXdiR1V1WTI5dEluMHNJbk4xWW1wbFkzUWlPbnNpYVdRaU9pSmpiMjV1WldOMGFXOXVPbWR0WVdsc0xURWlMQ0pyYVc1a0lqb2lZMjl1Ym1WamRHbHZiaUo5ZlN4N0ltRmpkR2x2Ym5NaU9sdDdJbWxrSWpvaWJXRnBiQzV6Wlc1a0lpd2liR0ZpWld3aU9pSlRaVzVrSUdWdFlXbHNJbjFkTENKb2IyeGtaWElpT25zaWEybHVaQ0k2SW1WMlpYSjVYMkZuWlc1MEluMHNJbkpsYzI5MWNtTmxJanA3SW10bGVTSTZJbVY0WVdOME9uTmhiR1Z6UUdWNFlXMXdiR1V1WTI5dElpd2lhMmx1WkNJNkltVnRZV2xzSWl3aWJHRmlaV3dpT2lKellXeGxjMEJsZUdGdGNHeGxMbU52YlNKOUxDSnpkV0pxWldOMElqcDdJbWxrSWpvaVkyOXVibVZqZEdsdmJqcG5iV0ZwYkMweElpd2lhMmx1WkNJNkltTnZibTVsWTNScGIyNGlmWDFkZlEifQ",
+            "subject_names": {
+              "connection:gmail-1": "Gmail"
+            }
+          }
+        }
+      ],
+      "params": {
+        "action": "lift",
+        "clientFeatures": [
+          "permissions-sign"
+        ],
+        "targets": [
+          {
+            "id": "no-1",
+            "module": "plexus",
+            "record_digest": "ed61e0f6ed1a6fee5cb7d7e0a78cdb2b6346da1ac0c52dc16e6537229b62b0ae"
+          },
+          {
+            "id": "no-2",
+            "module": "plexus",
+            "record_digest": "1e3c72fc2fa9435820d96fa17bd28a332895a664a2adc4436c91f2b7a69bbfe4"
+          }
+        ]
+      },
+      "reply": {
+        "computers": {},
+        "names": {},
+        "records": [
+          {
+            "denies": [
+              {
+                "deny_id": "01010101010101010101010101010101",
+                "lines": [
+                  "No Fonso may send email with Gmail to press@example.com."
+                ],
+                "payload_b64url": "eyJjb21wdXRlcnMiOiJmbGVldCIsImRlbnlfaWQiOiIwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMSIsImlzc3VlciI6InBsZXh1cyIsImtpbmQiOiJkZW55LXBheWxvYWQvdjEiLCJyb3dzIjpbeyJhY3Rpb25zIjpbeyJpZCI6Im1haWwuc2VuZCIsImxhYmVsIjoiU2VuZCBlbWFpbCJ9XSwiaG9sZGVyIjp7ImtpbmQiOiJldmVyeV9hZ2VudCJ9LCJyZXNvdXJjZSI6eyJrZXkiOiJleGFjdDpwcmVzc0BleGFtcGxlLmNvbSIsImtpbmQiOiJlbWFpbCIsImxhYmVsIjoicHJlc3NAZXhhbXBsZS5jb20ifSwic3ViamVjdCI6eyJpZCI6ImNvbm5lY3Rpb246Z21haWwtMSIsImtpbmQiOiJjb25uZWN0aW9uIn19XX0",
+                "record_b64url": "eyJjb21wdXRlcnMiOiJmbGVldCIsImZsZWV0X2lkIjoiMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIiLCJpZCI6IjAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxIiwiaXNzdWVkX2F0X21zIjo2MDAwLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZmxlZXQtZGVueS92MSIsInBheWxvYWRfZGlnZXN0IjoiZjYxNzQyNDNkMTg3MTAxYTkyNjdkNjhkMDBmOWM0NmM2YzE5YjQ4MTU4YmJhYjRiMmE4OTA4NWI0ZWM3MWMyOSJ9"
+              },
+              {
+                "deny_id": "02020202020202020202020202020202",
+                "lines": [
+                  "No Fonso may send email with Gmail to news@example.com.",
+                  "No Fonso may send email with Gmail to sales@example.com."
+                ],
+                "payload_b64url": "eyJjb21wdXRlcnMiOiJmbGVldCIsImRlbnlfaWQiOiIwMjAyMDIwMjAyMDIwMjAyMDIwMjAyMDIwMjAyMDIwMiIsImlzc3VlciI6InBsZXh1cyIsImtpbmQiOiJkZW55LXBheWxvYWQvdjEiLCJyb3dzIjpbeyJhY3Rpb25zIjpbeyJpZCI6Im1haWwuc2VuZCIsImxhYmVsIjoiU2VuZCBlbWFpbCJ9XSwiaG9sZGVyIjp7ImtpbmQiOiJldmVyeV9hZ2VudCJ9LCJyZXNvdXJjZSI6eyJrZXkiOiJleGFjdDpuZXdzQGV4YW1wbGUuY29tIiwia2luZCI6ImVtYWlsIiwibGFiZWwiOiJuZXdzQGV4YW1wbGUuY29tIn0sInN1YmplY3QiOnsiaWQiOiJjb25uZWN0aW9uOmdtYWlsLTEiLCJraW5kIjoiY29ubmVjdGlvbiJ9fSx7ImFjdGlvbnMiOlt7ImlkIjoibWFpbC5zZW5kIiwibGFiZWwiOiJTZW5kIGVtYWlsIn1dLCJob2xkZXIiOnsia2luZCI6ImV2ZXJ5X2FnZW50In0sInJlc291cmNlIjp7ImtleSI6ImV4YWN0OnNhbGVzQGV4YW1wbGUuY29tIiwia2luZCI6ImVtYWlsIiwibGFiZWwiOiJzYWxlc0BleGFtcGxlLmNvbSJ9LCJzdWJqZWN0Ijp7ImlkIjoiY29ubmVjdGlvbjpnbWFpbC0xIiwia2luZCI6ImNvbm5lY3Rpb24ifX1dfQ",
+                "record_b64url": "eyJjb21wdXRlcnMiOiJmbGVldCIsImZsZWV0X2lkIjoiMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIiLCJpZCI6IjAyMDIwMjAyMDIwMjAyMDIwMjAyMDIwMjAyMDIwMjAyIiwiaXNzdWVkX2F0X21zIjoxMjAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWRlbnkvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjNjMzNlNjY4NTI0NTc1ODM1NDEwYTZlZTdkM2U0MjAxZjljNjliMGMxZTA1MWFmMzBiZGY1NGEzNzkxMjZmZTIifQ"
+              }
+            ],
+            "lines": [
+              "No Fonso may send email with Gmail to press@example.com.",
+              "No Fonso may send email with Gmail to news@example.com.",
+              "No Fonso may send email with Gmail to sales@example.com."
+            ],
+            "record_b64url": "eyJjb21wdXRlcnMiOiJmbGVldCIsImZsZWV0X2lkIjoiMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIiLCJpZCI6ImYxZjFmMWYxZjFmMWYxZjFmMWYxZjFmMWYxZjFmMWYxIiwiaXNzdWVkX2F0X21zIjoxMjAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWRlbnktbGlmdC92MSIsImxpZnRzIjpbeyJkZW55X2RpZ2VzdCI6ImVkNjFlMGY2ZWQxYTZmZWU1Y2I3ZDdlMGE3OGNkYjJiNjM0NmRhMWFjMGM1MmRjMTZlNjUzNzIyOWI2MmIwYWUiLCJkZW55X2lkIjoiMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEifSx7ImRlbnlfZGlnZXN0IjoiMWUzYzcyZmMyZmE5NDM1ODIwZDk2ZmExN2JkMjhhMzMyODk1YTY2NGEyYWRjNDQzNmM5MWYyYjdhNjliYmZlNCIsImRlbnlfaWQiOiIwMjAyMDIwMjAyMDIwMjAyMDIwMjAyMDIwMjAyMDIwMiJ9XX0"
+          }
+        ],
+        "subject_names": {
+          "connection:gmail-1": "Gmail"
+        }
+      }
+    },
+    "publish": {
+      "method": "fleet.record_publish",
+      "params": {
+        "containers_b64url": [
+          "eyJyZWNvcmQiOnsiY29tcHV0ZXJzIjoiZmxlZXQiLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJmMWYxZjFmMWYxZjFmMWYxZjFmMWYxZjFmMWYxZjFmMSIsImlzc3VlZF9hdF9tcyI6MTIwMDAsImlzc3VlciI6InBsZXh1cyIsImtpbmQiOiJmbGVldC1kZW55LWxpZnQvdjEiLCJsaWZ0cyI6W3siZGVueV9kaWdlc3QiOiJlZDYxZTBmNmVkMWE2ZmVlNWNiN2Q3ZTBhNzhjZGIyYjYzNDZkYTFhYzBjNTJkYzE2ZTY1MzcyMjliNjJiMGFlIiwiZGVueV9pZCI6IjAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxIn0seyJkZW55X2RpZ2VzdCI6IjFlM2M3MmZjMmZhOTQzNTgyMGQ5NmZhMTdiZDI4YTMzMjg5NWE2NjRhMmFkYzQ0MzZjOTFmMmI3YTY5YmJmZTQiLCJkZW55X2lkIjoiMDIwMjAyMDIwMjAyMDIwMjAyMDIwMjAyMDIwMjAyMDIifV19LCJzaWduZXIiOnsia2V5IjoiZGV2aWNlIiwiZmluZ2VycHJpbnQiOiJjOGYxOTNlNjc4ZTc2MmY5YzRiMjhmYzllMTFhNmU0M2Q1Y2Q3OTJkMmUxZTM3NmU1NmI4MGE3NmYyMjc0NGFjIn0sInNpZ25hdHVyZSI6Ik1FUUNJRUF2dmpxNnJTNk4yc0Y2RnRPQVFiOXZVZERydVlXRndZVVNsX3FMZHl5M0FpQmhhTEdDbC14bnJEUDFsV19EUy1wbW5iNS1XQ29kajlrS2ZjSGpGbTVacWcifQ"
+        ]
+      },
+      "reply": {
+        "records": [
+          {
+            "id": "f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1",
+            "record_digest": "ccab4a528dd365a265aedd530313968a3b407954ff22a8534109dbf279265567",
+            "state": "queued"
+          }
+        ]
+      },
+      "signed": [
+        {
+          "record_digest": "ccab4a528dd365a265aedd530313968a3b407954ff22a8534109dbf279265567",
+          "text_b64url": "eyJraW5kIjoiZmxlZXQtc2lnbmF0dXJlL3YxIiwicmVjb3JkX2RpZ2VzdCI6ImNjYWI0YTUyOGRkMzY1YTI2NWFlZGQ1MzAzMTM5NjhhM2I0MDc5NTRmZjIyYTg1MzQxMDlkYmYyNzkyNjU1NjciLCJzaWduZXIiOnsiZmluZ2VycHJpbnQiOiJjOGYxOTNlNjc4ZTc2MmY5YzRiMjhmYzllMTFhNmU0M2Q1Y2Q3OTJkMmUxZTM3NmU1NmI4MGE3NmYyMjc0NGFjIiwia2V5IjoiZGV2aWNlIn19"
+        }
+      ]
+    }
+  }
+}

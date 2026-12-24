@@ -56,7 +56,7 @@ duration and per-item decisions. Late answers after statement expiry are refused
 ### Operations
 
 The module `cingulate` (binary `ck-cingulate`, `crates/ck-cingulate`) declares
-`consent/v1`, `presence/v1` and 27 management operations (`OPERATIONS` and
+`consent/v1`, `presence/v1` and 28 management operations (`OPERATIONS` and
 `manifest()` in `crates/ck-cingulate/src/lib.rs`):
 
 | Operation | Kind | Who may call (`Handler::dispatch` in `lib.rs`; presence gates in `presence.rs`) |
@@ -76,7 +76,8 @@ The module `cingulate` (binary `ck-cingulate`, `crates/ck-cingulate`) declares
 | `consent.watch_pending` | query/watch | Stamped operator routes, subject to each card kind's route and renderer requirements. |
 | `consent.answer` | mutate | Stamped operator routes, subject to each card kind's answer requirements. |
 | `consent.list_pending` | query | Stamped operator routes, with the same card visibility rules as the watch. |
-| `fleet.record_publish` | mutate | Operator surfaces and `reserved:entorhinal`: queue permissions that were signed without a card. |
+| `permissions.prepare` | query | The callers of `permissions.revoke`: the records that a person signs to confirm permissions or to lift shared denials. |
+| `fleet.record_publish` | mutate | Operator surfaces and `reserved:entorhinal`: queue permissions, and lifts of shared denials, that were signed without a card. |
 | `consent.history` | query | The readers of `consent.list_pending`. |
 | `consent.history_delete` | mutate | The same, after "Verify it's you". |
 | `consent.outcomes` | query | `reserved:prefrontal` only; preserves `requester_ref`, includes `single_use` and `late` only when true. Readers use `consent-outcomes-late/v1` to interpret absent `late` (`lib.rs:588-592`). |

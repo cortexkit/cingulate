@@ -816,7 +816,8 @@ async fn live_daemon_catalog_contains_consent_manifest() {
             "card-check-setting/v1",
             "answer-history/v1",
             "consent-app-features/v1",
-            "card-target-id/v1"
+            "card-target-id/v1",
+            "permissions-sign/v1"
         ]
     );
     assert!(capabilities.requires.is_empty() && capabilities.must_never_reach.is_empty());
@@ -861,6 +862,7 @@ async fn live_daemon_catalog_contains_consent_manifest() {
             "fleet.record_publish",
             "fleet.setting_publish",
             "permissions.list_all",
+            "permissions.prepare",
             "permissions.revoke",
             "presence.get",
             "presence.report",

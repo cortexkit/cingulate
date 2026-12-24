@@ -91,6 +91,24 @@ incomplete (`true`); Approvals then logs one warning per module until a valid
 value arrives, without logging the value itself. `incomplete` belongs on a
 successful `permissions.list` reply, not on a failure.
 
+### `permissions.record {id}` (0.78.0)
+
+Returns the signed container of the shared record that a listed row belongs to, byte
+for byte as the module holds it:
+
+```json
+{"container_b64url":"…","subject_names":{"connection:gmail-1":"Gmail"}}
+```
+
+- Only `reserved:cingulate` may call it. A provider serves it when it lists rows
+  [that wait](#rows-that-wait-for-verify-its-you) or
+  [shared denials](#shared-denials).
+- `subject_names` is optional: the display names of the record's subjects by subject
+  id, as in [a filing](consent-requester-v2.md#grant-cards-0450). They aren't signed and change nothing.
+  Approvals ignores a name that isn't fit to show, one for a subject that isn't in
+  the record, and one for a secret. Without a name, a sentence shows the id.
+- An unknown id, and a row without a shared record, refuse `not_found`.
+
 ### `permissions.revoke {id}`
 
 Normally returns `{outcome: "revoked"}` or `{outcome: "not_found"}`. Unknown
@@ -497,10 +515,12 @@ provider names the most specific one.
 
 - Show such a row as one that has no effect now, for example "Stopped by: …" with
   the denial's own `scope_label` and the way to its row. Both can be removed.
-- A `stopped_by` that names no row in the list means that something stops the grant
-  that the reader can't show. Say that it is stopped, without a name.
-- Approvals passes the member on unchanged, as it does with every row member it
-  doesn't know. A reader that doesn't know it shows an ordinary
+- **(0.78.0)** Approvals passes the member on when the row that it names is in the
+  list that the same reader gets, and drops it otherwise. So an app can always lead
+  to that row. In a list that was filtered with `agent_id`, or that is
+  [incomplete](#incomplete-permissions-0710), the row can be missing although the
+  denial counts.
+- A reader that doesn't know the member shows an ordinary
   grant, so a provider sends it when the apps have said that they read it.
 
 ### Holder kinds a reader does not know
@@ -787,7 +807,7 @@ Cingulate forwards `permissions.revoke {id}` to `module` and replies with
 | `already_gone` | The provider answered `not_found`. |
 | `module_unreachable` | The provider could not be reached or faulted. |
 | `pending` | The provider declares `grant-revoke/v1`; the revoke is stored and will reach it. See grant-revoke/v1. (0.66.0) A provider reply of `save_unconfirmed` also answers `pending`, with an optional `message`. |
-| `refused` with `code` | `not_a_provider` when `module` does not provide `permissions/v1`; otherwise the provider's error code, if the revoke isn't stored for it. |
+| `refused` with `code` | (0.78.0) `lift_required` for a [shared denial](#shared-denials). `not_a_provider` when `module` does not provide `permissions/v1`; otherwise the provider's error code, if the revoke isn't stored for it. |
 
 (0.70.0) If a complete catalog proves that no `ckbus` is installed, a durable holder uses the
 direct path without an outbox: `pending` is limited to a valid `save_unconfirmed`, while an
@@ -1046,6 +1066,7 @@ for every target. The single `{module, id}` form also affects only this computer
 | `grant_id_required` | A fleet target did not carry its reviewed grant id. |
 | `row_changed` | The reviewed fleet identity no longer matches the provider row. Reload before offering another revoke. |
 | `scope_unsupported` | An `all_computers` target is not a fleet row on a guard that supports `grant-revoke-fleet/v1`. |
+| `lift_required` | (0.78.0) The target is a [shared denial](#shared-denials). It is told before `scope_unsupported`. After a restart of Approvals, an `all_computers` target that also has `scope_unsupported` can get that code until the page was read once. |
 
 The reply is `{results: [{module, id, row_key?, outcome, code?}]}`; the
 outcomes retain their existing meaning. `this_computer` uses the existing direct
@@ -1120,6 +1141,160 @@ The original contract-authored vectors remain byte-for-byte unchanged. Additive
 with fake catalog entries and providers. Regenerate or check both sets with
 `cargo run -p cingulate-vectors --example generate_vectors --locked` (add
 `-- --check` to check without writing).
+
+### Signing on the Permissions page (0.78.0)
+
+Two things need a signature from the person where no card is open. Approvals declares
+`permissions-sign/v1` and handles both the same way: it prepares the exact records,
+the app shows and signs them, and Approvals sends them to the other computers.
+
+- **Confirm:** a permission was given with a tap, and this computer asks for "Verify
+  it's you" first. It doesn't count here until the person has confirmed it.
+- **Allow again:** a "Don't allow" counts on several computers. Only a record that one
+  of the person's devices signed ends it.
+
+A provider lists the two kinds of rows below only where Approvals declares
+`permissions-sign/v1`. An app declares the client feature `permissions-sign`.
+
+<a id="rows-that-wait-for-verify-its-you"></a>
+
+**Rows that wait for "Verify it's you".** The provider lists the permission like any
+shared row, with one more member:
+
+```json
+{"id":"…","scope":"…",
+ "fleet":{"grant_id":"…","record_digest":"…","row_key":"…","computers":["…"]},
+ "waiting":{"reason":"needs_check"}}
+```
+
+- The permission doesn't count on this computer. An app without the feature would show
+  it as one in force, so it doesn't get the row. Both forms of the list have their own
+  `version`.
+- `needs_check` is the only reason. Approvals removes other members of `waiting`. It
+  drops the whole row, for every app, when the reason is another one or when `fleet`
+  is missing or can't be read: without `waiting`, the row would look like a permission
+  in force. A `waiting` on a row with an `effect` is removed and the row stays. A
+  warning is logged once per module.
+- While Connected Devices doesn't answer, this computer's state is `unconfirmed`, not
+  `applied` as for other listed rows.
+- It is removed like any other shared permission.
+
+<a id="shared-denials"></a>
+
+**Shared denials.** A denial that counts on several computers has `effect: "deny"` and:
+
+```json
+"fleet":{"deny_id":"…","record_digest":"…","row_key":"…","computers":"fleet"}
+```
+
+- `computers` is a list, as for a permission, or `"fleet"`: every computer of the
+  person, also those that are added later. `deny_id` stands in the place of
+  `grant_id`, so that nobody can name a denial in the removal of a permission.
+  `row_key` is the one of [deny-payload/v1](deny-payload-v1.md). A `fleet` member with
+  both ids, or with a `deny_id` that can't be read, is dropped and the row stays a
+  denial.
+- In a served list, each entry of `computers` has the computer's name and state, as
+  for a permission. For `"fleet"` the word stays, and `fleet.states` holds the same
+  objects for the computers that Connected Devices knows now. When their state can't
+  be read, `states` is missing and the row has `fleet_status_unavailable: true`. An
+  empty `states` means that no computer is known yet.
+- An app without the feature gets the row without `fleet`, as an ordinary denial.
+- `permissions.revoke` refuses such a row with `lift_required` in every form and
+  scope, before anybody is asked and before anything changes. The row never has
+  `fleet.revoke_all`. A denial on this computer only is removed as before.
+
+#### `permissions.prepare`
+
+```json
+{"action":"confirm","clientFeatures":["permissions-sign"],
+ "targets":[{"module":"plexus","id":"…","record_digest":"…"}]}
+```
+
+`action` is `confirm` or `lift`. A call has 1–32 targets, each row once; the
+`record_digest` is the one that the person saw. The callers are those of
+`permissions.revoke`. It is a query: nothing is stored, and a person who cancels has
+changed nothing.
+
+Approvals reads every row and its container again and builds the records from those
+containers. It never takes more from the caller than ids and digests.
+
+```json
+{"records":[{"record_b64url":"…","payload_b64url":"…","card":{…},
+             "lines":["Cedar may send email with Gmail to anna@example.com."]}],
+ "names":{"agent-cedar":"Cedar"},
+ "subject_names":{"connection:gmail-1":"Gmail"},
+ "computers":{"10000000000000000000000000000000":{"name":"Studio","name_source":"paired"}}}
+```
+
+- **It counts records, not rows.** Several rows can belong to one record. Targets with
+  the same digest give one new record, and the person signs all of it. When `lines`
+  has more entries than rows were pressed, say so.
+- **`confirm`** gives a new `fleet-grant/v1` for each record with the same rows,
+  computers and end. `replaces` holds the old id and every id that the old permission
+  replaced itself: where it still waits, it never took effect, so those would otherwise
+  stay in force there beside the confirmation. It is issued now, but never dated before
+  the old permission: otherwise a removal dated between the two would end the
+  confirmation and spare the old one. It can be delivered for 7 days from then. A
+  permission takes 16 ids in `replaces`; with more, the call refuses with
+  `elicitation_request_too_large`. Its id is the first 32 hex digits of `SHA-256("ck-confirm/v1:" + <old record digest>)`.
+  So two devices that confirm at the same time make one permission, not two.
+- **`lift`** gives a `fleet-deny-lift/v1` for each issuer and each set of `computers`,
+  because a lift addresses exactly the computers of its denials. It is never dated
+  before one of them. `denies` stands in the place of `payload_b64url` and `card`, in
+  the order of the record's `lifts`:
+
+  ```json
+  {"record_b64url":"…","lines":["No Fonso may send email with Gmail to press@example.com."],
+   "denies":[{"deny_id":"…","record_b64url":"…","payload_b64url":"…",
+              "lines":["No Fonso may send email with Gmail to press@example.com."]}]}
+  ```
+
+- `lines` holds one sentence for each row of the record. For a lift they say what isn't
+  allowed now, so introduce them as what the person allows again. A denial has its own
+  `lines`, and the record's `lines` holds those of all its denials.
+- `names` gives names by agent id. `subject_names` gives them by subject id and is
+  missing when there are none. With them an app can make the same sentences itself
+  from the signed bytes, using `cingulate-grant`. `computers` names every computer in
+  the records.
+- Show every line and the computers' names before the person presses. With more than 32
+  rows, "Confirm all" takes the first 32 and says how many are left.
+
+A target that can't be prepared refuses the whole call, and nothing is prepared:
+
+```json
+{"outcome":"refused","code":"row_changed","targets":[{"module":"plexus","id":"…"}]}
+```
+
+`targets` names every target with that code, so that the app can go on with the
+others. When targets have different problems, the reply names the first code of this
+table:
+
+| `code` | Meaning |
+|---|---|
+| `not_a_provider` | The module holds no permissions. |
+| `module_unreachable` | The module's list or its `permissions.record` can't be read now. |
+| `row_changed` | The row is gone, has another record, or isn't one that this action fits: for `confirm` one that waits, for `lift` a shared denial. Also when the permission has ended, and when the module's container can't be read, doesn't hold the row or is another module's. Read the list again. |
+
+A request of another shape, with more than 32 targets or without the client feature,
+refuses with the error `elicitation_invalid_request`. Permissions that are too long for
+one `fleet.record_publish` call once they are signed refuse with
+`elicitation_request_too_large`: prepare fewer at once.
+
+**Sign and send.** The app signs `record_b64url` with the key that needs "Verify it's
+you", and sends all containers in one call of
+[`fleet.record_publish`](consent-requester-v2.md#fleetrecord_publish-0780), which takes
+all of them or none.
+
+- One permission: its own signature. Several permissions:
+  [one signature over the list](consent-phone-v2.md#one-signature-for-a-whole-card-0750).
+- Each lift has its own signature. `cortexkit-fleet-records` refuses a signature list on
+  a lift. "Allow again" therefore belongs to one row, which is one record and one press.
+  Don't offer it for several rows at once.
+- When another device was faster with the same confirmation, the reply has
+  `stays_b64url`: go on with that record.
+
+The page then shows the state of each computer, as for every shared permission. See the
+[served samples](../../test-vectors/permissions-sign-v1/README.md).
 
 ### Shared secret permissions
 

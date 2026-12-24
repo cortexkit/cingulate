@@ -1,0 +1,1326 @@
+//! What a person signs on the page: rows that wait or that deny on all computers,
+//! the records that `permissions.prepare` builds from them, and their publication.
+use std::sync::atomic::AtomicI64;
+
+use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
+use cingulate_decode::SignedGrant;
+use cingulate_grant::{
+    Action, Decision, DenyComputers, DenyHolder, DenyInput, DenyPayload, DenyRecordFacts,
+    DenyRowInput, DenySubject, Effect, GrantInput, GrantPayload, Holder, RecordFacts, Resource,
+    ResourceKind, RowInput, Subject, SubjectKind,
+};
+use cortexkit_fleet_records::{
+    denies_in_force, encode_container, fingerprint, signing_input, Computers, Deny, DenyLift,
+    Grant, LiftedDeny, Record, Signer,
+};
+use p256::ecdsa::{signature::Signer as _, Signature, SigningKey};
+use subc_protocol::manifest::{Concurrency, ManagementOperation, ManagementOperationKind};
+
+use super::*;
+
+const NOW: i64 = 1_800_000_000_000;
+const STUDIO: &str = "10000000000000000000000000000000";
+const LAPTOP: &str = "20000000000000000000000000000000";
+const MAIL: &str = "connection:mail";
+
+struct SetClock(AtomicI64);
+
+#[async_trait]
+impl Clock for SetClock {
+    fn now_ms(&self) -> i64 {
+        self.0.load(Ordering::SeqCst)
+    }
+
+    async fn sleep_until(&self, _: i64) {
+        panic!("the sweep timer is off")
+    }
+}
+
+/// Modules with scripted rows and containers, by module id and row id.
+#[derive(Default)]
+struct Modules {
+    /// `None` stands for a module that doesn't answer.
+    rows: StdMutex<BTreeMap<String, Option<Vec<Value>>>>,
+    records: StdMutex<BTreeMap<(String, String), Result<Value, PermissionsCallError>>>,
+    /// What Connected Devices reports, by record id. `None`: it doesn't answer.
+    states: StdMutex<Option<BTreeMap<String, Value>>>,
+    without_removal_everywhere: AtomicBool,
+    calls: StdMutex<Vec<String>>,
+}
+
+#[async_trait]
+impl PermissionsRuntime for Modules {
+    async fn catalog(&self) -> Result<PermissionsCatalog, String> {
+        let role = ProviderRole::ManagementSurface {
+            operations: vec![ManagementOperation {
+                name: "permissions.list".into(),
+                kind: ManagementOperationKind::Query,
+                description: None,
+            }],
+            config_schema: json!({}),
+            observability: vec![],
+            identity_scope: vec![],
+            concurrency: Concurrency::ModuleManaged,
+        };
+        let mut provides = vec!["permissions/v1", grant_revoke::CAPABILITY];
+        if !self.without_removal_everywhere.load(Ordering::SeqCst) {
+            provides.push(permissions_fleet::CAPABILITY);
+        }
+        let modules: Vec<_> = (self.rows.lock().unwrap().keys())
+            .map(|module| {
+                json!({"module_id":module,"ready":true,"roles":[role],"control_ops":[],
+                "capabilities":{"provides":provides,"requires":[],"must_never_reach":[]}})
+            })
+            .collect();
+        Ok(PermissionsCatalog {
+            list: serde_json::from_value(json!({"generation":1,"modules":modules})).unwrap(),
+            complete: None,
+        })
+    }
+
+    async fn call(
+        &self,
+        module: &str,
+        method: &str,
+        params: Value,
+    ) -> Result<Value, PermissionsCallError> {
+        self.calls
+            .lock()
+            .unwrap()
+            .push(format!("{module} {method}"));
+        match method {
+            "permissions.list" => (self.rows.lock().unwrap()[module].clone())
+                .map(|rows| json!({"grants":rows}))
+                .ok_or(PermissionsCallError::Unreachable),
+            "permissions.record" => {
+                let key = (module.to_owned(), params["id"].as_str().unwrap().to_owned());
+                self.records.lock().unwrap()[&key].clone()
+            }
+            "callosum.fleet_record_status" => {
+                let states = self.states.lock().unwrap().clone();
+                let states = states.ok_or(PermissionsCallError::Unreachable)?;
+                let records: Vec<_> = (params["records"].as_array().unwrap().iter())
+                    .map(|record| {
+                        let mut record = record.clone();
+                        let targets = states.get(record["id"].as_str().unwrap());
+                        record["known"] = json!(targets.is_some());
+                        if let Some(targets) = targets {
+                            record["targets"] = targets.clone();
+                        }
+                        record
+                    })
+                    .collect();
+                Ok(json!({"records":records}))
+            }
+            "callosum.computers_read" => Ok(json!({
+                "self":{"machine_id":STUDIO,"fingerprint":STUDIO,"name":"Studio"},
+                "computers":[{"machine_id":LAPTOP,"fingerprint":LAPTOP,"name":"Laptop"}],
+            })),
+            _ => Err(PermissionsCallError::Unreachable),
+        }
+    }
+}
+
+struct Page {
+    modules: Arc<Modules>,
+    clock: Arc<SetClock>,
+    handler: Handler,
+}
+
+impl Page {
+    fn new() -> Self {
+        let clock = Arc::new(SetClock(AtomicI64::new(NOW)));
+        let handler = Handler::new(Options {
+            clock: clock.clone(),
+            sweep_timer: false,
+            ..Options::default()
+        });
+        let modules = Arc::new(Modules::default());
+        *modules.states.lock().unwrap() = Some(BTreeMap::new());
+        handler.set_permissions_runtime(modules.clone());
+        *handler.inner.machine_id.lock().unwrap() = Some(STUDIO.into());
+        Self {
+            modules,
+            clock,
+            handler,
+        }
+    }
+
+    async fn with_store() -> (tempfile::TempDir, Self) {
+        let dir = tempfile::tempdir().unwrap();
+        let page = Self::new();
+        page.handler
+            .try_open(&storage_descriptor(None, dir.path().to_str().unwrap()))
+            .await
+            .unwrap();
+        (dir, page)
+    }
+
+    fn list(&self, module: &str, row: Value) {
+        let mut rows = self.modules.rows.lock().unwrap();
+        let rows = rows.entry(module.into()).or_insert(Some(vec![]));
+        rows.as_mut().unwrap().push(row);
+    }
+
+    fn holds(&self, module: &str, id: &Value, container: &[u8]) {
+        self.answers(
+            module,
+            id,
+            Ok(json!({"container_b64url":URL_SAFE_NO_PAD.encode(container)})),
+        );
+    }
+
+    fn answers(&self, module: &str, id: &Value, answer: Result<Value, PermissionsCallError>) {
+        let key = (module.to_owned(), id.as_str().unwrap().to_owned());
+        self.modules.records.lock().unwrap().insert(key, answer);
+    }
+
+    /// List a waiting permission and hold its record, one row for each of its keys.
+    fn waiting(&self, module: &str, permission: &Permission) -> Vec<Value> {
+        let (rows, container) = (permission.rows(), permission.container());
+        for row in &rows {
+            self.list(module, row.clone());
+            self.holds(module, &row["id"], &container);
+        }
+        rows
+    }
+
+    fn denied(&self, module: &str, refusal: &Refused) -> Value {
+        let row = refusal.row();
+        self.list(module, row.clone());
+        self.holds(module, &row["id"], &refusal.container());
+        row
+    }
+
+    async fn call(&self, method: &str, params: Value) -> Reply {
+        self.handler.dispatch(&direct(), method, params).await
+    }
+
+    async fn page(&self, features: &[&str]) -> Value {
+        self.call("permissions.list_all", json!({"clientFeatures":features}))
+            .await
+            .unwrap()
+    }
+
+    async fn prepare(&self, action: &str, rows: &[Value]) -> Reply {
+        self.call(sign::PREPARE, params(action, rows)).await
+    }
+
+    fn take_calls(&self) -> Vec<String> {
+        std::mem::take(&mut self.modules.calls.lock().unwrap())
+    }
+}
+
+fn direct() -> Stamp {
+    let mut stamp = Stamp::from_principal(Some(&Principal::Direct));
+    // The local desktop, so that it may also publish.
+    stamp.operator_surface = true;
+    stamp
+}
+
+fn params(action: &str, rows: &[Value]) -> Value {
+    let targets: Vec<_> = rows
+        .iter()
+        .map(|row| json!({"module":row["module"],"id":row["id"],"record_digest":row["fleet"]["record_digest"]}))
+        .collect();
+    json!({"action":action,"clientFeatures":[sign::FEATURE],"targets":targets})
+}
+
+fn named(rows: &[&Value]) -> Vec<Value> {
+    rows.iter()
+        .map(|row| json!({"module":row["module"],"id":row["id"]}))
+        .collect()
+}
+
+struct Permission {
+    id: u8,
+    module: &'static str,
+    agents: Vec<&'static str>,
+    computers: Vec<String>,
+    expires_at_ms: Option<i64>,
+    label: String,
+    replaces: Vec<String>,
+    issued_at_ms: i64,
+}
+
+impl Permission {
+    fn new(id: u8) -> Self {
+        Self {
+            id,
+            module: "plexus",
+            agents: vec!["agent-cedar"],
+            computers: vec![STUDIO.into(), LAPTOP.into()],
+            expires_at_ms: None,
+            label: "Send email".into(),
+            replaces: vec![],
+            issued_at_ms: NOW - 1_000,
+        }
+    }
+
+    fn payload(&self) -> GrantPayload {
+        let input = GrantInput {
+            grant_id: format!("{:02x}", self.id).repeat(16),
+            issuer: self.module.into(),
+            decision: Decision::Use,
+            rows: self
+                .agents
+                .iter()
+                .map(|agent| RowInput {
+                    holder: Holder::Agent {
+                        agent_id: (*agent).into(),
+                        workers: None,
+                    },
+                    subject: Subject {
+                        kind: SubjectKind::Connection,
+                        id: MAIL.into(),
+                        destination: None,
+                    },
+                    resource: None,
+                    actions: vec![Action {
+                        id: "mail.send".into(),
+                        definition_digest: "34".repeat(32),
+                        label: self.label.clone(),
+                        effect: Effect::Send,
+                    }],
+                    groups: vec![],
+                    methods: None,
+                })
+                .collect(),
+            computers: self.computers.clone(),
+            expires_at_ms: self.expires_at_ms,
+            replaces: self.replaces.clone(),
+        };
+        GrantPayload::encode(input, self.issued_at_ms).unwrap()
+    }
+
+    fn record(&self) -> Record {
+        let payload = self.payload();
+        Record::Grant(Grant {
+            id: payload.grant_id().into(),
+            fleet_id: "12".repeat(16),
+            issuer: self.module.into(),
+            computers: Computers::Listed(self.computers.clone()),
+            payload_digest: payload.payload_digest(),
+            issued_at_ms: self.issued_at_ms as u64,
+            deliver_until_ms: NOW as u64 + 120_000,
+        })
+    }
+
+    fn container(&self) -> Vec<u8> {
+        signed(&self.record(), Some(self.payload().canonical_bytes()), 1)
+    }
+
+    fn rows(&self) -> Vec<Value> {
+        let payload = self.payload();
+        let digest = self.record().canonical_digest().unwrap();
+        payload
+            .rows()
+            .iter()
+            .enumerate()
+            .map(|(index, row)| {
+                json!({"id":format!("perm-{}-{index}", self.id),"module":self.module,
+                    "scope_label":"send email","granted_at_ms":1,
+                    "fleet":{"grant_id":payload.grant_id(),
+                        "record_digest":digest,
+                        "row_key":row.row_key(),"computers":self.computers},
+                    "waiting":{"reason":"needs_check"}})
+            })
+            .collect()
+    }
+}
+
+struct Refused {
+    id: u8,
+    module: &'static str,
+    computers: DenyComputers,
+    addresses: Vec<&'static str>,
+    issued_at_ms: i64,
+}
+
+impl Refused {
+    fn new(id: u8) -> Self {
+        Self {
+            id,
+            module: "plexus",
+            computers: DenyComputers::Fleet,
+            addresses: vec!["press@example.com"],
+            issued_at_ms: NOW - 1_000,
+        }
+    }
+
+    fn payload(&self) -> DenyPayload {
+        DenyPayload::encode(DenyInput {
+            deny_id: format!("{:02x}", self.id).repeat(16),
+            issuer: self.module.into(),
+            computers: self.computers.clone(),
+            rows: self
+                .addresses
+                .iter()
+                .map(|address| {
+                    let key = format!("exact:{address}");
+                    DenyRowInput {
+                        holder: DenyHolder::EveryAgent,
+                        subject: DenySubject {
+                            kind: SubjectKind::Connection,
+                            id: MAIL.into(),
+                        },
+                        resource: Some(Resource {
+                            kind: ResourceKind::Email,
+                            label: cingulate_grant::resource_label(ResourceKind::Email, &key)
+                                .unwrap(),
+                            key,
+                        }),
+                        actions: None,
+                    }
+                })
+                .collect(),
+        })
+        .unwrap()
+    }
+
+    fn deny(&self) -> Deny {
+        let payload = self.payload();
+        Deny {
+            id: payload.deny_id().into(),
+            fleet_id: "12".repeat(16),
+            issuer: self.module.into(),
+            computers: match &self.computers {
+                DenyComputers::Listed(ids) => Computers::Listed(ids.clone()),
+                DenyComputers::Fleet => Computers::Fleet,
+            },
+            payload_digest: payload.payload_digest(),
+            issued_at_ms: self.issued_at_ms as u64,
+        }
+    }
+
+    fn container(&self) -> Vec<u8> {
+        let payload = self.payload();
+        signed(
+            &Record::Deny(self.deny()),
+            Some(payload.canonical_bytes()),
+            1,
+        )
+    }
+
+    fn row(&self) -> Value {
+        json!({"id":format!("deny-{}", self.id),"module":self.module,"effect":"deny",
+            "scope_label":"never send email there","granted_at_ms":1,
+            "fleet":{"deny_id":self.payload().deny_id(),
+                "record_digest":Record::Deny(self.deny()).canonical_digest().unwrap(),
+                "row_key":self.payload().rows()[0].row_key(),"computers":self.computers}})
+    }
+}
+
+/// Sign a record with one of a person's devices.
+fn signed(record: &Record, payload: Option<&[u8]>, device: u8) -> Vec<u8> {
+    let key = SigningKey::from_slice(&[device; 32]).unwrap();
+    let signer = Signer::Device {
+        fingerprint: fingerprint(key.verifying_key().to_encoded_point(false).as_bytes()),
+    };
+    let signature: Signature = key.sign(&signing_input(record, &signer));
+    encode_container(record, &signer, signature.to_der().as_bytes(), payload).unwrap()
+}
+
+fn bytes(text: &Value) -> Vec<u8> {
+    URL_SAFE_NO_PAD.decode(text.as_str().unwrap()).unwrap()
+}
+
+fn prepared_grant(record: &Value) -> (Grant, GrantPayload) {
+    let Record::Grant(grant) = Record::decode(&bytes(&record["record_b64url"])).unwrap() else {
+        panic!("a confirmation is a permission")
+    };
+    let Computers::Listed(computers) = &grant.computers else {
+        panic!("a permission lists its computers")
+    };
+    let payload = GrantPayload::decode(
+        &bytes(&record["payload_b64url"]),
+        RecordFacts {
+            id: &grant.id,
+            computers,
+            payload_digest: &grant.payload_digest,
+            issued_at_ms: grant.issued_at_ms as i64,
+        },
+    )
+    .unwrap();
+    (grant, payload)
+}
+
+fn prepared_lift(record: &Value) -> DenyLift {
+    match Record::decode(&bytes(&record["record_b64url"])).unwrap() {
+        Record::DenyLift(lift) => lift,
+        other => panic!("not a lift: {other:?}"),
+    }
+}
+
+fn rows_of(page: &Value) -> Vec<Value> {
+    page["modules"][0]["grants"].as_array().unwrap().clone()
+}
+
+// The list.
+
+#[tokio::test]
+async fn a_waiting_permission_is_served_only_to_an_app_that_can_confirm_it() {
+    let page = Page::new();
+    let mut row = Permission::new(1).rows().remove(0);
+    row["waiting"]["since"] = json!(5);
+    page.list("plexus", row);
+    page.list("plexus", json!({"id":"plain","scope_label":"read files"}));
+
+    let old = page.page(&[]).await;
+    assert_eq!(rows_of(&old).len(), 1);
+    assert_eq!(rows_of(&old)[0]["id"], "plain");
+    let new = page.page(&[sign::FEATURE]).await;
+    assert_eq!(rows_of(&new)[0]["waiting"], json!({"reason":"needs_check"}));
+    // An app that learns the feature must not hear "unchanged" for the old form.
+    assert_ne!(old["version"], new["version"]);
+    let later = page
+        .call(
+            "permissions.list_all",
+            json!({"clientFeatures":[sign::FEATURE],"since_version":old["version"]}),
+        )
+        .await
+        .unwrap();
+    assert_eq!(later["modules"], new["modules"]);
+}
+
+#[tokio::test]
+async fn a_permission_that_waits_for_something_unknown_is_shown_to_nobody() {
+    let page = Page::new();
+    let mut row = Permission::new(1).rows().remove(0);
+    row["waiting"] = json!({"reason":"needs_update"});
+    page.list("plexus", row);
+    for features in [&[][..], &[sign::FEATURE][..]] {
+        assert!(rows_of(&page.page(features).await).is_empty());
+    }
+}
+
+#[tokio::test]
+async fn a_waiting_permission_never_counts_as_applied_on_this_computer() {
+    let page = Page::new();
+    let mut waiting = Permission::new(1).rows().remove(0);
+    page.list("plexus", waiting.clone());
+    waiting["id"] = json!("in-force");
+    waiting.as_object_mut().unwrap().remove("waiting");
+    page.list("plexus", waiting);
+    *page.modules.states.lock().unwrap() = None;
+    let rows = rows_of(&page.page(&[sign::FEATURE]).await);
+    let state = |row: &Value| row["fleet"]["computers"][0]["state"].clone();
+    assert_eq!(rows[0]["fleet"]["computers"][0]["this_computer"], true);
+    assert_eq!(state(&rows[0]), "unconfirmed");
+    assert_eq!(state(&rows[1]), "applied");
+}
+
+#[tokio::test]
+async fn a_shared_denial_has_its_computers_states_and_nothing_an_older_app_would_misread() {
+    let page = Page::new();
+    let mut listed = Refused::new(1);
+    listed.computers = DenyComputers::Listed(vec![STUDIO.into(), LAPTOP.into()]);
+    page.list("plexus", listed.row());
+    let everywhere = Refused::new(2);
+    page.list("plexus", everywhere.row());
+    let applied =
+        |id: &str| json!({"machine_id":id,"state":"applied","result_at_ms":7,"revision":1});
+    *page.modules.states.lock().unwrap() = Some(BTreeMap::from([
+        ("01".repeat(16), json!([applied(LAPTOP)])),
+        ("02".repeat(16), json!([applied(LAPTOP), applied(STUDIO)])),
+    ]));
+
+    let rows = rows_of(&page.page(&[sign::FEATURE]).await);
+    let computer = |id: &str, name: &str, state: &str| {
+        let mut row = json!({"machine_id":id,"name":name,"name_source":"paired","state":state,
+            "reason":null,"result_at_ms":null,"revision":null});
+        if state == "applied" {
+            row["result_at_ms"] = json!(7);
+            row["revision"] = json!(1);
+        }
+        if id == STUDIO {
+            row["this_computer"] = json!(true);
+        }
+        row
+    };
+    let mut expected = listed.row()["fleet"].clone();
+    expected["computers"] = json!([
+        computer(STUDIO, "Studio", "unconfirmed"),
+        computer(LAPTOP, "Laptop", "applied")
+    ]);
+    // It isn't offered to be removed, on one computer or on all.
+    assert_eq!(rows[0]["fleet"], expected);
+    let mut expected = everywhere.row()["fleet"].clone();
+    expected["states"] = json!([
+        computer(STUDIO, "Studio", "applied"),
+        computer(LAPTOP, "Laptop", "applied")
+    ]);
+    assert_eq!(rows[1]["fleet"], expected);
+    assert_eq!(rows[1]["fleet"]["computers"], "fleet");
+    assert!(rows[1].get("fleet_status_unavailable").is_none());
+
+    // Without an answer it says so, instead of naming no computers.
+    *page.modules.states.lock().unwrap() = None;
+    let unread = rows_of(&page.page(&[sign::FEATURE]).await);
+    assert!(unread[1]["fleet"].get("states").is_none());
+    assert_eq!(unread[1]["fleet_status_unavailable"], true);
+
+    for row in rows_of(&page.page(&[]).await) {
+        assert_eq!(row["effect"], "deny");
+        assert!(row.get("fleet").is_none() && row.get("fleet_status_unavailable").is_none());
+    }
+}
+
+#[tokio::test]
+async fn an_unreadable_shared_denial_stays_as_a_denial_without_its_record() {
+    let page = Page::new();
+    let mut row = Refused::new(1).row();
+    row["fleet"]["grant_id"] = json!("01".repeat(16));
+    page.list("plexus", row);
+    let rows = rows_of(&page.page(&[sign::FEATURE]).await);
+    assert_eq!(rows[0]["effect"], "deny");
+    assert!(rows[0].get("fleet").is_none());
+}
+
+#[tokio::test]
+async fn stopped_by_names_only_a_row_that_the_same_app_gets() {
+    let page = Page::new();
+    let deny = Refused::new(1).row();
+    page.list("plexus", json!({"id":"a","stopped_by":deny["id"]}));
+    page.list("plexus", json!({"id":"b","stopped_by":"gone"}));
+    page.list("plexus", json!({"id":"c","stopped_by":7}));
+    let waiting = Permission::new(1).rows().remove(0);
+    page.list("plexus", json!({"id":"d","stopped_by":waiting["id"]}));
+    page.list("plexus", deny.clone());
+    page.list("plexus", waiting.clone());
+    let stopped = |page: Value| -> Vec<Value> {
+        ["a", "b", "c", "d"]
+            .iter()
+            .map(|id| {
+                let rows = rows_of(&page);
+                let row = rows.iter().find(|row| row["id"] == *id).unwrap();
+                row.get("stopped_by").cloned().unwrap_or_default()
+            })
+            .collect()
+    };
+    let missing = Value::Null;
+    assert_eq!(
+        stopped(page.page(&[sign::FEATURE]).await),
+        [
+            deny["id"].clone(),
+            missing.clone(),
+            missing.clone(),
+            waiting["id"].clone()
+        ]
+    );
+    assert_eq!(
+        stopped(page.page(&[]).await),
+        [
+            deny["id"].clone(),
+            missing.clone(),
+            missing.clone(),
+            missing
+        ]
+    );
+}
+
+/// A denial can have the key of a permission that was removed here. It neither gives
+/// the permission back nor ends the record of its removal.
+#[tokio::test]
+async fn a_shared_denial_is_no_replacement_of_a_removed_permission() {
+    let (_dir, page) = Page::with_store().await;
+    let row = Permission::new(1).rows().remove(0);
+    let fleet = Fleet::from_row(&row).unwrap();
+    let kept = fleet.snapshot("plexus", "perm-1-0", row);
+    assert!(
+        kept.row.get("waiting").is_none(),
+        "nothing is left to confirm"
+    );
+    page.handler
+        .with_store(|store| store.save_local_fleet_revoke(&kept, NOW))
+        .await
+        .unwrap();
+    let mut deny = Refused::new(2).row();
+    deny["fleet"]["row_key"] = json!(kept.row_key);
+    page.list("plexus", deny);
+    let rows = rows_of(&page.page(&[]).await);
+    assert_eq!(rows.len(), 2);
+    assert_eq!(rows[1]["revoke"], json!({"scope":"this_computer"}));
+    assert_eq!(rows[1]["fleet"]["revoke_all"], true, "{}", rows[1]);
+}
+
+// The removal.
+
+#[tokio::test]
+async fn a_shared_denial_can_only_be_lifted_in_every_scope() {
+    for removal_everywhere in [true, false] {
+        let (_dir, page) = Page::with_store().await;
+        page.modules
+            .without_removal_everywhere
+            .store(!removal_everywhere, Ordering::SeqCst);
+        let row = page.denied("plexus", &Refused::new(1));
+        let single = json!({"module":"plexus","id":row["id"]});
+        if !removal_everywhere {
+            // Nothing was read yet, and a refusal asks no module.
+            let everywhere = json!({"scope":"all_computers","targets":[single]});
+            let reply = page.call(REVOKE, everywhere).await.unwrap();
+            assert_eq!(reply["results"][0]["code"], "scope_unsupported");
+            assert!(page.take_calls().is_empty());
+        }
+        page.page(&[]).await;
+        page.take_calls();
+        assert_eq!(
+            page.call(REVOKE, single.clone()).await.unwrap(),
+            json!({"outcome":"refused","code":"lift_required"})
+        );
+        for scope in ["this_computer", "all_computers"] {
+            for grant_id in [None, Some(&row["fleet"]["deny_id"])] {
+                let mut target = single.clone();
+                if let Some(id) = grant_id {
+                    target["grant_id"] = id.clone();
+                }
+                let reply = page
+                    .call(REVOKE, json!({"scope":scope,"targets":[target]}))
+                    .await
+                    .unwrap();
+                assert_eq!(
+                    reply["results"][0]["outcome"], "refused",
+                    "{scope}: {reply}"
+                );
+                assert_eq!(reply["results"][0]["code"], "lift_required", "{scope}");
+            }
+        }
+        assert!(page
+            .take_calls()
+            .iter()
+            .all(|call| call == "plexus permissions.list"));
+        let queued = page
+            .handler
+            .with_store(|store| store.pending_permission_revokes())
+            .await
+            .unwrap();
+        assert!(queued.is_empty());
+    }
+}
+
+#[tokio::test]
+async fn a_shared_denial_still_needs_a_lift_while_its_module_is_away() {
+    let (_dir, page) = Page::with_store().await;
+    let row = page.denied("plexus", &Refused::new(1));
+    page.page(&[]).await;
+    page.modules
+        .rows
+        .lock()
+        .unwrap()
+        .insert("plexus".into(), None);
+    let reply = page
+        .call(REVOKE, json!({"module":"plexus","id":row["id"]}))
+        .await
+        .unwrap();
+    assert_eq!(reply["code"], "lift_required");
+}
+
+#[tokio::test]
+async fn a_denial_on_this_computer_is_still_removed_after_the_check() {
+    let page = Page::new();
+    page.list(
+        "plexus",
+        json!({"id":"local","effect":"deny","scope_label":"no"}),
+    );
+    let reply = page
+        .call(REVOKE, json!({"module":"plexus","id":"local"}))
+        .await
+        .unwrap();
+    // Nobody can pass the check on a route without a daemon.
+    assert_eq!(reply["code"], "operator_confirmation_declined");
+}
+
+// Confirming.
+
+#[tokio::test]
+async fn a_confirmation_is_the_same_permission_with_an_id_made_from_the_old_record() {
+    let page = Page::new();
+    let mut permission = Permission::new(1);
+    permission.expires_at_ms = Some(NOW + 9_000_000_000);
+    let rows = page.waiting("plexus", &permission);
+    let reply = page.prepare("confirm", &rows).await.unwrap();
+    let (grant, payload) = prepared_grant(&reply["records"][0]);
+    let old = permission.payload();
+
+    let digest = rows[0]["fleet"]["record_digest"].as_str().unwrap();
+    let id = format!("{:x}", Sha256::digest(format!("ck-confirm/v1:{digest}")));
+    assert_eq!(grant.id, id[..32]);
+    assert_eq!(payload.replaces(), [old.grant_id()]);
+    assert_eq!(payload.rows(), old.rows());
+    assert_eq!(payload.computers(), old.computers());
+    assert_eq!(payload.expires_at_ms(), old.expires_at_ms());
+    assert_eq!(payload.decision(), old.decision());
+    assert_eq!(grant.fleet_id, "12".repeat(16));
+    assert_eq!(grant.issuer, "plexus");
+    assert_eq!(grant.issued_at_ms, NOW as u64);
+    assert_eq!(grant.deliver_until_ms, NOW as u64 + 7 * 24 * 60 * 60 * 1000);
+    assert_eq!(
+        reply["records"][0]["lines"],
+        json!(["agent-cedar may send email with connection:mail."])
+    );
+    assert_eq!(reply["records"][0]["card"]["title"], "Allow this access?");
+    assert!(reply["records"][0].get("denies").is_none());
+    assert_eq!(
+        reply["computers"],
+        json!({STUDIO:{"name":"Studio","name_source":"paired"},
+            LAPTOP:{"name":"Laptop","name_source":"paired"}})
+    );
+    assert_eq!(reply["names"], json!({}));
+    assert!(reply.get("subject_names").is_none());
+}
+
+/// The old permission never took effect where it waits, so there the ones that it
+/// replaced are still in force. Only the confirmation can take their place.
+#[tokio::test]
+async fn a_confirmation_also_replaces_what_the_old_permission_replaced() {
+    let page = Page::new();
+    let mut permission = Permission::new(5);
+    permission.replaces = vec!["01".repeat(16), "ee".repeat(16)];
+    let rows = page.waiting("plexus", &permission);
+    let reply = page.prepare("confirm", &rows).await.unwrap();
+    let (grant, payload) = prepared_grant(&reply["records"][0]);
+    let old = "05".repeat(16);
+    assert_eq!(
+        payload.replaces(),
+        ["01".repeat(16), old.clone(), "ee".repeat(16)]
+    );
+
+    // On the computer where it waited, nothing but the confirmation is left.
+    let facts = |id: &str, replaces: &[String], issued_at_ms| cortexkit_fleet_records::GrantFacts {
+        grant_id: id.into(),
+        issued_at_ms,
+        expires_at_ms: None,
+        replaces: replaces.to_vec(),
+        rows: vec![cortexkit_fleet_records::RowFacts {
+            row_key: payload.rows()[0].row_key().into(),
+            subject: format!("connection:{MAIL}"),
+            actions: ["mail.send".to_owned()].into(),
+        }],
+    };
+    let earlier = facts(&"01".repeat(16), &[], 1);
+    let confirmed = facts(&grant.id, payload.replaces(), grant.issued_at_ms);
+    let left = cortexkit_fleet_records::effective(&[earlier, confirmed], &[], NOW as u64);
+    let left = &left.0[payload.rows()[0].row_key()]["mail.send"];
+    assert_eq!(*left, [grant.id.clone()].into());
+
+    // A permission takes 16 ids. One more can't be signed.
+    let mut full = Permission::new(6);
+    full.replaces = (0x10..0x1f)
+        .map(|id| format!("{id:02x}").repeat(16))
+        .collect();
+    let rows = page.waiting("plexus", &full);
+    let reply = page.prepare("confirm", &rows).await.unwrap();
+    assert_eq!(prepared_grant(&reply["records"][0]).1.replaces().len(), 16);
+    let mut over = Permission::new(7);
+    over.replaces = (0x10..0x20)
+        .map(|id| format!("{id:02x}").repeat(16))
+        .collect();
+    let rows = page.waiting("plexus", &over);
+    let refusal = page.prepare("confirm", &rows).await.unwrap_err();
+    assert_eq!(refusal.code, "elicitation_request_too_large");
+}
+
+#[tokio::test]
+async fn a_confirmation_is_never_older_than_the_permission_that_it_confirms() {
+    let page = Page::new();
+    let mut permission = Permission::new(1);
+    permission.issued_at_ms = NOW + 60_000;
+    let rows = page.waiting("plexus", &permission);
+    let reply = page.prepare("confirm", &rows).await.unwrap();
+    let (grant, _) = prepared_grant(&reply["records"][0]);
+    assert_eq!(grant.issued_at_ms, NOW as u64 + 60_000);
+    assert_eq!(
+        grant.deliver_until_ms,
+        NOW as u64 + 60_000 + 7 * 24 * 60 * 60 * 1000
+    );
+}
+
+#[tokio::test]
+async fn rows_of_one_record_make_one_confirmation_of_the_whole_record() {
+    let page = Page::new();
+    let mut shared = Permission::new(1);
+    shared.agents = vec!["agent-birch", "agent-cedar", "agent-marble"];
+    let mut rows = page.waiting("plexus", &shared);
+    rows.pop();
+    let mut other = Permission::new(2);
+    other.module = "claustrum";
+    rows.splice(0..0, page.waiting("claustrum", &other));
+    page.take_calls();
+    let reply = page.prepare("confirm", &rows).await.unwrap();
+    let records = reply["records"].as_array().unwrap();
+    assert_eq!(records.len(), 2);
+    assert_eq!(records[0]["lines"].as_array().unwrap().len(), 1);
+    assert_eq!(prepared_grant(&records[0]).0.issuer, "claustrum");
+    // The person pressed on two rows and signs all three.
+    assert_eq!(records[1]["lines"].as_array().unwrap().len(), 3);
+    let reads = page.take_calls();
+    let reads = reads
+        .iter()
+        .filter(|call| call.ends_with("permissions.record"));
+    assert_eq!(reads.count(), 2);
+}
+
+/// Two devices, also on two computers, confirm at different moments. Both records get
+/// the same id, so the one that is published first stays and the other is dropped.
+#[tokio::test]
+async fn two_devices_that_confirm_one_record_make_one_permission() {
+    let (_dir, page) = Page::with_store().await;
+    let rows = page.waiting("plexus", &Permission::new(1));
+    let first = page.prepare("confirm", &rows).await.unwrap();
+    page.clock.0.store(NOW + 5_000, Ordering::SeqCst);
+    let second = page.prepare("confirm", &rows).await.unwrap();
+    let sign = |reply: &Value, device| {
+        let record = Record::decode(&bytes(&reply["records"][0]["record_b64url"])).unwrap();
+        signed(
+            &record,
+            Some(&bytes(&reply["records"][0]["payload_b64url"])),
+            device,
+        )
+    };
+    let (one, two) = (sign(&first, 1), sign(&second, 2));
+    let decode = |container: &[u8]| SignedGrant::decode(container).unwrap();
+    assert_eq!(decode(&one).grant_id, decode(&two).grant_id);
+    assert_eq!(decode(&one).payload_digest, decode(&two).payload_digest);
+    assert_ne!(decode(&one).record_digest, decode(&two).record_digest);
+
+    let publish = |container: &[u8]| {
+        let params = json!({"containers_b64url":[URL_SAFE_NO_PAD.encode(container)]});
+        page.call(fleet_records::RECORD_PUBLISH, params)
+    };
+    let kept = publish(&one).await.unwrap();
+    assert!(kept["records"][0].get("stays_b64url").is_none());
+    let late = publish(&two).await.unwrap();
+    assert_eq!(
+        late["records"][0]["stays_b64url"],
+        URL_SAFE_NO_PAD.encode(&one)
+    );
+    assert_eq!(
+        late["records"][0]["record_digest"],
+        decode(&one).record_digest
+    );
+}
+
+#[tokio::test]
+async fn only_what_the_person_saw_can_be_confirmed() {
+    type Change = fn(&Page, &mut Vec<Value>, &Permission);
+    let changes: [(&str, Change); 11] = [
+        ("an older digest", |_, sent, _| {
+            sent[0]["fleet"]["record_digest"] = json!("0".repeat(64));
+        }),
+        ("a row that is gone", |_, sent, _| {
+            sent[0]["id"] = json!("gone");
+        }),
+        ("a permission that doesn't wait", |page, _, _| {
+            let mut rows = page.modules.rows.lock().unwrap();
+            let rows = rows.get_mut("plexus").unwrap().as_mut().unwrap();
+            rows[0].as_object_mut().unwrap().remove("waiting");
+        }),
+        ("a container without the listed row", |page, _, _| {
+            let mut rows = page.modules.rows.lock().unwrap();
+            let rows = rows.get_mut("plexus").unwrap().as_mut().unwrap();
+            rows[0]["fleet"]["row_key"] = json!("agent:agent-marble|connection:mail|*");
+        }),
+        ("a row with other computers", |page, _, _| {
+            let mut rows = page.modules.rows.lock().unwrap();
+            let rows = rows.get_mut("plexus").unwrap().as_mut().unwrap();
+            rows[0]["fleet"]["computers"] = json!([STUDIO]);
+        }),
+        ("a row with another record's id", |page, _, _| {
+            let mut rows = page.modules.rows.lock().unwrap();
+            let rows = rows.get_mut("plexus").unwrap().as_mut().unwrap();
+            rows[0]["fleet"]["grant_id"] = json!("0".repeat(32));
+        }),
+        ("another record's container", |page, sent, _| {
+            page.holds("plexus", &sent[0]["id"], &Permission::new(9).container());
+        }),
+        ("a changed payload", |page, sent, permission| {
+            let mut container: Value = serde_json::from_slice(&permission.container()).unwrap();
+            container["payload"] =
+                json!(URL_SAFE_NO_PAD.encode(Permission::new(9).payload().canonical_bytes()));
+            page.holds("plexus", &sent[0]["id"], container.to_string().as_bytes());
+        }),
+        ("an answer without a container", |page, sent, _| {
+            page.answers("plexus", &sent[0]["id"], Ok(json!({})));
+        }),
+        ("a record that the module no longer has", |page, sent, _| {
+            let gone = PermissionsCallError::Refused("not_found".into());
+            page.answers("plexus", &sent[0]["id"], Err(gone));
+        }),
+        ("a permission that has ended", |page, _, _| {
+            page.clock.0.store(NOW + 50_000, Ordering::SeqCst);
+        }),
+    ];
+    for (what, change) in changes {
+        let page = Page::new();
+        let mut permission = Permission::new(1);
+        permission.expires_at_ms = Some(NOW + 50_000);
+        let mut sent = page.waiting("plexus", &permission);
+        let good = page.waiting("plexus", &Permission::new(2)).remove(0);
+        change(&page, &mut sent, &permission);
+        sent.push(good.clone());
+        assert_eq!(
+            page.prepare("confirm", &sent).await.unwrap(),
+            json!({"outcome":"refused","code":"row_changed","targets":named(&[&sent[0]])}),
+            "{what}"
+        );
+        // The app can go on with the others.
+        assert_eq!(
+            page.prepare("confirm", &[good]).await.unwrap()["records"]
+                .as_array()
+                .unwrap()
+                .len(),
+            1
+        );
+    }
+}
+
+#[tokio::test]
+async fn every_changed_row_is_named_at_once() {
+    let page = Page::new();
+    let mut rows = page.waiting("plexus", &Permission::new(1));
+    rows.extend(page.waiting("plexus", &Permission::new(2)));
+    rows.extend(page.waiting("plexus", &Permission::new(3)));
+    rows[0]["fleet"]["record_digest"] = json!("0".repeat(64));
+    // Only the read of the container shows that this one is gone.
+    page.answers("plexus", &rows[2]["id"], Ok(json!({"outcome":"not_found"})));
+    assert_eq!(
+        page.prepare("confirm", &rows).await.unwrap()["targets"],
+        json!(named(&[&rows[0], &rows[2]]))
+    );
+}
+
+/// A module can only list what it enforces itself: its rows must not make a person
+/// sign a permission of another module.
+#[tokio::test]
+async fn a_module_cannot_offer_another_modules_record() {
+    let page = Page::new();
+    let mut foreign = Permission::new(1);
+    foreign.module = "claustrum";
+    let mut rows = page.waiting("plexus", &foreign);
+    rows[0]["module"] = json!("plexus");
+    let reply = page.prepare("confirm", &rows).await.unwrap();
+    assert_eq!(reply["code"], "row_changed");
+}
+
+#[tokio::test]
+async fn a_module_that_does_not_answer_and_one_without_permissions_are_told_apart() {
+    let page = Page::new();
+    let rows = page.waiting("plexus", &Permission::new(1));
+    let mut away = Permission::new(2);
+    away.module = "claustrum";
+    let away = away.rows().remove(0);
+    page.modules
+        .rows
+        .lock()
+        .unwrap()
+        .insert("claustrum".into(), None);
+    let mut unknown = away.clone();
+    unknown["module"] = json!("indexer");
+    let refused =
+        |code: &str, row: &Value| json!({"outcome":"refused","code":code,"targets":named(&[row])});
+    let sent = [rows[0].clone(), away.clone(), unknown.clone()];
+    assert_eq!(
+        page.prepare("confirm", &sent).await.unwrap(),
+        refused("not_a_provider", &unknown)
+    );
+    assert_eq!(
+        page.prepare("confirm", &sent[..2]).await.unwrap(),
+        refused("module_unreachable", &away)
+    );
+    for error in [
+        PermissionsCallError::Unreachable,
+        PermissionsCallError::Refused("unknown_method".into()),
+    ] {
+        page.answers("plexus", &rows[0]["id"], Err(error));
+        assert_eq!(
+            page.prepare("confirm", &rows).await.unwrap(),
+            refused("module_unreachable", &rows[0])
+        );
+    }
+}
+
+#[tokio::test]
+async fn a_module_names_only_the_subjects_of_its_own_record() {
+    let page = Page::new();
+    let permission = Permission::new(1);
+    let rows = page.waiting("plexus", &permission);
+    let with = |names: Value| {
+        page.answers(
+            "plexus",
+            &rows[0]["id"],
+            Ok(
+                json!({"container_b64url":URL_SAFE_NO_PAD.encode(permission.container()),
+                "subject_names":names}),
+            ),
+        );
+        page.prepare("confirm", &rows)
+    };
+    let reply = with(json!({MAIL:"Gmail","connection:other":"Calendar"}))
+        .await
+        .unwrap();
+    assert_eq!(reply["subject_names"], json!({MAIL:"Gmail"}));
+    assert_eq!(
+        reply["records"][0]["lines"],
+        json!(["agent-cedar may send email with Gmail."])
+    );
+    assert_eq!(
+        reply["records"][0]["card"]["rows"][0]["subject"]["name"],
+        "Gmail"
+    );
+    for names in [
+        json!({MAIL:"Gm\u{202e}ail"}),
+        json!({MAIL:""}),
+        json!(["Gmail"]),
+    ] {
+        let reply = with(names).await.unwrap();
+        assert!(reply.get("subject_names").is_none());
+        assert_eq!(
+            reply["records"][0]["lines"],
+            json!(["agent-cedar may send email with connection:mail."])
+        );
+    }
+}
+
+// Lifting.
+
+#[tokio::test]
+async fn one_lift_ends_denials_of_the_same_computers_and_is_never_older_than_them() {
+    let page = Page::new();
+    let mut ahead = Refused::new(3);
+    ahead.issued_at_ms = NOW + 60_000;
+    ahead.addresses = vec!["a@example.com", "b@example.com"];
+    let early = Refused::new(1);
+    let rows = [page.denied("plexus", &ahead), page.denied("plexus", &early)];
+    let reply = page.prepare("lift", &rows).await.unwrap();
+    assert_eq!(reply["records"].as_array().unwrap().len(), 1);
+    let record = &reply["records"][0];
+    let lift = prepared_lift(record);
+    let digest = |refusal: &Refused| Record::Deny(refusal.deny()).canonical_digest().unwrap();
+    assert_eq!(lift.computers, Computers::Fleet);
+    assert_eq!(lift.issuer, "plexus");
+    assert_eq!(
+        lift.lifts,
+        [&early, &ahead].map(|deny| LiftedDeny {
+            deny_id: deny.deny().id,
+            deny_digest: digest(deny),
+        })
+    );
+    assert_eq!(lift.issued_at_ms, NOW as u64 + 60_000);
+    assert!(denies_in_force(&[early.deny(), ahead.deny()], &[lift]).is_empty());
+
+    let press = "No Fonso may use connection:mail for press@example.com.";
+    let both = [
+        "No Fonso may use connection:mail for a@example.com.",
+        "No Fonso may use connection:mail for b@example.com.",
+    ];
+    assert_eq!(record["lines"], json!([press, both[0], both[1]]));
+    assert_eq!(record["denies"][0]["lines"], json!([press]));
+    assert_eq!(record["denies"][1]["lines"], json!(both));
+    assert!(record.get("card").is_none() && record.get("payload_b64url").is_none());
+    // The app checks the denials themselves, from what was signed.
+    for (served, deny) in record["denies"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .zip([&early, &ahead])
+    {
+        assert_eq!(served["deny_id"], deny.deny().id);
+        assert_eq!(
+            bytes(&served["record_b64url"]),
+            Record::Deny(deny.deny()).canonical_bytes().unwrap()
+        );
+        DenyPayload::decode(
+            &bytes(&served["payload_b64url"]),
+            DenyRecordFacts {
+                id: &deny.deny().id,
+                issuer: "plexus",
+                computers: &deny.computers,
+                payload_digest: &deny.deny().payload_digest,
+            },
+        )
+        .unwrap();
+    }
+
+    page.clock.0.store(NOW + 90_000, Ordering::SeqCst);
+    let again = page.prepare("lift", &rows).await.unwrap();
+    let again = prepared_lift(&again["records"][0]);
+    assert_eq!(again.issued_at_ms, NOW as u64 + 90_000);
+    assert_ne!(again.id, prepared_lift(record).id);
+}
+
+#[tokio::test]
+async fn denials_of_other_computers_or_modules_get_a_lift_of_their_own() {
+    let page = Page::new();
+    let everywhere = Refused::new(1);
+    let mut listed = Refused::new(2);
+    listed.computers = DenyComputers::Listed(vec![STUDIO.into(), LAPTOP.into()]);
+    let mut one = Refused::new(3);
+    one.computers = DenyComputers::Listed(vec![LAPTOP.into()]);
+    let mut other = Refused::new(4);
+    other.module = "claustrum";
+    let same = Refused::new(5);
+    let rows = [
+        page.denied("plexus", &everywhere),
+        page.denied("plexus", &listed),
+        page.denied("plexus", &one),
+        page.denied("claustrum", &other),
+        page.denied("plexus", &same),
+    ];
+    let reply = page.prepare("lift", &rows).await.unwrap();
+    let lifts: Vec<_> = reply["records"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(prepared_lift)
+        .collect();
+    let ids = |lift: &DenyLift| -> Vec<String> {
+        lift.lifts.iter().map(|deny| deny.deny_id.clone()).collect()
+    };
+    assert_eq!(lifts.len(), 4);
+    for (lift, (denies, computers)) in lifts.iter().zip([
+        (vec![&everywhere, &same], Computers::Fleet),
+        (vec![&listed], listed.deny().computers),
+        (vec![&one], one.deny().computers),
+        (vec![&other], Computers::Fleet),
+    ]) {
+        assert_eq!(lift.computers, computers);
+        assert_eq!(lift.issuer, denies[0].module);
+        assert_eq!(
+            ids(lift),
+            denies.iter().map(|deny| deny.deny().id).collect::<Vec<_>>()
+        );
+    }
+}
+
+#[tokio::test]
+async fn an_action_takes_only_its_own_kind_of_row() {
+    let page = Page::new();
+    let waiting = page.waiting("plexus", &Permission::new(1));
+    let denied = [page.denied("plexus", &Refused::new(2))];
+    let local = json!({"id":"local","module":"plexus","effect":"deny"});
+    page.list("plexus", local.clone());
+    let mut local = local;
+    local["fleet"]["record_digest"] = json!("0".repeat(64));
+    for (action, rows) in [
+        ("lift", &waiting[..]),
+        ("confirm", &denied),
+        ("lift", &[local]),
+    ] {
+        let reply = page.prepare(action, rows).await.unwrap();
+        assert_eq!(reply["code"], "row_changed", "{action}");
+    }
+    let mut container: Value = serde_json::from_slice(&Refused::new(2).container()).unwrap();
+    container["payload"] =
+        json!(URL_SAFE_NO_PAD.encode(Refused::new(3).payload().canonical_bytes()));
+    page.holds("plexus", &denied[0]["id"], container.to_string().as_bytes());
+    let reply = page.prepare("lift", &denied).await.unwrap();
+    assert_eq!(reply["code"], "row_changed");
+}
+
+// The request.
+
+#[tokio::test]
+async fn a_request_that_cannot_be_read_asks_no_module() {
+    let page = Page::new();
+    let rows = page.waiting("plexus", &Permission::new(1));
+    let good = params("confirm", &rows);
+    let target = good["targets"][0].clone();
+    let with = |member: &str, value: Value| {
+        let mut params = good.clone();
+        params[member] = value;
+        params
+    };
+    let targets = |count: usize| -> Value {
+        (0..count)
+            .map(|index| {
+                let mut target = target.clone();
+                target["id"] = json!(index.to_string());
+                target
+            })
+            .collect()
+    };
+    let mut extra = target.clone();
+    extra["computers"] = json!([STUDIO]);
+    let mut digest = target.clone();
+    digest["record_digest"] = json!("A".repeat(64));
+    for (what, params) in [
+        ("no targets", with("targets", json!([]))),
+        ("33 targets", with("targets", targets(33))),
+        ("a repeated row", with("targets", json!([target, target]))),
+        (
+            "more than ids and a digest",
+            with("targets", json!([extra])),
+        ),
+        ("no digest", with("targets", json!([digest]))),
+        ("another action", with("action", json!("allow"))),
+        ("another member", with("issued_at_ms", json!(1))),
+        (
+            "an app without the feature",
+            with("clientFeatures", json!(["other"])),
+        ),
+        (
+            "features that are no list",
+            with("clientFeatures", json!("permissions-sign")),
+        ),
+    ] {
+        let refusal = page.call(sign::PREPARE, params).await.unwrap_err();
+        assert_eq!(refusal.code, "elicitation_invalid_request", "{what}");
+    }
+    assert!(page.take_calls().is_empty());
+    // 32 are fine: these rows just aren't there.
+    let reply = page
+        .call(sign::PREPARE, with("targets", targets(32)))
+        .await
+        .unwrap();
+    assert_eq!(reply["targets"].as_array().unwrap().len(), 32);
+}
+
+#[tokio::test]
+async fn only_the_persons_own_apps_may_prepare() {
+    let page = Page::new();
+    let rows = page.waiting("plexus", &Permission::new(1));
+    let module = |id: &str| Principal::Reserved {
+        module_id: id.into(),
+    };
+    let mut phone = Stamp::from_principal(Some(&module("callosum")));
+    phone.operator_surface = true;
+    let mut simulator = Stamp::from_principal(Some(&module("callosum")));
+    simulator.sim_surface = true;
+    for (stamp, admitted) in [
+        (phone, true),
+        (Stamp::from_principal(Some(&Principal::Direct)), true),
+        (simulator, false),
+        (Stamp::from_principal(Some(&module("callosum"))), false),
+        (Stamp::from_principal(Some(&module("plexus"))), false),
+    ] {
+        let reply = (page.handler)
+            .dispatch(&stamp, sign::PREPARE, params("confirm", &rows))
+            .await;
+        match reply {
+            Ok(reply) => assert!(admitted && reply["records"].is_array(), "{reply}"),
+            Err(refusal) => {
+                assert!(!admitted, "{refusal}");
+                assert_eq!(refusal.code, "permissions_operator_required");
+            }
+        }
+    }
+}
+
+/// The person must not sign what `fleet.record_publish` can't take afterwards.
+#[tokio::test]
+async fn more_than_one_publish_call_can_hold_is_refused_before_anybody_signs() {
+    let page = Page::new();
+    let agents: Vec<&'static str> = (0..64)
+        .map(|index| &*Box::leak(format!("agent-{index}-{}", "x".repeat(100)).into_boxed_str()))
+        .collect();
+    let mut rows = Vec::new();
+    for id in 1..=12 {
+        let mut permission = Permission::new(id);
+        permission.agents = agents.clone();
+        permission.label = "y".repeat(120);
+        rows.push(page.waiting("plexus", &permission).remove(0));
+    }
+    let refusal = page.prepare("confirm", &rows).await.unwrap_err();
+    assert_eq!(refusal.code, "elicitation_request_too_large");
+    assert!(page.prepare("confirm", &rows[..2]).await.is_ok());
+}

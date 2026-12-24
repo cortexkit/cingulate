@@ -46,7 +46,7 @@ pub(super) struct NameReader {
 
 /// Every computer a payload names: its listed computers, an automation
 /// holder's computer and a secret destination's computer.
-fn payload_machine_ids(payload: &GrantPayload, machine_ids: &mut BTreeSet<String>) {
+pub(super) fn payload_machine_ids(payload: &GrantPayload, machine_ids: &mut BTreeSet<String>) {
     machine_ids.extend(payload.computers().iter().cloned());
     for row in payload.rows() {
         if let Holder::Flow { machine_id, .. } = row.holder() {
@@ -64,7 +64,7 @@ fn payload_machine_ids(payload: &GrantPayload, machine_ids: &mut BTreeSet<String
 }
 
 /// Every agent that holds a row of a payload.
-fn payload_agent_ids(payload: &GrantPayload, agent_ids: &mut BTreeSet<String>) {
+pub(super) fn payload_agent_ids(payload: &GrantPayload, agent_ids: &mut BTreeSet<String>) {
     for row in payload.rows() {
         if let Holder::Agent { agent_id, .. } = row.holder() {
             agent_ids.insert(agent_id.clone());
@@ -74,7 +74,7 @@ fn payload_agent_ids(payload: &GrantPayload, agent_ids: &mut BTreeSet<String>) {
 
 /// Apps refuse a card whose names are empty or hold hidden characters, so such
 /// a name counts as missing and the card shows the id.
-fn fit_to_show(name: &str) -> bool {
+pub(super) fn fit_to_show(name: &str) -> bool {
     !name.trim().is_empty() && name.chars().count() <= MAX_NAME_CHARS && !name.chars().any(hidden)
 }
 

@@ -60,6 +60,7 @@ mod permissions_deny_check;
 mod permissions_email_scope;
 mod permissions_fleet;
 mod permissions_list_warnings;
+mod permissions_sign;
 pub use permissions::{PermissionsCallError, PermissionsCatalog, PermissionsRuntime};
 #[cfg(test)]
 mod operator_app_tests;
@@ -86,7 +87,7 @@ pub use transient_preview::ChallengeSource;
 pub const MODULE_ID: &str = "cingulate";
 const DISPLAY_NAME: &str = "Approvals";
 
-pub const OPERATIONS: [(&str, ManagementOperationKind); 27] = [
+pub const OPERATIONS: [(&str, ManagementOperationKind); 28] = [
     ("presence.report", ManagementOperationKind::Mutate),
     ("presence.get", ManagementOperationKind::Query),
     ("presence.watch", ManagementOperationKind::Query),
@@ -114,6 +115,7 @@ pub const OPERATIONS: [(&str, ManagementOperationKind); 27] = [
     (app_features::QUERY, ManagementOperationKind::Query),
     ("permissions.list_all", ManagementOperationKind::Query),
     (permissions::REVOKE, ManagementOperationKind::Mutate),
+    (permissions_sign::PREPARE, ManagementOperationKind::Query),
     (
         fleet_records::SETTING_PUBLISH,
         ManagementOperationKind::Mutate,
@@ -290,7 +292,7 @@ struct PairedOperation {
 
 const PHONE_AND_APP: &[CallosumAudience] = &[CallosumAudience::Phone, CallosumAudience::App];
 
-const PAIRED_OPERATIONS: [PairedOperation; 13] = [
+const PAIRED_OPERATIONS: [PairedOperation; 14] = [
     PairedOperation {
         name: "consent.answer",
         audience: PHONE_AND_APP,
@@ -352,6 +354,12 @@ const PAIRED_OPERATIONS: [PairedOperation; 13] = [
         description: "Take back a permission after you confirm it.",
     },
     PairedOperation {
+        name: permissions_sign::PREPARE,
+        audience: PHONE_AND_APP,
+        title: "Prepare a permission to sign",
+        description: "Read what you sign to confirm a permission or to allow something again.",
+    },
+    PairedOperation {
         name: fleet_records::SETTING_PUBLISH,
         audience: PHONE_AND_APP,
         title: "Change shared settings",
@@ -361,7 +369,7 @@ const PAIRED_OPERATIONS: [PairedOperation; 13] = [
         name: fleet_records::RECORD_PUBLISH,
         audience: PHONE_AND_APP,
         title: "Send signed permissions",
-        description: "Send permissions that you signed to all your computers.",
+        description: "Send what you signed on the Permissions page or while installing to all your computers.",
     },
     PairedOperation {
         name: "presence.report",
@@ -497,6 +505,9 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 app_features::CAPABILITY.into(),
                 // A card's `target.id` names the plugin or service for its picture.
                 "card-target-id/v1".into(),
+                // A module lists permissions that wait for the check, and shared
+                // denials, only where this stands.
+                permissions_sign::CAPABILITY.into(),
             ],
             requires: vec![],
             must_never_reach: vec![],

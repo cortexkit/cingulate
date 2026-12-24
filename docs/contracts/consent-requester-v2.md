@@ -2103,8 +2103,8 @@ the Catalog page, or on the Permissions page. This operation takes the container
 
 The callers are the operator apps, as for `consent.answer`, and
 `reserved:entorhinal`. Everybody else gets `elicitation_operator_required`. The
-params are closed. They hold 1–32 signed `fleet-grant/v1` containers with their
-payloads, of different ids. Approvals checks their form as on a card and queues all
+params are closed. They hold 1–32 signed containers of different ids: `fleet-grant/v1`
+with their payloads, and `fleet-deny-lift/v1`, also mixed. Approvals checks their form as on a card and queues all
 of them in one transaction, or none. A refusal names the container by its index, for
 example `containers_b64url[1]`. The replies are in the order of the request.
 
@@ -2115,7 +2115,14 @@ the same `payload_digest`, changes nothing. If its bytes are different,
 **go on with that record, because status and results are kept under its digest.**
 Another payload under the same id refuses `elicitation_request_conflict`.
 
-The operation decides nothing. A permission counts only where its issuer has verified
+**Lifts** end [shared denials](permissions-v1.md#shared-denials). A lift has no payload,
+so only the same record under the same id counts as repeated; another one refuses
+`elicitation_request_conflict`. Its signer is a device, and each lift has its own
+signature: a container with `digests` refuses, because readers accept a signature list
+only beside a permission. Approvals writes a lift to the hub at `lift.<record_id>`. It
+waits there like a permission while the hub is away, and it never expires.
+
+The operation decides nothing. A record counts only where its issuer has verified
 the signature, so hand the container to the issuer as well if it should count on this
 computer at once.
 

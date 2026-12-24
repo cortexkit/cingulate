@@ -30,7 +30,7 @@ pub(crate) fn once_declared(params: &Value) -> bool {
     feature_declared(params, FEATURE) && feature_declared(params, ONCE_FEATURE)
 }
 
-/// Produces the 32 challenge bytes for one open.
+/// Produces the 32 challenge bytes for one open, and the bytes for the id of a record.
 pub type ChallengeSource = Arc<dyn Fn() -> [u8; 32] + Send + Sync>;
 
 /// The production source: the operating system's CSPRNG.
@@ -77,6 +77,11 @@ pub(crate) enum ChallengeRefusal {
 }
 
 impl Previews {
+    /// Random bytes that nobody can guess.
+    pub(crate) fn random(&self) -> [u8; 32] {
+        (self.source)()
+    }
+
     #[cfg_attr(not(any(test, feature = "test-seams")), allow(dead_code))]
     pub(crate) fn set_source(&mut self, source: ChallengeSource) {
         self.source = source;
@@ -153,7 +158,7 @@ impl Previews {
     /// return `{label, text, challenge}`. `None` when the text is not held.
     pub(crate) fn open(&mut self, record: &ElicitationRecord, device: &str) -> Option<Value> {
         self.current(record)?;
-        let challenge = hex((self.source)());
+        let challenge = hex(self.random());
         let held = self.cards.get_mut(&record.elicitation_id)?;
         held.challenges.insert(device.to_owned(), challenge.clone());
         Some(json!({

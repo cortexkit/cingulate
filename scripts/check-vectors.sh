@@ -51,6 +51,7 @@ for example in \
   generate_permissions_last_read_vectors \
   generate_permissions_no_bus_vectors \
   generate_permissions_save_unconfirmed_vectors \
+  generate_permissions_sign_vectors \
   generate_phone_ordinary_cards_vectors \
   generate_sandbox_escape_desktop_vectors \
   generate_sandbox_escape_vectors \

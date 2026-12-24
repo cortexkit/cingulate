@@ -137,13 +137,21 @@ async fn permissions_list_all_relays_what_stops_a_grant() {
         }
         row
     };
-    let free = listing(grant(None), json!({})).await;
-    let stopped = listing(
-        grant(Some("plxr_2")),
+    let mut denial = grant(None);
+    denial["id"] = json!("plxr_2");
+    denial["effect"] = json!("deny");
+    let both = |stopped_by| json!({"grants":[grant(stopped_by), denial]});
+    let free = listing_reply(both(None), json!({})).await;
+    let stopped = listing_reply(
+        both(Some("plxr_2")),
         json!({"since_version":free["version"]}),
     )
     .await;
     let row = &stopped["modules"][0]["grants"][0];
     assert_eq!(*row, grant(Some("plxr_2")));
     assert_ne!(stopped["version"], free["version"]);
+
+    // An app would lead nowhere from a name that isn't in the list.
+    let alone = listing(grant(Some("plxr_2")), json!({})).await;
+    assert_eq!(alone["modules"][0]["grants"], json!([grant(None)]));
 }

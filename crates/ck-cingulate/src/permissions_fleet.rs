@@ -9,6 +9,8 @@ use std::sync::Mutex;
 use crate::permissions::{
     inventory_grants_mut, PendingRevokes, PermissionsRuntime, PROVIDER_TIMEOUT,
 };
+use crate::permissions_sign::{self as sign, SharedDeny, Waiting};
+use cortexkit_fleet_records::Computers;
 
 pub(super) const CAPABILITY: &str = "grant-revoke-fleet/v1";
 const STATUS_BATCH: usize = 64;
@@ -23,20 +25,27 @@ const NO_REMOVAL_RECORD: &str = "no_removal_record";
 pub(super) struct ModuleWarnings {
     bound: Mutex<HashSet<String>>,
     fleet: Mutex<HashSet<String>>,
+    waiting: Mutex<HashSet<String>>,
 }
 
 impl ModuleWarnings {
     /// Take off what only Approvals may say about a row, and `fleet` metadata
-    /// that it can't read, for example from a module that is newer.
-    pub(super) fn sanitize(&self, module: &str, row: &mut Value) {
+    /// that it can't read, for example from a module that is newer. `false` means
+    /// that the row can't be shown at all.
+    pub(super) fn sanitize(&self, module: &str, row: &mut Value) -> bool {
+        let shared_deny = SharedDeny::from_row(row).is_some();
         let Some(fields) = row.as_object_mut() else {
-            return;
+            return true;
         };
         fields.remove("fleet_status_unavailable");
         fields.remove("revoke");
-        let malformed = fields.get("fleet").is_some_and(|fleet| {
-            !serde_json::from_value::<Fleet>(fleet.clone()).is_ok_and(|fleet| fleet.valid())
-        });
+        // A `deny_id` that isn't a readable shared denial must not pass as a permission.
+        let malformed = !shared_deny
+            && fields.get("fleet").is_some_and(|fleet| {
+                fleet.get("deny_id").is_some()
+                    || !serde_json::from_value::<Fleet>(fleet.clone())
+                        .is_ok_and(|fleet| fleet.valid())
+            });
         if malformed {
             fields.remove("fleet");
             let first = self
@@ -51,6 +60,20 @@ impl ModuleWarnings {
                 );
             }
         }
+        let waiting = sign::sanitize_waiting(row);
+        if waiting != Waiting::Fine
+            && self
+                .waiting
+                .lock()
+                .expect("waiting warnings lock")
+                .insert(module.to_owned())
+        {
+            tracing::warn!(
+                module,
+                "dropping malformed waiting state of provider permissions"
+            );
+        }
+        waiting != Waiting::Unreadable
     }
 
     pub(super) fn bind(&self, module: &str, row: &mut Value) {
@@ -146,6 +169,13 @@ pub(super) struct Fleet {
     pub computers: Vec<String>,
 }
 
+/// Whether these can be the `computers` of a shared row.
+pub(super) fn sorted_machine_ids(ids: &[String]) -> bool {
+    (1..=64).contains(&ids.len())
+        && ids.iter().all(|id| lower_hex(id, 32))
+        && ids.windows(2).all(|pair| pair[0] < pair[1])
+}
+
 pub(super) fn lower_hex(value: &str, len: usize) -> bool {
     value.len() == len
         && value
@@ -162,9 +192,7 @@ impl Fleet {
         lower_hex(&self.grant_id, 32)
             && lower_hex(&self.record_digest, 64)
             && cingulate_grant::valid_row_key(&self.row_key)
-            && (1..=64).contains(&self.computers.len())
-            && self.computers.iter().all(|id| lower_hex(id, 32))
-            && self.computers.windows(2).all(|pair| pair[0] < pair[1])
+            && sorted_machine_ids(&self.computers)
     }
 
     fn record(&self) -> FleetRecordRef {
@@ -174,7 +202,8 @@ impl Fleet {
         }
     }
 
-    pub(super) fn snapshot(&self, module: &str, id: &str, row: Value) -> FleetRevokeRow {
+    pub(super) fn snapshot(&self, module: &str, id: &str, mut row: Value) -> FleetRevokeRow {
+        sign::forget_waiting(&mut row);
         FleetRevokeRow {
             module: module.into(),
             row_id: id.into(),
@@ -258,14 +287,21 @@ fn status_for<'a>(
     targets?.iter().find(|target| target.machine_id == id)
 }
 
+fn deny_record(deny: &SharedDeny) -> FleetRecordRef {
+    FleetRecordRef {
+        id: deny.deny_id.clone(),
+        digest: deny.record_digest.clone(),
+    }
+}
+
 fn computer_rows(
-    fleet: &Fleet,
+    computers: &[String],
     names: &Names,
     status: Option<&[FleetStatusTarget]>,
     observed_local: Option<&str>,
     stamped_local: Option<&str>,
 ) -> Vec<Value> {
-    render_computers(&fleet.computers, names)
+    render_computers(computers, names)
         .into_iter()
         .map(|computer| {
             let target = status_for(status, &computer.machine_id);
@@ -300,7 +336,10 @@ fn live_row_matches(row: &Value, snapshot: &FleetRevokeRow) -> bool {
 }
 
 fn is_replacement(row: &Value, snapshot: &FleetRevokeRow) -> bool {
-    (row["id"] == snapshot.row_id || row["fleet"]["row_key"] == snapshot.row_key)
+    // A denial can have the key of a permission that was removed, and doesn't
+    // give it back.
+    !sign::is_shared_deny(row)
+        && (row["id"] == snapshot.row_id || row["fleet"]["row_key"] == snapshot.row_key)
         && row["fleet"]["grant_id"] != snapshot.grant_id
 }
 
@@ -353,6 +392,9 @@ impl Handler {
     ) -> Result<Option<i64>, Refusal> {
         let mut records = BTreeSet::new();
         let mut machines = BTreeSet::new();
+        // The denials that count on every computer. Which ones that are is only
+        // known once Connected Devices has answered.
+        let mut everywhere = Vec::new();
         let mut kept_by_module = BTreeMap::<_, Vec<_>>::new();
         let now = self.inner.options.clock.now_ms();
         let mut finished = Vec::new();
@@ -391,6 +433,14 @@ impl Handler {
                 records.insert(fleet.record());
                 machines.extend(fleet.computers);
             }
+            for deny in grants.iter().filter_map(SharedDeny::from_row) {
+                let record = deny_record(&deny);
+                match deny.computers {
+                    Computers::Listed(ids) => machines.extend(ids),
+                    Computers::Fleet => everywhere.push(record.clone()),
+                }
+                records.insert(record);
+            }
             // A kept revoke row describes fleet state, not what the stopped
             // holder listed. It cannot add rows to that holder's last read.
             if !live {
@@ -426,7 +476,7 @@ impl Handler {
         }
 
         let records = records.into_iter().collect::<Vec<_>>();
-        let (statuses, (names, named_local)) = tokio::join!(
+        let (statuses, (mut names, mut named_local)) = tokio::join!(
             async {
                 if page.devices_ready {
                     read_statuses(runtime, &records).await
@@ -434,8 +484,20 @@ impl Handler {
                     Statuses::new()
                 }
             },
-            self.lookup_grant_computers(machines),
+            self.lookup_grant_computers(machines.clone()),
         );
+        let more: BTreeSet<_> = everywhere
+            .iter()
+            .filter_map(|record| statuses.get(record))
+            .flatten()
+            .map(|target| target.machine_id.clone())
+            .filter(|id| !machines.contains(id))
+            .collect();
+        if !more.is_empty() {
+            let (found, local) = self.lookup_grant_computers(more).await;
+            names.computers.extend(found.computers);
+            named_local = named_local.or(local);
+        }
         let now = self.inner.options.clock.now_ms();
         let read_at = {
             let mut last = self
@@ -463,9 +525,20 @@ impl Handler {
             };
             for row in grants.iter_mut() {
                 if let Some(fleet) = Fleet::from_row(row) {
+                    // A permission that waits is listed and still doesn't count here.
+                    let counts_here = live && !sign::waits_for_check(row);
                     join_grant(
                         row,
                         &fleet,
+                        &names,
+                        &statuses,
+                        local.filter(|_| counts_here),
+                        stamped_local.as_deref(),
+                    );
+                } else if let Some(deny) = SharedDeny::from_row(row) {
+                    join_deny(
+                        row,
+                        &deny,
                         &names,
                         &statuses,
                         local.filter(|_| live),
@@ -542,7 +615,7 @@ impl Handler {
                         .as_ref()
                         .map(|completion| completion.targets.as_slice());
                     row["revoke"] = json!({
-                        "scope":"all_computers", "computers":computer_rows(&fleet, &names, saved.or(removal), None, stamped_local.as_deref())
+                        "scope":"all_computers", "computers":computer_rows(&fleet.computers, &names, saved.or(removal), None, stamped_local.as_deref())
                     });
                     if saved.is_some() {
                         row["revoke"]["complete"] = json!(true);
@@ -585,14 +658,18 @@ pub(super) fn offer_all_computers(module: &mut Value) {
     let replaced = |kept: &Value| {
         rows.iter().any(|row| {
             row.get("revoke").is_none()
+                && !sign::is_shared_deny(row)
                 && (row["id"] == kept["id"] || row["fleet"]["row_key"] == kept["fleet"]["row_key"])
         })
     };
     let offered: Vec<_> = rows
         .iter()
         .map(|row| {
-            row.get("revoke")
-                .is_none_or(|revoke| revoke["scope"] == "this_computer" && !replaced(row))
+            // Only a lift ends a shared denial.
+            !sign::is_shared_deny(row)
+                && row
+                    .get("revoke")
+                    .is_none_or(|revoke| revoke["scope"] == "this_computer" && !replaced(row))
         })
         .collect();
     for (row, offered) in rows.iter_mut().zip(offered) {
@@ -615,8 +692,35 @@ fn join_grant(
     let status = statuses.get(&fleet.record()).map(Vec::as_slice);
     row["fleet"] = json!({
         "grant_id":fleet.grant_id,"record_digest":fleet.record_digest,"row_key":fleet.row_key,
-        "computers":computer_rows(fleet, names, status, observed_local, stamped_local)
+        "computers":computer_rows(&fleet.computers, names, status, observed_local, stamped_local)
     });
+    if status.is_none() {
+        row["fleet_status_unavailable"] = json!(true);
+    }
+}
+
+fn join_deny(
+    row: &mut Value,
+    deny: &SharedDeny,
+    names: &Names,
+    statuses: &Statuses,
+    observed_local: Option<&str>,
+    stamped_local: Option<&str>,
+) {
+    let status = statuses.get(&deny_record(deny)).map(Vec::as_slice);
+    let computers = match &deny.computers {
+        Computers::Listed(ids) => Some(ids.clone()),
+        Computers::Fleet => status.map(|targets| {
+            let ids: BTreeSet<_> = targets
+                .iter()
+                .map(|target| target.machine_id.clone())
+                .collect();
+            ids.into_iter().collect()
+        }),
+    };
+    let computers =
+        computers.map(|ids| computer_rows(&ids, names, status, observed_local, stamped_local));
+    row["fleet"] = sign::joined(deny, computers);
     if status.is_none() {
         row["fleet_status_unavailable"] = json!(true);
     }

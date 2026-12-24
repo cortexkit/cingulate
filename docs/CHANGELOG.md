@@ -46,6 +46,14 @@
   app got only ids, paths and raw values. `config_plan` filings take `field_texts` and `field_directions` beside
   the plan, and apps read them as `fieldTexts` and `fieldDirections`. The person still signs only the plan. The
   history of answers uses the names, too. Declares `config-plan-texts/v1`; samples in `config-plan-texts-v1`.
+- The Permissions page can confirm and allow again, for all computers. A permission that was given with a tap
+  waits on a computer that asks for "Verify it's you", and the page shows it as waiting. A "Don't allow" that
+  counts on all computers is on the page too, and ends when one of the person's devices signs for it. The new
+  query `permissions.prepare` builds what the person signs, `fleet.record_publish` also takes
+  `fleet-deny-lift/v1`, and `permissions.revoke` refuses a shared "Don't allow" with `lift_required`. A
+  permission's `stopped_by` is left out when the row that it names isn't in the list. Declares
+  `permissions-sign/v1`; apps declare the feature `permissions-sign`; samples in `permissions-sign-v1`.
+- Approvals needs `cortexkit-fleet-records` 0.2.3.
 - The first start after the update prepares the database once more (schema 43). An older version then refuses to
   open it, and its `ck doctor` says to run `ck upgrade`.
 

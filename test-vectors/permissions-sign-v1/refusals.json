@@ -1,0 +1,594 @@
+{
+  "prepare_a_repeated_row": {
+    "error": {
+      "code": "elicitation_invalid_request",
+      "message": "targets repeats a row"
+    },
+    "method": "permissions.prepare",
+    "params": {
+      "action": "confirm",
+      "clientFeatures": [
+        "permissions-sign"
+      ],
+      "targets": [
+        {
+          "id": "mail-1-agent-cedar",
+          "module": "plexus",
+          "record_digest": "63701a0951603198c93a0c4730226f074bdf8283b46c554728efc3ec5591a0a7"
+        },
+        {
+          "id": "mail-1-agent-cedar",
+          "module": "plexus",
+          "record_digest": "63701a0951603198c93a0c4730226f074bdf8283b46c554728efc3ec5591a0a7"
+        }
+      ]
+    }
+  },
+  "prepare_another_action": {
+    "error": {
+      "code": "elicitation_invalid_request",
+      "message": "action must be confirm or lift"
+    },
+    "method": "permissions.prepare",
+    "params": {
+      "action": "allow",
+      "clientFeatures": [
+        "permissions-sign"
+      ],
+      "targets": [
+        {
+          "id": "mail-1-agent-cedar",
+          "module": "plexus",
+          "record_digest": "63701a0951603198c93a0c4730226f074bdf8283b46c554728efc3ec5591a0a7"
+        }
+      ]
+    }
+  },
+  "prepare_another_member": {
+    "error": {
+      "code": "elicitation_invalid_request",
+      "message": "permissions.prepare takes only action, clientFeatures and targets"
+    },
+    "method": "permissions.prepare",
+    "params": {
+      "action": "confirm",
+      "clientFeatures": [
+        "permissions-sign"
+      ],
+      "rows": [],
+      "targets": [
+        {
+          "id": "mail-1-agent-cedar",
+          "module": "plexus",
+          "record_digest": "63701a0951603198c93a0c4730226f074bdf8283b46c554728efc3ec5591a0a7"
+        }
+      ]
+    }
+  },
+  "prepare_from_a_module": {
+    "error": {
+      "code": "permissions_operator_required",
+      "message": "permissions operations need the operator: reserved:callosum on an operator surface, or direct"
+    },
+    "method": "permissions.prepare",
+    "params": {
+      "action": "confirm",
+      "clientFeatures": [
+        "permissions-sign"
+      ],
+      "targets": [
+        {
+          "id": "mail-1-agent-cedar",
+          "module": "plexus",
+          "record_digest": "63701a0951603198c93a0c4730226f074bdf8283b46c554728efc3ec5591a0a7"
+        }
+      ]
+    }
+  },
+  "prepare_module_does_not_answer": {
+    "method": "permissions.prepare",
+    "module_records": [
+      {
+        "method": "permissions.record",
+        "module": "plexus",
+        "params": {
+          "id": "mail-1-agent-cedar"
+        },
+        "reply": {
+          "container_b64url": "eyJyZWNvcmQiOnsiY29tcHV0ZXJzIjpbIjEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIiwiMjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVsaXZlcl91bnRpbF9tcyI6NjEwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiIwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMSIsImlzc3VlZF9hdF9tcyI6NTAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWdyYW50L3YxIiwicGF5bG9hZF9kaWdlc3QiOiI0NjA0ODQzZTYwZmRjNmQwMDRlNmY2YWE5OTU5N2UxZDRhOTdmMWFjYTZhOTU0MTI0MWEzZDkxMDQzM2E2MjNkIn0sInNpZ25lciI6eyJrZXkiOiJkZXZpY2UiLCJmaW5nZXJwcmludCI6IjE2YWU4OGI4NDAzZGUyYjQyMzY5ODU3NDIxZTdhZDQzNDkxNjU3NjUxZmMxYWYzMDFjOGNjOWE1Yjc0YTI3ZDYifSwic2lnbmF0dXJlIjoiTUVRQ0lDa2gtdlhQRlNOd3g4aW5LQlFmN2JVcWhQbGRPWVEycFNzVDUwX2hFN3VVQWlBVjBScHM0bG9jbmNLNFJFeUN4YVJxYlRCQnkycW1uSXRyaTBleW9kQ2pKdyIsInBheWxvYWQiOiJleUpqYjIxd2RYUmxjbk1pT2xzaU1UQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREFpTENJeU1EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNQ0pkTENKa1pXTnBjMmx2YmlJNkluVnpaU0lzSW1WNGNHbHlaWE5mWVhSZmJYTWlPbTUxYkd3c0ltZHlZVzUwWDJsa0lqb2lNREV3TVRBeE1ERXdNVEF4TURFd01UQXhNREV3TVRBeE1ERXdNVEF4TURFaUxDSnBjM04xWlhJaU9pSndiR1Y0ZFhNaUxDSnJhVzVrSWpvaVozSmhiblF0Y0dGNWJHOWhaQzkyTVNJc0luSmxjR3hoWTJWeklqcGJYU3dpY205M2N5STZXM3NpWVdOMGFXOXVjeUk2VzNzaVpHVm1hVzVwZEdsdmJsOWthV2RsYzNRaU9pSXpORE0wTXpRek5ETTBNelF6TkRNME16UXpORE0wTXpRek5ETTBNelF6TkRNME16UXpORE0wTXpRek5ETTBNelF6TkRNME16UXpORE0wTXpRek5ETTBJaXdpWldabVpXTjBJam9pYzJWdVpDSXNJbWxrSWpvaWJXRnBiQzV6Wlc1a0lpd2liR0ZpWld3aU9pSlRaVzVrSUdWdFlXbHNJbjFkTENKb2IyeGtaWElpT25zaVlXZGxiblJmYVdRaU9pSmhaMlZ1ZEMxalpXUmhjaUlzSW10cGJtUWlPaUpoWjJWdWRDSjlMQ0p5WlhOdmRYSmpaU0k2ZXlKclpYa2lPaUpsZUdGamREcGhibTVoUUdWNFlXMXdiR1V1WTI5dElpd2lhMmx1WkNJNkltVnRZV2xzSWl3aWJHRmlaV3dpT2lKaGJtNWhRR1Y0WVcxd2JHVXVZMjl0SW4wc0luTjFZbXBsWTNRaU9uc2lhV1FpT2lKamIyNXVaV04wYVc5dU9tZHRZV2xzTFRFaUxDSnJhVzVrSWpvaVkyOXVibVZqZEdsdmJpSjlmVjE5In0",
+          "subject_names": {
+            "connection:gmail-1": "Gmail"
+          }
+        }
+      }
+    ],
+    "params": {
+      "action": "confirm",
+      "clientFeatures": [
+        "permissions-sign"
+      ],
+      "targets": [
+        {
+          "id": "mail-1-agent-cedar",
+          "module": "plexus",
+          "record_digest": "63701a0951603198c93a0c4730226f074bdf8283b46c554728efc3ec5591a0a7"
+        },
+        {
+          "id": "mail-1-agent-cedar",
+          "module": "cerebellum",
+          "record_digest": "63701a0951603198c93a0c4730226f074bdf8283b46c554728efc3ec5591a0a7"
+        }
+      ]
+    },
+    "reply": {
+      "code": "module_unreachable",
+      "outcome": "refused",
+      "targets": [
+        {
+          "id": "mail-1-agent-cedar",
+          "module": "cerebellum"
+        }
+      ]
+    }
+  },
+  "prepare_more_than_32_targets": {
+    "error": {
+      "code": "elicitation_invalid_request",
+      "message": "targets must hold 1 to 32 entries"
+    },
+    "method": "permissions.prepare",
+    "params": {
+      "action": "confirm",
+      "clientFeatures": [
+        "permissions-sign"
+      ],
+      "targets": [
+        {
+          "id": "mail-0",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-1",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-2",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-3",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-4",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-5",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-6",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-7",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-8",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-9",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-10",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-11",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-12",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-13",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-14",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-15",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-16",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-17",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-18",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-19",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-20",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-21",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-22",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-23",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-24",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-25",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-26",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-27",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-28",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-29",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-30",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-31",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-32",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      ]
+    }
+  },
+  "prepare_no_targets": {
+    "error": {
+      "code": "elicitation_invalid_request",
+      "message": "targets must hold 1 to 32 entries"
+    },
+    "method": "permissions.prepare",
+    "params": {
+      "action": "confirm",
+      "clientFeatures": [
+        "permissions-sign"
+      ],
+      "targets": []
+    }
+  },
+  "prepare_not_a_provider": {
+    "method": "permissions.prepare",
+    "module_records": [
+      {
+        "method": "permissions.record",
+        "module": "plexus",
+        "params": {
+          "id": "mail-1-agent-cedar"
+        },
+        "reply": {
+          "container_b64url": "eyJyZWNvcmQiOnsiY29tcHV0ZXJzIjpbIjEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIiwiMjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVsaXZlcl91bnRpbF9tcyI6NjEwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiIwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMSIsImlzc3VlZF9hdF9tcyI6NTAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWdyYW50L3YxIiwicGF5bG9hZF9kaWdlc3QiOiI0NjA0ODQzZTYwZmRjNmQwMDRlNmY2YWE5OTU5N2UxZDRhOTdmMWFjYTZhOTU0MTI0MWEzZDkxMDQzM2E2MjNkIn0sInNpZ25lciI6eyJrZXkiOiJkZXZpY2UiLCJmaW5nZXJwcmludCI6IjE2YWU4OGI4NDAzZGUyYjQyMzY5ODU3NDIxZTdhZDQzNDkxNjU3NjUxZmMxYWYzMDFjOGNjOWE1Yjc0YTI3ZDYifSwic2lnbmF0dXJlIjoiTUVRQ0lDa2gtdlhQRlNOd3g4aW5LQlFmN2JVcWhQbGRPWVEycFNzVDUwX2hFN3VVQWlBVjBScHM0bG9jbmNLNFJFeUN4YVJxYlRCQnkycW1uSXRyaTBleW9kQ2pKdyIsInBheWxvYWQiOiJleUpqYjIxd2RYUmxjbk1pT2xzaU1UQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREFpTENJeU1EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNQ0pkTENKa1pXTnBjMmx2YmlJNkluVnpaU0lzSW1WNGNHbHlaWE5mWVhSZmJYTWlPbTUxYkd3c0ltZHlZVzUwWDJsa0lqb2lNREV3TVRBeE1ERXdNVEF4TURFd01UQXhNREV3TVRBeE1ERXdNVEF4TURFaUxDSnBjM04xWlhJaU9pSndiR1Y0ZFhNaUxDSnJhVzVrSWpvaVozSmhiblF0Y0dGNWJHOWhaQzkyTVNJc0luSmxjR3hoWTJWeklqcGJYU3dpY205M2N5STZXM3NpWVdOMGFXOXVjeUk2VzNzaVpHVm1hVzVwZEdsdmJsOWthV2RsYzNRaU9pSXpORE0wTXpRek5ETTBNelF6TkRNME16UXpORE0wTXpRek5ETTBNelF6TkRNME16UXpORE0wTXpRek5ETTBNelF6TkRNME16UXpORE0wTXpRek5ETTBJaXdpWldabVpXTjBJam9pYzJWdVpDSXNJbWxrSWpvaWJXRnBiQzV6Wlc1a0lpd2liR0ZpWld3aU9pSlRaVzVrSUdWdFlXbHNJbjFkTENKb2IyeGtaWElpT25zaVlXZGxiblJmYVdRaU9pSmhaMlZ1ZEMxalpXUmhjaUlzSW10cGJtUWlPaUpoWjJWdWRDSjlMQ0p5WlhOdmRYSmpaU0k2ZXlKclpYa2lPaUpsZUdGamREcGhibTVoUUdWNFlXMXdiR1V1WTI5dElpd2lhMmx1WkNJNkltVnRZV2xzSWl3aWJHRmlaV3dpT2lKaGJtNWhRR1Y0WVcxd2JHVXVZMjl0SW4wc0luTjFZbXBsWTNRaU9uc2lhV1FpT2lKamIyNXVaV04wYVc5dU9tZHRZV2xzTFRFaUxDSnJhVzVrSWpvaVkyOXVibVZqZEdsdmJpSjlmVjE5In0",
+          "subject_names": {
+            "connection:gmail-1": "Gmail"
+          }
+        }
+      }
+    ],
+    "params": {
+      "action": "confirm",
+      "clientFeatures": [
+        "permissions-sign"
+      ],
+      "targets": [
+        {
+          "id": "mail-1-agent-cedar",
+          "module": "plexus",
+          "record_digest": "63701a0951603198c93a0c4730226f074bdf8283b46c554728efc3ec5591a0a7"
+        },
+        {
+          "id": "mail-1-agent-cedar",
+          "module": "indexer",
+          "record_digest": "63701a0951603198c93a0c4730226f074bdf8283b46c554728efc3ec5591a0a7"
+        }
+      ]
+    },
+    "reply": {
+      "code": "not_a_provider",
+      "outcome": "refused",
+      "targets": [
+        {
+          "id": "mail-1-agent-cedar",
+          "module": "indexer"
+        }
+      ]
+    }
+  },
+  "prepare_not_waiting": {
+    "method": "permissions.prepare",
+    "module_records": [
+      {
+        "method": "permissions.record",
+        "module": "plexus",
+        "params": {
+          "id": "mail-1-agent-cedar"
+        },
+        "reply": {
+          "container_b64url": "eyJyZWNvcmQiOnsiY29tcHV0ZXJzIjpbIjEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIiwiMjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVsaXZlcl91bnRpbF9tcyI6NjEwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiIwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMSIsImlzc3VlZF9hdF9tcyI6NTAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWdyYW50L3YxIiwicGF5bG9hZF9kaWdlc3QiOiI0NjA0ODQzZTYwZmRjNmQwMDRlNmY2YWE5OTU5N2UxZDRhOTdmMWFjYTZhOTU0MTI0MWEzZDkxMDQzM2E2MjNkIn0sInNpZ25lciI6eyJrZXkiOiJkZXZpY2UiLCJmaW5nZXJwcmludCI6IjE2YWU4OGI4NDAzZGUyYjQyMzY5ODU3NDIxZTdhZDQzNDkxNjU3NjUxZmMxYWYzMDFjOGNjOWE1Yjc0YTI3ZDYifSwic2lnbmF0dXJlIjoiTUVRQ0lDa2gtdlhQRlNOd3g4aW5LQlFmN2JVcWhQbGRPWVEycFNzVDUwX2hFN3VVQWlBVjBScHM0bG9jbmNLNFJFeUN4YVJxYlRCQnkycW1uSXRyaTBleW9kQ2pKdyIsInBheWxvYWQiOiJleUpqYjIxd2RYUmxjbk1pT2xzaU1UQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREFpTENJeU1EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNQ0pkTENKa1pXTnBjMmx2YmlJNkluVnpaU0lzSW1WNGNHbHlaWE5mWVhSZmJYTWlPbTUxYkd3c0ltZHlZVzUwWDJsa0lqb2lNREV3TVRBeE1ERXdNVEF4TURFd01UQXhNREV3TVRBeE1ERXdNVEF4TURFaUxDSnBjM04xWlhJaU9pSndiR1Y0ZFhNaUxDSnJhVzVrSWpvaVozSmhiblF0Y0dGNWJHOWhaQzkyTVNJc0luSmxjR3hoWTJWeklqcGJYU3dpY205M2N5STZXM3NpWVdOMGFXOXVjeUk2VzNzaVpHVm1hVzVwZEdsdmJsOWthV2RsYzNRaU9pSXpORE0wTXpRek5ETTBNelF6TkRNME16UXpORE0wTXpRek5ETTBNelF6TkRNME16UXpORE0wTXpRek5ETTBNelF6TkRNME16UXpORE0wTXpRek5ETTBJaXdpWldabVpXTjBJam9pYzJWdVpDSXNJbWxrSWpvaWJXRnBiQzV6Wlc1a0lpd2liR0ZpWld3aU9pSlRaVzVrSUdWdFlXbHNJbjFkTENKb2IyeGtaWElpT25zaVlXZGxiblJmYVdRaU9pSmhaMlZ1ZEMxalpXUmhjaUlzSW10cGJtUWlPaUpoWjJWdWRDSjlMQ0p5WlhOdmRYSmpaU0k2ZXlKclpYa2lPaUpsZUdGamREcGhibTVoUUdWNFlXMXdiR1V1WTI5dElpd2lhMmx1WkNJNkltVnRZV2xzSWl3aWJHRmlaV3dpT2lKaGJtNWhRR1Y0WVcxd2JHVXVZMjl0SW4wc0luTjFZbXBsWTNRaU9uc2lhV1FpT2lKamIyNXVaV04wYVc5dU9tZHRZV2xzTFRFaUxDSnJhVzVrSWpvaVkyOXVibVZqZEdsdmJpSjlmVjE5In0",
+          "subject_names": {
+            "connection:gmail-1": "Gmail"
+          }
+        }
+      }
+    ],
+    "params": {
+      "action": "confirm",
+      "clientFeatures": [
+        "permissions-sign"
+      ],
+      "targets": [
+        {
+          "id": "mail-1-agent-cedar",
+          "module": "plexus",
+          "record_digest": "63701a0951603198c93a0c4730226f074bdf8283b46c554728efc3ec5591a0a7"
+        },
+        {
+          "id": "mail-in-force",
+          "module": "plexus",
+          "record_digest": "63701a0951603198c93a0c4730226f074bdf8283b46c554728efc3ec5591a0a7"
+        }
+      ]
+    },
+    "reply": {
+      "code": "row_changed",
+      "outcome": "refused",
+      "targets": [
+        {
+          "id": "mail-in-force",
+          "module": "plexus"
+        }
+      ]
+    }
+  },
+  "prepare_outdated_digest": {
+    "method": "permissions.prepare",
+    "module_records": [],
+    "params": {
+      "action": "confirm",
+      "clientFeatures": [
+        "permissions-sign"
+      ],
+      "targets": [
+        {
+          "id": "mail-1-agent-cedar",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "no-2",
+          "module": "plexus",
+          "record_digest": "c6d8b0fc09193c493efc7477f72aefce3388a263b0d77762f39da0698c15ebb9"
+        }
+      ]
+    },
+    "reply": {
+      "code": "row_changed",
+      "outcome": "refused",
+      "targets": [
+        {
+          "id": "mail-1-agent-cedar",
+          "module": "plexus"
+        },
+        {
+          "id": "no-2",
+          "module": "plexus"
+        }
+      ]
+    }
+  },
+  "prepare_row_not_in_its_record": {
+    "method": "permissions.prepare",
+    "module_records": [
+      {
+        "method": "permissions.record",
+        "module": "plexus",
+        "params": {
+          "id": "mail-other-record"
+        },
+        "reply": {
+          "container_b64url": "eyJyZWNvcmQiOnsiY29tcHV0ZXJzIjpbIjEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIiwiMjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVsaXZlcl91bnRpbF9tcyI6NjEwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiIwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMSIsImlzc3VlZF9hdF9tcyI6NTAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWdyYW50L3YxIiwicGF5bG9hZF9kaWdlc3QiOiI0NjA0ODQzZTYwZmRjNmQwMDRlNmY2YWE5OTU5N2UxZDRhOTdmMWFjYTZhOTU0MTI0MWEzZDkxMDQzM2E2MjNkIn0sInNpZ25lciI6eyJrZXkiOiJkZXZpY2UiLCJmaW5nZXJwcmludCI6IjE2YWU4OGI4NDAzZGUyYjQyMzY5ODU3NDIxZTdhZDQzNDkxNjU3NjUxZmMxYWYzMDFjOGNjOWE1Yjc0YTI3ZDYifSwic2lnbmF0dXJlIjoiTUVRQ0lDa2gtdlhQRlNOd3g4aW5LQlFmN2JVcWhQbGRPWVEycFNzVDUwX2hFN3VVQWlBVjBScHM0bG9jbmNLNFJFeUN4YVJxYlRCQnkycW1uSXRyaTBleW9kQ2pKdyIsInBheWxvYWQiOiJleUpqYjIxd2RYUmxjbk1pT2xzaU1UQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREFpTENJeU1EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNQ0pkTENKa1pXTnBjMmx2YmlJNkluVnpaU0lzSW1WNGNHbHlaWE5mWVhSZmJYTWlPbTUxYkd3c0ltZHlZVzUwWDJsa0lqb2lNREV3TVRBeE1ERXdNVEF4TURFd01UQXhNREV3TVRBeE1ERXdNVEF4TURFaUxDSnBjM04xWlhJaU9pSndiR1Y0ZFhNaUxDSnJhVzVrSWpvaVozSmhiblF0Y0dGNWJHOWhaQzkyTVNJc0luSmxjR3hoWTJWeklqcGJYU3dpY205M2N5STZXM3NpWVdOMGFXOXVjeUk2VzNzaVpHVm1hVzVwZEdsdmJsOWthV2RsYzNRaU9pSXpORE0wTXpRek5ETTBNelF6TkRNME16UXpORE0wTXpRek5ETTBNelF6TkRNME16UXpORE0wTXpRek5ETTBNelF6TkRNME16UXpORE0wTXpRek5ETTBJaXdpWldabVpXTjBJam9pYzJWdVpDSXNJbWxrSWpvaWJXRnBiQzV6Wlc1a0lpd2liR0ZpWld3aU9pSlRaVzVrSUdWdFlXbHNJbjFkTENKb2IyeGtaWElpT25zaVlXZGxiblJmYVdRaU9pSmhaMlZ1ZEMxalpXUmhjaUlzSW10cGJtUWlPaUpoWjJWdWRDSjlMQ0p5WlhOdmRYSmpaU0k2ZXlKclpYa2lPaUpsZUdGamREcGhibTVoUUdWNFlXMXdiR1V1WTI5dElpd2lhMmx1WkNJNkltVnRZV2xzSWl3aWJHRmlaV3dpT2lKaGJtNWhRR1Y0WVcxd2JHVXVZMjl0SW4wc0luTjFZbXBsWTNRaU9uc2lhV1FpT2lKamIyNXVaV04wYVc5dU9tZHRZV2xzTFRFaUxDSnJhVzVrSWpvaVkyOXVibVZqZEdsdmJpSjlmVjE5In0",
+          "subject_names": {
+            "connection:gmail-1": "Gmail"
+          }
+        }
+      }
+    ],
+    "params": {
+      "action": "confirm",
+      "clientFeatures": [
+        "permissions-sign"
+      ],
+      "targets": [
+        {
+          "id": "mail-other-record",
+          "module": "plexus",
+          "record_digest": "63701a0951603198c93a0c4730226f074bdf8283b46c554728efc3ec5591a0a7"
+        }
+      ]
+    },
+    "reply": {
+      "code": "row_changed",
+      "outcome": "refused",
+      "targets": [
+        {
+          "id": "mail-other-record",
+          "module": "plexus"
+        }
+      ]
+    }
+  },
+  "prepare_without_the_feature": {
+    "error": {
+      "code": "elicitation_invalid_request",
+      "message": "permissions.prepare requires clientFeatures permissions-sign"
+    },
+    "method": "permissions.prepare",
+    "params": {
+      "action": "confirm",
+      "clientFeatures": [],
+      "targets": [
+        {
+          "id": "mail-1-agent-cedar",
+          "module": "plexus",
+          "record_digest": "63701a0951603198c93a0c4730226f074bdf8283b46c554728efc3ec5591a0a7"
+        }
+      ]
+    }
+  },
+  "publish_a_lift_with_a_signature_list": {
+    "error": {
+      "code": "elicitation_invalid_request",
+      "message": "containers_b64url[0]: lift.digests: one signature can't cover several lifts; sign each lift by itself"
+    },
+    "method": "fleet.record_publish",
+    "params": {
+      "containers_b64url": [
+        "eyJkaWdlc3RzIjpbIjQ3NTk1YzQwZjk1Zjg1Y2I5MDIwZDIzYmEzZmZmMjdhOTFiODZhMGQ2NWRjZjNkNWQ0MzVhMTQ1Y2UzM2I5MGMiLCJmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmIl0sInJlY29yZCI6eyJjb21wdXRlcnMiOiJmbGVldCIsImZsZWV0X2lkIjoiMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIiLCJpZCI6ImYxZjFmMWYxZjFmMWYxZjFmMWYxZjFmMWYxZjFmMWYxIiwiaXNzdWVkX2F0X21zIjoxMDAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWRlbnktbGlmdC92MSIsImxpZnRzIjpbeyJkZW55X2RpZ2VzdCI6ImM2ZDhiMGZjMDkxOTNjNDkzZWZjNzQ3N2Y3MmFlZmNlMzM4OGEyNjNiMGQ3Nzc2MmYzOWRhMDY5OGMxNWViYjkiLCJkZW55X2lkIjoiMDIwMjAyMDIwMjAyMDIwMjAyMDIwMjAyMDIwMjAyMDIifV19LCJzaWduYXR1cmUiOiJNRVFDSUhLZGwtMFFDYW8yNnpPU2lvNlJLZzJ6V1J1UEVZZEphMGVnMHJ5WVhWQlZBaUJWYnM5UGczZ0tNNUZlMDVXMnVmN3lhUzNna21ZaGVmTk1ham5PdDdMdFRRIiwic2lnbmVyIjp7ImZpbmdlcnByaW50IjoiYzhmMTkzZTY3OGU3NjJmOWM0YjI4ZmM5ZTExYTZlNDNkNWNkNzkyZDJlMWUzNzZlNTZiODBhNzZmMjI3NDRhYyIsImtleSI6ImRldmljZSJ9fQ"
+      ]
+    }
+  },
+  "publish_another_lift_under_the_same_id": {
+    "error": {
+      "code": "elicitation_request_conflict",
+      "message": "elicitation_request_conflict: containers_b64url[0]: another record was already sent under this id"
+    },
+    "method": "fleet.record_publish",
+    "params": {
+      "containers_b64url": [
+        "eyJyZWNvcmQiOnsiY29tcHV0ZXJzIjoiZmxlZXQiLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJmMWYxZjFmMWYxZjFmMWYxZjFmMWYxZjFmMWYxZjFmMSIsImlzc3VlZF9hdF9tcyI6MTAwMDAsImlzc3VlciI6InBsZXh1cyIsImtpbmQiOiJmbGVldC1kZW55LWxpZnQvdjEiLCJsaWZ0cyI6W3siZGVueV9kaWdlc3QiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIiwiZGVueV9pZCI6IjAyMDIwMjAyMDIwMjAyMDIwMjAyMDIwMjAyMDIwMjAyIn1dfSwic2lnbmVyIjp7ImtleSI6ImRldmljZSIsImZpbmdlcnByaW50IjoiYzhmMTkzZTY3OGU3NjJmOWM0YjI4ZmM5ZTExYTZlNDNkNWNkNzkyZDJlMWUzNzZlNTZiODBhNzZmMjI3NDRhYyJ9LCJzaWduYXR1cmUiOiJNRVVDSVFES3ZUYUlkNllOUVMwQl9EUnA2YlcxWUZJbjhURTJJYkQ2NDg1N1U3a04wUUlnSVlMNmQ0X2pNZGdxQ1d2ZTkxODNFOEhVMWljOWVFV3NkLWV2MkUxOGVpTSJ9"
+      ]
+    }
+  },
+  "remove_a_shared_denial_on_all_computers": {
+    "method": "permissions.revoke",
+    "params": {
+      "scope": "all_computers",
+      "targets": [
+        {
+          "id": "no-2",
+          "module": "plexus"
+        }
+      ]
+    },
+    "reply": {
+      "results": [
+        {
+          "code": "lift_required",
+          "id": "no-2",
+          "module": "plexus",
+          "outcome": "refused"
+        }
+      ]
+    }
+  },
+  "remove_a_shared_denial_on_this_computer": {
+    "method": "permissions.revoke",
+    "params": {
+      "scope": "this_computer",
+      "targets": [
+        {
+          "id": "no-2",
+          "module": "plexus"
+        }
+      ]
+    },
+    "reply": {
+      "results": [
+        {
+          "code": "lift_required",
+          "id": "no-2",
+          "module": "plexus",
+          "outcome": "refused"
+        }
+      ]
+    }
+  },
+  "remove_a_shared_denial_one_row": {
+    "method": "permissions.revoke",
+    "params": {
+      "id": "no-2",
+      "module": "plexus"
+    },
+    "reply": {
+      "code": "lift_required",
+      "outcome": "refused"
+    }
+  }
+}

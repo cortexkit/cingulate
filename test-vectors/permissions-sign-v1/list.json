@@ -1,0 +1,682 @@
+{
+  "connected_devices_does_not_answer": {
+    "method": "permissions.list_all",
+    "params": {
+      "clientFeatures": [
+        "permissions-sign"
+      ]
+    },
+    "reply": {
+      "fleet_status_read_at_ms": 10000,
+      "modules": [
+        {
+          "grants": [
+            {
+              "agent_id": "agent-cedar",
+              "granted_at_ms": 5000,
+              "holder": {
+                "agent_id": "agent-cedar",
+                "kind": "agent"
+              },
+              "id": "mail-local",
+              "module": "plexus",
+              "scope": "target_rule",
+              "scope_label": "Sending email to press@example.com",
+              "stopped_by": "no-2",
+              "subject_label": "Send email"
+            },
+            {
+              "agent_id": "agent-cedar",
+              "granted_at_ms": 5000,
+              "holder": {
+                "agent_id": "agent-cedar",
+                "kind": "agent"
+              },
+              "id": "mail-local-2",
+              "module": "plexus",
+              "removal_note": "From now on, your Fonsos ask before each email to press@example.com.",
+              "scope": "target_rule",
+              "scope_label": "Sending email to press@example.com",
+              "subject_label": "Send email"
+            },
+            {
+              "agent_id": "agent-cedar",
+              "fleet": {
+                "computers": [
+                  {
+                    "machine_id": "10000000000000000000000000000000",
+                    "name": "Studio",
+                    "name_source": "paired",
+                    "reason": null,
+                    "result_at_ms": null,
+                    "revision": null,
+                    "state": "unconfirmed",
+                    "this_computer": true
+                  },
+                  {
+                    "machine_id": "20000000000000000000000000000000",
+                    "name": "Laptop",
+                    "name_source": "paired",
+                    "reason": null,
+                    "result_at_ms": null,
+                    "revision": null,
+                    "state": "unconfirmed"
+                  }
+                ],
+                "grant_id": "01010101010101010101010101010101",
+                "record_digest": "63701a0951603198c93a0c4730226f074bdf8283b46c554728efc3ec5591a0a7",
+                "revoke_all": true,
+                "row_key": "agent:agent-cedar|connection:connection:gmail-1|email:exact:anna@example.com"
+              },
+              "fleet_status_unavailable": true,
+              "granted_at_ms": 5000,
+              "holder": {
+                "agent_id": "agent-cedar",
+                "kind": "agent"
+              },
+              "id": "mail-1-agent-cedar",
+              "module": "plexus",
+              "scope": "target_rule",
+              "scope_label": "Sending email to anna@example.com",
+              "subject_label": "Send email",
+              "waiting": {
+                "reason": "needs_check"
+              }
+            },
+            {
+              "effect": "deny",
+              "fleet": {
+                "computers": "fleet",
+                "deny_id": "02020202020202020202020202020202",
+                "record_digest": "c6d8b0fc09193c493efc7477f72aefce3388a263b0d77762f39da0698c15ebb9",
+                "row_key": "every_agent|connection:connection:gmail-1|email:exact:press@example.com"
+              },
+              "fleet_status_unavailable": true,
+              "granted_at_ms": 6000,
+              "holder": {
+                "kind": "every_agent",
+                "label": "Every Fonso"
+              },
+              "id": "no-2",
+              "module": "plexus",
+              "scope": "target_rule",
+              "scope_label": "Sending email to press@example.com",
+              "subject_label": "Send email"
+            },
+            {
+              "effect": "deny",
+              "fleet": {
+                "computers": [
+                  {
+                    "machine_id": "10000000000000000000000000000000",
+                    "name": "Studio",
+                    "name_source": "paired",
+                    "reason": null,
+                    "result_at_ms": null,
+                    "revision": null,
+                    "state": "applied",
+                    "this_computer": true
+                  },
+                  {
+                    "machine_id": "20000000000000000000000000000000",
+                    "name": "Laptop",
+                    "name_source": "paired",
+                    "reason": null,
+                    "result_at_ms": null,
+                    "revision": null,
+                    "state": "unconfirmed"
+                  }
+                ],
+                "deny_id": "03030303030303030303030303030303",
+                "record_digest": "ab8be58dd4b66e19610d0003ee17777fa19396e797d78b7fd4ae9c1a9c7c6311",
+                "row_key": "every_agent|connection:connection:gmail-1|email:exact:news@example.com"
+              },
+              "fleet_status_unavailable": true,
+              "granted_at_ms": 6000,
+              "holder": {
+                "kind": "every_agent",
+                "label": "Every Fonso"
+              },
+              "id": "no-3",
+              "module": "plexus",
+              "scope": "target_rule",
+              "scope_label": "Sending email to news@example.com",
+              "subject_label": "Send email"
+            }
+          ],
+          "module": "plexus",
+          "status": "ok"
+        }
+      ],
+      "version": "75939b4e5c0f3c93de2027e1d5285fe3a1ba480ea750c096b599597103feeda6"
+    }
+  },
+  "listed_by_the_module": [
+    {
+      "agent_id": "agent-cedar",
+      "granted_at_ms": 5000,
+      "holder": {
+        "agent_id": "agent-cedar",
+        "kind": "agent"
+      },
+      "id": "mail-local",
+      "module": "plexus",
+      "scope": "target_rule",
+      "scope_label": "Sending email to press@example.com",
+      "stopped_by": "no-2",
+      "subject_label": "Send email"
+    },
+    {
+      "agent_id": "agent-cedar",
+      "granted_at_ms": 5000,
+      "holder": {
+        "agent_id": "agent-cedar",
+        "kind": "agent"
+      },
+      "id": "mail-local-2",
+      "module": "plexus",
+      "removal_note": "From now on, your Fonsos ask before each email to press@example.com.",
+      "scope": "target_rule",
+      "scope_label": "Sending email to press@example.com",
+      "stopped_by": "no-9",
+      "subject_label": "Send email"
+    },
+    {
+      "agent_id": "agent-cedar",
+      "fleet": {
+        "computers": [
+          "10000000000000000000000000000000",
+          "20000000000000000000000000000000"
+        ],
+        "grant_id": "01010101010101010101010101010101",
+        "record_digest": "63701a0951603198c93a0c4730226f074bdf8283b46c554728efc3ec5591a0a7",
+        "row_key": "agent:agent-cedar|connection:connection:gmail-1|email:exact:anna@example.com"
+      },
+      "granted_at_ms": 5000,
+      "holder": {
+        "agent_id": "agent-cedar",
+        "kind": "agent"
+      },
+      "id": "mail-1-agent-cedar",
+      "module": "plexus",
+      "scope": "target_rule",
+      "scope_label": "Sending email to anna@example.com",
+      "subject_label": "Send email",
+      "waiting": {
+        "reason": "needs_check"
+      }
+    },
+    {
+      "effect": "deny",
+      "fleet": {
+        "computers": "fleet",
+        "deny_id": "02020202020202020202020202020202",
+        "record_digest": "c6d8b0fc09193c493efc7477f72aefce3388a263b0d77762f39da0698c15ebb9",
+        "row_key": "every_agent|connection:connection:gmail-1|email:exact:press@example.com"
+      },
+      "granted_at_ms": 6000,
+      "holder": {
+        "kind": "every_agent",
+        "label": "Every Fonso"
+      },
+      "id": "no-2",
+      "module": "plexus",
+      "scope": "target_rule",
+      "scope_label": "Sending email to press@example.com",
+      "subject_label": "Send email"
+    },
+    {
+      "effect": "deny",
+      "fleet": {
+        "computers": [
+          "10000000000000000000000000000000",
+          "20000000000000000000000000000000"
+        ],
+        "deny_id": "03030303030303030303030303030303",
+        "record_digest": "ab8be58dd4b66e19610d0003ee17777fa19396e797d78b7fd4ae9c1a9c7c6311",
+        "row_key": "every_agent|connection:connection:gmail-1|email:exact:news@example.com"
+      },
+      "granted_at_ms": 6000,
+      "holder": {
+        "kind": "every_agent",
+        "label": "Every Fonso"
+      },
+      "id": "no-3",
+      "module": "plexus",
+      "scope": "target_rule",
+      "scope_label": "Sending email to news@example.com",
+      "subject_label": "Send email"
+    }
+  ],
+  "version_of_the_older_form_after_an_update": {
+    "method": "permissions.list_all",
+    "params": {
+      "clientFeatures": [
+        "permissions-sign"
+      ],
+      "since_version": "f4c1796114175db9384ff300dd5697f23b05356b759a3fcb09422f2e052a11e2"
+    },
+    "reply": {
+      "fleet_status_read_at_ms": 10000,
+      "modules": [
+        {
+          "grants": [
+            {
+              "agent_id": "agent-cedar",
+              "granted_at_ms": 5000,
+              "holder": {
+                "agent_id": "agent-cedar",
+                "kind": "agent"
+              },
+              "id": "mail-local",
+              "module": "plexus",
+              "scope": "target_rule",
+              "scope_label": "Sending email to press@example.com",
+              "stopped_by": "no-2",
+              "subject_label": "Send email"
+            },
+            {
+              "agent_id": "agent-cedar",
+              "granted_at_ms": 5000,
+              "holder": {
+                "agent_id": "agent-cedar",
+                "kind": "agent"
+              },
+              "id": "mail-local-2",
+              "module": "plexus",
+              "removal_note": "From now on, your Fonsos ask before each email to press@example.com.",
+              "scope": "target_rule",
+              "scope_label": "Sending email to press@example.com",
+              "subject_label": "Send email"
+            },
+            {
+              "agent_id": "agent-cedar",
+              "fleet": {
+                "computers": [
+                  {
+                    "machine_id": "10000000000000000000000000000000",
+                    "name": "Studio",
+                    "name_source": "paired",
+                    "reason": null,
+                    "result_at_ms": null,
+                    "revision": null,
+                    "state": "pending",
+                    "this_computer": true
+                  },
+                  {
+                    "machine_id": "20000000000000000000000000000000",
+                    "name": "Laptop",
+                    "name_source": "paired",
+                    "reason": null,
+                    "result_at_ms": 9000,
+                    "revision": 1,
+                    "state": "applied"
+                  }
+                ],
+                "grant_id": "01010101010101010101010101010101",
+                "record_digest": "63701a0951603198c93a0c4730226f074bdf8283b46c554728efc3ec5591a0a7",
+                "revoke_all": true,
+                "row_key": "agent:agent-cedar|connection:connection:gmail-1|email:exact:anna@example.com"
+              },
+              "granted_at_ms": 5000,
+              "holder": {
+                "agent_id": "agent-cedar",
+                "kind": "agent"
+              },
+              "id": "mail-1-agent-cedar",
+              "module": "plexus",
+              "scope": "target_rule",
+              "scope_label": "Sending email to anna@example.com",
+              "subject_label": "Send email",
+              "waiting": {
+                "reason": "needs_check"
+              }
+            },
+            {
+              "effect": "deny",
+              "fleet": {
+                "computers": "fleet",
+                "deny_id": "02020202020202020202020202020202",
+                "record_digest": "c6d8b0fc09193c493efc7477f72aefce3388a263b0d77762f39da0698c15ebb9",
+                "row_key": "every_agent|connection:connection:gmail-1|email:exact:press@example.com",
+                "states": [
+                  {
+                    "machine_id": "10000000000000000000000000000000",
+                    "name": "Studio",
+                    "name_source": "paired",
+                    "reason": null,
+                    "result_at_ms": 9000,
+                    "revision": 1,
+                    "state": "applied",
+                    "this_computer": true
+                  },
+                  {
+                    "machine_id": "20000000000000000000000000000000",
+                    "name": "Laptop",
+                    "name_source": "paired",
+                    "reason": null,
+                    "result_at_ms": 9000,
+                    "revision": 1,
+                    "state": "applied"
+                  },
+                  {
+                    "machine_id": "30000000000000000000000000000000",
+                    "name": "Mini",
+                    "name_source": "paired",
+                    "reason": null,
+                    "result_at_ms": null,
+                    "revision": null,
+                    "state": "unconfirmed"
+                  }
+                ]
+              },
+              "granted_at_ms": 6000,
+              "holder": {
+                "kind": "every_agent",
+                "label": "Every Fonso"
+              },
+              "id": "no-2",
+              "module": "plexus",
+              "scope": "target_rule",
+              "scope_label": "Sending email to press@example.com",
+              "subject_label": "Send email"
+            },
+            {
+              "effect": "deny",
+              "fleet": {
+                "computers": [
+                  {
+                    "machine_id": "10000000000000000000000000000000",
+                    "name": "Studio",
+                    "name_source": "paired",
+                    "reason": null,
+                    "result_at_ms": 9000,
+                    "revision": 1,
+                    "state": "applied",
+                    "this_computer": true
+                  },
+                  {
+                    "machine_id": "20000000000000000000000000000000",
+                    "name": "Laptop",
+                    "name_source": "paired",
+                    "reason": null,
+                    "result_at_ms": 9000,
+                    "revision": 1,
+                    "state": "applied"
+                  }
+                ],
+                "deny_id": "03030303030303030303030303030303",
+                "record_digest": "ab8be58dd4b66e19610d0003ee17777fa19396e797d78b7fd4ae9c1a9c7c6311",
+                "row_key": "every_agent|connection:connection:gmail-1|email:exact:news@example.com"
+              },
+              "granted_at_ms": 6000,
+              "holder": {
+                "kind": "every_agent",
+                "label": "Every Fonso"
+              },
+              "id": "no-3",
+              "module": "plexus",
+              "scope": "target_rule",
+              "scope_label": "Sending email to news@example.com",
+              "subject_label": "Send email"
+            }
+          ],
+          "module": "plexus",
+          "status": "ok"
+        }
+      ],
+      "version": "c151df92887a68bd158c6375d26358ae94d8d53b18e656c9e9635679b254d25d"
+    }
+  },
+  "with_the_feature": {
+    "method": "permissions.list_all",
+    "params": {
+      "clientFeatures": [
+        "permissions-sign"
+      ]
+    },
+    "reply": {
+      "fleet_status_read_at_ms": 10000,
+      "modules": [
+        {
+          "grants": [
+            {
+              "agent_id": "agent-cedar",
+              "granted_at_ms": 5000,
+              "holder": {
+                "agent_id": "agent-cedar",
+                "kind": "agent"
+              },
+              "id": "mail-local",
+              "module": "plexus",
+              "scope": "target_rule",
+              "scope_label": "Sending email to press@example.com",
+              "stopped_by": "no-2",
+              "subject_label": "Send email"
+            },
+            {
+              "agent_id": "agent-cedar",
+              "granted_at_ms": 5000,
+              "holder": {
+                "agent_id": "agent-cedar",
+                "kind": "agent"
+              },
+              "id": "mail-local-2",
+              "module": "plexus",
+              "removal_note": "From now on, your Fonsos ask before each email to press@example.com.",
+              "scope": "target_rule",
+              "scope_label": "Sending email to press@example.com",
+              "subject_label": "Send email"
+            },
+            {
+              "agent_id": "agent-cedar",
+              "fleet": {
+                "computers": [
+                  {
+                    "machine_id": "10000000000000000000000000000000",
+                    "name": "Studio",
+                    "name_source": "paired",
+                    "reason": null,
+                    "result_at_ms": null,
+                    "revision": null,
+                    "state": "pending",
+                    "this_computer": true
+                  },
+                  {
+                    "machine_id": "20000000000000000000000000000000",
+                    "name": "Laptop",
+                    "name_source": "paired",
+                    "reason": null,
+                    "result_at_ms": 9000,
+                    "revision": 1,
+                    "state": "applied"
+                  }
+                ],
+                "grant_id": "01010101010101010101010101010101",
+                "record_digest": "63701a0951603198c93a0c4730226f074bdf8283b46c554728efc3ec5591a0a7",
+                "revoke_all": true,
+                "row_key": "agent:agent-cedar|connection:connection:gmail-1|email:exact:anna@example.com"
+              },
+              "granted_at_ms": 5000,
+              "holder": {
+                "agent_id": "agent-cedar",
+                "kind": "agent"
+              },
+              "id": "mail-1-agent-cedar",
+              "module": "plexus",
+              "scope": "target_rule",
+              "scope_label": "Sending email to anna@example.com",
+              "subject_label": "Send email",
+              "waiting": {
+                "reason": "needs_check"
+              }
+            },
+            {
+              "effect": "deny",
+              "fleet": {
+                "computers": "fleet",
+                "deny_id": "02020202020202020202020202020202",
+                "record_digest": "c6d8b0fc09193c493efc7477f72aefce3388a263b0d77762f39da0698c15ebb9",
+                "row_key": "every_agent|connection:connection:gmail-1|email:exact:press@example.com",
+                "states": [
+                  {
+                    "machine_id": "10000000000000000000000000000000",
+                    "name": "Studio",
+                    "name_source": "paired",
+                    "reason": null,
+                    "result_at_ms": 9000,
+                    "revision": 1,
+                    "state": "applied",
+                    "this_computer": true
+                  },
+                  {
+                    "machine_id": "20000000000000000000000000000000",
+                    "name": "Laptop",
+                    "name_source": "paired",
+                    "reason": null,
+                    "result_at_ms": 9000,
+                    "revision": 1,
+                    "state": "applied"
+                  },
+                  {
+                    "machine_id": "30000000000000000000000000000000",
+                    "name": "Mini",
+                    "name_source": "paired",
+                    "reason": null,
+                    "result_at_ms": null,
+                    "revision": null,
+                    "state": "unconfirmed"
+                  }
+                ]
+              },
+              "granted_at_ms": 6000,
+              "holder": {
+                "kind": "every_agent",
+                "label": "Every Fonso"
+              },
+              "id": "no-2",
+              "module": "plexus",
+              "scope": "target_rule",
+              "scope_label": "Sending email to press@example.com",
+              "subject_label": "Send email"
+            },
+            {
+              "effect": "deny",
+              "fleet": {
+                "computers": [
+                  {
+                    "machine_id": "10000000000000000000000000000000",
+                    "name": "Studio",
+                    "name_source": "paired",
+                    "reason": null,
+                    "result_at_ms": 9000,
+                    "revision": 1,
+                    "state": "applied",
+                    "this_computer": true
+                  },
+                  {
+                    "machine_id": "20000000000000000000000000000000",
+                    "name": "Laptop",
+                    "name_source": "paired",
+                    "reason": null,
+                    "result_at_ms": 9000,
+                    "revision": 1,
+                    "state": "applied"
+                  }
+                ],
+                "deny_id": "03030303030303030303030303030303",
+                "record_digest": "ab8be58dd4b66e19610d0003ee17777fa19396e797d78b7fd4ae9c1a9c7c6311",
+                "row_key": "every_agent|connection:connection:gmail-1|email:exact:news@example.com"
+              },
+              "granted_at_ms": 6000,
+              "holder": {
+                "kind": "every_agent",
+                "label": "Every Fonso"
+              },
+              "id": "no-3",
+              "module": "plexus",
+              "scope": "target_rule",
+              "scope_label": "Sending email to news@example.com",
+              "subject_label": "Send email"
+            }
+          ],
+          "module": "plexus",
+          "status": "ok"
+        }
+      ],
+      "version": "c151df92887a68bd158c6375d26358ae94d8d53b18e656c9e9635679b254d25d"
+    }
+  },
+  "without_the_feature": {
+    "method": "permissions.list_all",
+    "params": {
+      "clientFeatures": []
+    },
+    "reply": {
+      "fleet_status_read_at_ms": 10000,
+      "modules": [
+        {
+          "grants": [
+            {
+              "agent_id": "agent-cedar",
+              "granted_at_ms": 5000,
+              "holder": {
+                "agent_id": "agent-cedar",
+                "kind": "agent"
+              },
+              "id": "mail-local",
+              "module": "plexus",
+              "scope": "target_rule",
+              "scope_label": "Sending email to press@example.com",
+              "stopped_by": "no-2",
+              "subject_label": "Send email"
+            },
+            {
+              "agent_id": "agent-cedar",
+              "granted_at_ms": 5000,
+              "holder": {
+                "agent_id": "agent-cedar",
+                "kind": "agent"
+              },
+              "id": "mail-local-2",
+              "module": "plexus",
+              "removal_note": "From now on, your Fonsos ask before each email to press@example.com.",
+              "scope": "target_rule",
+              "scope_label": "Sending email to press@example.com",
+              "subject_label": "Send email"
+            },
+            {
+              "effect": "deny",
+              "granted_at_ms": 6000,
+              "holder": {
+                "kind": "every_agent",
+                "label": "Every Fonso"
+              },
+              "id": "no-2",
+              "module": "plexus",
+              "scope": "target_rule",
+              "scope_label": "Sending email to press@example.com",
+              "subject_label": "Send email"
+            },
+            {
+              "effect": "deny",
+              "granted_at_ms": 6000,
+              "holder": {
+                "kind": "every_agent",
+                "label": "Every Fonso"
+              },
+              "id": "no-3",
+              "module": "plexus",
+              "scope": "target_rule",
+              "scope_label": "Sending email to news@example.com",
+              "subject_label": "Send email"
+            }
+          ],
+          "module": "plexus",
+          "status": "ok"
+        }
+      ],
+      "version": "f4c1796114175db9384ff300dd5697f23b05356b759a3fcb09422f2e052a11e2"
+    }
+  }
+}

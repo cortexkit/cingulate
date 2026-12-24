@@ -5,6 +5,7 @@ use crate::permissions_deny_check::{self as deny_check, NeedsCheck};
 use crate::permissions_email_scope as email_scope;
 use crate::permissions_fleet::Fleet;
 use crate::permissions_list_warnings::Cause as ListFailure;
+use crate::permissions_sign as sign;
 use cingulate_store::{FleetRevokeRow, RemovedPermission};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -18,9 +19,12 @@ use subc_protocol::{BindIdentity, RouteTarget};
 #[cfg(test)]
 mod list_tests;
 mod module_list;
+#[cfg(test)]
+mod sign_tests;
 use module_list::ModuleList;
 mod pending;
 pub(super) use pending::PendingRevokes;
+mod prepare;
 
 pub(super) const PROVIDER_TIMEOUT: Duration = Duration::from_secs(5);
 pub(super) const REVOKE: &str = "permissions.revoke";
@@ -31,6 +35,9 @@ pub(super) const REVOKE_ALL_CAPABILITY: &str = "permissions-revoke-all/v1";
 const INCOMPLETE_FEATURE: &str = "incomplete-permissions";
 const CATALOG_STATE_FEATURE: &str = "permissions-catalog-state";
 const MESSAGE_BUS_MODULE: &str = "ckbus";
+/// A denial that counts on several computers can't be removed. Only a record that a
+/// person's device signed ends it.
+const LIFT_REQUIRED: &str = "lift_required";
 static NEXT_ROUTE: AtomicU64 = AtomicU64::new(1);
 
 struct ProviderRoute {
@@ -283,11 +290,12 @@ async fn provider_list(
             inner
                 .permissions_list_warnings
                 .observe(module, None, started_ms, now_ms);
-            for row in rows.iter_mut() {
-                inner.module_warnings.sanitize(module, row);
+            rows.retain_mut(|row| {
+                let shown = inner.module_warnings.sanitize(module, row);
                 inner.email_scope_warnings.sanitize(module, row);
                 inner.module_warnings.bind(module, row);
-            }
+                shown
+            });
             if let Some(order) = order {
                 inner.grant_revokes.remember(
                     module,
@@ -424,6 +432,60 @@ fn pending_message(reply: &Value) -> Result<&str, &'static str> {
     Ok(message)
 }
 
+/// The person's own surfaces may use the page. A simulator may only read it.
+fn admit(stamp: &Stamp, reads_page: bool) -> Result<(), Refusal> {
+    let admitted = (stamp.label() == "direct" && crate::federated::facts(stamp)?.is_none())
+        || (stamp.label() == "reserved:callosum"
+            && (stamp.operator_surface || (reads_page && stamp.sim_surface)));
+    if admitted {
+        return Ok(());
+    }
+    Err(Refusal::new(
+        "permissions_operator_required",
+        "permissions operations need the operator: reserved:callosum on an operator surface, or direct",
+    ))
+}
+
+/// Every module that holds permissions, and the display names of all modules.
+fn read_providers(catalog: CatalogList) -> (BTreeMap<String, Provider>, BTreeMap<String, String>) {
+    let mut providers = BTreeMap::new();
+    let mut display_names = BTreeMap::new();
+    for entry in catalog.modules {
+        if let Some(display_name) = entry.display_name {
+            display_names.insert(entry.module_id.clone(), display_name);
+        }
+        if let Some(capabilities) = entry.capabilities.filter(|capabilities| {
+            capabilities
+                .provides
+                .iter()
+                .any(|cap| cap == "permissions/v1")
+        }) {
+            let supports_list = entry.roles.iter().any(|role| {
+                matches!(role, ProviderRole::ManagementSurface { operations, .. }
+                    if operations.iter().any(|op| op.name == "permissions.list"))
+            });
+            let durable = capabilities
+                .provides
+                .iter()
+                .any(|cap| cap == grant_revoke::CAPABILITY);
+            let fleet = capabilities
+                .provides
+                .iter()
+                .any(|cap| cap == permissions_fleet::CAPABILITY);
+            providers.insert(
+                entry.module_id,
+                Provider {
+                    ready: entry.ready,
+                    supports_list,
+                    durable,
+                    fleet,
+                },
+            );
+        }
+    }
+    (providers, display_names)
+}
+
 fn refused(code: &str) -> Value {
     json!({"outcome":"refused","code":code})
 }
@@ -514,7 +576,17 @@ async fn preflight(
             return Err(refused("not_a_provider"));
         };
         if scoped.all && !(provider.fleet && provider.durable && !no_bus) {
-            return Err(refused("scope_unsupported"));
+            // A refusal needs no fresh read: the page that the person looks at was
+            // read before, and tells whether only a lift can end this row.
+            let read = inner.grant_revokes.last_read(target.module);
+            let shared_deny = read.is_some_and(|read| {
+                (read.rows.iter()).any(|row| row["id"] == target.id && sign::is_shared_deny(row))
+            });
+            return Err(refused(if shared_deny {
+                LIFT_REQUIRED
+            } else {
+                "scope_unsupported"
+            }));
         }
         // No removal can reach this module now, so nobody is asked to verify
         // who they are for it.
@@ -551,6 +623,10 @@ async fn preflight(
         let matching = rows
             .as_ref()
             .and_then(|rows| rows.iter().find(|row| row["id"] == target.id));
+        // Told first in every scope: the app then offers what can end the denial.
+        if matching.is_some_and(sign::is_shared_deny) {
+            return Err(refused(LIFT_REQUIRED));
+        }
         let Some(rows) = rows.as_ref().filter(|_| !remembered || matching.is_some()) else {
             if !before_check {
                 return Err(json!({"outcome":"module_unreachable"}));
@@ -880,10 +956,13 @@ impl Handler {
         params: &Value,
         ctx: Option<&RequestCtx>,
     ) -> Option<Reply> {
-        if !matches!(method, "permissions.list_all" | REVOKE) {
-            return None;
+        match method {
+            "permissions.list_all" | REVOKE => {
+                Some(self.permissions(stamp, method, params, ctx).await)
+            }
+            sign::PREPARE => Some(self.prepare_signature(stamp, params).await),
+            _ => None,
         }
-        Some(self.permissions(stamp, method, params, ctx).await)
     }
 
     async fn permissions(
@@ -893,16 +972,7 @@ impl Handler {
         params: &Value,
         ctx: Option<&RequestCtx>,
     ) -> Reply {
-        let admitted = (stamp.label() == "direct" && crate::federated::facts(stamp)?.is_none())
-            || (stamp.label() == "reserved:callosum"
-                && (stamp.operator_surface
-                    || (method == "permissions.list_all" && stamp.sim_surface)));
-        if !admitted {
-            return Err(Refusal::new(
-                "permissions_operator_required",
-                "permissions operations need the operator: reserved:callosum on an operator surface, or direct",
-            ));
-        }
+        admit(stamp, method == "permissions.list_all")?;
         if !params.is_object() {
             return Err(invalid("permissions params must be an object").reason("param_type"));
         }
@@ -926,6 +996,8 @@ impl Handler {
             && checked_feature_declared(params, INCOMPLETE_FEATURE)?;
         let show_catalog_state = method == "permissions.list_all"
             && checked_feature_declared(params, CATALOG_STATE_FEATURE)?;
+        let signs =
+            method == "permissions.list_all" && checked_feature_declared(params, sign::FEATURE)?;
         let scoped = if method == REVOKE && params.get("targets").is_some() {
             Some(ScopedRevoke::parse(params)?)
         } else {
@@ -972,41 +1044,7 @@ impl Handler {
         let catalog = catalog.list;
         let devices_ready = !(catalog.modules.iter())
             .any(|entry| entry.module_id == permissions_fleet::CONNECTED_DEVICES && !entry.ready);
-        let mut providers = BTreeMap::new();
-        let mut display_names = BTreeMap::new();
-        for entry in catalog.modules {
-            if let Some(display_name) = entry.display_name {
-                display_names.insert(entry.module_id.clone(), display_name);
-            }
-            if let Some(capabilities) = entry.capabilities.filter(|capabilities| {
-                capabilities
-                    .provides
-                    .iter()
-                    .any(|cap| cap == "permissions/v1")
-            }) {
-                let supports_list = entry.roles.iter().any(|role| {
-                    matches!(role, ProviderRole::ManagementSurface { operations, .. }
-                        if operations.iter().any(|op| op.name == "permissions.list"))
-                });
-                let durable = capabilities
-                    .provides
-                    .iter()
-                    .any(|cap| cap == grant_revoke::CAPABILITY);
-                let fleet = capabilities
-                    .provides
-                    .iter()
-                    .any(|cap| cap == permissions_fleet::CAPABILITY);
-                providers.insert(
-                    entry.module_id,
-                    Provider {
-                        ready: entry.ready,
-                        supports_list,
-                        durable,
-                        fleet,
-                    },
-                );
-            }
-        }
+        let (providers, display_names) = read_providers(catalog);
         if let Some(scoped) = scoped {
             if bus_list_incomplete
                 && scoped.targets.iter().any(|target| {
@@ -1061,6 +1099,12 @@ impl Handler {
                 .as_ref()
                 .ok()
                 .and_then(|list| list.rows.iter().find(|row| row["id"] == id));
+            if current_row
+                .or(remembered_row)
+                .is_some_and(sign::is_shared_deny)
+            {
+                return Ok(refused(LIFT_REQUIRED));
+            }
             let target_row = if rows.is_ok() || remembered_row.is_some() {
                 deny_check::TargetRow::Listed(current_row.or(remembered_row))
             } else {
@@ -1283,6 +1327,7 @@ impl Handler {
                         fields.remove(email_scope::MEMBER);
                     }
                 }
+                sign::project(grants, signs);
             }
         }
         // A fresh read of identical rows is not an inventory change. Exclude

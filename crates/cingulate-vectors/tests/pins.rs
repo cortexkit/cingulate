@@ -637,6 +637,16 @@ fn option_grant_manifest_covers_exact_bytes() {
 }
 
 #[test]
+fn permissions_sign_manifest_covers_exact_bytes() {
+    let name = "permissions-sign-v1";
+    pin(
+        name,
+        "639547cac6637fb45bec6899cac93c023cba0f33e49f3934e8d00ba4bac5dbd7",
+    );
+    coverage(name, 5);
+}
+
+#[test]
 fn option_presence_manifest_covers_exact_bytes() {
     let name = "option-presence-v1";
     pin(
