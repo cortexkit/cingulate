@@ -69,26 +69,24 @@ impl GrantRequest {
         }
     }
 
-    /// Take over the names of an earlier filing for the subjects this one doesn't
-    /// name. The names are unsigned and only for display.
-    pub fn keep_subject_names(&mut self, earlier: Option<&BTreeMap<String, String>>) {
-        let Some(earlier) = earlier else { return };
-        let names = match self {
-            Self::Single(grant) => &mut grant.subject_names,
-            Self::Alternatives(_) => return,
-            Self::Batch(grant) => &mut grant.subject_names,
+    /// The names of this filing and of one that repeats it. The guard looks them
+    /// up for every filing: a newer name counts, and one that is missing now stays
+    /// as it was.
+    pub fn joined_subject_names(&self, newer: &Self) -> Option<BTreeMap<String, String>> {
+        let mut names = self.subject_names().cloned();
+        for (id, name) in newer.subject_names().into_iter().flatten() {
+            names
+                .get_or_insert_default()
+                .insert(id.clone(), name.clone());
         }
-        .get_or_insert_default();
-        for (id, name) in earlier {
-            names.entry(id.clone()).or_insert_with(|| name.clone());
-        }
+        names
     }
 
-    pub fn clear_subject_names(&mut self) {
+    pub fn set_subject_names(&mut self, names: Option<BTreeMap<String, String>>) {
         match self {
-            Self::Single(grant) => grant.subject_names = None,
+            Self::Single(grant) => grant.subject_names = names,
             Self::Alternatives(_) => {}
-            Self::Batch(grant) => grant.subject_names = None,
+            Self::Batch(grant) => grant.subject_names = names,
         }
     }
 

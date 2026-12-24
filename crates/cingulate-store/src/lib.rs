@@ -921,13 +921,10 @@ impl ConsentStore {
                     expire(tx, &mut old, now_ms)?;
                     settlements.push(old);
                 } else if same_content(&old, &request, &identity.subject) {
-                    let earlier = std::mem::replace(&mut old.request, request);
+                    let names = grant_cards::joined_names(&old, &request);
+                    old.request = request;
                     if let Some(grant) = &mut old.request.grant {
-                        // A guard looks its names up for every filing. One that it
-                        // didn't find this time stays as it was.
-                        grant.keep_subject_names(
-                            earlier.grant.as_ref().and_then(|grant| grant.subject_names()),
-                        );
+                        grant.set_subject_names(names);
                     }
                     old.expires_at_ms = deadline;
                     if let Some(name) = &identity.resolved_name {
@@ -2324,7 +2321,7 @@ fn same_content(old: &ElicitationRecord, request: &ConsentRequest, subject: &Sub
     // The names on a permission card aren't signed and can be looked up anew for
     // a repeated filing. What the person allows are the ids, and those count.
     for grant in [&mut previous.grant, &mut next.grant].into_iter().flatten() {
-        grant.clear_subject_names();
+        grant.set_subject_names(None);
     }
     // Changed text normally gets a new card, so that nobody allows something
     // they haven't read. A card with a sign-in button has no answer that allows

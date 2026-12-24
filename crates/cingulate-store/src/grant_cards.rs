@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
 use cingulate_decode::{
@@ -164,12 +164,25 @@ fn record_ids(
         .collect())
 }
 
+/// The display names that a permission card shows after a repeated filing.
+pub(super) fn joined_names(
+    card: &ElicitationRecord,
+    request: &ConsentRequest,
+) -> Option<BTreeMap<String, String>> {
+    let (earlier, newer) = (card.request.grant.as_ref()?, request.grant.as_ref()?);
+    earlier.joined_subject_names(newer)
+}
+
 /// Whether a filing repeats a card. The order of its records doesn't count: a
 /// requester that builds them from a set may send them in another order.
 fn same_filing(card: &ElicitationRecord, request: &ConsentRequest, subject: &Subject) -> bool {
     let mut card = card.clone();
     let mut request = request.clone();
     for grant in [&mut card.request.grant, &mut request.grant] {
+        if let Some(grant) = grant {
+            // Unsigned and only for display, see `same_content`.
+            grant.set_subject_names(None);
+        }
         let records = match grant {
             Some(GrantRequest::Alternatives(grant)) => &mut grant.alternatives,
             Some(GrantRequest::Batch(grant)) => &mut grant.records,
@@ -239,6 +252,11 @@ pub(super) fn find_repeat(
             && crate::check_owner(conn, &identity.owner, &card_id).is_ok()
             && same_filing(&card, request, &identity.subject)
         {
+            let names = joined_names(&card, request);
+            if let Some(grant) = &mut card.request.grant {
+                grant.set_subject_names(names);
+            }
+            crate::save(conn, &card)?;
             return Ok(Some(card));
         }
         return Err(refuse(
