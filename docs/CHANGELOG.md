@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- On macOS, permission windows and privacy settings now call the module "Approvals" instead of
+  "ck-cingulate": the macOS release ZIP holds the program inside `Approvals.app`. The release now
+  requires subc-core 0.25.36 on every system, and on macOS version 15 or newer.
 - When you confirm a permission, your app can check that the new one allows exactly what the old
   one did: `permissions.prepare` also returns the old record (`confirms`); samples in
   `confirm.json` of `permissions-sign-v1`.

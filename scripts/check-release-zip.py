@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Require exactly the binary and third-party notices at the root of a release ZIP."""
+"""Require exactly the binary and third-party notices at the root of a Linux or Windows release ZIP."""
 
 import argparse
 from pathlib import Path
@@ -9,6 +9,11 @@ from zipfile import BadZipFile, ZipFile
 
 
 def check(archive: Path, binary: str) -> int:
+    # macOS ZIPs hold Approvals.app with the notices inside it instead. The
+    # macos-module-app action checks their layout and contents.
+    if "-darwin-" in archive.name:
+        print(f"REFUSING: {archive}: macOS ZIPs are checked by the macos-module-app action", file=sys.stderr)
+        return 1
     expected = sorted([binary, "THIRD-PARTY-NOTICES.md"])
     try:
         with ZipFile(archive) as zipped:

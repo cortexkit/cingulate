@@ -67,3 +67,19 @@ class ReleaseZipTests(unittest.TestCase):
                 code, _, stderr = self.run_gate("ck-cingulate")
                 self.assertEqual(code, 1)
                 self.assertIn(f"REFUSING: {self.archive}:", stderr)
+
+    def test_macos_archive_name_refused_even_with_root_entries(self):
+        self.archive = self.archive.with_name("ck-cingulate-darwin-arm64.zip")
+        code, stdout, stderr = self.run_gate("ck-cingulate", ["ck-cingulate", NOTICE])
+        self.assertEqual(code, 1)
+        self.assertEqual(stdout, "")
+        self.assertIn("macOS ZIPs are checked by the macos-module-app action", stderr)
+
+    def test_app_layout_refused(self):
+        entries = [
+            "Approvals.app/Contents/MacOS/ck-cingulate",
+            f"Approvals.app/Contents/Resources/{NOTICE}",
+        ]
+        code, _, stderr = self.run_gate("Approvals.app/Contents/MacOS/ck-cingulate", entries)
+        self.assertEqual(code, 1)
+        self.assertIn("expected ZIP entries", stderr)

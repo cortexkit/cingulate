@@ -112,9 +112,15 @@ sidecar, and are installed with:
 ck setup cingulate
 ```
 
-Linux release binaries require **glibc 2.28 or newer**.
+The macOS ZIP holds `Approvals.app` (with `ck-cingulate` in `Approvals.app/Contents/MacOS/` and
+`THIRD-PARTY-NOTICES.md` in `Approvals.app/Contents/Resources/`); Linux and Windows ZIPs hold
+the program and `THIRD-PARTY-NOTICES.md` at the top level. On macOS always copy the whole
+`Approvals.app` folder, never the program file alone, because its signature names the app's
+`Info.plist` and macOS refuses a program copied out of its app.
 
-Approvals requires **subc-core 0.25.19 or newer** to install. `ck setup` checks the
+The macOS release requires **macOS 15 or newer**, the Linux release **glibc 2.28 or newer**.
+
+Approvals requires **subc-core 0.25.36 or newer** to install. `ck setup` checks the
 release manifest and refuses a Core version below that minimum.
 
 Each release's notes and `release-manifest.json` name the minimum core. `ck-cingulate` is not

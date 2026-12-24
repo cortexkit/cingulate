@@ -393,18 +393,8 @@ jobs:
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" >/dev/null
           rm -f "$CERTIFICATE_PATH"
 
-      # The stable identifier keeps macOS privacy grants attached to this program
-      # across releases. The helper refuses anything but our Developer ID and
-      # requires the hardened runtime and a secure timestamp before packaging.
-      - name: Sign with the Developer ID (macOS)
-        if: matrix.asset_os == 'darwin'
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 scripts/macos-sign-notarize.py sign "target/${{ matrix.target }}/release/ck-cingulate"
-
       - name: Generate third-party notices
-        uses: cortexkit/commons/.github/actions/third-party-notices@eab5798f49b5b69b9a16d1ea7dd845980ca7ccf0
+        uses: cortexkit/commons/.github/actions/third-party-notices@43dd56f680310f2eef22b11b272d2497ef17caf0
         with:
           manifest-paths: crates/ck-cingulate/Cargo.toml
           target: ${{ matrix.notices_target || matrix.target }}
@@ -412,10 +402,69 @@ jobs:
           program-name: Approvals
           output: target/THIRD-PARTY-NOTICES.md
 
+      # Both a tagged release and a rehearsal notarize, so both need the App Store
+      # Connect key on disk. Written under umask 077 it gets owner-only rights from
+      # creation, and the cleanup step below deletes it even when a later step fails.
+      - name: Write the App Store Connect key (macOS)
+        if: matrix.asset_os == 'darwin'
+        shell: bash
+        env:
+          APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          : "${APP_STORE_CONNECT_API_KEY:?missing App Store Connect API key}"
+          : "${APP_STORE_CONNECT_API_KEY_ID:?missing App Store Connect API key ID}"
+          : "${APP_STORE_CONNECT_API_ISSUER_ID:?missing App Store Connect API issuer ID}"
+          umask 077
+          printf '%s' "$APP_STORE_CONNECT_API_KEY" > "$RUNNER_TEMP/notary-key.p8"
+
+      # Builds Approvals.app around ck-cingulate, signs it, has Apple notarize it and
+      # staples the ticket. Output goes to an empty folder outside dist/ because the
+      # action refuses to overwrite files and also places Approvals.app there, which
+      # must not be uploaded as a release asset.
+      - name: Make the macOS app
+        if: matrix.asset_os == 'darwin'
+        id: macos-app
+        uses: cortexkit/commons/.github/actions/macos-module-app@43dd56f680310f2eef22b11b272d2497ef17caf0
+        with:
+          mode: build
+          module-id: cingulate
+          version: ${{ needs.prepare.outputs.version }}
+          program: target/${{ matrix.target }}/release/ck-cingulate
+          notices: target/THIRD-PARTY-NOTICES.md
+          output: ${{ runner.temp }}/macos-app
+          asset-name: ck-cingulate
+          api-key-path: ${{ runner.temp }}/notary-key.p8
+          api-key-id: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          api-issuer-id: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
+
+      - name: Check the finished macOS ZIP
+        if: matrix.asset_os == 'darwin'
+        uses: cortexkit/commons/.github/actions/macos-module-app@43dd56f680310f2eef22b11b272d2497ef17caf0
+        with:
+          mode: check
+          module-id: cingulate
+          version: ${{ needs.prepare.outputs.version }}
+          notices: target/THIRD-PARTY-NOTICES.md
+          archive: ${{ steps.macos-app.outputs.archive }}
+          team-id: 5R5846NBPW
+
+      - name: Put the macOS ZIP and checksum in dist
+        if: matrix.asset_os == 'darwin'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp "${{ steps.macos-app.outputs.archive }}" dist/
+          cp "${{ steps.macos-app.outputs.checksum }}" dist/
+
       # The archiver is detected, not assumed: Git Bash on the Windows runner has
       # no `zip`, but has 7z and PowerShell. The sidecar uses the two-field
       # `shasum` format and is verified with the command a user would run.
       - name: Package the asset
+        if: matrix.asset_os != 'darwin'
         shell: bash
         run: |
           set -euo pipefail
@@ -446,7 +495,7 @@ jobs:
           fi
 
       - name: Check third-party notices in the release ZIP
-        uses: cortexkit/commons/.github/actions/third-party-notices@eab5798f49b5b69b9a16d1ea7dd845980ca7ccf0
+        uses: cortexkit/commons/.github/actions/third-party-notices@43dd56f680310f2eef22b11b272d2497ef17caf0
         with:
           mode: check
           manifest-paths: crates/ck-cingulate/Cargo.toml
@@ -455,32 +504,10 @@ jobs:
           program-name: Approvals
           archive: dist/ck-cingulate-${{ matrix.asset_os }}-${{ matrix.asset_arch }}.zip
 
-      # Submit the exact, already-checksummed ZIP. The helper waits for Apple,
-      # prints the service log on rejection, and never rewrites the archive.
-      - name: Notarize the packaged macOS ZIP
-        if: matrix.asset_os == 'darwin'
-        shell: bash
-        env:
-          APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
-          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
-          APP_STORE_CONNECT_API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
-        run: |
-          set -euo pipefail
-          : "${APP_STORE_CONNECT_API_KEY:?missing App Store Connect API key}"
-          : "${APP_STORE_CONNECT_API_KEY_ID:?missing App Store Connect API key ID}"
-          : "${APP_STORE_CONNECT_API_ISSUER_ID:?missing App Store Connect API issuer ID}"
-          export APP_STORE_CONNECT_API_KEY_PATH="$RUNNER_TEMP/notary-key.p8"
-          umask 077
-          printf '%s' "$APP_STORE_CONNECT_API_KEY" > "$APP_STORE_CONNECT_API_KEY_PATH"
-          unset APP_STORE_CONNECT_API_KEY
-          archive="ck-cingulate-${{ matrix.asset_os }}-${{ matrix.asset_arch }}.zip"
-          python3 scripts/macos-sign-notarize.py notarize "dist/$archive"
-          # Prove submission did not change the bytes named by the sidecar.
-          (cd dist && shasum -a 256 -c "$archive.sha256")
-
       # The asset answers for itself, from the zip a user receives: its version
       # must match the crate version checked by prepare, and the commit it names
-      # must be the commit this run built.
+      # must be the commit this run built. The macOS ZIP holds Approvals.app; the
+      # other ZIPs hold the bare program beside its notices.
       - name: Verify the packaged binary
         shell: bash
         env:
@@ -504,18 +531,23 @@ jobs:
           }
           ext=""; [ "${{ matrix.asset_os }}" = "windows" ] && ext=".exe"
           archive="ck-cingulate-${{ matrix.asset_os }}-${{ matrix.asset_arch }}.zip"
-          python3 scripts/check-release-zip.py "dist/$archive" "ck-cingulate$ext"
+          if [ "${{ matrix.asset_os }}" != "darwin" ]; then
+            python3 scripts/check-release-zip.py "dist/$archive" "ck-cingulate$ext"
+          fi
           t="$RUNNER_TEMP/verify"
           rm -rf "$t"; mkdir -p "$t"
           cp "dist/$archive" "$t/"
           (cd "$t" && extract "$archive")
+          program="$t/ck-cingulate$ext"
           if [ "${{ matrix.asset_os }}" = "darwin" ]; then
-            # Check the bytes extracted from the final ZIP, including Apple's
-            # online notarization answer, before either upload step can run.
-            python3 scripts/macos-sign-notarize.py verify "$t/ck-cingulate"
+            # Check the signature and stapled ticket of the app as extracted from
+            # the final ZIP before running its program from inside the bundle.
+            codesign --verify --strict "$t/Approvals.app"
+            xcrun stapler validate "$t/Approvals.app"
+            program="$t/Approvals.app/Contents/MacOS/ck-cingulate"
           fi
           if [ "$RUNS_HERE" = "true" ]; then
-            v=$("$t/ck-cingulate$ext" --version)
+            v=$("$program" --version)
             echo "ck-cingulate --version -> $v"
             case "$v" in
               "ck-cingulate $VERSION (commit $CHECKED_SHA)") ;;
@@ -524,7 +556,7 @@ jobs:
           else
             # PE header: the offset at 0x3c points at "PE\0\0", followed by the
             # machine field. 0xAA64 is ARM64.
-            python3 - "$t/ck-cingulate$ext" <<'PY'
+            python3 - "$program" <<'PY'
           import struct, sys
           data = open(sys.argv[1], "rb").read()
           offset = struct.unpack_from("<I", data, 0x3C)[0]

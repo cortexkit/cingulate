@@ -14,7 +14,7 @@ SPEC.loader.exec_module(MANIFEST)
 
 class ReleaseManifestTests(unittest.TestCase):
     def test_repository_declares_compatible_core(self):
-        self.assertEqual(MANIFEST.read_required_core(ROOT / "Cargo.toml"), "0.25.19")
+        self.assertEqual(MANIFEST.read_required_core(ROOT / "Cargo.toml"), "0.25.36")
 
     def test_missing_and_malformed_floors_refuse(self):
         for declaration in ["", 'requires_core = "v0.21.6"', 'requires_core = "0.21"',
@@ -38,7 +38,7 @@ class ReleaseManifestTests(unittest.TestCase):
         source = (ROOT / "crates/cingulate-store/src/lib.rs").read_text(encoding="utf-8")
         applied = re.findall(r'include_str!\("\.\./migrations/(\d{3})_', source)
         self.assertEqual(json.loads(MANIFEST.manifest(ROOT)), {
-            "requires_core": "0.25.19",
+            "requires_core": "0.25.36",
             "stores": {"store.db": int(applied[-1])},
         })
         self.assertEqual(len(applied), int(applied[-1]))
