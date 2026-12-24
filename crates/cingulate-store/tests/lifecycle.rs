@@ -166,6 +166,58 @@ fn answer_uptime_is_sampled_in_the_first_answer_transaction_only() {
     );
 }
 
+/// A phone only echoes the digest. If the filer sends other picks under the old
+/// one, the digest can't tell which list the person had on the screen.
+#[test]
+fn an_answer_never_lands_on_picks_that_changed_under_the_same_digest() {
+    let scratch = Scratch::new();
+    let (store, _) = scratch.open(100);
+    let owner = identity("direct", "session");
+    let filing = |digest: &str, label: &str, noun: &str| {
+        let mut body = serde_json::to_value(request()).unwrap();
+        body["dedup_key"] = json!("calendar-picks");
+        body["picks_digest"] = json!(digest);
+        body["card_picks"] = json!({"sections":[{"key":"calendars", "kind":"calendar",
+            "label":"Calendars", "item_noun":noun, "min":1, "max":1,
+            "options":[{"id":"work", "label":label}]}]});
+        ConsentRequest::decode(body).unwrap()
+    };
+    let file = |request, now| store.create(&owner, request, now).unwrap().record;
+    let first = file(filing("one", "Work", "calendar"), 100);
+    let same = file(filing("one", "Work", "list"), 101);
+    assert_eq!(same.elicitation_id, first.elicitation_id);
+    let new_digest = file(filing("two", "Team", "list"), 102);
+    assert_eq!(new_digest.elicitation_id, first.elicitation_id);
+    let replaced = file(filing("two", "Private", "list"), 103);
+    assert_ne!(replaced.elicitation_id, first.elicitation_id);
+
+    let selections = json!({"calendars":["work"]});
+    let digest = json!("two");
+    let answer = store
+        .answer_with_card_picks(
+            &first.elicitation_id,
+            "allow_once",
+            AnswerProvenance::default(),
+            None,
+            None,
+            CardPicksAnswer {
+                selections: Some(&selections),
+                digest: Some(&digest),
+                ..CardPicksAnswer::default()
+            },
+            104,
+        )
+        .unwrap();
+    assert!(
+        matches!(answer.value, AnswerOutcome::Conflict(card) if card.state == State::Withdrawn)
+    );
+    let open = store
+        .get_phone(&replaced.elicitation_id, 104)
+        .unwrap()
+        .unwrap();
+    assert_eq!(open.state, State::Pending);
+}
+
 #[test]
 fn desktop_confirmation_cannot_settle_picks_changed_while_the_prompt_was_open() {
     let scratch = Scratch::new();
@@ -188,13 +240,13 @@ fn desktop_confirmation_cannot_settle_picks_changed_while_the_prompt_was_open() 
         .create(&owner, ConsentRequest::decode(body).unwrap(), 101)
         .unwrap()
         .record;
-    assert_eq!(first.elicitation_id, refreshed.elicitation_id);
+    assert_ne!(first.elicitation_id, refreshed.elicitation_id);
     let selections = json!({"calendars":["work"]});
     let digest = json!("example-digest");
-    let answer = |card| {
+    let answer = |card: &ElicitationRecord| {
         store
             .answer_with_card_picks(
-                &first.elicitation_id,
+                &card.elicitation_id,
                 "allow_once",
                 AnswerProvenance {
                     device: None,

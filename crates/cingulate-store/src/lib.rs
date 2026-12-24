@@ -2088,10 +2088,14 @@ fn same_content(old: &ElicitationRecord, request: &ConsentRequest, subject: &Sub
     // Text about an unanswered card describes behavior without changing it.
     previous.no_answer = None;
     next.no_answer = None;
-    // The phone echoes the served digest, so in-place updates cannot silently
-    // settle an answer built from an older set of picks.
     previous.require_presence = None;
     next.require_presence = None;
+    // An answer echoes the digest of the picks it was built from, so picks may
+    // change in place if their digest does. Other picks under the same digest
+    // would take an answer that was given to the old ones.
+    if previous.picks_digest == next.picks_digest && !card_picks::same_picks(&previous, &next) {
+        return false;
+    }
     previous.card_picks = None;
     next.card_picks = None;
     previous.picks_digest = None;

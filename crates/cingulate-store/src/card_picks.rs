@@ -195,6 +195,26 @@ fn valid_section_answer(section: &Value, ids: &[Value]) -> bool {
     })
 }
 
+/// Whether two cards offer the same picks. The noun is only a word in a hint,
+/// and the filer leaves it out of the digest.
+pub(super) fn same_picks(a: &ConsentRequest, b: &ConsentRequest) -> bool {
+    let without_nouns = |request: &ConsentRequest| {
+        let mut picks = request.card_picks.clone();
+        let sections = picks
+            .as_mut()
+            .and_then(|picks| picks["sections"].as_array_mut());
+        for section in sections
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_object_mut)
+        {
+            section.remove("item_noun");
+        }
+        picks
+    };
+    without_nouns(a) == without_nouns(b)
+}
+
 pub(super) fn phone_picks(picks: &Value) -> Value {
     let mut picks = picks.clone();
     if let Some(sections) = picks["sections"].as_array_mut() {

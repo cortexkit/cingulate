@@ -365,7 +365,10 @@ The fields are stored with the card and returned on requester `consent.get` and
 [0.70.0 rule](#hidden-characters-in-card-text-0700)). `picks_digest` stays as filed, even if a `card_picks` label was
 changed for display. An in-place `dedup_key` refresh
 replaces these fields and `require_presence`; an answer the person built from the old picks then fails as
-`elicitation_card_changed` (below), and the card stays open.
+`elicitation_card_changed` (below), and the card stays open. Changed picks need a
+new `picks_digest`. If anything but `item_noun` differs under the same digest,
+the refresh withdraws the card and files a new one (0.75.0), because the digest
+could no longer tell an answer to the old picks from one to the new.
 
 `item_noun` is display text only. Apps use it for `Choose at least one
 <item_noun> first` when Allow is disabled because a section needs a choice, and
