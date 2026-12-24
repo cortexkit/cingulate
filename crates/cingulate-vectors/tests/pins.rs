@@ -405,6 +405,16 @@ fn config_plan_files_manifest_is_pinned_and_covers_exact_bytes() {
 }
 
 #[test]
+fn config_plan_waiting_manifest_is_pinned_and_covers_exact_bytes() {
+    let name = "config-plan-waiting-v1";
+    pin(
+        name,
+        "7dd9cddfa153e37155090576b6ee5f5106e676dc86dc2dc5155b01336cb031b1",
+    );
+    coverage(name, 4);
+}
+
+#[test]
 fn consent_manifest_hash_is_pinned() {
     pin(
         "consent-records-v1",

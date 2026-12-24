@@ -1,0 +1,627 @@
+{
+  "filings": [
+    {
+      "method": "consent.request",
+      "params": {
+        "binding": {
+          "correlation": "fake-correlation"
+        },
+        "config_plan": {
+          "apply": {
+            "modules": [],
+            "operation": "change",
+            "review": null,
+            "rollback_to": null
+          },
+          "base_revision": "42",
+          "changes": [
+            {
+              "apply": "live",
+              "module_id": "example-module",
+              "new": true,
+              "new_source": "project",
+              "old": false,
+              "old_source": "default",
+              "path": "settings.enabled",
+              "project_id": "example-project"
+            }
+          ],
+          "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "dedup_key": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+        "kind": "config_plan"
+      },
+      "reply": {
+        "result": {
+          "elicitation_id": "el_1"
+        }
+      }
+    },
+    {
+      "method": "consent.request",
+      "params": {
+        "binding": {
+          "correlation": "fake-correlation"
+        },
+        "config_plan": {
+          "apply": {
+            "modules": [],
+            "operation": "change",
+            "review": null,
+            "rollback_to": null
+          },
+          "base_revision": "43",
+          "changes": [
+            {
+              "apply": "live",
+              "module_id": "example-module",
+              "new": true,
+              "new_source": "project",
+              "old": false,
+              "old_source": "default",
+              "path": "settings.enabled",
+              "project_id": "example-project"
+            }
+          ],
+          "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "dedup_key": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+        "kind": "config_plan"
+      },
+      "reply": {
+        "result": {
+          "elicitation_id": "el_2"
+        }
+      }
+    },
+    {
+      "method": "consent.request",
+      "params": {
+        "binding": {
+          "correlation": "fake-correlation"
+        },
+        "config_plan": {
+          "apply": {
+            "modules": [],
+            "operation": "change",
+            "review": null,
+            "rollback_to": null
+          },
+          "base_revision": "44",
+          "changes": [
+            {
+              "apply": "live",
+              "module_id": "example-module",
+              "new": true,
+              "new_source": "project",
+              "old": false,
+              "old_source": "default",
+              "path": "settings.enabled",
+              "project_id": "example-project"
+            }
+          ],
+          "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "dedup_key": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+        "kind": "config_plan"
+      },
+      "reply": {
+        "result": {
+          "elicitation_id": "el_3"
+        }
+      }
+    }
+  ],
+  "first_card_now": {
+    "method": "consent.get",
+    "params": {
+      "clientFeatures": [
+        "config-plan"
+      ],
+      "elicitationId": "el_1"
+    },
+    "reply": {
+      "result": {
+        "answerSeq": 0,
+        "answeredAtMs": 10000,
+        "configPlan": {
+          "apply": {
+            "modules": [],
+            "operation": "change",
+            "review": null,
+            "rollback_to": null
+          },
+          "base_revision": "42",
+          "changes": [
+            {
+              "apply": "live",
+              "module_id": "example-module",
+              "new": true,
+              "new_source": "project",
+              "old": false,
+              "old_source": "default",
+              "path": "settings.enabled",
+              "project_id": "example-project"
+            }
+          ],
+          "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "createdAtMs": 10000,
+        "dedupKey": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+        "default": "decline",
+        "elicitationId": "el_1",
+        "facts": [],
+        "kind": "config_plan",
+        "lateExecution": "notify_only",
+        "materialDamage": false,
+        "onExpiry": "deny",
+        "options": [
+          {
+            "effect": "choose",
+            "id": "approve",
+            "label": "Approve"
+          },
+          {
+            "effect": "decline",
+            "id": "decline",
+            "label": "Decline"
+          }
+        ],
+        "prompt": "Review this computer's settings changes.",
+        "requesterLabel": "reserved:callosum",
+        "requesterName": "This computer's settings",
+        "scope": {},
+        "state": "withdrawn",
+        "subject": {
+          "label": "This computer's settings"
+        },
+        "target": {
+          "kind": "config_plan",
+          "label": "This computer's settings"
+        },
+        "title": "Settings change approval",
+        "urgency": "normal"
+      }
+    }
+  },
+  "list_now": {
+    "method": "consent.list_pending",
+    "params": {
+      "clientFeatures": [
+        "config-plan"
+      ]
+    },
+    "reply": {
+      "result": {
+        "records": [
+          {
+            "answerSeq": 0,
+            "configPlan": {
+              "apply": {
+                "modules": [],
+                "operation": "change",
+                "review": null,
+                "rollback_to": null
+              },
+              "base_revision": "44",
+              "changes": [
+                {
+                  "apply": "live",
+                  "module_id": "example-module",
+                  "new": true,
+                  "new_source": "project",
+                  "old": false,
+                  "old_source": "default",
+                  "path": "settings.enabled",
+                  "project_id": "example-project"
+                }
+              ],
+              "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+            },
+            "createdAtMs": 10000,
+            "dedupKey": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+            "default": "decline",
+            "elicitationId": "el_3",
+            "facts": [],
+            "kind": "config_plan",
+            "lateExecution": "notify_only",
+            "materialDamage": false,
+            "onExpiry": "deny",
+            "options": [
+              {
+                "effect": "choose",
+                "id": "approve",
+                "label": "Approve"
+              },
+              {
+                "effect": "decline",
+                "id": "decline",
+                "label": "Decline"
+              }
+            ],
+            "prompt": "Review this computer's settings changes.",
+            "replaces": [
+              "el_2",
+              "el_1"
+            ],
+            "requesterLabel": "reserved:callosum",
+            "requesterName": "This computer's settings",
+            "scope": {},
+            "state": "pending",
+            "subject": {
+              "label": "This computer's settings"
+            },
+            "target": {
+              "kind": "config_plan",
+              "label": "This computer's settings"
+            },
+            "title": "Settings change approval",
+            "urgency": "normal"
+          }
+        ],
+        "revision": "pending-v1:5:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a:config-plan"
+      }
+    }
+  },
+  "open_page": {
+    "items": [
+      {
+        "card": {
+          "answerSeq": 0,
+          "configPlan": {
+            "apply": {
+              "modules": [],
+              "operation": "change",
+              "review": null,
+              "rollback_to": null
+            },
+            "base_revision": "42",
+            "changes": [
+              {
+                "apply": "live",
+                "module_id": "example-module",
+                "new": true,
+                "new_source": "project",
+                "old": false,
+                "old_source": "default",
+                "path": "settings.enabled",
+                "project_id": "example-project"
+              }
+            ],
+            "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+          },
+          "createdAtMs": 10000,
+          "dedupKey": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+          "default": "decline",
+          "elicitationId": "el_1",
+          "facts": [],
+          "kind": "config_plan",
+          "lateExecution": "notify_only",
+          "materialDamage": false,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "choose",
+              "id": "approve",
+              "label": "Approve"
+            },
+            {
+              "effect": "decline",
+              "id": "decline",
+              "label": "Decline"
+            }
+          ],
+          "prompt": "Review this computer's settings changes.",
+          "requesterLabel": "reserved:callosum",
+          "requesterName": "This computer's settings",
+          "scope": {},
+          "state": "pending",
+          "subject": {
+            "label": "This computer's settings"
+          },
+          "target": {
+            "kind": "config_plan",
+            "label": "This computer's settings"
+          },
+          "title": "Settings change approval",
+          "urgency": "normal"
+        },
+        "cursor": {
+          "instance": "0123456789abcdef0123456789abcdef",
+          "version": 1
+        },
+        "type": "changed"
+      },
+      {
+        "card": {
+          "answerSeq": 0,
+          "answeredAtMs": 10000,
+          "configPlan": {
+            "apply": {
+              "modules": [],
+              "operation": "change",
+              "review": null,
+              "rollback_to": null
+            },
+            "base_revision": "42",
+            "changes": [
+              {
+                "apply": "live",
+                "module_id": "example-module",
+                "new": true,
+                "new_source": "project",
+                "old": false,
+                "old_source": "default",
+                "path": "settings.enabled",
+                "project_id": "example-project"
+              }
+            ],
+            "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+          },
+          "createdAtMs": 10000,
+          "dedupKey": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+          "default": "decline",
+          "elicitationId": "el_1",
+          "facts": [],
+          "kind": "config_plan",
+          "lateExecution": "notify_only",
+          "materialDamage": false,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "choose",
+              "id": "approve",
+              "label": "Approve"
+            },
+            {
+              "effect": "decline",
+              "id": "decline",
+              "label": "Decline"
+            }
+          ],
+          "prompt": "Review this computer's settings changes.",
+          "requesterLabel": "reserved:callosum",
+          "requesterName": "This computer's settings",
+          "scope": {},
+          "state": "withdrawn",
+          "subject": {
+            "label": "This computer's settings"
+          },
+          "target": {
+            "kind": "config_plan",
+            "label": "This computer's settings"
+          },
+          "title": "Settings change approval",
+          "urgency": "normal"
+        },
+        "cursor": {
+          "instance": "0123456789abcdef0123456789abcdef",
+          "version": 2
+        },
+        "type": "changed"
+      },
+      {
+        "card": {
+          "answerSeq": 0,
+          "configPlan": {
+            "apply": {
+              "modules": [],
+              "operation": "change",
+              "review": null,
+              "rollback_to": null
+            },
+            "base_revision": "43",
+            "changes": [
+              {
+                "apply": "live",
+                "module_id": "example-module",
+                "new": true,
+                "new_source": "project",
+                "old": false,
+                "old_source": "default",
+                "path": "settings.enabled",
+                "project_id": "example-project"
+              }
+            ],
+            "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+          },
+          "createdAtMs": 10000,
+          "dedupKey": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+          "default": "decline",
+          "elicitationId": "el_2",
+          "facts": [],
+          "kind": "config_plan",
+          "lateExecution": "notify_only",
+          "materialDamage": false,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "choose",
+              "id": "approve",
+              "label": "Approve"
+            },
+            {
+              "effect": "decline",
+              "id": "decline",
+              "label": "Decline"
+            }
+          ],
+          "prompt": "Review this computer's settings changes.",
+          "replaces": [
+            "el_1"
+          ],
+          "requesterLabel": "reserved:callosum",
+          "requesterName": "This computer's settings",
+          "scope": {},
+          "state": "pending",
+          "subject": {
+            "label": "This computer's settings"
+          },
+          "target": {
+            "kind": "config_plan",
+            "label": "This computer's settings"
+          },
+          "title": "Settings change approval",
+          "urgency": "normal"
+        },
+        "cursor": {
+          "instance": "0123456789abcdef0123456789abcdef",
+          "version": 3
+        },
+        "type": "changed"
+      },
+      {
+        "card": {
+          "answerSeq": 0,
+          "answeredAtMs": 10000,
+          "configPlan": {
+            "apply": {
+              "modules": [],
+              "operation": "change",
+              "review": null,
+              "rollback_to": null
+            },
+            "base_revision": "43",
+            "changes": [
+              {
+                "apply": "live",
+                "module_id": "example-module",
+                "new": true,
+                "new_source": "project",
+                "old": false,
+                "old_source": "default",
+                "path": "settings.enabled",
+                "project_id": "example-project"
+              }
+            ],
+            "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+          },
+          "createdAtMs": 10000,
+          "dedupKey": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+          "default": "decline",
+          "elicitationId": "el_2",
+          "facts": [],
+          "kind": "config_plan",
+          "lateExecution": "notify_only",
+          "materialDamage": false,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "choose",
+              "id": "approve",
+              "label": "Approve"
+            },
+            {
+              "effect": "decline",
+              "id": "decline",
+              "label": "Decline"
+            }
+          ],
+          "prompt": "Review this computer's settings changes.",
+          "replaces": [
+            "el_1"
+          ],
+          "requesterLabel": "reserved:callosum",
+          "requesterName": "This computer's settings",
+          "scope": {},
+          "state": "withdrawn",
+          "subject": {
+            "label": "This computer's settings"
+          },
+          "target": {
+            "kind": "config_plan",
+            "label": "This computer's settings"
+          },
+          "title": "Settings change approval",
+          "urgency": "normal"
+        },
+        "cursor": {
+          "instance": "0123456789abcdef0123456789abcdef",
+          "version": 4
+        },
+        "type": "changed"
+      },
+      {
+        "card": {
+          "answerSeq": 0,
+          "configPlan": {
+            "apply": {
+              "modules": [],
+              "operation": "change",
+              "review": null,
+              "rollback_to": null
+            },
+            "base_revision": "44",
+            "changes": [
+              {
+                "apply": "live",
+                "module_id": "example-module",
+                "new": true,
+                "new_source": "project",
+                "old": false,
+                "old_source": "default",
+                "path": "settings.enabled",
+                "project_id": "example-project"
+              }
+            ],
+            "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+          },
+          "createdAtMs": 10000,
+          "dedupKey": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+          "default": "decline",
+          "elicitationId": "el_3",
+          "facts": [],
+          "kind": "config_plan",
+          "lateExecution": "notify_only",
+          "materialDamage": false,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "choose",
+              "id": "approve",
+              "label": "Approve"
+            },
+            {
+              "effect": "decline",
+              "id": "decline",
+              "label": "Decline"
+            }
+          ],
+          "prompt": "Review this computer's settings changes.",
+          "replaces": [
+            "el_2",
+            "el_1"
+          ],
+          "requesterLabel": "reserved:callosum",
+          "requesterName": "This computer's settings",
+          "scope": {},
+          "state": "pending",
+          "subject": {
+            "label": "This computer's settings"
+          },
+          "target": {
+            "kind": "config_plan",
+            "label": "This computer's settings"
+          },
+          "title": "Settings change approval",
+          "urgency": "normal"
+        },
+        "cursor": {
+          "instance": "0123456789abcdef0123456789abcdef",
+          "version": 5
+        },
+        "type": "changed"
+      }
+    ],
+    "method": "consent.watch_pending",
+    "params": {
+      "clientFeatures": [
+        "config-plan"
+      ],
+      "cursor": {
+        "instance": "0123456789abcdef0123456789abcdef",
+        "version": 0
+      }
+    }
+  }
+}
