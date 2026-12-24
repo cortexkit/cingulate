@@ -122,3 +122,28 @@ async fn permissions_list_all_relays_effect_unchanged_and_includes_it_in_version
         assert!(after.get("unchanged").is_none());
     }
 }
+
+/// Service Connections names the denial that stops a permission. The page needs
+/// that name, and needs to hear when it comes or goes.
+#[tokio::test]
+async fn permissions_list_all_relays_what_stops_a_grant() {
+    let grant = |stopped_by: Option<&str>| {
+        let mut row = json!({"id":"plxr_1","agent_id":"agent-cedar",
+            "holder":{"kind":"agent","agent_id":"agent-cedar"},
+            "module":"plexus","subject_label":"Mail","scope":"target_rule",
+            "scope_label":"send email to anna@example.com","granted_at_ms":1000000});
+        if let Some(id) = stopped_by {
+            row["stopped_by"] = json!(id);
+        }
+        row
+    };
+    let free = listing(grant(None), json!({})).await;
+    let stopped = listing(
+        grant(Some("plxr_2")),
+        json!({"since_version":free["version"]}),
+    )
+    .await;
+    let row = &stopped["modules"][0]["grants"][0];
+    assert_eq!(*row, grant(Some("plxr_2")));
+    assert_ne!(stopped["version"], free["version"]);
+}

@@ -55,6 +55,8 @@ Returns `{grants: [row, ...]}`, live grants only, filtered to one agent when
 | `source?` | Who decided the grant: `person` (a person answered a card or ask), `head_grant` (a head passed on, to its worker, a grant a person gave the head), `head_policy` (a head gave its worker access from its own default policy, with no person deciding), or `unknown` (the provider didn't record it, for example rows saved before it did). Absent means the provider doesn't report sources. The vocabulary is open: a reader treats a value it doesn't know as `unknown`. Surfaces may group or label rows by source, but MUST still list and offer revoke for every row, whatever its source ([`provider-list-grant-sources`](../../test-vectors/permissions-v1/provider-list-grant-sources.json)). |
 | `card_ref?` | The id of the Cingulate card whose answer minted it: an `elicitation_id` (`el_…`) for a consent card, or an access ask id (`acc_…`) for a folder or permission ask. Absent when no card minted it, for example a grant from a worker's launch plan. Surfaces treat it as opaque. |
 | `effect?` | `"deny"` for a [standing denial](#standing-denials). Absent for every grant. Providers emit it only after the readers-first step in that section. |
+| `removal_note?` | One sentence for the person, 1–200 characters, that says what a removal changes beyond the permission itself: "From now on, your Fonsos see your messages and results without it." Shown as given in the question before the removal. Absent when there is nothing to add. (0.77.0) Approvals passes it on unchanged, and a reader that doesn't know it asks as before. |
+| `stopped_by?` | On a grant only: the `id` of a [denial](#a-denial-that-stops-a-grant-0770) in the same module's list that covers this grant completely, so that nothing is allowed through it now. Absent when nothing stops it, and also when a denial covers only a part of it. |
 
 **(0.51.0)** In the next Cingulate release, each `permissions.list_all` row's `module` equals its
 enclosing `modules[].module`. Approvals enforces this, and a revoke addresses
@@ -441,6 +443,21 @@ that the denial was overriding now applies. For example, with an email rule
 second lets mail to example.test go out under the first. So Approvals asks the
 person to ["Verify it's you"](#removing-a-denial-needs-verify-its-you-0550)
 before it removes one.
+
+### A denial that stops a grant (0.77.0)
+
+"Don't allow" always wins, also over a more exact "Always allow". A grant that a
+denial covers completely stays listed, because it counts again when the denial is
+removed. Its row then has `stopped_by` with the denial's `id`. When several do, the
+provider names the most specific one.
+
+- Show such a row as one that has no effect now, for example "Stopped by: …" with
+  the denial's own `scope_label` and the way to its row. Both can be removed.
+- A `stopped_by` that names no row in the list means that something stops the grant
+  that the reader can't show. Say that it is stopped, without a name.
+- Approvals passes the member on unchanged, as it does with every row member it
+  doesn't know. A reader that doesn't know it shows an ordinary
+  grant, so a provider sends it when the apps have said that they read it.
 
 ### Holder kinds a reader does not know
 

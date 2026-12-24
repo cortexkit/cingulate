@@ -16,6 +16,9 @@
 - `consent.get` takes the `dedup_key` in place of the id (`consent-get-by-key/v1`). A requester that stopped
   between its filing and the reply can find its open card, or the answer that was given meanwhile. Samples for
   all three in `config-plan-waiting-v1`.
+- The Permissions contract has `stopped_by`: a permission that a "Don't allow" covers completely names it, so
+  that a page can say why the permission has no effect. And `removal_note`: a sentence that a page shows before
+  the person removes a permission. Approvals passes both on, as it does with every member of a row.
 - The phone contract describes `flowInstall.author.agent_id`: the Fonso that asked for an automation, for the
   name and the place of its card only. Approvals passed it on before, too.
 - New page `test-vectors/README.md`: how to read the recorded samples, and where a live reply differs from them.
