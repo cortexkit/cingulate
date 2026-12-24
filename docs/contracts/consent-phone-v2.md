@@ -854,9 +854,10 @@ The device signs the record of the chosen option, then the records from
   or none.
 - Sending the same answer again returns `alreadyAnswered: true`. Another signature or
   another choice returns `conflict`.
-- **Send new signatures after a change of a tick.** For a single record, Approvals
-  can't tell a signature over the old record from one over the new. The issuer refuses
-  it later, and nothing is allowed then.
+- **Send new signatures after a change of a tick.** A signature over the old record
+  refuses `elicitation_invalid_answer`, and the card stays open. For a single record,
+  Approvals needs the device's key from Connected Devices to notice that. Without it
+  the answer counts, the issuer refuses the permission later, and nothing is allowed.
 
 **Nobody is asked twice.** If the card has `requirePresence`, or the option
 `require_presence`, the signature stands for that check, on every route. Don't ask

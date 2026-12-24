@@ -2407,7 +2407,8 @@ impl Handler {
         let mut extended_grant_answer = None;
         let mut flow_grant_signatures = None;
         let mut option_signatures = None;
-        let mut verify_signature = false;
+        // Whether the signature stands for a check that the answer requires.
+        let mut verify_signature = None;
         if method == "consent.answer" || (method == "consent.get" && operator_surface) {
             if let Some(record) = store
                 .get_phone(id.expect("phone id"), now)
@@ -2635,7 +2636,9 @@ impl Handler {
                         }
                         // The device asked before it signed, so its signature is
                         // checked instead of asking once more.
-                        Ok(true) if option_signatures.is_some() => verify_signature = true,
+                        Ok(required) if option_signatures.is_some() => {
+                            verify_signature = Some(required)
+                        }
                         Ok(required) if required && (stamp.is_alfonso_desktop() || paired_app) => {
                             // Check the ordinary answer fields before asking the person.
                             if record.request.kind != "config_plan"
@@ -2705,7 +2708,7 @@ impl Handler {
                         ),
                     ));
                 }
-                if confirm_presence || verify_signature {
+                if confirm_presence || verify_signature.is_some() {
                     if sandbox_approval {
                         sandbox_always = Some(choice == Some("always_programs"));
                     }
@@ -2740,16 +2743,23 @@ impl Handler {
             // while it is open, then let the normal answer path recheck state
             // and expiry against the current time before granting anything.
             drop(guard);
-            if let Some(signatures) = option_signatures.as_ref().filter(|_| verify_signature) {
-                let verified = self
-                    .signature_verifies(
-                        card,
-                        choice.expect("choice"),
-                        card_answer.selections,
-                        signatures,
-                    )
-                    .await?;
-                card_answer.presence = cingulate_store::PresenceProof::Signature { card, verified };
+            if let Some((signatures, required)) = option_signatures.as_ref().zip(verify_signature) {
+                let (choice, ticks) = (choice.expect("choice"), card_answer.selections);
+                if required {
+                    let verified = self
+                        .signature_verifies(card, choice, ticks, signatures)
+                        .await?;
+                    card_answer.presence =
+                        cingulate_store::PresenceProof::Signature { card, verified };
+                } else if self
+                    .signature_is_wrong(card, choice, ticks, signatures)
+                    .await?
+                {
+                    return Err(Refusal::new(
+                        "elicitation_invalid_answer",
+                        "the signature is over something else than this answer takes; read what to sign again",
+                    ));
+                }
                 let guard = self.inner.store.lock().await;
                 let now = self.inner.options.clock.now_ms();
                 break 'proof (guard, now);

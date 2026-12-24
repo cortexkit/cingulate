@@ -1,7 +1,5 @@
 //! Signed permissions on ordinary cards, with real signatures.
 
-use std::sync::atomic::AtomicUsize;
-
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
 use ck_cingulate::{PermissionsCallError, PermissionsCatalog, PermissionsRuntime};
 use cortexkit_fleet_records::{
@@ -138,7 +136,6 @@ fn check_container(container: &Value, grant: &Value, device: &Device) {
 #[derive(Default)]
 struct Service {
     keys: Mutex<Option<Value>>,
-    key_reads: AtomicUsize,
     reads_lists: AtomicBool,
 }
 
@@ -146,10 +143,6 @@ impl Service {
     fn know(&self, devices: Value) {
         *self.keys.lock().unwrap() = Some(json!({"devices": devices, "computers": [],
             "tap_devices": [{"fingerprint": "00", "later": true}]}));
-    }
-
-    fn key_reads(&self) -> usize {
-        self.key_reads.load(Ordering::SeqCst)
     }
 }
 
@@ -182,7 +175,6 @@ impl PermissionsRuntime for Service {
         assert_eq!(module, "callosum");
         if method == "callosum.fleet_keybook_read" {
             assert_eq!(params, json!({}));
-            self.key_reads.fetch_add(1, Ordering::SeqCst);
             return self
                 .keys
                 .lock()
@@ -465,7 +457,6 @@ async fn one_signed_choice_queues_its_container_for_every_reader() {
         (&json!(true), &json!(false))
     );
     assert!(answered["elicitation"].get("presence").is_none());
-    assert_eq!(c.service.key_reads(), 0, "only its form is checked");
     assert_eq!(c.outbox(), queued(&[1]));
 
     let read = c.read_back(&id).await;
@@ -620,6 +611,49 @@ async fn a_changed_tick_needs_a_new_signature() {
 }
 
 #[tokio::test]
+async fn one_signature_over_what_was_ticked_before_is_refused() {
+    let c = Cards::open().await;
+    let id = c.file(install()).await;
+    let before = c
+        .picked(&id, &json!({"gmail": ["cedar"], "chat": []}))
+        .await;
+    let signed = c.device.sign(&[&before["grants"][0]]);
+    let ticks = json!({"gmail": ["marble"], "chat": []});
+    let changed = c.params(&id, "install", Some(&ticks), signed.clone());
+
+    c.service.know(json!([c.device.known()]));
+    let message = c.refused(changed.clone()).await;
+    assert!(message.contains("something else"), "{message}");
+    assert!(c.outbox().is_empty());
+
+    // With what is ticked now, the same card is still answered.
+    let now = c.picked(&id, &ticks).await;
+    let signed = c.device.sign(&[&now["grants"][0]]);
+    let answer = c.params(&id, "install", Some(&ticks), signed);
+    assert_eq!(c.answer(answer).await["ok"], true);
+    assert_eq!(c.outbox().len(), 1);
+}
+
+#[tokio::test]
+async fn a_signature_that_nobody_can_check_counts() {
+    // Connected Devices doesn't know the device yet, or doesn't answer at all. The
+    // issuer checks the signature anyway, once it has the key.
+    for known in [Some(json!([])), None] {
+        let c = Cards::open().await;
+        let id = c.file(always()).await;
+        let grant = c.card(&id, features()).await["options"][1]["grant"].clone();
+        if let Some(known) = known {
+            c.service.know(known);
+        }
+        let answer = c.params(&id, "always_exact", None, c.device.sign(&[&grant]));
+        let answer = c.answer(answer).await;
+        assert_eq!(answer["ok"], true);
+        assert!(answer["elicitation"].get("presence").is_none());
+        assert_eq!(c.outbox(), queued(&[1]));
+    }
+}
+
+#[tokio::test]
 async fn a_declined_card_queues_nothing() {
     let c = Cards::open().await;
     for card in [always(), install()] {
@@ -659,14 +693,16 @@ async fn filing_again_with_new_ids_and_times_keeps_the_open_card() {
     assert_eq!(new["record_b64url"], old["record_b64url"]);
     assert_eq!(new["payload_b64url"], old["payload_b64url"]);
     assert_eq!(new["card"]["rows"][0]["subject"]["name"], "Google Mail");
-    let picked = c.picked(&id, &json!({"gmail": ["cedar"]})).await;
+    let picked = c
+        .picked(&id, &json!({"gmail": ["cedar"], "chat": []}))
+        .await;
     assert_eq!(picked["grants"][0]["grant_id"], grant_id(2));
     assert_eq!(
         picked["grants"][0]["card"]["rows"][0]["subject"]["name"],
         "Google Mail"
     );
     // What was signed for the first filing still counts, and the filer gets it.
-    let ticks = json!({"gmail": ["cedar"]});
+    let ticks = json!({"gmail": ["cedar"], "chat": []});
     let signed = c.device.sign(&[old, &picked["grants"][0]]);
     let answer = c.params(&id, "install", Some(&ticks), signed);
     assert_eq!(c.answer(answer).await["ok"], true);

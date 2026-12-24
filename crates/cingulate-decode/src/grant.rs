@@ -237,12 +237,33 @@ impl GrantCardBody {
         keys: &dyn KeyBook,
         now_ms: i64,
     ) -> Result<bool, Refusal> {
+        Ok(self.verified(container, keys, now_ms)?.is_ok())
+    }
+
+    /// Whether a device in `keys` signed something else than this record. It isn't
+    /// said of a device that `keys` doesn't know, because its key may still arrive.
+    pub fn signature_is_wrong(
+        &self,
+        container: &[u8],
+        keys: &dyn KeyBook,
+        now_ms: i64,
+    ) -> Result<bool, Refusal> {
+        Ok(self.verified(container, keys, now_ms)? == Err("signature_invalid"))
+    }
+
+    /// `Err` is the code of the first check that the container didn't pass.
+    fn verified(
+        &self,
+        container: &[u8],
+        keys: &dyn KeyBook,
+        now_ms: i64,
+    ) -> Result<Result<(), &'static str>, Refusal> {
         let record = self.record("grant")?;
         let Computers::Listed(computers) = &record.computers else {
-            return Ok(false);
+            return Ok(Err("record_invalid"));
         };
         let Some(machine_id) = computers.first() else {
-            return Ok(false);
+            return Ok(Err("record_invalid"));
         };
         let context = Context {
             expected_kinds: &[Kind::Grant],
@@ -252,7 +273,9 @@ impl GrantCardBody {
             keys,
             first_apply: true,
         };
-        Ok(verify(container, &context).is_ok())
+        Ok(verify(container, &context)
+            .map(|_| ())
+            .map_err(|error| error.code()))
     }
 
     pub fn deadline(&self, now_ms: i64, ttl_ms: Option<i64>) -> Result<i64, Refusal> {

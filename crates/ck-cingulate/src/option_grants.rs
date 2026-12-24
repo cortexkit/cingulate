@@ -239,6 +239,31 @@ impl Handler {
         Ok(true)
     }
 
+    /// Whether an answer carries a signature over something that it doesn't take,
+    /// such as the record from before a tick changed. The issuer would refuse it
+    /// later, when nobody looks any more. Without a word from Connected Devices
+    /// nothing is known, and then that is what happens.
+    pub(crate) async fn signature_is_wrong(
+        &self,
+        card: &ElicitationRecord,
+        choice: &str,
+        selections: Option<&Value>,
+        signatures: &CardSignatures,
+    ) -> Result<bool, Refusal> {
+        let taken = card.request.taken_option_grants(choice, selections)?;
+        let containers = signatures.containers(&option_signed_things(&taken))?;
+        let Ok(keys) = self.device_keys().await else {
+            return Ok(false);
+        };
+        let now = self.inner.options.clock.now_ms();
+        for (grant, (_, container)) in taken.iter().zip(&containers) {
+            if grant.body.signature_is_wrong(container, &keys, now)? {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+
     /// `consent.picked_grants`: what an approving answer with these ticks signs
     /// for the sections of a card. It stores nothing.
     pub(crate) async fn picked_grants(&self, stamp: &Stamp, params: &Value) -> Reply {
