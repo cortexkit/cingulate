@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.77.0 (ck-cingulate), 0.19.48 (cingulate-vectors)
+
 - Approvals has its first setting: "Verify it's you for approvals" decides whether a tap is enough for
   everyday approvals, such as a website, a file or a command. It counts for every module that marks such a card
   with `everyday: true`. New: capability `card-check-setting/v1`, query `consent.card_check`, samples in

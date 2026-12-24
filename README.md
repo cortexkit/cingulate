@@ -81,7 +81,7 @@ snapshots may retain the ciphertext bytes until overwritten.
 the design; the contracts are authoritative.
 
 Signed grant cards use [grant-payload/v1](docs/contracts/grant-payload-v1.md)
-or [grant-payload/v2 (next)](docs/contracts/grant-payload-v2.md) for action groups.
+or [grant-payload/v2](docs/contracts/grant-payload-v2.md) for action groups.
 
 ## Build and test
 
