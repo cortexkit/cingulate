@@ -12,7 +12,7 @@ use support::{app_body, worker, Fixture, ANSWERED};
 
 #[tokio::test]
 async fn worker_live_head_is_subject_and_worker_is_asker() {
-    for module in ["cerebellum", "plexus", "entorhinal", "direct"] {
+    for module in ["cerebellum", "plexus", "entorhinal"] {
         let fixture = Fixture::open(None).await;
         let runtime = worker::Runtime::new(Ok(ScopeLife::Live(worker::head())));
         fixture.handler.set_access_runtime(runtime.clone());
@@ -70,6 +70,30 @@ async fn worker_live_head_is_subject_and_worker_is_asker() {
             .await;
         assert_eq!(outcomes["records"][0]["subject"], card["subject"]);
     }
+}
+
+/// A program that isn't a CortexKit module may open a route on a worker's
+/// scope. Its card must not say that the Fonso asks.
+#[tokio::test]
+async fn local_program_on_a_worker_scope_stays_unverified() {
+    let fixture = Fixture::open(None).await;
+    let runtime = worker::Runtime::new(Ok(ScopeLife::Live(worker::head())));
+    fixture.handler.set_access_runtime(runtime.clone());
+    let stamp = worker::stamp("direct", ScopeKind::Worker);
+    let id = fixture.request(&stamp, app_body()).await;
+    assert!(runtime.described.lock().unwrap().is_empty());
+    let card = fixture
+        .ok(
+            &phone::phone_stamp(),
+            "consent.get",
+            json!({"elicitationId":id}),
+        )
+        .await;
+    assert_eq!(
+        card["subject"],
+        json!({"label":"an unverified local process"})
+    );
+    assert_eq!(card["requesterLabel"], "direct");
 }
 
 #[tokio::test]

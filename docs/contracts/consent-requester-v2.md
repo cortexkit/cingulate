@@ -176,8 +176,10 @@ filer's own data. An app may draw them in a nicer way, but an app that ignores
 them still offers the card's choices
 ([What an app may ignore](consent-phone-v2.md#what-an-app-may-ignore-0720)).
 
-For `kind: "consent"` from any requester already admitted for that kind, a stamp
-without an agent id may be a `worker` owned by `reserved:prefrontal`.
+For `kind: "consent"` from any module already admitted for that kind, a stamp
+without an agent id may be a `worker` owned by `reserved:prefrontal`. A plain
+local program (`direct`) is no module: on a worker's scope, too, its card's
+subject is "an unverified local process", without an agent (0.75.0).
 Cingulate resolves its same-owner stamped `parent` through the daemon's
 `scope.describe`, using the permission-ask liveness rules in
 [Admission and stamped identity](#admission-and-stamped-identity). The parent (a

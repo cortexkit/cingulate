@@ -1788,10 +1788,15 @@ impl Handler {
             requester_admission(stamp.label())
                 .map_or(SubjectAgent::Never, |admission| admission.agent)
         };
+        // The card of a plain local program says that nothing vouches for it. A
+        // worker's scope lets the program run beside the worker, but the Fonso
+        // didn't write its text.
+        let unverified = stamp.label() == "direct";
         let carrier = agent_source == SubjectAgent::Carried;
         let from_scope = agent_source == SubjectAgent::FromScope;
         let worker_head = if sandbox_escape && sandbox_agent.is_none()
             || (!sandbox_escape
+                && !unverified
                 && !matches!(request.kind.as_str(), "secret_use" | "manifest_binding")
                 && (request.kind == "consent" || from_scope)
                 && stamp.carried_agent_id.trim().is_empty())
