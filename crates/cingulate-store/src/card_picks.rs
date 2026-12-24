@@ -98,12 +98,13 @@ impl CardPicksAnswer<'_> {
     }
 
     /// Validate the picks before running a presence check; return whether that check is needed.
-    pub fn check(&self, request: &ConsentRequest, choice: &str) -> Result<bool, CardAnswerRefusal> {
+    pub fn check(&self, card: &ElicitationRecord, choice: &str) -> Result<bool, CardAnswerRefusal> {
         use CardAnswerRefusal::{CardChanged, InvalidChoice, PickInvalid};
 
+        let request = &card.request;
         let has_fields = self.selections.is_some() || self.digest.is_some();
         let requires_presence =
-            request.require_presence == Some(true) || option_requires_presence(request, choice);
+            card.requires_presence() || option_requires_presence(request, choice);
         if request.card_picks.is_none() && !requires_presence {
             return if has_fields {
                 Err(InvalidChoice)

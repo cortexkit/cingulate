@@ -187,6 +187,7 @@ fn pinned_record(id: &str, state: State, choice: Option<&str>, at: i64) -> Elici
         answered_choice_id: choice.map(str::to_owned),
         answered_at_ms: Some(at),
         answered_uptime_ms: None,
+        everyday_check: false,
         answered_device: None,
         answered_surface: None,
         selections: None,

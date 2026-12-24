@@ -134,6 +134,7 @@ fn members_that_belong_to_an_approval_cannot_stand_beside_it() {
         ("require_presence", json!(true)),
         // A member that says nothing is refused too, so a filer notices it.
         ("require_presence", json!(false)),
+        ("everyday", json!(true)),
         ("applies_to", json!("every_computer")),
     ] {
         let mut body = filing();

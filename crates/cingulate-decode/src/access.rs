@@ -25,6 +25,8 @@ pub enum AccessRequest {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         require_presence: Option<bool>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
+        everyday: Option<bool>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
         no_answer: Option<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         applies_to: Option<String>,
@@ -35,6 +37,8 @@ pub enum AccessRequest {
         steps: String,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         require_presence: Option<bool>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        everyday: Option<bool>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         no_answer: Option<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -137,6 +141,7 @@ impl AccessRequest {
         matches!(self, Self::MacosPermission { .. })
     }
 
+    /// Whether the filing itself asks for "Verify it's you".
     pub fn requires_presence(&self) -> bool {
         match self {
             Self::ToolPermission {
@@ -145,6 +150,15 @@ impl AccessRequest {
             | Self::MacosPermission {
                 require_presence, ..
             } => *require_presence == Some(true),
+        }
+    }
+
+    /// Whether the person's setting decides about "Verify it's you".
+    pub fn is_everyday(&self) -> bool {
+        match self {
+            Self::ToolPermission { everyday, .. } | Self::MacosPermission { everyday, .. } => {
+                *everyday == Some(true)
+            }
         }
     }
 }

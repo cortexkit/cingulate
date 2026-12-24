@@ -167,12 +167,30 @@ pub struct ElicitationRecord {
     /// Parent scope attested when the card was filed; older cards have none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub head: Option<ScopeIdentity>,
+    /// The person's setting asks for "Verify it's you" on this everyday card. It
+    /// follows the setting while the card is open and stays as it is afterwards.
+    /// It is stored, because the triggers on the row then make a new setting a
+    /// change of the card like any other. Never set on a card that isn't everyday.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub everyday_check: bool,
     /// The filing route was a daemon-stamped head without an agent.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub quick_session: bool,
 }
 
 impl ElicitationRecord {
+    /// Whether allowing this card needs "Verify it's you", because the filing asks
+    /// for it or because the person's setting does.
+    pub fn requires_presence(&self) -> bool {
+        self.request.require_presence == Some(true) || self.everyday_check
+    }
+
+    /// Take over the person's setting. Returns whether that changed the card.
+    pub(crate) fn follow_everyday_check(&mut self, check: bool) -> bool {
+        let check = check && self.request.is_everyday();
+        std::mem::replace(&mut self.everyday_check, check) != check
+    }
+
     pub fn session_choice_not_offered(&self, choice: &str) -> bool {
         self.quick_session && self.request.sandbox_escape.is_some() && choice == "always_programs"
     }
@@ -210,6 +228,7 @@ impl ElicitationRecord {
         object.remove("asker");
         object.remove("head");
         object.remove("quickSession");
+        object.remove("everydayCheck");
         object.remove("late");
         object.remove("noticeRound");
         if phone {
@@ -251,7 +270,8 @@ impl ElicitationRecord {
                     }
                     object.insert("options".into(), options);
                 }
-                "require_presence" if phone && value != &Value::Bool(true) => {}
+                // Apps learn only whether the check is needed now.
+                "require_presence" | "everyday" if phone => {}
                 "card_picks" if phone => {
                     object.insert("cardPicks".into(), crate::card_picks::phone_picks(value));
                 }
@@ -259,6 +279,9 @@ impl ElicitationRecord {
                     object.insert(camel(key), value.clone());
                 }
             }
+        }
+        if phone && self.requires_presence() {
+            object.insert("requirePresence".into(), json!(true));
         }
         if self.session_choice_not_offered("always_programs") {
             if let Some(body) = object

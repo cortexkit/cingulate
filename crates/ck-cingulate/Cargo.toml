@@ -30,7 +30,6 @@ serde_json = { version = "1", features = ["raw_value"] }
 serde_jcs = "0.2"
 sha2 = "0.10"
 subc-client-rs = "=0.52.21"
-subc-jsonc = "=0.1.5"
 subc-protocol = "=0.40.10"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync", "time"] }
 tracing = "0.1"

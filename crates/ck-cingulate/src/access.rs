@@ -224,6 +224,11 @@ pub trait AccessRuntime: Send + Sync {
     fn is_macos(&self) -> bool {
         cfg!(target_os = "macos")
     }
+    /// Ask the daemon for the module's settings once more. Returns false if the
+    /// question can't be sent; the answer arrives at the settings hooks.
+    fn reread_settings(&self) -> bool {
+        false
+    }
 }
 pub(super) struct UnavailableAccessRuntime;
 #[async_trait]
@@ -306,6 +311,9 @@ impl DaemonAccessRuntime {
 }
 #[async_trait]
 impl AccessRuntime for DaemonAccessRuntime {
+    fn reread_settings(&self) -> bool {
+        self.module.refresh_config()
+    }
     async fn describe(&self, scope: &ScopeIdentity) -> Result<ScopeLife, String> {
         self.describe_scope(scope, true).await
     }
@@ -745,7 +753,7 @@ impl Handler {
                                     record.state == "pending:user"
                                         && !record.request.informational()
                                         && !record.session_choice_not_offered(&answer.answer)
-                                        && record.request.requires_presence()
+                                        && record.requires_presence()
                                 })
                         } else {
                             None

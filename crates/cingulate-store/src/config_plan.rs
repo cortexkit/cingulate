@@ -218,8 +218,7 @@ impl ConsentStore {
                 settlements: vec![],
             });
         }
-        let requires_presence =
-            choice == "approve" && record.request.require_presence == Some(true);
+        let requires_presence = choice == "approve" && record.requires_presence();
         if requires_presence && !presence_verified {
             return Ok(Mutation {
                 value: AnswerOutcome::CardRefused {
@@ -303,6 +302,8 @@ impl ConsentStore {
             }
             record.notice_round += 1;
             record.state = State::Pending;
+            // The setting can have changed since the answer.
+            record.follow_everyday_check(self.everyday_check());
             save(tx, &record)?;
             enqueue_person_notice(tx, &record, "escalated")?;
             tx.execute("UPDATE access_notices SET closed_at_ms=NULL WHERE elicitation_id=?1", [id])?;

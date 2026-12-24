@@ -41,12 +41,13 @@ const SHAPE_BOTH: &str =
 /// Members that make no sense beside the button: picks and checks belong to a
 /// choice that allows something, a temporary preview to a content that gets
 /// approved, and `applies_to` to a permission that is saved.
-const EXCLUDED: [&str; 6] = [
+const EXCLUDED: [&str; 7] = [
     "card_picks",
     "picks_digest",
     "transient_preview",
     "preview_digest",
     "require_presence",
+    "everyday",
     "applies_to",
 ];
 

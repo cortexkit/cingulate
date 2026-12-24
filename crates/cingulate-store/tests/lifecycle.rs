@@ -20,6 +20,8 @@ use serde_json::{json, Value};
 
 static NEXT_TEMP: AtomicU64 = AtomicU64::new(0);
 
+#[path = "lifecycle/everyday.rs"]
+mod everyday;
 #[path = "lifecycle/grant_revoke.rs"]
 mod grant_revoke;
 #[path = "lifecycle/long_running.rs"]
@@ -1971,6 +1973,7 @@ fn access_migration_applies_to_version_three_without_changing_existing_cards() {
         state: State::Pending,
         answered_at_ms: None,
         answered_uptime_ms: None,
+        everyday_check: false,
         answered_device: None,
         answered_surface: None,
         selections: None,

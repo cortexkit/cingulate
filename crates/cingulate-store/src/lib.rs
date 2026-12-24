@@ -27,6 +27,7 @@ mod card_picks;
 mod card_settled;
 mod card_size;
 mod config_plan;
+mod everyday;
 mod grant_cards;
 mod grant_outbox;
 mod grant_revoke;
@@ -456,6 +457,7 @@ pub struct ConsentStore {
     change_log_rows: i64,
     uptime_clock: UptimeClock,
     revoke_id_source: RevokeIdSource,
+    everyday: everyday::Setting,
 }
 
 pub type UptimeClock = Arc<dyn Fn() -> std::time::Duration + Send + Sync>;
@@ -613,6 +615,7 @@ impl ConsentStore {
             change_log_rows: CHANGE_LOG_ROWS,
             uptime_clock: Arc::new(subc_uptime::suspend_inclusive_now),
             revoke_id_source: Arc::new(grant_revoke::random_id_suffix),
+            everyday: everyday::Setting::default(),
         };
         let settlements = store.sweep(now_ms)?;
         store.backfill_person_notices()?;
@@ -755,9 +758,12 @@ impl ConsentStore {
         self.read(|conn| {
             let tx = Transaction::new_unchecked(conn, TransactionBehavior::Immediate)?;
             let versions = numbers::Versions::read(&tx)?;
+            // First, so that nothing is answered under a setting that has changed.
+            let followed = self.everyday.follow(&tx)?;
             let value = f(&tx)?;
             versions.raise(&tx)?;
             tx.commit()?;
+            self.everyday.followed(followed);
             Ok(value)
         })
     }
@@ -940,6 +946,7 @@ impl ConsentStore {
                     if let Some(grant) = &mut old.request.grant {
                         grant.set_subject_names(names);
                     }
+                    old.follow_everyday_check(self.everyday_check());
                     old.expires_at_ms = deadline;
                     if let Some(name) = &identity.resolved_name {
                         old.subject.label = name.clone();
@@ -990,7 +997,7 @@ impl ConsentStore {
             if let Some(name) = &identity.resolved_name {
                 subject.label = name.clone();
             }
-            let record = ElicitationRecord {
+            let mut record = ElicitationRecord {
                 elicitation_id: format!("el_{seq}"),
                 expires_at_ms: deadline,
                 answer_seq: (request.kind == "config_plan").then_some(0),
@@ -1028,7 +1035,9 @@ impl ConsentStore {
                 asker: identity.asker.clone(),
                 head: identity.head.clone(),
                 quick_session: identity.quick_session,
+                everyday_check: false,
             };
+            record.follow_everyday_check(self.everyday_check());
             card_size::check([record.phone(None), record.requester_read_wire(None)])?;
             // `broker_action` stays in the schema with default 0 so older
             // versions can still open the store, but this code never reads or
@@ -1602,7 +1611,7 @@ impl ConsentStore {
                     && record.manifest_binding_answer == manifest_answer
                     && record.include_worktrees == include_worktrees
                     && record.selections.as_ref() == card_answer.selections
-                    && card_answer.check(&record.request, choice).is_ok()
+                    && card_answer.check(&record, choice).is_ok()
                     && record.grant_local_answer == grant_local_answer
                     && grant_cards::matches(tx, &record, &grant_containers)?
                     && (flow_containers.is_empty()
@@ -1634,7 +1643,7 @@ impl ConsentStore {
                     choice,
                     now_ms,
                 )?;
-                let presence = match card_answer.check(&record.request, choice)
+                let presence = match card_answer.check(&record, choice)
                     .and_then(|required| card_answer.verified(required)) {
                     Ok(verified) => verified,
                     Err(refusal) => return Ok(Mutation {
@@ -2320,11 +2329,18 @@ fn pending_replacement(
 /// deadline and reference, and one card stands for both calls. That must not
 /// send the person through the check again.
 fn confirms(shown: &ElicitationRecord, now: &ElicitationRecord) -> bool {
-    let needs_check = |card: &ElicitationRecord| card.request.require_presence == Some(true);
+    // As filed. A new setting changes neither what the person read nor that the
+    // check was passed.
+    let filed = |card: &ElicitationRecord| {
+        (
+            card.request.require_presence == Some(true),
+            card.request.is_everyday(),
+        )
+    };
     shown.elicitation_id == now.elicitation_id
         && same_content(shown, &now.request, &now.subject)
         && shown.request.picks_digest == now.request.picks_digest
-        && needs_check(shown) == needs_check(now)
+        && filed(shown) == filed(now)
 }
 
 fn same_content(old: &ElicitationRecord, request: &ConsentRequest, subject: &Subject) -> bool {
@@ -2340,6 +2356,8 @@ fn same_content(old: &ElicitationRecord, request: &ConsentRequest, subject: &Sub
     next.no_answer = None;
     previous.require_presence = None;
     next.require_presence = None;
+    previous.everyday = None;
+    next.everyday = None;
     // An answer echoes the digest of the picks it was built from, so picks may
     // change in place if their digest does. Other picks under the same digest
     // would take an answer that was given to the old ones.

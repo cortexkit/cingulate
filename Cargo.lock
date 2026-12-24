@@ -527,7 +527,6 @@ dependencies = [
  "sha2",
  "subc-client-rs",
  "subc-daemon",
- "subc-jsonc",
  "subc-protocol",
  "subc-transport",
  "tempfile",

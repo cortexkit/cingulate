@@ -440,6 +440,7 @@ async fn desktop_confirmation_refuses_a_card_that_changed_meanwhile() {
             false,
         ),
         (json!({"require_presence":false}), false),
+        (json!({"everyday":true}), false),
     ] {
         let (first, second, reply, [before, after]) =
             refile_during_confirmation(changes.clone()).await;

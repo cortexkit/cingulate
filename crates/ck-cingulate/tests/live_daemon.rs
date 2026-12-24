@@ -397,6 +397,13 @@ fn card() -> Value {
     .unwrap()
 }
 
+/// The daemon in this test delivers no settings, and Approvals has to say so.
+/// Apart from that it works.
+fn assert_only_settings_missing(health: &Value) {
+    assert_eq!(health["status"], "degraded", "{health}");
+    assert_eq!(health["detail"], "settings not read: not_supported");
+}
+
 fn refused(result: Result<Value, CallError>, code: &str) {
     match result {
         Err(CallError::Module(body)) => assert_eq!(body.code, code, "{body:?}"),
@@ -610,7 +617,7 @@ async fn live_daemon_permissions_wait_does_not_block_consent_or_health() {
         .await
         .expect("hung provider blocked consent or health");
         assert!(prompt.0.unwrap()["records"].as_array().unwrap().is_empty());
-        assert_eq!(prompt.1.unwrap()["status"], "ok");
+        assert_only_settings_missing(&prompt.1.unwrap());
         let bytes = tokio::time::timeout(Duration::from_secs(10), &mut inventory)
             .await
             .unwrap()
@@ -799,7 +806,8 @@ async fn live_daemon_catalog_contains_consent_manifest() {
             "permissions-last-read/v1",
             "permissions-incomplete/v1",
             "permissions-revoke-all/v1",
-            "served-time/v1"
+            "served-time/v1",
+            "card-check-setting/v1"
         ]
     );
     assert!(capabilities.requires.is_empty() && capabilities.must_never_reach.is_empty());
@@ -825,6 +833,7 @@ async fn live_daemon_catalog_contains_consent_manifest() {
             "consent.answer",
             "consent.answers",
             "consent.await",
+            "consent.card_check",
             "consent.detach",
             "consent.get",
             "consent.list_pending",
@@ -845,13 +854,8 @@ async fn live_daemon_catalog_contains_consent_manifest() {
         ]
     );
     let route = fixture.open(None, "local").await;
-    assert_eq!(
-        fixture
-            .request(&route, "health.check", json!({}))
-            .await
-            .unwrap()["status"],
-        "ok"
-    );
+    let health = fixture.request(&route, "health.check", json!({})).await;
+    assert_only_settings_missing(&health.unwrap());
     fixture.stop().await;
 }
 

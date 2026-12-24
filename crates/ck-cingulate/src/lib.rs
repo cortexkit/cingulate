@@ -6,7 +6,6 @@
 use std::{
     collections::{BTreeMap, HashMap},
     future::{ready, Future},
-    path::PathBuf,
     sync::{
         atomic::{AtomicBool, AtomicI64, AtomicU32, AtomicU64, Ordering},
         Arc, Mutex as StdMutex,
@@ -44,6 +43,7 @@ pub mod build_info;
 pub mod card_settled;
 mod grant_card;
 mod secret_use;
+mod settings;
 pub use access::{AccessRuntime, DaemonAccessRuntime, NoticeResult, ScopeLife};
 use secret_use::VAULT;
 pub mod engram;
@@ -82,10 +82,8 @@ pub use transient_preview::ChallengeSource;
 /// id, so Engram backs up the store of the module that actually wrote it.
 pub const MODULE_ID: &str = "cingulate";
 const DISPLAY_NAME: &str = "Approvals";
-const EMPTY_SETTINGS_REQUIRED: &str =
-    "Approvals has no settings. Remove everything from its settings file.";
 
-pub const OPERATIONS: [(&str, ManagementOperationKind); 21] = [
+pub const OPERATIONS: [(&str, ManagementOperationKind); 22] = [
     ("presence.report", ManagementOperationKind::Mutate),
     ("presence.get", ManagementOperationKind::Query),
     ("presence.watch", ManagementOperationKind::Query),
@@ -106,6 +104,7 @@ pub const OPERATIONS: [(&str, ManagementOperationKind); 21] = [
     ("consent.list_pending", ManagementOperationKind::Query),
     (WATCH_PENDING, ManagementOperationKind::Query),
     ("consent.outcomes", ManagementOperationKind::Query),
+    (settings::QUERY, ManagementOperationKind::Query),
     ("permissions.list_all", ManagementOperationKind::Query),
     (permissions::REVOKE, ManagementOperationKind::Mutate),
     (
@@ -447,6 +446,7 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 // computers (`fleet.revoke_all`).
                 permissions::REVOKE_ALL_CAPABILITY.into(),
                 SERVED_TIME_CAPABILITY.into(),
+                settings::CAPABILITY.into(),
             ],
             requires: vec![],
             must_never_reach: vec![],
@@ -978,6 +978,7 @@ struct Inner {
     /// `transient_preview`.
     previews: StdMutex<transient_preview::Previews>,
     unlisted: pending_list::Unlisted,
+    settings: StdMutex<settings::Settings>,
 }
 impl Drop for Inner {
     fn drop(&mut self) {
@@ -1380,6 +1381,7 @@ impl Handler {
                 presence_changes: watch::channel(()).0,
                 previews: StdMutex::new(transient_preview::Previews::default()),
                 unlisted: pending_list::Unlisted::default(),
+                settings: StdMutex::default(),
             }),
         }
     }
@@ -1400,10 +1402,12 @@ impl Handler {
     }
 
     pub fn health_report(&self) -> HealthReport {
-        HealthReport {
+        let mut report = HealthReport {
             metrics: Some(self.inner.bus_metrics.json()),
             ..self.store_health().report()
-        }
+        };
+        self.settings().annotate(&mut report);
+        report
     }
 
     pub async fn hello_ack(&self, ack: &ModuleHelloAckBody) {
@@ -1492,6 +1496,7 @@ impl Handler {
             store.set_revoke_id_source(source.clone());
         }
         store.set_change_log_rows(self.inner.options.change_log_rows);
+        store.set_everyday_check(self.everyday_check())?;
         // Preview text lives only in memory, so a card filed before this
         // process started can never show it again: withdraw such cards.
         let unavailable = {
@@ -1503,9 +1508,14 @@ impl Handler {
         };
         settlements.extend(unavailable);
         self.settlements(&settlements).await;
-        self.note_writes(&store);
-        self.inner.bus_metrics.refresh(&store);
-        *self.inner.store.lock().await = Some(store);
+        {
+            // The setting may have changed since the store was opened.
+            let mut open = self.inner.store.lock().await;
+            store.set_everyday_check(self.everyday_check())?;
+            self.note_writes(&store);
+            self.inner.bus_metrics.refresh(&store);
+            *open = Some(store);
+        }
         self.store_health().opened();
         self.inner.fleet_records.wake();
         self.spawn_pending_notices().await;
@@ -2196,6 +2206,10 @@ impl Handler {
         if let Some(reply) = self.presence_dispatch(stamp, method, &params) {
             return reply;
         }
+        if method == settings::QUERY {
+            settings::admit_query(stamp)?;
+            return Ok(json!({"card_check": self.settings().card_check()}));
+        }
         if method == fleet_records::SETTING_PUBLISH {
             return self.fleet_setting_publish(stamp, &params).await;
         }
@@ -2836,7 +2850,7 @@ impl Handler {
                     card_answer
                         .include_worktrees(&record.request, choice)
                         .map_err(|refusal| store_error(cingulate_store::Error::Refused(refusal)))?;
-                    match card_answer.check(&record.request, choice) {
+                    match card_answer.check(&record, choice) {
                         Err(refusal) => {
                             return self.card_answer_refused(
                                 &record,
@@ -2883,8 +2897,11 @@ impl Handler {
                     && params.as_object().is_some_and(|fields| {
                         fields.keys().any(|key| {
                             !(answers_every_card(key)
+                                // The app may have checked under a setting that
+                                // has changed since.
                                 || (key == "userPresence"
-                                    && record.request.require_presence == Some(true)
+                                    && (record.requires_presence()
+                                        || record.request.is_everyday())
                                     && !stamp.is_alfonso_desktop())
                                 || (matches!(
                                     key.as_str(),
@@ -2905,7 +2922,7 @@ impl Handler {
                     && !stamp.is_alfonso_desktop()
                     && !paired_app
                     && !(stamp.production_peer_build && stamp.paired_phone_device().is_some())
-                    && record.request.require_presence != Some(true)
+                    && !record.requires_presence()
                 {
                     return Err(Refusal::new(
                         "peer_build_not_production",
@@ -3613,69 +3630,39 @@ impl Handler {
     }
 }
 
-fn is_empty_settings(value: &Value) -> bool {
-    value.as_object().is_some_and(serde_json::Map::is_empty)
-}
-
 #[async_trait]
 impl ModuleHandler for Handler {
     fn config_declaration(&self) -> Option<config::ConfigDeclareRequest> {
-        // The daemon requires the canonical user path even for an empty schema.
-        // The file normally does not exist: the daemon uses the empty defaults,
-        // and Cingulate never opens the file or uses settings to change behavior.
-        let user_file = PathBuf::from(cortexkit_store_types::resolve_config_home())
-            .join("cortexkit")
-            .join("cingulate.jsonc");
-        Some(config::ConfigDeclareRequest::new(
-            json!({
-                "$schema": "https://json-schema.org/draft/2020-12/schema",
-                "title": DISPLAY_NAME,
-                "type": "object",
-                "properties": {},
-                "additionalProperties": false,
-                "unevaluatedProperties": false
-            }),
-            user_file.to_string_lossy(),
-            vec![],
-        ))
+        Some(settings::declaration())
     }
 
     async fn config_review(
         &self,
         request: config::ConfigReviewRequest,
     ) -> config::ConfigReviewReply {
-        let empty_base = request
-            .base
-            .is_none_or(|base| is_empty_settings(&base.effective));
-        let empty_layers = request.layers.iter().all(|layer| {
-            layer.layer == config::ConfigLayer::User
-                && layer.bytes.as_deref().is_none_or(|bytes| {
-                    std::str::from_utf8(bytes)
-                        .ok()
-                        .and_then(|text| subc_jsonc::jsonc_to_json(text).ok())
-                        .and_then(|json| serde_json::from_str::<Value>(&json).ok())
-                        .is_some_and(|value| is_empty_settings(&value))
-                })
-        });
-        let refusals = if empty_base && empty_layers {
-            vec![]
-        } else {
-            vec![config::ConfigReviewRefusal::new(
-                "value_invalid",
-                vec![String::new()],
-                vec![EMPTY_SETTINGS_REQUIRED.into()],
-            )]
-        };
-        config::ConfigReviewReply::new(vec![], refusals)
+        settings::review(request)
     }
 
     async fn config_apply(&self, view: config::ConfigView) -> Result<(), Vec<String>> {
-        if is_empty_settings(&view.effective) {
-            Ok(())
-        } else {
-            Err(vec![EMPTY_SETTINGS_REQUIRED.into()])
-        }
+        self.settings_delivered(&view).await
     }
+
+    async fn config_files(&self) {
+        self.settings_unsupported().await;
+    }
+
+    async fn on_config_state(&self, state: config::ConfigState) {
+        self.settings_state(&state).await;
+    }
+
+    async fn on_config_error(&self, error: config::ConfigError) {
+        self.settings_failed(&error).await;
+    }
+
+    // Approvals has no settings for a project, so news about one says nothing about
+    // the person's own.
+    async fn on_project_config_state(&self, _: String, _: config::ConfigState) {}
+    async fn on_project_config_error(&self, _: String, _: config::ConfigError) {}
 
     async fn handle(&self, ctx: RequestCtx, body: Vec<u8>) -> HandlerOutcome {
         let stamp = self

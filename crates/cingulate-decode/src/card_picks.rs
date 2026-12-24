@@ -46,11 +46,10 @@ fn validate_option_presence(body: &Value) -> Result<(), Refusal> {
 }
 
 pub(crate) fn validate_fields(body: &Value) -> Result<(), Refusal> {
-    if body
-        .get("require_presence")
-        .is_some_and(|value| !value.is_boolean())
-    {
-        return Err(Refusal::invalid("require_presence must be a boolean"));
+    for field in ["require_presence", "everyday"] {
+        if body.get(field).is_some_and(|value| !value.is_boolean()) {
+            return Err(Refusal::invalid(format!("{field} must be a boolean")));
+        }
     }
     validate_option_presence(body)?;
     if body.get("kind").and_then(Value::as_str) != Some("consent") {

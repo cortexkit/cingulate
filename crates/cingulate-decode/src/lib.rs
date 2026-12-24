@@ -278,6 +278,10 @@ pub struct ConsentRequest {
     pub single_use: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub require_presence: Option<bool>,
+    /// The filer calls this card an everyday one. The person's setting then
+    /// decides whether allowing it needs "Verify it's you".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub everyday: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub card_picks: Option<Value>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -535,14 +539,14 @@ impl ConsentRequest {
         // Carry common fields across normalization without widening those bodies.
         let no_answer = validate_no_answer(body.get("no_answer"))?.map(str::to_owned);
         let applies_to = validate_applies_to(body.get("applies_to"))?.map(str::to_owned);
-        let require_presence = body
-            .as_object_mut()
-            .and_then(|object| {
-                object.remove("no_answer");
-                object.remove("applies_to");
-                object.remove("require_presence")
-            })
-            .and_then(|value| value.as_bool());
+        let (mut require_presence, mut everyday) = (None, None);
+        if let Some(object) = body.as_object_mut() {
+            object.remove("no_answer");
+            object.remove("applies_to");
+            let mut flag = |field| object.remove(field).and_then(|value| value.as_bool());
+            require_presence = flag("require_presence");
+            everyday = flag("everyday");
+        }
         let body = match body.get("kind").and_then(Value::as_str) {
             Some("sandbox_escape") => sandbox_escape::normalize(body)?,
             Some("vault_access") => vault_access::normalize(body)?,
@@ -593,6 +597,7 @@ impl ConsentRequest {
             })
         })?;
         request.require_presence = require_presence;
+        request.everyday = everyday;
         request.no_answer = no_answer;
         request.applies_to = applies_to;
         if request.flow_install_secrets()?.is_some() {
@@ -959,6 +964,10 @@ impl ConsentRequest {
         } else {
             Ok(None)
         }
+    }
+
+    pub fn is_everyday(&self) -> bool {
+        self.everyday == Some(true)
     }
 
     pub fn is_secret_card(&self) -> bool {

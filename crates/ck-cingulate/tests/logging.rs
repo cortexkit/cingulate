@@ -252,7 +252,9 @@ impl TestDaemon {
 
         loop {
             let last_health = match self.request(&route, "health.check", json!({})).await {
-                Ok(value) if value["status"] == "ok" => break,
+                // The daemon in this test delivers no settings, and Approvals has
+                // to say so. Apart from that it works.
+                Ok(value) if value["detail"] == "settings not read: not_supported" => break,
                 Ok(value) => value.to_string(),
                 Err(error) => format!("{error:?}"),
             };

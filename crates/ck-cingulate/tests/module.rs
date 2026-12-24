@@ -13,9 +13,7 @@ use ck_cingulate::{AwaitHook, Clock, Handler, Notifier, Options, ResolvedAgent, 
 use rusqlite::{types::Value as SqlValue, Connection};
 use serde_json::{json, Value};
 use subc_client_rs::{
-    config::{
-        ConfigLayer, ConfigLayerSnapshot, ConfigReviewRequest, ConfigStatus, ConfigView, Schema,
-    },
+    config::{ConfigStatus, ConfigView, Layer},
     HandlerOutcome, ModuleHandler, RouteBindRequest, RouteHandle,
 };
 use subc_protocol::{
@@ -27,6 +25,8 @@ use tempfile::TempDir;
 use tokio::sync::mpsc;
 use tokio::sync::{watch, Semaphore};
 
+#[path = "module/card_check.rs"]
+mod card_check;
 #[path = "module/card_size.rs"]
 mod card_size;
 #[path = "module/federated.rs"]
@@ -110,73 +110,6 @@ fn hello_manifest_declares_exactly_the_management_operations_for_paired_clients(
             .unwrap()
             .len()
     );
-}
-
-#[test]
-fn declares_a_valid_empty_settings_schema() {
-    let fixture = Fixture::unopened();
-    let declaration = fixture
-        .handler
-        .config_declaration()
-        .expect("settings must be declared to the daemon");
-    Schema::new(declaration.schema.clone()).expect("daemon accepts the settings schema");
-    assert_eq!(declaration.schema["title"], "Approvals");
-    assert_eq!(declaration.schema["type"], "object");
-    assert_eq!(declaration.schema["properties"], json!({}));
-    assert_eq!(declaration.schema["additionalProperties"], false);
-    assert!(declaration.project_dirs.is_empty());
-    assert_eq!(
-        ck_cingulate::manifest().display_name.as_deref(),
-        Some("Approvals")
-    );
-}
-
-#[tokio::test]
-async fn settings_hooks_accept_only_empty_configuration() {
-    let message = "Approvals has no settings. Remove everything from its settings file.";
-    let fixture = Fixture::unopened();
-    for (bytes, accepted) in [
-        (None, true),
-        (Some(b"{ /* no settings */ }".as_slice()), true),
-        (Some(b"{\"unexpected\": true}".as_slice()), false),
-        (Some(b"[]".as_slice()), false),
-        (Some(b"{".as_slice()), false),
-    ] {
-        let layer = ConfigLayerSnapshot::file(
-            "cingulate",
-            ConfigLayer::User,
-            "cingulate.jsonc",
-            bytes.map(<[u8]>::to_vec),
-        );
-        let reply = fixture
-            .handler
-            .config_review(ConfigReviewRequest::new(0, vec![layer], None))
-            .await;
-        assert!(reply.fields.is_empty());
-        assert_eq!(
-            reply.refusals.is_empty(),
-            accepted,
-            "layer bytes: {bytes:?}"
-        );
-        for refusal in &reply.refusals {
-            assert_eq!(refusal.reasons, [message]);
-        }
-    }
-    for (effective, accepted) in [(json!({}), true), (json!({"unexpected": true}), false)] {
-        let view = ConfigView::new(
-            0,
-            effective,
-            Default::default(),
-            vec![],
-            ConfigStatus::Active,
-        );
-        let expected = if accepted {
-            Ok(())
-        } else {
-            Err(vec![message.into()])
-        };
-        assert_eq!(fixture.handler.config_apply(view).await, expected);
-    }
 }
 
 struct TestClock {
@@ -759,7 +692,8 @@ async fn manifest_envelope_health_and_unknown_ops() {
             "permissions-last-read/v1",
             "permissions-incomplete/v1",
             "permissions-revoke-all/v1",
-            "served-time/v1"
+            "served-time/v1",
+            "card-check-setting/v1"
         ]
     );
     assert!(capabilities.requires.is_empty() && capabilities.must_never_reach.is_empty());
@@ -791,6 +725,7 @@ async fn manifest_envelope_health_and_unknown_ops() {
         ("consent.list_pending", false),
         ("consent.watch_pending", false),
         ("consent.outcomes", false),
+        ("consent.card_check", false),
         ("permissions.list_all", false),
         ("permissions.revoke", true),
         ("fleet.setting_publish", true),
@@ -823,6 +758,8 @@ async fn manifest_envelope_health_and_unknown_ops() {
                 "permissions_operator_required"
             } else if method == "fleet.setting_publish" {
                 "elicitation_operator_required"
+            } else if method == "consent.card_check" {
+                "elicitation_requester_refused"
             } else {
                 "consent_unavailable"
             },
@@ -987,7 +924,8 @@ fn route_bind_decodes_flow_attribute_without_declaring_flow_capability() {
             "permissions-last-read/v1",
             "permissions-incomplete/v1",
             "permissions-revoke-all/v1",
-            "served-time/v1"
+            "served-time/v1",
+            "card-check-setting/v1"
         ]
     );
 }

@@ -887,6 +887,7 @@ fn a_new_card_member_needs_a_decision_about_old_apps() {
             // The approval is refused when the answer lacks what they ask for.
             inputs: _,
             require_presence: _,
+            everyday: _,
             card_picks: _,
             picks_digest: _,
             // The kind needs a client feature.

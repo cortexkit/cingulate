@@ -88,6 +88,10 @@ pub struct AccessRecord {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub answered_uptime_ms: Option<u64>,
     pub unclaimed: bool,
+    /// As on a card: the person's setting asks for "Verify it's you" on this
+    /// everyday permission.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub everyday_check: bool,
 }
 fn zero_drops(value: &u64) -> bool {
     *value == 0
@@ -122,6 +126,18 @@ impl AccessRecord {
                     .is_some_and(is_prefrontal_principal)
                 && matches!(self.request, AccessRequest::ToolPermission { .. }))
     }
+    /// Whether allowing this needs "Verify it's you", because the filing asks for it
+    /// or because the person's setting does.
+    pub fn requires_presence(&self) -> bool {
+        self.request.requires_presence() || self.everyday_check
+    }
+
+    /// Take over the person's setting. Returns whether that changed the record.
+    pub(crate) fn follow_everyday_check(&mut self, check: bool) -> bool {
+        let check = check && self.request.is_everyday();
+        std::mem::replace(&mut self.everyday_check, check) != check
+    }
+
     pub fn pending(&self) -> bool {
         self.state.starts_with("pending:")
     }
@@ -179,7 +195,7 @@ impl AccessRecord {
             return vec![];
         }
         if self.state == "pending:head" {
-            if self.request.head_policy() == Some("allow") && !self.request.requires_presence() {
+            if self.request.head_policy() == Some("allow") && !self.requires_presence() {
                 vec!["allow_once", "allow_scope", "deny", "escalate"]
             } else {
                 vec!["deny", "escalate"]
@@ -256,7 +272,11 @@ impl AccessRecord {
             }
         }
         if phone {
-            if !self.request.requires_presence() {
+            // Apps learn only whether the check is needed now.
+            object.remove("everyday");
+            if self.requires_presence() {
+                object.insert("require_presence".into(), json!(true));
+            } else {
                 object.remove("require_presence");
             }
             let head = self.identity.head.as_ref().unwrap_or(&self.identity.asker);
@@ -579,7 +599,7 @@ fn load(conn: &Connection, id: &str) -> Result<Option<AccessRecord>> {
         .optional()?;
     Ok(raw.and_then(|raw| crate::unreadable::decode(id, &raw)))
 }
-fn save(conn: &Connection, record: &AccessRecord) -> Result<()> {
+pub(crate) fn save(conn: &Connection, record: &AccessRecord) -> Result<()> {
     conn.execute(
         "UPDATE access_asks SET record_json=?2,state=?3 WHERE elicitation_id=?1",
         params![
@@ -658,7 +678,8 @@ impl ConsentStore {
                 params![identity.principal, serde_json::to_string(&identity.asker)?],
             )?;
             let seq = crate::numbers::next_id(tx)?;
-            let mut record = AccessRecord { elicitation_id: format!("acc_{seq}"), state: if identity.scope_kind == "worker" && !request.informational() { "pending:head" } else { "pending:user" }.into(), request, identity, created_at_ms: now, surfaces: vec![], attempts: vec![], attempts_dropped: 0, escalation_note: None, outcome: None, note: None, answered_by: None, presence: None, withdrawn_by: None, settled_at_ms: None, answered_uptime_ms: None, unclaimed: false };
+            let mut record = AccessRecord { elicitation_id: format!("acc_{seq}"), state: if identity.scope_kind == "worker" && !request.informational() { "pending:head" } else { "pending:user" }.into(), request, identity, created_at_ms: now, surfaces: vec![], attempts: vec![], attempts_dropped: 0, escalation_note: None, outcome: None, note: None, answered_by: None, presence: None, withdrawn_by: None, settled_at_ms: None, answered_uptime_ms: None, unclaimed: false, everyday_check: false };
+            record.follow_everyday_check(self.everyday_check());
             record.surfaces.push(json!({"surface":if record.state == "pending:head" { "head" } else { "user" },"at_ms":now,"answers":record.answers()}));
             crate::card_size::check([record.phone_wire(None, None), record.requester_read_wire(None)])?;
             let (folder, program) = match &record.request { AccessRequest::MacosPermission { folder, program, .. } => (Some(folder), Some(program)), _ => (None, None) };
@@ -728,7 +749,7 @@ impl ConsentStore {
                 return Ok(None);
             };
             let grant = matches!(answer.answer.as_str(), "allow_once" | "allow_scope");
-            let requires_presence = grant && record.request.requires_presence();
+            let requires_presence = grant && record.requires_presence();
             let code = if !record.pending() {
                 Some("conflict")
             } else if record.request.informational() {
@@ -1010,6 +1031,7 @@ mod phone_tests {
             settled_at_ms: None,
             answered_uptime_ms: None,
             unclaimed: false,
+            everyday_check: false,
         }
     }
 
