@@ -1131,9 +1131,11 @@ On a paired desktop, Cingulate asks for "Verify it's you" (`operator.confirm` on
 answering route) only when the card has `requirePresence: true`, as on every other
 device (0.78.0). If the check does not confirm, the answer returns
 `elicitation_presence_required` and the live card stays open. Decline never prompts.
-A paired desktop reads `requirePresence: false` on a sandbox-escape card that needs no
-check. If the member is missing there, the other computer has an older version, which
-asks for every approval of a sandbox escape, whatever the card says.
+A paired desktop, and since 0.80.0 a paired phone, reads `requirePresence: false` on a
+sandbox-escape card that needs no check, so a tap is enough. If the member is missing,
+the other computer has an older version. A desktop is then asked for every approval of a
+sandbox escape, whatever the card says; a phone can't tell whether the person chose the
+check, so ask for it.
 
 The renderer feature by itself is not approval authority. An answer from an
 operator surface without device authority or without the renderer feature refuses

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A phone can tell that a command from this computer needs only a tap: on a paired phone,
+  too, a `sandbox_escape` card that needs no check now says `requirePresence: false`.
 - `ck doctor` now checks Approvals' store after Approvals stopped or crashed, with
   its newest saved changes, instead of skipping it whenever files were left beside
   the database. It still skips the store while Approvals or another program is using

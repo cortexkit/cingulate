@@ -55,6 +55,7 @@
           "prompt": "Runs outside the standard sandbox, with full access to your logins and files.",
           "requesterLabel": "reserved:aft",
           "requesterName": "Agent Foundational Toolkit",
+          "requirePresence": false,
           "sandboxEscape": {
             "background": false,
             "call_key": "cedar-run-once",
@@ -125,6 +126,7 @@
             "prompt": "Runs outside the standard sandbox, with full access to your logins and files.",
             "requesterLabel": "reserved:aft",
             "requesterName": "Agent Foundational Toolkit",
+            "requirePresence": false,
             "sandboxEscape": {
               "background": false,
               "call_key": "cedar-run-once",
@@ -289,6 +291,7 @@
             "prompt": "Runs outside the standard sandbox, with full access to your logins and files.",
             "requesterLabel": "reserved:aft",
             "requesterName": "Agent Foundational Toolkit",
+            "requirePresence": false,
             "sandboxEscape": {
               "background": false,
               "call_key": "cedar-decline",
@@ -460,6 +463,7 @@
           "prompt": "Runs outside the standard sandbox, with full access to your logins and files.",
           "requesterLabel": "reserved:aft",
           "requesterName": "Agent Foundational Toolkit",
+          "requirePresence": false,
           "sandboxEscape": {
             "always_programs": {
               "programs": [
@@ -533,6 +537,7 @@
           "prompt": "Runs outside the standard sandbox, with full access to your logins and files.",
           "requesterLabel": "reserved:aft",
           "requesterName": "Agent Foundational Toolkit",
+          "requirePresence": false,
           "sandboxEscape": {
             "background": false,
             "call_key": "cedar-always-programs",
@@ -608,6 +613,7 @@
             "prompt": "Runs outside the standard sandbox, with full access to your logins and files.",
             "requesterLabel": "reserved:aft",
             "requesterName": "Agent Foundational Toolkit",
+            "requirePresence": false,
             "sandboxEscape": {
               "always_programs": {
                 "programs": [
@@ -1094,6 +1100,7 @@
           "prompt": "Runs outside the standard sandbox, with full access to your logins and files.",
           "requesterLabel": "reserved:aft",
           "requesterName": "Agent Foundational Toolkit",
+          "requirePresence": false,
           "sandboxEscape": {
             "background": false,
             "call_key": "cedar-needs-feature",
@@ -1164,6 +1171,7 @@
             "prompt": "Runs outside the standard sandbox, with full access to your logins and files.",
             "requesterLabel": "reserved:aft",
             "requesterName": "Agent Foundational Toolkit",
+            "requirePresence": false,
             "sandboxEscape": {
               "background": false,
               "call_key": "cedar-needs-feature",
@@ -1297,6 +1305,7 @@
           "prompt": "Runs outside the standard sandbox, with full access to your logins and files.",
           "requesterLabel": "reserved:aft",
           "requesterName": "Agent Foundational Toolkit",
+          "requirePresence": false,
           "sandboxEscape": {
             "background": false,
             "call_key": "cedar-expiring",
@@ -1393,6 +1402,7 @@
             "prompt": "Runs outside the standard sandbox, with full access to your logins and files.",
             "requesterLabel": "reserved:aft",
             "requesterName": "Agent Foundational Toolkit",
+            "requirePresence": false,
             "sandboxEscape": {
               "background": false,
               "call_key": "cedar-same-twice",
@@ -1466,6 +1476,7 @@
             "prompt": "Runs outside the standard sandbox, with full access to your logins and files.",
             "requesterLabel": "reserved:aft",
             "requesterName": "Agent Foundational Toolkit",
+            "requirePresence": false,
             "sandboxEscape": {
               "background": false,
               "call_key": "cedar-same-twice",

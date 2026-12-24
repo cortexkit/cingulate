@@ -179,8 +179,8 @@ async fn answered(
     case["get"] = app.call("consent.get", read.clone()).await;
     let card = result(&case["get"]);
     assert_eq!(result(&case["list"])["records"], json!([card]));
-    // On a paired computer a command says so, too, when it needs no check.
-    let says_no = name == "paired_desktop" && choice == "run_once" && !required;
+    // A paired device also reads that a command needs no check.
+    let says_no = name != "local_desktop" && choice == "run_once" && !required;
     assert_eq!(
         card.get("requirePresence"),
         (required || says_no).then_some(&json!(required))

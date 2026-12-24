@@ -180,7 +180,15 @@ async fn quick_session_cards_offer_only_one_time_choices() {
             .find(|card| card["elicitationId"] == id)
             .unwrap();
         assert_session_card(listed, &kind);
-        for (surface, reader) in [("desktop", &desktop), ("phone", &phone)] {
+        // A paired phone also reads that a command needs no check.
+        let mut on_phone = watched.clone();
+        if kind == "sandbox_escape" {
+            on_phone["requirePresence"] = json!(false);
+        }
+        for (surface, reader, shown) in [
+            ("desktop", &desktop, &watched),
+            ("phone", &phone, &on_phone),
+        ] {
             let card = capture(
                 &mut files,
                 &f,
@@ -190,7 +198,7 @@ async fn quick_session_cards_offer_only_one_time_choices() {
                 sandbox::always_get(&id),
             )
             .await;
-            assert_eq!(card, watched);
+            assert_eq!(card, *shown);
         }
 
         let lasting = if name == "sandbox" {
@@ -200,7 +208,7 @@ async fn quick_session_cards_offer_only_one_time_choices() {
             let always = json!({"elicitationId":id,"choiceId":"always"});
             let refused = f.ok(&phone, "consent.answer", always).await;
             assert_eq!(refused["code"], "elicitation_invalid_choice");
-            assert_eq!(refused["elicitation"], watched);
+            assert_eq!(refused["elicitation"], on_phone);
             json!({"elicitationId":id,"choiceId":"allow_scope"})
         };
         let refused = capture(
@@ -214,10 +222,10 @@ async fn quick_session_cards_offer_only_one_time_choices() {
         .await;
         assert_eq!(refused["ok"], false);
         assert_eq!(refused["code"], "elicitation_choice_not_offered");
-        assert_eq!(refused["elicitation"], watched);
+        assert_eq!(refused["elicitation"], on_phone);
         assert_eq!(
             f.ok(&phone, "consent.get", sandbox::always_get(&id)).await,
-            watched
+            on_phone
         );
 
         let once = if name == "sandbox" {

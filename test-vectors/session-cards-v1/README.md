@@ -18,7 +18,8 @@ its usual lasting option.
 
 The session has no project, so `subject.label` of every card is `Quick session`. Until
 0.78.0, the sandbox-escape cards had `reserved:aft` there; the older recording is under
-the tag `session-cards-v1`, this one under `session-cards-v1.1`.
+the tag `session-cards-v1`. Since 0.80.0 the phone reads `requirePresence: false` on them,
+because a tap is enough; without it, they are under the tag `session-cards-v1.1`.
 
 Requests are complete management call bodies. Reply files contain the exact
 handler response bytes, including answer refusals returned in `result`.

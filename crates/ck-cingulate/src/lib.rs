@@ -1326,8 +1326,8 @@ struct Shown {
     option_presence: bool,
     option_grants: bool,
     config_plan_files: bool,
-    /// The reader is the app on a paired computer.
-    paired_app: bool,
+    /// The reader is a paired phone or the app on a paired computer.
+    paired: bool,
 }
 
 impl Shown {
@@ -1338,18 +1338,16 @@ impl Shown {
             option_presence: feature_declared(params, OPTION_PRESENCE),
             option_grants: feature_declared(params, option_grants::FEATURE),
             config_plan_files: feature_declared(params, CONFIG_PLAN_FILES),
-            paired_app: stamp.paired_app_device().is_some(),
+            paired: stamp.paired_answering_device().is_some(),
         }
     }
 }
 
 fn surface_options(mut value: Value, shown: Shown) -> Value {
-    // Before 0.78.0 a paired computer was asked for every command, whatever the card
-    // said. An app that finds `false` here knows that the card decides.
-    if shown.paired_app
-        && value["kind"] == "sandbox_escape"
-        && value.get("requirePresence").is_none()
-    {
+    // Older versions leave the member out, also when a paired computer is asked for
+    // every command whatever the card says. An app that finds `false` here knows that
+    // a tap is enough.
+    if shown.paired && value["kind"] == "sandbox_escape" && value.get("requirePresence").is_none() {
         value["requirePresence"] = json!(false);
     }
     let hide_always = !shown.sandbox_escape_always && value["kind"] == "sandbox_escape";

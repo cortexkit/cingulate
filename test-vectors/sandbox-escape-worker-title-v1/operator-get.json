@@ -32,6 +32,7 @@
       "prompt": "Runs outside the standard sandbox, with full access to your logins and files.",
       "requesterLabel": "reserved:aft",
       "requesterName": "Agent Foundational Toolkit",
+      "requirePresence": false,
       "sandboxEscape": {
         "background": true,
         "call_key": "sample-worker-title",
