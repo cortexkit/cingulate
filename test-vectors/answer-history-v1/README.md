@@ -16,6 +16,8 @@ answers are not.
 | `last page` | `pages.json` | One entry and no `next_before`. |
 | `answered by a Fonso` | `pages.json` | `answered_by: "fonso"`: Cedar allowed one request of its worker and declined another. |
 | `one agent` | `pages.json` | `agent_id: "agent-marble"`: only what was asked for Marble. |
+| `rarer members` | `members.json` | One entry for each member that the pages above don't show, see below. |
+| `found by a Fonso it was for` | `members.json` | `agent_id: "agent-marble"` with `answered_by: "person"`: the vault's card for Cedar and Marble. |
 | `a declined question` | `removed.json` | `permissions.revoke` that the person declined on the phone. It has no entry. |
 | `removed on this computer` | `removed.json` | A permission of Cedar, removed from the phone. |
 | `removed on all computers` | `removed.json` | A permission that counts on two computers. The outcome is `pending` until the vault has confirmed it. |
@@ -32,7 +34,7 @@ The entries of the three pages, by `summary`:
 
 | Entry | What it shows |
 |---|---|
-| `Secret weather-key, …` | A lasting permission for the computers Studio and Laptop, declined. The names of Fonsos and computers are filled in when the page is read. |
+| `Secret weather-key, …` | The vault asked for a lasting permission for the computers Studio and Laptop, declined. `subject` is the vault, and `about` names Cedar, whom the permission is for. The names of Fonsos and computers are filled in when the page is read. |
 | `Run: rm -r old-plans` | A quick session asked: `subject.quickSession`, no `agentId`. |
 | `Change /Users/zoe/garden/plan.md` | Allowed for this task on the computer itself: `answeredBy.surface` is `operator_app`, without a device. `choice.standing` is `true`. |
 | `Change the planting board` | Marble asked from the paired computer Laptop: `subject.federated`. |
@@ -40,7 +42,20 @@ The entries of the three pages, by `summary`:
 | `Send email with Gmail` | An email that was sent once. Its addresses and text were in the temporary preview, so they aren't here. |
 | `Open the garden forum?` | Birch was deleted since. `names` lacks its id, and `subject.label` has the name from then. |
 | `Run a command outside the sandbox` | A worker asked: `subject.viaWorker` and `subject.workerTitle`. |
-| `Open your seed orders?` | Allowed on the phone after "Verify it's you": `answeredBy.verified`, with `device` and `deviceName`. |
+| `Open your seed orders?` | Allowed on the phone after "Verify it's you": `answeredBy.verified`, with `device`, `deviceName` and `deviceKind`. |
+
+The entries of `rarer members`:
+
+| Entry | What it shows |
+|---|---|
+| `2 permissions for 2 Fonsos, …` | One card for two Fonsos: `about` has both ids, and `names` their names. |
+| `Send an email` | `target.id`, the catalog name of the plugin, for its picture. |
+| `Install Garden Planner` | `picked`: what was ticked in the two lists. |
+| `Publish the garden plan?` | `shortened`: the long facts end in "…". |
+| `Open the weather page?` | Answered on a phone that was unpaired since: `deviceRemoved`, still with the last `deviceName` and `deviceKind`. |
+
+In `facts` and `details`, `code: true` marks a command: see `Run: rm -r old-plans` and
+`Run a command outside the sandbox` on the pages.
 
 Each file is `{"case": "...", "steps": [...]}`, and every step is one call:
 

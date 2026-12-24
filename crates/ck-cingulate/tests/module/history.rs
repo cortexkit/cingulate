@@ -42,6 +42,13 @@ fn record(f: &Fixture, at: i64, agent: &str, bytes: usize) {
             rusqlite::params![at, agent, entry.to_string()],
         )
         .unwrap();
+    f.db()
+        .execute(
+            "INSERT INTO answer_history_agents(agent_id,answered_at_ms,seq,by_person) \
+             SELECT agent_id,answered_at_ms,seq,by_person FROM answer_history WHERE answered_at_ms=?1",
+            [at],
+        )
+        .unwrap();
 }
 
 /// Read page after page, and check that each one follows the rules.
@@ -155,9 +162,9 @@ async fn the_filters_choose_by_answerer_and_agent() {
     record(&f, 2, "agent-marble", 1);
     record(&f, 3, "agent-cedar", 1);
     f.db()
-        .execute(
-            "UPDATE answer_history SET by_person=0 WHERE answered_at_ms=3",
-            [],
+        .execute_batch(
+            "UPDATE answer_history SET by_person=0 WHERE answered_at_ms=3;
+             UPDATE answer_history_agents SET by_person=0 WHERE answered_at_ms=3",
         )
         .unwrap();
     for (params, expected) in [
@@ -405,11 +412,11 @@ async fn a_device_that_was_unpaired_after_its_answer_keeps_its_name() {
     .await;
 
     devices.say(Devices::Names(json!({})));
-    let removed =
-        json!({"kind":"person","device":PHONE,"deviceName":"Zoe's phone","deviceRemoved":true});
+    let removed = json!({"kind":"person","device":PHONE,"deviceName":"Zoe's phone","deviceKind":"phone","deviceRemoved":true});
     assert_eq!(answered_by(&f).await, removed);
     // Without an answer nobody knows whether it's still paired.
-    let kept = json!({"kind":"person","device":PHONE,"deviceName":"Zoe's phone"});
+    let kept =
+        json!({"kind":"person","device":PHONE,"deviceName":"Zoe's phone","deviceKind":"phone"});
     for silence in [Devices::NoSuchMethod, Devices::Silent] {
         devices.say(silence);
         assert_eq!(answered_by(&f).await, kept);
@@ -443,4 +450,45 @@ async fn an_answer_does_not_wait_for_the_name_of_its_device() {
     let mut removed = unnamed;
     removed["deviceRemoved"] = json!(true);
     assert_eq!(answered_by(&f).await, removed);
+}
+
+/// An app draws a picture for the two kinds it knows, and none for others.
+#[tokio::test]
+async fn a_device_kind_is_given_only_when_it_is_known() {
+    let f = Fixture::open(None).await;
+    let devices = ConnectedDevices::install(&f, Devices::NoSuchMethod);
+    answer_on_the_phone(&f).await;
+    for (class, kind) in [
+        (json!("phone"), json!("phone")),
+        (json!("computer"), json!("computer")),
+        (json!("watch"), Value::Null),
+        (json!(7), Value::Null),
+        (Value::Null, Value::Null),
+    ] {
+        devices.say(Devices::Names(
+            json!({PHONE:{"name":"Pocket","class":class}}),
+        ));
+        let by = answered_by(&f).await;
+        assert_eq!(by["deviceName"], "Pocket");
+        assert_eq!(by["deviceKind"], kind, "{class}");
+        assert_eq!(by.get("deviceKind").is_none(), kind.is_null(), "{class}");
+    }
+}
+
+#[tokio::test]
+async fn the_page_names_the_fonsos_a_card_is_for() {
+    let f = Fixture::open(None).await;
+    *f.resolver.reply.lock().unwrap() = Some(Ok(Some(ResolvedAgent {
+        name: Some("Cedar".into()),
+        retired: false,
+    })));
+    let mut card = body();
+    card["scope"] = json!({"agent_id":"agent-cedar"});
+    let id = f.request(&stamp("reserved:astrocyte"), card).await;
+    let params = json!({"elicitationId":id,"choiceId":"deny"});
+    ok(&f.handler, &operator(), "consent.answer", params).await;
+    let page = page(&f, json!({"agent_id":"agent-cedar"})).await;
+    assert_eq!(page["entries"][0]["about"], json!(["agent-cedar"]));
+    assert!(page["entries"][0]["subject"].get("agentId").is_none());
+    assert_eq!(page["names"], json!({"agent-cedar":"Cedar"}));
 }

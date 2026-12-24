@@ -7,9 +7,13 @@
         "result": {
           "entries": [
             {
+              "about": [
+                "agent-cedar"
+              ],
               "answeredAtMs": 1800010800000,
               "answeredBy": {
                 "device": "11111111111111111111111111111111",
+                "deviceKind": "phone",
                 "deviceName": "Zoe's phone",
                 "kind": "person"
               },
@@ -52,6 +56,7 @@
               "answeredAtMs": 1800007200000,
               "answeredBy": {
                 "device": "11111111111111111111111111111111",
+                "deviceKind": "phone",
                 "deviceName": "Zoe's phone",
                 "kind": "person"
               },
@@ -71,6 +76,7 @@
                   "value": "/Users/zoe/garden"
                 },
                 {
+                  "code": true,
                   "label": "Command",
                   "value": "rm -r old-plans"
                 },
@@ -174,6 +180,7 @@
             }
           ],
           "names": {
+            "agent-cedar": "Cedar",
             "agent-marble": "Marble"
           },
           "next_before": "h1.1799928000000.8",
@@ -199,6 +206,7 @@
               "answeredAtMs": 1799924400000,
               "answeredBy": {
                 "device": "11111111111111111111111111111111",
+                "deviceKind": "phone",
                 "deviceName": "Zoe's phone",
                 "kind": "person"
               },
@@ -244,6 +252,7 @@
               "answeredAtMs": 1799917200000,
               "answeredBy": {
                 "device": "11111111111111111111111111111111",
+                "deviceKind": "phone",
                 "deviceName": "Zoe's phone",
                 "kind": "person"
               },
@@ -311,6 +320,7 @@
               "answeredAtMs": 1799838000000,
               "answeredBy": {
                 "device": "11111111111111111111111111111111",
+                "deviceKind": "phone",
                 "deviceName": "Zoe's phone",
                 "kind": "person"
               },
@@ -322,6 +332,7 @@
               },
               "details": [
                 {
+                  "code": true,
                   "label": "Command",
                   "value": "water-beds --bed 4"
                 },
@@ -379,6 +390,7 @@
               "answeredAtMs": 1799830800000,
               "answeredBy": {
                 "device": "11111111111111111111111111111111",
+                "deviceKind": "phone",
                 "deviceName": "Zoe's phone",
                 "kind": "person",
                 "verified": true
@@ -466,7 +478,8 @@
                 "agentId": "agent-cedar",
                 "headAgentId": "agent-cedar",
                 "label": "agent-cedar",
-                "viaWorker": true
+                "viaWorker": true,
+                "workerTitle": "Water the beds"
               },
               "summary": "Change /Users/zoe/taxes",
               "title": "Worker permission"
@@ -504,7 +517,8 @@
                 "agentId": "agent-cedar",
                 "headAgentId": "agent-cedar",
                 "label": "agent-cedar",
-                "viaWorker": true
+                "viaWorker": true,
+                "workerTitle": "Water the beds"
               },
               "summary": "Read /Users/zoe/garden/beds.csv",
               "title": "Worker permission"

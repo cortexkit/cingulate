@@ -10,8 +10,12 @@
 - A command card of a quick session without a project now says "Quick session" at the top, like its cards for
   files, and no longer the name of the module that filed it. Samples: `session-cards-v1.1`.
 - New operation `consent.history`: the apps can show what was asked, who answered, when and from which device,
-  also after a card's content was deleted, and which permissions were removed. `consent.history_delete` empties
-  the list after "Verify it's you". Declares `answer-history/v1`; samples in `answer-history-v1`.
+  also after a card's content was deleted, and which permissions were removed. The list of one Fonso also has the
+  cards that a module such as the vault filed for it. `consent.history_delete` empties the list after "Verify it's
+  you". Declares `answer-history/v1`; samples in `answer-history-v1`.
+- A card can say which plugin or service it is about, so that the apps show the right picture: the new optional
+  `target.id` holds the full catalog name, such as `@example/plugin-mail`. Declares `card-target-id/v1`; sample
+  `target-id.json` in `phone-ordinary-cards-v1`.
 - A card with a sign-in button ("Gmail needs more access") can name the Fonso that needs it, so that the apps
   show its name and picture. New filing member `asked_by` for Service Connections, with the capability
   `consent-sign-in-asked-by/v1`; samples in `consent-sign-in-asked-by-v1`.
@@ -38,7 +42,7 @@
   for this computer. Declares `option-grant/v1`; the new query `consent.picked_grants` says what the ticked
   entries sign. The new operation `fleet.record_publish` takes permissions that were signed without a card.
   Samples in `option-grant-v1`; `picked` in `cingulate-grant` builds the records.
-- The first start after the update prepares the database once more (schema 42). An older version then refuses to
+- The first start after the update prepares the database once more (schema 43). An older version then refuses to
   open it, and its `ck doctor` says to run `ck upgrade`.
 
 ## 0.77.0 (ck-cingulate), 0.19.48 (cingulate-vectors)

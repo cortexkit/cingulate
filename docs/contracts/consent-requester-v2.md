@@ -731,6 +731,21 @@ never infer this from `scope`. Both projections omit the field when absent.
 It changes no default, settlement, expiry or presence rule. See the
 [served samples](../../test-vectors/consent-card-applies-to-v1/README.md).
 
+## The service a card is about (0.78.0)
+
+`target` accepts an optional third member `id`: the full catalog name of the plugin
+or service that the card is about, such as `@example/plugin-mail`, so that apps can
+show its picture. Send it only if `capabilities.provides` contains
+`card-target-id/v1`; older versions refuse the filing. It is 1 to 214 visible ASCII
+characters without spaces, and anything else is refused with
+`elicitation_invalid_request`. Send the name with its publisher: a short name isn't
+unique, and would put one publisher's logo on another's card.
+
+It is for the picture only. No rule, digest or comparison of targets depends on it,
+so a repeated filing that only adds or changes it updates the open card in place. All
+readers get it back as `target.id`. See `target-id.json` in the
+[samples](../../test-vectors/phone-ordinary-cards-v1/README.md).
+
 ## Temporary previews (0.50.0)
 
 A generic `kind: "consent"` filing may carry `transient_preview: {label,
@@ -1083,8 +1098,8 @@ filing have `sign_in`, updates the card under its id if only `title`, `prompt`,
 [changed content gets a new card](consent-requester-v1.md#updating-or-withdrawing-an-open-card).
 The reason: no answer on such a card allows anything, so nobody can say yes to a
 text that they haven't read. Every other difference that replaces a card, for
-example in `options`, `target`, `scope` or `urgency`, still replaces it, and so
-does adding or removing `sign_in`.
+example in `options`, `target` (apart from [`target.id`](#the-service-a-card-is-about-0780)),
+`scope` or `urgency`, still replaces it, and so does adding or removing `sign_in`.
 
 The pending list's revision moves on, and `consent.watch_pending` sends a
 `changed` item with the new content. The change tells nobody again: Approvals sends

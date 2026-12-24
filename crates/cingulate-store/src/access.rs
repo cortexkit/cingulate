@@ -97,6 +97,9 @@ fn zero_drops(value: &u64) -> bool {
     *value == 0
 }
 impl AccessRecord {
+    /// What `phone_description` calls the line that holds the command.
+    pub(crate) const COMMAND_LABEL: &str = "Command";
+
     fn push_attempt(&mut self, mut attempt: AnswerAttempt) {
         if attempt.result != "accepted" {
             attempt.answer.clear();
@@ -438,7 +441,7 @@ impl AccessRecord {
                     facts.push(json!({"label": label, "value": paths.join("\n")}));
                 }
                 if let Some(command) = command {
-                    facts.push(json!({"label": "Command", "value": command}));
+                    facts.push(json!({"label": Self::COMMAND_LABEL, "value": command}));
                 }
                 facts.push(json!({"label": "Reason", "value": reason}));
                 // The pattern restates coverage the paths already show when it

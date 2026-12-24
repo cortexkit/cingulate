@@ -128,6 +128,30 @@ where
 pub struct Target {
     pub kind: String,
     pub label: String,
+    /// The full catalog name of the plugin or service that the card is about, with
+    /// its publisher. It picks a picture for the card and nothing else: no rule, no
+    /// digest and no comparison of targets reads it.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_target_id"
+    )]
+    pub id: Option<String>,
+}
+
+fn deserialize_target_id<'de, D>(deserializer: D) -> Result<Option<String>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    let value = Value::deserialize(deserializer)?;
+    let id = value.as_str().filter(|id| {
+        (1..=214).contains(&id.len()) && id.bytes().all(|byte| (b'!'..=b'~').contains(&byte))
+    });
+    id.map(|id| Some(id.to_owned())).ok_or_else(|| {
+        de::Error::custom(
+            "target.id must be a string of 1 to 214 visible ASCII characters without spaces",
+        )
+    })
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -606,6 +630,9 @@ impl ConsentRequest {
                 "single_use must be a boolean" => "single_use must be a boolean",
                 "requester_ref must be a string of 1 to 128 printable ASCII characters" => {
                     "requester_ref must be a string of 1 to 128 printable ASCII characters"
+                }
+                "target.id must be a string of 1 to 214 visible ASCII characters without spaces" => {
+                    "target.id must be a string of 1 to 214 visible ASCII characters without spaces"
                 }
                 _ => "consent request fields are invalid",
             })

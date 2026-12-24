@@ -1,10 +1,11 @@
 //! Entries for what a person did apart from answering a card. They stand in the
 //! same list, so nobody has to look in two places.
-use cingulate_decode::Fact;
 use rusqlite::Connection;
 use serde_json::Value;
 
-use super::{insert, line, sentence, summary, write, AnsweredBy, Choice, Entry, EntrySubject, Row};
+use super::{
+    insert, line, sentence, summary, write, AnsweredBy, Choice, Entry, EntrySubject, Pair, Row,
+};
 use crate::{ConsentStore, Result};
 
 /// The device a person used, and whether they passed "Verify it's you".
@@ -75,9 +76,10 @@ impl ConsentStore {
             details: details
                 .into_iter()
                 .filter_map(|(label, value)| {
-                    Some(Fact {
+                    Some(Pair {
                         label: label.into(),
                         value: sentence(&value.filter(|value| !value.is_empty())?),
+                        code: false,
                     })
                 })
                 .collect(),
@@ -91,6 +93,7 @@ impl ConsentStore {
                 agent_id,
                 by_person: true,
                 entry_json: write(&id, Some(full), bare),
+                about: Vec::new(),
             };
             insert(tx, &id, Some(row))
         })

@@ -1,0 +1,341 @@
+{
+  "case": "members",
+  "steps": [
+    {
+      "clockMs": 1799848800000,
+      "reply": {
+        "result": {
+          "entries": [
+            {
+              "about": [
+                "agent-cedar",
+                "agent-marble"
+              ],
+              "answeredAtMs": 1799845200000,
+              "answeredBy": {
+                "device": "11111111111111111111111111111111",
+                "deviceKind": "phone",
+                "deviceName": "Zoe's phone",
+                "kind": "person"
+              },
+              "choice": {
+                "answer": "Not allowed",
+                "effect": "decline",
+                "id": "decline",
+                "label": "Decline"
+              },
+              "details": [
+                {
+                  "label": "Cedar",
+                  "value": "Secret weather-key · Can send: Use this secret · Sent only to api.weather.example/v1 · Covers only this Fonso, not its workers"
+                },
+                {
+                  "label": "Marble",
+                  "value": "Secret weather-key · Can send: Use this secret · Sent only to api.weather.example/v1 · Covers only this Fonso, not its workers"
+                },
+                {
+                  "label": "Computers",
+                  "value": "Studio, Laptop"
+                }
+              ],
+              "facts": [
+                {
+                  "label": "Can send",
+                  "value": "Use this secret"
+                },
+                {
+                  "label": "Can send",
+                  "value": "Use this secret"
+                }
+              ],
+              "id": "el_5",
+              "kind": "grant",
+              "prompt": "2 permissions on 2 computers.",
+              "subject": {
+                "label": "Credential Vault"
+              },
+              "summary": "2 permissions for 2 Fonsos, on 2 computers.",
+              "target": {
+                "kind": "grant",
+                "label": "Grant"
+              },
+              "title": "Allow this access?"
+            },
+            {
+              "answeredAtMs": 1799841600000,
+              "answeredBy": {
+                "device": "11111111111111111111111111111111",
+                "deviceKind": "phone",
+                "deviceName": "Zoe's phone",
+                "kind": "person"
+              },
+              "choice": {
+                "answer": "Allowed once",
+                "effect": "grant",
+                "id": "allow_once",
+                "label": "Allow once"
+              },
+              "facts": [
+                {
+                  "label": "Subject",
+                  "value": "Seed list"
+                }
+              ],
+              "id": "el_4",
+              "kind": "consent",
+              "prompt": "Cedar wants to send the seed list to the garden club.",
+              "subject": {
+                "agentId": "agent-cedar",
+                "headAgentId": "agent-cedar",
+                "label": "Cedar"
+              },
+              "summary": "Send an email",
+              "target": {
+                "id": "@example/plugin-mail",
+                "kind": "app",
+                "label": "Mail"
+              },
+              "title": "Send an email"
+            },
+            {
+              "answeredAtMs": 1799838000000,
+              "answeredBy": {
+                "device": "11111111111111111111111111111111",
+                "deviceKind": "phone",
+                "deviceName": "Zoe's phone",
+                "kind": "person"
+              },
+              "choice": {
+                "answer": "Allowed",
+                "effect": "grant",
+                "id": "install",
+                "label": "Install"
+              },
+              "id": "el_3",
+              "kind": "consent",
+              "picked": [
+                "Garden beds",
+                "Garden Club"
+              ],
+              "prompt": "Let Garden Planner use these calendars and chats?",
+              "subject": {
+                "agentId": "agent-cedar",
+                "headAgentId": "agent-cedar",
+                "label": "Cedar"
+              },
+              "summary": "Install Garden Planner",
+              "target": {
+                "kind": "pack",
+                "label": "Garden Planner"
+              },
+              "title": "Install Garden Planner"
+            },
+            {
+              "answeredAtMs": 1799834400000,
+              "answeredBy": {
+                "kind": "person",
+                "surface": "operator_app"
+              },
+              "choice": {
+                "answer": "Allowed once",
+                "effect": "grant",
+                "id": "allow_once",
+                "label": "Allow once"
+              },
+              "facts": [
+                {
+                  "label": "Bed 1",
+                  "value": "Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomato…"
+                },
+                {
+                  "label": "Bed 2",
+                  "value": "Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomato…"
+                },
+                {
+                  "label": "Bed 3",
+                  "value": "Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomato…"
+                },
+                {
+                  "label": "Bed 4",
+                  "value": "Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomato…"
+                },
+                {
+                  "label": "Bed 5",
+                  "value": "Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomato…"
+                },
+                {
+                  "label": "Bed 6",
+                  "value": "Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomato…"
+                },
+                {
+                  "label": "Bed 7",
+                  "value": "Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomato…"
+                },
+                {
+                  "label": "Bed 8",
+                  "value": "Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomato…"
+                },
+                {
+                  "label": "Bed 9",
+                  "value": "Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomato…"
+                },
+                {
+                  "label": "Bed 10",
+                  "value": "Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomato…"
+                },
+                {
+                  "label": "Bed 11",
+                  "value": "Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomato…"
+                },
+                {
+                  "label": "Bed 12",
+                  "value": "Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomatoes, basil and marigolds, watered in the evening. Tomato…"
+                }
+              ],
+              "id": "el_2",
+              "kind": "consent",
+              "prompt": "Let Cedar publish the plan for all beds?",
+              "shortened": true,
+              "subject": {
+                "agentId": "agent-cedar",
+                "headAgentId": "agent-cedar",
+                "label": "Cedar"
+              },
+              "summary": "Publish the garden plan?",
+              "target": {
+                "kind": "browser",
+                "label": "Browser"
+              },
+              "title": "Publish the garden plan?"
+            },
+            {
+              "answeredAtMs": 1799830800000,
+              "answeredBy": {
+                "device": "44444444444444444444444444444444",
+                "deviceKind": "phone",
+                "deviceName": "Zoe's old phone",
+                "deviceRemoved": true,
+                "kind": "person"
+              },
+              "choice": {
+                "answer": "Allowed once",
+                "effect": "grant",
+                "id": "allow_once",
+                "label": "Allow once"
+              },
+              "facts": [
+                {
+                  "label": "Site",
+                  "value": "weather.example"
+                }
+              ],
+              "id": "el_1",
+              "kind": "consent",
+              "prompt": "Let Cedar open the weather page in the browser?",
+              "subject": {
+                "agentId": "agent-cedar",
+                "headAgentId": "agent-cedar",
+                "label": "Cedar"
+              },
+              "summary": "Open the weather page?",
+              "target": {
+                "kind": "browser",
+                "label": "Browser"
+              },
+              "title": "Open the weather page?"
+            }
+          ],
+          "names": {
+            "agent-cedar": "Cedar",
+            "agent-marble": "Marble"
+          },
+          "servedAtMs": 1799848800000
+        }
+      },
+      "request": {
+        "method": "consent.history",
+        "params": {}
+      },
+      "route": "phone",
+      "story": "rarer members"
+    },
+    {
+      "clockMs": 1799848800000,
+      "reply": {
+        "result": {
+          "entries": [
+            {
+              "about": [
+                "agent-cedar",
+                "agent-marble"
+              ],
+              "answeredAtMs": 1799845200000,
+              "answeredBy": {
+                "device": "11111111111111111111111111111111",
+                "deviceKind": "phone",
+                "deviceName": "Zoe's phone",
+                "kind": "person"
+              },
+              "choice": {
+                "answer": "Not allowed",
+                "effect": "decline",
+                "id": "decline",
+                "label": "Decline"
+              },
+              "details": [
+                {
+                  "label": "Cedar",
+                  "value": "Secret weather-key · Can send: Use this secret · Sent only to api.weather.example/v1 · Covers only this Fonso, not its workers"
+                },
+                {
+                  "label": "Marble",
+                  "value": "Secret weather-key · Can send: Use this secret · Sent only to api.weather.example/v1 · Covers only this Fonso, not its workers"
+                },
+                {
+                  "label": "Computers",
+                  "value": "Studio, Laptop"
+                }
+              ],
+              "facts": [
+                {
+                  "label": "Can send",
+                  "value": "Use this secret"
+                },
+                {
+                  "label": "Can send",
+                  "value": "Use this secret"
+                }
+              ],
+              "id": "el_5",
+              "kind": "grant",
+              "prompt": "2 permissions on 2 computers.",
+              "subject": {
+                "label": "Credential Vault"
+              },
+              "summary": "2 permissions for 2 Fonsos, on 2 computers.",
+              "target": {
+                "kind": "grant",
+                "label": "Grant"
+              },
+              "title": "Allow this access?"
+            }
+          ],
+          "names": {
+            "agent-cedar": "Cedar",
+            "agent-marble": "Marble"
+          },
+          "servedAtMs": 1799848800000
+        }
+      },
+      "request": {
+        "method": "consent.history",
+        "params": {
+          "agent_id": "agent-marble",
+          "answered_by": "person"
+        }
+      },
+      "route": "phone",
+      "story": "found by a Fonso it was for"
+    }
+  ]
+}

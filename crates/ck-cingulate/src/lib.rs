@@ -494,6 +494,8 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 settings::CAPABILITY.into(),
                 history::CAPABILITY.into(),
                 app_features::CAPABILITY.into(),
+                // A card's `target.id` names the plugin or service for its picture.
+                "card-target-id/v1".into(),
             ],
             requires: vec![],
             must_never_reach: vec![],

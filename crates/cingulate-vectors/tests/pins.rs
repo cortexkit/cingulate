@@ -698,9 +698,9 @@ fn phone_ordinary_cards_manifest_covers_exact_bytes() {
     let name = "phone-ordinary-cards-v1";
     pin(
         name,
-        "fa4278dbb60bcebea802b71756f737ec7c01154c23d12ae5729073b26f33875c",
+        "93285069a8d649d627ecb56e9513ac371c4ad0bd56293c22ed970e0e65688251",
     );
-    coverage(name, 6);
+    coverage(name, 7);
 }
 
 #[test]
@@ -708,9 +708,9 @@ fn answer_history_manifest_covers_exact_bytes() {
     let name = "answer-history-v1";
     pin(
         name,
-        "617237b7724e6bd0b1a894a739e5daf58f065d57c24cdfbd03265cf2a5b82310",
+        "1c530012468aefa6aefc8acbae83ebfc79e6b6992d9ba6b2b5440276084dce39",
     );
-    coverage(name, 6);
+    coverage(name, 7);
 }
 
 #[test]

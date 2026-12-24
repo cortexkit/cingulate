@@ -18,7 +18,7 @@
 //! else wrote is kept as it is and never searched for them.
 use cingulate_decode::{
     hidden_characters::{is_strict_name_hidden, replace_line_hidden, replace_sentence_hidden},
-    lowercase_hex, AccessRequest, Fact, Target,
+    lowercase_hex, AccessRequest, Target,
 };
 use rusqlite::{functions::FunctionFlags, params, Connection};
 use serde::Serialize;
@@ -26,6 +26,7 @@ use serde_json::{json, Value};
 
 use crate::{unreadable, AccessRecord, ElicitationRecord, Result, State};
 
+mod about;
 mod delete;
 mod details;
 mod read;
@@ -64,14 +65,14 @@ struct Entry {
     #[serde(skip_serializing_if = "Option::is_none")]
     target: Option<Target>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    facts: Vec<Fact>,
+    facts: Vec<Pair>,
     /// What exactly was allowed, where the title, prompt and facts don't say it.
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    details: Vec<Fact>,
+    details: Vec<Pair>,
     /// What was asked for but not allowed, on a card where the person allowed only
     /// some of it. A card that was declined as a whole has it all in `details`.
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    refused: Vec<Fact>,
+    refused: Vec<Pair>,
     choice: Choice,
     /// The labels that the person selected on a card with lists to pick from.
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -79,6 +80,17 @@ struct Entry {
     answered_by: AnsweredBy,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     shortened: bool,
+}
+
+/// One line of an entry: what it is, and what it says.
+#[derive(Debug, Clone, Default, Serialize)]
+struct Pair {
+    label: String,
+    value: String,
+    /// The value is a command, which an app shows in a fixed typeface. Set only for
+    /// a command that Approvals itself put here, never by what a label says.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    code: bool,
 }
 
 #[derive(Debug, Clone, Default, Serialize)]
@@ -141,6 +153,10 @@ struct Row {
     agent_id: Option<String>,
     by_person: bool,
     entry_json: String,
+    /// The Fonsos the entry is about, apart from `agent_id`. Migration 38 reads the
+    /// members above as JSON and doesn't know this one; migration 43 adds it.
+    #[serde(skip)]
+    about: Vec<String>,
 }
 
 /// Write the entry of a card that was just answered.
@@ -155,6 +171,11 @@ pub(crate) fn record_request(conn: &Connection, record: &AccessRecord) -> Result
 
 /// Take back the entry of an answer that never counted.
 pub(crate) fn forget(conn: &Connection, id: &str) -> Result<()> {
+    conn.execute(
+        "DELETE FROM answer_history_agents WHERE seq IN \
+         (SELECT seq FROM answer_history WHERE elicitation_id=?1)",
+        [id],
+    )?;
     conn.execute("DELETE FROM answer_history WHERE elicitation_id=?1", [id])?;
     Ok(())
 }
@@ -172,11 +193,20 @@ fn insert(conn: &Connection, id: &str, row: Option<Row>) -> Result<()> {
                 row.entry_json
             ],
         )?;
+        about::insert(
+            conn,
+            conn.last_insert_rowid(),
+            row.answered_at_ms,
+            row.by_person,
+            row.agent_id.as_deref(),
+            &row.about,
+        )?;
     }
     Ok(())
 }
 
 const MIGRATION_FUNCTION: &str = "cingulate_migration38_answer";
+const ABOUT_MIGRATION_FUNCTION: &str = "cingulate_migration43_about";
 
 /// Migrations are SQL only. This function turns the answers that a store already
 /// holds into rows of the history, as JSON. It returns NULL for a record that
@@ -200,11 +230,26 @@ pub(crate) fn register_migration(conn: &Connection) -> rusqlite::Result<()> {
             };
             Ok(row.map(|row| json!(row).to_string()))
         },
+    )?;
+    // The Fonsos that a stored card is about, as a JSON list. NULL for a card that
+    // this version can't read.
+    conn.create_scalar_function(
+        ABOUT_MIGRATION_FUNCTION,
+        2,
+        FunctionFlags::SQLITE_UTF8 | FunctionFlags::SQLITE_DETERMINISTIC,
+        |context| {
+            let text = |index| context.get_raw(index).as_str().ok();
+            let card = text(0)
+                .zip(text(1))
+                .and_then(|(id, raw)| unreadable::decode(id, raw));
+            Ok(card.map(|card| json!(about::of_card(&card)).to_string()))
+        },
     )
 }
 
 pub(crate) fn unregister_migration(conn: &Connection) -> rusqlite::Result<()> {
-    conn.remove_function(MIGRATION_FUNCTION, 3)
+    conn.remove_function(MIGRATION_FUNCTION, 3)?;
+    conn.remove_function(ABOUT_MIGRATION_FUNCTION, 2)
 }
 
 fn card(record: &ElicitationRecord) -> Option<Row> {
@@ -258,6 +303,7 @@ fn card(record: &ElicitationRecord) -> Option<Row> {
         target: Some(Target {
             kind: line(&record.request.target.kind),
             label: sentence(&record.request.target.label),
+            id: record.request.target.id.as_deref().map(line),
         }),
         facts: record
             .request
@@ -265,9 +311,10 @@ fn card(record: &ElicitationRecord) -> Option<Row> {
             .iter()
             // The digest of an automation's code, which tells a person nothing.
             .filter(|fact| !lowercase_hex(&fact.value, 64))
-            .map(|fact| Fact {
+            .map(|fact| Pair {
                 label: sentence(&fact.label),
                 value: sentence(&fact.value),
+                code: false,
             })
             .collect(),
         details: asked.details,
@@ -280,6 +327,7 @@ fn card(record: &ElicitationRecord) -> Option<Row> {
         agent_id: head_agent_id.or_else(|| subject.agent_id.as_deref().and_then(known)),
         by_person: true,
         entry_json: write(&record.elicitation_id, full, bare),
+        about: about::of_card(record),
     })
 }
 
@@ -355,9 +403,11 @@ fn request(record: &AccessRecord) -> Option<Row> {
         facts: facts
             .iter()
             .filter_map(|fact| {
-                Some(Fact {
+                Some(Pair {
                     label: sentence(fact["label"].as_str()?),
                     value: sentence(fact["value"].as_str()?),
+                    // All of these lines are composed by Approvals.
+                    code: fact["label"] == AccessRecord::COMMAND_LABEL,
                 })
             })
             .collect(),
@@ -368,6 +418,7 @@ fn request(record: &AccessRecord) -> Option<Row> {
         agent_id,
         by_person: bare.answered_by.kind == "person",
         entry_json: write(&record.elicitation_id, Some(full), bare),
+        about: Vec::new(),
     })
 }
 
@@ -455,7 +506,7 @@ fn fit(mut entry: Entry) -> Option<String> {
         return Some(whole);
     }
     entry.shortened = true;
-    fn values(facts: &mut [Fact]) -> Vec<&mut String> {
+    fn values(facts: &mut [Pair]) -> Vec<&mut String> {
         facts.iter_mut().map(|fact| &mut fact.value).collect()
     }
     let parts: [fn(&mut Entry) -> Vec<&mut String>; 4] = [

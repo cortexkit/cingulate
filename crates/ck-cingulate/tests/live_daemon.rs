@@ -814,7 +814,8 @@ async fn live_daemon_catalog_contains_consent_manifest() {
             "consent-detach-vault/v1",
             "card-check-setting/v1",
             "answer-history/v1",
-            "consent-app-features/v1"
+            "consent-app-features/v1",
+            "card-target-id/v1"
         ]
     );
     assert!(capabilities.requires.is_empty() && capabilities.must_never_reach.is_empty());

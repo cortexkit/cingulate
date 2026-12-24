@@ -9,7 +9,7 @@ use cingulate_grant::short_id;
 use rusqlite::{params_from_iter, ToSql};
 use serde_json::{json, Map, Value};
 
-use super::PLACEHOLDERS;
+use super::{about, PLACEHOLDERS};
 use crate::{record::camel, report_unreadable, ConsentStore, Result};
 
 /// Which entries to read. Without a member, all of them.
@@ -17,7 +17,7 @@ use crate::{record::camel, report_unreadable, ConsentStore, Result};
 pub struct HistoryFilter<'a> {
     /// Answers of the person, or answers of Fonsos for their workers.
     pub by_person: Option<bool>,
-    /// The Fonso the request was for; its workers' requests count for it.
+    /// A Fonso that asked, itself or through a worker, or that the card was for.
     pub agent_id: Option<&'a str>,
 }
 
@@ -71,6 +71,8 @@ pub struct HistoryNames {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct HistoryDevice {
     pub name: Option<String>,
+    /// What it is, in Connected Devices' own word.
+    pub class: Option<String>,
     /// Connected Devices says that it isn't paired any more.
     pub removed: bool,
 }
@@ -113,10 +115,12 @@ impl ConsentStore {
                     page.more = true;
                     break;
                 }
-                page.entries.push(HistoryEntry {
-                    position,
-                    wire: wire(id, position.answered_at_ms, stored),
-                });
+                let mut wire = wire(id, position.answered_at_ms, stored);
+                let about = about::of_entry(conn, position.seq)?;
+                if !about.is_empty() {
+                    wire.insert("about".into(), about.into());
+                }
+                page.entries.push(HistoryEntry { position, wire });
             }
             Ok(page)
         })
@@ -131,20 +135,25 @@ pub(super) fn select<'a>(
     let mut values: Vec<&dyn ToSql> = vec![&before.answered_at_ms, &before.seq];
     values.extend(filter.by_person.as_ref().map(|by| by as &dyn ToSql));
     values.extend(filter.agent_id.as_ref().map(|id| id as &dyn ToSql));
-    // No index has both columns. With both filters, SQLite follows the one without
-    // the "+" and checks the other on each row. So few rows are read in vain: a
-    // person answers far less than all Fonsos do, and most of what Fonsos answer
-    // comes from one of their own workers.
-    let filters = match (filter.by_person, filter.agent_id) {
-        (None, None) => "",
-        (Some(_), None) => " AND by_person=?",
-        (None, Some(_)) => " AND agent_id=?",
-        (Some(true), Some(_)) => " AND by_person=? AND +agent_id=?",
-        (Some(false), Some(_)) => " AND +by_person=? AND agent_id=?",
+    // The key of the agents' table gives one agent's entries in the right order. It
+    // holds `by_person`, too, so an entry of another answerer is passed over without
+    // being read. CROSS JOIN keeps SQLite from starting with the other table.
+    let (place, from) = if filter.agent_id.is_some() {
+        (
+            "named",
+            "answer_history_agents AS named CROSS JOIN answer_history AS entry ON entry.seq=named.seq",
+        )
+    } else {
+        ("entry", "answer_history AS entry")
     };
+    let by_person = filter
+        .by_person
+        .map_or(String::new(), |_| format!(" AND {place}.by_person=?"));
+    let agent_id = filter.agent_id.map_or("", |_| " AND named.agent_id=?");
     let sql = format!(
-        "SELECT answered_at_ms,seq,elicitation_id,entry_json FROM answer_history \
-         WHERE (answered_at_ms,seq)<(?,?){filters} ORDER BY answered_at_ms DESC, seq DESC"
+        "SELECT entry.answered_at_ms,entry.seq,entry.elicitation_id,entry.entry_json FROM {from} \
+         WHERE ({place}.answered_at_ms,{place}.seq)<(?,?){by_person}{agent_id} \
+         ORDER BY {place}.answered_at_ms DESC, {place}.seq DESC"
     );
     (sql, values)
 }
@@ -273,6 +282,7 @@ impl HistoryEntry {
 
     /// The Fonsos that the entry is about and the one that answered.
     pub fn agents(&self) -> impl Iterator<Item = &str> {
+        let about = self.wire.get("about").and_then(Value::as_array);
         [
             ("subject", "agentId"),
             ("subject", "headAgentId"),
@@ -280,6 +290,7 @@ impl HistoryEntry {
         ]
         .into_iter()
         .filter_map(|(part, member)| self.wire.get(part)?.get(member)?.as_str())
+        .chain(about.into_iter().flatten().filter_map(Value::as_str))
     }
 
     /// The fingerprint of the paired device that the answer came from.
@@ -319,6 +330,9 @@ impl HistoryEntry {
             let by = &mut self.wire["answeredBy"];
             if let Some(name) = &device.name {
                 by["deviceName"] = json!(name);
+            }
+            if let Some(kind @ ("computer" | "phone")) = device.class.as_deref() {
+                by["deviceKind"] = json!(kind);
             }
             if device.removed {
                 by["deviceRemoved"] = json!(true);

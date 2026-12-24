@@ -984,3 +984,35 @@ fn broker_action_kind_and_member_refuse_as_unknown() {
     body["broker_action"] = json!({"statement_b64url":"AA"});
     invalid(body, "consent request fields are invalid");
 }
+
+#[test]
+fn a_target_id_is_a_catalog_name() {
+    let with = |id: Value| {
+        let mut body = consent();
+        body["target"]["id"] = id;
+        body
+    };
+    for id in ["a", "@example/plugin-mail", &"x".repeat(214)] {
+        let request = ConsentRequest::decode(with(json!(id))).unwrap();
+        assert_eq!(request.target.id.as_deref(), Some(id));
+        let written = serde_json::to_value(&request).unwrap();
+        assert_eq!(written["target"]["id"], id);
+    }
+    for id in [
+        json!(""),
+        json!("x".repeat(215)),
+        json!("two words"),
+        json!("caf\u{e9}"),
+        json!("line\n"),
+        json!(7),
+        Value::Null,
+    ] {
+        invalid(
+            with(id),
+            "target.id must be a string of 1 to 214 visible ASCII characters without spaces",
+        );
+    }
+    let without = ConsentRequest::decode(consent()).unwrap();
+    let written = serde_json::to_value(&without).unwrap();
+    assert!(written["target"].get("id").is_none());
+}

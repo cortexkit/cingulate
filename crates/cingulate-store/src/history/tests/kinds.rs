@@ -30,7 +30,10 @@ fn case<const N: usize>(
 fn pairs<const N: usize>(pairs: [(&str, &str); N]) -> Value {
     pairs
         .iter()
-        .map(|(label, value)| json!({"label":label,"value":value}))
+        .map(|(label, value)| match *label {
+            "Command" => json!({"label":label,"value":value,"code":true}),
+            _ => json!({"label":label,"value":value}),
+        })
         .collect()
 }
 

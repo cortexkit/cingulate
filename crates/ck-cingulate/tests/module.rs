@@ -31,6 +31,8 @@ mod app_features;
 mod card_check;
 #[path = "module/card_size.rs"]
 mod card_size;
+#[path = "module/card_target.rs"]
+mod card_target;
 #[path = "module/federated.rs"]
 mod federated;
 #[path = "module/flow_install_grants.rs"]
@@ -710,7 +712,8 @@ async fn manifest_envelope_health_and_unknown_ops() {
             "consent-detach-vault/v1",
             "card-check-setting/v1",
             "answer-history/v1",
-            "consent-app-features/v1"
+            "consent-app-features/v1",
+            "card-target-id/v1"
         ]
     );
     assert!(capabilities.requires.is_empty() && capabilities.must_never_reach.is_empty());
@@ -954,7 +957,8 @@ fn route_bind_decodes_flow_attribute_without_declaring_flow_capability() {
             "consent-detach-vault/v1",
             "card-check-setting/v1",
             "answer-history/v1",
-            "consent-app-features/v1"
+            "consent-app-features/v1",
+            "card-target-id/v1"
         ]
     );
 }

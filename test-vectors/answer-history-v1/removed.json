@@ -125,6 +125,7 @@
               "answeredAtMs": 1799838000000,
               "answeredBy": {
                 "device": "11111111111111111111111111111111",
+                "deviceKind": "phone",
                 "deviceName": "Zoe's phone",
                 "kind": "person",
                 "verified": true
@@ -158,12 +159,13 @@
               "subject": {
                 "label": "Laptop · Marble"
               },
-              "summary": "Removed: Don't allow Sending email to example.test"
+              "summary": "Removed a \"Don't allow\": Sending email to example.test"
             },
             {
               "answeredAtMs": 1799834400000,
               "answeredBy": {
                 "device": "11111111111111111111111111111111",
+                "deviceKind": "phone",
                 "deviceName": "Zoe's phone",
                 "kind": "person"
               },
@@ -204,6 +206,7 @@
               "answeredAtMs": 1799830800000,
               "answeredBy": {
                 "device": "11111111111111111111111111111111",
+                "deviceKind": "phone",
                 "deviceName": "Zoe's phone",
                 "kind": "person"
               },

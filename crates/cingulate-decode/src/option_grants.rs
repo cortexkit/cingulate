@@ -440,6 +440,9 @@ impl ConsentRequest {
 
     /// Take the display names of a newer filing of the same card.
     pub fn take_names_of(&mut self, newer: &Self) {
+        if newer.target.id.is_some() {
+            self.target.id.clone_from(&newer.target.id);
+        }
         if let (Some(grant), Some(newer)) = (&mut self.grant, &newer.grant) {
             grant.set_subject_names(grant.joined_subject_names(newer));
         }

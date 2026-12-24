@@ -841,6 +841,24 @@ fn assert_refusals(groups: &[(String, Vec<&Value>)]) {
     );
 }
 
+fn assert_target_id(groups: &[(String, Vec<&Value>)]) {
+    let names = ["a target with a catalog name", "a malformed catalog name"];
+    assert_story_order(groups, &names);
+    let story = named(groups, names[0], 6);
+    let result = |step: usize| &story[step]["reply"]["result"];
+    let plain = serde_json::json!({"kind":"app","label":"Mail"});
+    let mut with_id = plain.clone();
+    with_id["id"] = "@example/plugin-mail".into();
+    assert_eq!(result(1)["target"], plain);
+    assert_eq!(result(2)["elicitation_id"], result(0)["elicitation_id"]);
+    assert_eq!(result(3)["records"].as_array().unwrap().len(), 1);
+    assert_eq!(result(3)["records"][0]["target"], with_id);
+    assert_eq!(result(4)["target"], with_id);
+    assert_eq!(result(5)["target"], with_id);
+    let refused = &named(groups, names[1], 1)[0]["reply"];
+    assert_eq!(refused["code"], "elicitation_invalid_request");
+}
+
 #[tokio::test(flavor = "current_thread")]
 async fn phone_ordinary_cards_pin_the_facts_of_each_story() {
     // Assert facts on freshly generated replies, not just the files on disk, so
@@ -873,6 +891,11 @@ async fn phone_ordinary_cards_pin_the_facts_of_each_story() {
     let refusals_groups = story_groups(refusals["steps"].as_array().unwrap());
     assert_refusals(&refusals_groups);
 
+    let target = load("target-id.json");
+    assert_eq!(target["case"], "target_id");
+    let target_groups = story_groups(target["steps"].as_array().unwrap());
+    assert_target_id(&target_groups);
+
     // The README table lists each story name once, with its file and a summary.
     let readme = std::str::from_utf8(&generated["README.md"]).unwrap();
     let rows: Vec<&str> = readme
@@ -891,6 +914,7 @@ async fn phone_ordinary_cards_pin_the_facts_of_each_story() {
         ("macos-permission.json", &macos_groups),
         ("sandbox-escape.json", &sandbox_groups),
         ("refusals.json", &refusals_groups),
+        ("target-id.json", &target_groups),
     ];
     let expected_rows: usize = expected_files.iter().map(|(_, g)| g.len()).sum();
     assert_eq!(rows.len(), expected_rows, "one README table row per story");

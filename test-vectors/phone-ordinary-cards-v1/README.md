@@ -43,6 +43,8 @@ one story are consecutive in `steps`.
 | `the same answer twice` | `sandbox-escape.json` | Repeating `run_once` inside the card's lifetime returns `ok: true, alreadyAnswered: true` and the unchanged card (v1 same-choice retry rule, unlike `tool_permission`'s `conflict`). |
 | `no operator rights` | `refusals.json` | From `non_operator_phone`: `list_pending` and `answer` (on both `el_` and `acc_` ids) refuse transport `elicitation_operator_required`. `get` with `elicitationId` instead refuses `elicitation_requester_refused` on `consent` and `elicitation_not_owner` on the permission ask. Both cards stay `pending`. |
 | `malformed client features` | `refusals.json` | On `phone`, `clientFeatures` as a string, an array with a number, `null`, an object or a boolean refuses `list_pending`, `get` and `answer` with transport `elicitation_invalid_request` and message `clientFeatures must be an array of strings`. The card stays `pending` in `get` and `list_pending`. |
+| `a target with a catalog name` | `target-id.json` | (0.78.0) Service Connections files a card about Mail, then files it again with `target.id: "@example/plugin-mail"`. The reply has the same id, and the open card has the new `target.id` in `list_pending`, in the phone's `get` and in the requester's. |
+| `a malformed catalog name` | `target-id.json` | A `target.id` with a space refuses the filing with `elicitation_invalid_request`. |
 
 ## How the stories were recorded
 
@@ -69,6 +71,7 @@ Each file is `{"case": "...", "steps": [...]}`. Every step is one call:
 | `other_phone` | A second production phone on the same fleet: the same stamp as `phone` except fingerprint `22222222222222222222222222222222` (used only in `answered by another device`). |
 | `non_operator_phone` | Principal `reserved:callosum`, harness `fed-sim:33333333333333333333333333333333` (a simulator build of the phone app), no operator surface. |
 | `requester_cerebellum` | Principal `reserved:cerebellum`, ephemeral scope with agent `agent-cedar` (display name `Cedar`). Files and reads `consent` cards. |
+| `requester_plexus` | Principal `reserved:plexus`, head scope `sc_cedar_head` (epoch 7) with agent `agent-cedar`. Files the cards of `target-id.json`. |
 | `requester_aft` | Principal `reserved:aft`, head scope `sc_cedar_head` (epoch 7) with agent `agent-cedar`. Files and reads `tool_permission`, `macos_permission` and `sandbox_escape` cards. |
 | `requester_aft_worker` | Principal `reserved:aft`, worker scope `sc_river_worker` (epoch 3) with agent `agent-river` (display name `River`) and parent head `sc_cedar_head` (epoch 7). |
 | `requester_aft_quick` | Principal `reserved:aft`, head scope `sc_quick_session` (epoch 5) with no agent id (a quick session). |

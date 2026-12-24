@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use cingulate_decode::{
-    ConfigFileOperation, ConfigOperation, ConfigPlan, ConfigPolicyKind, ConsentRequest, Fact,
+    ConfigFileOperation, ConfigOperation, ConfigPlan, ConfigPolicyKind, ConsentRequest,
     GrantDuration, GrantRequest, OptionGrant, Refusal, SandboxEscape, SecretUse, SecretUseAnswer,
 };
 use cingulate_grant::{render, CardRow, GrantPayload, Holder, Name, Names};
@@ -13,7 +13,7 @@ use cingulate_statements::{
 };
 use serde_json::Value;
 
-use super::{agent, computer, line, lines, sentence};
+use super::{agent, computer, line, lines, sentence, Pair};
 use crate::ElicitationRecord;
 
 /// The statement or the permission of a card can't be read.
@@ -29,19 +29,27 @@ pub(super) type Result<T> = std::result::Result<T, Unreadable>;
 
 #[derive(Default)]
 pub(super) struct Asked {
-    pub details: Vec<Fact>,
-    pub refused: Vec<Fact>,
+    pub details: Vec<Pair>,
+    pub refused: Vec<Pair>,
 }
 
-fn pair(label: impl Into<String>, value: impl Into<String>) -> Fact {
-    Fact {
+fn pair(label: impl Into<String>, value: impl Into<String>) -> Pair {
+    Pair {
         label: label.into(),
         value: value.into(),
+        code: false,
+    }
+}
+
+fn command(command: &str) -> Pair {
+    Pair {
+        code: true,
+        ..pair("Command", lines(command))
     }
 }
 
 /// Why, in the Fonso's own words, as the card shows them.
-fn what_for(words: &str) -> Option<Fact> {
+fn what_for(words: &str) -> Option<Pair> {
     (!words.trim().is_empty()).then(|| pair("What for", lines(words)))
 }
 
@@ -184,9 +192,9 @@ fn sandbox_escape(
     body: &SandboxEscape,
     choice: &str,
     include_worktrees: bool,
-    details: &mut Vec<Fact>,
+    details: &mut Vec<Pair>,
 ) {
-    details.push(pair("Command", lines(&body.command)));
+    details.push(command(&body.command));
     details.push(pair("Folder", line(&body.cwd)));
     details.extend(what_for(&body.reason));
     let always = body.always_programs.as_ref();
@@ -206,7 +214,7 @@ fn paths(paths: &[String]) -> String {
 }
 
 /// The names of the changed settings, never their values.
-fn config_plan(plan: &ConfigPlan, details: &mut Vec<Fact>) {
+fn config_plan(plan: &ConfigPlan, details: &mut Vec<Pair>) {
     let mut setting = |name: String| details.push(pair("Setting", name));
     if plan.safety_level.is_some() {
         setting("Safety level".into());
@@ -262,7 +270,7 @@ fn config_plan(plan: &ConfigPlan, details: &mut Vec<Fact>) {
     }
 }
 
-fn vault_access(access: &VaultAccess, details: &mut Vec<Fact>) {
+fn vault_access(access: &VaultAccess, details: &mut Vec<Pair>) {
     let grants = match &access.change {
         AccessChange::Enroll {
             final_name,
@@ -340,7 +348,7 @@ fn secret_use(body: &SecretUse, answer: Option<&SecretUseAnswer>, asked: &mut As
     Ok(())
 }
 
-fn secret(statement: &Statement, list: &mut Vec<Fact>) {
+fn secret(statement: &Statement, list: &mut Vec<Pair>) {
     let (name, destination) = match statement.body() {
         Body::AgentSecret(body) => (&body.secret.name, &body.destination),
         Body::FlowSecret(body) => (&body.secret.name, &body.destination),
@@ -370,7 +378,7 @@ fn secret(statement: &Statement, list: &mut Vec<Fact>) {
                     format!("Used by SSH for {}@{}:{port}", line(user), line(host)),
                 ),
             });
-            list.push(pair("Command", lines(&body.command)));
+            list.push(command(&body.command));
             list.push(pair("Folder", line(&body.workdir)));
             list.extend(why);
             return;
@@ -392,7 +400,7 @@ fn secret(statement: &Statement, list: &mut Vec<Fact>) {
     list.push(pair(line(name), value));
 }
 
-fn grant_card(grant: &GrantRequest, choice: &str, details: &mut Vec<Fact>) -> Result<()> {
+fn grant_card(grant: &GrantRequest, choice: &str, details: &mut Vec<Pair>) -> Result<()> {
     let mut payloads = grant.payloads()?;
     let mut coverage = None;
     if grant.alternatives() {
@@ -419,7 +427,7 @@ fn permissions<'a>(
     payloads: &[&GrantPayload],
     filed: impl IntoIterator<Item = &'a FiledNames>,
     coverage: Option<Coverage>,
-    details: &mut Vec<Fact>,
+    details: &mut Vec<Pair>,
 ) {
     let names = placeholders(payloads.iter().copied(), filed);
     let mut computers = BTreeSet::new();
@@ -479,7 +487,7 @@ pub(super) fn placeholders<'a, 'b>(
 }
 
 /// One row of a permission card: who holds it, and what it's for.
-fn permission(row: &CardRow, coverage: Option<Coverage>) -> Fact {
+fn permission(row: &CardRow, coverage: Option<Coverage>) -> Pair {
     let mut parts = vec![match &row.resource {
         Some(resource) => format!("{} in {}", row.subject.name, resource.label),
         None => row.subject.name.clone(),

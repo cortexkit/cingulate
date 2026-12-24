@@ -15,6 +15,7 @@ use crate::{
     RETENTION_MS,
 };
 
+mod about;
 mod delete;
 mod kinds;
 mod migration;
@@ -269,7 +270,7 @@ fn a_permission_request_says_who_answered_and_from_where() {
             "facts": [
                 {"label":"Action","value":"Runs a command"},
                 {"label":"Folder","value":"/Users/zoe/garden"},
-                {"label":"Command","value":"npm test"},
+                {"label":"Command","value":"npm test","code":true},
                 {"label":"Reason","value":"Runs the tests."},
                 {"label":"Covers","value":"/Users/zoe/garden and everything in it"},
             ],
@@ -501,13 +502,13 @@ fn an_entry_stays_after_the_card_is_deleted() {
     assert_eq!(f.rows(), before);
 }
 
-/// The three ways in which a page is read, each in order of time.
+/// The ways to read entries by the time and the answerer. `tests/read.rs` looks at
+/// the ones by agent.
 #[test]
 fn a_page_in_order_of_time_needs_no_sorting() {
     let f = Scratch::new();
     for (filter, index) in [
         ("1", "answer_history_time"),
-        ("agent_id='a'", "answer_history_agent"),
         ("by_person=1", "answer_history_person"),
     ] {
         let plan: Vec<String> = f
@@ -552,8 +553,9 @@ fn a_large_entry_is_shortened_and_the_answer_is_recorded() {
 
 #[test]
 fn the_least_important_and_longest_texts_are_cut_first() {
-    let facts = |values: &[usize]| -> Vec<Fact> {
-        let fact = |length: &usize| Fact {
+    let facts = |values: &[usize]| -> Vec<Pair> {
+        let fact = |length: &usize| Pair {
+            code: false,
             label: "x".into(),
             value: "a".repeat(*length),
         };

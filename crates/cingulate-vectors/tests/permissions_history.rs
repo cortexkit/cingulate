@@ -98,7 +98,7 @@ async fn a_removed_permission_has_one_entry() {
     assert_eq!(
         all[0],
         json!({"answeredAtMs":permissions::NOW_MS + 1,"kind":"permission_removed",
-            "summary":"Removed: Don't allow Sending email to example.test",
+            "summary":"Removed a \"Don't allow\": Sending email to example.test",
             "subject":{"label":"Laptop · Marble"},
             "details":details("Sending email to example.test"),"choice":choice,
             "answeredBy":{"kind":"person","device":PHONE,"verified":true}})

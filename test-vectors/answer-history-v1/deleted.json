@@ -39,6 +39,7 @@
               "answeredAtMs": 1800028800000,
               "answeredBy": {
                 "device": "11111111111111111111111111111111",
+                "deviceKind": "phone",
                 "deviceName": "Zoe's phone",
                 "kind": "person",
                 "verified": true

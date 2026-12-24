@@ -15,6 +15,7 @@ impl ConsentStore {
     pub fn delete_history(&self, by: HistoryPerson<'_>, now_ms: i64) -> Result<usize> {
         let deleted = self.transaction(|tx| {
             let deleted = tx.execute("DELETE FROM answer_history", [])?;
+            tx.execute("DELETE FROM answer_history_agents", [])?;
             tx.execute("DELETE FROM device_names", [])?;
             tx.execute(
                 "UPDATE elicitation_records SET record_json=NULL \
@@ -50,6 +51,7 @@ impl ConsentStore {
                 agent_id: None,
                 by_person: true,
                 entry_json: write(&id, Some(entry.clone()), entry),
+                about: Vec::new(),
             };
             insert(tx, &id, Some(row))?;
             Ok(deleted)

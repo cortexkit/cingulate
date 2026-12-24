@@ -99,7 +99,7 @@ pub const MIGRATION_NAMESPACE: &str = "cingulate";
 /// How many change-log rows the store keeps for consent.watch_pending. A watch
 /// cursor older than the retained rows cannot be replayed and gets a reread.
 pub const CHANGE_LOG_ROWS: i64 = 4096;
-pub const MIGRATIONS: [Migration; 42] = [
+pub const MIGRATIONS: [Migration; 43] = [
     Migration {
         version: 1,
         statements: include_str!("../migrations/001_elicitation.sql"),
@@ -267,6 +267,10 @@ pub const MIGRATIONS: [Migration; 42] = [
     Migration {
         version: 42,
         statements: include_str!("../migrations/042_app_features.sql"),
+    },
+    Migration {
+        version: 43,
+        statements: include_str!("../migrations/043_history_agents.sql"),
     },
 ];
 
@@ -2452,6 +2456,9 @@ fn same_content(old: &ElicitationRecord, request: &ConsentRequest, subject: &Sub
     }
     previous.dedup_key = None;
     next.dedup_key = None;
+    // The id only picks the picture beside the service's name.
+    previous.target.id = None;
+    next.target.id = None;
     // Reply correlation can change on a refresh without replacing the card.
     previous.requester_ref = None;
     next.requester_ref = None;

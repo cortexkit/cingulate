@@ -70,7 +70,8 @@ and an answer to it returns `conflict`. The one exception is a card with
 nobody can say yes to a text that they haven't read. Otherwise only these change
 under the same id:
 
-- `expiresAtMs`, `blockUntilMs`, `servedAtMs`, `noAnswer` and displayed names
+- `expiresAtMs`, `blockUntilMs`, `servedAtMs`, `noAnswer`, displayed names and
+  [`target.id`](#the-picture-of-a-service-0780) (0.78.0)
 - `requirePresence`: without the check, the approval is refused
 - `cardPicks`: an answer with the old `picksDigest` is refused with
   `elicitation_card_changed`
@@ -375,6 +376,17 @@ and changes no default, settlement, expiry or presence rule. See the
 
 <a id="card-picks-and-the-persons-check-0340"></a>
 
+### The picture of a service (0.78.0)
+
+When `capabilities.provides` contains `card-target-id/v1`, `target` can have a third
+member beside `kind` and `label`: `id`, the full catalog name of the plugin or
+service that the card is about, such as `@example/plugin-mail`. It is 1 to 214
+visible ASCII characters without spaces. Use it only to find the picture. The
+publisher is part of the name because a short name isn't unique: with it alone, an
+app could show one publisher's logo on another's card. The requester wrote `id`, as
+it wrote `label`, so neither proves who asks. Without `id`, or when the catalog
+doesn't know it, show the card as before.
+
 ### Card picks and "Verify it's you" (0.34.0)
 
 Only generic consent cards may carry [picks](consent-requester-v2.md#card-picks-and-verify-its-you-0340).
@@ -563,8 +575,10 @@ consent.history {limit?: 1..100, before?: "<cursor>",
   restart, and when entries were deleted. Any other text is refused with
   `elicitation_invalid_request`, like every wrong parameter.
 - **Filters:** `answered_by: "fonso"` gives what Fonsos answered for their
-  workers. `agent_id` gives what was asked for one Fonso, its workers included.
-- **`names`:** the names of today for the agent ids in `subject` and `answeredBy`.
+  workers. `agent_id` gives what was asked for one Fonso, its workers included, and
+  every card that has it in `about`.
+- **`names`:** the names of today for the agent ids in `subject`, `about` and
+  `answeredBy`.
   An id without an entry has no name any more, or it wasn't found in time.
 
 An entry has these members. One without a value is left out.
@@ -575,13 +589,14 @@ An entry has these members. One without a value is left out.
 | `answeredAtMs` | When it was answered, by this computer's clock. |
 | `kind` | The kind of the card or permission request. An app shows an entry of an unknown kind, too: `summary` and `choice.answer` are enough for a row. |
 | `subject` | Who asked: `agentId`, `headAgentId`, `label`, `viaWorker`, `workerTitle`, `quickSession`, `project`, and `federated` as on cards. `label` is from the time of the request and can hold an id, so prefer the name of `headAgentId` in `names`. |
+| `about` | `["<agent id>", …]`: the Fonsos that the card is for when they didn't ask themselves, in the card's order and without the ones in `subject`. A permission card of the vault has the vault as its `subject` and names here whom the permission is for. It has everyone the card named, whatever was chosen. |
 | `summary` | One line that says what was asked. |
-| `title`, `prompt`, `target`, `facts` | As on the card. |
-| `details` | `[{label, value}]`: what exactly was asked for, where the members above don't say it. |
+| `title`, `prompt`, `target`, `facts` | As on the card, with `target.id` if it had one. |
+| `details` | `[{label, value, code?}]`: what exactly was asked for, where the members above don't say it. |
 | `refused` | The same for what the person left out. Only when they allowed a part. |
 | `choice` | `id`, `label` (the button as it was pressed), `effect`, `answer` and `standing`. |
 | `picked` | The labels that were selected on a card with lists. |
-| `answeredBy` | `kind` (`person` or `fonso`), `agentId` of a Fonso, `surface` (`operator_app` on the computer itself), `device` (the fingerprint of a paired device), `deviceName`, `deviceRemoved`, and `verified: true` after "Verify it's you". |
+| `answeredBy` | `kind` (`person` or `fonso`), `agentId` of a Fonso, `surface` (`operator_app` on the computer itself), `device` (the fingerprint of a paired device), `deviceName`, `deviceKind`, `deviceRemoved`, and `verified: true` after "Verify it's you". |
 | `shortened` | `true` when long texts were cut. |
 
 `choice.answer` is the word for the row, the same in every app: "Not allowed",
@@ -590,8 +605,14 @@ An entry has these members. One without a value is left out.
 about allowing something the label of the chosen option. `choice.standing: true`
 says that the answer left a permission behind that outlasts the one call.
 
+`code: true` on a line of `facts`, `details` or `refused` says that its `value` is a
+command, to be shown in a fixed typeface. Approvals sets it only where it wrote the
+line itself, never by what a requester called it. Entries from before 0.78.0 can lack
+it.
+
 `deviceName` is the name that Connected Devices gives out now, or the last one that
-it gave out. `deviceRemoved: true` says that the device isn't paired any more.
+it gave out. `deviceKind` is `computer` or `phone`, and is left out when that isn't
+known. `deviceRemoved: true` says that the device isn't paired any more.
 
 An entry never holds what the person typed, the text of a temporary preview,
 scripts, signed statements or signatures. See the
@@ -605,8 +626,9 @@ declined question, a permission that was gone already and a removal that was ask
 for before add none. Removing a permission on all computers after removing it on
 this one is a new removal.
 
-- `summary` is `Removed: ` and the permission's `scope_label`, with `Don't allow`
-  before it for a denial. When the permission couldn't be read, it says so.
+- `summary` is `Removed: ` and the permission's `scope_label`, and for a denial
+  `Removed a "Don't allow": ` and its `scope_label`. When the permission couldn't be
+  read, it says so.
 - `subject` is who had it: `agentId` for a Fonso, a `label` for others.
 - `details` has the permission's own texts, the module that kept it, and where it
   was removed.

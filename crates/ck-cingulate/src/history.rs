@@ -194,10 +194,12 @@ impl Handler {
             .into_iter()
             .map(|id| {
                 let paired = paired.as_ref();
+                let known = (paired.and_then(|paired| paired.get(&id)?.clone()))
+                    .or_else(|| Some(kept.remove(&id)?.0));
+                let (name, class) = known.map(|device| (device.name, device.class)).unzip();
                 let device = HistoryDevice {
-                    name: (paired.and_then(|paired| paired.get(&id)?.clone()))
-                        .or_else(|| Some(kept.remove(&id)?.0))
-                        .map(|device| device.name),
+                    name,
+                    class: class.flatten(),
                     removed: paired.is_some_and(|paired| !paired.contains_key(&id)),
                 };
                 (id, device)

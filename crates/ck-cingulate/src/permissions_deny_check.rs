@@ -130,7 +130,7 @@ pub(super) fn removed(
         (None, Some(sentence)) => sentence,
         (None, None) => format!("a permission in {}", clean(module_name).unwrap_or_default()),
         (Some(check), Some(sentence)) if check.reason == Reason::Deny => {
-            format!("Don't allow {sentence}")
+            return format!("Removed a \"Don't allow\": {sentence}");
         }
         (Some(check), _) => item(check, check.label.as_deref()),
     };

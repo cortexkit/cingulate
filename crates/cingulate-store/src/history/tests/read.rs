@@ -6,11 +6,16 @@ use super::{
 
 const STUDIO: &str = "10000000000000000000000000000000";
 
+const NAME_AGENTS: &str =
+    "INSERT INTO answer_history_agents(agent_id,answered_at_ms,seq,by_person) \
+     SELECT agent_id,answered_at_ms,seq,by_person FROM answer_history";
+
 /// Rows that say only when, for which Fonso and by whom.
 fn insert(f: &Scratch, id: &str, at: i64, agent: &str, by_person: bool) {
     f.sql(&format!(
         "INSERT INTO answer_history(elicitation_id,answered_at_ms,agent_id,by_person,entry_json) \
-         VALUES ('{id}',{at},'{agent}',{by_person},'{{\"v\":1,\"kind\":\"consent\"}}')"
+         VALUES ('{id}',{at},'{agent}',{by_person},'{{\"v\":1,\"kind\":\"consent\"}}');
+         {NAME_AGENTS} WHERE elicitation_id='{id}'"
     ));
 }
 
@@ -87,21 +92,22 @@ fn only_our_own_positions_are_read() {
     }
 }
 
-const FILTERS: [(Option<bool>, Option<&str>, &str); 6] = [
-    (None, None, "answer_history_time"),
-    (Some(true), None, "answer_history_person"),
-    (Some(false), None, "answer_history_person"),
-    (None, Some("agent-cedar"), "answer_history_agent"),
-    (Some(true), Some("agent-cedar"), "answer_history_person"),
-    (Some(false), Some("agent-cedar"), "answer_history_agent"),
+const FILTERS: [(Option<bool>, Option<&str>); 6] = [
+    (None, None),
+    (Some(true), None),
+    (Some(false), None),
+    (None, Some("agent-cedar")),
+    (Some(true), Some("agent-cedar")),
+    (Some(false), Some("agent-cedar")),
 ];
 
 /// The database goes straight to the place in one index, whatever the filter, and
-/// reads on from there in the right order.
+/// reads on from there in the right order. For one agent it reads the key of the
+/// agents' table and gets each entry by its number.
 #[test]
 fn no_page_scans_or_sorts_the_table() {
     let f = Scratch::new();
-    for (by_person, agent_id, index) in FILTERS {
+    for (by_person, agent_id) in FILTERS {
         let filter = HistoryFilter {
             by_person,
             agent_id,
@@ -116,24 +122,33 @@ fn no_page_scans_or_sorts_the_table() {
                 Ok(rows.collect::<rusqlite::Result<_>>()?)
             })
             .unwrap();
-        let expected = format!("SEARCH answer_history USING INDEX {index} (");
-        assert!(
-            plan.len() == 1 && plan[0].starts_with(&expected),
-            "{filter:?}: {plan:?}"
-        );
-        assert!(plan[0].contains("answered_at_ms<?"), "{filter:?}: {plan:?}");
+        let (start, rest): (_, &[&str]) = match (by_person, agent_id) {
+            (_, Some(_)) => (
+                "SEARCH named USING PRIMARY KEY (agent_id=? AND ",
+                &["SEARCH entry USING INTEGER PRIMARY KEY (rowid=?)"],
+            ),
+            (Some(_), None) => (
+                "SEARCH entry USING INDEX answer_history_person (by_person=? AND ",
+                &[],
+            ),
+            (None, None) => ("SEARCH entry USING INDEX answer_history_time (", &[]),
+        };
+        assert!(plan[0].starts_with(start), "{filter:?}: {plan:?}");
+        assert!(plan[0].contains("answered_at_ms"), "{filter:?}: {plan:?}");
+        assert_eq!(plan[1..], *rest, "{filter:?}");
     }
 }
 
 #[test]
 fn a_filter_fills_the_page_however_rare_its_entries_are() {
     let f = Scratch::new();
-    f.sql(
+    f.sql(&format!(
         "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<3000)
          INSERT INTO answer_history(elicitation_id,answered_at_ms,agent_id,by_person,entry_json)
              SELECT 'n'||i, i, CASE i%2 WHEN 0 THEN 'agent-cedar' ELSE 'agent-marble' END,
-                 i%500=0 OR i%500=1, '{\"v\":1,\"kind\":\"consent\"}' FROM n",
-    );
+                 i%500=0 OR i%500=1, '{{\"v\":1,\"kind\":\"consent\"}}' FROM n;
+         {NAME_AGENTS}"
+    ));
     let page = |by_person, agent_id| {
         let page = read(
             &f,

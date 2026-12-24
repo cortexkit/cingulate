@@ -201,6 +201,21 @@ fn cerebellum_bind() -> RouteBindRequest {
     )
 }
 
+fn plexus_bind() -> RouteBindRequest {
+    scoped_bind(
+        35,
+        "plexus",
+        ScopeStamp::new(
+            principal("prefrontal-core"),
+            HEAD_SCOPE_REF,
+            HEAD_SCOPE_EPOCH,
+            ScopeKind::Head,
+        )
+        .with_attributes(ScopeAttributes::new().with_agent_id(Some("agent-cedar".into())))
+        .with_owner_authorized(true),
+    )
+}
+
 fn head_relay_bind() -> RouteBindRequest {
     RouteBindRequest::new(
         RouteHandle::detached(34, 1),
@@ -243,6 +258,7 @@ impl Scene {
             ("other_phone", other_phone_bind()),
             ("non_operator_phone", non_operator_phone_bind()),
             ("requester_cerebellum", cerebellum_bind()),
+            ("requester_plexus", plexus_bind()),
             ("requester_aft", cedar_head_bind()),
             ("requester_aft_worker", river_worker_bind()),
             ("requester_aft_quick", quick_session_bind()),
@@ -947,6 +963,41 @@ async fn sandbox_escape_story() -> Value {
     scene.finish("sandbox_escape").await
 }
 
+/// A card whose target has the catalog name of the plugin that it is about.
+async fn target_id_story() -> Value {
+    let mut scene = Scene::start().await;
+    let plexus = "requester_plexus";
+    scene.set_story("a target with a catalog name");
+    let filing = |id: Option<&str>| {
+        let mut body = consent_filing(
+            "Send an email",
+            "Cedar wants to send the harvest list to the orchard club.",
+        );
+        body["target"] = json!({"kind": "app", "label": "Mail"});
+        if let Some(id) = id {
+            body["target"]["id"] = json!(id);
+        }
+        body["facts"] = json!([{"label": "Subject", "value": "Harvest list"}]);
+        body["scope"] = json!({"operation": "mail.send"});
+        body["dedup_key"] = json!("cedar-harvest-mail");
+        body
+    };
+    let id = scene.file(plexus, filing(None)).await;
+    scene.phone_get(&id, json!([])).await;
+    let again = scene
+        .file(plexus, filing(Some("@example/plugin-mail")))
+        .await;
+    assert_eq!(again, id, "the open card is updated in place");
+    scene.phone_list(json!([])).await;
+    scene.phone_get(&id, json!([])).await;
+    scene.requester_get(plexus, &id).await;
+
+    scene.set_story("a malformed catalog name");
+    let filing = filing(Some("plugin mail"));
+    scene.call(plexus, "consent.request", filing).await;
+    scene.finish("target_id").await
+}
+
 async fn refusals_story() -> Value {
     let mut scene = Scene::start().await;
 
@@ -1055,6 +1106,7 @@ pub async fn generate() -> BTreeMap<String, Vec<u8>> {
         ("macos-permission.json", macos_permission_story().await),
         ("sandbox-escape.json", sandbox_escape_story().await),
         ("refusals.json", refusals_story().await),
+        ("target-id.json", target_id_story().await),
     ];
     let root = support::corpus(CORPUS);
     let mut files = BTreeMap::new();

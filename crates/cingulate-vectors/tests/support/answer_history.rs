@@ -30,6 +30,7 @@ use subc_client_rs::{
     RouteBindRequest, RouteHandle,
 };
 use subc_protocol::{
+    peer::RouteBindPeer,
     scope::{
         FederatedAttributes, FederatedPeerClass, ParentState, RemoteClaim, ScopeAttributes,
         ScopeKind, ScopeParent, ScopeStamp,
@@ -53,6 +54,8 @@ const HOUR: i64 = 3_600_000;
 const STUDIO: &str = "10000000000000000000000000000000";
 const LAPTOP: &str = "20000000000000000000000000000000";
 const LAPTOP_FINGERPRINT: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+/// A phone that is unpaired on the way.
+const OLD_PHONE: &str = "44444444444444444444444444444444";
 
 /// The names that Fonsos and Projects gives out. Birch is deleted on the way.
 #[derive(Default)]
@@ -80,6 +83,7 @@ impl Resolver for FonsoNames {
 /// The other modules: some keep permissions, some know names.
 struct Modules {
     keepers: Runtime,
+    old_phone_is_gone: AtomicBool,
 }
 
 impl Modules {
@@ -112,6 +116,7 @@ impl Modules {
         vault.display_name = Some("Credential Vault".into());
         Self {
             keepers: Runtime::new(vec![mail, vault]),
+            old_phone_is_gone: AtomicBool::new(false),
         }
     }
 }
@@ -136,9 +141,15 @@ impl PermissionsRuntime for Modules {
                 "self": {"machine_id":STUDIO,"fingerprint":"a".repeat(32),"name":"Studio"},
                 "computers": [{"machine_id":LAPTOP,"fingerprint":LAPTOP_FINGERPRINT,"name":"Laptop"}],
             })),
-            ("callosum", "callosum.device_names") => Ok(json!({"names": {
-                answer_routes::DEVICE: {"name":"Zoe's phone","class":"phone"},
-            }})),
+            ("callosum", "callosum.device_names") => {
+                let mut names = json!({
+                    answer_routes::DEVICE: {"name":"Zoe's phone","class":"phone"},
+                });
+                if !self.old_phone_is_gone.load(Ordering::SeqCst) {
+                    names[OLD_PHONE] = json!({"name":"Zoe's old phone","class":"phone"});
+                }
+                Ok(json!({ "names": names }))
+            }
             ("prefrontal", "worker.describe") => Ok(json!({"title":"Water the beds"})),
             _ => Err(PermissionsCallError::Refused("unknown_method".into())),
         }
@@ -200,9 +211,27 @@ fn from_laptop() -> Stamp {
     Stamp::from_bind(&bind(&harness, worker::principal("plexus")).with_scope(scope))
 }
 
+fn old_phone() -> Stamp {
+    let facts = FederatedAttributes::new(
+        FederatedPeerClass::Phone,
+        OLD_PHONE.into(),
+        "pairing-old-phone".into(),
+        "Zoe's old phone".into(),
+    );
+    let callosum = worker::principal("callosum");
+    let scope = ScopeStamp::new(callosum.clone(), "old-phone", 1, ScopeKind::Federated)
+        .with_attributes(ScopeAttributes::new().with_federated(Some(facts)))
+        .with_parent_state(Some(ParentState::Linked));
+    let bind = bind(&format!("fed-phone:{OLD_PHONE}"), callosum)
+        .with_scope(scope)
+        .with_peer(RouteBindPeer::new().with_peer_build(Some("production".into())));
+    Stamp::from_bind(&bind)
+}
+
 fn route(name: &str) -> Stamp {
     match name {
         "phone" => Stamp::from_bind(&answer_routes::phone_bind()),
+        "old_phone" => old_phone(),
         "computer" => Stamp::from_bind(&answer_routes::local_bind()),
         "simulator" => Stamp::from_bind(&bind(
             "fed-sim:33333333333333333333333333333333",
@@ -218,6 +247,7 @@ fn route(name: &str) -> Stamp {
 struct Scene {
     f: Fixture,
     names: Arc<FonsoNames>,
+    modules: Arc<Modules>,
     steps: Vec<Value>,
 }
 
@@ -226,7 +256,8 @@ impl Scene {
         let names = Arc::new(FonsoNames::default());
         let rows = cingulate_store::CHANGE_LOG_ROWS;
         let f = Fixture::open_with_resolver(None, rows, names.clone()).await;
-        f.handler.set_permissions_runtime(Arc::new(Modules::new()));
+        let modules = Arc::new(Modules::new());
+        f.handler.set_permissions_runtime(modules.clone());
         f.handler
             .set_access_runtime(worker::Runtime::new(Ok(ScopeLife::Live(
                 cingulate_store::ScopeIdentity {
@@ -239,6 +270,7 @@ impl Scene {
         Self {
             f,
             names,
+            modules,
             steps: Vec::new(),
         }
     }
@@ -391,11 +423,11 @@ fn two_secrets(now: i64) -> (Value, Value) {
     (filing, answer)
 }
 
-/// A lasting permission for Cedar to use a secret on both computers.
-fn lasting_permission(now: i64) -> Value {
-    let row = RowInput {
+/// A lasting permission for these Fonsos to use a secret on both computers.
+fn lasting_permission(fonsos: &[&str], now: i64) -> Value {
+    let row = |fonso: &&str| RowInput {
         holder: Holder::Agent {
-            agent_id: "agent-cedar".into(),
+            agent_id: (*fonso).into(),
             workers: Some(false),
         },
         subject: Subject {
@@ -422,7 +454,7 @@ fn lasting_permission(now: i64) -> Value {
         grant_id: "31".repeat(16),
         issuer: "claustrum".into(),
         decision: Decision::Use,
-        rows: vec![row],
+        rows: fonsos.iter().map(row).collect(),
         computers: vec![STUDIO.into(), LAPTOP.into()],
         expires_at_ms: None,
         replaces: vec![],
@@ -528,7 +560,12 @@ async fn answers(scene: &Scene) {
     let now = DAY_1 + 2 * DAY + 3 * HOUR;
     let vault = Stamp::from_bind(&bind("vault", worker::principal("claustrum")));
     let id = scene
-        .file(3, 3, &vault, lasting_permission(now - 5_000))
+        .file(
+            3,
+            3,
+            &vault,
+            lasting_permission(&["agent-cedar"], now - 5_000),
+        )
         .await;
     let features = json!({"clientFeatures":["grant-card","grant-card-secrets"]});
     scene.answer("phone", &id, "decline", features).await;
@@ -549,6 +586,94 @@ async fn pages() -> Value {
     let marble = json!({"agent_id":"agent-marble"});
     scene.read("one agent", "computer", marble).await;
     scene.finish("pages")
+}
+
+/// One entry for each member that the three days above don't show.
+async fn members() -> Value {
+    let mut scene = Scene::start().await;
+    let cedar = |module| for_fonso(module, Some("agent-cedar"));
+
+    let filing = browser(
+        "Open the weather page?",
+        "Let Cedar open the weather page in the browser?",
+        "weather.example",
+    );
+    let id = scene.file(1, 1, &cedar("cerebellum"), filing).await;
+    scene
+        .answer("old_phone", &id, "allow_once", json!({}))
+        .await;
+    // Reading the page keeps the name, and only then is the phone unpaired.
+    scene
+        .f
+        .ok(&route("phone"), "consent.history", json!({}))
+        .await;
+    let gone = &scene.modules.old_phone_is_gone;
+    gone.store(true, Ordering::SeqCst);
+
+    let mut plan = browser(
+        "Publish the garden plan?",
+        "Let Cedar publish the plan for all beds?",
+        "garden.example",
+    );
+    plan["facts"] = (1..=12)
+        .map(|bed| {
+            let rows = "Tomatoes, basil and marigolds, watered in the evening. ".repeat(20);
+            json!({"label":format!("Bed {bed}"),"value":rows.trim_end()})
+        })
+        .collect();
+    let id = scene.file(1, 2, &cedar("cerebellum"), plan).await;
+    scene.answer("computer", &id, "allow_once", json!({})).await;
+
+    let mut planner = browser(
+        "Install Garden Planner",
+        "Let Garden Planner use these calendars and chats?",
+        "",
+    );
+    planner["target"] = json!({"kind":"pack","label":"Garden Planner"});
+    planner["facts"] = json!([]);
+    planner["scope"] = json!({"pack":"garden-planner"});
+    planner["options"] = json!([
+        {"id":"install","label":"Install","effect":"grant"},
+        {"id":"deny","label":"Don't install","effect":"decline"},
+    ]);
+    planner["picks_digest"] = json!("garden-planner v1");
+    planner["card_picks"] = json!({"sections":[
+        {"key":"calendars","kind":"calendar","label":"Calendars","item_noun":"calendar",
+         "min":1,"max":2,"provider_module":"calendar-kit","reads":"events.read",
+         "options":[{"id":"beds","label":"Garden beds"},{"id":"family","label":"Family"}]},
+        {"key":"chats","kind":"chat","label":"Chats","min":0,"max":1,
+         "options":[{"id":"club","label":"Garden Club"}]},
+    ]});
+    let id = scene.file(1, 3, &cedar("plexus"), planner).await;
+    let picks = json!({"clientFeatures":["option-group"],"picksDigest":"garden-planner v1",
+        "selections":{"calendars":["beds"],"chats":["club"]}});
+    scene.answer("phone", &id, "install", picks).await;
+
+    let mut mail = browser(
+        "Send an email",
+        "Cedar wants to send the seed list to the garden club.",
+        "",
+    );
+    mail["target"] = json!({"kind":"app","label":"Mail","id":"@example/plugin-mail"});
+    mail["facts"] = json!([{"label":"Subject","value":"Seed list"}]);
+    mail["scope"] = json!({"operation":"mail.send"});
+    let id = scene.file(1, 4, &cedar("plexus"), mail).await;
+    scene.answer("phone", &id, "allow_once", json!({})).await;
+
+    let vault = Stamp::from_bind(&bind("vault", worker::principal("claustrum")));
+    let both = ["agent-cedar", "agent-marble"];
+    let filing = lasting_permission(&both, DAY_1 + 5 * HOUR - 5_000);
+    let id = scene.file(1, 5, &vault, filing).await;
+    let features = json!({"clientFeatures":["grant-card","grant-card-secrets"]});
+    scene.answer("phone", &id, "decline", features).await;
+
+    scene.f.clock.set(DAY_1 + 6 * HOUR);
+    scene.read("rarer members", "phone", json!({})).await;
+    let marble = json!({"agent_id":"agent-marble","answered_by":"person"});
+    scene
+        .read("found by a Fonso it was for", "phone", marble)
+        .await;
+    scene.finish("members")
 }
 
 async fn empty() -> Value {
@@ -617,6 +742,7 @@ pub async fn generate() -> BTreeMap<String, Vec<u8>> {
     let mut files = BTreeMap::new();
     for (name, story) in [
         ("pages.json", pages().await),
+        ("members.json", members().await),
         ("empty.json", empty().await),
         ("refusals.json", refusals().await),
         ("removed.json", removed().await),

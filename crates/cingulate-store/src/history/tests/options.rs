@@ -3,7 +3,7 @@ use super::*;
 
 #[allow(dead_code)]
 #[path = "../../../../cingulate-vectors/tests/support/option_grant_input.rs"]
-mod input;
+pub(super) mod input;
 use input::{email_card, install_card, section, Permission, PACKAGE};
 
 fn sign(f: &Scratch, id: &str, choice: &str, selections: Option<&Value>) -> CardSignatures {
@@ -132,4 +132,18 @@ fn signed_ticks_are_told_with_the_ones_that_were_taken() {
             {"label":"Computers","value":studio},
         ])
     );
+}
+
+/// Without a `dedup_key` a repeated filing is known by its permission.
+#[test]
+fn a_repeated_permission_updates_the_catalog_name() {
+    let f = Scratch::new();
+    let mut card = always();
+    let id = f.file(card.clone());
+    for name in ["@example/plugin-gmail", "@example/plugin-mail"] {
+        card["target"]["id"] = json!(name);
+        assert_eq!(f.file(card.clone()), id);
+        let open = f.db().get_phone(&id, 1001).unwrap().unwrap();
+        assert_eq!(open.request.target.id.as_deref(), Some(name));
+    }
 }
