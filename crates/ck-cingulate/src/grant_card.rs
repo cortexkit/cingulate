@@ -15,6 +15,8 @@ use serde_json::{json, Value};
 use crate::{grant_prompt, permissions_deny_check::hidden, signature_list, Handler, Stamp};
 
 const NAME_TIMEOUT: Duration = Duration::from_millis(500);
+/// The longest name that apps show on a card.
+const MAX_NAME_CHARS: usize = 64;
 
 #[derive(Clone, Deserialize)]
 pub(super) struct Computer {
@@ -71,7 +73,22 @@ fn payload_agent_ids(payload: &GrantPayload, agent_ids: &mut BTreeSet<String>) {
 /// Apps refuse a card whose names are empty or hold hidden characters, so such
 /// a name counts as missing and the card shows the id.
 fn fit_to_show(name: &str) -> bool {
-    !name.trim().is_empty() && name.chars().count() <= 64 && !name.chars().any(hidden)
+    !name.trim().is_empty() && name.chars().count() <= MAX_NAME_CHARS && !name.chars().any(hidden)
+}
+
+/// The person named this computer, so an odd or long name is made fit to show
+/// instead of being replaced by an ID. Nothing left counts as no name.
+fn computer_name(name: &str) -> Option<String> {
+    let mut shown: String = name.chars().filter(|&c| !hidden(c)).collect();
+    if shown.trim().is_empty() {
+        return None;
+    }
+    if let Some((end, _)) = shown.char_indices().nth(MAX_NAME_CHARS) {
+        shown.truncate(end);
+        shown.pop();
+        shown.push('…');
+    }
+    Some(shown)
 }
 
 fn flow_secrets(record: &ElicitationRecord) -> Option<FlowInstallSecrets> {
@@ -237,7 +254,7 @@ impl Handler {
             local = Some(reply.local.machine_id.clone());
             for computer in std::iter::once(reply.local).chain(reply.computers) {
                 if machine_ids.contains(&computer.machine_id) {
-                    if let Some(name) = computer.name.filter(|name| !name.trim().is_empty()) {
+                    if let Some(name) = computer.name {
                         names.computers.entry(computer.machine_id).or_insert(Name {
                             name,
                             source: "paired".into(),
@@ -251,14 +268,18 @@ impl Handler {
 
     pub(super) async fn read_connected_computers(&self, params: Value) -> Option<ComputersRead> {
         let runtime = self.permissions_runtime();
-        tokio::time::timeout(
+        let reply = tokio::time::timeout(
             NAME_TIMEOUT,
             runtime.call("callosum", "callosum.computers_read", params),
         )
         .await
-        .ok()
-        .and_then(Result::ok)
-        .and_then(|value| serde_json::from_value(value).ok())
+        .ok()?
+        .ok()?;
+        let mut read: ComputersRead = serde_json::from_value(reply).ok()?;
+        for computer in std::iter::once(&mut read.local).chain(&mut read.computers) {
+            computer.name = computer.name.as_deref().and_then(computer_name);
+        }
+        Some(read)
     }
 }
 
@@ -502,6 +523,35 @@ mod tests {
             1_800_000_000_000,
         )
         .unwrap()
+    }
+
+    #[tokio::test]
+    async fn a_computer_keeps_its_name_without_the_characters_that_apps_refuse() {
+        let handler = Handler::new(Options::default());
+        let id = "1".repeat(32);
+        for (name, expected) in [
+            ("👩\u{200d}💻 Studio", Some("👩💻 Studio".to_owned())),
+            ("Home\u{202e}\n Desk", Some("Home Desk".to_owned())),
+            (&"ö".repeat(64), Some("ö".repeat(64))),
+            (&"ö".repeat(65), Some(format!("{}…", "ö".repeat(63)))),
+            ("\u{200b} \u{feff}", None),
+        ] {
+            let computer = json!({"machine_id":id,"fingerprint":id,"name":name});
+            handler.set_permissions_runtime(Arc::new(ComputersReply {
+                ids: vec![id.clone()],
+                reply: json!({"self":computer,"computers":[]}),
+            }));
+            let (names, local) = handler.lookup_grant_computers([id.clone()].into()).await;
+            assert_eq!(
+                names.computers.get(&id).map(|name| &name.name),
+                expected.as_ref()
+            );
+            assert_eq!(
+                local.as_ref(),
+                Some(&id),
+                "the computer itself is still known"
+            );
+        }
     }
 
     #[tokio::test]

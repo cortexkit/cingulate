@@ -1064,7 +1064,9 @@ for computer names; missing names, unavailable reads, and timeouts never hide a
 computer. Since 0.70.0 a Fonso's row carries its name from Agents and Projects
 (`name_source: "directory"`), and a bot's or saved key's row the name its guard
 filed (`"guard"`). A missing name, or one with hidden characters, shows as the
-ID with `name_source: "unknown"`. Treat `name_source` as open text. Project holders still show their IDs,
+ID with `name_source: "unknown"`. Since 0.75.0 a computer keeps the name the person
+gave it: hidden characters are taken out and a name of more than 64 characters is
+shortened. Treat `name_source` as open text. Project holders still show their IDs,
 which are folder paths. **A path can hold any character except NUL, so make control,
 direction, line-break and zero-width characters visible before you draw one**; the
 served `prompt` has U+FFFD in their place (0.75.0). The generic title uses the rendered title, and the short prompt

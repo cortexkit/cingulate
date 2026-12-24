@@ -46,7 +46,7 @@ impl IssuingComputer {
         let (machine_id, name) = matched.map_or((None, None), |computer| {
             (Some(computer.machine_id), computer.name)
         });
-        let (name, name_source) = name.filter(|name| !name.trim().is_empty()).map_or_else(
+        let (name, name_source) = name.map_or_else(
             || (format!("Unknown computer ‹{short_id}›"), "unknown"),
             |name| (name, "paired"),
         );
