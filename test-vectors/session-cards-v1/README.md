@@ -16,6 +16,10 @@ its usual lasting option.
 | `{access,sandbox}-answer-lasting-{request,reply}.json` | Phone tries `allow_scope` or `always_programs` and gets `elicitation_choice_not_offered`; the card stays pending. |
 | `{access,sandbox}-answer-once-{request,reply}.json` | Phone chooses `allow_once` or `run_once` and the settlement reply still omits lasting options. |
 
+The session has no project, so `subject.label` of every card is `Quick session`. Until
+0.78.0, the sandbox-escape cards had `reserved:aft` there; the older recording is under
+the tag `session-cards-v1`, this one under `session-cards-v1.1`.
+
 Requests are complete management call bodies. Reply files contain the exact
 handler response bytes, including answer refusals returned in `result`.
 The test checks the exact file set, reply bytes and `SHA256SUMS`. To regenerate:

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A command card of a quick session without a project now says "Quick session" at the top, like its cards for
+  files, and no longer the name of the module that filed it. Samples: `session-cards-v1.1`.
 - New operation `consent.history`: the apps can show what was asked, who answered, when and from which device,
   also after a card's content was deleted, and which permissions were removed. `consent.history_delete` empties
   the list after "Verify it's you". Declares `answer-history/v1`; samples in `answer-history-v1`.

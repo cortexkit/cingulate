@@ -34,6 +34,10 @@ choice returns `ok: false` and `code: "elicitation_choice_not_offered"`; the car
 stays pending. Generic consent, signed grant cards and vault statement approvals
 are unchanged. See the [served samples](../../test-vectors/session-cards-v1/README.md).
 
+`subject.label` of both kinds is `Quick session`, or `Quick session in project Garden`
+when the session has a project. Before 0.78.0, a sandbox-escape card of a session
+without a project had the bare `reserved:aft` there.
+
 ## What an app may ignore (0.72.0)
 
 Phones are updated late, so an app will meet cards that are newer than itself.
