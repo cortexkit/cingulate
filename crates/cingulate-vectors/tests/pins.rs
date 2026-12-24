@@ -302,7 +302,7 @@ fn permissions_secret_fleet_served_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "permissions-secret-fleet-served-v1";
     pin(
         name,
-        "da6f10f18503541ce9093afb0ba5214d73b21a7eccdc10a08311bf05b0038e66",
+        "65fafb8babbc158ec80324741ec0b0f4aa158b186348de38f431df877a9478e1",
     );
     coverage_beside(name, 10, &["inputs"]);
     let inputs = "permissions-secret-fleet-served-v1/inputs";

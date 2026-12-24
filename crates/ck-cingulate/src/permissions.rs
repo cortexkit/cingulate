@@ -1001,12 +1001,11 @@ impl Handler {
             if !confirmed {
                 return Ok(json!({"outcome":"refused","code":"operator_confirmation_declined"}));
             }
-            let fleet = if rows.is_ok() {
-                self.inner.grant_revokes.page_fleet_row(module, id)
-            } else {
-                remembered_row
-                    .and_then(|row| Some(Fleet::from_row(row)?.snapshot(module, id, row.clone())))
-            };
+            // Keep a copy of the permission that this removal ends: other
+            // computers may still have it.
+            let fleet = current_row
+                .or(remembered_row)
+                .and_then(|row| Some(Fleet::from_row(row)?.snapshot(module, id, row.clone())));
             if provider.durable && !no_bus {
                 self.queue_grant_revoke(
                     module,

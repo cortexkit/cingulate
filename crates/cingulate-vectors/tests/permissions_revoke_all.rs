@@ -818,3 +818,32 @@ async fn a_removal_that_no_stopped_guard_can_receive_asks_nobody_to_verify() {
         );
     }
 }
+
+#[tokio::test]
+async fn a_single_removal_keeps_the_permission_it_just_read() {
+    // The page last read grant 60. The module that holds the permission has
+    // replaced it by grant 61 since then.
+    for page_was_read in [false, true] {
+        let statuses = new_statuses();
+        let old = fleet_row("shared", "shared", 60);
+        let old = runtime(vec![old], true, true, true, Bus::Listed, &statuses);
+        let fixture = open_fixture(old).await;
+        if page_was_read {
+            list(&fixture.handler, json!({})).await;
+        }
+        let set = |rows| {
+            let runtime = runtime(rows, true, true, true, Bus::Listed, &statuses);
+            fixture.handler.set_permissions_runtime(runtime);
+        };
+        set(vec![fleet_row("shared", "shared", 61)]);
+        let request = json!({"module":MODULE,"id":"shared"});
+        let reply = confirmed_phone_revoke(&fixture.handler, request).await;
+        assert_eq!(reply.unwrap()["outcome"], "revoked");
+
+        set(vec![]);
+        let listed = list(&fixture.handler, json!({})).await;
+        let kept = find_row(&module_entry(&listed, MODULE)["grants"], "shared");
+        assert_eq!(kept["fleet"]["grant_id"], format!("{:032x}", 61));
+        assert_eq!(kept["revoke"]["scope"], "this_computer");
+    }
+}

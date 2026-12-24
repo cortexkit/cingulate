@@ -31,6 +31,10 @@
   read as refused, although it was kept and removed the permission later.
 - Removing a permission of a stopped module that can't be told later no longer asks for "Verify it's you"
   first, only to say that the module can't be reached.
+- After a shared permission was removed on one computer, the page still shows the other computers that have
+  it, also when nobody had opened the page since Approvals started. In
+  `permissions-secret-fleet-served-v1` the sample `non-home-revoke-legacy.json` gains
+  `fleet_status_read_at_ms` in `list_after`.
 - Newer shared libraries. When the message bus loses a change while a computer's own bus restarts, it is
   noticed within five seconds instead of minutes later.
 

@@ -3,6 +3,7 @@
     "method": "permissions.list_all",
     "now_ms": 1797767856724,
     "reply": {
+      "fleet_status_read_at_ms": 1797767856724,
       "modules": [
         {
           "grants": [],

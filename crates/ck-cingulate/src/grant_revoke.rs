@@ -66,14 +66,10 @@ pub(super) struct State {
 struct Inventory {
     last_complete_catalog: Option<(u64, BTreeSet<String>)>,
     reads: BTreeMap<String, LastRead>,
-    // The live legacy path used only page reads for these revoke details.
-    // Preflight reads populate last_read without changing that path's wire.
-    page_observed: BTreeMap<String, BTreeMap<String, PageGrant>>,
-}
-
-struct PageGrant {
-    granted_at_ms: Option<i64>,
-    fleet: Option<FleetRevokeRow>,
+    // When each listed permission was given, by module and row id, for the
+    // removal of a permission that no other computer shares. Only the page
+    // fills it, so a read made for a removal doesn't change that event.
+    page_granted_at_ms: BTreeMap<String, BTreeMap<String, i64>>,
 }
 
 #[derive(Clone)]
@@ -103,7 +99,7 @@ impl State {
             .reads
             .retain(|module, read| read.catalog_order > order || modules.contains(module));
         inventory
-            .page_observed
+            .page_granted_at_ms
             .retain(|module, _| modules.contains(module));
         inventory.last_complete_catalog = Some((order, modules));
     }
@@ -182,7 +178,7 @@ impl State {
             return;
         }
         let grants = inventory
-            .page_observed
+            .page_granted_at_ms
             .entry(module.to_owned())
             .or_default();
         if !filtered {
@@ -190,20 +186,10 @@ impl State {
         }
         for row in rows {
             if let Some(id) = row["id"].as_str() {
-                let granted_at_ms = row["granted_at_ms"].as_i64();
-                let fleet = permissions_fleet::Fleet::from_row(row)
-                    .map(|fleet| fleet.snapshot(module, id, row.clone()));
-                if granted_at_ms.is_some() || fleet.is_some() {
-                    grants.insert(
-                        id.to_owned(),
-                        PageGrant {
-                            granted_at_ms,
-                            fleet,
-                        },
-                    );
-                } else {
-                    grants.remove(id);
-                }
+                match row["granted_at_ms"].as_i64() {
+                    Some(at) => grants.insert(id.to_owned(), at),
+                    None => grants.remove(id),
+                };
             }
         }
     }
@@ -212,21 +198,10 @@ impl State {
         self.inventory
             .lock()
             .expect("grant inventory lock")
-            .page_observed
+            .page_granted_at_ms
             .get(module)?
             .get(grant_id)
-            .and_then(|row| row.granted_at_ms)
-    }
-
-    pub(super) fn page_fleet_row(&self, module: &str, grant_id: &str) -> Option<FleetRevokeRow> {
-        self.inventory
-            .lock()
-            .expect("grant inventory lock")
-            .page_observed
-            .get(module)?
-            .get(grant_id)?
-            .fleet
-            .clone()
+            .copied()
     }
 
     fn publisher(&self) -> Option<Arc<dyn GrantRevokePublisher>> {
