@@ -98,8 +98,11 @@ loosens a restriction, so it asks you to **Verify it's you**.
   permission. Some other cards, such as a plan to change settings, also need
   a signed answer. The module that will enforce the decision verifies the
   signature. Recording an answer is not the same as applying the permission.
-- **Silence gives no permission.** Until you answer, the request has no
-  approval. A timeout or failed check never counts as approval.
+- **Silence gives no permission.** Until it is answered, the request has no
+  approval. A timeout or failed check never counts as approval. When a worker asks
+  to read or change files or to run a command inside the sandbox, the Fonso that
+  started it can answer first, and can allow only what it may do itself. Otherwise
+  the question comes to you.
 
 **What it stores.** Approvals keeps cards, decisions and pending permission
 removals in a local SQLite database. It also keeps signed shared permissions
