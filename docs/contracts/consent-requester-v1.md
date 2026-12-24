@@ -418,6 +418,7 @@ a cancelled mutation may already have committed, so read back before deciding.
 | `elicitation_requester_refused` | Principal not allowed, kind not allowed for it, or carrier missing an attested agent. |
 | `elicitation_invalid_request` | Closed envelope/type/range errors, unknown keys, invalid options/target/expiry/schema, missing decision object or scope/digest; bad operation params/cursors; or single record exceeding a page budget. |
 | `elicitation_unknown_kind` | Unsupported request kind after decoding. |
+| `elicitation_too_many_open` | 500 cards of this owner are open, or 500 permission requests of the asking session (0.75.0). Nothing was filed. Try again when some of them are closed; use a `dedup_key` for repeats. A repeat of an open card is never refused. |
 | `elicitation_fail_closed_required` | Default is not a decline option, or `on_expiry` is not `deny`. |
 | `consent_retired` | A carrier's attested subject resolves as retired. Unavailable name resolution falls back to raw agent id, not authority. |
 | `elicitation_not_owner` | An id operation names an unknown card or a card outside this route's owner. |

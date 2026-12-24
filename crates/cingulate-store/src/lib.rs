@@ -29,6 +29,7 @@ mod config_plan;
 mod grant_cards;
 mod grant_outbox;
 mod grant_revoke;
+mod open_cards;
 pub use card_settled::{
     CardSettled, CardSettledCounts, CARD_SETTLED_PENDING_CAP, CARD_SETTLED_READERS,
 };
@@ -54,6 +55,7 @@ pub use grant_revoke::{
     FleetStatusTarget, GrantRevoke, PendingRevoke, RevokeCheck, RevokeConfirmation,
     UnconfirmedRevoke,
 };
+pub use open_cards::{OpenCard, MAX_OPEN_CARDS};
 use person_notice::enqueue_person_notice;
 pub use record::{
     ElicitationRecord, FlowGrantContainer, State, Subject, ACCESS_ADDED, LATE_ANSWER_PURPOSE,
@@ -807,6 +809,12 @@ impl ConsentStore {
             // A repeated filing returned its open card above, also when one of
             // that card's permissions has ended since.
             grant_cards::refuse_ended_filing(&request, flow_secrets.as_ref(), now_ms)?;
+            open_cards::check_room(
+                tx,
+                "SELECT COUNT(*) FROM elicitation_records \
+                 WHERE owner=?1 AND state='pending' AND (expires_at_ms IS NULL OR expires_at_ms>?2)",
+                params![identity.owner, now_ms],
+            )?;
             let seq: i64 = tx.query_row(
                 "UPDATE cingulate_id_seq SET value=value+1 \
                  WHERE singleton=1 AND value<9223372036854775807 RETURNING value",

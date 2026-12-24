@@ -64,6 +64,8 @@ pub use permissions::{PermissionsCallError, PermissionsCatalog, PermissionsRunti
 #[cfg(test)]
 mod operator_app_tests;
 mod operator_summary;
+mod pending_list;
+use pending_list::Listed;
 mod pending_watch;
 #[cfg(test)]
 mod person_notice_tests;
@@ -3130,73 +3132,39 @@ impl Handler {
                     {
                         return Ok(json!({"unchanged":true,"revision":revision}));
                     }
-                    let mut records = Vec::new();
-                    let mut bytes = 0;
-                    let mut last = None;
-                    let mut continuation = None;
-                    let mut cards: Vec<_> = store
-                        .pending()
-                        .map_err(store_error)?
-                        .into_iter()
-                        .filter(|record| stamp.card_visible(record, &params))
-                        .map(|record| {
-                            let key = (record.created_at_ms, record.elicitation_id.clone());
-                            let value = self.project_phone(
-                                &record,
-                                blocks.get(&record.elicitation_id).copied(),
-                                preview_once,
-                            );
-                            let mut value = secret_use::project(
-                                grant_card::project(value, &record, &grant_names)?,
-                                &record,
-                                &secret_use_names,
-                            );
-                            signature_list::mark(&mut value, &record, &list_modules);
-                            Ok((key, surface_options(value, shown)))
-                        })
-                        .collect::<Result<_, Refusal>>()?;
-                    for record in store.access_pending().map_err(store_error)? {
-                        if record.state == "pending:user" {
-                            // Permission asks share the same creation-order cursor
-                            // as generic cards; neither kind needs an expiry to sort.
-                            let value = Self::access_phone_wire(
+                    let page = pending_list::page(store, after.as_ref(), now, |listed| {
+                        let mut value = match listed {
+                            Listed::Card(record) if !stamp.card_visible(&record, &params) => {
+                                return Ok(None);
+                            }
+                            Listed::Card(record) => {
+                                let value = self.project_phone(
+                                    &record,
+                                    blocks.get(&record.elicitation_id).copied(),
+                                    preview_once,
+                                );
+                                let mut value = secret_use::project(
+                                    grant_card::project(value, &record, &grant_names)?,
+                                    &record,
+                                    &secret_use_names,
+                                );
+                                signature_list::mark(&mut value, &record, &list_modules);
+                                surface_options(value, shown)
+                            }
+                            Listed::Ask(record) => Self::access_phone_wire(
                                 &record,
                                 blocks.get(&record.elicitation_id).copied(),
                                 access_names.get(&record.elicitation_id),
-                            );
-                            cards.push((
-                                (record.created_at_ms, record.elicitation_id.clone()),
-                                value,
-                            ));
-                        }
-                    }
-                    cards.sort_by(|a, b| a.0.cmp(&b.0));
-                    for (key, mut value) in cards {
-                        if after.as_ref().is_some_and(|after| &key <= after) {
-                            continue;
-                        }
+                            ),
+                        };
                         cingulate_store::omit_package_bodies(&mut value);
                         if served_time {
                             value["servedAtMs"] = json!(now);
                         }
-                        let size = serde_json::to_vec(&value)
-                            .expect("projection serialization")
-                            .len()
-                            + 1;
-                        if bytes + size > cingulate_store::PAGE_RECORD_BYTES {
-                            if records.is_empty() {
-                                return Err(invalid("card projection exceeds page budget")
-                                    .reason("page_budget"));
-                            }
-                            continuation = last;
-                            break;
-                        }
-                        records.push(value);
-                        bytes += size;
-                        last = Some(json!({"created_at_ms":key.0,"elicitation_id":key.1}));
-                    }
-                    let mut reply = json!({"records":records,"revision":revision});
-                    if let Some(continuation) = continuation {
+                        Ok(Some(value))
+                    })?;
+                    let mut reply = json!({"records":page.records,"revision":revision});
+                    if let Some(continuation) = page.continuation {
                         reply["continuation"] = continuation;
                     }
                     reply

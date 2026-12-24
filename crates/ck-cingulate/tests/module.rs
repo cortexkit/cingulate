@@ -4044,6 +4044,38 @@ async fn cerebellum_requester_ref_is_not_a_dedup_key() {
     assert_ne!(f.request(&cerebellum(), request).await, keyed);
 }
 
+/// The store stays locked while a page is built, so a page reads no card behind
+/// the first that no longer fits. The last card here can't be decoded, so a page
+/// that read it would fail.
+#[tokio::test]
+async fn a_list_page_reads_only_the_cards_it_shows() {
+    let f = Fixture::open(Some("m1")).await;
+    let mut ids = Vec::new();
+    for _ in 0..4 {
+        let mut filing = body();
+        filing["prompt"] = json!("x".repeat(1_100_000));
+        ids.push(f.request(&direct(), filing).await);
+    }
+    f.db()
+        .execute(
+            "UPDATE elicitation_records \
+             SET record_json=json_object('createdAtMs',json_extract(record_json,'$.createdAtMs')) \
+             WHERE elicitation_id=?1",
+            [&ids[3]],
+        )
+        .unwrap();
+    let phone = paired_phone();
+    let page = ok(&f.handler, &phone, "consent.list_pending", json!({})).await;
+    let shown: Vec<_> = page["records"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|card| card["elicitationId"].as_str().unwrap())
+        .collect();
+    assert_eq!(shown, ids[..2]);
+    assert_eq!(page["continuation"]["elicitation_id"], ids[1]);
+}
+
 #[tokio::test]
 async fn mixed_deadline_paging_walk_returns_every_card_once_in_creation_order() {
     let f = Fixture::open(None).await;

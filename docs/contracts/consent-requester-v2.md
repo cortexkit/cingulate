@@ -795,7 +795,8 @@ For permission asks, `params` is a closed object with `kind`, optional
 `require_presence`, `no_answer` and `applies_to`, and the following fields,
 not a nested body. Unknown keys (including `parent`, `scope`, requester identity and expiry)
 refuse `elicitation_invalid_request`. The entire framed request retains v1's
-1,310,720-byte limit; no field is truncated.
+1,310,720-byte limit; no field is truncated. A session with 500 open permission
+requests gets `elicitation_too_many_open` for another one (0.75.0).
 
 | `tool_permission` field | Rule |
 |---|---|
