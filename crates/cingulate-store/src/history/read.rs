@@ -183,6 +183,7 @@ pub(super) fn finished(kind: &str, choice: &Value, refused: bool) -> Option<Fini
                 standing: false,
             });
         }
+        ("lift", _) if kind == "denial_lifted" => ("Allowed again", false),
         // The options of such a card aren't about allowing something. Only a
         // settings card has an approval among its choices of this kind.
         ("choose", _) if kind != "config_plan" => (label?, false),
@@ -362,8 +363,8 @@ fn composed(entry: &mut Map<String, Value>, mut visit: impl FnMut(&mut String)) 
         .and_then(Value::as_str)
         .unwrap_or_default()
         .to_owned();
-    let grant = kind == "grant";
-    if grant || kind == "vault_recovery_passkey" {
+    let grant = matches!(kind.as_str(), "grant" | "permission_given");
+    if grant || matches!(kind.as_str(), "denial_lifted" | "vault_recovery_passkey") {
         if let Some(Value::String(summary)) = entry.get_mut("summary") {
             visit(summary);
         }
@@ -380,7 +381,7 @@ fn composed(entry: &mut Map<String, Value>, mut visit: impl FnMut(&mut String)) 
             }
             if let Some(Value::String(value)) = pair.get_mut("value") {
                 let composed = match kind.as_str() {
-                    "grant" => true,
+                    "grant" | "permission_given" | "denial_lifted" => true,
                     // "Used by sudo on" and the computer, and nothing else.
                     "secret_use" => value.strip_prefix("Used by sudo on ").is_some_and(|rest| {
                         rest.starts_with('{') && rest.find('}') == Some(rest.len() - 1)

@@ -3,9 +3,12 @@
 //!
 //! The caller sends only ids and digests. Everything that gets signed comes from
 //! the containers that the modules hold, read again for every call. Nothing is
-//! stored: until the signed records are published, nothing has changed.
+//! stored on disk: until the signed records are published, nothing has changed.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    sync::Arc,
+};
 
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
 use cingulate_decode::{SignedDeny, SignedGrant};
@@ -13,6 +16,7 @@ use cingulate_grant::{
     permission_lines, render, render_computers, render_deny, DenyHolder, GrantInput, GrantPayload,
     Holder, Name, Names, RowInput, SubjectKind,
 };
+use cingulate_store::HistoryDenial;
 use cortexkit_fleet_records::{Computers, DenyLift, Grant, LiftedDeny, Record};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -282,6 +286,16 @@ pub(super) struct Read {
 }
 
 impl Read {
+    pub(super) fn history_denial(&self) -> Option<HistoryDenial<'_>> {
+        let Held::Deny(deny) = &self.held else {
+            return None;
+        };
+        Some(HistoryDenial {
+            payload: &deny.payload,
+            subject_names: &self.subject_names,
+        })
+    }
+
     pub(super) fn issued_by(&self, module: &str) -> bool {
         matches!(&self.held, Held::Deny(deny) if deny.record.issuer == module)
     }
@@ -560,8 +574,8 @@ impl Handler {
                 (computer.machine_id, name)
             })
             .collect();
-        let mut reply =
-            json!({"records":records,"names":name_map(&names.agents),"computers":computers});
+        let mut reply = json!({"records":records,"names":name_map(&names.agents),
+            "computers":computers,"publish_accepts":["subject_names"]});
         if !names.subjects.is_empty() {
             reply["subject_names"] = json!(name_map(&names.subjects));
         }
@@ -581,7 +595,7 @@ impl Handler {
         &self,
         action: Action,
         targets: &[Target<'_>],
-    ) -> Result<Result<Vec<(String, Read)>, (Problem, Vec<usize>)>, Refusal> {
+    ) -> Result<Result<Vec<(String, Arc<Read>)>, (Problem, Vec<usize>)>, Refusal> {
         let runtime = self.permissions_runtime();
         let list = ModuleList::read_for_page(runtime.as_ref(), &self.inner.grant_revokes).await?;
         let (order, modules_missing) = (list.order, list.incomplete());
@@ -691,7 +705,12 @@ impl Handler {
             .iter()
             .filter_map(|target| {
                 let key = (target.module.to_owned(), target.record_digest.to_owned());
-                let read = records.remove(&key)?.ok()?;
+                let read = Arc::new(records.remove(&key)?.ok()?);
+                if action == Action::Lift {
+                    self.inner
+                        .denial_records
+                        .remember(key.clone(), order, read.clone());
+                }
                 Some((key.1, read))
             })
             .collect();
@@ -699,7 +718,7 @@ impl Handler {
     }
 
     /// The names for the sentences and the cards. A missing name shows the id.
-    async fn record_names(&self, records: &[(String, Read)]) -> Names {
+    async fn record_names(&self, records: &[(String, Arc<Read>)]) -> Names {
         let mut machine_ids = BTreeSet::new();
         let mut subjects = BTreeMap::new();
         for (_, read) in records {
@@ -713,7 +732,7 @@ impl Handler {
         }
         let ((computers, _), mut names) = tokio::join!(
             self.lookup_grant_computers(machine_ids),
-            self.record_holder_names(records.iter().map(|(_, read)| read)),
+            self.record_holder_names(records.iter().map(|(_, read)| read.as_ref())),
         );
         names.computers = computers.computers;
         names.subjects = subjects;

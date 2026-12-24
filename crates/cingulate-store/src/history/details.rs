@@ -437,7 +437,7 @@ fn grant_card(grant: &GrantRequest, choice: &str, details: &mut Vec<Pair>) -> Re
 }
 
 /// The rows of permissions, and the computers on which they count.
-fn permissions<'a>(
+pub(super) fn permissions<'a>(
     payloads: &[&GrantPayload],
     filed: impl IntoIterator<Item = &'a FiledNames>,
     coverage: Option<Coverage>,
@@ -458,7 +458,7 @@ fn permissions<'a>(
 /// Whether a permission covers the workers of its Fonso, where the row doesn't
 /// say what was chosen.
 #[derive(Clone, Copy)]
-enum Coverage {
+pub(super) enum Coverage {
     FonsoAlone,
     NotChosen,
 }

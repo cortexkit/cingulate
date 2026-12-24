@@ -92,7 +92,7 @@ pub(super) fn of_card(record: &ElicitationRecord, choice: &str) -> Result<String
 }
 
 /// The line of a permission card, with the forms that names replace later.
-fn permissions<'a>(
+pub(super) fn permissions<'a>(
     payloads: Vec<GrantPayload>,
     filed: impl IntoIterator<Item = &'a BTreeMap<String, String>>,
     alternatives: bool,

@@ -1232,6 +1232,7 @@ containers. It never takes more from the caller than ids and digests.
              "lines":["Cedar may send email with Gmail to anna@example.com."]}],
  "names":{"agent-cedar":"Cedar"},
  "subject_names":{"connection:gmail-1":"Gmail"},
+ "publish_accepts":["subject_names"],
  "computers":{"10000000000000000000000000000000":{"name":"Studio","name_source":"paired"}}}
 ```
 
@@ -1265,6 +1266,9 @@ containers. It never takes more from the caller than ids and digests.
   missing when there are none. With them an app can make the same sentences itself
   from the signed bytes, using `cingulate-grant`. `computers` names every computer in
   the records.
+- (0.79.0) `publish_accepts: ["subject_names"]` says the app can pass those subject
+  names to [`fleet.record_publish`](consent-requester-v2.md#fleetrecord_publish-0780)
+  for the history. It is present for both actions when the reply has records.
 - Show every line and the computers' names before the person presses. With more than 32
   rows, "Confirm all" takes the first 32 and says how many are left.
 

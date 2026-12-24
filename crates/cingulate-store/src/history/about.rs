@@ -70,7 +70,7 @@ pub(super) fn of_card(record: &ElicitationRecord) -> Vec<String> {
     about
 }
 
-fn holders(payload: &GrantPayload, ids: &mut Vec<String>) {
+pub(super) fn holders(payload: &GrantPayload, ids: &mut Vec<String>) {
     for row in payload.rows() {
         if let Holder::Agent { agent_id, .. } = row.holder() {
             ids.push(agent_id.clone());

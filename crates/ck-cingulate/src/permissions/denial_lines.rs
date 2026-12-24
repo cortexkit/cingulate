@@ -5,6 +5,8 @@ use std::{
     time::Duration,
 };
 
+use cingulate_decode::SignedRecord;
+use cingulate_store::HistoryDenial;
 use serde_json::Value;
 use tokio::{task::JoinSet, time::Instant};
 
@@ -18,7 +20,7 @@ const RETRY_AFTER: Duration = Duration::from_secs(60);
 type Key = (String, String);
 
 enum State {
-    Reading,
+    Reading(Option<Arc<prepare::Read>>),
     Ready(Arc<prepare::Read>),
     Failed(Instant),
 }
@@ -27,6 +29,15 @@ struct Entry {
     state: State,
     listed: bool,
     observed: u64,
+}
+
+impl Entry {
+    fn ready(&self) -> Option<&Arc<prepare::Read>> {
+        match &self.state {
+            State::Ready(read) | State::Reading(Some(read)) => Some(read),
+            _ => None,
+        }
+    }
 }
 
 /// A digest is immutable. Keep only the checked records, not rendered text.
@@ -66,26 +77,13 @@ impl Cache {
             if !matches!(entry.state, State::Failed(until) if until <= now) {
                 return None;
             }
-            entry.state = State::Reading;
+            entry.state = State::Reading(None);
         } else {
-            if entries.len() == MAX_RECORDS {
-                // Keep listed records first. Don't evict an active read or let
-                // eviction make a failed read eligible before its retry time.
-                let forget = entries
-                    .iter()
-                    .filter(|(_, entry)| match entry.state {
-                        State::Reading => false,
-                        State::Failed(until) => until <= now,
-                        State::Ready(_) => true,
-                    })
-                    .min_by_key(|(_, entry)| (entry.listed, entry.observed))
-                    .map(|(key, _)| key.clone())?;
-                entries.remove(&forget);
-            }
+            make_room(&mut entries, now)?;
             entries.insert(
                 key.clone(),
                 Entry {
-                    state: State::Reading,
+                    state: State::Reading(None),
                     listed: true,
                     observed: order,
                 },
@@ -96,6 +94,52 @@ impl Cache {
             key: Some(key),
         })
     }
+
+    /// Preparation already checked the record; keep it without starting another
+    /// read or giving up the slot held by an in-flight list read.
+    pub(super) fn remember(&self, key: Key, order: u64, read: Arc<prepare::Read>) {
+        let mut entries = self.0.lock().expect("denial record cache");
+        if let Some(entry) = entries.get_mut(&key) {
+            if entry.observed > order && entry.ready().is_some() {
+                return;
+            }
+            if entry.observed <= order {
+                entry.listed = true;
+                entry.observed = order;
+            }
+            entry.state = match entry.state {
+                State::Reading(_) => State::Reading(Some(read)),
+                _ => State::Ready(read),
+            };
+        } else if make_room(&mut entries, Instant::now()).is_some() {
+            entries.insert(
+                key,
+                Entry {
+                    state: State::Ready(read),
+                    listed: true,
+                    observed: order,
+                },
+            );
+        }
+    }
+}
+
+fn make_room(entries: &mut BTreeMap<Key, Entry>, now: Instant) -> Option<()> {
+    if entries.len() == MAX_RECORDS {
+        // Keep listed records first. Don't evict an active read or let
+        // eviction make a failed read eligible before its retry time.
+        let forget = entries
+            .iter()
+            .filter(|(_, entry)| match entry.state {
+                State::Reading(_) => false,
+                State::Failed(until) => until <= now,
+                State::Ready(_) => true,
+            })
+            .min_by_key(|(_, entry)| (entry.listed, entry.observed))
+            .map(|(key, _)| key.clone())?;
+        entries.remove(&forget);
+    }
+    Some(())
 }
 
 /// Hold the slot while reading, including if two page requests overlap.
@@ -108,9 +152,14 @@ impl Fetch {
     fn finish(&mut self, record: Option<prepare::Read>) {
         if let Some(key) = self.key.take() {
             let mut entries = self.cache.0.lock().expect("denial record cache");
-            entries.get_mut(&key).expect("reserved record slot").state = match record {
-                Some(record) => State::Ready(Arc::new(record)),
-                None => State::Failed(Instant::now() + RETRY_AFTER),
+            let entry = entries.get_mut(&key).expect("reserved record slot");
+            entry.state = if let State::Reading(Some(read)) = &entry.state {
+                State::Ready(read.clone())
+            } else {
+                match record {
+                    Some(record) => State::Ready(Arc::new(record)),
+                    None => State::Failed(Instant::now() + RETRY_AFTER),
+                }
             };
         }
     }
@@ -192,7 +241,42 @@ impl<'a> ListReads<'a> {
     }
 }
 
+pub(crate) struct HistoryDenials<'a>(BTreeMap<&'a str, BTreeMap<&'a str, Arc<prepare::Read>>>);
+
+impl HistoryDenials<'_> {
+    pub(crate) fn get(&self, issuer: &str, digest: &str) -> Option<HistoryDenial<'_>> {
+        self.0.get(issuer)?.get(digest)?.history_denial()
+    }
+}
+
 impl Handler {
+    /// Take the records that are already known without calling their modules.
+    pub(crate) fn history_denials<'a>(&self, records: &'a [SignedRecord]) -> HistoryDenials<'a> {
+        let cache = self
+            .inner
+            .denial_records
+            .0
+            .lock()
+            .expect("denial record cache");
+        let mut known = BTreeMap::<_, BTreeMap<_, _>>::new();
+        for record in records {
+            let SignedRecord::Lift(lift) = record else {
+                continue;
+            };
+            let issuer = &lift.record.issuer;
+            for target in &lift.record.lifts {
+                let key = (issuer.clone(), target.deny_digest.clone());
+                if let Some(read) = cache.get(&key).and_then(Entry::ready) {
+                    known
+                        .entry(issuer.as_str())
+                        .or_default()
+                        .insert(target.deny_digest.as_str(), read.clone());
+                }
+            }
+        }
+        HistoryDenials(known)
+    }
+
     pub(super) async fn join_denial_lines(&self, modules: &mut [Value]) {
         let (rows, records) = {
             let cache = self
@@ -213,11 +297,7 @@ impl Handler {
                         continue;
                     };
                     let key = (module.clone(), deny.record_digest.clone());
-                    if let Some(Entry {
-                        state: State::Ready(read),
-                        ..
-                    }) = cache.get(&key)
-                    {
+                    if let Some(read) = cache.get(&key).and_then(Entry::ready) {
                         if read.holds_denial(&module, &deny) {
                             records.entry(key.clone()).or_insert_with(|| read.clone());
                             rows.push((row, key, deny.row_key));

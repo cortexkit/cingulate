@@ -560,8 +560,8 @@ a `reread`, or the stream ending: those only say what to read again.
 ## History of answers (0.78.0)
 
 `consent.history` is a management `query` that lists the answers given on this
-computer: what was asked, who answered, when and from which device. Permissions that
-the person removed stand in the same list. An app uses it when
+computer: what was asked, who answered, when and from which device. Permissions the
+person gave or removed, and denials they lifted, stand in the same list. An app uses it when
 `capabilities.provides` contains `answer-history/v1`. Whoever may call
 `consent.list_pending` may call it: the local desktop app, a paired desktop and a
 paired phone. Every other route is refused with `elicitation_operator_required`.
@@ -581,7 +581,7 @@ consent.history {limit?: 1..100, before?: "<cursor>",
   `elicitation_invalid_request`, like every wrong parameter.
 - **Filters:** `answered_by: "fonso"` gives what Fonsos answered for their
   workers. `agent_id` gives what was asked for one Fonso, its workers included, and
-  every card that has it in `about`.
+  every entry that has it in `about`.
 - **`names`:** the names of today for the agent ids in `subject`, `about` and
   `answeredBy`.
   An id without an entry has no name any more, or it wasn't found in time.
@@ -590,11 +590,11 @@ An entry has these members. One without a value is left out.
 
 | Member | Meaning |
 |---|---|
-| `id` | The id of the card or permission request. Its content may be gone already. |
+| `id` | The id of the card or permission request, or the entry's own id if there was no request. Its content may be gone already. |
 | `answeredAtMs` | When it was answered, by this computer's clock. |
-| `kind` | The kind of the card or permission request. An app shows an entry of an unknown kind, too: `summary` and `choice.answer` are enough for a row. |
+| `kind` | The kind of answer or change. An app shows an entry of an unknown kind, too: `summary` and `choice.answer` are enough for a row. |
 | `subject` | Who asked: `agentId`, `headAgentId`, `label`, `viaWorker`, `workerTitle`, `quickSession`, `project`, and `federated` as on cards. `label` is from the time of the request and can hold an id, so prefer the name of `headAgentId` in `names`. |
-| `about` | `["<agent id>", …]`: the Fonsos that the card is for when they didn't ask themselves, in the card's order and without the ones in `subject`. A permission card of the vault has the vault as its `subject` and names here whom the permission is for. It has everyone the card named, whatever was chosen. |
+| `about` | `["<agent id>", …]`: the Fonsos the entry is about when they didn't ask themselves, in order and without the ones in `subject`. A permission card of the vault has the vault as its `subject` and names here whom the permission is for. It has everyone the card named, whatever was chosen. |
 | `summary` | One line that says what was asked. |
 | `title`, `prompt`, `target`, `facts` | As on the card, with `target.id` if it had one. |
 | `details` | `[{label, value, code?}]`: what exactly was asked for, where the members above don't say it. |
@@ -606,7 +606,8 @@ An entry has these members. One without a value is left out.
 
 `choice.answer` is the word for the row, the same in every app: "Not allowed",
 "Allowed in part", "Allowed once", "Allowed for an hour", "Allowed for a day",
-"Allowed for this task", "Always allowed" or "Allowed", and for a card that isn't
+"Allowed for this task", "Always allowed", "Allowed", "Allowed again", "Removed"
+or "Deleted", and for a card that isn't
 about allowing something the label of the chosen option. `choice.standing: true`
 says that the answer left a permission behind that outlasts the one call.
 
@@ -645,6 +646,38 @@ this one is a new removal.
 - `choice` has the id `this_computer` or `all_computers`, the effect `remove` and
   the answer "Removed". It says what the person asked for: a removal that still
   waits is marked on the Permissions page.
+
+### Permissions given and denials lifted without a card (0.79.0)
+
+A person can give permission with a switch, while installing from the Catalog, or
+while confirming a permission on the Permissions page. They can also take back a
+shared "Don't allow" there. One [`fleet.record_publish`](consent-requester-v2.md#fleetrecord_publish-0780)
+call adds one `permission_given` entry for the permissions it newly queues and one
+`denial_lifted` entry for the lifts it newly queues. A mixed call can add both.
+Already queued or published records add nothing; a new record in place of an expired
+one counts. A refused call adds nothing.
+
+- **`permission_given`:** `summary` and `details` describe the permissions as on a
+  signed permission card, in call order. `choice` has id `allow`, effect `grant`,
+  and `standing: true`. It says "Always allowed" when every permission is for use
+  with no end, and "Allowed" otherwise.
+- **`denial_lifted`:** `summary` says `Took back: "<sentence>"` and counts any other
+  denials lifted. `details` gives each known row's sentence under "No longer counts".
+  When no sentence is known, the summary says how many "Don't allow" rules were
+  taken back on all computers. `choice` has id `lift`, effect `lift` and answer
+  "Allowed again". It leaves no permission behind, so `standing` is absent.
+- Neither has a `subject` or a choice label: nobody asked and no card was shown.
+  `about` names the agents whose permissions or denials they concern, so the
+  `agent_id` filter finds them. Agent names in the sentences are filled in when the
+  app reads the history.
+- `answeredBy.kind` is `person`, with `surface` and `device` as for removals when
+  known. Both are absent when the Catalog's service sends the records. The entry
+  doesn't say `verified`: the operation doesn't check signatures.
+
+When a `permissions.prepare` reply includes `publish_accepts: ["subject_names"]`,
+an app can pass the returned `subject_names` to `fleet.record_publish` for the history.
+Local modules can also use the `fleet-record-publish-names/v1` capability. Without
+either sign, send the call without `subject_names`.
 
 ### `consent.history_delete`
 

@@ -1049,6 +1049,17 @@ async fn a_bucket_without_an_identity_is_never_written_and_warns_once() {
 
 /// Containers for one permission that differ in who signed it and when.
 fn signed(id: &str, action: &str, issued_at_ms: i64, scalar: u8) -> Vec<u8> {
+    signed_for(id, action, issued_at_ms, scalar, Holder::Computer, None)
+}
+
+fn signed_for(
+    id: &str,
+    action: &str,
+    issued_at_ms: i64,
+    scalar: u8,
+    holder: Holder,
+    expires_at_ms: Option<i64>,
+) -> Vec<u8> {
     let computers = vec!["10000000000000000000000000000000".to_owned()];
     let payload = GrantPayload::encode(
         GrantInput {
@@ -1056,7 +1067,7 @@ fn signed(id: &str, action: &str, issued_at_ms: i64, scalar: u8) -> Vec<u8> {
             issuer: "plexus".into(),
             decision: Decision::Use,
             rows: vec![RowInput {
-                holder: Holder::Computer,
+                holder,
                 subject: Subject {
                     kind: SubjectKind::Package,
                     id: "notes".into(),
@@ -1073,7 +1084,7 @@ fn signed(id: &str, action: &str, issued_at_ms: i64, scalar: u8) -> Vec<u8> {
                 methods: None,
             }],
             computers: computers.clone(),
-            expires_at_ms: None,
+            expires_at_ms,
             replaces: vec![],
         },
         issued_at_ms,
@@ -1134,6 +1145,16 @@ async fn publisher() -> (tempfile::TempDir, Handler) {
     (dir, handler)
 }
 
+async fn history(handler: &Handler, params: Value) -> Vec<Value> {
+    handler
+        .dispatch(&desktop(), "consent.history", params)
+        .await
+        .unwrap()["entries"]
+        .as_array()
+        .unwrap()
+        .clone()
+}
+
 const OTHER_ID: &str = "abcdef02000000000000000000000000";
 
 #[tokio::test]
@@ -1170,7 +1191,7 @@ async fn only_agents_and_projects_and_operator_apps_may_publish_records() {
 }
 
 #[tokio::test]
-async fn one_refused_container_stores_none_of_them() {
+async fn a_refused_publish_leaves_no_outbox_or_history_entries() {
     let (dir, handler) = publisher().await;
     let good = signed(GRANT_ID, "list", NOW, 1);
     let mut altered: Value = serde_json::from_slice(&good).unwrap();
@@ -1200,6 +1221,7 @@ async fn one_refused_container_stores_none_of_them() {
             "{refusal}"
         );
         assert!(outbox_rows(&dir).is_empty());
+        assert!(history(&handler, json!({})).await.is_empty());
     }
     for params in [
         json!({}),
@@ -1300,6 +1322,12 @@ async fn a_new_signature_takes_the_place_of_one_that_was_never_delivered() {
         outbox_rows(&dir),
         [(GRANT_ID.into(), "unpublished".into(), second)]
     );
+    let entries = history(&handler, json!({})).await;
+    assert_eq!(entries.len(), 2);
+    assert_ne!(entries[0]["id"], entries[1]["id"]);
+    assert!(entries
+        .iter()
+        .all(|entry| entry["kind"] == "permission_given"));
 }
 
 const LIFT_ID: &str = "abcdef03000000000000000000000000";
@@ -1323,6 +1351,257 @@ fn signed_lift(id: &str, denied: &str, scalar: u8) -> Vec<u8> {
     };
     let signature: Signature = key.sign(&signing_input(&record, &signer));
     encode_container(&record, &signer, signature.to_der().as_bytes(), None).unwrap()
+}
+
+#[tokio::test]
+async fn a_repeated_mixed_call_adds_no_history_entries() {
+    let (dir, handler) = publisher().await;
+    let grant = signed(GRANT_ID, "list", NOW, 1);
+    let second_grant = signed(OTHER_ID, "read", NOW, 1);
+    let lift = signed_lift(LIFT_ID, "34", 1);
+    let params = publish_params(&[&grant, &lift, &second_grant]);
+    handler
+        .dispatch(&desktop(), RECORD_PUBLISH, params.clone())
+        .await
+        .unwrap();
+    let first = history(&handler, json!({})).await;
+    assert_eq!(first.len(), 2);
+    assert_eq!(first[0]["kind"], "denial_lifted");
+    assert_eq!(first[1]["kind"], "permission_given");
+    assert_eq!(first[1]["details"].as_array().unwrap().len(), 3);
+    handler
+        .dispatch(&desktop(), RECORD_PUBLISH, params.clone())
+        .await
+        .unwrap();
+    assert_eq!(history(&handler, json!({})).await, first);
+    for (id, _, _) in outbox_rows(&dir) {
+        handler
+            .with_store(|store| {
+                store.finish_grant_attempt(&id, GrantOutboxResult::Published { at_ms: NOW })
+            })
+            .await
+            .unwrap();
+    }
+    handler
+        .dispatch(&desktop(), RECORD_PUBLISH, params)
+        .await
+        .unwrap();
+    assert_eq!(history(&handler, json!({})).await, first);
+}
+
+#[tokio::test]
+async fn a_history_write_error_rolls_back_the_whole_publish() {
+    let (dir, handler) = publisher().await;
+    let db = cingulate_store::sqlite_store_path(dir.path().to_str().unwrap(), "ck-cingulate");
+    let db = rusqlite::Connection::open(db).unwrap();
+    db.execute_batch(
+        "CREATE TRIGGER refuse_lift_entry BEFORE INSERT ON answer_history \
+         WHEN json_extract(NEW.entry_json, '$.kind') = 'denial_lifted' \
+         BEGIN SELECT RAISE(ABORT, 'could not write history'); END;",
+    )
+    .unwrap();
+    let grant = signed(GRANT_ID, "list", NOW, 1);
+    let lift = signed_lift(LIFT_ID, "34", 1);
+    let refusal = handler
+        .dispatch(&desktop(), RECORD_PUBLISH, publish_params(&[&grant, &lift]))
+        .await
+        .unwrap_err();
+    assert_eq!(refusal.code, "elicitation_store_error");
+    assert!(outbox_rows(&dir).is_empty());
+    let entries: usize = db
+        .query_row("SELECT count(*) FROM answer_history", [], |row| row.get(0))
+        .unwrap();
+    assert_eq!(entries, 0);
+}
+
+#[tokio::test]
+async fn a_permission_that_cannot_be_described_does_not_stop_the_publish() {
+    let (dir, handler) = publisher().await;
+    let record = SignedRecord::decode(&signed(GRANT_ID, "list", NOW, 1)).unwrap();
+    let surface = "x".repeat(10_000);
+    let by = HistoryPerson {
+        surface: Some(&surface),
+        ..HistoryPerson::default()
+    };
+    handler
+        .with_store(|store| {
+            store.publish_records(
+                &[record],
+                "containers_b64url",
+                NOW,
+                by,
+                |_| None,
+                |_, _| None,
+            )
+        })
+        .await
+        .unwrap();
+    assert_eq!(outbox_rows(&dir).len(), 1);
+    let entries = history(&handler, json!({})).await;
+    assert_eq!(entries.len(), 1);
+    let entry = &entries[0];
+    assert_eq!(entry["summary"], "Gave permission");
+    assert_eq!(entry["choice"]["answer"], "Always allowed");
+    assert_eq!(entry["shortened"], true);
+    assert!(entry.get("details").is_none());
+}
+
+fn agent_holder(id: &str) -> Holder {
+    Holder::Agent {
+        agent_id: id.into(),
+        workers: None,
+    }
+}
+
+#[tokio::test]
+async fn the_agent_filter_finds_permissions_given_to_the_holder() {
+    let (_dir, handler) = publisher().await;
+    let record = signed_for(GRANT_ID, "list", NOW, 1, agent_holder("agent-cedar"), None);
+    handler
+        .dispatch(&desktop(), RECORD_PUBLISH, publish_params(&[&record]))
+        .await
+        .unwrap();
+    let entries = history(
+        &handler,
+        json!({"agent_id":"agent-cedar","answered_by":"person"}),
+    )
+    .await;
+    assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0]["about"], json!(["agent-cedar"]));
+    assert!(entries[0].get("subject").is_none());
+    assert!(history(&handler, json!({"agent_id":"agent-other"}))
+        .await
+        .is_empty());
+}
+
+#[tokio::test]
+async fn a_permission_with_an_end_is_not_always_allowed() {
+    let (_dir, handler) = publisher().await;
+    let lasting = signed(GRANT_ID, "list", NOW, 1);
+    let temporary = signed_for(
+        OTHER_ID,
+        "read",
+        NOW,
+        1,
+        Holder::Computer,
+        Some(NOW + 3_600_000),
+    );
+    handler
+        .dispatch(
+            &desktop(),
+            RECORD_PUBLISH,
+            publish_params(&[&lasting, &temporary]),
+        )
+        .await
+        .unwrap();
+    let entries = history(&handler, json!({})).await;
+    assert_eq!(entries.len(), 1);
+    assert_eq!(
+        entries[0]["choice"],
+        json!({"id":"allow","effect":"grant","answer":"Allowed","standing":true})
+    );
+}
+
+#[tokio::test]
+async fn publishing_does_not_mark_the_person_verified() {
+    let (_dir, handler) = publisher().await;
+    let mut phone = paired("phone");
+    phone.production_peer_build = true;
+    let grant = signed(GRANT_ID, "list", NOW, 1);
+    let lift = signed_lift(LIFT_ID, "34", 1);
+    handler
+        .dispatch(&phone, RECORD_PUBLISH, publish_params(&[&grant, &lift]))
+        .await
+        .unwrap();
+    let entries = history(&handler, json!({})).await;
+    assert_eq!(entries.len(), 2);
+    for entry in entries {
+        assert_eq!(entry["answeredBy"]["kind"], "person");
+        assert_eq!(entry["answeredBy"]["device"], "ab".repeat(16));
+        assert!(entry["answeredBy"].get("verified").is_none());
+    }
+}
+
+#[tokio::test]
+async fn deleting_history_removes_permissions_given_and_denials_lifted() {
+    let (dir, handler) = publisher().await;
+    let grant = signed_for(GRANT_ID, "list", NOW, 1, agent_holder("agent-cedar"), None);
+    let lift = signed_lift(LIFT_ID, "34", 1);
+    handler
+        .dispatch(&desktop(), RECORD_PUBLISH, publish_params(&[&grant, &lift]))
+        .await
+        .unwrap();
+    let mut phone = paired("phone");
+    phone.production_peer_build = true;
+    let result = handler
+        .dispatch(
+            &phone,
+            "consent.history_delete",
+            json!({"userPresence":"verified"}),
+        )
+        .await
+        .unwrap();
+    assert_eq!(result["deleted"], 2);
+    let entries = history(&handler, json!({})).await;
+    assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0]["kind"], "history_deleted");
+    assert!(history(&handler, json!({"agent_id":"agent-cedar"}))
+        .await
+        .is_empty());
+    assert_eq!(outbox_rows(&dir).len(), 2);
+}
+
+#[tokio::test]
+async fn names_for_foreign_subjects_change_nothing_and_are_not_stored() {
+    let (dir, handler) = publisher().await;
+    let first = signed(GRANT_ID, "list", NOW, 1);
+    let second = signed(OTHER_ID, "list", NOW, 1);
+    let mut named = publish_params(&[&second]);
+    named["subject_names"] = json!({"foreign-id":"Never stored", "notes":"x".repeat(65)});
+    for params in [publish_params(&[&first]), named] {
+        handler
+            .dispatch(&desktop(), RECORD_PUBLISH, params)
+            .await
+            .unwrap();
+    }
+    let db = cingulate_store::sqlite_store_path(dir.path().to_str().unwrap(), "ck-cingulate");
+    let db = rusqlite::Connection::open(db).unwrap();
+    let mut query = db
+        .prepare("SELECT entry_json FROM answer_history ORDER BY seq")
+        .unwrap();
+    let entries: Vec<String> = query
+        .query_map([], |row| row.get(0))
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap();
+    assert_eq!(entries.len(), 2);
+    assert_eq!(entries[0], entries[1]);
+    assert!(!entries[1].contains("Never stored") && !entries[1].contains("foreign-id"));
+    assert!(entries[1].contains("notes"));
+}
+
+#[tokio::test]
+async fn subject_names_must_be_a_map_of_texts() {
+    let (dir, handler) = publisher().await;
+    let grant = signed(GRANT_ID, "list", NOW, 1);
+    for value in [
+        Value::Null,
+        json!([]),
+        json!({"notes":3}),
+        json!({"foreign":null}),
+    ] {
+        let mut params = publish_params(&[&grant]);
+        params["subject_names"] = value;
+        assert_eq!(
+            handler
+                .dispatch(&desktop(), RECORD_PUBLISH, params)
+                .await
+                .unwrap_err()
+                .code,
+            "invalid_params"
+        );
+    }
+    assert!(outbox_rows(&dir).is_empty());
 }
 
 fn lift_digest(container: &[u8]) -> String {

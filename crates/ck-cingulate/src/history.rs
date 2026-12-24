@@ -83,7 +83,7 @@ fn json_bytes(value: &impl Serialize) -> usize {
         .len()
 }
 
-fn person(stamp: &Stamp, verified: bool) -> HistoryPerson<'_> {
+pub(super) fn person(stamp: &Stamp, verified: bool) -> HistoryPerson<'_> {
     HistoryPerson {
         surface: stamp.operator_app.as_ref().map(|_| "operator_app"),
         device: stamp.answering_device(),

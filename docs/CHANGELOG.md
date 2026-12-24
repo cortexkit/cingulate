@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The history now shows permissions you gave without a card, such as with a plugin
+  switch or when installing from the Catalog. It also shows when you allowed
+  something again by taking back a shared “Don't allow”. Capability
+  `fleet-record-publish-names/v1`; samples in `given.json` of `answer-history-v1`.
 - The Permissions page can show the full sentence for a shared “Don't allow”, also
   when it explains why a permission has stopped. Declares `permissions-sign-line/v1`;
   samples in `permissions-sign-v1`.

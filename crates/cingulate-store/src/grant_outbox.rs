@@ -1,6 +1,8 @@
 use cingulate_decode::SignedRecord;
 
+use super::history::{given, HistoryPerson};
 use super::{params, refuse, Connection, ConsentStore, OptionalExtension, Result};
+use crate::HistoryDenial;
 
 /// A permission, or the lift of shared denials, that waits for the hub.
 pub struct PendingGrant {
@@ -63,18 +65,23 @@ impl ConsentStore {
         })
     }
 
-    /// Queue containers that were signed without a card, all of them or none. A
-    /// record that is already queued or published stays as it is.
+    /// Queue containers that were signed without a card and record the person's
+    /// choices in the same transaction. A record already queued or published
+    /// stays as it is and adds nothing to the history.
     ///
     /// A refusal names the container by its index in `field`.
-    pub fn publish_records(
+    pub fn publish_records<'a>(
         &self,
         records: &[SignedRecord],
         field: &str,
         now_ms: i64,
+        by: HistoryPerson<'_>,
+        subject_name: impl Fn(&str) -> Option<&'a str>,
+        denial: impl Fn(&str, &str) -> Option<HistoryDenial<'a>>,
     ) -> Result<Vec<RecordPublish>> {
         self.transaction(|tx| {
             let mut results: Vec<RecordPublish> = Vec::new();
+            let (mut grants, mut lifts) = (Vec::new(), Vec::new());
             for (index, record) in records.iter().enumerate() {
                 let refusal = |code, detail: &str| refuse(code, &format!("{field}[{index}]: {detail}"));
                 let (id, container) = (record.id(), record.container());
@@ -120,12 +127,22 @@ impl ConsentStore {
                      VALUES (?1, '', ?2, json_extract(CAST(?2 AS TEXT), '$.record.deliver_until_ms'))",
                     params![id, container],
                 )?;
+                match record {
+                    SignedRecord::Grant(grant) => grants.push(grant),
+                    SignedRecord::Lift(lift) => lifts.push(lift),
+                }
                 results.push(RecordPublish {
                     id: id.to_owned(),
                     record_digest: record.record_digest().to_owned(),
                     published: false,
                     stays: None,
                 });
+            }
+            if !grants.is_empty() {
+                given::permissions(tx, &grants, by, now_ms, &subject_name)?;
+            }
+            if !lifts.is_empty() {
+                given::lifts(tx, &lifts, by, now_ms, &subject_name, denial)?;
             }
             Ok(results)
         })

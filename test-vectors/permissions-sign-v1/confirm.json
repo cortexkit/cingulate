@@ -44,6 +44,9 @@
         "names": {
           "agent-cedar": "Cedar"
         },
+        "publish_accepts": [
+          "subject_names"
+        ],
         "records": [
           {
             "card": {
@@ -192,6 +195,9 @@
           "names": {
             "agent-cedar": "Cedar"
           },
+          "publish_accepts": [
+            "subject_names"
+          ],
           "records": [
             {
               "card": {
@@ -338,6 +344,9 @@
         "names": {
           "agent-cedar": "Cedar"
         },
+        "publish_accepts": [
+          "subject_names"
+        ],
         "records": [
           {
             "card": {
@@ -490,6 +499,9 @@
           "agent-cedar": "Cedar",
           "agent-marble": "Marble"
         },
+        "publish_accepts": [
+          "subject_names"
+        ],
         "records": [
           {
             "card": {
@@ -687,6 +699,9 @@
           "agent-cedar": "Cedar",
           "agent-marble": "Marble"
         },
+        "publish_accepts": [
+          "subject_names"
+        ],
         "records": [
           {
             "card": {

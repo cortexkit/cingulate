@@ -815,6 +815,7 @@ async fn live_daemon_catalog_contains_consent_manifest() {
             "consent-detach-vault/v1",
             "card-check-setting/v1",
             "answer-history/v1",
+            "fleet-record-publish-names/v1",
             "consent-app-features/v1",
             "card-target-id/v1",
             "permissions-sign/v1",

@@ -502,6 +502,7 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 "consent-detach-vault/v1".into(),
                 settings::CAPABILITY.into(),
                 history::CAPABILITY.into(),
+                fleet_records::PUBLISH_NAMES_CAPABILITY.into(),
                 app_features::CAPABILITY.into(),
                 // A card's `target.id` names the plugin or service for its picture.
                 "card-target-id/v1".into(),

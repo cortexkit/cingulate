@@ -1,0 +1,398 @@
+{
+  "case": "given",
+  "steps": [
+    {
+      "clockMs": 1799827200000,
+      "reply": {
+        "result": {
+          "records": [
+            {
+              "id": "05050505050505050505050505050505",
+              "record_digest": "49d67d425c91d6e38f9822b60d0d0ae6c1325d2d7131e1d85875158497fc9453",
+              "state": "queued"
+            }
+          ]
+        }
+      },
+      "request": {
+        "method": "fleet.record_publish",
+        "params": {
+          "containers_b64url": [
+            "eyJyZWNvcmQiOnsiY29tcHV0ZXJzIjpbIjEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIl0sImRlbGl2ZXJfdW50aWxfbXMiOjE3OTk5MTM2MDAwMDAsImZsZWV0X2lkIjoiMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIiLCJpZCI6IjA1MDUwNTA1MDUwNTA1MDUwNTA1MDUwNTA1MDUwNTA1IiwiaXNzdWVkX2F0X21zIjoxNzk5ODI3MjAwMDAwLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6ImU0NjhlZThiNTI2ZDAyYjM0MmY1YmVhODkyY2E2N2I2YTE3MmMxN2E2YmYzMjVlMjkyMDY3NDcwN2NkODFmZGQifSwic2lnbmVyIjp7ImtleSI6ImRldmljZSIsImZpbmdlcnByaW50IjoiYzhmMTkzZTY3OGU3NjJmOWM0YjI4ZmM5ZTExYTZlNDNkNWNkNzkyZDJlMWUzNzZlNTZiODBhNzZmMjI3NDRhYyJ9LCJzaWduYXR1cmUiOiJNRVVDSUVmdnY5eXAxOUl6Z0otSVZkVVdxQldpdnhYeXFnaFlHbVhZeWltZk1sbkpBaUVBcEtnQm1QMDFJM0xBQUJJM1l5OG9RLUw2N0pLSnZYcDN4al9hS1JRQlFxZyIsInBheWxvYWQiOiJleUpqYjIxd2RYUmxjbk1pT2xzaU1UQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREFpWFN3aVpHVmphWE5wYjI0aU9pSjFjMlVpTENKbGVIQnBjbVZ6WDJGMFgyMXpJanB1ZFd4c0xDSm5jbUZ1ZEY5cFpDSTZJakExTURVd05UQTFNRFV3TlRBMU1EVXdOVEExTURVd05UQTFNRFV3TlRBMUlpd2lhWE56ZFdWeUlqb2ljR3hsZUhWeklpd2lhMmx1WkNJNkltZHlZVzUwTFhCaGVXeHZZV1F2ZGpFaUxDSnlaWEJzWVdObGN5STZXMTBzSW5KdmQzTWlPbHQ3SW1GamRHbHZibk1pT2x0N0ltUmxabWx1YVhScGIyNWZaR2xuWlhOMElqb2lNelF6TkRNME16UXpORE0wTXpRek5ETTBNelF6TkRNME16UXpORE0wTXpRek5ETTBNelF6TkRNME16UXpORE0wTXpRek5ETTBNelF6TkRNME16UXpOQ0lzSW1WbVptVmpkQ0k2SW5KbFlXUWlMQ0pwWkNJNkluSmxZV1FpTENKc1lXSmxiQ0k2SWxKbFlXUWlmVjBzSW1odmJHUmxjaUk2ZXlKaFoyVnVkRjlwWkNJNkltRm5aVzUwTFdObFpHRnlJaXdpYTJsdVpDSTZJbUZuWlc1MEluMHNJbk4xWW1wbFkzUWlPbnNpYVdRaU9pSnRZV2xzTFRFaUxDSnJhVzVrSWpvaVkyOXVibVZqZEdsdmJpSjlmVjE5In0"
+          ],
+          "subject_names": {
+            "mail-1": "Gmail"
+          }
+        }
+      },
+      "route": "computer",
+      "story": "a plugin switch"
+    },
+    {
+      "clockMs": 1799827201000,
+      "reply": {
+        "result": {
+          "records": [
+            {
+              "id": "06060606060606060606060606060606",
+              "record_digest": "826842ed8596d1a82b1d1d480dc7078a4ed94818c275291b5460c99dce6c0b4a",
+              "state": "queued"
+            },
+            {
+              "id": "07070707070707070707070707070707",
+              "record_digest": "a7ff2b86e19a20c3c349165b424e228a3560022c5e1eaa752b3cd2c655182778",
+              "state": "queued"
+            }
+          ]
+        }
+      },
+      "request": {
+        "method": "fleet.record_publish",
+        "params": {
+          "containers_b64url": [
+            "eyJyZWNvcmQiOnsiY29tcHV0ZXJzIjpbIjEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIl0sImRlbGl2ZXJfdW50aWxfbXMiOjE3OTk5MTM2MDAwMDAsImZsZWV0X2lkIjoiMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIiLCJpZCI6IjA2MDYwNjA2MDYwNjA2MDYwNjA2MDYwNjA2MDYwNjA2IiwiaXNzdWVkX2F0X21zIjoxNzk5ODI3MjAwMDAwLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjliODcxNDRkOGFkNjBkNmVmNDI0Yzc1YzMzYThmZDllNjAyNDRjMTk5ODQ1OGI3MjM2MTYwZTgzZTkzNGZmZjMifSwic2lnbmVyIjp7ImtleSI6ImRldmljZSIsImZpbmdlcnByaW50IjoiYzhmMTkzZTY3OGU3NjJmOWM0YjI4ZmM5ZTExYTZlNDNkNWNkNzkyZDJlMWUzNzZlNTZiODBhNzZmMjI3NDRhYyJ9LCJzaWduYXR1cmUiOiJNRVFDSUdhNHNia3JGMkdqMlE1OEZVZV9GRkNsNVpGV3lWYnhlcTh3RmdvUXh1cThBaUFKcEp0WGlRNlJyY1Q3c3JETjZRcG1TTzBpU3doanVsTGljcjdvd3NpYWpBIiwicGF5bG9hZCI6ImV5SmpiMjF3ZFhSbGNuTWlPbHNpTVRBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQWlYU3dpWkdWamFYTnBiMjRpT2lKMWMyVWlMQ0psZUhCcGNtVnpYMkYwWDIxeklqcHVkV3hzTENKbmNtRnVkRjlwWkNJNklqQTJNRFl3TmpBMk1EWXdOakEyTURZd05qQTJNRFl3TmpBMk1EWXdOakEySWl3aWFYTnpkV1Z5SWpvaWNHeGxlSFZ6SWl3aWEybHVaQ0k2SW1keVlXNTBMWEJoZVd4dllXUXZkakVpTENKeVpYQnNZV05sY3lJNlcxMHNJbkp2ZDNNaU9sdDdJbUZqZEdsdmJuTWlPbHQ3SW1SbFptbHVhWFJwYjI1ZlpHbG5aWE4wSWpvaU16UXpORE0wTXpRek5ETTBNelF6TkRNME16UXpORE0wTXpRek5ETTBNelF6TkRNME16UXpORE0wTXpRek5ETTBNelF6TkRNME16UXpORE0wTXpRek5DSXNJbVZtWm1WamRDSTZJbkpsWVdRaUxDSnBaQ0k2SW5KbFlXUWlMQ0pzWVdKbGJDSTZJbEpsWVdRaWZWMHNJbWh2YkdSbGNpSTZleUpoWjJWdWRGOXBaQ0k2SW1GblpXNTBMV05sWkdGeUlpd2lhMmx1WkNJNkltRm5aVzUwSW4wc0luTjFZbXBsWTNRaU9uc2lhV1FpT2lKQVpYaGhiWEJzWlM5bllYSmtaVzR0Y0d4aGJtNWxjaUlzSW10cGJtUWlPaUp3WVdOcllXZGxJbjE5WFgwIn0",
+            "eyJyZWNvcmQiOnsiY29tcHV0ZXJzIjpbIjEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIl0sImRlbGl2ZXJfdW50aWxfbXMiOjE3OTk5MTM2MDAwMDAsImZsZWV0X2lkIjoiMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIiLCJpZCI6IjA3MDcwNzA3MDcwNzA3MDcwNzA3MDcwNzA3MDcwNzA3IiwiaXNzdWVkX2F0X21zIjoxNzk5ODI3MjAwMDAwLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjVlNjM1N2ZjZDJiNTkwZWNkNDM0Y2VlNzI1OWU0ODcxZjJkNjZjOTFjNTMyOTcxZDY3NWYzOTkwMzFiYWZlZGQifSwic2lnbmVyIjp7ImtleSI6ImRldmljZSIsImZpbmdlcnByaW50IjoiYzhmMTkzZTY3OGU3NjJmOWM0YjI4ZmM5ZTExYTZlNDNkNWNkNzkyZDJlMWUzNzZlNTZiODBhNzZmMjI3NDRhYyJ9LCJzaWduYXR1cmUiOiJNRVFDSUE2dG1qMlhOOUt6MXpTYjlRSnZfUEpSczdoaV9qRVg4M0YwajNxakZDUlBBaUE2NmpTR2swOFdMbVRNeDlmcDlqblF4czdySmdodnM0Z1ZrNW5aOC1NSjhBIiwicGF5bG9hZCI6ImV5SmpiMjF3ZFhSbGNuTWlPbHNpTVRBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQWlYU3dpWkdWamFYTnBiMjRpT2lKMWMyVWlMQ0psZUhCcGNtVnpYMkYwWDIxeklqcHVkV3hzTENKbmNtRnVkRjlwWkNJNklqQTNNRGN3TnpBM01EY3dOekEzTURjd056QTNNRGN3TnpBM01EY3dOekEzSWl3aWFYTnpkV1Z5SWpvaWNHeGxlSFZ6SWl3aWEybHVaQ0k2SW1keVlXNTBMWEJoZVd4dllXUXZkakVpTENKeVpYQnNZV05sY3lJNlcxMHNJbkp2ZDNNaU9sdDdJbUZqZEdsdmJuTWlPbHQ3SW1SbFptbHVhWFJwYjI1ZlpHbG5aWE4wSWpvaU16UXpORE0wTXpRek5ETTBNelF6TkRNME16UXpORE0wTXpRek5ETTBNelF6TkRNME16UXpORE0wTXpRek5ETTBNelF6TkRNME16UXpORE0wTXpRek5DSXNJbVZtWm1WamRDSTZJbkpsWVdRaUxDSnBaQ0k2SW5KbFlXUWlMQ0pzWVdKbGJDSTZJbEpsWVdRaWZWMHNJbWh2YkdSbGNpSTZleUpoWjJWdWRGOXBaQ0k2SW1GblpXNTBMVzFoY21Kc1pTSXNJbXRwYm1RaU9pSmhaMlZ1ZENKOUxDSnpkV0pxWldOMElqcDdJbWxrSWpvaVFHVjRZVzF3YkdVdloyRnlaR1Z1TFc1dmRHVnpJaXdpYTJsdVpDSTZJbkJoWTJ0aFoyVWlmWDFkZlEifQ"
+          ],
+          "subject_names": {
+            "@example/garden-notes": "Garden Notes",
+            "@example/garden-planner": "Garden Planner"
+          }
+        }
+      },
+      "route": "catalog",
+      "story": "installing from the Catalog"
+    },
+    {
+      "clockMs": 1799827202000,
+      "reply": {
+        "result": {
+          "records": [
+            {
+              "id": "08080808080808080808080808080808",
+              "record_digest": "fdadebe59970f7b542d53031a8ad0679961e666f5d547c531b64a7b07bdd3575",
+              "state": "queued"
+            }
+          ]
+        }
+      },
+      "request": {
+        "method": "fleet.record_publish",
+        "params": {
+          "containers_b64url": [
+            "eyJyZWNvcmQiOnsiY29tcHV0ZXJzIjpbIjEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIl0sImRlbGl2ZXJfdW50aWxfbXMiOjE3OTk5MTM2MDAwMDAsImZsZWV0X2lkIjoiMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIiLCJpZCI6IjA4MDgwODA4MDgwODA4MDgwODA4MDgwODA4MDgwODA4IiwiaXNzdWVkX2F0X21zIjoxNzk5ODI3MjAwMDAwLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6ImJmYjY2MzNmYTg5YzgzZTEwY2Q5ZjIwYWNkZGMxNDBmYzIyM2ZjMjhiNzNkN2MwZDZlMzgxYTJjMmYwZTZhNTkifSwic2lnbmVyIjp7ImtleSI6ImRldmljZSIsImZpbmdlcnByaW50IjoiYzhmMTkzZTY3OGU3NjJmOWM0YjI4ZmM5ZTExYTZlNDNkNWNkNzkyZDJlMWUzNzZlNTZiODBhNzZmMjI3NDRhYyJ9LCJzaWduYXR1cmUiOiJNRVVDSVFEUFQzMzlFLWhMNXNxTTc1MG9RUk03Q3dZaGl1cHZVMmhEWGRobTI1UDkxZ0lnWmJkaV8tNDBEWWV1STQzelZDOHRtS3lyNjR2TW81dGY0dDNNUWF5cGtwQSIsInBheWxvYWQiOiJleUpqYjIxd2RYUmxjbk1pT2xzaU1UQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREFpWFN3aVpHVmphWE5wYjI0aU9pSjFjMlVpTENKbGVIQnBjbVZ6WDJGMFgyMXpJanB1ZFd4c0xDSm5jbUZ1ZEY5cFpDSTZJakE0TURnd09EQTRNRGd3T0RBNE1EZ3dPREE0TURnd09EQTRNRGd3T0RBNElpd2lhWE56ZFdWeUlqb2ljR3hsZUhWeklpd2lhMmx1WkNJNkltZHlZVzUwTFhCaGVXeHZZV1F2ZGpFaUxDSnlaWEJzWVdObGN5STZXMTBzSW5KdmQzTWlPbHQ3SW1GamRHbHZibk1pT2x0N0ltUmxabWx1YVhScGIyNWZaR2xuWlhOMElqb2lNelF6TkRNME16UXpORE0wTXpRek5ETTBNelF6TkRNME16UXpORE0wTXpRek5ETTBNelF6TkRNME16UXpORE0wTXpRek5ETTBNelF6TkRNME16UXpOQ0lzSW1WbVptVmpkQ0k2SW5KbFlXUWlMQ0pwWkNJNkluSmxZV1FpTENKc1lXSmxiQ0k2SWxKbFlXUWlmVjBzSW1odmJHUmxjaUk2ZXlKaFoyVnVkRjlwWkNJNkltRm5aVzUwTFcxaGNtSnNaU0lzSW10cGJtUWlPaUpoWjJWdWRDSjlMQ0p6ZFdKcVpXTjBJanA3SW1sa0lqb2liV0ZwYkMweElpd2lhMmx1WkNJNkltTnZibTVsWTNScGIyNGlmWDFkZlEifQ"
+          ]
+        }
+      },
+      "route": "phone",
+      "story": "without names"
+    },
+    {
+      "clockMs": 1799827203000,
+      "reply": {
+        "result": {
+          "records": [
+            {
+              "id": "efefefefefefefefefefefefefefefef",
+              "record_digest": "98298bcf1a6497b6ad9fafeea806cddedef86ecbb4844baf5c94331237d19126",
+              "state": "queued"
+            }
+          ]
+        }
+      },
+      "request": {
+        "method": "fleet.record_publish",
+        "params": {
+          "containers_b64url": [
+            "eyJyZWNvcmQiOnsiY29tcHV0ZXJzIjoiZmxlZXQiLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJlZmVmZWZlZmVmZWZlZmVmZWZlZmVmZWZlZmVmZWZlZiIsImlzc3VlZF9hdF9tcyI6MTc5OTgyNzIwMzAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWRlbnktbGlmdC92MSIsImxpZnRzIjpbeyJkZW55X2RpZ2VzdCI6IjY2YzRhNDVlZDU1N2FlODY4MjJkNjE0NzcwMWZhZDhlZmQ2NWI0ZTBjZWJjMjkwMDQ2Y2VhZTU2Y2U4M2M4MzQiLCJkZW55X2lkIjoiMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEifV19LCJzaWduZXIiOnsia2V5IjoiZGV2aWNlIiwiZmluZ2VycHJpbnQiOiJjOGYxOTNlNjc4ZTc2MmY5YzRiMjhmYzllMTFhNmU0M2Q1Y2Q3OTJkMmUxZTM3NmU1NmI4MGE3NmYyMjc0NGFjIn0sInNpZ25hdHVyZSI6Ik1FWUNJUUNuWEpxQl9adjh3aDYxdWQ3OE5YbGJKR1lfX3ZPWTZxT0E1elE4N3NiWnZnSWhBT2xjWHowMWZaY2UyVzRXb2dObDlzU1RDY3k2WndVQTQwN2RCREw1WTFZTyJ9"
+          ]
+        }
+      },
+      "route": "phone",
+      "story": "taking back one denial"
+    },
+    {
+      "clockMs": 1799827204000,
+      "reply": {
+        "result": {
+          "records": [
+            {
+              "id": "f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0",
+              "record_digest": "af1e99c45fd9e57e999e9f33c5501bf002d6875b3cfe3038d9a30c699bd1605c",
+              "state": "queued"
+            }
+          ]
+        }
+      },
+      "request": {
+        "method": "fleet.record_publish",
+        "params": {
+          "containers_b64url": [
+            "eyJyZWNvcmQiOnsiY29tcHV0ZXJzIjoiZmxlZXQiLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJmMGYwZjBmMGYwZjBmMGYwZjBmMGYwZjBmMGYwZjBmMCIsImlzc3VlZF9hdF9tcyI6MTc5OTgyNzIwNDAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWRlbnktbGlmdC92MSIsImxpZnRzIjpbeyJkZW55X2RpZ2VzdCI6ImE5NGMwZGRkMjY5ODNhMmJkN2RmYzdiMGI4OTI5MDBkMTM5MzUxYmJjOTM4MTg4NDQwYmMyM2M2ZDQyODBlZjgiLCJkZW55X2lkIjoiMDIwMjAyMDIwMjAyMDIwMjAyMDIwMjAyMDIwMjAyMDIifSx7ImRlbnlfZGlnZXN0IjoiNGQxZGVkOTkwMDZmYjE0ZWJhZDU1ZWJkYWE1YzNlMDMwNWVjODIwMjg4NmY2NTVhMmJlN2MwZDQxMzA1NDY4NSIsImRlbnlfaWQiOiIwMzAzMDMwMzAzMDMwMzAzMDMwMzAzMDMwMzAzMDMwMyJ9XX0sInNpZ25lciI6eyJrZXkiOiJkZXZpY2UiLCJmaW5nZXJwcmludCI6ImM4ZjE5M2U2NzhlNzYyZjljNGIyOGZjOWUxMWE2ZTQzZDVjZDc5MmQyZTFlMzc2ZTU2YjgwYTc2ZjIyNzQ0YWMifSwic2lnbmF0dXJlIjoiTUVVQ0lRREZiS1FZWnpJMHpJTnV1R3BLOUhNMG42cDFnRk5xREtrN2xGYTZ6Qm9nZndJZ05tekZ6VlFjZThWZGxweW9WamRwRnktandkMzFCWHROXzM1QnBFYlN0VkEifQ"
+          ]
+        }
+      },
+      "route": "phone",
+      "story": "taking back two denials"
+    },
+    {
+      "clockMs": 1799827205000,
+      "reply": {
+        "result": {
+          "records": [
+            {
+              "id": "09090909090909090909090909090909",
+              "record_digest": "ca1a6f35f7e390fdcd6703b62684ea8f3cd71ba009b528689ae2f3403307e31e",
+              "state": "queued"
+            },
+            {
+              "id": "f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1",
+              "record_digest": "84f37326143f9165106ad2665712d96cb7aca4e1617d528a54a1c580010858a2",
+              "state": "queued"
+            }
+          ]
+        }
+      },
+      "request": {
+        "method": "fleet.record_publish",
+        "params": {
+          "containers_b64url": [
+            "eyJyZWNvcmQiOnsiY29tcHV0ZXJzIjpbIjEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIl0sImRlbGl2ZXJfdW50aWxfbXMiOjE3OTk5MTM2MDAwMDAsImZsZWV0X2lkIjoiMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIiLCJpZCI6IjA5MDkwOTA5MDkwOTA5MDkwOTA5MDkwOTA5MDkwOTA5IiwiaXNzdWVkX2F0X21zIjoxNzk5ODI3MjAwMDAwLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjhhNjY3Njg3ZmRkZDczZDcwMjA1Y2MyMzU5NGFkOWRkMDZjNmUxMjVmZWNkNzM5OGE2YjZhNDkzMTJkOGExM2UifSwic2lnbmVyIjp7ImtleSI6ImRldmljZSIsImZpbmdlcnByaW50IjoiYzhmMTkzZTY3OGU3NjJmOWM0YjI4ZmM5ZTExYTZlNDNkNWNkNzkyZDJlMWUzNzZlNTZiODBhNzZmMjI3NDRhYyJ9LCJzaWduYXR1cmUiOiJNRVVDSVFDVE8xZ1JqNVB6Q1FCc1FkTGtTeTVTeFN2R1pTMHJNcGVJS1BQNDA1WjRiQUlnQWFLU29ZaWZNZEx1bTdlT0k1V01yLU9hWndhTjgybVZITGp3eDdFYmxHVSIsInBheWxvYWQiOiJleUpqYjIxd2RYUmxjbk1pT2xzaU1UQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREFpWFN3aVpHVmphWE5wYjI0aU9pSjFjMlVpTENKbGVIQnBjbVZ6WDJGMFgyMXpJanB1ZFd4c0xDSm5jbUZ1ZEY5cFpDSTZJakE1TURrd09UQTVNRGt3T1RBNU1Ea3dPVEE1TURrd09UQTVNRGt3T1RBNUlpd2lhWE56ZFdWeUlqb2ljR3hsZUhWeklpd2lhMmx1WkNJNkltZHlZVzUwTFhCaGVXeHZZV1F2ZGpFaUxDSnlaWEJzWVdObGN5STZXMTBzSW5KdmQzTWlPbHQ3SW1GamRHbHZibk1pT2x0N0ltUmxabWx1YVhScGIyNWZaR2xuWlhOMElqb2lNelF6TkRNME16UXpORE0wTXpRek5ETTBNelF6TkRNME16UXpORE0wTXpRek5ETTBNelF6TkRNME16UXpORE0wTXpRek5ETTBNelF6TkRNME16UXpOQ0lzSW1WbVptVmpkQ0k2SW5KbFlXUWlMQ0pwWkNJNkluSmxZV1FpTENKc1lXSmxiQ0k2SWxKbFlXUWlmVjBzSW1odmJHUmxjaUk2ZXlKaFoyVnVkRjlwWkNJNkltRm5aVzUwTFcxaGNtSnNaU0lzSW10cGJtUWlPaUpoWjJWdWRDSjlMQ0p6ZFdKcVpXTjBJanA3SW1sa0lqb2liV0ZwYkMweElpd2lhMmx1WkNJNkltTnZibTVsWTNScGIyNGlmWDFkZlEifQ",
+            "eyJyZWNvcmQiOnsiY29tcHV0ZXJzIjoiZmxlZXQiLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJmMWYxZjFmMWYxZjFmMWYxZjFmMWYxZjFmMWYxZjFmMSIsImlzc3VlZF9hdF9tcyI6MTc5OTgyNzIwNTAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWRlbnktbGlmdC92MSIsImxpZnRzIjpbeyJkZW55X2RpZ2VzdCI6IjNmYTlhM2NjOTQyYTgzMzEyOTU3NDg1MDFkMWU1YmM3ZGFjZTVhNDIxZjY1M2YzZmYzYzdjYzQ2NjY3ZDBiYTYiLCJkZW55X2lkIjoiMDQwNDA0MDQwNDA0MDQwNDA0MDQwNDA0MDQwNDA0MDQifV19LCJzaWduZXIiOnsia2V5IjoiZGV2aWNlIiwiZmluZ2VycHJpbnQiOiJjOGYxOTNlNjc4ZTc2MmY5YzRiMjhmYzllMTFhNmU0M2Q1Y2Q3OTJkMmUxZTM3NmU1NmI4MGE3NmYyMjc0NGFjIn0sInNpZ25hdHVyZSI6Ik1FVUNJSFNfOG5oYmNqMnBkRHEwSnUxRUpDdFhpTXdvQ2VUcW1DbUlvZUszZ0VSeEFpRUEyaWZQT2ZLSmlNRUctQzItNzVEcERfeTdCRWR2UGdlZkZacE44Zk80SmFrIn0"
+          ],
+          "subject_names": {
+            "mail-1": "Gmail",
+            "mail-2": "Garden Mail"
+          }
+        }
+      },
+      "route": "phone",
+      "story": "a permission and a lift"
+    },
+    {
+      "clockMs": 1799827205000,
+      "reply": {
+        "result": {
+          "entries": [
+            {
+              "about": [
+                "agent-cedar"
+              ],
+              "answeredAtMs": 1799827205000,
+              "answeredBy": {
+                "device": "11111111111111111111111111111111",
+                "deviceKind": "phone",
+                "deviceName": "Zoe's phone",
+                "kind": "person"
+              },
+              "choice": {
+                "answer": "Allowed again",
+                "effect": "lift",
+                "id": "lift"
+              },
+              "details": [
+                {
+                  "label": "No longer counts",
+                  "value": "Cedar may not read messages with Garden Mail."
+                }
+              ],
+              "id": "lift_1799827205000_7",
+              "kind": "denial_lifted",
+              "summary": "Took back: \"Cedar may not read messages with Garden Mail.\""
+            },
+            {
+              "about": [
+                "agent-marble"
+              ],
+              "answeredAtMs": 1799827205000,
+              "answeredBy": {
+                "device": "11111111111111111111111111111111",
+                "deviceKind": "phone",
+                "deviceName": "Zoe's phone",
+                "kind": "person"
+              },
+              "choice": {
+                "answer": "Always allowed",
+                "effect": "grant",
+                "id": "allow",
+                "standing": true
+              },
+              "details": [
+                {
+                  "label": "Marble",
+                  "value": "Gmail · Can read: Read"
+                },
+                {
+                  "label": "Computers",
+                  "value": "Studio"
+                }
+              ],
+              "id": "given_1799827205000_6",
+              "kind": "permission_given",
+              "summary": "Gmail: read. For Marble, on Studio."
+            },
+            {
+              "about": [
+                "agent-cedar"
+              ],
+              "answeredAtMs": 1799827204000,
+              "answeredBy": {
+                "device": "11111111111111111111111111111111",
+                "deviceKind": "phone",
+                "deviceName": "Zoe's phone",
+                "kind": "person"
+              },
+              "choice": {
+                "answer": "Allowed again",
+                "effect": "lift",
+                "id": "lift"
+              },
+              "details": [
+                {
+                  "label": "No longer counts",
+                  "value": "Cedar may not read contacts with Gmail."
+                },
+                {
+                  "label": "No longer counts",
+                  "value": "Cedar may not read drafts with Gmail."
+                }
+              ],
+              "id": "lift_1799827204000_5",
+              "kind": "denial_lifted",
+              "summary": "Took back: \"Cedar may not read contacts with Gmail.\" and 1 more"
+            },
+            {
+              "about": [
+                "agent-cedar"
+              ],
+              "answeredAtMs": 1799827203000,
+              "answeredBy": {
+                "device": "11111111111111111111111111111111",
+                "deviceKind": "phone",
+                "deviceName": "Zoe's phone",
+                "kind": "person"
+              },
+              "choice": {
+                "answer": "Allowed again",
+                "effect": "lift",
+                "id": "lift"
+              },
+              "details": [
+                {
+                  "label": "No longer counts",
+                  "value": "Cedar may not read messages with Gmail."
+                }
+              ],
+              "id": "lift_1799827203000_4",
+              "kind": "denial_lifted",
+              "summary": "Took back: \"Cedar may not read messages with Gmail.\""
+            },
+            {
+              "about": [
+                "agent-marble"
+              ],
+              "answeredAtMs": 1799827202000,
+              "answeredBy": {
+                "device": "11111111111111111111111111111111",
+                "deviceKind": "phone",
+                "deviceName": "Zoe's phone",
+                "kind": "person"
+              },
+              "choice": {
+                "answer": "Always allowed",
+                "effect": "grant",
+                "id": "allow",
+                "standing": true
+              },
+              "details": [
+                {
+                  "label": "Marble",
+                  "value": "mail-1 · Can read: Read"
+                },
+                {
+                  "label": "Computers",
+                  "value": "Studio"
+                }
+              ],
+              "id": "given_1799827202000_3",
+              "kind": "permission_given",
+              "summary": "mail-1: read. For Marble, on Studio."
+            },
+            {
+              "about": [
+                "agent-cedar",
+                "agent-marble"
+              ],
+              "answeredAtMs": 1799827201000,
+              "answeredBy": {
+                "kind": "person"
+              },
+              "choice": {
+                "answer": "Always allowed",
+                "effect": "grant",
+                "id": "allow",
+                "standing": true
+              },
+              "details": [
+                {
+                  "label": "Cedar",
+                  "value": "Garden Planner · Can read: Read"
+                },
+                {
+                  "label": "Marble",
+                  "value": "Garden Notes · Can read: Read"
+                },
+                {
+                  "label": "Computers",
+                  "value": "Studio"
+                }
+              ],
+              "id": "given_1799827201000_2",
+              "kind": "permission_given",
+              "summary": "2 permissions for 2 Fonsos, on Studio."
+            },
+            {
+              "about": [
+                "agent-cedar"
+              ],
+              "answeredAtMs": 1799827200000,
+              "answeredBy": {
+                "kind": "person",
+                "surface": "operator_app"
+              },
+              "choice": {
+                "answer": "Always allowed",
+                "effect": "grant",
+                "id": "allow",
+                "standing": true
+              },
+              "details": [
+                {
+                  "label": "Cedar",
+                  "value": "Gmail · Can read: Read"
+                },
+                {
+                  "label": "Computers",
+                  "value": "Studio"
+                }
+              ],
+              "id": "given_1799827200000_1",
+              "kind": "permission_given",
+              "summary": "Gmail: read. For Cedar, on Studio."
+            }
+          ],
+          "names": {
+            "agent-cedar": "Cedar",
+            "agent-marble": "Marble"
+          },
+          "servedAtMs": 1799827205000
+        }
+      },
+      "request": {
+        "method": "consent.history",
+        "params": {}
+      },
+      "route": "phone",
+      "story": "the permissions given and denials lifted"
+    }
+  ]
+}

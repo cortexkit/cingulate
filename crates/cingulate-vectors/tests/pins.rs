@@ -651,7 +651,7 @@ fn permissions_sign_manifest_covers_exact_bytes() {
     let name = "permissions-sign-v1";
     pin(
         name,
-        "aa00600053bf49475fdc67eeee752778e3998c8ff3a99b339d13b6632d79cd6f",
+        "01bd2c1e1b6e36a611425a6e8dd78087af30f5d286dc86db5d33d50347b589f9",
     );
     coverage(name, 5);
 }
@@ -731,9 +731,9 @@ fn answer_history_manifest_covers_exact_bytes() {
     let name = "answer-history-v1";
     pin(
         name,
-        "1c530012468aefa6aefc8acbae83ebfc79e6b6992d9ba6b2b5440276084dce39",
+        "ab32f9756ee155d16137060d19f6ed39f4b0b13542c023e56cecf3c99a6128d3",
     );
-    coverage(name, 7);
+    coverage(name, 8);
 }
 
 #[test]

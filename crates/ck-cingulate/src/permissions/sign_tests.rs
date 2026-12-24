@@ -1138,6 +1138,7 @@ async fn a_confirmation_is_the_same_permission_with_an_id_made_from_the_old_reco
     permission.expires_at_ms = Some(NOW + 9_000_000_000);
     let rows = page.waiting("plexus", &permission);
     let reply = page.prepare("confirm", &rows).await.unwrap();
+    assert_eq!(reply["publish_accepts"], json!(["subject_names"]));
     let (grant, payload) = prepared_grant(&reply["records"][0]);
     let old = permission.payload();
 
@@ -1579,6 +1580,118 @@ async fn one_lift_ends_denials_of_the_same_computers_and_is_never_older_than_the
     let again = prepared_lift(&again["records"][0]);
     assert_eq!(again.issued_at_ms, NOW as u64 + 90_000);
     assert_ne!(again.id, prepared_lift(record).id);
+}
+
+fn signed_history_lift(prepared: &Value) -> String {
+    let lift = Record::DenyLift(prepared_lift(&prepared["records"][0]));
+    URL_SAFE_NO_PAD.encode(signed(&lift, None, 2))
+}
+
+#[tokio::test]
+async fn a_lift_after_restart_still_has_a_history_entry_without_a_sentence() {
+    let (dir, page) = Page::with_store().await;
+    let row = page.denied("plexus", &Refused::new(1));
+    let prepared = page.prepare("lift", &[row]).await.unwrap();
+    assert_eq!(prepared["publish_accepts"], json!(["subject_names"]));
+    let signed = signed_history_lift(&prepared);
+    drop(page);
+
+    let restarted = Page::new();
+    restarted
+        .handler
+        .try_open(&storage_descriptor(None, dir.path().to_str().unwrap()))
+        .await
+        .unwrap();
+    restarted
+        .call(
+            "fleet.record_publish",
+            json!({"containers_b64url":[signed]}),
+        )
+        .await
+        .unwrap();
+    let result = restarted.call("consent.history", json!({})).await.unwrap();
+    let entries = result["entries"].as_array().unwrap();
+    assert_eq!(entries.len(), 1);
+    let entry = &entries[0];
+    assert_eq!(entry["kind"], "denial_lifted");
+    assert_eq!(
+        entry["summary"],
+        "Took back a \"Don't allow\" on all computers"
+    );
+    assert!(entry.get("details").is_none());
+    assert_eq!(
+        entry["choice"],
+        json!({"id":"lift","effect":"lift","answer":"Allowed again"})
+    );
+}
+
+#[tokio::test]
+async fn a_lift_stores_the_agent_placeholder_and_reads_todays_name() {
+    struct Names(StdMutex<&'static str>);
+    #[async_trait]
+    impl Resolver for Names {
+        async fn resolve(&self, id: &str) -> Result<Option<ResolvedAgent>, String> {
+            assert_eq!(id, "agent-cedar");
+            Ok(Some(ResolvedAgent {
+                name: Some((*self.0.lock().unwrap()).into()),
+                retired: false,
+            }))
+        }
+    }
+    let names = Arc::new(Names(StdMutex::new("Cedar")));
+    let page = Page::with_resolver(names.clone());
+    let dir = tempfile::tempdir().unwrap();
+    page.handler
+        .try_open(&storage_descriptor(None, dir.path().to_str().unwrap()))
+        .await
+        .unwrap();
+    let mut deny = Refused::new(1);
+    deny.holder = DenyHolder::Agent {
+        agent_id: "agent-cedar".into(),
+    };
+    let row = page.denied("plexus", &deny);
+    let prepared = page.prepare("lift", &[row]).await.unwrap();
+    assert_eq!(
+        prepared["records"][0]["lines"][0],
+        "Cedar may not use connection:mail for press@example.com."
+    );
+    page.take_calls();
+    page.call(
+        "fleet.record_publish",
+        json!({"containers_b64url":[signed_history_lift(&prepared)],
+        "subject_names": {MAIL:"Gmail"}}),
+    )
+    .await
+    .unwrap();
+    assert!(page.take_calls().is_empty());
+
+    let db = cingulate_store::sqlite_store_path(dir.path().to_str().unwrap(), "ck-cingulate");
+    let db = rusqlite::Connection::open(db).unwrap();
+    let stored: String = db
+        .query_row("SELECT entry_json FROM answer_history", [], |row| {
+            row.get(0)
+        })
+        .unwrap();
+    let stored: Value = serde_json::from_str(&stored).unwrap();
+    let sentence = "{agent:agent-cedar} may not use Gmail for press@example.com.";
+    assert_eq!(
+        stored["details"][0],
+        json!({"label":"No longer counts","value":sentence})
+    );
+    assert_eq!(stored["summary"], format!("Took back: \"{sentence}\""));
+
+    *names.0.lock().unwrap() = "Juniper";
+    let result = page
+        .call("consent.history", json!({"agent_id":"agent-cedar"}))
+        .await
+        .unwrap();
+    let entries = result["entries"].as_array().unwrap();
+    assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0]["about"], json!(["agent-cedar"]));
+    assert_eq!(
+        entries[0]["details"][0]["value"],
+        "Juniper may not use Gmail for press@example.com."
+    );
 }
 
 #[tokio::test]

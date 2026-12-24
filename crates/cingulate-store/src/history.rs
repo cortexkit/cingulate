@@ -29,6 +29,7 @@ use crate::{unreadable, AccessRecord, ElicitationRecord, Result, State};
 mod about;
 mod delete;
 mod details;
+pub(crate) mod given;
 mod read;
 mod removal;
 mod summary;

@@ -8,7 +8,7 @@ use std::{
 use async_trait::async_trait;
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
 use cingulate_decode::{GrantSignature, Refusal, SignedRecord};
-use cingulate_store::{GrantOutboxResult, PendingGrant};
+use cingulate_store::{GrantOutboxResult, HistoryPerson, PendingGrant};
 use cortexkit_bus_client::{
     BucketPosition, BusClientOptions, CreateOutcome, Error, HubBucket, HubClient,
 };
@@ -26,6 +26,7 @@ mod tests;
 
 pub(super) const SETTING_PUBLISH: &str = "fleet.setting_publish";
 pub(super) const RECORD_PUBLISH: &str = "fleet.record_publish";
+pub(super) const PUBLISH_NAMES_CAPABILITY: &str = "fleet-record-publish-names/v1";
 /// How many containers one call can hold: as many as one signature can cover.
 const MAX_RECORDS: usize = 32;
 /// Agents and Projects takes the signatures of a review that it shows itself.
@@ -254,14 +255,37 @@ impl Handler {
             operator(stamp)?;
         }
         const FIELD: &str = "containers_b64url";
-        let containers = params
+        const NAMES: &str = "subject_names";
+        let fields = params
             .as_object()
-            .filter(|fields| fields.len() == 1)
-            .and_then(|fields| fields.get(FIELD)?.as_array())
-            .filter(|containers| (1..=MAX_RECORDS).contains(&containers.len()))
+            .filter(|fields| {
+                fields
+                    .keys()
+                    .all(|key| matches!(key.as_str(), FIELD | NAMES))
+            })
             .ok_or_else(|| {
-                invalid("fleet.record_publish takes only containers_b64url with 1 to 32 containers")
+                invalid("fleet.record_publish takes containers_b64url and optional subject_names")
             })?;
+        let containers = fields
+            .get(FIELD)
+            .and_then(Value::as_array)
+            .filter(|containers| (1..=MAX_RECORDS).contains(&containers.len()))
+            .ok_or_else(|| invalid("containers_b64url must have 1 to 32 containers"))?;
+        let names = fields
+            .get(NAMES)
+            .map(|value| {
+                value
+                    .as_object()
+                    .filter(|map| map.values().all(Value::is_string))
+                    .ok_or_else(|| {
+                        Refusal::new(
+                            "invalid_params",
+                            "subject_names: expected a map of names by subject id",
+                        )
+                        .reason("param_type")
+                    })
+            })
+            .transpose()?;
         let mut records = Vec::new();
         for (index, container) in containers.iter().enumerate() {
             let bytes = container
@@ -273,9 +297,29 @@ impl Handler {
                 ..refusal
             })?);
         }
+        let by = if reviews {
+            HistoryPerson::default()
+        } else {
+            crate::history::person(stamp, false)
+        };
+        let denials = self.history_denials(&records);
         let now = self.inner.options.clock.now_ms();
         let results = self
-            .with_store(|store| store.publish_records(&records, FIELD, now))
+            .with_store(|store| {
+                store.publish_records(
+                    &records,
+                    FIELD,
+                    now,
+                    by,
+                    |id| {
+                        names?
+                            .get(id)?
+                            .as_str()
+                            .filter(|name| crate::grant_card::fit_to_show(name))
+                    },
+                    |issuer, digest| denials.get(issuer, digest),
+                )
+            })
             .await?;
         self.inner.fleet_records.wake();
         let records: Vec<_> = results

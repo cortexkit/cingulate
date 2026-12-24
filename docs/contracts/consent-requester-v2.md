@@ -2093,7 +2093,7 @@ A person can also sign permissions where no card is shown: while they install fr
 the Catalog page, or on the Permissions page. This operation takes the containers:
 
 ```json
-{"method":"fleet.record_publish","params":{"containers_b64url":["…","…"]}}
+{"method":"fleet.record_publish","params":{"containers_b64url":["…","…"],"subject_names":{"mail-1":"Gmail"}}}
 ```
 
 ```json
@@ -2107,6 +2107,17 @@ params are closed. They hold 1–32 signed containers of different ids: `fleet-g
 with their payloads, and `fleet-deny-lift/v1`, also mixed. Approvals checks their form as on a card and queues all
 of them in one transaction, or none. A refusal names the container by its index, for
 example `containers_b64url[1]`. The replies are in the order of the request.
+
+(0.79.0) The optional `subject_names` is a map of subject IDs to display names
+for [history](consent-phone-v2.md#permissions-given-and-denials-lifted-without-a-card-0790)
+only. It never affects the records or what they allow. Send it only when the
+service advertises `fleet-record-publish-names/v1` or `permissions.prepare`
+returns `publish_accepts: ["subject_names"]`; without either sign, omit it.
+Something other than a map of strings refuses `invalid_params`. Text a grant
+card wouldn't show is ignored, as are IDs that aren't used by a permission in
+the call or a known denial it lifts. A name from the call supplies a missing
+name for a known denial; a name the denial already had takes precedence. The
+map itself is not kept.
 
 `record_digest` is the SHA-256 of the record that is published under this id. A
 container for a permission that is already queued or published, with the same id and

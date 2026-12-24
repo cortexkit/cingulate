@@ -70,6 +70,7 @@ pub use grant_revoke::{
     FleetStatusTarget, GrantRevoke, PendingRevoke, RevokeCheck, RevokeConfirmation,
     UnconfirmedRevoke,
 };
+pub use history::given::HistoryDenial;
 pub use history::{
     HistoryDevice, HistoryEntry, HistoryFilter, HistoryNames, HistoryPage, HistoryPerson,
     HistoryPosition, RemovedPermission,

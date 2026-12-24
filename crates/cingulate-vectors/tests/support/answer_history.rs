@@ -43,6 +43,8 @@ use crate::support::{self, answer_routes, worker, Fixture};
 #[path = "permissions.rs"]
 mod permissions;
 use permissions::{Provider, RoutedPermissions, Runtime};
+#[path = "answer_history/given.rs"]
+mod given;
 
 pub const CORPUS: &str = "answer-history-v1";
 
@@ -239,6 +241,7 @@ fn route(name: &str) -> Stamp {
         )),
         "module" => for_fonso("aft", Some("agent-cedar")),
         "orchestrator" => Stamp::from_bind(&bind("core", worker::principal("prefrontal-core"))),
+        "catalog" => Stamp::from_bind(&bind("catalog", worker::principal("entorhinal"))),
         "local_program" => Stamp::from_bind(&bind("terminal", Principal::Direct)),
         other => panic!("no route {other}"),
     }
@@ -747,6 +750,7 @@ pub async fn generate() -> BTreeMap<String, Vec<u8>> {
         ("refusals.json", refusals().await),
         ("removed.json", removed().await),
         ("deleted.json", deleted().await),
+        ("given.json", given::case().await),
     ] {
         let mut bytes = serde_json::to_vec_pretty(&story).unwrap();
         bytes.push(b'\n');

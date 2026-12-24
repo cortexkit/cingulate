@@ -1,13 +1,12 @@
 # The history of answers (0.78.0)
 
 What an app gets from `consent.history`: the answers given on one computer, newest
-first, with the permissions that the person removed. Cingulate declares `answer-history/v1` in `capabilities.provides`. The rules
+first, with the permissions the person gave or removed and the denials they lifted. Cingulate declares `answer-history/v1` in `capabilities.provides`. The rules
 are in [History of answers](../../docs/contracts/consent-phone-v2.md#history-of-answers-0780).
 
-Every entry comes from a card or a permission request that was filed and answered
-through the real handler, over three days of a fixed clock. The calls that an app
-makes for the history and to remove a permission are recorded, the filings and
-answers are not.
+Entries come from the real handler, with a fixed clock. The calls for the history
+and to give, lift or remove permissions are recorded. Card filings and answers
+are not.
 
 | Story | File | What it shows |
 |---|---|---|
@@ -23,6 +22,12 @@ answers are not.
 | `removed on all computers` | `removed.json` | A permission that counts on two computers. The outcome is `pending` until the vault has confirmed it. |
 | `a removed "Don't allow"` | `removed.json` | Removing a denial asks for "Verify it's you", so its entry has `answeredBy.verified`. |
 | `the removals` | `removed.json` | The three entries of kind `permission_removed`. |
+| `a plugin switch` | `given.json` | A permission with a display name for one agent, sent from the desktop app. |
+| `installing from the Catalog` | `given.json` | Two plugins for two agents, sent by the Catalog's service. |
+| `without names` | `given.json` | A permission that shows the subject ID. |
+| `taking back one denial` / `taking back two denials` | `given.json` | The phone lifts shared denials; the history shows their sentences. |
+| `a permission and a lift` | `given.json` | One call adds both kinds of entry. The name of the lifted denial's subject comes from the call. |
+| `the permissions given and denials lifted` | `given.json` | One page of `permission_given` and `denial_lifted` entries, with the names of agents and computers. |
 | `a declined check` | `deleted.json` | `consent.history_delete` without the phone's `userPresence`: refused, and nothing is deleted. |
 | `deleted` | `deleted.json` | With it: all 11 entries go. |
 | `the list after deleting` | `deleted.json` | One entry says that the history was deleted, when and from which phone. |

@@ -74,6 +74,9 @@
           }
         },
         "names": {},
+        "publish_accepts": [
+          "subject_names"
+        ],
         "records": [
           {
             "denies": [
@@ -210,6 +213,9 @@
       "reply": {
         "computers": {},
         "names": {},
+        "publish_accepts": [
+          "subject_names"
+        ],
         "records": [
           {
             "denies": [
