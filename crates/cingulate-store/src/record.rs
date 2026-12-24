@@ -1,4 +1,4 @@
-use cingulate_decode::ConsentRequest;
+use cingulate_decode::{hidden_characters::replace_line_hidden, ConsentRequest};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 
@@ -265,6 +265,11 @@ impl ElicitationRecord {
             }
             object.remove("includeWorktrees");
         }
+        if phone {
+            if let Some(body) = object.get_mut("sandboxEscape") {
+                show_hidden_in_sandbox_escape(body);
+            }
+        }
         // Historical cards without a restart summary cannot show the full
         // change, so their only available decision is to decline.
         if self
@@ -443,6 +448,28 @@ impl ElicitationRecord {
             },
         };
         Some(serde_json::to_string(&notice).expect("notice serialization"))
+    }
+}
+
+/// A folder can have a name that draws as another one, or on two lines. The
+/// person has to see that something is odd before allowing its programs. The
+/// command needs nothing here: filing refuses such characters in it. The filer
+/// compares what it reads with what it sent, so only apps get this text.
+fn show_hidden_in_sandbox_escape(body: &mut Value) {
+    fn show(value: Option<&mut Value>) {
+        match value {
+            Some(Value::String(text)) => *text = replace_line_hidden(text),
+            Some(Value::Array(items)) => items.iter_mut().for_each(|item| show(Some(item))),
+            _ => {}
+        }
+    }
+    for field in ["reason", "cwd", "shell"] {
+        show(body.get_mut(field));
+    }
+    if let Some(always) = body.get_mut("always_programs") {
+        for field in ["project_root", "programs", "worktrees"] {
+            show(always.get_mut(field));
+        }
     }
 }
 

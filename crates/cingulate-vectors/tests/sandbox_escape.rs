@@ -784,6 +784,43 @@ async fn always_programs_validate_the_closed_request_and_preserve_path_bytes() {
 }
 
 #[tokio::test]
+async fn apps_see_hidden_characters_in_paths_and_the_filer_reads_its_own() {
+    let f = fixture().await;
+    let mut filing = always_filing("odd-names", true);
+    let body = &mut filing["sandbox_escape"];
+    body["reason"] = json!("Build\tthe \u{202e}app");
+    body["cwd"] = json!("/work/a\nb");
+    body["shell"] = json!("/bin/s\u{200b}h");
+    body["always_programs"] = json!({
+        "project_root": "/work/\u{200f}app",
+        "programs": ["/bin/ma\u{7f}ke", "/bin/\u{61c}test"],
+        "worktrees": [r"C:\work\a".to_owned() + "\u{feff}pp"],
+    });
+    let id = f.request(&filer("aft"), filing.clone()).await;
+
+    let mut shown = filing["sandbox_escape"].clone();
+    shown["reason"] = json!("Build\u{fffd}the \u{fffd}app");
+    shown["cwd"] = json!("/work/a\u{fffd}b");
+    shown["shell"] = json!("/bin/s\u{fffd}h");
+    shown["always_programs"] = json!({
+        "project_root": "/work/\u{fffd}app",
+        "programs": ["/bin/ma\u{fffd}ke", "/bin/\u{fffd}test"],
+        "worktrees": [r"C:\work\a".to_owned() + "\u{fffd}pp"],
+    });
+    for reader in [production_phone(), desktop()] {
+        let card = f.ok(&reader, "consent.get", always_get(&id)).await;
+        assert_eq!(card["sandboxEscape"], shown);
+        let features = json!({"clientFeatures": always_get(&id)["clientFeatures"]});
+        let list = f.ok(&reader, "consent.list_pending", features).await;
+        assert_eq!(list["records"][0]["sandboxEscape"], shown);
+    }
+    let own = f
+        .ok(&filer("aft"), "consent.get", json!({"elicitation_id": id}))
+        .await;
+    assert_eq!(own["sandbox_escape"], filing["sandbox_escape"]);
+}
+
+#[tokio::test]
 async fn always_programs_are_hidden_from_legacy_operator_get_list_watch_and_answer() {
     use watch_pending::{Watch, INSTANCE};
 

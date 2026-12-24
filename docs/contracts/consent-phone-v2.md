@@ -786,7 +786,8 @@ not offer to answer it unless it is an approving device.
 
 Operator readbacks carry `sandboxEscape` with the
 [request fields](consent-requester-v2.md#sandbox-escape-requester-0280), using
-their original nested snake_case names. Render the complete `command` as plain
+their original nested snake_case names. In `reason` and in every path, U+FFFD
+stands for a hidden, control or direction character (0.75.0). Render the complete `command` as plain
 data in a fixed-width block, never shortened, and follow the
 [fixed card text](consent-card-text-v1.md#sandbox-escape-card-text-0280) for the
 subject, warning, folder, shell, background line, reason and deadline.
@@ -846,7 +847,7 @@ Declare `sandbox-escape-always` in `clientFeatures` alongside
 `sandbox-escape-approval` on `consent.get`, `consent.list_pending`,
 `consent.watch_pending` and `consent.answer`. For cards filed with
 [`always_programs`](consent-requester-v2.md#always-allow-these-programs-0430),
-these readers receive `sandboxEscape.always_programs` unchanged and the
+these readers receive `sandboxEscape.always_programs` and the
 `always_programs` option (effect `grant`). Other sandbox-escape renderers still
 receive the card with only `run_once` and `decline`. `decline` stays the default.
 

@@ -755,6 +755,10 @@ runs after replacement. Ids, `dedup_key`, `requester_ref`, `binding`,
 and source bodies shown as data or checked by digest are not touched. On
 `tool_permission` and `macos_permission`, stored fields stay as filed and only
 the `prompt` and `facts` Approvals composes are cleaned with the same set.
+On `sandbox_escape` (0.75.0), apps get `reason`, `cwd`, `shell` and the paths in
+`always_programs` with U+FFFD for the same set and also for `\n`, `\t` and the
+direction marks U+061C/U+200E/U+200F, because a path is one line in one order.
+Requester reads return them as filed.
 Requesters should still clean names from outside sources themselves: U+FFFD
 only marks that something was odd, it does not restore the intended name.
 
@@ -832,8 +836,9 @@ request; a settled replay does not require its original head to remain live.
 ### Absolute paths (0.75.0)
 
 A path is written as the computer that files it writes it. Approvals looks only
-at its form, never at the system that Approvals or the reading app runs on,
-and stores and serves it unchanged. No form takes NUL. Before 0.75.0 only the
+at its form, never at the system that Approvals or the reading app runs on, and
+stores it unchanged. Apps get it with
+[hidden characters](#hidden-characters-in-card-text-0700) replaced. No form takes NUL. Before 0.75.0 only the
 first form was accepted.
 
 | Form | Accepted | Refused |

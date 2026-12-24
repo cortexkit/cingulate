@@ -71,6 +71,21 @@ pub fn replace_sentence_hidden(text: &str) -> String {
         .collect()
 }
 
+/// Replace, one for one with U+FFFD, every character that could hide or reorder
+/// part of a text that has to stay on one line, such as a path. Unlike in a
+/// sentence, that includes line feeds, tabs and direction marks.
+pub fn replace_line_hidden(text: &str) -> String {
+    text.chars()
+        .map(|c| {
+            if is_strict_name_hidden(c) || is_sentence_hidden(c) {
+                REPLACEMENT
+            } else {
+                c
+            }
+        })
+        .collect()
+}
+
 impl ConsentRequest {
     /// Rewrite the display text of an ordinary filing after `validate` and the
     /// field validators have accepted the original strings.
