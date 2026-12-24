@@ -39,9 +39,8 @@ dependencies = [
 
 [[package]]
 name = "aft-secret-rules"
-version = "0.63.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1b4e1fb48d7c9806f649c6606af253facd61fbae868b4232f4526e91d4c88a39"
+version = "0.74.0"
+source = "git+https://github.com/cortexkit/aft?rev=bfe204d80b6d8b414dca59f824db7a5d45f5d083#bfe204d80b6d8b414dca59f824db7a5d45f5d083"
 dependencies = [
  "idna",
  "serde",
@@ -384,7 +383,7 @@ name = "cingulate-decode"
 version = "0.37.0"
 dependencies = [
  "base64 0.22.1",
- "cingulate-grant 0.4.1",
+ "cingulate-grant 0.5.0",
  "cingulate-statements",
  "cortexkit-fleet-records",
  "regex",
@@ -410,7 +409,7 @@ dependencies = [
 
 [[package]]
 name = "cingulate-grant"
-version = "0.4.1"
+version = "0.5.0"
 dependencies = [
  "aft-secret-rules",
  "hex",
@@ -422,10 +421,10 @@ dependencies = [
 
 [[package]]
 name = "cingulate-statements"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "base64 0.22.1",
- "cingulate-grant 0.4.1",
+ "cingulate-grant 0.5.0",
  "serde",
  "serde_jcs",
  "serde_json",
@@ -460,7 +459,7 @@ dependencies = [
  "base64 0.22.1",
  "cingulate-decode",
  "cingulate-grant 0.2.0",
- "cingulate-grant 0.4.1",
+ "cingulate-grant 0.5.0",
  "cingulate-statements",
  "cingulate-store",
  "ck-cingulate",
@@ -503,7 +502,7 @@ dependencies = [
  "async-trait",
  "base64 0.22.1",
  "cingulate-decode",
- "cingulate-grant 0.4.1",
+ "cingulate-grant 0.5.0",
  "cingulate-store",
  "cortexkit-agent-identity",
  "cortexkit-bus-client",

@@ -351,14 +351,14 @@ fn v3_api_key_has_one_to_eight_rules() {
 }
 
 #[test]
-fn v3_api_key_rule_has_exactly_host_and_path_prefix_strings() {
+fn v3_api_key_rule_has_host_and_path_prefix_strings_and_nothing_else_but_a_port() {
     for invalid in [
         json!({"host":"*.x.test"}),
         json!({"host":"*.x.test","path_prefix":"","extra":true}),
     ] {
         rules_refuse(
             json!([invalid]),
-            "each use.rules entry must contain exactly host and path_prefix strings",
+            "each use.rules entry must contain host and path_prefix strings, and nothing else but a port",
         );
     }
 }
@@ -386,16 +386,23 @@ fn v3_api_key_path_prefix_is_empty_or_absolute() {
     );
 }
 
+fn with_port(port: u16) -> Value {
+    json!({"host": "x.test", "path_prefix": "/a", "port": port})
+}
+
 #[test]
-fn v3_api_key_rules_are_strictly_sorted_by_host_then_prefix() {
+fn v3_api_key_rules_are_strictly_sorted_by_host_then_prefix_then_port() {
     for (first, second) in [
         (rule("y.test", "/a"), rule("x.test", "/z")),
         (rule("x.test", "/z"), rule("x.test", "/a")),
         (rule("x.test", "/a"), rule("x.test", "/a")),
+        // A rule without a port stands for 443.
+        (with_port(8443), rule("x.test", "/a")),
+        (rule("x.test", "/a"), with_port(80)),
     ] {
         rules_refuse(
             json!([first, second]),
-            "use.rules must be strictly ascending by host, then path_prefix",
+            "use.rules must be strictly ascending by host, then path_prefix, then port",
         );
     }
 }

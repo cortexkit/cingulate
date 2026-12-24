@@ -140,6 +140,8 @@ enum Use {
         host: String,
         // Always present: "" means every path.
         path_prefix: String,
+        #[serde(default, deserialize_with = "present")]
+        port: Option<u16>,
         location: String,
         methods: Vec<String>,
     },
@@ -162,10 +164,15 @@ impl From<Use> for WrittenUse {
             Use::Host {
                 host,
                 path_prefix,
+                port,
                 location,
                 methods,
             } => Self::Host {
-                rule: StatementRule { host, path_prefix },
+                rule: StatementRule {
+                    host,
+                    path_prefix,
+                    port,
+                },
                 location,
                 methods: Some(methods),
             },

@@ -1544,6 +1544,17 @@ Cingulate refuses kind/shape or version/shape mismatches and unknown or mixed
 fields. It also checks [scope readability at filing](consent-requester-v2.md#scope-checks-at-filing-ck-cingulate-0285);
 the vault owns host grammar, public-suffix policy and scope matching.
 
+(0.77.0) In every version of the use and flow statements, a rule or the flat
+single-host form may carry `port`, and `host` may be an IP address. A missing port
+means 443. **Always show the port: it is part of what the person allows.** Write a rule
+as `<host>[:<port>]<path_prefix>`, with an IPv6 address in brackets:
+`nas.home.example:8443/api`, `192.0.2.10`, `[2001:db8::1]/v1`. `Rule::text` of
+`cingulate-statements` gives this text, and `destination_line` on grant cards uses it.
+An app whose reader doesn't know `port` can't read such a card; the person then
+answers on another device. Cingulate advertises `secret-rule-port/v1`. The rules are in
+[grant-payload-v2](grant-payload-v2.md#ports-and-ip-addresses-0770), and there are
+[samples](../../test-vectors/secret-rule-port-v1/README.md).
+
 Render rules and origins in their canonical signed order. Show all hosts and
 prefixes, or the first few plus "and N more"; preserve wildcard spelling such as
 `*.x.test`. Never display the first entry as though it were the entire scope.

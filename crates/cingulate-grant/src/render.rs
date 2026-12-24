@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, net::Ipv6Addr};
 
 use serde::{Deserialize, Serialize};
 
@@ -312,6 +312,20 @@ fn named(id: &str, names: &BTreeMap<String, Name>) -> NamedId {
     }
 }
 
+/// How a card names one rule of an API key: `<host>[:<port>]<path_prefix>`, with
+/// an IPv6 address always in brackets. `port` is the rule's own member, so `None`
+/// stands for 443 and is not shown.
+///
+/// Other apps compare this text byte for byte with their own.
+pub fn rule_text(host: &str, port: Option<u16>, path_prefix: &str) -> String {
+    let port = port.map_or_else(String::new, |port| format!(":{port}"));
+    if host.parse::<Ipv6Addr>().is_ok() {
+        format!("[{host}]{port}{path_prefix}")
+    } else {
+        format!("{host}{port}{path_prefix}")
+    }
+}
+
 fn destination_line(
     destination: &SecretDestination,
     computer: Option<&CardComputerName>,
@@ -321,10 +335,12 @@ fn destination_line(
     match destination.kind {
         SecretKind::AgentApiKey => {
             let rule = |value: &serde_json::Value| {
-                format!(
-                    "{}{}",
+                rule_text(
                     value["host"].as_str().unwrap(),
-                    value["path_prefix"].as_str().unwrap()
+                    value
+                        .get("port")
+                        .map(|port| port.as_u64().unwrap().try_into().unwrap()),
+                    value["path_prefix"].as_str().unwrap(),
                 )
             };
             let targets = value["rules"].as_array().map_or_else(

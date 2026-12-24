@@ -781,6 +781,7 @@ async fn live_daemon_catalog_contains_consent_manifest() {
             "signature-list/v1",
             "grant-payload-v2/v1",
             "grant-secrets/v1",
+            "secret-rule-port/v1",
             "grant-subject-names/v1",
             "fleet-setting-publish/v1",
             "manifest-binding-approval/v1",

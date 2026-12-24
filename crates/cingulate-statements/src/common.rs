@@ -1,6 +1,9 @@
 //! What several statement families share.
 
-use cingulate_grant::secret_use::{self as rules, StatementRule};
+use cingulate_grant::{
+    rule_text,
+    secret_use::{self as rules, StatementRule},
+};
 use serde::{Deserialize, Deserializer};
 use serde_json::Value;
 
@@ -130,13 +133,26 @@ pub enum Destination {
     },
 }
 
-/// One host of an API key and the path below which the key may be used.
+/// One host of an API key, its port, and the path below which the key may be
+/// used. Show it with [`Rule::text`], so that nothing of it is left out.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct Rule {
+    /// A name or an IP address; an IPv6 address stands here without brackets.
     pub host: String,
     /// Empty when the key may be used for every path.
     pub path_prefix: String,
+    /// `None` means 443. A page must show any other port: the person allows this
+    /// port only, and another program may answer on it than on the usual one.
+    pub port: Option<u16>,
+}
+
+impl Rule {
+    /// The rule as permission cards write it: `<host>[:<port>]<path_prefix>`, with
+    /// an IPv6 address in brackets.
+    pub fn text(&self) -> String {
+        rule_text(&self.host, self.port, &self.path_prefix)
+    }
 }
 
 impl From<StatementRule> for Rule {
@@ -144,6 +160,7 @@ impl From<StatementRule> for Rule {
         Self {
             host: rule.host,
             path_prefix: rule.path_prefix,
+            port: rule.port,
         }
     }
 }
@@ -193,12 +210,10 @@ impl WrittenUse {
         }
     }
 
-    /// Host, prefix, location and origin rules, which grant cards share.
+    /// Host, prefix, port, location and origin rules, which grant cards share.
     pub(crate) fn check(&self) -> Result<(), StatementError> {
         match self {
-            Self::Host { rule, location, .. } => {
-                rules::flat_api_key(&rule.host, &rule.path_prefix, location)
-            }
+            Self::Host { rule, location, .. } => rules::flat_api_key(rule, location),
             Self::Rules {
                 rules: list,
                 location,

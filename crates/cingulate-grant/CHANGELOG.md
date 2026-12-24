@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **0.5.0:** An API key's rule may name a `port`, and its host may be an IP address,
+  in both `agent_api_key` forms. A missing port means 443; a written 443 is refused
+  at the exact `port` member. `rule_text` gives the text for people,
+  `<host>[:<port>]<path_prefix>` with IPv6 in brackets, and `destination_line` uses
+  it. Payloads without a port keep their bytes, digests and text.
+  Breaking: `secret_use::StatementRule` has the new member `port`, and
+  `secret_use::flat_api_key` takes a `StatementRule` instead of a host and a prefix.
+  The rules come from `aft-secret-rules` 0.74.0.
+
 - **0.4.1:** Accept GitHub Enterprise Managed User owners in `github:` repository
   keys and derived row keys: an owner may end with one `_` and 3–8 lowercase
   letters or digits, and the whole owner stays at most 39 characters.

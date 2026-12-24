@@ -27,6 +27,11 @@
   the person removes a permission. Approvals passes both on, as it does with every member of a row.
 - The phone contract describes `flowInstall.author.agent_id`: the Fonso that asked for an automation, for the
   name and the place of its card only. Approvals passed it on before, too.
+- A saved API key can name another port than 443 or an IP address, such as a server in the home network.
+  Approvals accepts such keys in permission cards and in the vault's statements, and shows the port and the
+  address: "Sent only to nas.home.example:8443/api", "Sent only to [2001:db8::1]/v1". Keys without a port
+  stay exactly as they were. New capability `secret-rule-port/v1`; samples in `secret-rule-port-v1`.
+- `cingulate-grant` 0.5.0 and `cingulate-statements` 0.2.0 read these keys, and give apps the text for them.
 - New page `test-vectors/README.md`: how to read the recorded samples, and where a live reply differs from them.
 - A worker's request to read, change or run something names the job that the worker was started for
   (`subject.workerTitle`), as cards for commands outside the sandbox already do.

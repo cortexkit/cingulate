@@ -22,4 +22,8 @@ Version 0.4.1 also accepts GitHub Enterprise Managed User owners in repository
 keys: the owner may end with `_` and a 3–8 character lowercase alphanumeric
 company code, with the whole owner still at most 39 characters.
 
+Version 0.5.0 accepts a `port` and IP addresses in the rules of an API key, and
+makes `rule_text` public: the text that a card shows for one rule, such as
+`nas.home.example:8443/api` or `[2001:db8::1]/v1`.
+
 See the [changelog](CHANGELOG.md) for other version changes.

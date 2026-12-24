@@ -482,19 +482,15 @@ fn destination(node: Node<'_>, api_key_only: bool) -> Result<SecretDestination, 
             fields.closed(&["rules", "location"])?;
             let rules = fields.member("rules")?.list(1, usize::MAX, |rule| {
                 let rule = rule.object()?;
-                rule.closed(&["host", "path_prefix"])?;
-                Ok(secret_use::StatementRule {
-                    host: rule.member("host")?.string()?.into(),
-                    path_prefix: rule.member("path_prefix")?.string()?.into(),
-                })
+                rule.closed(&["host", "path_prefix", "port"])?;
+                statement_rule(&rule)
             })?;
             secret_use::extended_api_key(&rules, fields.member("location")?.string()?)
         }
         SecretKind::AgentApiKey => {
-            fields.closed(&["host", "path_prefix", "location"])?;
+            fields.closed(&["host", "path_prefix", "port", "location"])?;
             secret_use::flat_api_key(
-                fields.member("host")?.string()?,
-                fields.member("path_prefix")?.string()?,
+                &statement_rule(&fields)?,
                 fields.member("location")?.string()?,
             )
         }
@@ -547,6 +543,20 @@ fn destination(node: Node<'_>, api_key_only: bool) -> Result<SecretDestination, 
         kind,
         r#use: value.clone(),
         machine_id,
+    })
+}
+
+fn statement_rule(object: &Object<'_>) -> Result<secret_use::StatementRule, Refusal> {
+    let port = |node: Node<'_>| {
+        node.value
+            .as_u64()
+            .and_then(|port| u16::try_from(port).ok())
+            .ok_or_else(|| node.invalid())
+    };
+    Ok(secret_use::StatementRule {
+        host: object.member("host")?.string()?.into(),
+        path_prefix: object.member("path_prefix")?.string()?.into(),
+        port: object.optional("port").map(port).transpose()?,
     })
 }
 

@@ -470,3 +470,140 @@ fn vault_access_follows_its_grammar() {
         StatementError::Members
     );
 }
+
+/// Every statement that can name an API key, and whether that version writes the
+/// use as a list of rules.
+const KEY_STATEMENTS: [(&str, &str, bool); 11] = [
+    ("AGENT_V1", AGENT_V1, false),
+    ("AGENT_V2", AGENT_V2, false),
+    ("AGENT_V3", AGENT_V3, true),
+    ("AGENT_V4", AGENT_V4, false),
+    ("FLOW_V1", FLOW_V1, false),
+    ("FLOW_V2", FLOW_V2, false),
+    ("FLOW_V3", FLOW_V3, true),
+    ("CREDENTIAL_V1", CREDENTIAL_V1, false),
+    ("CREDENTIAL_V2", CREDENTIAL_V2, false),
+    ("CONNECT_V1", CONNECT_V1, false),
+    ("CONNECT_V2", CONNECT_V2, false),
+];
+
+fn with_use(name: &str, statement: &str, written: Value) -> String {
+    changed(statement, |s| {
+        if let Some(secret) = s.get_mut("secret") {
+            secret["kind"] = json!("agent_api_key");
+        }
+        s["use"] = written;
+        s["use"]["location"] = json!("authorization_bearer");
+        if !name.starts_with("AGENT") {
+            s["use"]["methods"] = json!(["GET"]);
+        }
+    })
+}
+
+fn rules_of(encoded: &str) -> Vec<(Option<u16>, String)> {
+    let statement = Statement::decode_b64url(encoded).unwrap();
+    let destination = match statement.body() {
+        Body::AgentSecret(body) => &body.destination,
+        Body::FlowSecret(body) => &body.destination,
+        Body::FlowCredential(body) => &body.destination,
+        Body::FlowConnection(body) => &body.destination,
+        other => panic!("{other:?}"),
+    };
+    let Destination::ApiKey { rules, .. } = destination else {
+        panic!("{destination:?}")
+    };
+    rules.iter().map(|rule| (rule.port, rule.text())).collect()
+}
+
+#[test]
+fn every_version_reads_ports_and_addresses_and_writes_them_out() {
+    let list = json!({"rules": [
+        {"host": "192.0.2.10", "path_prefix": ""},
+        {"host": "2001:db8::1", "path_prefix": "/v1", "port": 8443},
+        {"host": "nas.home.example", "path_prefix": "", "port": 80},
+        {"host": "nas.home.example", "path_prefix": ""},
+        {"host": "nas.home.example", "path_prefix": "", "port": 8443},
+    ]});
+    let listed = [
+        (None, "192.0.2.10"),
+        (Some(8443), "[2001:db8::1]:8443/v1"),
+        (Some(80), "nas.home.example:80"),
+        (None, "nas.home.example"),
+        (Some(8443), "nas.home.example:8443"),
+    ]
+    .map(|(port, text)| (port, text.to_owned()));
+    for (name, statement, extended) in KEY_STATEMENTS {
+        // Version 4 writes either way.
+        if extended || name == "AGENT_V4" {
+            assert_eq!(rules_of(&with_use(name, statement, list.clone())), listed);
+        }
+        if extended {
+            continue;
+        }
+        for (written, port, text) in [
+            (
+                json!({"host": "nas.home.example", "path_prefix": "/api", "port": 8443}),
+                Some(8443),
+                "nas.home.example:8443/api",
+            ),
+            (
+                json!({"host": "192.0.2.10", "path_prefix": ""}),
+                None,
+                "192.0.2.10",
+            ),
+            (
+                json!({"host": "2001:db8::1", "path_prefix": ""}),
+                None,
+                "[2001:db8::1]",
+            ),
+        ] {
+            assert_eq!(
+                rules_of(&with_use(name, statement, written)),
+                [(port, text.to_owned())],
+                "{name}"
+            );
+        }
+    }
+}
+
+#[test]
+fn every_version_refuses_a_wrong_port() {
+    for (name, statement, extended) in KEY_STATEMENTS {
+        let read = |port: Value| {
+            let rule = json!({"host": "nas.home.example", "path_prefix": "", "port": port});
+            let written = if extended {
+                json!({"rules": [{"host": "api.example.com", "path_prefix": ""}, rule]})
+            } else {
+                rule
+            };
+            Statement::decode_b64url(&with_use(name, statement, written)).unwrap_err()
+        };
+        let problem = if extended {
+            "use.rules port must be a whole number from 1 to 65535 and must be left out when it is 443"
+        } else {
+            "use.port must be a whole number from 1 to 65535 and must be left out when it is 443"
+        };
+        for port in [json!(443), json!(0)] {
+            assert_eq!(read(port), StatementError::Destination(problem), "{name}");
+        }
+        for port in [json!(65_536), json!("8443"), Value::Null] {
+            assert_eq!(read(port), StatementError::Rules(problem), "{name}");
+        }
+        assert_eq!(read(json!(8443.5)), StatementError::Number, "{name}");
+    }
+}
+
+#[test]
+fn an_origin_gets_no_port() {
+    for statement in [AGENT_V1, FLOW_V1] {
+        for written in [
+            json!({"origin": "https://nas.home.example", "port": 8443}),
+            json!({"origins": ["https://a.test", "https://b.test"], "port": 8443}),
+        ] {
+            assert_eq!(
+                error(statement, |s| s["use"] = written),
+                StatementError::Members
+            );
+        }
+    }
+}

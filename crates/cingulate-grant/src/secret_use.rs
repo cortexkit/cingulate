@@ -1,7 +1,7 @@
 //! Filing checks for the signed scopes that approving apps display.
 
 use secret_rules::scope::{canonical_origin, SecretScope, MAX_ORIGINS, MAX_RULES};
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{json, Value};
 
 wire_enum!(SecretKind {
@@ -19,11 +19,28 @@ pub struct SecretDestination {
     pub machine_id: Option<String>,
 }
 
-#[derive(Debug, Deserialize, Serialize)]
+/// One place where an API key may be sent, as signed payloads and vault
+/// statements write it.
+#[derive(Clone, Debug, Eq, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct StatementRule {
+    /// A host name, or an IP address (IPv6 without brackets).
     pub host: String,
     pub path_prefix: String,
+    /// `None` means 443. A rule never writes 443, so that every rule has exactly
+    /// one signed form.
+    #[serde(
+        default,
+        deserialize_with = "present_port",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub port: Option<u16>,
+}
+
+/// Reads a `port` member that is there. A written `null` is refused: a rule
+/// without a port leaves the member out.
+fn present_port<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<u16>, D::Error> {
+    u16::deserialize(deserializer).map(Some)
 }
 
 /// A vault statement diagnostic and its exact path relative to the use object.
@@ -106,39 +123,46 @@ fn ascii_name(value: &str, max: usize, punctuation: &[u8]) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || punctuation.contains(&b))
 }
 
-pub fn flat_api_key(host: &str, path_prefix: &str, key_location: &str) -> Result<(), UseRefusal> {
-    check_rule(host, path_prefix, None)?;
+const FLAT_PORT: &str =
+    "use.port must be a whole number from 1 to 65535 and must be left out when it is 443";
+const RULES_PORT: &str =
+    "use.rules port must be a whole number from 1 to 65535 and must be left out when it is 443";
+
+/// Check the form of a use that names one host directly.
+pub fn flat_api_key(rule: &StatementRule, key_location: &str) -> Result<(), UseRefusal> {
+    check_rule(rule, None)?;
     location(key_location).map_err(|message| UseRefusal::new("location", message))
 }
 
-fn check_rule(host: &str, path_prefix: &str, index: Option<usize>) -> Result<(), UseRefusal> {
-    let stored = |host, prefix| {
-        let rule = json!({"host":host,"path_prefix":prefix});
+fn check_rule(rule: &StatementRule, index: Option<usize>) -> Result<(), UseRefusal> {
+    let accepted = |path_prefix: &str, port: Option<u16>| {
+        let rule = StatementRule {
+            host: rule.host.clone(),
+            path_prefix: path_prefix.into(),
+            port,
+        };
         // A single extended rule requires a wildcard. An exact host uses
-        // the flat form, whose host and prefix checks are the same.
-        let fields = if index.is_some()
-            && rule["host"]
-                .as_str()
-                .is_some_and(|host| host.starts_with("*."))
-        {
+        // the flat form, whose checks of each member are the same.
+        let fields = if index.is_some() && rule.host.starts_with("*.") {
             json!({"rules":[rule]})
         } else {
-            rule
+            json!(rule)
         };
-        SecretScope::decode_stored("agent_api_key", &fields)
+        SecretScope::decode_stored("agent_api_key", &fields).is_ok()
     };
-    if stored(host, path_prefix).is_ok() {
+    if accepted(&rule.path_prefix, rule.port) {
         return Ok(());
     }
-    // `aft-secret-rules` returns one refusal for the host and prefix together.
-    // Checking the host again with an empty prefix, which it always accepts,
-    // tells which member failed without restating the crate's rules here.
-    if stored(host, "").is_err() {
+    // `aft-secret-rules` returns one refusal for the whole rule. Checking the
+    // host again without a prefix and a port, and then the prefix without a
+    // port, tells which member failed without restating the crate's rules here:
+    // it accepts a rule that has neither whenever the host itself is allowed.
+    if !accepted("", None) {
         Err(match index {
             Some(i) => UseRefusal::new(format!("rules[{i}].host"), "use.rules host must be nonempty and may use * only as one leading *. with a nonempty suffix"),
             None => UseRefusal::new("host", "use.host must be nonempty and contain no wildcard"),
         })
-    } else {
+    } else if !accepted(&rule.path_prefix, None) {
         Err(match index {
             Some(i) => UseRefusal::new(
                 format!("rules[{i}].path_prefix"),
@@ -149,16 +173,25 @@ fn check_rule(host: &str, path_prefix: &str, index: Option<usize>) -> Result<(),
                 "use.path_prefix must be empty or start with /",
             ),
         })
+    } else {
+        Err(match index {
+            Some(i) => UseRefusal::new(format!("rules[{i}].port"), RULES_PORT),
+            None => UseRefusal::new("port", FLAT_PORT),
+        })
     }
 }
 
+/// Check the form of a use that names a list of rules.
 pub fn extended_api_key(rules: &[StatementRule], key_location: &str) -> Result<(), UseRefusal> {
-    if SecretScope::decode_stored("agent_api_key", &json!({"rules":rules})).is_err() {
+    let accepted = |rules: &[StatementRule]| {
+        SecretScope::decode_stored("agent_api_key", &json!({"rules":rules})).is_ok()
+    };
+    if !accepted(rules) {
         if !(1..=MAX_RULES).contains(&rules.len()) {
             return Err(UseRefusal::new("rules", "use.rules must contain 1–8 rules"));
         }
         for (i, rule) in rules.iter().enumerate() {
-            check_rule(&rule.host, &rule.path_prefix, Some(i))?;
+            check_rule(rule, Some(i))?;
         }
         if rules.len() == 1 {
             return Err(UseRefusal::new(
@@ -166,12 +199,12 @@ pub fn extended_api_key(rules: &[StatementRule], key_location: &str) -> Result<(
                 "use.rules requires a wildcard host when there is only one rule",
             ));
         }
-        let i = rules.windows(2).position(|pair| {
-            (&pair[0].host, &pair[0].path_prefix) >= (&pair[1].host, &pair[1].path_prefix)
-        });
+        // Each rule is fine by itself, so the crate can refuse two neighbours
+        // only for their order. Asking it keeps its order the only one.
+        let i = rules.windows(2).position(|pair| !accepted(pair));
         return Err(UseRefusal::new(
             i.map_or_else(|| "rules".into(), |i| format!("rules[{}]", i + 1)),
-            "use.rules must be strictly ascending by host, then path_prefix",
+            "use.rules must be strictly ascending by host, then path_prefix, then port",
         ));
     }
     location(key_location).map_err(|message| UseRefusal::new("location", message))
@@ -230,26 +263,39 @@ pub fn methods(methods: &[String]) -> Result<(), &'static str> {
     Ok(())
 }
 
+/// What is wrong with the shape of the rules in a statement that can't be read,
+/// or `None` if the problem lies elsewhere.
 pub fn shape_error(statement: &Value) -> Option<&'static str> {
     // The untagged use enum's serde error cannot pinpoint a malformed rule.
+    let bad_port = |rule: &Value| {
+        rule.get("port")
+            .is_some_and(|port| u16::deserialize(port).is_err())
+    };
     if let Some(rules) = statement.pointer("/use/rules") {
         match rules.as_array() {
             None => return Some("use.rules must be an array"),
             Some(rules)
                 if rules.iter().any(|rule| {
                     !rule.as_object().is_some_and(|rule| {
-                        rule.len() == 2
+                        rule.keys()
+                            .all(|key| matches!(key.as_str(), "host" | "path_prefix" | "port"))
                             && rule.get("host").is_some_and(Value::is_string)
                             && rule.get("path_prefix").is_some_and(Value::is_string)
                     })
                 }) =>
             {
                 return Some(
-                    "each use.rules entry must contain exactly host and path_prefix strings",
+                    "each use.rules entry must contain host and path_prefix strings, and nothing else but a port",
                 )
             }
+            Some(rules) if rules.iter().any(bad_port) => return Some(RULES_PORT),
             _ => {}
         }
+    } else if statement
+        .get("use")
+        .is_some_and(|written| written.get("host").is_some() && bad_port(written))
+    {
+        return Some(FLAT_PORT);
     }
     None
 }

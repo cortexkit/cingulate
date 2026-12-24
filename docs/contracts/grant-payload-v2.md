@@ -171,12 +171,12 @@ otherwise. The closed `use` shapes are:
 
 | Destination `kind` | `use` |
 | --- | --- |
-| `agent_api_key` | `{host, path_prefix, location}` or `{rules: [{host, path_prefix}, …], location}`. Rules are strictly ascending by `host` and then `path_prefix`. |
+| `agent_api_key` | `{host, path_prefix, location}` or `{rules: [{host, path_prefix}, …], location}`. Rules are strictly ascending by `host` and then `path_prefix`. Each may also have a [`port`](#ports-and-ip-addresses-0770) (0.77.0). |
 | `site_login` | `{origin}` or `{origins: […]}`. Origins are strictly ascending and distinct after removing explicit default ports. |
 | `local_program` | `{program: "sudo", use: "sudo_password", targets: [{user}, …]}`. |
 
 Hosts, path prefixes, and origins follow the stored-scope grammar in
-`aft-secret-rules` 0.63.6. `location` follows the vault statement grammar
+`aft-secret-rules` 0.74.0. `location` follows the vault statement grammar
 Cingulate already enforces, including `authorization_basic:<user>`.
 
 Local-program `targets` follow the vault's rules: 1–16 closed `{user}` objects
@@ -195,6 +195,38 @@ secret row. A guard may apply the grant only while the signed destination
 equals the secret's current destination. A change stops existing grants from
 applying (`destination_changed`) until new approval. Only standing approvals
 are filed as fleet grants; once or session approvals remain local to the vault.
+
+### Ports and IP addresses (0.77.0)
+
+In both `agent_api_key` forms a rule may name a port, and its `host` may be an IP
+address. `catalog.list` advertises this as `secret-rule-port/v1`. Wait for it before
+you file such a rule, in a payload or in a vault statement.
+
+```json
+{"host": "nas.home.example", "path_prefix": "", "port": 8443, "location": "authorization_bearer"}
+{"rules": [{"host": "192.0.2.10", "path_prefix": ""}, {"host": "2001:db8::1", "path_prefix": "", "port": 8443}], "location": "header:x-api-key"}
+```
+
+- `port` is an integer from 1 to 65535 beside `host` and `path_prefix`. Without it the
+  rule is for 443. A written 443 is refused, and so are `null`, a string and a fraction,
+  at `rows[i].subject.destination.use.port` or `….use.rules[j].port`.
+- Rules are strictly ascending by `host`, then `path_prefix`, then port number, where
+  a missing port counts as 443. Two rules that differ only in the port are two rules.
+- An address has one spelling; IPv6 is written without brackets. `aft-secret-rules`
+  decides which addresses a rule may name.
+- `origin` and `origins` take neither.
+
+**The port is part of what the person allows, so show it.** Write a rule as
+`<host>[:<port>]<path_prefix>`, with an IPv6 address always in brackets. Compare the
+line on your card byte for byte with `destination_line`:
+
+- `Sent only to nas.home.example:8443/api`
+- `Sent only to 192.0.2.10`
+- `Sent only to [2001:db8::1]/v1`
+
+A rule without a port keeps its bytes, digest and text. An older decoder refuses a
+payload with a port or an address. See the
+[samples](../../test-vectors/secret-rule-port-v1/README.md).
 
 ### HTTP methods
 
@@ -218,7 +250,8 @@ the automation may send the key, so the person approving sees it.
 - `destination` has exactly the shape and checks of a secret subject's
   `agent_api_key` destination: `{kind: "agent_api_key", use}`, where `use` is
   `{host, path_prefix, location}` or `{rules: [{host, path_prefix}, …],
-  location}`, with the same grammar, ordering and refusal paths. No other
+  location}`, with the same grammar, ordering and refusal paths, and since
+  0.77.0 the same [ports and IP addresses](#ports-and-ip-addresses-0770). No other
   destination kind is accepted and `machine_id` is forbidden.
 - `methods` stays a row member, required as before.
 - The destination is not part of the row key, as for a secret. The signed

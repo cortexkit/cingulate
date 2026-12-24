@@ -16,7 +16,8 @@ pub enum StatementError {
     UnknownVersion,
     /// A member is unknown, missing or of the wrong type.
     Members,
-    /// `use.rules` is not a list of `{host, path_prefix}` objects.
+    /// `use.rules` is not a list of `{host, path_prefix}` objects with an optional
+    /// `port`, or the port beside a single host is not a port number.
     Rules(&'static str),
     /// The members don't fit this version of the statement: one is missing or
     /// must be absent, or two contradict each other.

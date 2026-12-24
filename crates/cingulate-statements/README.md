@@ -26,7 +26,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             Body::AgentSecret(asked) => {
                 assert_eq!(asked.secret.name, "key");
                 if let Destination::ApiKey { rules, .. } = &asked.destination {
-                    assert_eq!(rules[0].host, "x.test");
+                    // Host, port and path: the port is part of what the person allows.
+                    assert_eq!(rules[0].text(), "x.test/repos/a");
                 }
             }
             // A kind this app has no page for: ask for an answer on another device.
@@ -65,6 +66,8 @@ A `grant` card's `local_statement_b64url`: decode it with
 6. Commands, folders, purposes and names come exactly as the vault wrote them. Make control,
    direction and zero-width characters visible before you draw them; otherwise a command can look
    different from what runs.
+7. Show each rule of an API key with `Rule::text`: `nas.home.example:8443/api`,
+   `[2001:db8::1]/v1`. A page that shows only the host hides which port the person allows.
 
 The crate doesn't sign, holds no keys, and uses neither the network nor a clock.
 It gives facts, not sentences: the words on the page are the app's. Errors never

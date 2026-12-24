@@ -24,9 +24,9 @@ use std::{collections::BTreeSet, fmt};
 
 pub use decode::valid_row_key;
 pub use render::{
-    render, render_computers, short_id, CardComputer, CardComputerName, CardExpert, CardFlow,
-    CardGroup, CardResource, CardRow, ExpertAction, ExpertGroup, ExpertRow, GrantCard, Name,
-    NamedId, Names,
+    render, render_computers, rule_text, short_id, CardComputer, CardComputerName, CardExpert,
+    CardFlow, CardGroup, CardResource, CardRow, ExpertAction, ExpertGroup, ExpertRow, GrantCard,
+    Name, NamedId, Names,
 };
 pub use secret_use::{SecretDestination, SecretKind};
 use serde::Serialize;
