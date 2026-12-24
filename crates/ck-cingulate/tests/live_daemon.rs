@@ -19,8 +19,8 @@ use cortexkit_test_support::ScratchDir;
 use serde_json::{json, Value};
 use subc_client_rs::{
     serve_with_handle, BindDecision, CallError, CallOptions, ConsumerIdentity, ConsumerOptions,
-    HandlerOutcome, ModuleHandler, RequestCtx, RouteBindRequest, RouteHandle, ScopeSelector,
-    SubcConsumer,
+    HandlerOutcome, ModuleHandle, ModuleHandler, RequestCtx, RouteBindRequest, RouteHandle,
+    ScopeSelector, SubcConsumer,
 };
 use subc_daemon::{
     handle_connection, ControlHandler, Registry, Router, ServerAuth, SupervisorHandle,
@@ -62,6 +62,7 @@ impl Drop for Task {
 // the owner's reserved nonce. Authentication, HELLO, scope.sync, route.open,
 // route.bind and consent requests still cross authenticated loopback TCP.
 struct Fixture {
+    module: ModuleHandle,
     runtime: Arc<DaemonAccessRuntime>,
     tasks: Vec<Task>,
     consumer: SubcConsumer,
@@ -229,7 +230,10 @@ impl Fixture {
         ))
         .await
         .unwrap();
-        let runtime = Arc::new(DaemonAccessRuntime::with_consumer(module, runtime_consumer));
+        let runtime = Arc::new(DaemonAccessRuntime::with_consumer(
+            module.clone(),
+            runtime_consumer,
+        ));
         handler.set_permissions_runtime(runtime.clone());
         handler.set_access_runtime(runtime.clone());
         tasks.push(Task(tokio::spawn(async move {
@@ -267,6 +271,7 @@ impl Fixture {
         assert_eq!(ack.header.ty, FrameType::HelloAck, "owner HELLO: {ack:?}");
 
         Self {
+            module,
             runtime,
             tasks,
             consumer,
@@ -618,6 +623,93 @@ async fn live_daemon_permissions_wait_does_not_block_consent_or_health() {
         provider.wait_for_baseline(0).await;
         assert_eq!(provider.counts.borrow().binds, 1);
         assert_eq!(provider.counts.borrow().closes, 1);
+    }
+    fixture.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn live_daemon_lists_and_answers_while_many_callers_wait() {
+    // More waits than the 64 slots that short requests share. The daemon lets
+    // one route have 32 calls open, so they come over several routes.
+    const ROUTES: usize = 3;
+    const WAITS_PER_ROUTE: usize = 30;
+
+    let fixture = Fixture::start().await;
+    let requester = fixture.open(None, "local").await;
+    let id = fixture
+        .request(&requester, "consent.request", card())
+        .await
+        .unwrap()["elicitation_id"]
+        .clone();
+    let waiting = Arc::new(
+        bounded(SubcConsumer::connect(
+            &fixture.connection_path,
+            ConsumerOptions {
+                handshake_timeout: DEADLINE,
+                call_timeout: Duration::from_secs(60),
+                ..ConsumerOptions::default()
+            },
+        ))
+        .await
+        .unwrap(),
+    );
+    let mut waits = JoinSet::new();
+    for index in 0..ROUTES {
+        // One consumer reuses the route of an equal identity.
+        let identity = fixture.identity(&format!("local-{index}"));
+        let route = bounded(waiting.open_route(target(), identity, call_options(None)))
+            .await
+            .unwrap();
+        for _ in 0..WAITS_PER_ROUTE {
+            let waiting = waiting.clone();
+            // The order of the members doesn't matter to a JSON reader.
+            let body = format!(
+                r#"{{ "params": {{"timeout_ms":120000,"elicitation_id":{id}}}, "method": "consent.await" }}"#
+            );
+            waits.spawn(async move {
+                let mut options = call_options(None);
+                options.timeout = Duration::from_secs(60);
+                waiting.request(&route, body.into_bytes(), options).await
+            });
+        }
+    }
+    bounded(async {
+        loop {
+            let received: usize = fixture
+                .module
+                .request_pool_snapshots()
+                .iter()
+                .map(|pool| pool.in_use + pool.waiting)
+                .sum();
+            if received == ROUTES * WAITS_PER_ROUTE {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await;
+
+    let phone = fixture.open(Some("callosum"), "fed-phone:device").await;
+    let listed = tokio::time::timeout(
+        Duration::from_secs(2),
+        fixture.request(&phone, "consent.list_pending", json!({})),
+    )
+    .await
+    .expect("waiting callers must not hold up the person's list")
+    .unwrap();
+    assert_eq!(listed["records"][0]["elicitationId"], id);
+    let answer = fixture
+        .request(
+            &phone,
+            "consent.answer",
+            json!({"elicitationId": id, "choiceId": "deny"}),
+        )
+        .await
+        .unwrap();
+    assert_eq!(answer["ok"], true, "{answer}");
+    while let Some(reply) = bounded(waits.join_next()).await {
+        let reply: Value = serde_json::from_slice(&reply.unwrap().unwrap()).unwrap();
+        assert_eq!(reply["result"]["state"], "answered");
     }
     fixture.stop().await;
 }

@@ -25,7 +25,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
 use subc_client_rs::{
-    config, BindDecision, ConnectionEnd, HandlerOutcome, ModuleHandler, RequestCtx,
+    config, BindDecision, ConnectionEnd, HandlerOutcome, ModuleHandler, RequestCtx, RequestPools,
     RouteBindRequest, RouteCloseReason, RouteHandle,
 };
 use subc_protocol::{
@@ -67,6 +67,7 @@ mod pending_watch;
 #[cfg(test)]
 mod person_notice_tests;
 mod presence;
+mod request_pools;
 mod sign_in;
 mod signature_list;
 mod transient_preview;
@@ -3558,19 +3559,17 @@ impl ModuleHandler for Handler {
             .get(&ctx.route_handle())
             .cloned()
             .unwrap_or_default();
-        #[derive(Deserialize)]
-        struct Method {
-            method: String,
-        }
-        if serde_json::from_slice::<Method>(&body)
-            .is_ok_and(|request| request.method == WATCH_PENDING)
+        let method = request_pools::method(&body);
+        if let Some(refusal) =
+            request_pools::refuse_unclassified_wait(method.as_deref(), body.len())
         {
+            return refusal_outcome(&stamp, &body, refusal);
+        }
+        if method.as_deref() == Some(WATCH_PENDING) {
             // The watch watches ctx.cancelled() itself and ends with Streamed.
             return self.handle_watch_stamped(&stamp, &body, &ctx).await;
         }
-        if serde_json::from_slice::<Method>(&body)
-            .is_ok_and(|request| request.method == "presence.watch")
-        {
+        if method.as_deref() == Some("presence.watch") {
             return self
                 .handle_presence_watch_stamped(&stamp, &body, &ctx)
                 .await;
@@ -3579,6 +3578,9 @@ impl ModuleHandler for Handler {
             result = self.handle_envelope(&stamp, &body, Some(&ctx)) => result,
             _ = ctx.cancelled() => refusal_outcome(&stamp, &body, Refusal::new("cancelled", "request cancelled")),
         }
+    }
+    fn request_pools(&self) -> RequestPools {
+        request_pools::pools()
     }
     async fn on_hello_ack(&self, ack: &ModuleHelloAckBody) {
         self.hello_ack(ack).await;

@@ -265,7 +265,7 @@ The following shared refusal codes can occur when calling `consent.list_pending`
 
 | Code | When |
 |---|---|
-| `elicitation_request_too_large` | Complete request envelope exceeds 1,310,720 bytes; checked before JSON decoding. |
+| `elicitation_request_too_large` | Complete request envelope exceeds 1,310,720 bytes; checked before JSON decoding. For `consent.await` and both watches the limit is 65,536 bytes (0.75.0). |
 | `invalid_request` | Invalid JSON envelope, missing/non-string `method`, or otherwise undecodable envelope. |
 | `unknown_method` | Method is not supported (including misspelling an operation). |
 | `consent_unavailable` | Store is not open/ready, including during failed startup or lease retry. |

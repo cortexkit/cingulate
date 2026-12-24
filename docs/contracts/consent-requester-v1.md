@@ -311,6 +311,9 @@ page(s) you processed: an arbitrary high cursor can discard unread existing answ
 Required params: string `elicitation_id` and nonnegative signed-64-bit integer
 `timeout_ms`. The timeout is capped at 120,000 ms. Success is the current full
 requester record, **not** an answer wrapper. `timeout_ms: 0` is an immediate read.
+Waits don't take the place of other calls: up to 512 waits and watches are held
+at once, and more of them queue (0.75.0). The complete request may have at most
+65,536 bytes; a larger one refuses `elicitation_request_too_large`.
 Otherwise wait until settlement, the caller's wait deadline, or card expiry
 (when present), whichever is first.
 A timeout can return `state: "pending"`; inspect state/choice, never infer approval
