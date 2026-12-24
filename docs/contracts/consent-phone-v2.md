@@ -1633,7 +1633,9 @@ Nothing is recorded. Reread the current card and ask for a new decision; never
 silently resubmit a stale decision with the newer round number.
 
 An exact retry of the current round's recorded choice and signed strings stays
-idempotent (`alreadyAnswered: true`). Any other answer whose decoded statement
+idempotent (`alreadyAnswered: true`), also after the card's deadline (0.75.0). A
+card that nobody answered in time refuses every answer with `elicitation_expired`.
+Any other answer whose decoded statement
 SHA-256 was already recorded on this card, in any round or choice, returns
 `{"ok":false,"code":"statement_reused"}` without recording it. Signing the same
 statement again does not make it fresh. A reopened round requires a new decision,

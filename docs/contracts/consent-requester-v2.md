@@ -2142,7 +2142,8 @@ decision for its current round. Other card kinds ignore this member, preserving
 the existing handling of unrelated answer params.
 
 After the round check, an exact retry of the current round's recorded choice
-and signed strings remains `alreadyAnswered: true`. Otherwise, the SHA-256 of
+and signed strings remains `alreadyAnswered: true`, also after the deadline
+(0.75.0). Otherwise, the SHA-256 of
 the decoded statement bytes is checked against every recorded answer on this
 card, across all rounds and choices. A reused digest returns
 `{"ok":false,"code":"statement_reused"}` without recording anything, even if

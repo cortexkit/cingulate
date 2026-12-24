@@ -155,7 +155,12 @@ impl ConsentStore {
                 settlements: vec![],
             });
         }
-        if record.expires_at_ms.is_some_and(|at| at <= now_ms) {
+        // An answer that was recorded in time stays what it is. Sent again after a
+        // lost reply, it has to come back as recorded: "expired" would say that
+        // nothing was allowed.
+        if matches!(record.state, State::Pending | State::Expired)
+            && record.expires_at_ms.is_some_and(|at| at <= now_ms)
+        {
             return Err(refuse("elicitation_expired", "config_plan has expired"));
         }
         if !matches!(choice, "approve" | "decline") {
@@ -526,6 +531,67 @@ mod tests {
         assert_eq!(third.len(), 1);
         assert_eq!(third[0].seq, 3);
         assert_eq!(third[0].msg_id(), format!("{id}:prefrontal:3"));
+    }
+
+    #[test]
+    fn a_recorded_answer_sent_again_after_the_deadline_is_not_expired() {
+        let answer = |choice, signature| ConfigPlanAnswer {
+            choice,
+            route: Some(ConfigPlanAnswerRoute::Paired("fake-phone")),
+            statement: (choice == "approve").then_some(PAIRED_STATEMENT),
+            signature,
+            expected_round: 0,
+        };
+        let mut f = Scratch::new();
+        f.open();
+        let id = f.file();
+        let deadline = f
+            .db()
+            .get_phone(&id, 100)
+            .unwrap()
+            .unwrap()
+            .expires_at_ms
+            .unwrap();
+        let send = |choice, signature, at| {
+            f.db()
+                .answer_config_plan(&id, answer(choice, signature), at)
+                .map(|mutation| mutation.value)
+        };
+        assert!(matches!(
+            send("approve", Some("AQ"), deadline - 1).unwrap(),
+            AnswerOutcome::Answered(_)
+        ));
+        f.db().sweep(deadline + 1).unwrap();
+        let AnswerOutcome::AlreadyAnswered(record) =
+            send("approve", Some("AQ"), deadline + 1).unwrap()
+        else {
+            panic!("the same answer has to come back as recorded");
+        };
+        assert_eq!(record.answered_choice_id.as_deref(), Some("approve"));
+        assert!(matches!(
+            send("approve", Some("Ag"), deadline + 1).unwrap(),
+            AnswerOutcome::StatementReused
+        ));
+        assert!(matches!(
+            send("decline", None, deadline + 1).unwrap(),
+            AnswerOutcome::Conflict(_)
+        ));
+
+        // A card without an answer still ends at its deadline, before the sweep
+        // settles it and after.
+        let id = f.file();
+        for swept in [false, true] {
+            if swept {
+                f.db().sweep(deadline).unwrap();
+            }
+            for choice in ["approve", "decline"] {
+                let error = f
+                    .db()
+                    .answer_config_plan(&id, answer(choice, Some("AQ")), deadline)
+                    .unwrap_err();
+                assert_eq!(error.code(), "elicitation_expired", "{choice} {swept}");
+            }
+        }
     }
 
     #[test]
