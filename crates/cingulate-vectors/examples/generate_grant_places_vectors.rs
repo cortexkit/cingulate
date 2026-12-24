@@ -363,7 +363,7 @@ fn cases() -> Vec<(&'static str, PayloadKind, GrantInput, Vec<String>)> {
             PayloadKind::V1,
             input(older.into()),
             lines(&[
-                "Cedar may close issues and read issues with Example bot on example-org/demo.",
+                "Cedar may read issues and close issues with Example bot on example-org/demo.",
                 "Cedar may read notes with Example Notes.",
             ]),
         ),
