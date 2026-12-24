@@ -1117,6 +1117,22 @@ See the [requester contract](consent-requester-v2.md#grant-cards-0450) and
 the [served examples](../../test-vectors/grant-card-v1/README.md), including the
 [automation and secret card samples](../../test-vectors/grant-card-secrets-v1/README.md).
 
+### Who verifies a signature (0.76.0)
+
+Approvals knows no device's approval key. It checks that an answer's signatures and
+digests have the right form and belong to the card, and refuses others with
+`elicitation_invalid_answer`; the same bytes will never be accepted then. After
+`ok: true` the answer counts, and an app has nothing to repeat, also when its key isn't
+registered on that computer at the moment.
+
+Whoever acts on the answer verifies it: the guard of a record, Connected Devices for
+records that go to other computers, and the vault for its envelope. So a wrong signature
+in the right form is recorded here and refused there. The Permissions page shows what
+became of a shared permission on each computer.
+
+Only a settings card opens again when its signature can't be verified: see
+[Config-plan approvals](#config-plan-approvals-0210).
+
 ### Alternative and batch grant cards (0.55.0)
 
 Declare `grant-card-alternatives` for alternatives and `grant-card-batch` for
