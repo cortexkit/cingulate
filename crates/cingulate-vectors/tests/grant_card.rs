@@ -257,6 +257,15 @@ async fn a_batch_cannot_repeat_a_record_of_another_card() {
     let f = grant_card::fixture().await;
     let id = f.request(&guard, batch.clone()).await;
     assert_eq!(f.request(&guard, batch.clone()).await, id);
+    let mut reordered = batch.clone();
+    reordered["grant"]["records"]
+        .as_array_mut()
+        .unwrap()
+        .reverse();
+    assert_eq!(f.request(&guard, reordered).await, id);
+    let mut shorter = batch.clone();
+    shorter["grant"]["records"].as_array_mut().unwrap().pop();
+    conflict(&f, &guard, shorter).await;
     conflict(&f, &guard, single.clone()).await;
 
     let f = grant_card::fixture().await;

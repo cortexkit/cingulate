@@ -8,7 +8,7 @@ use rusqlite::{params, Connection};
 
 use crate::{
     chooses_grant, record::BatchGrantContainer, refuse, AnswerProvenance, ElicitationRecord, Error,
-    GrantApproval, RequestIdentity, Result, State,
+    GrantApproval, RequestIdentity, Result, State, Subject,
 };
 
 type Container = (String, Vec<u8>);
@@ -164,6 +164,29 @@ fn record_ids(
         .collect())
 }
 
+/// Whether a filing repeats a card. The order of its records doesn't count: a
+/// requester that builds them from a set may send them in another order.
+fn same_filing(card: &ElicitationRecord, request: &ConsentRequest, subject: &Subject) -> bool {
+    let mut card = card.clone();
+    let mut request = request.clone();
+    for grant in [&mut card.request.grant, &mut request.grant] {
+        let records = match grant {
+            Some(GrantRequest::Alternatives(grant)) => &mut grant.alternatives,
+            Some(GrantRequest::Batch(grant)) => &mut grant.records,
+            _ => continue,
+        };
+        records.sort_by(|a, b| a.record_b64url.cmp(&b.record_b64url));
+    }
+    if request.grant.is_some() && request.grant == card.request.grant {
+        // The filer can't send these texts: they are made from the records, in
+        // the order in which they were filed.
+        request.title.clone_from(&card.request.title);
+        request.prompt.clone_from(&card.request.prompt);
+        request.facts.clone_from(&card.request.facts);
+    }
+    crate::same_content(&card, &request, subject)
+}
+
 /// Refuse a filing with a record that waits on another card or was approved:
 /// each record is signed and sent once, so the person could never approve the
 /// second card. A requester that lost its reply and files the same again
@@ -214,7 +237,7 @@ pub(super) fn find_repeat(
         }
         if request.dedup_key.is_none()
             && crate::check_owner(conn, &identity.owner, &card_id).is_ok()
-            && crate::same_content(&card, request, &identity.subject)
+            && same_filing(&card, request, &identity.subject)
         {
             return Ok(Some(card));
         }

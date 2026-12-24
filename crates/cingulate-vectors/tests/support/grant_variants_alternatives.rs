@@ -89,6 +89,33 @@ fn signed_local(params: &mut Value, choice: &str, scalar: [u8; 32]) {
     });
 }
 
+/// The same records in another order. They can wait on one card only, so the
+/// first card is withdrawn before.
+async fn reordered_filing() -> (Value, Value) {
+    let f = fixture().await;
+    let first = f.request(&guards(), filing()).await;
+    f.ok(
+        &guards(),
+        "consent.withdraw",
+        json!({"elicitation_id":first}),
+    )
+    .await;
+    let mut reordered = filing();
+    reordered["grant"]["alternatives"]
+        .as_array_mut()
+        .unwrap()
+        .rotate_left(1);
+    let file = capture(&f, &guards(), "consent.request", reordered).await;
+    let get = capture(
+        &f,
+        &grant_card::phone(),
+        "consent.get",
+        json!({"elicitationId":id(&file),"clientFeatures":features(FEATURE)}),
+    )
+    .await;
+    (file, get)
+}
+
 async fn served_and_gating() -> Value {
     let f = fixture().await;
     let requester = guards();
@@ -137,20 +164,20 @@ async fn served_and_gating() -> Value {
         true
     );
 
-    let mut refiling = filing();
-    refiling["grant"]["alternatives"]
-        .as_array_mut()
-        .unwrap()
-        .rotate_left(1);
-    let refile = capture(&f, &requester, "consent.request", refiling).await;
-    let reget = capture(
-        &f,
-        &phone,
-        "consent.get",
-        json!({"elicitationId":id(&refile),"clientFeatures":features(FEATURE)}),
-    )
-    .await;
+    let (refile, reget) = reordered_filing().await;
     assert_eq!(first_card["options"], reget["reply"]["result"]["options"]);
+    // A second card of the same kind, so that the watch passes one that isn't
+    // recorded.
+    let mut other = filing();
+    other["grant"]["alternatives"] = json!(["26", "27", "28"]
+        .into_iter()
+        .zip(alternatives())
+        .map(|(byte, mut input)| {
+            input.grant_id = byte.repeat(16);
+            entry(input, DELIVERY)
+        })
+        .collect::<Vec<_>>());
+    let other = capture(&f, &requester, "consent.request", other).await;
     let mut old_get = old_params.clone();
     old_get["elicitationId"] = json!(first);
     let old_list = capture(&f, &phone, "consent.list_pending", old_params.clone()).await;
@@ -163,7 +190,7 @@ async fn served_and_gating() -> Value {
 
     assert_eq!(
         watch.next_value().await["card"]["elicitationId"],
-        id(&refile)
+        id(&other)
     );
     let withdraw = capture(
         &f,
