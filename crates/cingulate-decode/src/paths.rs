@@ -52,6 +52,24 @@ pub fn common_windows_folder(paths: &[String]) -> Option<String> {
     Some(folder)
 }
 
+/// The folder that a permission's pattern covers with everything in it:
+/// `<folder>/**`, or `<folder>\**` for a Windows folder. `None` for any other
+/// pattern, also one that mixes both forms: cards show such a pattern as filed.
+pub fn covered_folder(pattern: &str) -> Option<&str> {
+    let windows = matches!(
+        pattern.as_bytes(),
+        [b'A'..=b'Z' | b'a'..=b'z', b':', b'\\', ..] | [b'\\', b'\\', ..]
+    );
+    if !windows {
+        return pattern.strip_suffix("/**");
+    }
+    let folder = pattern.strip_suffix(r"\**")?;
+    // Without its backslash a whole drive, `C:\`, is no path.
+    [folder, &pattern[..=folder.len()]]
+        .into_iter()
+        .find(|folder| WindowsPath::parse(folder).is_some())
+}
+
 /// Whether one part of a path names something in the folder before it.
 pub(crate) fn is_plain_part(part: &str) -> bool {
     !matches!(part, "" | "." | "..")
@@ -134,6 +152,31 @@ mod tests {
                 folder,
                 "{paths:?}"
             );
+        }
+    }
+
+    #[test]
+    fn a_covered_folder_is_named_in_one_form_only() {
+        for (pattern, folder) in [
+            ("/work/app/**", Some("/work/app")),
+            ("src/**", Some("src")),
+            (r"/work/a\b/**", Some(r"/work/a\b")),
+            (r"C:\Users\zoe\garden\**", Some(r"C:\Users\zoe\garden")),
+            (r"C:\**", Some(r"C:\")),
+            (r"\\server\share\**", Some(r"\\server\share")),
+            (r"C:\Users\zoe/**", None),
+            (r"C:\Users/zoe\**", None),
+            (r"\\server\share/**", None),
+            (r"C:\Users\..\**", None),
+            (r"C:\Users\\**", None),
+            (r"c:\Users\**", None),
+            (r"\\server\**", None),
+            (r"C:\Users\zoe**", None),
+            (r"C:\Users\*.txt", None),
+            ("/work/*.rs", None),
+            ("**", None),
+        ] {
+            assert_eq!(covered_folder(pattern), folder, "{pattern}");
         }
     }
 

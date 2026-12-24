@@ -651,9 +651,9 @@ fn windows_paths_manifest_covers_exact_bytes() {
     let name = "windows-paths-v1";
     pin(
         name,
-        "0479dfd9b2c7b34296c4178c2cb8480d5ef377c98e0fd97cc97c1523436808e3",
+        "4cbcce11d47ec0e26406cdffe53422579499279999afcef96683e0cebd8aa068",
     );
-    coverage(name, 6);
+    coverage(name, 7);
 }
 
 #[test]

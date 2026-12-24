@@ -3,7 +3,9 @@
 use std::path::Path;
 
 use cingulate_decode::{
-    hidden_characters::replace_sentence_hidden, paths::common_windows_folder, AccessRequest,
+    hidden_characters::replace_sentence_hidden,
+    paths::{common_windows_folder, covered_folder},
+    AccessRequest,
 };
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
@@ -394,11 +396,10 @@ impl AccessRecord {
                 facts.push(json!({"label": "Reason", "value": reason}));
                 // The pattern restates coverage the paths already show when it
                 // equals the only path, so it is omitted then. Otherwise it is
-                // the covered scope: `<dir>/**` covers the directory and
-                // everything in it, any other pattern is shown as is.
+                // the covered scope: a folder with everything in it, or the
+                // pattern as filed.
                 if !(paths.len() == 1 && paths[0] == *pattern) {
-                    let covers = pattern
-                        .strip_suffix("/**")
+                    let covers = covered_folder(pattern)
                         .map(|dir| format!("{dir} and everything in it"))
                         .unwrap_or_else(|| pattern.clone());
                     facts.push(json!({"label": "Covers", "value": covers}));

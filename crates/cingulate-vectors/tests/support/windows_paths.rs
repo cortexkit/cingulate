@@ -136,6 +136,44 @@ async fn both_routes(filing: Value, phone: Value, desktop: Value) -> Value {
     })
 }
 
+/// What the phone reads for a permission that covers a folder. The last pattern
+/// mixes both ways to write a path, so it is shown as filed.
+async fn covered_folders() -> Value {
+    let recorder = Recorder {
+        fixture: Fixture::open(None).await,
+    };
+    let filer = worker::stamp("aft", ScopeKind::Head);
+    let phone = Stamp::from_bind(&answer_routes::phone_bind());
+    let mut recorded = serde_json::Map::new();
+    for (name, pattern, covers) in [
+        (
+            "folder",
+            r"C:\Users\zoe\garden\**",
+            r"C:\Users\zoe\garden and everything in it",
+        ),
+        ("whole_drive", r"C:\**", r"C:\ and everything in it"),
+        (
+            "mixed_form",
+            r"C:\Users\zoe\garden/**",
+            r"C:\Users\zoe\garden/**",
+        ),
+    ] {
+        let mut filing = tool("write", json!([r"C:\Users\zoe\garden\plan.txt"]), pattern);
+        filing["call_key"] = json!(name);
+        let file = recorder
+            .call("requester", &filer, "consent.request", filing)
+            .await;
+        let id = &file["reply"]["result"]["elicitation_id"];
+        let get = recorder
+            .call("phone", &phone, "consent.get", json!({"elicitationId": id}))
+            .await;
+        let facts = get["reply"]["result"]["facts"].as_array().unwrap();
+        assert!(facts.contains(&json!({"label": "Covers", "value": covers})));
+        recorded.insert(name.into(), json!({"file": file, "get": get}));
+    }
+    recorded.into()
+}
+
 async fn refusals() -> Value {
     let recorder = Recorder {
         fixture: Fixture::open(None).await,
@@ -198,6 +236,7 @@ pub async fn generate() -> BTreeMap<String, Vec<u8>> {
             )
             .await,
         ),
+        ("covered-folders.json", covered_folders().await),
         ("refusals.json", refusals().await),
     ];
     files
