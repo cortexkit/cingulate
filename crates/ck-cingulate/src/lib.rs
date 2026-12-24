@@ -17,9 +17,9 @@ use std::{
 use async_trait::async_trait;
 use cingulate_decode::{ConsentRequest, OptionGroup, Refusal};
 use cingulate_store::{
-    is_prefrontal_module, is_prefrontal_principal, storage_descriptor, AnswerOutcome,
-    ConfigPlanAnswerRoute, ConsentStore, ElicitationRecord, RequestIdentity, ScopeIdentity, State,
-    StorageDescriptor, Subject,
+    is_prefrontal_module, is_prefrontal_principal, requester_name, storage_descriptor,
+    AnswerOutcome, ConfigPlanAnswerRoute, ConsentStore, ElicitationRecord, RequestIdentity,
+    ScopeIdentity, State, StorageDescriptor, Subject, OPERATOR_DECISION,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
@@ -64,6 +64,8 @@ pub use permissions::{PermissionsCallError, PermissionsCatalog, PermissionsRunti
 #[cfg(test)]
 mod operator_app_tests;
 mod pending_watch;
+#[cfg(test)]
+mod person_notice_tests;
 mod presence;
 mod sign_in;
 mod signature_list;
@@ -124,30 +126,26 @@ enum SubjectAgent {
 #[derive(Clone, Copy)]
 struct RequesterAdmission {
     principal: &'static str,
-    requester_name: Option<&'static str>,
     kinds: &'static [&'static str],
     agent: SubjectAgent,
 }
 
-// Keep every requester admission beside its phone display name. `direct` is a
-// legacy generic-consent caller without a stable human identity, so it has no
-// display name and must never be shown as a raw principal.
+// Every requester here needs its name in `cingulate_store::REQUESTER_NAMES`, which
+// cards and notices show. Only `direct` has none: it is a legacy generic-consent
+// caller without a stable human identity and must never be shown as a raw principal.
 const REQUESTER_ADMISSIONS: &[RequesterAdmission] = &[
     RequesterAdmission {
         principal: "reserved:callosum",
-        requester_name: Some("This computer's settings"),
         kinds: &["config_plan"],
         agent: SubjectAgent::Never,
     },
     RequesterAdmission {
         principal: "reserved:cerebellum",
-        requester_name: Some("Browser and Computer Use"),
         kinds: &["consent", "secret_use", "grant"],
         agent: SubjectAgent::Carried,
     },
     RequesterAdmission {
         principal: "reserved:claustrum",
-        requester_name: Some("Credential Vault"),
         kinds: &[
             "vault_access",
             "vault_recovery_passkey",
@@ -160,61 +158,51 @@ const REQUESTER_ADMISSIONS: &[RequesterAdmission] = &[
     },
     RequesterAdmission {
         principal: "reserved:plexus",
-        requester_name: Some("Service Connections"),
         kinds: &["consent", "manifest_binding", "grant"],
         agent: SubjectAgent::Carried,
     },
     RequesterAdmission {
         principal: "reserved:broca",
-        requester_name: Some("Model Runner"),
         kinds: &["consent"],
         agent: SubjectAgent::Carried,
     },
     RequesterAdmission {
         principal: "reserved:entorhinal",
-        requester_name: Some("Fonsos and Projects"),
         kinds: &["consent"],
         agent: SubjectAgent::Carried,
     },
     RequesterAdmission {
         principal: "reserved:colliculus",
-        requester_name: Some("Voice and Media"),
         kinds: &["consent"],
         agent: SubjectAgent::Carried,
     },
     RequesterAdmission {
         principal: "reserved:astrocyte",
-        requester_name: Some("Spending Tracker"),
         kinds: &["consent"],
         agent: SubjectAgent::Never,
     },
     RequesterAdmission {
         principal: "reserved:engram",
-        requester_name: Some("Backup and Restore"),
         kinds: &["consent"],
         agent: SubjectAgent::Never,
     },
     RequesterAdmission {
         principal: "direct",
-        requester_name: None,
         kinds: &["consent"],
         agent: SubjectAgent::Never,
     },
     RequesterAdmission {
         principal: "reserved:basal",
-        requester_name: Some("Automations"),
         kinds: &["flow_decision", "flow_install", "package"],
         agent: SubjectAgent::Never,
     },
     RequesterAdmission {
         principal: "reserved:prefrontal",
-        requester_name: Some("Agent Coordination"),
         kinds: &["flow_install", "package"],
         agent: SubjectAgent::FromScope,
     },
     RequesterAdmission {
         principal: "reserved:aft",
-        requester_name: Some("Agent Foundational Toolkit"),
         kinds: &[
             "tool_permission",
             "macos_permission",
@@ -235,10 +223,6 @@ fn requester_admission(principal: &str) -> Option<&'static RequesterAdmission> {
     REQUESTER_ADMISSIONS
         .iter()
         .find(|admission| admission.principal == principal)
-}
-
-fn requester_name(principal: &str) -> Option<&'static str> {
-    requester_admission(principal).and_then(|admission| admission.requester_name)
 }
 
 // Connected Devices (Callosum) uses these declarations to grant paired clients
@@ -1935,7 +1919,7 @@ impl Handler {
                 worker_title: None,
                 label: match stamp.label() {
                     "direct" => "an unverified local process",
-                    "reserved:basal" if request.kind == "flow_decision" => "operator decision",
+                    "reserved:basal" if request.kind == "flow_decision" => OPERATOR_DECISION,
                     label if secret_worker_scope.is_some() => {
                         requester_name(label).unwrap_or(label)
                     }
@@ -4030,7 +4014,7 @@ mod tests {
             .map(|admission| {
                 (
                     admission.principal,
-                    admission.requester_name,
+                    requester_name(admission.principal),
                     admission.kinds.to_vec(),
                 )
             })
@@ -4510,7 +4494,7 @@ mod module_page_tests {
         let page = include_str!("../../../docs/module/cingulate.md");
         for name in REQUESTER_ADMISSIONS
             .iter()
-            .filter_map(|admission| admission.requester_name)
+            .filter_map(|admission| requester_name(admission.principal))
         {
             assert!(page.contains(name), "{name} is not on the module page");
         }

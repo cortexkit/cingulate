@@ -10,6 +10,38 @@ pub fn is_prefrontal_principal(label: &str) -> bool {
         .is_some_and(is_prefrontal_module)
 }
 
+/// The names that people read for the callers that may file a card, on the card
+/// (`requesterName`) and in its notice. Both module ids of prefrontal have the one
+/// name.
+pub const REQUESTER_NAMES: [(&str, &str); 12] = [
+    ("reserved:callosum", "This computer's settings"),
+    ("reserved:cerebellum", "Browser and Computer Use"),
+    ("reserved:claustrum", "Credential Vault"),
+    ("reserved:plexus", "Service Connections"),
+    ("reserved:broca", "Model Runner"),
+    ("reserved:entorhinal", "Fonsos and Projects"),
+    ("reserved:colliculus", "Voice and Media"),
+    ("reserved:astrocyte", "Spending Tracker"),
+    ("reserved:engram", "Backup and Restore"),
+    ("reserved:basal", "Automations"),
+    ("reserved:prefrontal", "Agent Coordination"),
+    ("reserved:aft", "Agent Foundational Toolkit"),
+];
+
+/// The name that people read for a caller, or `None` for one without a name, such
+/// as a plain local program (`direct`).
+pub fn requester_name(principal: &str) -> Option<&'static str> {
+    let principal = if is_prefrontal_principal(principal) {
+        "reserved:prefrontal"
+    } else {
+        principal
+    };
+    REQUESTER_NAMES
+        .iter()
+        .find(|(id, _)| *id == principal)
+        .map(|(_, name)| *name)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

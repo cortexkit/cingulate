@@ -11,7 +11,7 @@ use tokio::sync::mpsc;
 
 const APP_FINGERPRINT: &str = "fedca9876543210bfedca9876543210b";
 
-struct FixedClock;
+pub(super) struct FixedClock;
 
 #[async_trait]
 impl Clock for FixedClock {
@@ -35,7 +35,7 @@ impl Resolver for AgentResolver {
     }
 }
 
-fn requester(module: &str, agent: &str) -> Stamp {
+pub(super) fn requester(module: &str, agent: &str) -> Stamp {
     Stamp {
         principal: Some(format!("reserved:{module}")),
         scope: Some(
@@ -86,7 +86,7 @@ fn paired_app() -> Stamp {
     Stamp::from_bind(&paired_app_bind())
 }
 
-async fn handler() -> (Handler, tempfile::TempDir) {
+pub(super) async fn handler() -> (Handler, tempfile::TempDir) {
     let dir = tempfile::tempdir().unwrap();
     let handler = Handler::new(Options {
         sweep_timer: false,
@@ -119,14 +119,14 @@ async fn ordinary_card(handler: &Handler) -> String {
     .await
 }
 
-fn ordinary_request() -> Value {
+pub(super) fn ordinary_request() -> Value {
     serde_json::from_str(include_str!(
         "../../../test-vectors/elicitation-request-v1/valid/app-grant-once.json"
     ))
     .unwrap()
 }
 
-async fn file_card(handler: &Handler, filer: &Stamp, request: Value) -> String {
+pub(super) async fn file_card(handler: &Handler, filer: &Stamp, request: Value) -> String {
     handler
         .dispatch(filer, "consent.request", request)
         .await

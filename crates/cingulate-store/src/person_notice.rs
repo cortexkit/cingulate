@@ -2,7 +2,10 @@ use rusqlite::{params, Connection};
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::{ids, load, ConsentStore, ElicitationRecord, Result, ScopeIdentity, State};
+use crate::{
+    ids, load, requester_name, ConsentStore, ElicitationRecord, Result, ScopeIdentity, State,
+    OPERATOR_DECISION, QUICK_SESSION,
+};
 
 // Declaration order pins the stored JSON bytes independently of map ordering.
 #[derive(Serialize)]
@@ -44,6 +47,30 @@ enum PersonFields<'a> {
 }
 
 impl ElicitationRecord {
+    /// Who asks, in the words that core puts into the push. A card without an agent
+    /// can carry the caller's bare id or `OPERATOR_DECISION` as its label, and apps
+    /// show the module's name for it. A notice has only this one text, so the name
+    /// has to stand here.
+    fn notice_subject(&self) -> String {
+        let label = self.subject.label.as_str();
+        let after = |start: &str| {
+            label
+                .strip_prefix(start)
+                .filter(|rest| rest.is_empty() || rest.starts_with(" in project "))
+        };
+        let (name, rest) = if self.subject.agent_id.is_some() {
+            (None, "")
+        } else if let Some(rest) = after(OPERATOR_DECISION) {
+            (requester_name(&self.requester), rest)
+        } else if let Some(rest) = after(&self.requester) {
+            let quick = self.quick_session.then_some(QUICK_SESSION);
+            (quick.or_else(|| requester_name(&self.requester)), rest)
+        } else {
+            (None, "")
+        };
+        name.map_or_else(|| label.to_owned(), |name| format!("{name}{rest}"))
+    }
+
     fn person_notice<'a>(
         &'a self,
         purpose: &'a str,
@@ -59,13 +86,7 @@ impl ElicitationRecord {
         };
         let fields = match purpose {
             "escalated" => {
-                // Core reads the subject as the name of who asks. A quick session
-                // has none, and its card may carry the bare caller id.
-                let label = if self.quick_session && self.subject.label == self.requester {
-                    crate::QUICK_SESSION
-                } else {
-                    &self.subject.label
-                };
+                let label = self.notice_subject();
                 let mut subject: String = label.chars().take(200).collect();
                 if label.chars().count() > 200 {
                     subject.pop();

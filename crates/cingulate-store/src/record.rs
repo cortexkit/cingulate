@@ -46,6 +46,9 @@ pub struct Subject {
     pub federated: Option<Value>,
 }
 
+/// The label of a card in which an automation asks what to do next.
+pub const OPERATOR_DECISION: &str = "operator decision";
+
 /// The requester's reason for closing a card with a sign-in button: the person
 /// gave the service more access.
 pub const ACCESS_ADDED: &str = "access_added";

@@ -528,7 +528,7 @@ async fn person_package_and_basal_decision_are_consent_notices() {
     let notice: Value = serde_json::from_str(&f.card_notices(&id)[0].2).unwrap();
     assert_eq!(
         notice["fields"],
-        json!({"card_kind":"consent","subject":"operator decision","expires_at_ms":61000,"phone_only":false})
+        json!({"card_kind":"consent","subject":"Automations","expires_at_ms":61000,"phone_only":false})
     );
 
     let mut package = consent_card();
@@ -647,6 +647,10 @@ async fn a_card_without_a_fonso_never_shows_the_callers_id_as_a_name() {
         "escapes_level":"standard", "background":false, "reason":"Build it",
         "expires_in_ms":600_000
     }});
+    let mut decision = consent_card();
+    decision["kind"] = json!("flow_decision");
+    decision["flow_decision"] = json!({"decision":"example"});
+    decision["options"][0]["effect"] = json!("choose");
     for (module, fonso, request, project, card_label, notice_label) in [
         (
             "aft",
@@ -673,6 +677,14 @@ async fn a_card_without_a_fonso_never_shows_the_callers_id_as_a_name() {
             true,
             "Spending Tracker in project Garden",
             None,
+        ),
+        (
+            "basal",
+            true,
+            &decision,
+            true,
+            "operator decision in project Garden",
+            Some("Automations in project Garden"),
         ),
     ] {
         let f = Fixture::with_options(

@@ -34,7 +34,9 @@ pub use card_settled::{
 };
 mod person_notice;
 mod principal;
-pub use principal::{is_prefrontal_module, is_prefrontal_principal};
+pub use principal::{
+    is_prefrontal_module, is_prefrontal_principal, requester_name, REQUESTER_NAMES,
+};
 mod record;
 #[cfg(test)]
 mod storage_full_tests;
@@ -55,6 +57,7 @@ pub use grant_revoke::{
 use person_notice::enqueue_person_notice;
 pub use record::{
     ElicitationRecord, FlowGrantContainer, State, Subject, ACCESS_ADDED, LATE_ANSWER_PURPOSE,
+    OPERATOR_DECISION,
 };
 
 pub const RETENTION_MS: i64 = 86_400_000;
