@@ -316,7 +316,7 @@ fn stale_revokes(conn: &Connection, now_ms: i64) -> rusqlite::Result<Option<Find
     Ok(Some(finding(
         "revokes.stale",
         Severity::Warning,
-        "Some permission removals haven't reached the module that holds them for over 6 days and may be lost. Start each module shown with `ck module start`.",
+        "Some permission removals have waited over 6 days for their module. They take effect when it runs again: start each module shown with `ck module start`. If you uninstalled it, there's nothing to do.",
         details,
     )))
 }

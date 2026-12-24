@@ -235,6 +235,9 @@ fn stale_revoke_evidence_counts_only_unconfirmed_rows_older_than_six_days() {
     );
     assert_eq!(finding.evidence().len(), 4);
     assert!(finding.summary().contains("`ck module start`"));
+    assert!(finding.summary().contains("take effect when it runs again"));
+    assert!(finding.summary().contains("If you uninstalled it"));
+    assert!(!finding.summary().contains("lost"));
     assert!(!finding.summary().contains("entorhinal"));
     assert!(!finding.summary().contains("hippocampus"));
     let full = checked(home.path(), Mode::Full);

@@ -196,8 +196,11 @@ Approvals has no `ck` commands of its own. Use these CortexKit commands:
   `chmod -R go-rwx` on the folder Doctor names to remove access for other
   accounts.
 - **Doctor reports stale removals or expired deliveries.** It warns about
-  removals that have gone unconfirmed for more than six days. Start the modules
-  it names with `ck module start`. If a shared permission expired before it
+  removals that have gone unconfirmed for more than six days. Nothing is lost:
+  Approvals keeps each removal and sends it again every day until the module
+  confirms it, also when the message bus was missing meanwhile. Start the
+  modules it names with `ck module start`. If you uninstalled a module, you
+  don't have to do anything; the removal waits in case you install it again. If a shared permission expired before it
   could be sent, bring the computers online and approve again when asked.
 - **Logs.** Run `ck module logs cingulate` to read Approvals' log. Approvals
   writes daily log files under `logs/` in its data folder (see **Where it
