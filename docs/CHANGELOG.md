@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.78.0 (ck-cingulate), 0.19.49 (cingulate-vectors)
+
 - A module can find out whether your apps can show a newer kind of card before it files one. Until now such a
   card stayed hidden when an app wasn't updated yet, and nobody could answer it. New query
   `consent.app_features`, capability `consent-app-features/v1`; samples in `consent-app-features-v1`. For this,
