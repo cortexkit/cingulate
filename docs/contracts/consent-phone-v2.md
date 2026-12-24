@@ -1064,8 +1064,10 @@ for computer names; missing names, unavailable reads, and timeouts never hide a
 computer. Since 0.70.0 a Fonso's row carries its name from Agents and Projects
 (`name_source: "directory"`), and a bot's or saved key's row the name its guard
 filed (`"guard"`). A missing name, or one with hidden characters, shows as the
-ID with `name_source: "unknown"`. Treat `name_source` as open text. Project
-holders still show their IDs. The generic title uses the rendered title, and the short prompt
+ID with `name_source: "unknown"`. Treat `name_source` as open text. Project holders still show their IDs,
+which are folder paths. **A path can hold any character except NUL, so make control,
+direction, line-break and zero-width characters visible before you draw one**; the
+served `prompt` has U+FFFD in their place (0.75.0). The generic title uses the rendered title, and the short prompt
 and facts summarize the same card. Since 0.73.0, the served `prompt` says what the card is about, so that
 cards with the same title can be told apart in a list: "cedar-bot in example-org/repo-00: read, change
 and send. For Cedar, on Studio.", or "37 permissions for 1 Fonso, on 2 computers." It's a line for a

@@ -3,7 +3,10 @@
 //! new permission, so the line has to tell one card from another.
 use std::collections::BTreeSet;
 
+use cingulate_decode::hidden_characters::REPLACEMENT;
 use cingulate_grant::{CardRow, GrantCard, GrantPayload, Holder};
+
+use crate::permissions_deny_check::hidden;
 
 /// A line, not a page: the card itself lists every row and destination.
 const MAX_CHARS: usize = 300;
@@ -49,6 +52,11 @@ fn name(holder: &Holder, row: &CardRow) -> String {
             workers: Some(true),
             ..
         } => format!("{} and its workers", row.holder.name),
+        // A project is named by its folder, and a folder's name may hold a line
+        // break or turn the text around. The payload takes such a path as it is.
+        Holder::Project { .. } => (row.holder.name.chars())
+            .map(|c| if hidden(c) { REPLACEMENT } else { c })
+            .collect(),
         _ => row.holder.name.clone(),
     }
 }
@@ -124,7 +132,7 @@ fn whose(holders: &[&Holder]) -> String {
 
 #[cfg(test)]
 mod tests {
-    use cingulate_grant::{render, Name, Names, RecordFacts};
+    use cingulate_grant::{render, GrantInput, Name, Names, RecordFacts, RowInput};
     use serde_json::Value;
 
     use super::*;
@@ -216,6 +224,39 @@ mod tests {
         assert_eq!(
             line(&cards, true),
             "Secret github-token, sent only to api.github.com/repos. For Cedar, on Studio."
+        );
+    }
+
+    #[test]
+    fn a_project_folder_shows_characters_that_would_disguise_it() {
+        let (payload, _) = card(GROUPS, "use-group-only");
+        let row = &payload.rows()[0];
+        let input = GrantInput {
+            grant_id: payload.grant_id().into(),
+            issuer: payload.issuer().into(),
+            decision: payload.decision(),
+            rows: vec![RowInput {
+                holder: Holder::Project {
+                    project_root: "/work/a\u{202e}b\u{2028}c\nd".into(),
+                },
+                subject: row.subject().clone(),
+                resource: row.resource().cloned(),
+                actions: row.actions().to_vec(),
+                groups: row.groups().to_vec(),
+                methods: None,
+            }],
+            computers: payload.computers().to_vec(),
+            expires_at_ms: None,
+            replaces: vec![],
+        };
+        let payload = GrantPayload::encode(input, 0).unwrap();
+        let card = render(&payload, &Names::default());
+        // The rows keep the signed path; only this line is our own text.
+        assert_eq!(card.rows[0].holder.name, "/work/a\u{202e}b\u{2028}c\nd");
+        let line = line(&[(payload, card)], false);
+        assert!(
+            line.contains("For /work/a\u{fffd}b\u{fffd}c\u{fffd}d, on "),
+            "{line}"
         );
     }
 
