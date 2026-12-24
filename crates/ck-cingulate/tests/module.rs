@@ -37,6 +37,8 @@ mod flow_install_grants;
 mod pending_visibility;
 #[path = "module/served_time.rs"]
 mod served_time;
+#[path = "module/service_previews.rs"]
+mod service_previews;
 #[path = "module/sign_in.rs"]
 mod sign_in;
 #[path = "module/transient_preview.rs"]
