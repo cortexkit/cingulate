@@ -1626,11 +1626,9 @@ and [signed-answer samples](../../test-vectors/secret-use-envelope-v1/README.md)
 
 ## Config-plan approvals (0.21.0)
 
-**Readers first:** CKIOS must read the checksum-pinned
-[config-plan v3 samples](../../test-vectors/config-plan-v3/README.md) and render
-all new members. Callosum files the new typed program-change flags, rollback
-program detail and `route_rebind` transition only after the phone's reader is
-live; until then Callosum keeps filing them as other sections (Decline-only). Declare `clientFeatures: ["config-plan"]` on list/get/answer.
+Declare `clientFeatures: ["config-plan"]` on list, get, watch and answer once your app
+renders every member described here. The [config-plan v3
+samples](../../test-vectors/config-plan-v3/README.md) are a good test for that.
 Before `config-plan-local/v1`, Cingulate serves these cards only to daemon-stamped
 Callosum phone or App routes. Simulators and readers without opt-in do not qualify.
 Without opt-in, lists omit the card, get refuses `elicitation_not_found`, and

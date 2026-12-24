@@ -2097,11 +2097,7 @@ are generated through the real handlers.
 
 ## Config-plan requester (0.21.0)
 
-**Readers first.** Callosum checks `catalog.list` for `consent-config-plan/v1`
-and CKIOS reads the [typed-section samples](../../test-vectors/config-plan-v3/README.md),
-including every new member. Callosum files the new typed program-change flags,
-rollback program detail and `route_rebind` transition only after the phone's reader
-is live; until then Callosum keeps filing them as other sections (Decline-only). Only the full daemon-attested principal
+Callosum checks `catalog.list` for `consent-config-plan/v1` before it files. Only the full daemon-attested principal
 `reserved:callosum` may file, get, await, withdraw or report on `config_plan`.
 Every other principal is refused `elicitation_requester_refused`. Callosum may
 file no other kind. No carried agent or session scope is required. Ownership is
