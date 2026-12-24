@@ -197,8 +197,8 @@ impl Prepared {
     }
 
     fn with(n: u8, id: u8, rows: Vec<RowInput>, issuer: &str) -> Self {
-        let issued_at_ms = NOW - 1_000;
-        let payload = GrantPayload::encode(
+        Self::from_input(
+            n,
             GrantInput {
                 grant_id: format!("{id:02x}").repeat(16),
                 issuer: issuer.into(),
@@ -208,13 +208,16 @@ impl Prepared {
                 expires_at_ms: None,
                 replaces: vec![],
             },
-            issued_at_ms as i64,
         )
-        .unwrap();
+    }
+
+    fn from_input(n: u8, input: GrantInput) -> Self {
+        let issued_at_ms = NOW - 1_000;
+        let payload = GrantPayload::encode(input, issued_at_ms as i64).unwrap();
         let record = Grant {
             id: payload.grant_id().into(),
             fleet_id: "12".repeat(16),
-            issuer: issuer.into(),
+            issuer: payload.issuer().into(),
             computers: Computers::Listed(vec![LOCAL.into()]),
             payload_digest: payload.payload_digest(),
             issued_at_ms,
@@ -1288,4 +1291,40 @@ async fn pretag_connect_flow_still_replays_through_approvals() {
         routes(card).await;
     }
     fleet_refusals(&fleet[0].2, &fleet[2].2, &source).await;
+}
+
+/// A key without a time limit next to one that ends early and takes the place
+/// of another permission.
+#[cfg(test)]
+fn limited_install() -> [Prepared; 2] {
+    let limited = GrantInput {
+        grant_id: "0c".repeat(16),
+        issuer: "claustrum".into(),
+        decision: Decision::Use,
+        rows: vec![site_login()],
+        computers: vec![LOCAL.into()],
+        expires_at_ms: Some(NOW as i64 + 1_000),
+        replaces: vec!["0d".repeat(16)],
+    };
+    [
+        Prepared::new(11, api_key()),
+        Prepared::from_input(12, limited),
+    ]
+}
+
+#[cfg(test)]
+#[tokio::test]
+async fn an_install_card_says_when_a_permission_ends_and_what_it_replaces() {
+    let f = fixture(true).await;
+    let id = f.request(&basal(), filing(&limited_install())).await;
+    let mut params = features(&FEATURES);
+    params["elicitationId"] = json!(id);
+    let card = f.ok(&grant_card::phone(), "consent.get", params).await;
+    let secrets = &card["flowInstall"]["secrets"];
+    assert_eq!(secrets[1]["grant"]["expires_at_ms"], NOW + 1_000);
+    assert_eq!(secrets[1]["grant"]["replaces"], json!(["0d".repeat(16)]));
+    // A permission that lasts and replaces nothing keeps the shape it had.
+    let mut members: Vec<_> = secrets[0]["grant"].as_object().unwrap().keys().collect();
+    members.sort();
+    assert_eq!(members, ["payload_b64url", "record_b64url", "rows"]);
 }

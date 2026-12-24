@@ -324,8 +324,15 @@ pub(super) fn project(
     }
     // Served rows are a convenience; the reader renders the payload itself.
     for grant in flow_grants(record) {
-        value["flowInstall"]["secrets"][grant.index]["grant"]["rows"] =
-            json!(render(&grant.body.payload()?, names).rows);
+        let card = render(&grant.body.payload()?, names);
+        let served = &mut value["flowInstall"]["secrets"][grant.index]["grant"];
+        served["rows"] = json!(card.rows);
+        if let Some(at) = card.expires_at_ms {
+            served["expires_at_ms"] = json!(at);
+        }
+        if !card.replaces.is_empty() {
+            served["replaces"] = json!(card.replaces);
+        }
     }
     Ok(value)
 }

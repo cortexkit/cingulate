@@ -1322,7 +1322,12 @@ or saved key, its `destination_line`, and `methods` where the row has them. The
 automation, its version and its computer come from the holder and are the same
 on every row. The served rows are a convenience: render the rows yourself from
 the payload with `cingulate-grant`, and you may refuse a card whose served rows
-differ. What the person approves is what the signature covers. The
+differ. What the person approves is what the signature covers.
+
+The signature also covers when the permission ends and which other permissions it
+takes the place of. **Show both, from the payload's `expires_at_ms` and `replaces`**,
+as on a grant card. Since 0.75.0 `grant` also carries them beside `rows`:
+`expires_at_ms` only if the permission ends, and `replaces` only if it isn't empty. The
 [requester contract](consent-requester-v2.md#automation-install-grant-entries-0510)
 lists the filing checks.
 
