@@ -2,7 +2,165 @@
 
 ## Unreleased
 
-- Add `desktop-answers-requester-v1`: what a requester reads (`consent.await`, `consent.get`, `consent.answers`) after trusted local Desktop and paired-phone vault answers, an expired card, and presence-checked Backup and Restore answers.
+- On Windows, permission requests and cards for a command outside the sandbox reach a person. Approvals
+  accepted only paths that start with `/`, so every such filing there was refused. It now also takes
+  `C:\Users\zoe\report.txt` and `\\server\share\folder\a.txt`, on every system alike, and shows them as
+  filed. Apps get such paths in `paths` and `sandboxEscape`. A card that covers a folder names it there
+  too: "C:\Users\zoe\garden and everything in it". Samples in `windows-paths-v1`.
+- A phone is told about permission cards, vault access cards and recovery passkey cards, too, and such a card
+  is taken back when it is settled. Until now nothing was sent for these three, so the person saw them only
+  after opening the app. Cards that already wait are announced once when Approvals starts again.
+- Approvals rests when nothing changes. Before, it rewrote the rows of all settled cards older than a day every
+  second, and each time woke every open app connection.
+- Lists, answers and the work that runs every second no longer take longer with every card and permission
+  request that was ever filed. The first start after the update prepares the database once (schema 37). An
+  older version then refuses to open it, and its `ck doctor` says to run `ck upgrade`.
+- The empty rows of settled cards that nobody acknowledged, and the notices of closed cards, are removed after
+  30 days. A notice that was delivered no longer keeps a second copy of the command and paths it names.
+- Without Agent Coordination, or while it is down, Approvals tries to reach it once with growing pauses of up to
+  a minute, not once per waiting notice. Before, each closed card was tried again every minute for ever, and
+  expiry and the check for ended sessions waited meanwhile. One notice that Agent Coordination can't handle no
+  longer holds up the others. A notice about a closed card is given up after 24 hours.
+- When many agents wait for answers at the same time, the person can still open the list and answer.
+  Waiting calls used the same 64 places as every other call, so about 60 of them blocked everything until
+  one timed out. They now have 512 places of their own.
+- A module, a session or a local program can have at most 500 cards open. One more is refused with the new
+  code `elicitation_too_many_open`: try again when some are closed, and use a `dedup_key` for repeats.
+- The list of open cards loads only the cards of the page it shows. Before, each page loaded all of them.
+- A card that would have more than 2 MiB when it is read is refused with `elicitation_request_too_large`.
+  Before, one very large card hid all later ones on every device and stopped the feeds of answers. A card
+  of that size from an older version is left out of the list, and the feeds serve its outcome without its
+  content (`content_omitted: true`).
+- SECURITY.md and the READMEs name every device that may answer a card. The desktop app on a paired
+  computer was missing, although it has been able to answer for a while.
+- "Verify it's you" on a computer opens for cards whose title or choice has an invisible character that
+  Arabic names bring along (U+061C). Before, no window opened and the app said that the check failed. A
+  text that is too long for the window now ends in "…".
+- If a module changes the entries of a card with lists to pick from but not their digest, the card gets a
+  new id. Before, an answer to the old list counted for the new one.
+- A passed "Verify it's you" on a computer still counts when the module files the same card again while
+  the window is open. Before, the person had to check again although nothing on the card had changed.
+- An open card keeps the names of its Fonso and project when it is filed again while the names can't be
+  read. Before, ids replaced them.
+- The card that explains how to open a folder in macOS stays while a session that asked for it later is
+  still running. Before, it disappeared when the first one ended.
+- A choice with an effect that Approvals doesn't know counts as one that allows something: the text of a
+  temporary preview must have been opened, a password field must be filled, and a card for one remote run
+  is refused.
+- The card of a local program that runs beside a worker says "an unverified local process", as every card
+  of such a program does. Before, it named the worker's Fonso.
+- If the approval of a settings change can't be verified and the same change was filed again meanwhile,
+  the open card says so and the first one closes. Before, the report failed and the first card stayed
+  "Approved".
+- On cards for a command outside the sandbox, hidden and direction characters in the reason and in the
+  paths show as U+FFFD, so a folder can't look like another one. The module still reads what it filed.
+- A notification says who asks by the name on the card, for example "Credential Vault" or "Automations". For
+  cards without a Fonso it had an internal id such as "reserved:basal", or "operator decision".
+- An answer to a settings card that was recorded in time is confirmed when the app sends it again after the
+  deadline. Before, the app was told that the card had expired, although the change was approved.
+- On a paired Desktop, "Verify it's you" for "Always allow these programs for this project" names the lasting
+  permission. It said "Run one command outside the sandbox?" before. For a permission request it says "Approve
+  the request shown in Alfonso" instead of only "Worker permission".
+- A card from a quick session in a project says "Quick session in project Garden", and one from a module
+  without a Fonso the module's name. It said "reserved:aft in project Garden" before, also in the
+  notification.
+- A permission request says in which project it was made, for example "Cedar in project Garden", and for a
+  command in which folder it runs ("Folder"). A request that names no file says so instead of "0 paths".
+- `expectedRound` is ignored on every card that has no rounds, as the contract says. Permission cards and
+  vault cards refused an answer with it, also a "Decline".
+- When an answer to an automation's install card is refused, for example because "Verify it's you" was
+  cancelled, the returned card again has the lines that describe its keys (`rows`).
+- An app that can't offer "Always allow these programs for this project" gets the option on a card where
+  another device chose it, so it can say what was chosen.
+- The card for a recovery passkey file says "Your device makes a passkey file", because a Desktop can make
+  it, too, and names the computer. It showed the first eight characters of the computer's id before. Samples
+  in `vault-recovery-passkey-served-v1.1` and `desktop-paired-vault-cards-v1` have the new text.
+- When the name of a Fonso on a permission request wasn't known at first, an app that polls the list gets it
+  as soon as it is. It kept showing the id until something else changed. A local Desktop that starts to
+  declare `config-plan` gets waiting settings cards at its next poll. Only `revision` differs in the samples of
+  `phone-ordinary-cards-v1`, `served-time-v1`, `config-plan-files-v1` and `config-plan-local-v1`.
+- A setting in Approvals' settings file is refused with a text that says what to do: "Approvals has no
+  settings. Remove everything from its settings file."
+- Doctor no longer says "in use" when Approvals only crashed. It says that Approvals is running or stopped
+  without closing its store, and what to do.
+- An app may show a list of several pages when only the revision moved between them, and read it again
+  later. Starting over each time could take many attempts while agents wait.
+- The phone and requester contracts name what was missing: `peer_build_not_production`, the feature for
+  dangerous choices with its refusal, and which members a permission card doesn't take.
+- "For an hour" counts from the moment a program asks. If nobody answers for an hour, the choice is now
+  refused, instead of giving a permission that is already over; the card stays open for the other choices.
+  A program can no longer ask for a permission that has already ended.
+- An app that lost the reply to an approval and sends it again after the card's end learns that the
+  approval was taken. Before, it read that the card had expired.
+- An automation's install card says when one of its permissions ends and which other ones it replaces.
+- A computer whose name has a joined emoji or another hidden character keeps its name on cards and on the
+  Permissions page, without that character. Names of more than 64 characters are shortened.
+- The line under a card's title marks characters in a project's folder name that would disguise the path.
+- A permission that was removed and then given again is an ordinary permission on the Permissions page.
+  While the message bus was down, it said "Revoke pending" and couldn't be removed.
+- A removal that a module refuses at first, for example because it's busy, reads as pending. Before, it
+  read as refused, although it was kept and removed the permission later.
+- Removing a permission of a stopped module that can't be told later no longer asks for "Verify it's you"
+  first, only to say that the module can't be reached.
+- After a shared permission was removed on one computer, the page still shows the other computers that have
+  it, also when nobody had opened the page since Approvals started. In
+  `permissions-secret-fleet-served-v1` the sample `non-home-revoke-legacy.json` gains
+  `fleet_status_read_at_ms` in `list_after`.
+- When a module can't show that a removal on all computers reached the others, the page says that it couldn't
+  be confirmed there, and removing the permission again asks the module again. Before, the page waited for
+  ever and a second removal did nothing (`revoke.failed` with `no_removal_record`). In
+  `permissions-fleet-v1` the three samples `served-list-kept-malformed-confirmation-*` gain that member,
+  and with it another `version`.
+- Data about shared permissions that Approvals can't read, for example from a newer module, is logged once
+  per module instead of once per permission on every read of the page.
+- The Permissions page waits at most five seconds for Connected Devices. With many shared permissions it
+  waited five seconds for every 64 of them while Connected Devices hung or restarted.
+- "On all computers" is no longer offered for a permission that was removed here and then given again,
+  because that removal was always refused.
+- A removed permission that had a time limit leaves the page when that time is over. Before, it stayed for
+  ever if one of its computers never answered again.
+- When a module can't read some of its permissions, the page no longer takes a removal as done only because
+  the permission is missing from the list; it stays "Revoke pending" until the module confirms it.
+- While modules are still starting, the Permissions page waits up to three seconds for them. If some are
+  still missing then, an app that declares `permissions-catalog-state` is told (`catalog_incomplete`), so
+  that it doesn't show an empty page as "no permissions". Samples in `permissions-catalog-state-v1`.
+- A permission for the whole disk says so: "/ and everything in it". The folder's name was missing.
+- More samples: `desktop-answers-requester-v1` shows what a module reads after an answer on the computer itself,
+  and `flow-install-grants-v2` has two cards in the form that automations really file, approved with one
+  signature.
+- A permission card stays open, with its id, when the vault files it again and only the names of bots or keys
+  differ. Before, a new card took its place. The card shows the new names and keeps earlier ones that are
+  missing now.
+- After a restore from Backup & Restore, no card id, feed position or list version is given out a second time.
+  Before, modules could miss answers, a phone could stay silent about a new card, and an app could continue
+  from a change that the restored store never had. New ids are longer (`el_1798080080655`); they were always
+  opaque.
+- A card that expired while the computer slept for more than a day is now read as `expired` for 24 hours after
+  waking up. Before, the module that waited for it got "not found" (`elicitation_not_found`).
+- An approved permission for other computers that couldn't be sent before its deadline is no longer tried again
+  once a minute for ever. `ck doctor` still tells you about it.
+- The same permission can no longer wait on two cards. A module that files it again without a `dedup_key` gets its
+  open card back; any other repetition is refused (`elicitation_request_conflict`). Before, the person could
+  approve only one of the cards, and the other one failed with a database error.
+- Going back to an older version while a newer kind of card is open no longer takes the whole list down or stops
+  Approvals from starting (from this version on). The older version leaves out the card it can't read, says so
+  once in its log, and still closes it at its deadline.
+- When a module extends an open card while Agent Coordination is away, the notice that is sent later has the new
+  deadline.
+- After the clock is set back, for example on a computer that also runs Windows or Linux, waiting notices,
+  approved permissions and removals are sent at once, not hours later, and `consent.await` still ends in time.
+- An open permission request no longer causes a call every second for as long as it is open. Approvals asks about
+  its session at once and then every 15 seconds.
+- The list of open cards no longer waits half a second or more per permission request while Fonsos and Projects
+  is down or slow, only half a second for all names together.
+- A full disk, a folder that wasn't mounted yet or a database that another program used while Approvals started no
+  longer leave it dead until somebody restarts it: it tries again by itself. `ck health cingulate` now says what is
+  wrong and what helps, also when the database fails later. Before, it said "ok" then, and the log got one error
+  per second.
+- `ck doctor` no longer says that a permission removal may be lost while its module is stopped. It waits until the
+  module runs again, and if you uninstalled the module, there is nothing to do.
+- The help page is new: what Approvals does for you first, where to click in the apps, and the technical part at
+  the end. It also says that requests to read or change files and to run commands stay in the database.
 
 ## 0.75.0 (ck-cingulate), 0.19.46 (cingulate-vectors)
 

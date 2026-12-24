@@ -104,7 +104,7 @@ confirmation. `save_unconfirmed` is a direct reply, not a confirmation outcome.
    acknowledgement, leaves it for the outbox to retry with the same `revoke_id`.
 3. If the daemon reports the holder ready, call `permissions.revoke {id}` directly and answer as
    `permissions/v1` does, except that a failed, refused or lost call answers `pending`. If the holder
-   is not ready, answer `pending` at once. **(0.75.0)** Before, a holder's Error frame answered
+   is not ready, answer `pending` at once. **(0.76.0)** Before, a holder's Error frame answered
    `refused` with its code, although the stored revoke still reached the holder. Approvals now logs
    the code.
 
@@ -141,7 +141,7 @@ stream's seven-day retention never drops one. It keeps confirmed revokes for 30 
 
 `permissions.list_all` adds `revoke_pending: {requested_at_ms}` to each row with an unconfirmed
 revoke. Surfaces show "Revoke pending" in place of the Revoke action. A reader that does not know the
-member ignores it; a second revoke it sends is harmless. **(0.75.0)** A row whose `granted_at_ms` is
+member ignores it; a second revoke it sends is harmless. **(0.76.0)** A row whose `granted_at_ms` is
 later than the newest request time doesn't carry it, except for a revoke with a `fleet` payload, which
 names one exact grant: the permission was given again after the removal, so by the
 [apply rule](#apply-rule) the holder keeps it, and it can be removed like any other.
@@ -249,7 +249,7 @@ So a stored failure always means the guard's own computer no longer has the
 reviewed grant. A stored removal reference always takes precedence, regardless
 of which confirmation arrived first.
 
-**(0.75.0)** A guard can also confirm with neither member that Approvals keeps, for
+**(0.76.0)** A guard can also confirm with neither member that Approvals keeps, for
 example `not_found` when it had nothing to sign. Then nobody knows whether the other
 computers heard of the removal. The Permissions page says so with the failure code
 `no_removal_record`, which is Approvals' own. Unlike a guard's `fleet_error` it isn't

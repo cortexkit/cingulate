@@ -155,7 +155,7 @@ on a decision request. Unknown top-level fields are refused. Optional null value
 decode as absent. The complete request envelope, including JSON framing, must be
 at most 1,310,720 bytes; overflow is refused, not truncated.
 
-**The card itself may be at most 2 MiB when it is read (0.75.0),** in JSON bytes and
+**The card itself may be at most 2 MiB when it is read (0.76.0),** in JSON bytes and
 in each of its forms, the app's and the requester's. This holds for every kind.
 A card can be larger than its filing: a permission request repeats its paths in
 the sentence and in the facts, and U+FFFD takes three bytes where a
@@ -308,7 +308,7 @@ Success: `{records: RequesterRecord[], cursor: integer, continuation?: integer}`
   the settlement, acknowledged or not, so a requester that stays away longer
   finds nothing about that card in its feed.
 * A card that an older version accepted and that alone exceeds a page comes
-  without its content (0.75.0): `content_omitted: true`, the ids, times and
+  without its content (0.76.0): `content_omitted: true`, the ids, times and
   `requester_ref`, and everything about its outcome. This holds for
   `consent.outcomes` too. `consent.get` returns the whole card.
 
@@ -334,7 +334,7 @@ Required params: string `elicitation_id` and nonnegative signed-64-bit integer
 `timeout_ms`. The timeout is capped at 120,000 ms. Success is the current full
 requester record, **not** an answer wrapper. `timeout_ms: 0` is an immediate read.
 Waits don't take the place of other calls: up to 512 waits and watches are held
-at once, and more of them queue (0.75.0). The complete request may have at most
+at once, and more of them queue (0.76.0). The complete request may have at most
 65,536 bytes; a larger one refuses `elicitation_request_too_large`.
 Otherwise wait until settlement, the caller's wait deadline, or card expiry
 (when present), whichever is first.
@@ -441,7 +441,7 @@ a cancelled mutation may already have committed, so read back before deciding.
 | `elicitation_requester_refused` | Principal not allowed, kind not allowed for it, or carrier missing an attested agent. |
 | `elicitation_invalid_request` | Closed envelope/type/range errors, unknown keys, invalid options/target/expiry/schema, missing decision object or scope/digest; or bad operation params/cursors. |
 | `elicitation_unknown_kind` | Unsupported request kind after decoding. |
-| `elicitation_too_many_open` | 500 cards of this owner are open, or 500 permission requests of the asking session (0.75.0). Nothing was filed. Try again when some of them are closed; use a `dedup_key` for repeats. A repeat of an open card is never refused. |
+| `elicitation_too_many_open` | 500 cards of this owner are open, or 500 permission requests of the asking session (0.76.0). Nothing was filed. Try again when some of them are closed; use a `dedup_key` for repeats. A repeat of an open card is never refused. |
 | `elicitation_fail_closed_required` | Default is not a decline option, or `on_expiry` is not `deny`. |
 | `consent_retired` | A carrier's attested subject resolves as retired. Unavailable name resolution falls back to raw agent id, not authority. |
 | `elicitation_not_owner` | An id operation names an unknown card or a card outside this route's owner. |

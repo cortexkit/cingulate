@@ -218,6 +218,7 @@ fn file_request(
         scope_kind: "head".into(),
         harness: "test".into(),
         head: None,
+        project: None,
     };
     let request = cingulate_decode::AccessRequest::decode(json!({
         "kind":"tool_permission","call_key":key,"tool":"read","operation":"read",
@@ -278,6 +279,7 @@ fn a_kept_fleet_removal_remembers_when_the_person_asked() {
         completion: None,
         fleet_error_code: None,
         requested_at_ms: None,
+        confirmed: false,
     };
     let requested = || store.fleet_revoke_rows().unwrap()[0].requested_at_ms;
     store.save_local_fleet_revoke(&row, 100).unwrap();

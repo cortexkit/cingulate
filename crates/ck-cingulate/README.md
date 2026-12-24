@@ -100,7 +100,7 @@ is a card of more than 2 MiB when it is read.
 `manifest_json` bodies; a full card is returned by `consent.get`. `consent.answers`
 and `consent.outcomes` keep the bodies: their readers (the card's requester and
 prefrontal) check an answered card against the one they sent. A card filed since
-0.75.0 always fits a page; a larger, older one comes without its content. Core outcomes preserve an opaque
+0.76.0 always fits a page; a larger, older one comes without its content. Core outcomes preserve an opaque
 `requester_ref`, include `single_use` only when true, and include `late: true` only
 when the card settled after a committed detach.
 Each serialized page, including its result envelope, is below 3 MiB. A pending

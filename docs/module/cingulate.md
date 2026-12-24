@@ -1,23 +1,24 @@
 # Approvals
 
-Approvals shows you a card when CortexKit needs a decision. A card says who is
-asking, what they want to do and which computer it affects. You can answer in
-the Alfonso apps on your phone or desktop. The Permissions page shows the rules
-that stay in effect after a card closes. Its module id is `cingulate`.
+When a Fonso needs your yes, Approvals asks you. You get a card that says who is
+asking, what they want to do and which computer it affects. You answer it in the
+Alfonso app, on your phone or on any of your computers. The Permissions page shows
+what you have allowed for longer, and lets you take it back.
+
+A Fonso is your long-lived AI partner. CortexKit consists of modules, each with a job
+of its own: the Credential Vault keeps your keys, for example. When a Fonso needs
+something that you haven't allowed, the module in charge asks you through Approvals.
 
 ## What it does
 
-- **Keeps track of requests.** Approvals records your choice and tells the
-  module that asked. That module decides what it can do with the answer.
-- **Lets you answer from another device.** A card stays on the computer that
-  filed it. You can answer from any of your paired devices that supports that
-  kind of card. The app sends your choice back to the computer that asked.
-- **Brings standing permissions together.** The Permissions page lists the
-  rules that participating modules hold. See what a module, an automation or
-  a Fonso (your long-lived AI partner) may do. Remove access you no longer want
-  them to have.
+- **Asks you before something happens.** Approvals shows the card, records your
+  choice and tells the module that asked. That module then goes ahead or stops.
+- **Lets you answer from any of your devices.** You don't have to be at the
+  computer that asked. Your answer goes back to it.
+- **Shows your lasting permissions in one place.** The Permissions page lists what
+  a Fonso, an automation or a module may do without asking again.
 
-These modules can file cards:
+These modules can ask you:
 
 | Module | What it can ask about |
 | --- | --- |
@@ -34,178 +35,144 @@ These modules can file cards:
 | Model Runner | General approval requests on behalf of a Fonso. |
 | Voice and Media | General approval requests on behalf of a Fonso. |
 
-A plain local program can also file a general request. The card calls it
-"an unverified local process".
+Another program on your computer can also ask. The card then calls it "an unverified
+local process", because CortexKit doesn't know it.
 
 ## How to use it
 
-**Read the card before answering.** Open it in the Alfonso app. Check who is
-asking, what they want to do and what each choice covers. The card names the
-computer that filed it, or says it applies to every computer. That tells you
-where the choice takes effect, not where you have to answer.
+**Answer a card.** Open the card and check who is asking, what they want to do and
+what each choice covers. It names the computer it takes effect on, or says that it
+applies to every computer. You find open cards here:
 
-**Choose how long to allow it.** **Allow once** covers just the request in front
-of you. Some cards also offer access for a set time or until you remove it.
-Check the scope and duration before choosing lasting access. To say no to this
-request, decline. A **Don't allow** rule, when offered, also blocks future
-requests that match it.
+- **On a computer:** click the colored **Approvals** button at the top right of the
+  Alfonso app, or press ⇧⌘P (macOS) or Ctrl+Shift+P (Windows and Linux). The button
+  is there only while something waits for you. A card also shows over the message box
+  in the chat of the Fonso that asks.
+- **On an iPhone:** tap the bell at the top right, then **Approvals**. A notification
+  about a card opens it directly.
 
-**Verify it's you when asked.** Some choices need an extra check. Depending on
-the device, you might use Touch ID, Face ID, Windows Hello, a passcode or a
-password. Declining doesn't need this check. If the check fails or times out,
-the approval doesn't go through. You can try again while the card is open.
+**Choose how long to allow it.** **Allow once** covers just this request. Some cards
+also offer access for a set time, or until you remove it. If you say no, only this
+request is refused. A **Don't allow** rule, where a card offers one, also refuses
+later requests of the same kind.
 
-**Check the Permissions page.** Look up a permission by the module that holds
-it and check who it covers. Choose to remove it if you no longer want it. The
-app asks you once to confirm the removal. Removing a **Don't allow** rule
-loosens a restriction, so it asks you to **Verify it's you**.
+**Verify it's you when asked.** Some choices ask for Touch ID, Face ID, Windows Hello,
+a passcode or a password. Saying no never does. If the check fails or times out,
+nothing is allowed, and you can try again while the card is open.
+
+**Take a permission back.** Open the Permissions page, pick the permission and choose
+**Revoke**. Taking back a **Don't allow** rule loosens a restriction, so that asks you
+to **Verify it's you**. You find the page here:
+
+- **On a computer:** open **Computers** in the sidebar, choose the computer, then
+  **Permissions**.
+- **On an iPhone:** tap the menu button at the top left, then **Permissions**.
 
 ## Features
 
-- **Expiry and withdrawal.** If the card has a deadline, you can only approve
-  it before that deadline. Some cards stay open until someone answers or the
-  module withdraws them. The first outcome counts. A card that expires or is
-  withdrawn gives no permission.
-- **Temporary previews.** Some cards let you read the content before you
-  decide, such as an email draft. Open the preview on the device you'll use to
-  approve. Approvals keeps the temporary text only in memory. It never writes
-  it to history or logs. If Approvals restarts before you answer, it withdraws
-  the card because the text is gone.
-- **Permission removals that wait.** If a module supports queued removals,
-  Approvals can accept a removal even while that module is down. The module
-  receives it when it starts again. Until it confirms, the page shows
-  **Revoke pending**. Modules that don't support queued removals must be
-  reachable when you remove a permission.
-- **Permissions shared across computers.** Approvals can handle permission
-  cards that your device signs for more than one computer. This is built into
-  Approvals, but it is active only when the module that holds the permission
-  switches it on. The Permissions page shows the status for each computer.
-  For modules that support it, you can remove access on this computer or on
-  all the computers covered by the permission. Removal on one computer does
-  not prove it was removed on the others.
+- **Cards that end.** Some cards have a deadline, others stay open until you answer
+  or the module takes them back. A card that ends without an answer allows nothing.
+- **Text that isn't kept.** Some cards let you read the content before you decide,
+  such as an email. Approvals never saves that text. If Approvals restarts before you
+  answer, the card closes, and the Fonso has to ask again.
+- **Removals that wait.** If a module isn't running, most permissions can still be
+  removed. The page shows **Revoke pending** until the module has started again and
+  confirmed it.
+- **Permissions for several computers.** Some permissions count on more than one of
+  your computers. The page shows each computer, and you can remove the permission on
+  this computer or on all of them.
 
 ## Security
 
-- **The CortexKit service identifies the requester.** It tells Approvals who
-  filed the request and which Fonso, if any, the requester represents. Text
-  submitted with a request can't set either identity.
-- **Only the recognized Alfonso app can send your answer.** On this computer,
-  the CortexKit service vouches that the connection comes from the desktop app
-  it trusts. From another device, Connected Devices verifies that the phone or
-  desktop is one you paired, and the service passes that on. An ordinary local
-  program can't answer a card.
-- **Some approvals are signed.** Your device signs an approval for a shared
-  permission. Some other cards, such as a plan to change settings, also need
-  a signed answer. The module that will enforce the decision verifies the
-  signature. Recording an answer is not the same as applying the permission.
-- **Silence gives no permission.** Until it is answered, the request has no
-  approval. A timeout or failed check never counts as approval. When a worker asks
-  to read or change files or to run a command inside the sandbox, the Fonso that
-  started it can answer first, and can allow only what it may do itself. Otherwise
-  the question comes to you.
+- **Only the Alfonso app can answer.** On this computer the CortexKit service checks
+  that it's really the Alfonso app. A phone or another computer has to be paired with
+  this one. Other programs can't answer a card.
+- **A request can't pretend to come from somebody else.** The CortexKit service says
+  who is asking, not the request itself.
+- **Silence allows nothing.** Neither does a deadline that passes or a check that
+  fails.
+- **A Fonso can answer for its own worker.** When a worker asks to read or change
+  files or to run a command inside the sandbox, the Fonso that started it can answer
+  first, and can allow only what it may do itself. Otherwise the question comes to
+  you.
+- **Some approvals are signed by your device,** for example permissions for several
+  computers and changes to settings. The module that acts on them checks the
+  signature.
 
-**What it stores.** Approvals keeps cards, decisions and pending permission
-removals in a local SQLite database. It also keeps signed shared permissions
-waiting to be sent. It removes the contents of ordinary settled cards after
-24 hours. Permission requests for a Fonso's tools are different: with the command,
-the file paths, the reason and every note, they stay in the same database, and in
-its backups, until you remove Approvals. The modules that hold standing permissions keep and enforce their own
-rules. The temporary preview text is never in the database.
+**What Approvals keeps on your computer.** One database with your open cards, your
+answers and the removals that still wait, and its log files. The content of a card is
+deleted 24 hours after it closes. One exception: for requests to read or change files
+and to run commands, the paths and commands stay in the database. The log never holds
+the content of a card.
 
-**Where it stores it.** The CortexKit service tells Approvals where to open its
-database. In the standard layout, look under the CortexKit data home:
-
-- **macOS and Linux:** `~/.local/share/cortexkit/cingulate/store.db` with the
-  usual data home. If you set `XDG_DATA_HOME`, look under that folder instead of
-  `~/.local/share`.
-- **Windows:** usually `%LOCALAPPDATA%\cortexkit\cingulate\store.db`.
-
-Logs live in `logs/` inside Approvals' module folder, one file per UTC day named
-`cingulate.YYYY-MM-DD.log` (for example `cingulate.2026-12-22.log`), in the shared
-CortexKit log format:
-
-- **macOS and Linux:** `~/.local/share/cortexkit/cingulate/logs/` with the usual
-  data home, or `$XDG_DATA_HOME/cortexkit/cingulate/logs/` when `XDG_DATA_HOME`
-  is set.
-- **Windows:** usually `%LOCALAPPDATA%\cortexkit\cingulate\logs\`.
-
-`ck module logs cingulate` shows these log files together with the output that
-the CortexKit service captured. `CK_LOG` in Approvals' environment changes the log
-level (default `INFO`). Approvals keeps 14 days of log files.
-
-On macOS and Linux, Approvals creates its data folder and log folder for the
-owner only. Doctor checks the data folder and the database for group or other
-read or write access on those systems. It does not check Windows file permissions.
-
-**Known limits.** The Permissions page can only list rules from modules that
-report them. For a stopped module that accepts queued removals, the page can
-show and revoke rules from its last read since Approvals started.
-A local program running as you can read the permissions inventory without
-proving that you asked. That doesn't let it answer a card. Some cards need an
-app that supports their specific approval type.
+**Known limits.** Some cards need a newer version of the app; an app that doesn't know
+a kind of card doesn't show it. A program that runs under your user account can read
+the list of your permissions, but can't change it without asking you.
 
 ## Settings
 
-Approvals has no settings of its own. Manage standing access on the Permissions
-page. A module's own rules still decide what it asks you about.
+Approvals has no settings. Each module decides by its own rules when it asks you. You
+manage lasting permissions on the Permissions page.
 
 ## Commands
 
-Approvals has no `ck` commands of its own. Use these CortexKit commands:
+Run these in a terminal on the computer where CortexKit runs:
 
-- `ck health cingulate` shows whether Approvals is ready, and if not, what helps.
+- `ck health cingulate` shows whether Approvals is working. `cingulate` is the name
+  that commands use for it.
 - `ck module logs cingulate` shows its log.
-- `ck doctor` checks the standard Approvals store without starting the module
-  or changing the database. It checks for a missing or busy store, a database
-  from a newer build, loose file permissions on macOS and Linux, stale
-  permission removals and expired shared permissions that never went out. A
-  full check also checks SQLite integrity. Doctor offers no automatic fixes
-  for Approvals.
+- `ck doctor` checks CortexKit for problems, Approvals included, and says what to do.
 
 ## Troubleshooting
 
-- **A module's permissions can't be shown.** Check `ck module logs cingulate` for
-  `provider permissions.list failed`. It gives the module id, cause and elapsed
-  time without logging permission data or the provider's refusal message.
-  A module that isn't ready is logged only if another read finds it still not
-  ready at least a minute later. `provider permissions.list recovered` marks the
-  first successful read after a logged failure.
-- **A card never reaches your phone.** Open the Alfonso app and check for the
-  card there. Make sure the app supports that type of card. An app without the
-  right support won't show it, even if it shows other approvals. Update the
-  app or try a paired desktop that supports the card. The requester may also
-  have withdrawn it, or it may have expired.
-- **A removal says "Revoke pending".** The module that holds the permission
-  hasn't confirmed the removal. Start that module, then check the Permissions
-  page again. For a shared permission, check the status of each computer. Don't
-  assume the permission is gone while the removal is still pending.
-- **Doctor says there's no store, or that it skipped the store.** No store can
-  mean that Approvals hasn't started yet on this computer. While Approvals is
-  running, Doctor skips the database checks rather than opening a live store. A
-  crash leaves files that look the same. If Approvals isn't running, start it with
+- **A card doesn't show up on your phone.** Update the Alfonso app and look again, or
+  answer on a computer. The card may also be closed already: answered on another
+  device, taken back, or past its deadline.
+- **The Permissions page can't show a module's permissions.** The module may still be
+  starting. Wait a minute and open the page again. If it stays that way, run
+  `ck doctor`.
+- **A removal says "Revoke pending".** The module hasn't confirmed it yet. Start the
+  module with `ck module start` and its name, then look at the page again. Until then
+  the permission can still be in effect.
+- **`ck health cingulate` says that Approvals can't open its database or can't save.**
+  Until that is solved, no card can be filed or answered, and nothing is allowed. If the
+  disk is full, free some space. If another program uses the database, close it.
+  Approvals tries again by itself every 30 seconds at the latest, so you don't have to
+  restart it.
+- **`ck doctor` says that Approvals' store is missing or was skipped.** "Missing" can
+  mean that Approvals hasn't started yet on this computer. While Approvals is running,
+  the check skips its store. If it isn't running, start it with
   `ck module start cingulate` and check again.
-- **`ck health cingulate` says that Approvals can't open its database or can't
-  save.** Until that is solved, no card can be filed or answered, so no request
-  gets permission. If the disk is full, free some space. If another program uses the
-  database, close it. Approvals tries again by itself, at the latest every 30
-  seconds, so you don't have to restart it. Only a newer or damaged database
-  needs you: see **Doctor reports a newer or damaged store** below.
-- **Doctor reports a newer or damaged store.** For a newer store, run
-  `ck upgrade`. If the integrity check fails, restore Approvals from
-  **Backup & Restore** in the Alfonso desktop app, then run
-  `ck module restart cingulate`.
-- **Doctor warns about file permissions.** On macOS or Linux, run
-  `chmod -R go-rwx` on the folder Doctor names to remove access for other
-  accounts.
-- **Doctor reports stale removals or expired deliveries.** It warns about
-  removals that have gone unconfirmed for more than six days. Nothing is lost:
-  Approvals keeps each removal and sends it again every day until the module
-  confirms it, also when the message bus was missing meanwhile. Start the
-  modules it names with `ck module start`. If you uninstalled a module, you
-  don't have to do anything; the removal waits in case you install it again. If a shared permission expired before it
-  could be sent, bring the computers online and approve again when asked.
-- **Logs.** Run `ck module logs cingulate` to read Approvals' log. Approvals
-  writes daily log files under `logs/` in its data folder (see **Where it
-  stores it** above). If that folder cannot be created or opened, Approvals
-  still starts and logs to stderr, which the CortexKit service captures;
-  `ck module logs cingulate` reads that capture too.
+- **`ck doctor` reports a newer or a damaged store.** For a newer one, run
+  `ck upgrade`. For a damaged one, restore Approvals from **Backup & Restore** in the
+  Alfonso app, then run `ck module restart cingulate`.
+- **`ck doctor` warns about file permissions.** On macOS or Linux, run
+  `chmod -R go-rwx` on the folder it names, so that other accounts can't read it.
+- **`ck doctor` reports removals that wait.** They stay and take effect when the
+  module runs again. Start each module it names with `ck module start`. If you have
+  uninstalled it, you don't have to do anything.
+- **`ck doctor` reports permissions that ran out before they were sent.** Your other
+  computers couldn't be reached in time. Turn them on, and approve again when you're
+  asked.
+
+## For developers
+
+- **Module id:** `cingulate`.
+- **Database:** `store.db` (SQLite) in the module's data folder. macOS and Linux:
+  `~/.local/share/cortexkit/cingulate/`, or `$XDG_DATA_HOME/cortexkit/cingulate/` if
+  that's set. Windows: usually `%LOCALAPPDATA%\cortexkit\cingulate\`. The CortexKit
+  service tells Approvals the folder.
+- **Logs:** `logs/cingulate.YYYY-MM-DD.log` in the same folder, one file per UTC day,
+  kept for 14 days. `ck module logs cingulate` shows them together with the output
+  that the service captured. If the folder can't be opened, Approvals logs to that
+  output only. `CK_LOG` in Approvals' environment changes the level (default `INFO`).
+- **A module's permissions can't be read:** the log says
+  `provider permissions.list failed` with the module's id, the cause and the time it
+  took, and `provider permissions.list recovered` when it works again. A module that
+  isn't ready is logged only if it still isn't a minute later.
+- **What `ck doctor` checks here:** a missing, busy, newer or damaged store, removals
+  unconfirmed for more than six days, and shared permissions that ran out before they
+  were sent; on macOS and Linux also whether other accounts can read the files. It
+  doesn't start the module or change the database.
+- **After a restart** the page can show and remove the permissions of a stopped module
+  only once that module has been read again.

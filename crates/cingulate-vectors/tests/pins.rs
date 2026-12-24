@@ -115,7 +115,7 @@ fn permissions_catalog_state_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "permissions-catalog-state-v1";
     pin(
         name,
-        "59e0ea6e07a88b6458d85dc483febac91b5f449e32bdf02e3b5ea671c31e355b",
+        "636ede4fa6ea06a61f863f222df9f8e631df69e5e47d4877d4d3aefef9e0230f",
     );
     coverage(name, 2);
 }
@@ -651,7 +651,7 @@ fn windows_paths_manifest_covers_exact_bytes() {
     let name = "windows-paths-v1";
     pin(
         name,
-        "66bc9b3ddf1abf3e716958e1c7ca4a07e92fc74d53f832b72aa7f6f0ef437413",
+        "7e6ed4ba531d2accf2ed9d8c254c09d35b2c318278ed3da3e3fdd71f2051a44d",
     );
     coverage(name, 7);
 }

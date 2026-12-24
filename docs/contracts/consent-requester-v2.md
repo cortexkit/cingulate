@@ -179,7 +179,7 @@ them still offers the card's choices
 For `kind: "consent"` from any module already admitted for that kind, a stamp
 without an agent id may be a `worker` owned by `reserved:prefrontal`. A plain
 local program (`direct`) is no module: on a worker's scope, too, its card's
-subject is "an unverified local process", without an agent (0.75.0).
+subject is "an unverified local process", without an agent (0.76.0).
 Cingulate resolves its same-owner stamped `parent` through the daemon's
 `scope.describe`, using the permission-ask liveness rules in
 [Admission and stamped identity](#admission-and-stamped-identity). The parent (a
@@ -370,7 +370,7 @@ changed for display. An in-place `dedup_key` refresh
 replaces these fields and `require_presence`; an answer the person built from the old picks then fails as
 `elicitation_card_changed` (below), and the card stays open. Changed picks need a
 new `picks_digest`. If anything but `item_noun` differs under the same digest,
-the refresh withdraws the card and files a new one (0.75.0), because the digest
+the refresh withdraws the card and files a new one (0.76.0), because the digest
 could no longer tell an answer to the old picks from one to the new.
 
 `item_noun` is display text only. Apps use it for `Choose at least one
@@ -443,7 +443,7 @@ daemon stamps `peer_build: "production"`. For a paired desktop, Cingulate
 instead calls the daemon's `operator.confirm` on the answering route, using the
 card title as the summary. For `sandbox_escape` and permission asks it uses the
 [fixed summaries](consent-phone-v2.md#card-picks-and-verify-its-you-0340) of the
-local Desktop (0.75.0). Only `confirmed` counts; the App's `userPresence`
+local Desktop (0.76.0). Only `confirmed` counts; the App's `userPresence`
 field is not proof, and the App does not need a production-build stamp. On
 otherwise admissible approvals, a missing proof, a decline, an unavailable
 check (including no proven desktop key), or a timeout refuses
@@ -755,7 +755,7 @@ runs after replacement. Ids, `dedup_key`, `requester_ref`, `binding`,
 and source bodies shown as data or checked by digest are not touched. On
 `tool_permission` and `macos_permission`, stored fields stay as filed and only
 the `prompt` and `facts` Approvals composes are cleaned with the same set.
-On `sandbox_escape` (0.75.0), apps get `reason`, `cwd`, `shell` and the paths in
+On `sandbox_escape` (0.76.0), apps get `reason`, `cwd`, `shell` and the paths in
 `always_programs` with U+FFFD for the same set and also for `\n`, `\t` and the
 direction marks U+061C/U+200E/U+200F, because a path is one line in one order.
 Requester reads return them as filed.
@@ -797,14 +797,14 @@ For permission asks, `params` is a closed object with `kind`, optional
 not a nested body. Unknown keys (including `parent`, `scope`, requester identity and expiry)
 refuse `elicitation_invalid_request`. The entire framed request retains v1's
 1,310,720-byte limit; no field is truncated. A session with 500 open permission
-requests gets `elicitation_too_many_open` for another one (0.75.0).
+requests gets `elicitation_too_many_open` for another one (0.76.0).
 
 | `tool_permission` field | Rule |
 |---|---|
 | `call_key` | Required nonblank string; persistent idempotency key. |
 | `tool` | Required nonblank string, at most 64 Unicode characters. |
 | `operation` | Required `read`, `write` or `exec`. |
-| `paths` | Required array of at most 16 [absolute paths](#absolute-paths-0750). For `exec` exactly one: the folder in which the command runs. The card shows it as "Folder", and a person needs it to judge the command. Approvals doesn't check the number: `read` and `write` without a path are shown as a request that didn't say which file. |
+| `paths` | Required array of at most 16 [absolute paths](#absolute-paths-0760). For `exec` exactly one: the folder in which the command runs. The card shows it as "Folder", and a person needs it to judge the command. Approvals doesn't check the number: `read` and `write` without a path are shown as a request that didn't say which file. |
 | `command` | Required for `exec`, forbidden otherwise; nonblank, at most 600 characters. |
 | `reason` | Required nonblank single line, at most 160 characters; no CR, LF or NUL. |
 | `args_hash`, `pattern` | Required nonblank strings, opaque to Cingulate. AFT owns hash and pattern semantics. |
@@ -816,12 +816,12 @@ The fixed options are `allow_once`, `allow_scope` (effect `grant`) and `deny`
 is offered only `deny` and `escalate`. Unavailable answers are omitted.
 
 `macos_permission` has required string `folder` (an
-[absolute path](#absolute-paths-0750)), `program`
+[absolute path](#absolute-paths-0760)), `program`
 (nonblank), and `steps` (nonblank instructions for System Settings). It refuses
 `access_macos_only` outside macOS. It is informational: empty options, no default,
 no core park notice, no awaiting call (`consent.await` refuses `access_informational`).
 One open card per `(folder, program)` across AFT sessions; a repeat returns the
-open id, and the repeating session becomes the card's `asker` (0.75.0), so the
+open id, and the repeating session becomes the card's `asker` (0.76.0), so the
 card stays when an earlier session ends. AFT withdraws it when the folder becomes readable. After withdrawal a
 new request can create a new card.
 
@@ -835,12 +835,12 @@ while stored request fields such as `command`, `paths` and `reason` stay as file
 A replay must still be an admitted scoped AFT
 request; a settled replay does not require its original head to remain live.
 
-### Absolute paths (0.75.0)
+### Absolute paths (0.76.0)
 
 A path is written as the computer that files it writes it. Approvals looks only
 at its form, never at the system that Approvals or the reading app runs on, and
 stores it unchanged. Apps get it with
-[hidden characters](#hidden-characters-in-card-text-0700) replaced. No form takes NUL. Before 0.75.0 only the
+[hidden characters](#hidden-characters-in-card-text-0700) replaced. No form takes NUL. Before 0.76.0 only the
 first form was accepted.
 
 | Form | Accepted | Refused |
@@ -929,7 +929,7 @@ Phone-answerable cards with a daemon-stamped asker scope queue an `escalated`
 notice in their filing transaction, regardless of the filing module.
 The card's subject label supplies the agent name (or resolved fallback), plus
 `in project <name>` when the daemon stamp identifies a project. Core shows this text
-as it is, so it is never the bare id of a caller (0.75.0): a quick session has no
+as it is, so it is never the bare id of a caller (0.76.0): a quick session has no
 agent, and its notices say `Quick session`; a card without an agent has the name
 that apps read as `requesterName`, for example `Credential Vault`, also where the
 card's label is `reserved:claustrum` or `operator decision`. The text is truncated
@@ -968,7 +968,7 @@ that sends them is deployed.
   outside a sandbox, `config_plan` for configuration plans, `flow_install` for
   installs (including those carrying secrets), and `consent` for every other kind:
   consent, package, flow-decision, permission (`grant`), vault access and recovery
-  passkey cards. Every kind queues these notices; before 0.75.0 the last three
+  passkey cards. Every kind queues these notices; before 0.76.0 the last three
   queued none, and a start queues the missing ones for cards that still wait.
   Cards with no expiry omit `expires_at_ms`.
 - `settled.fields` contains only `outcome`: `answered` or `expired`. Withdrawal
@@ -1223,8 +1223,8 @@ and invalid fields refuse `elicitation_invalid_request`.
 |---|---|
 | `call_key` | Nonblank string. A valid repeat from the same stamped owner returns the original `elicitation_id` unchanged, even after settlement or restart. It does not refresh the deadline or replace the recorded fields. |
 | `command` | Nonblank string, at most 2,000 Unicode scalar values. Line feeds and tabs are allowed. Other Unicode control characters and bidi formatting characters (U+061C, U+200E–U+200F, U+202A–U+202E, U+2066–U+2069) are refused. |
-| `cwd` | Folder, an [absolute path](#absolute-paths-0750). |
-| `shell` | [Absolute path](#absolute-paths-0750) to the shell program. |
+| `cwd` | Folder, an [absolute path](#absolute-paths-0760). |
+| `shell` | [Absolute path](#absolute-paths-0760) to the shell program. |
 | `escapes_level` | `credentials`, `standard` or `strict`. |
 | `background` | Boolean. |
 | `reason` | One line of text, at most 160 Unicode scalar values. |
@@ -1291,9 +1291,9 @@ present. An older Cingulate refuses the unknown member with
 
 | `always_programs` field | Rule |
 |---|---|
-| `project_root` | Folder, an [absolute path](#absolute-paths-0750). The project's canonical root. |
-| `programs` | 1–32 distinct executables, each an [absolute path](#absolute-paths-0750) of at most 1,024 bytes. Supply them sorted. |
-| `worktrees` | Optional. 1–32 distinct folders, each an [absolute path](#absolute-paths-0750) other than `project_root`; for Windows paths, one that differs only in case is the same. The repository's other registered worktrees. |
+| `project_root` | Folder, an [absolute path](#absolute-paths-0760). The project's canonical root. |
+| `programs` | 1–32 distinct executables, each an [absolute path](#absolute-paths-0760) of at most 1,024 bytes. Supply them sorted. |
+| `worktrees` | Optional. 1–32 distinct folders, each an [absolute path](#absolute-paths-0760) other than `project_root`; for Windows paths, one that differs only in case is the same. The repository's other registered worktrees. |
 
 Invalid fields refuse `elicitation_invalid_request`. Cingulate preserves the
 object and its paths unchanged. AFT files it only when every program resolves
@@ -1542,7 +1542,7 @@ is available.
 
 The card defaults to Decline. Omit `expires_in_ms` to use the record's
 `deliver_until_ms`. A passed delivery deadline or a requested card expiry after
-that deadline refuses `elicitation_invalid_request`. Since 0.75.0 so does a payload whose
+that deadline refuses `elicitation_invalid_request`. Since 0.76.0 so does a payload whose
 own `expires_at_ms` has passed, on every card that carries permissions: nobody could use
 what the card approves. A repeated filing still returns its open card. If the permission
 ends while the card is open, approving it refuses `elicitation_expired` and the card stays
@@ -2224,7 +2224,7 @@ the existing handling of unrelated answer params.
 
 After the round check, an exact retry of the current round's recorded choice
 and signed strings remains `alreadyAnswered: true`, also after the deadline
-(0.75.0). Otherwise, the SHA-256 of
+(0.76.0). Otherwise, the SHA-256 of
 the decoded statement bytes is checked against every recorded answer on this
 card, across all rounds and choices. A reused digest returns
 `{"ok":false,"code":"statement_reused"}` without recording anything, even if
@@ -2308,7 +2308,7 @@ answer clears `unverified`, receives `answer_seq: 2`, and is verified again by
 Callosum. A repeated report on an already pending card is refused.
 
 If another card is open under the same `dedup_key` by then, because the plan was
-filed again after the answer, that card asks instead (0.75.0): the reported card
+filed again after the answer, that card asks instead (0.76.0): the reported card
 becomes `withdrawn`, the report succeeds and returns it, and the audit keeps its
 code. If the open card has the same `config_plan`, it carries `unverified` too, so the
 person learns that the first approval didn't count. Its `round` doesn't change.

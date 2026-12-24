@@ -72,10 +72,10 @@ under the same id:
   `elicitation_card_changed`
 - a settings card that asks again: see `round` and `expectedRound` under
   [Config-plan approvals](#config-plan-approvals-0210). Other kinds have no
-  rounds and ignore `expectedRound`. Before 0.75.0 permission cards and vault
+  rounds and ignore `expectedRound`. Before 0.76.0 permission cards and vault
   cards refused an answer that carried it, so leave it out for those.
 - `unverified` on a settings card, when an earlier approval of the same plan
-  couldn't be verified (0.75.0); `round` stays as it is
+  couldn't be verified (0.76.0); `round` stays as it is
 
 The [phone samples](../../test-vectors/phone-ordinary-cards-v1/README.md) show
 every answer to the cards that a phone doesn't sign.
@@ -233,14 +233,14 @@ Tool cards carry `callKey`, `tool`, `operation`, `paths`, optional `command`,
 Display these as untrusted data. A path in `paths` or `sandboxEscape` can have
 either form, `/Users/zoe/report.txt` or `C:\Users\zoe\report.txt` (on a network
 share `\\server\share\folder\a.txt`), whatever system the app runs on; in the
-second form `\` separates its parts (0.75.0,
+second form `\` separates its parts (0.76.0,
 [samples](../../test-vectors/windows-paths-v1/README.md)). Cingulate sets the short `title` to
 "Worker permission" for a stamped worker scope, "Session permission" for a
 quick session, and "Fonso permission" otherwise. The `prompt` headline uses the
 asker's display name when available, otherwise "A quick session" for a quick
 session or "A Fonso" for Fonso and worker cards. The provider's `requesterName`
 is not a stand-in for the asker's name. A supplied escalation note appears under
-"Fonso's note". Since 0.75.0 `subject.label` names the project of the asking
+"Fonso's note". Since 0.76.0 `subject.label` names the project of the asking
 session, as on other cards: "Cedar in project Garden". Tool cards have no `target`
 or expiry field.
 `options` are exactly `allow_once` and `allow_scope` (effect `grant`) and
@@ -254,7 +254,7 @@ approve button. AFT closes the card with withdrawal when access works again.
 There are no `expiresAtMs`, `expiresInMs`, `onExpiry` or timeout outcome fields.
 Phone lists keep the same 3 MiB page budget, package-body omission and revision
 protocol as v1. Permission cards need no large-body omission: a card of any kind
-is at most 2 MiB when it is filed (0.75.0), so it fits a page. A larger one that an
+is at most 2 MiB when it is filed (0.76.0), so it fits a page. A larger one that an
 older version accepted is left out of the list. All pending cards,
 including permission asks and generic cards with or without deadlines, sort
 oldest first by creation time, then lexicographic id. Continuations are JSON
@@ -394,7 +394,7 @@ adds, on a card with picks:
 - **Paired desktop.** Send the answer without `userPresence`; a self-reported
   `"verified"` does not count. Cingulate asks the daemon for `operator.confirm`
   on the answering route, using the card title as the summary. Two kinds have a
-  fixed summary instead, the same as on the local Desktop (0.75.0): a
+  fixed summary instead, the same as on the local Desktop (0.76.0): a
   `sandbox_escape` card "Run the command shown in Alfonso once, outside the
   sandbox" or, for the lasting choice, "Always allow the programs shown in Alfonso
   for this project, outside the sandbox"; a permission ask "Approve the request
@@ -490,7 +490,7 @@ older than those gets `reread`.
   item that was on its way can briefly show an older state of its card, but the
   card's last item always carries its latest state.
 - Names are looked up when a card is read. A name that becomes known later or
-  changes sends no item; it changes the list's `revision` (0.75.0 also for
+  changes sends no item; it changes the list's `revision` (0.76.0 also for
   permission asks). An app that shows an id in place of a name reads the card or
   the list again.
 - `blockUntilMs` isn't stored, so a change of it alone sends no item. Any other
@@ -790,7 +790,7 @@ not offer to answer it unless it is an approving device.
 Operator readbacks carry `sandboxEscape` with the
 [request fields](consent-requester-v2.md#sandbox-escape-requester-0280), using
 their original nested snake_case names. In `reason` and in every path, U+FFFD
-stands for a hidden, control or direction character (0.75.0). Render the complete `command` as plain
+stands for a hidden, control or direction character (0.76.0). Render the complete `command` as plain
 data in a fixed-width block, never shortened, and follow the
 [fixed card text](consent-card-text-v1.md#sandbox-escape-card-text-0280) for the
 subject, warning, folder, shell, background line, reason and deadline.
@@ -1036,7 +1036,7 @@ Cingulate sets the title to “Make a recovery passkey file” and the prompt to
 vault.” The name is the one that Connected Devices has for the statement's
 `computer`; without one the prompt says “For computer `<short>`”, with the first
 eight hex characters after `fed-computer:`. An app that knows its own name for that
-ID should show it. Before 0.75.0 the prompt always had the characters and said “Your
+ID should show it. Before 0.76.0 the prompt always had the characters and said “Your
 phone”. The options are Allow and
 Decline, the default is Decline, `onExpiry` is deny, and `expiresAtMs` is the
 statement's expiry.
@@ -1074,12 +1074,12 @@ for computer names; missing names, unavailable reads, and timeouts never hide a
 computer. Since 0.70.0 a Fonso's row carries its name from Agents and Projects
 (`name_source: "directory"`), and a bot's or saved key's row the name its guard
 filed (`"guard"`). A missing name, or one with hidden characters, shows as the
-ID with `name_source: "unknown"`. Since 0.75.0 a computer keeps the name the person
+ID with `name_source: "unknown"`. Since 0.76.0 a computer keeps the name the person
 gave it: hidden characters are taken out and a name of more than 64 characters is
 shortened. Treat `name_source` as open text. Project holders still show their IDs,
 which are folder paths. **A path can hold any character except NUL, so make control,
 direction, line-break and zero-width characters visible before you draw one**; the
-served `prompt` has U+FFFD in their place (0.75.0). The generic title uses the rendered title, and the short prompt
+served `prompt` has U+FFFD in their place (0.76.0). The generic title uses the rendered title, and the short prompt
 and facts summarize the same card. Since 0.73.0, the served `prompt` says what the card is about, so that
 cards with the same title can be told apart in a list: "cedar-bot in example-org/repo-00: read, change
 and send. For Cedar, on Studio.", or "37 permissions for 1 Fonso, on 2 computers." It's a line for a
@@ -1105,12 +1105,12 @@ cards can't get into this state. Cingulate checks
 only the shape; the enforcing guard verifies the container.
 
 A permission's time runs from the filing, so it can end while its card is still open.
-Since 0.75.0 approving it then refuses `elicitation_expired`, and nothing is signed or
+Since 0.76.0 approving it then refuses `elicitation_expired`, and nothing is signed or
 sent. This holds for every card that approves permissions, an automation's install card
 included. **On a card that is still open, this refusal is about the choice and not about
 the card: keep the card and its other choices.**
 
-The same answer sent again returns `alreadyAnswered: true`, since 0.75.0 also after the
+The same answer sent again returns `alreadyAnswered: true`, since 0.76.0 also after the
 card's end, so an app that lost the reply still learns that its answer was taken. A
 first answer after the end refuses `elicitation_expired`.
 See the [requester contract](consent-requester-v2.md#grant-cards-0450) and
@@ -1349,7 +1349,7 @@ differ. What the person approves is what the signature covers.
 
 The signature also covers when the permission ends and which other permissions it
 takes the place of. **Show both, from the payload's `expires_at_ms` and `replaces`**,
-as on a grant card. Since 0.75.0 `grant` also carries them beside `rows`:
+as on a grant card. Since 0.76.0 `grant` also carries them beside `rows`:
 `expires_at_ms` only if the permission ends, and `replaces` only if it isn't empty. The
 [requester contract](consent-requester-v2.md#automation-install-grant-entries-0510)
 lists the filing checks.
@@ -1698,7 +1698,7 @@ Nothing is recorded. Reread the current card and ask for a new decision; never
 silently resubmit a stale decision with the newer round number.
 
 An exact retry of the current round's recorded choice and signed strings stays
-idempotent (`alreadyAnswered: true`), also after the card's deadline (0.75.0). A
+idempotent (`alreadyAnswered: true`), also after the card's deadline (0.76.0). A
 card that nobody answered in time refuses every answer with `elicitation_expired`.
 Any other answer whose decoded statement
 SHA-256 was already recorded on this card, in any round or choice, returns
@@ -1742,7 +1742,7 @@ new signed answer within the remaining original lifetime. The next answer uses
 `answerSeq: 2` and clears `unverified`.
 
 If the same plan was filed again before the report, its new card is already open
-and the answered one becomes `withdrawn` instead (0.75.0). The open card then
+and the answered one becomes `withdrawn` instead (0.76.0). The open card then
 gets `unverified` without a `round`, and its first answer has `answerSeq: 1`. Show
 the same sentence there.
 

@@ -622,7 +622,7 @@ that counts as `true`, see above):
   omits `incomplete`, and entries with `status` `unreachable` or `unsupported`
   never carry top-level `incomplete`.
 - Without `incomplete-permissions`, `incomplete` is omitted and the reply keeps
-  every byte, `version` included, of the reply served before this member. (0.75.0)
+  every byte, `version` included, of the reply served before this member. (0.76.0)
   [Kept rows](#shared-permissions-0450) are the one exception.
   With `incomplete-permissions`, `version` hashes the projected `modules`
   including `incomplete`.
@@ -655,7 +655,7 @@ What to show (app authors):
 
 See the [incomplete-permissions vectors](../../test-vectors/permissions-incomplete-v1/README.md).
 
-### When modules are missing from the list (0.75.0)
+### When modules are missing from the list (0.76.0)
 
 While modules start, stop or update, the daemon can say that its own module list isn't
 complete (`catalog_complete: false` in `catalog.list`). A module that isn't there yet
@@ -757,7 +757,7 @@ one whose reply was lost, so the grant may or may not be revoked until the list
 is reloaded. A provider Error frame maps to `refused` with its code unchanged;
 transport failures, lost replies and unreadable replies map to `module_unreachable`.
 When the revoke is stored for a provider with `grant-revoke/v1`, all of these map to
-`pending`, since 0.75.0 also an Error frame: the provider still gets the stored revoke.
+`pending`, since 0.76.0 also an Error frame: the provider still gets the stored revoke.
 
 Vectors: [`revoke-revoked`](../../test-vectors/permissions-v1/revoke-revoked.json),
 [`revoke-stopping`](../../test-vectors/permissions-v1/revoke-stopping.json),
@@ -942,7 +942,7 @@ and fall back to `Unknown computer ‹short id›` (`"unknown"`).
   bus. Offer "On all computers" only on such a row. The member is missing
   otherwise. It is also missing on a kept row whose removal on all computers was
   already asked for, and while the computer can't yet tell whether it has a
-  message bus. Since 0.75.0 it is missing on a kept row with a listed
+  message bus. Since 0.76.0 it is missing on a kept row with a listed
   replacement too, because such a removal is refused with `row_changed`: remove
   the kept grant on a computer that still has it. Approvals declares
   `permissions-revoke-all/v1`. Without it, a
@@ -951,7 +951,7 @@ and fall back to `Unknown computer ‹short id›` (`"unknown"`).
   A still-listed grant can show `applied` on this computer based on the guard's
   inventory. A failed read does not infer a new `applied` or `removed` state for
   any other computer. `result_at_ms` is the answer's signed time, not the last
-  read time. **(0.75.0)** All batches of one page share a limit of five seconds. After
+  read time. **(0.76.0)** All batches of one page share a limit of five seconds. After
   the first failure Approvals asks for no further batch, and it doesn't ask at all while
   the module list says that Connected Devices isn't ready, so rows of one page can differ
   in whether they carry the member.
@@ -1007,10 +1007,10 @@ If the removal is not complete but every listed computer either reports the
 grant `removed`, `expired`, or `superseded` or reports the removal `applied`,
 the row drops without a completion marker. For a local revoke, only the other
 computers count. An unanswered grant and a pending removal are independent facts.
-**(0.75.0)** A kept row also drops at its own `expires_at_ms`, like any other row: the
+**(0.76.0)** A kept row also drops at its own `expires_at_ms`, like any other row: the
 permission then counts on no computer, whatever the computers last reported.
 
-**(0.75.0)** If the module's list is [incomplete](#incomplete-permissions-0710), a
+**(0.76.0)** If the module's list is [incomplete](#incomplete-permissions-0710), a
 missing permission may only be one that the module couldn't read. Then no kept row
 drops because of what the list lacks, and a kept row carries `revoke_pending` as long as
 the module hasn't confirmed the removal. Show such a row as "Revoke pending", not as
@@ -1025,7 +1025,7 @@ show the known per-computer grant states from `fleet.computers`;
 `revoke.computers` remains `unconfirmed` without a removal record. Neither app
 shows the raw code. This field is not gated on a client feature.
 
-**(0.75.0)** The code `no_removal_record` is Approvals' own: the guard confirmed the
+**(0.76.0)** The code `no_removal_record` is Approvals' own: the guard confirmed the
 removal on all computers without a removal record and without a reason. Show it to the
 person like a guard's own code, with the text below. It isn't terminal: another request
 for the row is sent to the guard again.

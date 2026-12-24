@@ -1,10 +1,10 @@
-# Modules missing from the Permissions page, v1 (0.75.0)
+# Modules missing from the Permissions page, v1 (0.76.0)
 
 What `permissions.list_all` answers while the daemon says that its module list
 isn't complete. The real Approvals handler runs against a fake daemon with
 Browser and Computer Use (`cerebellum`) and Service Connections (`plexus`). All
 names and IDs are invented. See
-[permissions/v1](../../docs/contracts/permissions-v1.md#when-modules-are-missing-from-the-list-0750).
+[permissions/v1](../../docs/contracts/permissions-v1.md#when-modules-are-missing-from-the-list-0760).
 
 `cases.json` has one case for each of three routes (a paired phone, a paired
 desktop and the local Desktop) and each of two starts:
