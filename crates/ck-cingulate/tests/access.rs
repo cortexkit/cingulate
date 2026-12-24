@@ -33,6 +33,7 @@ impl Clock for TestClock {
 struct Runtime {
     life: Mutex<ScopeLife>,
     asker_life: Mutex<Result<ScopeLife, String>>,
+    ended_askers: Mutex<Vec<String>>,
     asker_delay: Mutex<Duration>,
     asker_probes: Mutex<Vec<ScopeIdentity>>,
     replies: Mutex<Vec<NoticeResult>>,
@@ -65,6 +66,9 @@ impl AccessRuntime for Runtime {
         let delay = *self.asker_delay.lock().unwrap();
         if !delay.is_zero() {
             tokio::time::sleep(delay).await;
+        }
+        if self.ended_askers.lock().unwrap().contains(&scope.scope_ref) {
+            return Ok(ScopeLife::Gone);
         }
         self.asker_life.lock().unwrap().clone()
     }
@@ -275,6 +279,7 @@ impl Fixture {
         let runtime = Arc::new(Runtime {
             life: Mutex::new(ScopeLife::Live(head())),
             asker_life: Mutex::new(Ok(ScopeLife::Live(head()))),
+            ended_askers: Mutex::default(),
             asker_delay: Mutex::new(Duration::ZERO),
             asker_probes: Mutex::new(vec![]),
             replies: Mutex::new(vec![]),
@@ -2053,6 +2058,45 @@ async fn access_asker_gone_retracts_informational_macos_card() {
         .iter()
         .any(|notice| { notice["elicitationId"] == id && notice["kind"] == "retraction" }));
     assert!(f.card_notices(&id).is_empty());
+}
+
+#[tokio::test]
+async fn shared_macos_card_stays_until_the_session_that_asked_last_ends() {
+    let f = Fixture::new(true).await;
+    let mut ids = Vec::new();
+    for session in ["first-session", "second-session"] {
+        let mut stamp = stamp("aft", ScopeKind::Head);
+        stamp.scope.as_mut().unwrap().scope_ref = session.into();
+        let ask = json!({
+            "kind":"macos_permission", "folder":"/protected", "program":"Terminal",
+            "steps":"Open System Settings"
+        });
+        ids.push(f.ask(&stamp, ask).await);
+    }
+    assert_eq!(ids[0], ids[1]);
+    let id = &ids[0];
+    // An empty page wraps the probe's cursor, so two ticks visit every ask.
+    let two_ticks = || async {
+        f.handler.timer_tick().await.unwrap();
+        f.handler.timer_tick().await.unwrap();
+    };
+    f.runtime
+        .ended_askers
+        .lock()
+        .unwrap()
+        .push("first-session".into());
+    two_ticks().await;
+    let card = f.get(id).await;
+    assert_eq!(card["state"], "pending:user");
+    assert_eq!(card["asker"]["scope_ref"], "second-session");
+
+    f.runtime
+        .ended_askers
+        .lock()
+        .unwrap()
+        .push("second-session".into());
+    two_ticks().await;
+    assert_eq!(f.get(id).await["outcome"], "access_asker_gone");
 }
 
 #[tokio::test]

@@ -588,7 +588,18 @@ impl ConsentStore {
                 AccessRequest::ToolPermission { call_key, .. } => tx.query_row("SELECT elicitation_id FROM access_asks WHERE principal=?1 AND call_key=?2", params![identity.principal, call_key], |r| r.get(0)).optional()?,
                 AccessRequest::MacosPermission { folder, program, .. } => tx.query_row("SELECT elicitation_id FROM access_asks WHERE folder=?1 AND program=?2 AND state='pending:user'", params![folder, program], |r| r.get(0)).optional()?,
             };
-            if let Some(id) = matched { return Ok(AccessMutation { record: load(tx, &id)?.expect("matched access row"), changed: false, code: None }); }
+            if let Some(id) = matched {
+                let mut record = load(tx, &id)?.expect("matched access row");
+                // Several sessions can wait for the same folder on one card, and
+                // the card closes when its asker ends. The session that asked
+                // last is the one that still needs it.
+                if record.request.informational() && record.identity != identity {
+                    record.identity = identity;
+                    tx.execute("UPDATE access_asks SET owner=?2 WHERE elicitation_id=?1", params![id, serde_json::to_string(&record.identity.asker)?])?;
+                    save(tx, &record)?;
+                }
+                return Ok(AccessMutation { record, changed: false, code: None });
+            }
             let seq: i64 = tx.query_row("UPDATE cingulate_id_seq SET value=value+1 WHERE singleton=1 AND value<9223372036854775807 RETURNING value", [], |r| r.get(0))?;
             let mut record = AccessRecord { elicitation_id: format!("acc_{seq}"), state: if identity.scope_kind == "worker" && !request.informational() { "pending:head" } else { "pending:user" }.into(), request, identity, created_at_ms: now, surfaces: vec![], attempts: vec![], attempts_dropped: 0, escalation_note: None, outcome: None, note: None, answered_by: None, presence: None, withdrawn_by: None, settled_at_ms: None, answered_uptime_ms: None, unclaimed: false };
             record.surfaces.push(json!({"surface":if record.state == "pending:head" { "head" } else { "user" },"at_ms":now,"answers":record.answers()}));

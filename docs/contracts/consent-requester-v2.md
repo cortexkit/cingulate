@@ -812,7 +812,8 @@ is offered only `deny` and `escalate`. Unavailable answers are omitted.
 `access_macos_only` outside macOS. It is informational: empty options, no default,
 no core park notice, no awaiting call (`consent.await` refuses `access_informational`).
 One open card per `(folder, program)` across AFT sessions; a repeat returns the
-open id. AFT withdraws it when the folder becomes readable. After withdrawal a
+open id, and the repeating session becomes the card's `asker` (0.75.0), so the
+card stays when an earlier session ends. AFT withdraws it when the folder becomes readable. After withdrawal a
 new request can create a new card.
 
 Success remains exactly `{elicitation_id: string}`, with an `acc_` id. For tool
