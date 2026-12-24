@@ -107,7 +107,9 @@ loosens a restriction, so it asks you to **Verify it's you**.
 **What it stores.** Approvals keeps cards, decisions and pending permission
 removals in a local SQLite database. It also keeps signed shared permissions
 waiting to be sent. It removes the contents of ordinary settled cards after
-24 hours. The modules that hold standing permissions keep and enforce their own
+24 hours. Permission requests for a Fonso's tools are different: with the command,
+the file paths, the reason and every note, they stay in the same database, and in
+its backups, until you remove Approvals. The modules that hold standing permissions keep and enforce their own
 rules. The temporary preview text is never in the database.
 
 **Where it stores it.** The CortexKit service tells Approvals where to open its
