@@ -185,8 +185,8 @@ Approvals has no `ck` commands of its own. Use these CortexKit commands:
   crash leaves files that look the same. If Approvals isn't running, start it with
   `ck module start cingulate` and check again.
 - **`ck health cingulate` says that Approvals can't open its database or can't
-  save.** Until that is solved, no card can be filed or answered, and nothing is
-  allowed. If the disk is full, free some space. If another program uses the
+  save.** Until that is solved, no card can be filed or answered, so no request
+  gets permission. If the disk is full, free some space. If another program uses the
   database, close it. Approvals tries again by itself, at the latest every 30
   seconds, so you don't have to restart it. Only a newer or damaged database
   needs you: see **Doctor reports a newer or damaged store** below.

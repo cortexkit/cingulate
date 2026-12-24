@@ -1528,7 +1528,7 @@ and guards would refuse the record later.
 
 Each record is signed and sent once, so it can wait on one card only. If you lost
 the reply to a filing without `dedup_key`, file exactly the same again: you get the
-ID of the open card. With a `dedup_key`, the ordinary refresh does this. Every other
+ID of the open card. Filing again with the same `dedup_key` refreshes the open card and returns its ID, as for every card. Every other
 filing with a record that waits on another card, or that was already approved,
 refuses `elicitation_request_conflict` and stores nothing. You may file a record
 again after its card was declined, withdrawn or expired. This holds for all grant
