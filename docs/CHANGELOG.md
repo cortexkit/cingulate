@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.75.0 (ck-cingulate), 0.19.46 (cingulate-vectors)
+
 - One "Verify it's you" for a whole card. A card with several permissions, or an automation's install card
   with several keys and connections, is approved with one signature (`grantListSignature`) instead of one
   for each permission. The signed containers then carry `digests`; reading them needs

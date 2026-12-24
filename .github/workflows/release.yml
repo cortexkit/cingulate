@@ -166,7 +166,7 @@ jobs:
           version: ${{ steps.version.outputs.version || steps.rehearsal.outputs.version }}
           page: docs/module/cingulate.md
           manifest: release-manifest.json
-          first-version: 0.74.0
+          first-version: 0.75.0
           changes: .cortexkit/release-notes/v${{ steps.version.outputs.version || steps.rehearsal.outputs.version }}.md
           check-docs: ${{ github.event_name != 'workflow_dispatch' || !inputs.rehearsal }}
 
