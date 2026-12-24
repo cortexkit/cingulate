@@ -434,7 +434,9 @@ presence mark.
 From a phone, the answer must carry `userPresence: "verified"` on a route the
 daemon stamps `peer_build: "production"`. For a paired desktop, Cingulate
 instead calls the daemon's `operator.confirm` on the answering route, using the
-card title as the summary. Only `confirmed` counts; the App's `userPresence`
+card title as the summary. For `sandbox_escape` and permission asks it uses the
+[fixed summaries](consent-phone-v2.md#card-picks-and-verify-its-you-0340) of the
+local Desktop (0.75.0). Only `confirmed` counts; the App's `userPresence`
 field is not proof, and the App does not need a production-build stamp. On
 otherwise admissible approvals, a missing proof, a decline, an unavailable
 check (including no proven desktop key), or a timeout refuses

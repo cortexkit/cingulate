@@ -381,7 +381,12 @@ adds, on a card with picks:
   approve these cards. Omit `userPresence` on other cards.
 - **Paired desktop.** Send the answer without `userPresence`; a self-reported
   `"verified"` does not count. Cingulate asks the daemon for `operator.confirm`
-  on the answering route, using the card title as the summary. Connected
+  on the answering route, using the card title as the summary. Two kinds have a
+  fixed summary instead, the same as on the local Desktop (0.75.0): a
+  `sandbox_escape` card "Run the command shown in Alfonso once, outside the
+  sandbox" or, for the lasting choice, "Always allow the programs shown in Alfonso
+  for this project, outside the sandbox"; a permission ask "Approve the request
+  shown in Alfonso". Connected
   Devices asks for "Verify it's you" (Touch ID or Windows Hello) on that
   desktop. Only `confirmed` permits approval. A decline, a timeout or an
   unavailable "Verify it's you" (including a desktop with no proven key) leaves the card

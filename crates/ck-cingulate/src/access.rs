@@ -389,7 +389,6 @@ impl Handler {
         stamp: &Stamp,
         method: &str,
         params: &Value,
-        ctx: Option<&RequestCtx>,
         confirm_card: impl std::future::Future<Output = bool> + Send,
     ) -> Option<Reply> {
         let new_kind = matches!(
@@ -604,16 +603,12 @@ impl Handler {
                         };
                         let presence_verified = if surface != "user" {
                             false
-                        } else if let Some(record) = presence_card {
-                            // Permission asks cannot refresh. Settlement checks again
-                            // that the ask is still waiting for the person.
-                            if paired_app {
-                                let card = record.phone_wire(None, None);
-                                confirm_card_text(ctx, card["title"].as_str().unwrap_or_default())
-                                    .await
-                            } else {
-                                confirm_card.await
-                            }
+                        } else if presence_card.is_some() {
+                            // The text of an ask never changes while it waits, and the
+                            // answer below checks again that it still waits. The check
+                            // points at the card on every desktop, because the card's
+                            // title says only who asks.
+                            confirm_card.await
                         } else {
                             stamp.verified_phone_presence(params)
                         };

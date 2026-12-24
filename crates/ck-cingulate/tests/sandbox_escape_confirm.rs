@@ -422,7 +422,7 @@ async fn paired_app_presence_is_verified_for_permission_cards() {
     let approved = result(fixture.answer(app, "allow_once").await);
     assert_eq!(approved["ok"], true, "{approved}");
     assert_eq!(approved["elicitation"]["presence"], "verified");
-    assert_paired_app_prompt(&fixture.daemon, "Fonso permission", 1);
+    assert_paired_app_prompt(&fixture.daemon, "Approve the request shown in Alfonso", 1);
     fixture.daemon.shutdown().await;
 }
 
@@ -443,11 +443,12 @@ async fn paired_app_presence_is_required_for_sandbox_run_once_even_without_the_f
     let refused = result(fixture.answer(app, "run_once").await);
     assert_eq!(refused["code"], "elicitation_presence_required");
     assert_eq!(fixture.requester_record().await["state"], "pending");
-    assert_paired_app_prompt(&fixture.daemon, "Run one command outside the sandbox?", 1);
+    let summary = "Run the command shown in Alfonso once, outside the sandbox";
+    assert_paired_app_prompt(&fixture.daemon, summary, 1);
     let approved = result(fixture.answer(app, "run_once").await);
     assert_eq!(approved["ok"], true, "{approved}");
     assert_eq!(approved["elicitation"]["answeredChoiceId"], "run_once");
-    assert_paired_app_prompt(&fixture.daemon, "Run one command outside the sandbox?", 2);
+    assert_paired_app_prompt(&fixture.daemon, summary, 2);
     assert_eq!(fixture.requester_record().await["state"], "answered");
     fixture.daemon.shutdown().await;
 }
@@ -513,20 +514,13 @@ async fn always_programs_uses_the_run_once_confirmation_route_for_each_desktop()
             request,
         )
         .await;
-        let (route, channel, epoch, summary) =
-            if paired {
-                (
-                    fixture.paired_app().await,
-                    21,
-                    33,
-                    "Run one command outside the sandbox?",
-                )
-            } else {
-                (
-                fixture.desktop().await, 17, 29,
-                "Always allow the programs shown in Alfonso for this project, outside the sandbox",
-            )
-            };
+        let summary =
+            "Always allow the programs shown in Alfonso for this project, outside the sandbox";
+        let (route, channel, epoch) = if paired {
+            (fixture.paired_app().await, 21, 33)
+        } else {
+            (fixture.desktop().await, 17, 29)
+        };
         let mut params = always_answer_params(&fixture.id);
         let invalid = call(&mut fixture.daemon, route, "consent.answer", params.clone()).await;
         assert_eq!(invalid.header.ty, FrameType::Error);

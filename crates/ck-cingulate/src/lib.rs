@@ -2111,7 +2111,7 @@ impl Handler {
         }
         let mut confirm_card = std::pin::pin!(confirm_card);
         if let Some(reply) = self
-            .access_dispatch(stamp, method, &params, ctx, confirm_card.as_mut())
+            .access_dispatch(stamp, method, &params, confirm_card.as_mut())
             .await
         {
             return reply;
@@ -2453,7 +2453,7 @@ impl Handler {
         let now = self.inner.options.clock.now_ms();
         let secret_use = feature_declared(&params, "secret-use-approval");
         let shown = Shown::new(&params, option_group);
-        let mut sandbox_desktop_always = None;
+        let mut sandbox_always = None;
         let mut verified_presence = stamp.verified_phone_presence(&params);
         let paired_app = stamp.paired_app_device().is_some();
         let mut card_answer = cingulate_store::CardPicksAnswer {
@@ -2756,8 +2756,8 @@ impl Handler {
                     ));
                 }
                 if confirm_presence {
-                    if sandbox_approval && stamp.is_alfonso_desktop() {
-                        sandbox_desktop_always = Some(choice == Some("always_programs"));
+                    if sandbox_approval {
+                        sandbox_always = Some(choice == Some("always_programs"));
                     }
                     presence_card = Some(Box::new(record));
                 }
@@ -2795,17 +2795,20 @@ impl Handler {
             let confirmed = if let Some(option) = own_check {
                 // Name the one choice, because the card itself needs no check.
                 confirm_card_text(ctx, &option.label).await
-            } else if paired_app {
-                confirm_card_text(ctx, &card.request.title).await
-            } else if let Some(always) = sandbox_desktop_always {
-                if !confirm_sandbox_escape(ctx, always).await {
+            } else if let Some(always) = sandbox_always {
+                // The card's title speaks of one command, so it can't stand for
+                // the lasting choice.
+                let confirmed = confirm_sandbox_escape(ctx, always).await;
+                if !confirmed && !paired_app {
                     return Err(Refusal::new(
                         "elicitation_sandbox_escape_approval_required",
                         "The command didn't run. Verifying it's you didn't complete.",
                     )
                     .reason("operator_confirmation_not_confirmed"));
                 }
-                true
+                confirmed
+            } else if paired_app {
+                confirm_card_text(ctx, &card.request.title).await
             } else {
                 confirm_card.await
             };
