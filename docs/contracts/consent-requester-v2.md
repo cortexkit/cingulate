@@ -2277,7 +2277,15 @@ The response is the current requester record; it and the phone projection add:
 
 The phone shows “The approval couldn't be verified. Nothing was changed.” A new
 answer clears `unverified`, receives `answer_seq: 2`, and is verified again by
-Callosum. A repeated report on an already pending card is refused. Awaiters and
+Callosum. A repeated report on an already pending card is refused.
+
+If another card is open under the same `dedup_key` by then, because the plan was
+filed again after the answer, that card asks instead (0.75.0): the reported card
+becomes `withdrawn`, the report succeeds and returns it, and the audit keeps its
+code. If the open card has the same `config_plan`, it carries `unverified` too, so the
+person learns that the first approval didn't count. Its `round` doesn't change.
+
+Awaiters and
 pending revisions are notified on reopening just as for a new pending card.
 Phone list/watch/get records and requester get/await records carry the same
 `round` as the current round's person notices: a JSON integer reopen count,

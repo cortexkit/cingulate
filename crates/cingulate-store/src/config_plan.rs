@@ -250,6 +250,8 @@ impl ConsentStore {
 
     /// Reopening and removal of the old current-answer feed row share one
     /// transaction, so readers cannot observe a pending card with a stale answer.
+    /// If another card is open under the same key, the answered one is withdrawn
+    /// instead and the returned record says so.
     pub fn report_unverified(
         &self,
         owner: &str,
@@ -278,8 +280,7 @@ impl ConsentStore {
             tx.execute("UPDATE config_plan_audit SET unverified_code=?3,reported_at_ms=?4 WHERE elicitation_id=?1 AND answer_seq=?2", params![id,seq,code,now_ms])?;
             tx.execute("DELETE FROM elicitation_answers WHERE elicitation_id=?1", [id])?;
             tx.execute("UPDATE elicitation_records SET acknowledged=0,notice_delivered=0 WHERE elicitation_id=?1", [id])?;
-            record.notice_round += 1;
-            record.state = State::Pending;
+            let unverified = json!({"code":code,"reported_at_ms":now_ms});
             record.answered_choice_id = None;
             record.answered_at_ms = None;
             record.answered_uptime_ms = None;
@@ -288,12 +289,40 @@ impl ConsentStore {
             record.presence = None;
             record.statement = None;
             record.signature_b64url = None;
-            record.unverified = Some(json!({"code":code,"reported_at_ms":now_ms}));
+            record.unverified = Some(unverified.clone());
+            // The plan can have been filed again since the answer. A key has one
+            // open card, so that one asks the person now, and this one closes.
+            if let Some(mut open) = open_card(tx, owner, record.request.dedup_key.as_deref())? {
+                if open.request.config_plan == record.request.config_plan {
+                    open.unverified = Some(unverified);
+                    save(tx, &open)?;
+                }
+                terminal(tx, &mut record, State::Withdrawn, None, now_ms)?;
+                return Ok(record);
+            }
+            record.notice_round += 1;
+            record.state = State::Pending;
             save(tx, &record)?;
             enqueue_person_notice(tx, &record, "escalated")?;
             Ok(record)
         })
     }
+}
+
+fn open_card(
+    tx: &Transaction<'_>,
+    owner: &str,
+    dedup_key: Option<&str>,
+) -> Result<Option<ElicitationRecord>> {
+    let id: Option<String> = tx
+        .query_row(
+            "SELECT elicitation_id FROM elicitation_records \
+             WHERE owner=?1 AND dedup_key=?2 AND state='pending'",
+            params![owner, dedup_key],
+            |row| row.get(0),
+        )
+        .optional()?;
+    id.map_or(Ok(None), |id| load(tx, &id))
 }
 
 #[cfg(test)]
@@ -326,12 +355,30 @@ mod tests {
             self.store.as_ref().unwrap()
         }
         fn file(&self) -> String {
+            self.file_keyed(None, |_| {})
+        }
+        fn approve(&self, id: &str, now: i64) {
+            let answer = ConfigPlanAnswer {
+                choice: "approve",
+                route: Some(ConfigPlanAnswerRoute::Paired("fake-phone")),
+                statement: Some(PAIRED_STATEMENT),
+                signature: Some("AQ"),
+                expected_round: 0,
+            };
+            let reply = self.db().answer_config_plan(id, answer, now).unwrap();
+            assert!(matches!(reply.value, AnswerOutcome::Answered(_)));
+        }
+        fn file_keyed(&self, key: Option<&str>, change: impl FnOnce(&mut Value)) -> String {
             let mut sample: Value = serde_json::from_str(include_str!(
                 "../../../test-vectors/config-plan-v1/filing.json"
             ))
             .unwrap();
             sample["params"]["config_plan"]["apply"] =
                 json!({"operation":"change","rollback_to":null,"modules":[],"review":null});
+            if let Some(key) = key {
+                sample["params"]["dedup_key"] = json!(key);
+            }
+            change(&mut sample["params"]);
             self.db()
                 .create(
                     &RequestIdentity {
@@ -420,6 +467,50 @@ mod tests {
                 .code(),
             "elicitation_requester_refused"
         );
+    }
+
+    #[test]
+    fn unverified_answer_gives_way_to_the_card_filed_since() {
+        for same_plan in [true, false] {
+            let mut f = Scratch::new();
+            f.open();
+            let first = f.file_keyed(Some("plan"), |_| {});
+            f.approve(&first, 101);
+            let second = f.file_keyed(Some("plan"), |params| {
+                if !same_plan {
+                    params["config_plan"]["base_revision"] = json!("43");
+                }
+            });
+            assert_ne!(first, second);
+
+            let closed = f
+                .db()
+                .report_unverified("callosum-owner", &first, 1, "signature", 102)
+                .unwrap();
+            assert_eq!(closed.state, State::Withdrawn);
+            assert_eq!(closed.answered_choice_id, None);
+            let unverified = json!({"code":"signature","reported_at_ms":102});
+            assert_eq!(closed.unverified.as_ref(), Some(&unverified));
+            let audited: String = f
+                .db()
+                .read(|conn| {
+                    Ok(conn.query_row(
+                        "SELECT unverified_code FROM config_plan_audit WHERE elicitation_id=?1",
+                        [&first],
+                        |row| row.get(0),
+                    )?)
+                })
+                .unwrap();
+            assert_eq!(audited, "signature");
+
+            // Only a card with the same plan can say that its approval failed.
+            let open = f.db().get_phone(&second, 102).unwrap().unwrap();
+            assert_eq!(open.state, State::Pending);
+            assert_eq!(open.unverified, same_plan.then_some(unverified));
+            f.approve(&second, 103);
+            let answered = f.db().get_phone(&second, 103).unwrap().unwrap();
+            assert_eq!(answered.unverified, None);
+        }
     }
 
     #[test]

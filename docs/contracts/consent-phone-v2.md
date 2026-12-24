@@ -74,6 +74,8 @@ under the same id:
   [Config-plan approvals](#config-plan-approvals-0210). Other kinds have no
   rounds and ignore `expectedRound`. Before 0.75.0 permission cards and vault
   cards refused an answer that carried it, so leave it out for those.
+- `unverified` on a settings card, when an earlier approval of the same plan
+  couldn't be verified (0.75.0); `round` stays as it is
 
 The [phone samples](../../test-vectors/phone-ordinary-cards-v1/README.md) show
 every answer to the cards that a phone doesn't sign.
@@ -1730,7 +1732,14 @@ reopens. Its old choice, answer time/device and signed bytes disappear; its
 Possible codes are `time`, `plan`, `decision`, `signature`, `key`. Show **The
 approval couldn't be verified. Nothing was changed.**, not “Declined”. Permit a
 new signed answer within the remaining original lifetime. The next answer uses
-`answerSeq: 2` and clears `unverified`. Reopening bumps the pending revision and
+`answerSeq: 2` and clears `unverified`.
+
+If the same plan was filed again before the report, its new card is already open
+and the answered one becomes `withdrawn` instead (0.75.0). The open card then
+gets `unverified` without a `round`, and its first answer has `answerSeq: 1`. Show
+the same sentence there.
+
+Reopening bumps the pending revision and
 pushes the card again. Withdrawal and expiry retract it; no timeout or missing
 signature grants anything. Retained settled cards are readable for 24 hours.
 

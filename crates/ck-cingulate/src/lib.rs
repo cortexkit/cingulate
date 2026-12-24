@@ -2367,19 +2367,25 @@ impl Handler {
             }
             let report: Report = serde_json::from_value(params)
                 .map_err(|_| invalid("report_unverified fields are invalid"))?;
-            let record = self
+            let (expired, result) = self
                 .with_store(|store| {
-                    store.report_unverified(
+                    let now = self.inner.options.clock.now_ms();
+                    // A card past its deadline must not stand in for this one.
+                    let expired = store.sweep(now)?;
+                    let result = store.report_unverified(
                         &stamp.owner(),
                         &report.elicitation_id,
                         report.answer_seq,
                         &report.code,
-                        self.inner.options.clock.now_ms(),
-                    )
+                        now,
+                    );
+                    Ok((expired, result))
                 })
                 .await?;
+            self.settlements(&expired).await;
+            let record = result.map_err(store_error)?;
             self.wake(&record.elicitation_id);
-            self.pointer(&record, false).await;
+            self.pointer(&record, record.state != State::Pending).await;
             self.spawn_pending_notices().await;
             return Ok(self.project(&record, false));
         }
