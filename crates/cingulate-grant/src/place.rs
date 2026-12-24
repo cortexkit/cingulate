@@ -232,12 +232,14 @@ fn within(name: &str, parent: &str) -> bool {
         .is_some_and(|rest| rest.is_empty() || rest.ends_with('.'))
 }
 
-/// Gmail delivers mail for both of its domains to the same mailboxes.
+/// Gmail, iCloud and Proton deliver mail for several domains to the same mailboxes.
+/// Each of these is read as the provider's first domain here.
 fn mail_domain(domain: &str) -> &str {
-    if domain == "googlemail.com" {
-        "gmail.com"
-    } else {
-        domain
+    match domain {
+        "googlemail.com" => "gmail.com",
+        "me.com" | "mac.com" => "icloud.com",
+        "protonmail.com" | "pm.me" => "proton.me",
+        _ => domain,
     }
 }
 
@@ -250,9 +252,13 @@ fn mailbox<'a>(local: &str, domain: &'a str) -> (String, &'a str) {
         .next()
         .unwrap_or(local)
         .to_ascii_lowercase();
-    if domain == "gmail.com" {
-        name.retain(|c| c != '.');
-    }
+    // Characters that the provider passes over when it looks for the mailbox.
+    let ignored = match domain {
+        "gmail.com" => ".",
+        "proton.me" => ".-_",
+        _ => "",
+    };
+    name.retain(|c| !ignored.contains(c));
     (name, domain)
 }
 

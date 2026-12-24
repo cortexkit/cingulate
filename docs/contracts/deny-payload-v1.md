@@ -129,11 +129,16 @@ names more than one address, or that isn't a valid key once its domain is in low
 case, gives `cannot_tell`, also against `anyone`.
 
 - `anyone` covers every address.
-- `domain:` covers the addresses of the domain and of everything below it. gmail.com
-  and googlemail.com are one domain.
-- `exact:` covers what may be the same mailbox. Case doesn't matter, and of the part
-  before the `@` only what stands before its first `+` counts. At gmail.com and
-  googlemail.com the dots in it don't count either.
+- `domain:` covers the addresses of the domain and of everything below it. These are
+  one domain each: gmail.com and googlemail.com; since `cingulate-grant` 0.6.1 also
+  icloud.com, me.com and mac.com, and proton.me, protonmail.com and pm.me.
+- `exact:` covers what may be the same mailbox, at any of these domains. Case doesn't
+  matter, and of the part before the `@` only what stands before its first `+` counts.
+  At Gmail the dots in it don't count either, and at Proton neither dots, hyphens nor
+  underscores.
+
+Only a refusal is read this widely. A permission for an address counts for exactly
+that address.
 
 | Refused | Asked for | Covered |
 | --- | --- | --- |
@@ -143,6 +148,9 @@ case, gives `cannot_tell`, also against `anyone`.
 | boss@example.org | b.oss@example.org | no |
 | boss@example.org | boss+x@mail.example.org | no |
 | b.oss@gmail.com | boss+x@googlemail.com | yes |
+| boss@icloud.com | boss@me.com | yes |
+| b.oss@icloud.com | boss@me.com | no |
+| bo.ss@proton.me | b-o_ss@protonmail.com | yes |
 
 ### Websites
 

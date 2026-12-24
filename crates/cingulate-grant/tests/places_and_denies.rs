@@ -179,6 +179,16 @@ fn a_deny_covers_what_may_be_the_same_mailbox() {
         ("boss@example.org", "boss+x@mail.example.org", Covers::No),
         ("b.oss@gmail.com", "bo.ss@gmail.com", Covers::Yes),
         ("b.oss@gmail.com", "boss+x@googlemail.com", Covers::Yes),
+        ("b-oss@gmail.com", "boss@gmail.com", Covers::No),
+        ("boss@icloud.com", "Boss@ME.com", Covers::Yes),
+        ("boss@icloud.com", "boss+x@mac.com", Covers::Yes),
+        ("boss@mac.com", "boss@me.com", Covers::Yes),
+        ("b.oss@icloud.com", "boss@me.com", Covers::No),
+        ("boss@icloud.com", "boss@mail.me.com", Covers::No),
+        ("bo.ss@proton.me", "B-o_ss+x@ProtonMail.com", Covers::Yes),
+        ("boss@pm.me", "boss@proton.me", Covers::Yes),
+        ("boss@pm.me", "boss@icloud.com", Covers::No),
+        ("bo-ss@example.org", "boss@example.org", Covers::No),
     ] {
         let deny = place_deny(ResourceKind::Email, &format!("exact:{refused}"));
         assert_eq!(
@@ -186,6 +196,36 @@ fn a_deny_covers_what_may_be_the_same_mailbox() {
             expected,
             "{refused} / {requested}"
         );
+    }
+}
+
+#[test]
+fn a_deny_for_a_mail_provider_covers_all_its_domains() {
+    let families = [
+        &["gmail.com", "googlemail.com"][..],
+        &["icloud.com", "me.com", "mac.com"],
+        &["proton.me", "protonmail.com", "pm.me"],
+        &["example.org"],
+    ];
+    for (index, family) in families.iter().enumerate() {
+        for refused in *family {
+            let deny = place_deny(ResourceKind::Email, &format!("domain:{refused}"));
+            for (other, domains) in families.iter().enumerate() {
+                for domain in *domains {
+                    let expected = if index == other {
+                        Covers::Yes
+                    } else {
+                        Covers::No
+                    };
+                    let address = format!("exact:boss@{domain}");
+                    assert_eq!(
+                        ask(&deny, ResourceKind::Email, &address),
+                        expected,
+                        "{refused} / {domain}"
+                    );
+                }
+            }
+        }
     }
 }
 
@@ -205,7 +245,13 @@ impl Random {
     }
 
     fn domain(&mut self) -> String {
-        let base = self.pick(&["example.com", "example.org", "gmail.com", "googlemail.com"]);
+        let base = self.pick(&[
+            "example.com",
+            "gmail.com",
+            "googlemail.com",
+            "me.com",
+            "pm.me",
+        ]);
         match self.below(3) {
             0 => format!("{}.{base}", self.pick(&["mail", "www", "a-1", "ample"])),
             1 => format!("not{base}"),

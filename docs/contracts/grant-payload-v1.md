@@ -107,6 +107,17 @@ text yourself. The label is signed like every other, and another text is refused
 `rows[i].resource.label`. It may be longer than 120 characters, and the key longer
 than 256 bytes.
 
+A permission covers no more than its label says, and the guard keeps to that:
+
+- `exact:` is this one address. Case in the domain doesn't matter; another spelling
+  before the `@`, such as one with `+x`, is another address.
+- `domain:` of kind `email` is every address at exactly this domain. An address at
+  `mail.example.com` isn't "anyone at example.com".
+- `domain:` of kind `website` is the domain and everything below it.
+
+A [refusal](deny-payload-v1.md#emails) with the same key is read more widely: when in
+doubt, it covers the request.
+
 A key has exactly one spelling. The decoder repairs nothing that a browser or a mail
 program would repair, and refuses it at `rows[i].resource.key`:
 

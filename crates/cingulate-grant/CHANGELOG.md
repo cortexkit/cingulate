@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **0.6.1:** A refusal for an address or a domain at iCloud or Proton also covers the
+  provider's other domains (icloud.com, me.com and mac.com; proton.me, protonmail.com
+  and pm.me), as it does at Gmail. At Proton, dots, hyphens and underscores before the
+  `@` make no other mailbox.
 - **0.6.0:** Permissions for emails and websites, and refusals.
   - The resource kinds `email` (`exact:`, `domain:`, `anyone`) and `website`
     (`site:`, `domain:`, `public`) in both payload versions. Their `label` has to be
