@@ -417,7 +417,8 @@ fn in_use() -> Finding {
     finding(
         "store.in_use",
         Severity::Info,
-        "Approvals' store is in use, so this check skipped it.",
+        "Approvals is running, or it stopped without closing its store, so this check skipped it. \
+         If Approvals isn't running, start it and check again.",
         vec![],
     )
 }

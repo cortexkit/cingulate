@@ -99,7 +99,13 @@ fn a_lone_shm_also_prevents_even_the_header_check() {
     assert!(!dir.join("store.db-wal").exists());
     fs::write(dir.join("store.db-shm"), []).unwrap();
     let findings = checked(home.path(), Mode::Full);
-    one(&findings, "store.in_use", Severity::Info);
+    // Nothing runs here: a crash leaves such a file, too.
+    let finding = one(&findings, "store.in_use", Severity::Info);
+    assert_eq!(
+        finding.summary(),
+        "Approvals is running, or it stopped without closing its store, so this check skipped it. \
+         If Approvals isn't running, start it and check again."
+    );
     assert_eq!(findings.len(), 1);
 }
 

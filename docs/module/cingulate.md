@@ -174,9 +174,11 @@ Approvals has no `ck` commands of its own. Use these CortexKit commands:
   hasn't confirmed the removal. Start that module, then check the Permissions
   page again. For a shared permission, check the status of each computer. Don't
   assume the permission is gone while the removal is still pending.
-- **Doctor says the store is missing or in use.** A missing store can mean
-  Approvals hasn't started yet on this computer. If the store is in use, Doctor
-  skips the database checks rather than opening a live store.
+- **Doctor says there's no store, or that it skipped the store.** No store can
+  mean that Approvals hasn't started yet on this computer. While Approvals is
+  running, Doctor skips the database checks rather than opening a live store. A
+  crash leaves files that look the same. If Approvals isn't running, start it with
+  `ck module start cingulate` and check again.
 - **Doctor reports a newer or damaged store.** For a newer store, run
   `ck upgrade`. If the integrity check fails, restore Approvals from
   **Backup & Restore** in the Alfonso desktop app.
