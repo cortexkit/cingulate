@@ -35,8 +35,9 @@ built against those.
 
 A change lands only when everything below passes. CI runs it on every pull request and every
 push to `main` (`.github/workflows/ci.yml`) on Linux, macOS and Windows; run it locally first.
-You need only the stable Rust toolchain with `rustfmt` and `clippy`: every dependency comes
-from crates.io, and no sibling checkout is needed.
+You need only Rust with `rustfmt` and `clippy`: every dependency comes from crates.io, and no
+sibling checkout is needed. CI uses the version named in `ci.yml`; a newer one can bring lints
+that this repository hasn't met yet.
 
 ```sh
 ./scripts/gate.sh
@@ -48,7 +49,7 @@ It runs, in order:
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --all-targets --locked
-cargo run -q -p cingulate-vectors --example <generator> --locked -- --check   # generators listed in scripts/gate.sh
+bash scripts/check-vectors.sh                                                  # recorded samples, see below
 cargo tree --workspace --edges normal                                          # no prefrontal-* crate
 ```
 
