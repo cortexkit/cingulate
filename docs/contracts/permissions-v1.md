@@ -692,7 +692,7 @@ Cingulate forwards `permissions.revoke {id}` to `module` and replies with
 | `already_gone` | The provider answered `not_found`. |
 | `module_unreachable` | The provider could not be reached or faulted. |
 | `pending` | The provider declares `grant-revoke/v1`; the revoke is stored and will reach it. See grant-revoke/v1. (0.66.0) A provider reply of `save_unconfirmed` also answers `pending`, with an optional `message`. |
-| `refused` with `code` | `not_a_provider` when `module` does not provide `permissions/v1`; otherwise the provider's error code. |
+| `refused` with `code` | `not_a_provider` when `module` does not provide `permissions/v1`; otherwise the provider's error code, if the revoke isn't stored for it. |
 
 (0.70.0) If a complete catalog proves that no `ckbus` is installed, a durable holder uses the
 direct path without an outbox: `pending` is limited to a valid `save_unconfirmed`, while an
@@ -722,8 +722,10 @@ removal also changed, as given.
 
 `module_unreachable` covers both a provider that never received the revoke and
 one whose reply was lost, so the grant may or may not be revoked until the list
-is reloaded. Every provider Error frame maps to `refused` with its code unchanged;
+is reloaded. A provider Error frame maps to `refused` with its code unchanged;
 transport failures, lost replies and unreadable replies map to `module_unreachable`.
+When the revoke is stored for a provider with `grant-revoke/v1`, all of these map to
+`pending`, since 0.75.0 also an Error frame: the provider still gets the stored revoke.
 
 Vectors: [`revoke-revoked`](../../test-vectors/permissions-v1/revoke-revoked.json),
 [`revoke-stopping`](../../test-vectors/permissions-v1/revoke-stopping.json),

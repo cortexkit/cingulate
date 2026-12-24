@@ -45,6 +45,7 @@ struct Runtime {
     catalog_shape: StdMutex<CatalogShape>,
     revoke_outcome: StdMutex<Option<&'static str>>,
     revoke_reply: StdMutex<Option<Value>>,
+    revoke_refusal: StdMutex<Option<&'static str>>,
 }
 
 #[async_trait]
@@ -95,6 +96,9 @@ impl PermissionsRuntime for Runtime {
         params: Value,
     ) -> Result<Value, PermissionsCallError> {
         if (module, method) == (MODULE, REVOKE) {
+            if let Some(code) = *self.revoke_refusal.lock().unwrap() {
+                return Err(PermissionsCallError::Refused(code.into()));
+            }
             if let Some(reply) = self.revoke_reply.lock().unwrap().clone() {
                 return Ok(reply);
             }
@@ -182,6 +186,7 @@ impl Fixture {
             catalog_shape: StdMutex::new(CatalogShape::default()),
             revoke_outcome: StdMutex::new(None),
             revoke_reply: StdMutex::new(None),
+            revoke_refusal: StdMutex::new(None),
         });
         handler.set_permissions_runtime(runtime.clone());
         Self {
@@ -1049,4 +1054,28 @@ async fn revoked_and_stopping_pass_only_valid_messages_and_ignore_not_found() {
     );
     assert_eq!(text.matches("message_not_string").count(), 1, "{text}");
     assert!(!text.contains("private"), "{text}");
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_refused_direct_removal_is_pending_only_when_it_is_also_stored() {
+    let fixture = Fixture::new();
+    *fixture.runtime.revoke_refusal.lock().unwrap() = Some("grant_locked");
+    let (log, _guard) = Log::capture();
+    for (durable, no_bus, expected) in [
+        (true, false, json!({"outcome":"pending"})),
+        (true, true, refused("grant_locked")),
+        (false, false, refused("grant_locked")),
+    ] {
+        let provider = Provider {
+            durable,
+            ..*fixture.runtime.provider.lock().unwrap()
+        };
+        let inner = &fixture.handler.inner;
+        let runtime = fixture.runtime.as_ref();
+        let reply = revoke_here(runtime, inner, provider, MODULE, "row-1", no_bus, false).await;
+        assert_eq!(reply, expected, "durable {durable}, no bus {no_bus}");
+    }
+    let text = log.text();
+    assert_eq!(text.lines().count(), 1, "{text}");
+    assert!(text.contains("grant_locked"), "{text}");
 }

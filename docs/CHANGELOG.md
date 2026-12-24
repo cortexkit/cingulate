@@ -27,6 +27,8 @@
 - The line under a card's title marks characters in a project's folder name that would disguise the path.
 - A permission that was removed and then given again is an ordinary permission on the Permissions page.
   While the message bus was down, it said "Revoke pending" and couldn't be removed.
+- A removal that a module refuses at first, for example because it's busy, reads as pending. Before, it
+  read as refused, although it was kept and removed the permission later.
 - Newer shared libraries. When the message bus loses a change while a computer's own bus restarts, it is
   noticed within five seconds instead of minutes later.
 

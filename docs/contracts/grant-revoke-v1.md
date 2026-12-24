@@ -103,8 +103,10 @@ confirmation. `save_unconfirmed` is a direct reply, not a confirmation outcome.
 2. Publish it. Once stored, the revoke is accepted: a publish error, including a lost
    acknowledgement, leaves it for the outbox to retry with the same `revoke_id`.
 3. If the daemon reports the holder ready, call `permissions.revoke {id}` directly and answer as
-   `permissions/v1` does, except that a failed or lost call answers `pending`. If the holder is not
-   ready, answer `pending` at once.
+   `permissions/v1` does, except that a failed, refused or lost call answers `pending`. If the holder
+   is not ready, answer `pending` at once. **(0.75.0)** Before, a holder's Error frame answered
+   `refused` with its code, although the stored revoke still reached the holder. Approvals now logs
+   the code.
 
 | outcome | When |
 |---|---|

@@ -382,6 +382,16 @@ async fn revoke_here(
             },
             _ => json!({"outcome":unreachable}),
         },
+        Ok(Err(PermissionsCallError::Refused(code))) if durable_delivery => {
+            // The stored removal still reaches the holder over the message bus,
+            // so "refused" would tell the person that the permission stays.
+            tracing::warn!(
+                module,
+                refusal_code = %diagnostic_token(&code),
+                "module refused the direct removal; its stored removal stays pending"
+            );
+            json!({"outcome":"pending"})
+        }
         Ok(Err(PermissionsCallError::Refused(code))) => refused(&code),
         _ => json!({"outcome":unreachable}),
     }
