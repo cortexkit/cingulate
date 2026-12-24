@@ -1562,9 +1562,9 @@ signature_b64url}]` with exactly one entry for the chosen record. Sign the
 record with the same signing input and formats as for a single grant card. For
 batch `approve`, send
 [one signature for the whole card](#one-signature-for-a-whole-card-0750). Decline
-carries no signatures, not even an empty array. A missing, extra, malformed or
-wrongly bound entry refuses `elicitation_invalid_answer`, leaving the card
-pending. Cingulate does not verify the signature. The device asks for "Verify it's
+carries no signatures, not even an empty array. On `grant:<grant_id>`, a missing,
+extra, malformed or wrongly bound entry refuses `elicitation_invalid_answer`,
+leaving the card pending. Cingulate does not verify the signature. The device asks for "Verify it's
 you" once for the card, however many records it holds. If the person cancels, send
 no answer.
 
@@ -1657,17 +1657,16 @@ card pending:
 - `grantListSignature` on a decline, on alternatives, on a card or choice that
   signs one thing, or on any other kind of card
 
-A choice that signs one thing keeps its present member: `grantSignature` on a card
+A choice that signs one thing keeps its member: `grantSignature` on a card
 with a single record, `grantSignatures` with one entry otherwise.
 
-Sending the same answer again returns `alreadyAnswered: true`. Another signature,
-another list or the other form is another answer, and returns `conflict`.
+Sending the same answer again returns `alreadyAnswered: true`. Another signature
+or another list is another answer, and returns `conflict`.
 
-**For now `grantSignatures` with one entry for each record is also accepted** on a
-card with several records, bound by `grant_id` and not by order. It asks the person
-once per record, so it's only for apps that don't sign the list yet. A later version
-refuses it. See the
-[batch samples](../../test-vectors/grant-card-batch-v2/README.md).
+**(0.82.0) `grantSignatures` is refused on a batch `approve`** with `elicitation_invalid_answer`:
+the message names `grantListSignature` and says that the app has to be updated. Nobody is asked
+to "Verify it's you", the card stays pending and the outbox stays empty. Sending both
+`grantSignatures` and `grantListSignature` is refused. See the [batch samples](../../test-vectors/grant-card-batch-v2/README.md).
 
 ## Flow-install secret approvals (0.13.0)
 
@@ -1816,10 +1815,11 @@ other cases listed for a whole card.
 
 A card with one grant entry and no fleet statement has one signed thing and keeps
 `grantSignatures`. A card with only fleet statements has no records, so its answer
-carries no signature at all. For now `grantSignatures` with one entry for each
-record is accepted on every install card, as before; the envelope then has its own
-signature. See the
+carries no signature at all. See the
 [samples](../../test-vectors/flow-install-grants-v2/README.md).
+
+**(0.82.0)** The same refusal holds on an install card's approval too, and one grant
+entry plus a fleet statement are two things to sign.
 
 #### Fleet flow install statements
 

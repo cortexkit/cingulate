@@ -283,16 +283,12 @@ async fn served(card: &Card, each: bool, await_read: bool) -> Value {
     })
 }
 
-/// The filing `params` of the v1 mixed fleet recording, read from that file so
-/// the real-form card files exactly what the requester sent there.
+/// The real-form mixed filing: Automations' filing shape for the vault's
+/// recorded `mixed-flow-and-connection-batch` requests.
 fn real_mixed_filing() -> Value {
-    let path = corpus("flow-install-grants-v1").join("fleet-mixed-flow-and-connection-batch.json");
-    let recorded: Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
-    let params = &recorded["routes"]["paired-phone"]["file"]["params"];
-    for route in ["paired-desktop", "local-desktop"] {
-        assert_eq!(&recorded["routes"][route]["file"]["params"], params);
-    }
-    params.clone()
+    let source = connect_flow_samples::source(true);
+    let [_, _, (_, _, mixed)] = fleet_cases(&source, FLEET_LOCAL);
+    mixed.body
 }
 
 /// A second saved-key grant for the same automation in the recorded vault
@@ -506,29 +502,18 @@ async fn refusals(cards: &[(&'static str, Card); 4]) -> Value {
 async fn both_forms(card: &Card) -> Value {
     let phone = grant_card::phone();
     let mut cases = serde_json::Map::new();
-    for (name, list_first) in [
-        ("grant-signatures-after-the-list", true),
-        ("the-list-after-grant-signatures", false),
-    ] {
-        let (f, id) = card.file().await;
-        let list = card.approve(&id, &Device::p256(7), &card.digests());
-        let each = card.approve_each(&id, 7);
-        let (first, second) = if list_first {
-            (list, each)
-        } else {
-            (each, list)
-        };
-        let stored = f.ok(&phone, "consent.answer", first.clone()).await;
-        assert_eq!(stored["ok"], true, "{stored}");
-        let queued = outbox(&f);
-        let other = exchange(&f, &phone, "consent.answer", second).await;
-        assert_eq!(other["reply"]["ok"], false, "{other}");
-        assert_eq!(other["reply"]["code"], "conflict");
-        let again = f.ok(&phone, "consent.answer", first).await;
-        assert_eq!(again["alreadyAnswered"], true, "{again}");
-        assert_eq!(outbox(&f), queued);
-        cases.insert(name.into(), other);
-    }
+
+    let (f, id) = card.file().await;
+    let refusal = refused(&f, &phone, card.approve_each(&id, 7), "grantListSignature").await;
+    assert!(
+        refusal["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("app has to be updated"),
+        "{refusal}"
+    );
+    cases.insert("grant-signatures-on-a-pending-card".into(), refusal);
+
     Value::Object(cases)
 }
 

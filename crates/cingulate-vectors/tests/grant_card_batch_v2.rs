@@ -77,8 +77,8 @@ async fn a_list_holds_exactly_the_records_of_a_large_card() {
     refused(&f, &phone, full.approve(&id, &device, &extra), message).await;
 }
 
-/// Every approving route may send either form while the apps change over, and
-/// another signature over the same list is another answer.
+/// Repeating the same list returns `alreadyAnswered`; another signature over
+/// the same list is another answer and conflicts.
 #[tokio::test]
 async fn a_second_answer_must_repeat_the_first_one() {
     for (route, operator, device) in routes() {
@@ -90,16 +90,31 @@ async fn a_second_answer_must_repeat_the_first_one() {
             true
         );
         let stored = outbox(&f);
-        for other in [
-            card.approve(&id, &Device::p256(99), &card.digests()),
-            card.approve_each(&id, 7),
-        ] {
-            let reply = f.ok(&operator, "consent.answer", other).await;
-            assert_eq!(reply["code"], "conflict", "{route}: {reply}");
-        }
+        let other = card.approve(&id, &Device::p256(99), &card.digests());
+        let reply = f.ok(&operator, "consent.answer", other).await;
+        assert_eq!(reply["code"], "conflict", "{route}: {reply}");
         let again = f.ok(&operator, "consent.answer", first).await;
         assert_eq!(again["alreadyAnswered"], true, "{route}: {again}");
         assert_eq!(outbox(&f), stored);
+    }
+}
+
+/// Per-record `grantSignatures` is refused on a pending batch card on every
+/// approving route, with the card left pending and nothing queued.
+#[tokio::test]
+async fn per_record_signatures_are_refused_on_a_pending_batch_card() {
+    let card = Card::two();
+    for (route, operator, _) in routes() {
+        let (f, id) = card.file().await;
+        let body = card.approve_each(&id, 7);
+        let refusal = refused(&f, &operator, body, "grantListSignature").await;
+        assert!(
+            refusal["error"]["message"]
+                .as_str()
+                .unwrap()
+                .contains("app has to be updated"),
+            "{route}: {refusal}"
+        );
     }
 }
 

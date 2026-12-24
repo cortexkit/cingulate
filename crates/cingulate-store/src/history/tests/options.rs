@@ -9,17 +9,7 @@ use input::{email_card, install_card, section, Permission, PACKAGE};
 fn sign(f: &Scratch, id: &str, choice: &str, selections: Option<&Value>) -> CardSignatures {
     let card = f.db().get_phone(id, 1001).unwrap().unwrap().request;
     let taken = card.taken_option_grants(choice, selections).unwrap();
-    let signatures: Vec<_> = taken
-        .iter()
-        .map(|grant| {
-            json!({"grant_id":grant.grant_id,"signer":"ab".repeat(32),"signature_b64url":SIGNATURE})
-        })
-        .collect();
-    CardSignatures::parse(
-        &json!({"grantSignatures":signatures}),
-        &cingulate_decode::option_signed_things(&taken),
-    )
-    .unwrap()
+    sign_things(&cingulate_decode::option_signed_things(&taken))
 }
 
 fn phone() -> AnswerProvenance<'static> {

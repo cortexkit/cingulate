@@ -1,5 +1,9 @@
 //! Cards the vault files with display names beside the signed records.
 
+#[allow(dead_code)]
+#[path = "list_signature.rs"]
+mod list_signature;
+
 use std::{
     collections::BTreeMap,
     fs,
@@ -145,19 +149,14 @@ async fn vault_cards_show_names_and_replay_through_phone_approval() {
         let mut answer = match signatures.as_slice() {
             [(signer, _, signature)] => grant_card::approval(id, signer, signature),
             _ => {
-                let signatures = entries.iter().zip(&signatures);
-                let signatures: Vec<_> = signatures
-                    .map(|(entry, (signer, _, signature))| {
-                        let record: Value =
-                            serde_json::from_slice(&decode(entry, "record_b64url")).unwrap();
-                        json!({
-                            "grant_id":record["id"],
-                            "signer":signer,
-                            "signature_b64url":URL_SAFE_NO_PAD.encode(signature),
-                        })
-                    })
+                let digests: Vec<String> = entries
+                    .iter()
+                    .map(|entry| format!("{:x}", Sha256::digest(decode(entry, "record_b64url"))))
                     .collect();
-                json!({"elicitationId":id,"choiceId":"approve","grantSignatures":signatures})
+                let device = list_signature::Device::p256(7);
+                let mut answer = json!({"elicitationId":id,"choiceId":"approve"});
+                answer["grantListSignature"] = device.sign_list(&digests);
+                answer
             }
         };
         answer["clientFeatures"] = features;

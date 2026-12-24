@@ -3,8 +3,15 @@
 These samples pin `flow-install-grants/v1`: an automation install
 (`flow_install`) card whose `secrets[]` entries carry the vault's prepared,
 unsigned `fleet-grant/v1` record and its one-row `grant-payload/v2` payload as
-`grant: {record_b64url, payload_b64url}`, approved by one device signature per
-grant. Every file is recorded from the real Cingulate handler.
+`grant: {record_b64url, payload_b64url}`. Every file is recorded from the real
+Cingulate handler.
+
+Since 0.82.0 an approval of a choice that signs two or more things takes one
+`grantListSignature` (one device signature over the list of digests), and
+`grantSignatures` with one entry per record is refused there. A choice that
+signs one record (`one-key` and `vault-declared`) still takes `grantSignatures`
+with one entry, and a card with only fleet statements carries no signature on
+the card answer.
 
 The grant records are **synthetic**. The vault's `secret.request_flow_approval`
 replies don't carry grants yet, so the generator builds each record and payload
@@ -19,27 +26,34 @@ The handler runs with its clock at `1800000000000`. The filer is a
 `reserved:basal` route. Connected Devices (`callosum.computers_read`) is
 answered by a stub that names this computer "Study computer" as `self` and a
 paired computer "Travel computer". The signatures are real P-256 signatures by
-fixed test keys over `signing_input(record, device signer)`; their public keys
-are in `signer_public_keys_sec1_b64url`. They are not live grants.
+fixed test keys: `grantListSignature` over the list signing text and, on
+one-record cards, `signing_input(record, device signer)` for each entry. Their
+public keys are in `signer_public_keys_sec1_b64url` (one public key when the
+approval has one list signature). They are not live grants.
 
 | File | Contents |
 |---|---|
-| `one-key.json` | One API key. |
-| `two-keys.json` | An API key and a site login. |
-| `saved-key-and-connection.json` | A saved key (`credential` subject, sent only to `api.appstoreconnect.apple.com/v1`) and a connection. |
-| `requester-reads.json` | `consent.get`, `consent.await` and `consent.answers` after an approval, each with `grant_containers`. |
-| `approve-refusals.json` | Approvals with one signature missing, one extra and one malformed, each refused `elicitation_invalid_answer` while the card stays pending. |
+| `one-key.json` | One API key. One signed thing, approved with one `grantSignatures` entry. |
+| `vault-declared.json` | The vault's own saved-key grant as a one-grant card, without the connection statement. One signed thing, approved with one `grantSignatures` entry. |
+| `saved-key-and-connection.json` | Two grant entries: a saved key (`credential` subject, sent only to `api.appstoreconnect.apple.com/v1`) and a `connection` subject. Two records and no fleet statement, so two signed things, approved with `grantListSignature`. |
+| `requester-reads.json` | `consent.get`, `consent.await` and `consent.answers` after an approval with `grantListSignature`, each with `grant_containers` (`consent.answers` is not in `flow-install-grants-v2`). |
 | `old-reader.json` | A paired phone declaring `secret-use-approval` and `flow-install-entry-statements` but not `flow-install-grants`. |
 | `filing-refusals.json` | A holder that isn't the card's `flow_identity`, another computer's `machine_id`, both `statement_b64url` and `grant` in one entry, duplicate grant ids, and Connected Devices unable to name this computer (`consent_unavailable`). |
+| `fleet-connect-only.json` | Only a new connection's fleet statement (`connection-item`), no grant entries: the card signs nothing and its answer carries no signature. |
+| `fleet-bound-credential.json` | Only an already-bound credential's fleet statement, no grant entries: no signature on the card answer. |
+| `fleet-refusals.json` | An envelope on a card answer refused `invalid_params`, missing signatures refused `elicitation_invalid_answer` with a message naming `grantListSignature`, filing refusals for home/fleet mixes, and a reader without `flow-install-fleet-statements`. |
 
-The first three files hold one case each under `routes`, for the paired phone
+`one-key.json`, `vault-declared.json`, `saved-key-and-connection.json` and the
+two fleet card files each hold one case under `routes`, for the paired phone
 (`paired-phone`), the paired desktop (`paired-desktop`) and the local Alfonso
 desktop (`local-desktop`). Each route records the filing, `consent.get`,
 `consent.list_pending` and `consent.watch_pending` with
-`clientFeatures: ["secret-use-approval", "flow-install-grants"]`; the approval
-with every signature in `grantSignatures`; the requester's `consent.get` with
-one `grant_containers` entry per grant; and, on a fresh store, a decline that
-carries no signature and reads no containers.
+`clientFeatures: ["secret-use-approval", "flow-install-grants"]` (plus entry and
+fleet features on the fleet cards); the approval; the requester's `consent.get`
+with one `grant_containers` entry per grant; and, on a fresh store, a decline
+that carries no signature and reads no containers. These files leave
+`signatureList` out of recorded cards, as they predate the member, and Approvals
+accepts `grantListSignature` whatever `signatureList` said.
 
 `old-reader.json` shows that list and watch omit the card, including its
 removal after pruning (the replay from version 0 emits only the later plain
@@ -198,3 +212,28 @@ cargo run -p cingulate-vectors --example generate_flow_install_grants_vectors --
 
 Pass `-- --check` to compare the handler's output, the file list and
 `SHA256SUMS` without rewriting any files.
+
+## Changes on main after the 1.6 samples (0.82.0)
+
+`grantSignatures` with one entry per record is no longer accepted on a choice
+that signs 2 or more things:
+
+- `two-keys.json` is removed: `flow-install-grants-v2/two-keys.json` covers the
+  same two-key card, approved with `grantListSignature`.
+- `fleet-mixed-flow-and-connection-batch.json` is removed:
+  `flow-install-grants-v2/real-mixed-flow-and-connection.json` files and
+  approves that card with `grantListSignature`.
+- `approve-refusals.json` is removed: it pinned per-entry `grantSignatures`
+  refusal messages on a two-key card, where `grantSignatures` itself is now
+  refused. Answer refusals on two keys are in `flow-install-grants-v2`.
+- `saved-key-and-connection.json` and `requester-reads.json` approve with
+  `grantListSignature` now. `saved-key-and-connection.json` keeps a case
+  `flow-install-grants-v2` doesn't have (two grant records, a `credential` and a
+  `connection` subject, with no vault envelope), and `requester-reads.json`
+  keeps `consent.answers` with `grant_containers`. Their containers and
+  `saved-key-and-connection.json`'s signer public key list are new.
+- `fleet-refusals.json`'s `missing_grant_signatures` message names
+  `grantListSignature` instead of `grantSignatures`.
+- `one-key.json`, `vault-declared.json`, `old-reader.json`,
+  `filing-refusals.json`, `fleet-connect-only.json` and
+  `fleet-bound-credential.json` are byte-identical.

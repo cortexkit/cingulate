@@ -14,6 +14,12 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
   Task Manager and in the firewall's question.
 - The release requires subc-core 0.25.37: 0.25.36 doesn't recognize a macOS app of a module as
   CortexKit's own.
+- A card with several permissions is approved with one signature for the whole card (`grantListSignature`) and
+  no longer with one for each permission (`grantSignatures`). Such an answer is refused with a message that
+  the app has to be updated; the card stays open. A card with one thing to sign stays as it was. An
+  automation's install card with one key and one connection has two.
+- Removed samples that showed the older form: `grant-card-batch-v1`, and `two-keys.json`,
+  `fleet-mixed-flow-and-connection-batch.json` and `approve-refusals.json` from `flow-install-grants-v1`.
 
 ## 0.81.0 (ck-cingulate), 0.19.52 (cingulate-vectors)
 

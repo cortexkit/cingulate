@@ -16,7 +16,7 @@ mod watch_pending;
 
 use flow_install_grants::v2::{
     self,
-    list_signature::{digest, outbox, Device},
+    list_signature::{digest, outbox, refused, Device},
 };
 use serde_json::json;
 
@@ -61,17 +61,33 @@ async fn a_changed_envelope_digest_is_a_different_answer() {
     assert_eq!(outbox(&f), queued);
 }
 
-/// While the apps change over, a card with a connection also takes one
-/// signature for each record. The vault's part then has its own signature.
+/// One signed thing keeps one `grantSignatures` entry; a choice that signs
+/// 2 or more things (two keys, or a key and a connection's envelope) refuses
+/// `grantSignatures` and leaves the card pending.
 #[tokio::test]
-async fn cards_with_a_connection_still_take_one_signature_for_each_record() {
+async fn install_cards_take_grant_signatures_only_for_one_signed_thing() {
     for (name, card) in v2::cards() {
+        let envelope = card.vault_envelope(&Device::p256(7)).is_some();
+        let takes_list = card.digests().len() + usize::from(envelope) >= 2;
         for (route, operator, scalar) in v2::routes() {
             let (f, id) = card.file().await;
             let answer = card.approve_each(&id, scalar);
-            let reply = f.ok(&operator, "consent.answer", answer).await;
-            assert_eq!(reply["ok"], true, "{name} on {route}: {reply}");
-            assert_eq!(outbox(&f).len(), card.digests().len());
+            if takes_list {
+                let refusal = refused(&f, &operator, answer.clone(), "grantListSignature").await;
+                assert!(
+                    refusal["error"]["message"]
+                        .as_str()
+                        .unwrap()
+                        .contains("app has to be updated"),
+                    "{name} on {route}: {refusal}"
+                );
+                let mut one_entry = answer;
+                one_entry["grantSignatures"] = json!([one_entry["grantSignatures"][0].clone()]);
+                refused(&f, &operator, one_entry, "grantListSignature").await;
+            } else {
+                let reply = f.ok(&operator, "consent.answer", answer).await;
+                assert_eq!(reply["ok"], true, "{name} on {route}: {reply}");
+            }
         }
     }
 }
@@ -104,18 +120,8 @@ fn real_install_list_signatures_verify_over_rebuilt_list_text() {
     let mixed = read_json(&root, "real-mixed-flow-and-connection.json");
     let two = read_json(&root, "real-two-keys.json");
     let signing_input = read_json(&root, "signing-input.json");
-    let v1_mixed = read_json(
-        &support::corpus("flow-install-grants-v1"),
-        "fleet-mixed-flow-and-connection-batch.json",
-    );
 
-    // The mixed card files the v1 mixed recording's params unchanged, and the
-    // two-key card files the same params with only `secrets` replaced.
-    let v1_params = &v1_mixed["routes"]["paired-phone"]["file"]["params"];
-    assert_eq!(
-        serde_jcs::to_vec(&mixed["filing"]["params"]).unwrap(),
-        serde_jcs::to_vec(v1_params).unwrap()
-    );
+    // The two-key card files the mixed card's params with only `secrets` replaced.
     let mut mixed_rest = mixed["filing"]["params"].clone();
     let mut two_rest = two["filing"]["params"].clone();
     let mixed_secrets = mixed_rest["flow_install"]["secrets"].take();

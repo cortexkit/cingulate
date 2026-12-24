@@ -29,8 +29,7 @@ pub struct Card {
 }
 
 impl Card {
-    /// Two of the records from the `grant-card-batch-v1` card: an agent's secret and
-    /// an automation's.
+    /// Two records of different kinds: an agent's secret and an automation's.
     pub fn two() -> Self {
         let records = filing()["grant"]["records"].clone();
         Self::of("two-records", vec![records[0].clone(), records[2].clone()])
@@ -114,7 +113,8 @@ impl Card {
         params
     }
 
-    /// The approval with one signature for each record.
+    /// The older form, one signature for each record, used to check refusals
+    /// and repeated answers.
     pub fn approve_each(&self, id: &str, scalar: u8) -> Value {
         let mut params = choose(id, "approve");
         params["grantSignatures"] = self
@@ -274,33 +274,22 @@ async fn served(card: &Card) -> Value {
     })
 }
 
-/// An answer in one form, then the same card's answer in the other form.
+/// Per-record signatures are refused while the card is pending.
 async fn both_forms(card: &Card) -> Value {
     let phone = grant_card::phone();
     let mut cases = serde_json::Map::new();
-    for (name, list_first) in [
-        ("grant-signatures-after-the-list", true),
-        ("the-list-after-grant-signatures", false),
-    ] {
-        let (f, id) = card.file().await;
-        let list = card.approve(&id, &Device::p256(7), &card.digests());
-        let each = card.approve_each(&id, 7);
-        let (first, second) = if list_first {
-            (list, each)
-        } else {
-            (each, list)
-        };
-        let stored = f.ok(&phone, "consent.answer", first.clone()).await;
-        assert_eq!(stored["ok"], true, "{stored}");
-        let queued = outbox(&f);
-        let other = exchange(&f, &phone, "consent.answer", second).await;
-        assert_eq!(other["reply"]["ok"], false, "{other}");
-        assert_eq!(other["reply"]["code"], "conflict");
-        let again = f.ok(&phone, "consent.answer", first).await;
-        assert_eq!(again["alreadyAnswered"], true, "{again}");
-        assert_eq!(outbox(&f), queued);
-        cases.insert(name.into(), other);
-    }
+
+    let (f, id) = card.file().await;
+    let refusal = refused(&f, &phone, card.approve_each(&id, 7), "grantListSignature").await;
+    assert!(
+        refusal["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("app has to be updated"),
+        "{refusal}"
+    );
+    cases.insert("grant-signatures-on-a-pending-card".into(), refusal);
+
     Value::Object(cases)
 }
 

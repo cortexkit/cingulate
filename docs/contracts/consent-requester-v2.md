@@ -2072,10 +2072,11 @@ version refuses the container as `record_invalid`. A digest in the list can also
 belong to the vault's approval envelope, so don't expect a record for each. A
 container can be up to `MAX_CONTAINER_BYTES` long.
 
-A card with one signed permission keeps the container without `digests`. While the
-apps change over, a card with several can have either form, so read both. The same
-holds for [automation install cards](#automation-install-grant-entries-0510) and for
-the values in the fleet hub.
+A card with one signed permission keeps the container without `digests`. Since
+0.82.0 a new approval of a card with several signed things always uses one
+`grantListSignature`, so its containers carry `digests`. A container approved
+before 0.82.0 can still have no `digests` (one signature per record): such
+containers stay in the fleet hub and with the guards, so keep reading both.
 
 ## Fleet records publishing (0.45.0)
 
@@ -2301,8 +2302,9 @@ Only a reader that declares `flow-install-grants` (and
 `flow-install-entry-statements` when the card also has statement entries), in
 addition to the existing secret-approval requirements, can read or answer the
 card. The [app contract](consent-phone-v2.md#automation-install-grant-entries-0510)
-describes the served rows and the answer. An approval carries one device
-signature for the whole card, or for now one per grant; in the answer's
+describes the served rows and the answer. An approval carries `grantListSignature`
+when the card signs 2 or more things, and one `grantSignatures` entry when it has
+one grant entry and no fleet statement; in the answer's
 transaction Approvals writes one
 `unpublished` row per signed container to the fleet records outbox, and the
 [publisher](#fleet-records-publishing-0450) sends each to `grant.<record_id>` as

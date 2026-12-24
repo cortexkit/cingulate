@@ -294,7 +294,7 @@
     "reply": {
       "error": {
         "code": "elicitation_invalid_answer",
-        "message": "approve requires grantSignatures: [{grant_id, signer, signature_b64url}], one for every grant entry"
+        "message": "approve requires grantListSignature: {signer, digests, signature_b64url}, one signature over everything this choice approves"
       }
     }
   },

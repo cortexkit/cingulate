@@ -33,7 +33,6 @@ for example in \
   generate_gmail_send_card_vectors \
   generate_grant_card_alternatives_vectors \
   generate_grant_card_batch_v2_vectors \
-  generate_grant_card_batch_vectors \
   generate_grant_card_secrets_vectors \
   generate_grant_card_v2_vectors \
   generate_grant_card_vectors \

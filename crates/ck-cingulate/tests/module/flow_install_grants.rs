@@ -559,25 +559,23 @@ async fn served_entries_carry_the_record_payload_and_rendered_rows() {
 }
 
 #[tokio::test]
-async fn approval_needs_exactly_one_well_formed_signature_per_grant() {
+async fn approval_of_one_grant_needs_one_well_formed_signature() {
     let f = grant_fixture().await;
-    let id = f.request(&basal(), two_grants()).await;
-    let (a, b) = (grant_id(0x31), grant_id(0x32));
+    let id = f
+        .request(&basal(), filing(vec![entry(11, Spec::default())]))
+        .await;
+    let (a, other) = (grant_id(0x31), grant_id(0x33));
     let cases = [
         ("absent", None, "approve requires grantSignatures"),
         (
-            "missing",
-            Some(json!([signature(&a, 1)])),
-            "exactly one signature for every grant entry",
+            "empty",
+            Some(json!([])),
+            "grantSignatures must hold exactly one signature for every grant entry",
         ),
         (
-            "extra",
-            Some(json!([
-                signature(&a, 1),
-                signature(&b, 3),
-                signature(&grant_id(0x33), 5)
-            ])),
-            "names no grant entry",
+            "unknown grant id",
+            Some(json!([signature(&a, 1), signature(&other, 5)])),
+            "grantSignatures[1].grant_id names no grant entry",
         ),
         (
             "duplicate",
@@ -586,22 +584,18 @@ async fn approval_needs_exactly_one_well_formed_signature_per_grant() {
         ),
         (
             "malformed signer",
-            Some(json!([signature(&a, 1), {"grant_id":b,"signer":"AB","signature_b64url":der(3)}])),
-            "grantSignatures[1].signer must be 64 lowercase hex characters",
+            Some(json!([{"grant_id":a,"signer":"AB","signature_b64url":der(3)}])),
+            "grantSignatures[0].signer must be 64 lowercase hex characters",
         ),
         (
             "malformed signature",
-            Some(
-                json!([signature(&a, 1), {"grant_id":b,"signer":SIGNER,"signature_b64url":"AAAA"}]),
-            ),
-            "grantSignatures[1].signature_b64url must decode",
+            Some(json!([{"grant_id":a,"signer":SIGNER,"signature_b64url":"AAAA"}])),
+            "grantSignatures[0].signature_b64url must decode",
         ),
         (
             "unknown member",
-            Some(
-                json!([signature(&a, 1), {"grant_id":b,"signer":SIGNER,"signature_b64url":der(3),"note":1}]),
-            ),
-            "grantSignatures[1] contains an unknown member",
+            Some(json!([{"grant_id":a,"signer":SIGNER,"signature_b64url":der(3),"note":1}])),
+            "grantSignatures[0] contains an unknown member",
         ),
     ];
     for (name, signatures, message) in cases {
@@ -620,12 +614,7 @@ async fn approval_needs_exactly_one_well_formed_signature_per_grant() {
     f.unchanged_error(
         &paired_phone(),
         "consent.answer",
-        answer_params(
-            &id,
-            "decline",
-            &FEATURES,
-            Some(json!([signature(&a, 1), signature(&b, 3)])),
-        ),
+        answer_params(&id, "decline", &FEATURES, Some(json!([signature(&a, 1)]))),
         "elicitation_invalid_answer",
     )
     .await;
@@ -675,16 +664,57 @@ async fn a_signed_list_needs_a_card_with_records() {
     }
 }
 
+/// Per-record signatures for `grantSignatures` and the sorted record digests
+/// for `grantListSignature`, over the grant entries of a card body.
+fn each_signatures_and_digests(body: &Value) -> (Vec<Value>, Vec<String>) {
+    let entries: Vec<&Value> = body["flow_install"]["secrets"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|entry| entry.get("grant").is_some())
+        .collect();
+    let signatures = entries
+        .iter()
+        .enumerate()
+        .map(|(index, entry)| {
+            let record: Value = serde_json::from_slice(
+                &URL_SAFE_NO_PAD
+                    .decode(entry["grant"]["record_b64url"].as_str().unwrap())
+                    .unwrap(),
+            )
+            .unwrap();
+            json!({
+                "grant_id": record["id"],
+                "signer": SIGNER,
+                "signature_b64url": der(11 + index as u8),
+            })
+        })
+        .collect();
+    let mut digests: Vec<String> = entries
+        .iter()
+        .map(|entry| {
+            let bytes = URL_SAFE_NO_PAD
+                .decode(entry["grant"]["record_b64url"].as_str().unwrap())
+                .unwrap();
+            format!("{:x}", Sha256::digest(bytes))
+        })
+        .collect();
+    digests.sort();
+    (signatures, digests)
+}
+
+fn list_signature(digests: &[String], byte: u8) -> Value {
+    json!({
+        "signer": SIGNER,
+        "digests": digests,
+        "signature_b64url": der(byte),
+    })
+}
+
 async fn approve(f: &Fixture, route: &Stamp, id: &str, features: &[&str], extra: Value) -> Value {
-    let mut params = answer_params(
-        id,
-        "install",
-        features,
-        Some(json!([
-            signature(&grant_id(0x32), 3),
-            signature(&grant_id(0x31), 1)
-        ])),
-    );
+    let (_, digests) = each_signatures_and_digests(&two_grants());
+    let mut params = answer_params(id, "install", features, None);
+    params["grantListSignature"] = list_signature(&digests, 1);
     for (key, value) in extra.as_object().unwrap() {
         params[key] = value.clone();
     }
@@ -717,9 +747,11 @@ async fn approval_queues_one_container_per_grant_for_requester_reads() {
                  "container_b64url":URL_SAFE_NO_PAD.encode(&rows[1].2)},
             ])
         );
-        // The container is the stored record and payload with this signature.
+        // The container is the stored record and payload with the list's signature.
+        let (_, digests) = each_signatures_and_digests(&two_grants());
         let container: Value = serde_json::from_slice(&rows[0].2).unwrap();
         assert_eq!(container["signature"], der(1));
+        assert_eq!(container["digests"], json!(digests));
         let awaited = ok(
             &f.handler,
             &basal(),
@@ -735,21 +767,9 @@ async fn approval_queues_one_container_per_grant_for_requester_reads() {
         );
         let repeat = approve(&f, &route, &id, &FEATURES, json!({})).await;
         assert_eq!(repeat["alreadyAnswered"], true, "{repeat}");
-        let other = ok(
-            &f.handler,
-            &route,
-            "consent.answer",
-            answer_params(
-                &id,
-                "install",
-                &FEATURES,
-                Some(json!([
-                    signature(&grant_id(0x31), 5),
-                    signature(&grant_id(0x32), 3)
-                ])),
-            ),
-        )
-        .await;
+        let mut other_list = answer_params(&id, "install", &FEATURES, None);
+        other_list["grantListSignature"] = list_signature(&digests, 2);
+        let other = ok(&f.handler, &route, "consent.answer", other_list).await;
         assert_eq!(other["code"], "conflict");
         assert_eq!(outbox(&f).len(), 2);
     }
@@ -944,4 +964,304 @@ async fn home_flow_statements_cannot_be_filed_with_grant_rows() {
         )
         .await;
     }
+}
+
+const BATCH_FEATURES: [&str; 4] = [
+    "grant-card",
+    "grant-card-groups",
+    "grant-card-secrets",
+    "grant-card-batch",
+];
+
+/// Two `keep_existing` grant records filed by `plexus` on this computer, with
+/// their `{record_b64url, payload_b64url}` entries.
+fn batch_card() -> (Value, Vec<Value>) {
+    let records = [0x51_u8, 0x52]
+        .into_iter()
+        .map(|id| {
+            grant(&Spec {
+                id,
+                record_issuer: "plexus",
+                payload_issuer: "plexus",
+                decision: Decision::KeepExisting,
+                ..Spec::default()
+            })
+        })
+        .collect::<Vec<_>>();
+    (
+        json!({"kind":"grant", "grant":{"records":records}}),
+        records,
+    )
+}
+
+fn batch_signatures(records: &[Value], byte_offset: u8) -> Vec<Value> {
+    records
+        .iter()
+        .enumerate()
+        .map(|(index, entry)| {
+            let record: Value = serde_json::from_slice(
+                &URL_SAFE_NO_PAD
+                    .decode(entry["record_b64url"].as_str().unwrap())
+                    .unwrap(),
+            )
+            .unwrap();
+            json!({
+                "grant_id": record["id"],
+                "signer": SIGNER,
+                "signature_b64url": der(byte_offset + index as u8),
+            })
+        })
+        .collect()
+}
+
+fn batch_digests(records: &[Value]) -> Vec<String> {
+    let mut digests: Vec<String> = records
+        .iter()
+        .map(|entry| {
+            let bytes = URL_SAFE_NO_PAD
+                .decode(entry["record_b64url"].as_str().unwrap())
+                .unwrap();
+            format!("{:x}", Sha256::digest(bytes))
+        })
+        .collect();
+    digests.sort();
+    digests
+}
+
+fn each_params(id: &str, choice: &str, features: &[&str], signatures: Value) -> Value {
+    answer_params(id, choice, features, Some(signatures))
+}
+
+fn assert_list_refusal_message(message: &str) {
+    assert!(message.contains("grantListSignature"), "{message}");
+    assert!(message.contains("app has to be updated"), "{message}");
+}
+
+/// Rule: several entries in `grantSignatures` are refused on a batch card.
+#[tokio::test]
+async fn batch_refuses_grant_signatures_with_several_entries() {
+    let f = grant_fixture().await;
+    let (body, records) = batch_card();
+    let filer = stamp("reserved:plexus");
+    let id = f.request(&filer, body).await;
+    let list = list_signature(&batch_digests(&records), 1);
+
+    for signatures in [
+        json!(batch_signatures(&records, 11)),
+        json!([batch_signatures(&records, 11)[0].clone()]),
+        json!([]),
+    ] {
+        let params = each_params(&id, "approve", &BATCH_FEATURES, signatures);
+        let message = f
+            .unchanged_error(
+                &local_desktop(),
+                "consent.answer",
+                params,
+                "elicitation_invalid_answer",
+            )
+            .await;
+        assert_list_refusal_message(&message);
+    }
+
+    let mut both = each_params(
+        &id,
+        "approve",
+        &BATCH_FEATURES,
+        json!(batch_signatures(&records, 11)),
+    );
+    both["grantListSignature"] = list;
+    let message = f
+        .unchanged_error(
+            &local_desktop(),
+            "consent.answer",
+            both,
+            "elicitation_invalid_answer",
+        )
+        .await;
+    assert!(message.contains("exclude each other"), "{message}");
+
+    assert_eq!(requester_card(&f, &filer, &id).await["state"], "pending");
+    assert!(outbox(&f).is_empty());
+}
+
+/// Rule: several entries in `grantSignatures` are refused on an install card
+/// with two keys.
+#[tokio::test]
+async fn install_with_two_keys_refuses_grant_signatures() {
+    let f = grant_fixture().await;
+    let id = f.request(&basal(), two_grants()).await;
+    let (each, _) = each_signatures_and_digests(&two_grants());
+
+    for signatures in [json!(each), json!([each[0].clone()])] {
+        let message = f
+            .unchanged_error(
+                &paired_phone(),
+                "consent.answer",
+                each_params(&id, "install", &FEATURES, signatures),
+                "elicitation_invalid_answer",
+            )
+            .await;
+        assert_list_refusal_message(&message);
+    }
+    assert_eq!(requester_card(&f, &basal(), &id).await["state"], "pending");
+    assert!(outbox(&f).is_empty());
+}
+
+/// Rule: one grant record plus the vault's envelope is two signed things, so
+/// `grantSignatures` is refused even for the single key.
+#[tokio::test]
+async fn install_with_one_key_and_connection_refuses_grant_signatures() {
+    let f = grant_fixture().await;
+    let source = connect_flow_samples::source(true);
+    let card = filing(vec![
+        entry(11, Spec::default()),
+        fleet_entry(&source, "connection-item"),
+    ]);
+    let id = f.request(&basal(), card.clone()).await;
+    let (each, digests) = each_signatures_and_digests(&card);
+    assert_eq!(each.len(), 1, "the card has one grant record");
+
+    for signatures in [
+        json!(each.clone()),
+        json!([each[0].clone(), each[0].clone()]),
+    ] {
+        let message = f
+            .unchanged_error(
+                &paired_phone(),
+                "consent.answer",
+                each_params(&id, "install", &FLEET_FEATURES, signatures),
+                "elicitation_invalid_answer",
+            )
+            .await;
+        assert_list_refusal_message(&message);
+    }
+    assert_eq!(requester_card(&f, &basal(), &id).await["state"], "pending");
+    assert!(outbox(&f).is_empty());
+
+    // The card is still open and approves with one signature over both things.
+    let envelope_digest = format!("{:x}", Sha256::digest(b"vault approval envelope"));
+    let mut all_digests = [&digests[..], &[envelope_digest]].concat();
+    all_digests.sort();
+    let mut params = answer_params(&id, "install", &FLEET_FEATURES, None);
+    params["grantListSignature"] = list_signature(&all_digests, 1);
+    let approved = ok(&f.handler, &paired_phone(), "consent.answer", params).await;
+    assert_eq!(approved["ok"], true, "{approved}");
+    assert_eq!(outbox(&f).len(), 1);
+}
+
+/// Rule: a choice that signs one thing still accepts one `grantSignatures` entry.
+#[tokio::test]
+async fn one_signed_thing_still_takes_one_grant_signatures_entry() {
+    let f = grant_fixture().await;
+    let card = filing(vec![entry(11, Spec::default())]);
+    let id = f.request(&basal(), card.clone()).await;
+    let (each, _) = each_signatures_and_digests(&card);
+
+    let mut bad = each.clone();
+    bad.push(each[0].clone());
+    f.unchanged_error(
+        &paired_phone(),
+        "consent.answer",
+        each_params(&id, "install", &FEATURES, json!(bad)),
+        "elicitation_invalid_answer",
+    )
+    .await;
+
+    let reply = ok(
+        &f.handler,
+        &paired_phone(),
+        "consent.answer",
+        each_params(&id, "install", &FEATURES, json!(each)),
+    )
+    .await;
+    assert_eq!(reply["ok"], true, "{reply}");
+    assert_eq!(reply["alreadyAnswered"], false, "{reply}");
+    let rows = outbox(&f);
+    assert_eq!(rows.len(), 1);
+    let container: Value = serde_json::from_slice(&rows[0].2).unwrap();
+    assert!(container.get("digests").is_none(), "{container}");
+}
+
+/// Rule: after a refusal the card is still pending, the outbox is empty, and
+/// nobody was asked to verify.
+#[tokio::test]
+async fn refusal_asks_nobody_to_verify_and_leaves_card_pending_and_outbox_empty() {
+    let f = grant_fixture().await;
+
+    let batch_id = f.request(&stamp("reserved:plexus"), batch_card().0).await;
+    let records = batch_card().1;
+
+    let mut install = two_grants();
+    install["require_presence"] = json!(true);
+    let install_id = f.request(&basal(), install.clone()).await;
+    let (install_each, install_digests) = each_signatures_and_digests(&install);
+
+    // Control: on a card with require_presence, a well-formed answer sent by
+    // this paired desktop does reach the verification step and stops there.
+    let mut control = answer_params(&install_id, "install", &FEATURES, None);
+    control["grantListSignature"] = list_signature(&install_digests, 1);
+    let prompted = ok(&f.handler, &paired_desktop(), "consent.answer", control).await;
+    assert_eq!(
+        prompted["code"], "elicitation_presence_required",
+        "control must reach Verify it's you: {prompted}"
+    );
+
+    let install_filer = basal();
+    let batch_filer = stamp("reserved:plexus");
+    for (card_id, requester, choice, signatures, features) in [
+        (
+            batch_id.as_str(),
+            &batch_filer,
+            "approve",
+            batch_signatures(&records, 11),
+            &BATCH_FEATURES[..],
+        ),
+        (
+            install_id.as_str(),
+            &install_filer,
+            "install",
+            install_each,
+            &FEATURES[..],
+        ),
+    ] {
+        let params = each_params(card_id, choice, features, json!(signatures));
+        let message = f
+            .unchanged_error(
+                &paired_desktop(),
+                "consent.answer",
+                params,
+                "elicitation_invalid_answer",
+            )
+            .await;
+        assert_list_refusal_message(&message);
+        assert_eq!(
+            requester_card(&f, requester, card_id).await["state"],
+            "pending"
+        );
+    }
+    assert!(outbox(&f).is_empty());
+}
+
+/// The rule is the same on a closed card: `grantSignatures` on a choice that
+/// signs several things refuses `elicitation_invalid_answer`, and the app's
+/// next read still shows the card with its recorded outcome.
+#[tokio::test]
+async fn grant_signatures_is_refused_on_a_closed_card_too() {
+    let f = grant_fixture().await;
+    let install_id = f.request(&basal(), two_grants()).await;
+    let approved = approve(&f, &paired_phone(), &install_id, &FEATURES, json!({})).await;
+    assert_eq!(approved["ok"], true, "{approved}");
+    let (each, _) = each_signatures_and_digests(&two_grants());
+    let message = f
+        .unchanged_error(
+            &paired_phone(),
+            "consent.answer",
+            each_params(&install_id, "install", &FEATURES, json!(each)),
+            "elicitation_invalid_answer",
+        )
+        .await;
+    assert_list_refusal_message(&message);
+    let read = requester_card(&f, &basal(), &install_id).await;
+    assert_eq!(read["state"], "answered", "{read}");
+    assert_eq!(read["answered_choice_id"], "install", "{read}");
 }

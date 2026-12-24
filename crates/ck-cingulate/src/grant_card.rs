@@ -401,9 +401,10 @@ fn approves(record: &ElicitationRecord, choice: &str) -> bool {
         .any(|option| option.id == choice && option.effect == "grant")
 }
 
-/// Check the signatures in an automation install's answer: an approval signs
-/// every grant entry; a decline, and any card without grant entries, signs
-/// none. Returns the signatures for the entries' containers.
+/// Check the signatures in an automation install's answer: an approval of one
+/// signed thing takes one `grantSignatures` entry, an approval of two or more things
+/// takes `grantListSignature`, and a decline, and any card without grant
+/// entries, signs none. Returns the signatures for the entries' containers.
 pub(super) fn check_flow_answer(
     record: &ElicitationRecord,
     choice: &str,

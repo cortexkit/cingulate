@@ -7,7 +7,9 @@ signature over a list of digests. The list holds the digest of every key's recor
 and, if the card has connections, of the vault's approval envelope. See
 [One signature for an install card](../../docs/contracts/consent-phone-v2.md#one-signature-for-an-install-card-0750)
 for the rules. [`flow-install-grants-v1`](../flow-install-grants-v1/README.md)
-keeps the older answer with one signature for each record, which is still accepted.
+keeps cards with one signed thing, cards with only fleet statements, and cases
+this set does not repeat. Since 0.82.0 `grantSignatures` with one entry for each
+record is refused on every card that signs 2 or more things.
 
 Every exchange is `{method, params, reply}` or, for a refusal, `{method, params,
 error}`. All of them come from the real handler. **`reply` is the handler's body;
@@ -19,18 +21,18 @@ the live frame wraps it in `{"result": …}`.** `error` is the refusal's `code` 
 | `two-keys.json` | 2 | Two keys and no connection. |
 | `two-keys-and-connection.json` | 3 | Two keys and a new connection. |
 | `one-key-and-connection.json` | 2 | One key and a new connection, with the vault's own record and statement. |
-| `one-key.json` | 1 | One key. It has nothing to put on a list, so it keeps `grantSignatures`. |
+| `one-key.json` | 1 | One key. It signs one thing, so it keeps `grantSignatures` with one entry. |
 | `signing-input.json` | | What each device signs for the first three cards. |
 | `rsa-answer.json` | 3 | `two-keys-and-connection` answered by a paired desktop with an RSA-2048 key. |
 | `signature-list-member.json` | | The same card with `signatureList: true` and, for three reasons, `false`; and two cards without the member. |
-| `both-forms.json` | 2 | `two-keys` answered in one form and then in the other: a `conflict`, both ways round. |
+| `both-forms.json` | 2 | `two-keys`: `grantSignatures` on a pending card, refused `elicitation_invalid_answer` while the card stays pending. |
 | `refusals.json` | | Refused answers, one of each kind. The card stays pending after each. |
 
 The connection statements and the key in `one-key-and-connection.json` are the
 vault's recorded bytes, from `crates/cingulate-vectors/tests/inputs/connect-flow-v2.1`.
 The other keys' records are synthetic, as in `flow-install-grants-v1`.
 
-`real-mixed-flow-and-connection.json` and `real-two-keys.json` show an automation's card in the form Automations really files: `approve`/`decline`, `binding`, `dedup_key`, `flow_id`, `version`, `code_hash`, `script` and `manifest_json`. The other card files are simplified in that respect: they offer `install`/`decline`, carry `flow` without `binding` or `dedup_key`, and apart from `one-key-and-connection.json` use synthetic `secret` grant records rather than the vault's saved-key `credential` records. `real-mixed-flow-and-connection.json` files the `consent.request` params of [`flow-install-grants-v1/fleet-mixed-flow-and-connection-batch.json`](../flow-install-grants-v1/fleet-mixed-flow-and-connection-batch.json) unchanged: the vault's recorded saved-key grant (`credential:apikey:openai`) and recorded connection statement for `daily-fetch` on machine `0000000000000000000000000000000b`, which Connected Devices names "Study computer" as `self`. It has `signatureList: true`, `vault_part` with the vault envelope, and a list signature over one record digest and the envelope digest. `real-two-keys.json` takes that same filing and replaces `flow_install.secrets` with two saved-key grant entries and no statement, so `signatureList` is still `true`, the list holds two record digests and there is no `vault_part` or envelope. Its first entry is the vault's recorded grant; its second entry (for `credential:apikey:openai:example-team`, `request_id` `01MCC5RM000000000000104002`, grant id `00000000000000000000000002020001`), including its ids, record and payload bytes, was built here in the vault's shape and was not recorded from the vault. In both files `filer_await` (`consent.await`) sits beside `filer_get` (`consent.get`), and `signing-input.json` holds their entries next to the original ones.
+`real-mixed-flow-and-connection.json` and `real-two-keys.json` show an automation's card in the form Automations really files: `approve`/`decline`, `binding`, `dedup_key`, `flow_id`, `version`, `code_hash`, `script` and `manifest_json`. The other card files are simplified in that respect: they offer `install`/`decline`, carry `flow` without `binding` or `dedup_key`, and apart from `one-key-and-connection.json` use synthetic `secret` grant records rather than the vault's saved-key `credential` records. `real-mixed-flow-and-connection.json` files the vault's `mixed-flow-and-connection-batch` requests in that real form: the vault's recorded saved-key grant (`credential:apikey:openai`) and recorded connection statement for `daily-fetch` on machine `0000000000000000000000000000000b`, which Connected Devices names "Study computer" as `self`. It has `signatureList: true`, `vault_part` with the vault envelope, and a list signature over one record digest and the envelope digest. `real-two-keys.json` takes that same filing and replaces `flow_install.secrets` with two saved-key grant entries and no statement, so `signatureList` is still `true`, the list holds two record digests and there is no `vault_part` or envelope. Its first entry is the vault's recorded grant; its second entry (for `credential:apikey:openai:example-team`, `request_id` `01MCC5RM000000000000104002`, grant id `00000000000000000000000002020001`), including its ids, record and payload bytes, was built here in the vault's shape and was not recorded from the vault. In both files `filer_await` (`consent.await`) sits beside `filer_get` (`consent.get`), and `signing-input.json` holds their entries next to the original ones.
 
 ## The cards
 

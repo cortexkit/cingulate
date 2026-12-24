@@ -247,14 +247,22 @@ async fn a_grant_filed_again_returns_its_open_card_and_any_other_overlap_is_refu
 #[tokio::test]
 async fn a_batch_cannot_repeat_a_record_of_another_card() {
     let vectors: serde_json::Value = serde_json::from_slice(
-        &fs::read(support::corpus("grant-card-batch-v1").join("cases.json")).unwrap(),
+        &fs::read(support::corpus("grant-card-batch-v2").join("six-records.json")).unwrap(),
     )
     .unwrap();
-    let batch = vectors["approved"]["file"]["params"].clone();
+    let mut batch = vectors["filing"]["params"].clone();
+    // Without a dedup key, an open card is found again by its records; without
+    // display names, a shorter batch carries no dangling name for a removed record.
+    batch.as_object_mut().unwrap().remove("dedup_key");
+    batch["grant"]
+        .as_object_mut()
+        .unwrap()
+        .remove("subject_names");
     let guard = grant_card::filer("claustrum");
     let single = json!({"kind":"grant","grant":batch["grant"]["records"][1]});
 
     let f = grant_card::fixture().await;
+    f.clock.set(1_794_355_300_123);
     let id = f.request(&guard, batch.clone()).await;
     assert_eq!(f.request(&guard, batch.clone()).await, id);
     let mut reordered = batch.clone();
@@ -269,6 +277,7 @@ async fn a_batch_cannot_repeat_a_record_of_another_card() {
     conflict(&f, &guard, single.clone()).await;
 
     let f = grant_card::fixture().await;
+    f.clock.set(1_794_355_300_123);
     f.request(&guard, single).await;
     conflict(&f, &guard, batch).await;
 }

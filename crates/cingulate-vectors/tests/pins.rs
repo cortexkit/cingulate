@@ -262,9 +262,9 @@ fn flow_install_grants_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "flow-install-grants-v1";
     pin(
         name,
-        "976a4a5b506d24b35d1e074775e5c1ccec69ca77cfa82769a046c9a4e19486d2",
+        "53b0d78b9286244730d6c68301ed26d99dd4439e985545870d39be0a589b0bcf",
     );
-    coverage(name, 13);
+    coverage(name, 10);
 }
 
 #[test]
@@ -1055,7 +1055,7 @@ fn grant_card_batch_v2_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "grant-card-batch-v2";
     pin(
         name,
-        "67b34f0fe75df359a105216cd2182f4ce3222a373eeaa3866eee06c29b04b3d2",
+        "0b642b42df551f9ed6074f29e34befe6134aaa3fea1f0a5cfb029c95bf22c048",
     );
     coverage(name, 8);
 }
@@ -1065,7 +1065,7 @@ fn flow_install_grants_v2_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "flow-install-grants-v2";
     pin(
         name,
-        "142f54af71b162c531e6bf10b9c81da5538248931333aa84da3cde39ebaf83f5",
+        "28deec6eaa86fa2fd365da5dc1cced9257a6de1aa6a3a6bb7c150c2d0853e6a8",
     );
     coverage(name, 12);
 }

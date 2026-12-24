@@ -304,20 +304,8 @@ async fn a_tap_is_never_enough_for_two_permissions() {
     let ticks = json!({"gmail": ["cedar"], "chat": ["cedar"]});
     let picked = c.picked(&id, &ticks).await;
     let grants: Vec<_> = picked["grants"].as_array().unwrap().iter().collect();
-    let each = |first: &Device, second: &Device| {
-        let one =
-            |device: &Device, grant: &Value| device.sign(&[grant])["grantSignatures"][0].clone();
-        json!({"grantSignatures": [one(first, grants[0]), one(second, grants[1])]})
-    };
-    for signed in [
-        second.sign(&grants),
-        each(&second, &second),
-        each(&c.device, &second),
-        each(&second, &c.device),
-    ] {
-        c.needs_check(c.params(&id, "install", Some(&ticks), signed))
-            .await;
-    }
+    c.needs_check(c.params(&id, "install", Some(&ticks), second.sign(&grants)))
+        .await;
     let checked = c.params(&id, "install", Some(&ticks), c.device.sign(&grants));
     assert_eq!(c.answer(checked).await["ok"], true);
     assert_eq!(c.outbox(), queued(&[2, 3]));

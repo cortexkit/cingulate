@@ -1,10 +1,11 @@
 //! The signatures that approve the records of a card with several permissions,
 //! or of an automation install.
 //!
-//! A device signs once for a whole card: one signature over the list of the
-//! SHA-256 digests of everything the choice approves (`grantListSignature`).
-//! An answer may still hold one signature for each record (`grantSignatures`).
-//! A choice that approves only one thing has only that form.
+//! A choice that signs two or more things counting the vault's envelope is approved
+//! with one signature over the list of their SHA-256 digests
+//! (`grantListSignature`); one signature for each record (`grantSignatures`)
+//! is refused there. A choice that signs only one record keeps `grantSignatures`
+//! with one entry.
 
 use std::collections::BTreeSet;
 
@@ -30,7 +31,9 @@ pub struct SignedThings<'a> {
 }
 
 impl SignedThings<'_> {
-    /// Whether an answer with this choice can hold one signature over a list.
+    /// Whether an answer for this choice takes one signature over a list: it
+    /// approves at least one record and signs two or more things, counting the
+    /// vault's envelope.
     fn takes_list(&self) -> bool {
         let signed = self.records.len() + usize::from(self.vault_envelope);
         !self.records.is_empty() && LIST_DIGESTS.contains(&signed)
@@ -90,8 +93,8 @@ impl SignedThings<'_> {
 /// The guard that enforces a permission verifies them. Approvals asks for
 /// [`CardSignatures::signed_by`] only on an ordinary card.
 pub enum CardSignatures {
-    /// One signature for each record, by grant id.
-    Each(Vec<(String, GrantSignature)>),
+    /// One signature for a choice that signs one record.
+    Each(GrantSignature),
     /// One signature over the digests of everything the choice approves.
     List {
         signature: GrantSignature,
@@ -123,14 +126,19 @@ pub enum SignedBy {
 }
 
 impl CardSignatures {
-    /// Read the signatures of an approval. This is the only place that says
+    /// Read the signatures of an answer. This is the only place that says
     /// which of the two forms an answer may have.
     pub fn parse(params: &Value, things: &SignedThings<'_>) -> Result<Self, Refusal> {
         things.check_list_member(params)?;
         match (params.get(LIST), params.get("grantSignatures")) {
             (Some(_), Some(_)) => Err(refuse_list(" and grantSignatures exclude each other")),
             (Some(list), None) => parse_list(list, things),
-            // Apps from before the list send this for several records, too.
+            (None, Some(_)) if things.takes_list() => Err(invalid_answer(
+                "grantSignatures is not accepted on a choice that signs 2 or more things; send grantListSignature instead: the app has to be updated to sign one signature for the whole card",
+            )),
+            (None, None) if things.takes_list() => Err(invalid_answer(
+                "approve requires grantListSignature: {signer, digests, signature_b64url}, one signature over everything this choice approves",
+            )),
             (None, each) => parse_each(each, things).map(Self::Each),
         }
     }
@@ -140,27 +148,13 @@ impl CardSignatures {
     /// with the signatures once more and no partial set can be stored.
     pub fn containers(&self, things: &SignedThings<'_>) -> Result<Vec<(String, Vec<u8>)>, Refusal> {
         match self {
-            Self::Each(signatures) => {
-                if things.records.is_empty() || signatures.len() != things.records.len() {
+            Self::Each(signature) => {
+                let [(_, entry)] = things.records.as_slice() else {
                     return Err(invalid_answer(
-                        "grantSignatures must hold exactly one signature for every record the choice approves",
+                        "grantSignatures with one entry requires a choice that signs one record",
                     ));
-                }
-                things
-                    .records
-                    .iter()
-                    .map(|(id, entry)| {
-                        let (_, signature) = signatures
-                            .iter()
-                            .find(|(signed, _)| signed == id)
-                            .ok_or_else(|| {
-                                invalid_answer(
-                                    "grantSignatures must name the grant_id of every record the choice approves",
-                                )
-                            })?;
-                        entry.signed_container(signature, None)
-                    })
-                    .collect()
+                };
+                Ok(vec![entry.signed_container(signature, None)?])
             }
             Self::List { signature, digests } => {
                 things.check_covered(digests)?;
@@ -182,18 +176,22 @@ impl CardSignatures {
         keys: &dyn KeyBook,
         now_ms: i64,
     ) -> Result<SignedBy, Refusal> {
+        let (Self::Each(signature) | Self::List { signature, .. }) = self;
+        // The refusal of a second key is the same as that of a key that nobody knows.
+        // A key in both lists of the key book counts as unknown.
+        let second_key = matches!(&signature.signer, Signer::Device { fingerprint }
+            if keys.tap_device(fingerprint).is_some() && keys.device(fingerprint).is_none());
         let mut answer = SignedBy::Check;
-        for ((id, entry), (_, container)) in things.records.iter().zip(self.containers(things)?) {
+        for ((_, entry), (_, container)) in things.records.iter().zip(self.containers(things)?) {
             let signed = match entry.verified(verify, &container, keys, now_ms)? {
                 Ok(()) => SignedBy::Check,
                 Err(Unverified::SignatureInvalid) => SignedBy::SomethingElse { tap: false },
                 Err(Unverified::SignerUnknown) => {
                     match entry.verified(verify_tapped, &container, keys, now_ms)? {
-                        Ok(()) if things.records.len() == 1 => SignedBy::Tap,
-                        Ok(()) => SignedBy::TapRefused,
+                        // Only a signature of its own passes, so the answer signs one record.
+                        Ok(()) => SignedBy::Tap,
                         Err(Unverified::SignatureInvalid) => SignedBy::SomethingElse { tap: true },
-                        // The refusal is the same for a key that nobody knows.
-                        Err(_) if self.has_second_key(id, keys) => SignedBy::TapRefused,
+                        Err(_) if second_key => SignedBy::TapRefused,
                         Err(_) => SignedBy::Unknown,
                     }
                 }
@@ -202,24 +200,6 @@ impl CardSignatures {
             answer = answer.max(signed);
         }
         Ok(answer)
-    }
-
-    /// Whether the signature over this record names a second key. A key in both
-    /// lists of the key book counts as unknown.
-    fn has_second_key(&self, grant_id: &str, keys: &dyn KeyBook) -> bool {
-        let signature = match self {
-            Self::List { signature, .. } => Some(signature),
-            Self::Each(signatures) => signatures
-                .iter()
-                .find(|(signed, _)| signed == grant_id)
-                .map(|(_, signature)| signature),
-        };
-        signature.is_some_and(|signature| match &signature.signer {
-            Signer::Device { fingerprint } => {
-                keys.tap_device(fingerprint).is_some() && keys.device(fingerprint).is_none()
-            }
-            _ => false,
-        })
     }
 }
 
@@ -257,13 +237,20 @@ fn parse_list(list: &Value, things: &SignedThings<'_>) -> Result<CardSignatures,
 fn parse_each(
     supplied: Option<&Value>,
     things: &SignedThings<'_>,
-) -> Result<Vec<(String, GrantSignature)>, Refusal> {
+) -> Result<GrantSignature, Refusal> {
+    if things.records.len() != 1 {
+        return Err(invalid_answer(
+            "grantSignatures with one entry requires a choice that signs one record",
+        ));
+    }
     let supplied = supplied.and_then(Value::as_array).ok_or_else(|| {
         invalid_answer(
             "approve requires grantSignatures: [{grant_id, signer, signature_b64url}], one for every grant entry",
         )
     })?;
-    let mut signatures: Vec<(String, GrantSignature)> = Vec::new();
+    // One signature held directly; a second entry fails the duplicate or
+    // unknown-id check below, and none fails the final check.
+    let mut signature: Option<GrantSignature> = None;
     for (index, item) in supplied.iter().enumerate() {
         let refuse = |detail: &str| invalid_answer(&format!("grantSignatures[{index}]{detail}"));
         let fields = item
@@ -279,20 +266,17 @@ fn parse_each(
         if !things.records.iter().any(|(id, _)| id == grant_id) {
             return Err(refuse(".grant_id names no grant entry on this card"));
         }
-        if signatures.iter().any(|(id, _)| id == grant_id) {
+        if signature.is_some() {
             return Err(refuse(".grant_id repeats an earlier signature"));
         }
-        let signature =
+        let parsed =
             GrantSignature::parse_fields(fields.get("signer"), fields.get("signature_b64url"))
                 .map_err(|detail| refuse(&format!(".{detail}")))?;
-        signatures.push((grant_id.to_owned(), signature));
+        signature = Some(parsed);
     }
-    if signatures.len() != things.records.len() {
-        return Err(invalid_answer(
-            "grantSignatures must hold exactly one signature for every grant entry",
-        ));
-    }
-    Ok(signatures)
+    signature.ok_or_else(|| {
+        invalid_answer("grantSignatures must hold exactly one signature for every grant entry")
+    })
 }
 
 fn has_unknown_member(fields: &Map<String, Value>, known: &[&str]) -> bool {

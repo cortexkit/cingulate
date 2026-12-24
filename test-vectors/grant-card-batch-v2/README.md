@@ -4,8 +4,8 @@ A card can hold several permission records. In these samples the person checks
 once and the device signs once: `consent.answer` carries `grantListSignature`,
 one signature over the list of all the records' digests. See
 [One signature for a whole card](../../docs/contracts/consent-phone-v2.md#one-signature-for-a-whole-card-0750)
-for the rules. [`grant-card-batch-v1`](../grant-card-batch-v1/README.md) keeps
-the older answer with one signature for each record, which is still accepted.
+for the rules. Since 0.82.0 this is the only approval a batch card takes: one
+signature for each record (`grantSignatures`) is refused.
 
 Every exchange is `{method, params, reply}` or, for a refusal, `{method, params,
 error}`. All of them come from the real handler. **`reply` is the handler's body;
@@ -14,12 +14,12 @@ the live frame wraps it in `{"result": …}`.** `error` is the refusal's `code` 
 
 | File | Contents |
 |---|---|
-| `two-records.json` | A card with an agent's secret and an automation's secret, two of the records in `grant-card-batch-v1`. |
+| `two-records.json` | A card with an agent's secret and an automation's secret. |
 | `six-records.json` | The vault's own filing when a person switches to secrets on all computers: one agent and five automations keep what they can use. |
 | `signing-input.json` | What each device signs for the two cards. |
 | `rsa-answer.json` | The card with two records, answered by a paired desktop with an RSA-2048 key. |
 | `signature-list-member.json` | The same card with `signatureList: true` and, for three reasons, `false`; and two cards without the member. |
-| `both-forms.json` | A card that was answered in one form and then in the other: a `conflict`, both ways round. |
+| `both-forms.json` | `grantSignatures` on a pending card, refused `elicitation_invalid_answer` while the card stays pending. |
 | `refusals.json` | Refused answers, one of each kind. The card stays pending after each. |
 
 ## The two cards

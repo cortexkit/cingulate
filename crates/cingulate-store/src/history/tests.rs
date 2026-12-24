@@ -4,8 +4,9 @@ use std::{
 };
 
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
-use cingulate_decode::{CardSignatures, ConsentRequest, GrantSignature, CARD_KINDS};
+use cingulate_decode::{CardSignatures, ConsentRequest, GrantSignature, SignedThings, CARD_KINDS};
 use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
 
 use super::*;
 use crate::{
@@ -26,6 +27,29 @@ const PHONE: &str = "0123456789abcdef0123456789abcdef";
 /// The smallest text with the form of a signature, which is all that Approvals
 /// checks: a DER-encoded sequence of two integers.
 const SIGNATURE: &str = "MAYCAQECAQE";
+
+/// Sign a choice as an app does: one entry for one record, and one signature
+/// over the sorted digests for several.
+fn sign_things(things: &SignedThings<'_>) -> CardSignatures {
+    let signer = "ab".repeat(32);
+    let params = if let [(grant_id, _)] = things.records.as_slice() {
+        json!({"grantSignatures":
+            [{"grant_id":grant_id,"signer":signer,"signature_b64url":SIGNATURE}]})
+    } else {
+        let mut digests: Vec<_> = things
+            .records
+            .iter()
+            .map(|(_, entry)| {
+                let record = URL_SAFE_NO_PAD.decode(&entry.record_b64url).unwrap();
+                format!("{:x}", Sha256::digest(record))
+            })
+            .collect();
+        digests.sort();
+        json!({"grantListSignature":
+            {"signer":signer,"digests":digests,"signature_b64url":SIGNATURE}})
+    };
+    CardSignatures::parse(&params, things).unwrap()
+}
 
 struct Scratch {
     root: PathBuf,

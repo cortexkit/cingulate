@@ -87,16 +87,6 @@ fn answer(f: &Scratch, id: &str, params: &Value, choice: &str) -> AnswerOutcome 
         surface: Some("operator_app"),
     };
     let request = store.get_phone(id, 1001).unwrap().unwrap().request;
-    let sign = |things: &cingulate_decode::SignedThings<'_>| {
-        let signatures: Vec<_> = things
-            .records
-            .iter()
-            .map(|(grant_id, _)| {
-                json!({"grant_id":grant_id,"signer":"ab".repeat(32),"signature_b64url":SIGNATURE})
-            })
-            .collect();
-        CardSignatures::parse(&json!({"grantSignatures":signatures}), things).unwrap()
-    };
     let approves = choice != "decline";
     let result = if request.config_plan.is_some() {
         let statement = URL_SAFE_NO_PAD.encode(r#"{"v":"ck-config-consent/v3"}"#);
@@ -115,7 +105,7 @@ fn answer(f: &Scratch, id: &str, params: &Value, choice: &str) -> AnswerOutcome 
             let signature = GrantSignature::parse(Some(&signature)).unwrap();
             store.approve_grant(id, phone, &signature, 1001)
         } else {
-            let approval = GrantApproval::GrantCard(&sign(&things));
+            let approval = GrantApproval::GrantCard(&sign_things(&things));
             store.answer_grant_card(id, choice, phone, approval, 1001)
         }
     } else if let Some(flow) = request
@@ -133,7 +123,7 @@ fn answer(f: &Scratch, id: &str, params: &Value, choice: &str) -> AnswerOutcome 
             phone,
             None,
             CardPicksAnswer::default(),
-            &sign(&things),
+            &sign_things(&things),
             1001,
         )
     } else {

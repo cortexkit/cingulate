@@ -342,6 +342,41 @@ impl Card {
         }
     }
 
+    /// Whether the card's statements go into the vault's approval envelope
+    /// (`vault_envelope` in `SignedThings`). Cards with grant entries only
+    /// carry fleet statements.
+    fn has_fleet_envelope(&self) -> bool {
+        self.body["flow_install"]["secrets"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|entry| entry.get("statement_b64url").is_some())
+    }
+
+    /// Whether approving this card signs two or more things: its grant records
+    /// plus the vault's envelope when a fleet statement is on the card.
+    fn takes_list(&self) -> bool {
+        let count = self.grants.len() + usize::from(self.has_fleet_envelope());
+        !self.grants.is_empty() && count >= 2
+    }
+
+    /// The record digests and, when the card has one, the vault envelope's
+    /// digest. Approvals only counts the extra digest on a fleet card; it
+    /// never receives the envelope itself.
+    fn list_digests(&self) -> Vec<String> {
+        let mut digests: Vec<String> = self
+            .grants
+            .iter()
+            .map(|(_, grant)| v2::list_signature::record_digest(&grant.entry()["grant"]))
+            .collect();
+        if self.has_fleet_envelope() {
+            let envelope = self.envelope(PAIRED).expect("statements present");
+            let bytes = URL_SAFE_NO_PAD.decode(envelope).unwrap();
+            digests.push(format!("{:x}", Sha256::digest(bytes)));
+        }
+        digests
+    }
+
     /// The statement entries' envelope, made by the answering paired device,
     /// or `None` when the card has no statement entries.
     fn envelope(&self, device: &str) -> Option<String> {
@@ -651,10 +686,11 @@ fn assert_container(encoded: &Value, grant: &Prepared, signature: &Value) {
     );
 }
 
-/// List, get, watch and approve with every signature on one route, then the
-/// requester's read with its containers; and a decline on a fresh store. A
-/// Home statements get an envelope from paired devices. Fleet statements and
-/// the local Desktop carry no envelope on the card answer.
+/// List, get, watch and approve on one route, then the requester's read with
+/// its containers; and a decline on a fresh store. A choice that signs one
+/// record uses one `grantSignatures` entry; a choice that signs several uses
+/// `grantListSignature`. Home statements get an envelope from paired devices.
+/// Fleet statements and the local Desktop carry no envelope on the card answer.
 async fn served(card: &Card, operator: &Stamp, scalar: u8, envelope_device: Option<&str>) -> Value {
     let f = fixture_on(true, card.this_computer).await;
     let body = card.body.clone();
@@ -722,17 +758,22 @@ async fn served(card: &Card, operator: &Stamp, scalar: u8, envelope_device: Opti
         .enumerate()
         .map(|(index, (_, grant))| grant.sign(scalar + index as u8))
         .collect();
-    let mut params = answer_with(
-        &id,
-        card.approve,
-        (!signed.is_empty()).then(|| {
-            signed
-                .iter()
-                .map(|(signature, _)| signature.clone())
-                .collect()
-        }),
-        &card.features,
-    );
+    let list_device = v2::list_signature::Device::p256(scalar);
+    let mut params = answer_with(&id, card.approve, None, &card.features);
+    if card.takes_list() {
+        params["grantListSignature"] = list_device.sign_list(&card.list_digests());
+    } else if !signed.is_empty() {
+        params["grantSignatures"] = json!(signed
+            .iter()
+            .map(|(signature, _)| signature.clone())
+            .collect::<Vec<_>>());
+    }
+    let public_keys: Vec<String> = if card.takes_list() {
+        vec![v2::list_signature::encode(&list_device.public_key())]
+    } else {
+        signed.iter().map(|(_, key)| key.clone()).collect()
+    };
+    let sent_list = params.get("grantListSignature").cloned();
     let envelope = envelope_device
         .filter(|_| !card.features.contains(&FLEET))
         .and_then(|device| card.envelope(device));
@@ -763,12 +804,19 @@ async fn served(card: &Card, operator: &Stamp, scalar: u8, envelope_device: Opti
         .get("grant_containers")
         .map_or(&[][..], |v| v.as_array().unwrap().as_slice());
     assert_eq!(containers.len(), card.grants.len());
-    for ((container, (_, grant)), (signature, _)) in
-        containers.iter().zip(&card.grants).zip(&signed)
-    {
+    for (index, (container, (_, grant))) in containers.iter().zip(&card.grants).enumerate() {
         assert_eq!(container["request_id"], grant.request_id);
         assert_eq!(container["grant_id"], grant.record.id);
-        assert_container(&container["container_b64url"], grant, signature);
+        if let Some(list) = &sent_list {
+            v2::list_signature::verify_container(
+                &container["container_b64url"],
+                &grant.entry()["grant"],
+                list,
+                &list_device,
+            );
+        } else {
+            assert_container(&container["container_b64url"], grant, &signed[index].0);
+        }
     }
     watch.unsubscribe();
     assert!(matches!(watch.outcome().await, HandlerOutcome::Streamed));
@@ -795,7 +843,7 @@ async fn served(card: &Card, operator: &Stamp, scalar: u8, envelope_device: Opti
         .is_none());
     assert!(outbox(&f).is_empty());
     json!({
-        "signer_public_keys_sec1_b64url": signed.iter().map(|(_, key)| key.clone()).collect::<Vec<_>>(),
+        "signer_public_keys_sec1_b64url": public_keys,
         "file":file, "get":get, "list_pending":list,
         "watch_pending":{"params":current,"items":[reread,changed]},
         "approve":approve, "requester_get":requester_get,
@@ -803,23 +851,22 @@ async fn served(card: &Card, operator: &Stamp, scalar: u8, envelope_device: Opti
     })
 }
 
-/// The requester's three reads after an approval, each with every container.
+/// The requester's three reads after an approval with one list signature,
+/// each with every container.
 async fn requester_reads(grants: &[Prepared]) -> Value {
     let f = fixture(true).await;
     let id = f.request(&basal(), filing(grants)).await;
-    let signatures: Vec<_> = grants
+    let device = v2::list_signature::Device::p256(7);
+    let digests: Vec<String> = grants
         .iter()
-        .enumerate()
-        .map(|(index, grant)| grant.sign(7 + index as u8).0)
+        .map(|grant| v2::list_signature::record_digest(&grant.entry()["grant"]))
         .collect();
+    let mut params = answer(&id, "install", None);
+    params["grantListSignature"] = device.sign_list(&digests);
     let approve = f
-        .ok(
-            &grant_card::phone(),
-            "consent.answer",
-            answer(&id, "install", Some(json!(signatures))),
-        )
+        .ok(&grant_card::phone(), "consent.answer", params.clone())
         .await;
-    assert_eq!(approve["ok"], true);
+    assert_eq!(approve["ok"], true, "{approve}");
     let get = capture(&f, &basal(), "consent.get", json!({"elicitation_id":id})).await;
     let awaited = capture(
         &f,
@@ -829,66 +876,27 @@ async fn requester_reads(grants: &[Prepared]) -> Value {
     )
     .await;
     let answers = capture(&f, &basal(), "consent.answers", json!({"since":0})).await;
-    let card = &get["reply"]["result"];
+    let card_json = &get["reply"]["result"];
     assert_eq!(
-        card["grant_containers"].as_array().unwrap().len(),
+        card_json["grant_containers"].as_array().unwrap().len(),
         grants.len()
     );
-    assert_eq!(awaited["reply"]["result"], *card);
-    assert_eq!(answers["reply"]["result"]["records"], json!([card]));
-    json!({"consent.get":get,"consent.await":awaited,"consent.answers":answers})
-}
-
-/// Approvals with a signature missing, one extra and one malformed. Each is
-/// refused and the card stays pending with nothing queued.
-async fn approve_refusals(grants: &[Prepared]) -> Value {
-    let f = fixture(true).await;
-    let id = f.request(&basal(), filing(grants)).await;
-    let signatures: Vec<_> = grants.iter().map(|grant| grant.sign(7).0).collect();
-    let extra = Prepared::new(15, api_key()).sign(7).0;
-    let mut malformed = signatures.clone();
-    malformed[1]["signature_b64url"] = json!("AAAA");
-    let mut cases = serde_json::Map::new();
-    for (name, list, message) in [
-        (
-            "missing",
-            vec![signatures[0].clone()],
-            "exactly one signature for every grant entry",
-        ),
-        (
-            "extra",
-            [signatures.clone(), vec![extra]].concat(),
-            "grantSignatures[2].grant_id names no grant entry on this card",
-        ),
-        (
-            "malformed",
-            malformed,
-            "grantSignatures[1].signature_b64url must decode",
-        ),
-    ] {
-        let reply = capture(
-            &f,
-            &grant_card::phone(),
-            "consent.answer",
-            answer(&id, "install", Some(json!(list))),
-        )
-        .await;
-        assert_eq!(
-            reply["reply"]["error"]["code"],
-            "elicitation_invalid_answer"
+    for container in card_json["grant_containers"].as_array().unwrap() {
+        let entry = grants
+            .iter()
+            .find(|grant| grant.record.id == container["grant_id"])
+            .map(Prepared::entry)
+            .unwrap();
+        v2::list_signature::verify_container(
+            &container["container_b64url"],
+            &entry["grant"],
+            &params["grantListSignature"],
+            &device,
         );
-        assert!(
-            reply["reply"]["error"]["message"]
-                .as_str()
-                .unwrap()
-                .contains(message),
-            "{name}: {reply}"
-        );
-        cases.insert(name.into(), reply);
     }
-    assert_eq!(f.stored_record(&id).state, cingulate_store::State::Pending);
-    assert!(outbox(&f).is_empty());
-    Value::Object(cases)
+    assert_eq!(awaited["reply"]["result"], *card_json);
+    assert_eq!(answers["reply"]["result"]["records"], json!([card_json]));
+    json!({"consent.get":get,"consent.await":awaited,"consent.answers":answers})
 }
 
 fn refusal(reply: &Value, code: &str, message: &str) {
@@ -1134,7 +1142,7 @@ async fn fleet_refusals(connect: &Card, mixed: &Card, source: &Value) -> Value {
     refusal(
         &missing,
         "elicitation_invalid_answer",
-        "approve requires grantSignatures",
+        "approve requires grantListSignature",
     );
     assert_eq!(
         mixed_fixture.stored_record(&mixed_id).state,
@@ -1209,6 +1217,10 @@ async fn fleet_refusals(connect: &Card, mixed: &Card, source: &Value) -> Value {
 pub async fn generate() -> BTreeMap<String, Vec<u8>> {
     let mut values = BTreeMap::new();
     for (name, grants) in cases() {
+        // `two-keys` has its card case in flow-install-grants-v2.
+        if name == "two-keys" {
+            continue;
+        }
         let routes = routes(&Card::synthetic(grants)).await;
         values.insert(
             format!("{name}.json"),
@@ -1222,6 +1234,11 @@ pub async fn generate() -> BTreeMap<String, Vec<u8>> {
         "routes":routes(&vault_declared(&source, FLEET_LOCAL)).await}));
     let fleet = fleet_cases(&source, FLEET_LOCAL);
     for (name, case, card) in &fleet {
+        // The mixed fleet card is filed and approved in flow-install-grants-v2's
+        // `real-mixed-flow-and-connection.json`.
+        if *name == "fleet-mixed-flow-and-connection-batch" {
+            continue;
+        }
         let routes = routes(card).await;
         values.insert(
             format!("{name}.json"),
@@ -1238,10 +1255,6 @@ pub async fn generate() -> BTreeMap<String, Vec<u8>> {
     values.insert(
         "requester-reads.json".into(),
         requester_reads(&two_keys).await,
-    );
-    values.insert(
-        "approve-refusals.json".into(),
-        approve_refusals(&two_keys).await,
     );
     values.insert("old-reader.json".into(), old_reader(&two_keys).await);
     values.insert("filing-refusals.json".into(), filing_refusals().await);
@@ -1341,11 +1354,13 @@ async fn an_install_is_refused_once_one_of_its_permissions_has_ended() {
     let grants = limited_install();
     let id = f.request(&basal(), filing(&grants)).await;
     f.clock.set(NOW as i64 + 1_000);
-    let signatures = json!(grants
+    let device = v2::list_signature::Device::p256(7);
+    let digests: Vec<String> = grants
         .iter()
-        .map(|grant| grant.sign(7).0)
-        .collect::<Vec<_>>());
-    let approval = answer(&id, "install", Some(signatures));
+        .map(|grant| v2::list_signature::record_digest(&grant.entry()["grant"]))
+        .collect();
+    let mut approval = answer(&id, "install", None);
+    approval["grantListSignature"] = device.sign_list(&digests);
     let refused = f
         .call(&phone, "consent.answer", approval)
         .await
