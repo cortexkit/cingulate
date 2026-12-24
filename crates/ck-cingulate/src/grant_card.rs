@@ -12,7 +12,7 @@ use cingulate_store::ElicitationRecord;
 use serde::Deserialize;
 use serde_json::{json, Value};
 
-use crate::{grant_prompt, permissions_deny_check::hidden, Handler};
+use crate::{grant_prompt, permissions_deny_check::hidden, signature_list, Handler, Stamp};
 
 const NAME_TIMEOUT: Duration = Duration::from_millis(500);
 
@@ -94,13 +94,18 @@ impl Handler {
     /// Callosum and Fonsos from Agents and Projects; project and subject
     /// authorities can be added here when available. A missing name never
     /// changes what a card would grant.
+    ///
+    /// The second set holds the modules that read a signed list, looked up only
+    /// for the cards that this read returns and that take one.
     pub(super) async fn grant_card_names(
         &self,
         method: &str,
         operator_surface: bool,
         id: Option<&str>,
         reader: NameReader,
-    ) -> Result<Names, Refusal> {
+        stamp: &Stamp,
+        params: &Value,
+    ) -> Result<(Names, BTreeSet<String>), Refusal> {
         let now = self.inner.options.clock.now_ms();
         let records = match method {
             "consent.list_pending" => self.with_store(|store| store.pending_grants(now)).await?,
@@ -109,11 +114,20 @@ impl Handler {
                 .await?
                 .into_iter()
                 .collect(),
-            _ => return Ok(Names::default()),
+            _ => return Ok(Default::default()),
         };
         let mut machine_ids = BTreeSet::new();
         let mut agent_ids = BTreeSet::new();
+        let mut list_readers = BTreeSet::new();
         for record in records {
+            // An answer's reply shows the settled card, which takes no list.
+            if method != "consent.answer" {
+                if let Some(readers) = signature_list::readers(&record) {
+                    if stamp.card_visible(&record, params) {
+                        list_readers.extend(readers);
+                    }
+                }
+            }
             if let Some(grant) = &record.request.grant {
                 if reader.grant_cards
                     && (!grant.alternatives() || reader.alternatives)
@@ -138,14 +152,16 @@ impl Handler {
                 }
             }
         }
-        let (computers, agents) = tokio::join!(
+        let (computers, agents, list_modules) = tokio::join!(
             self.lookup_grant_computers(machine_ids),
             self.lookup_grant_agents(agent_ids),
+            self.signature_list_modules(list_readers),
         );
-        Ok(Names {
+        let names = Names {
             agents,
             ..computers.0
-        })
+        };
+        Ok((names, list_modules))
     }
 
     /// Names found before the limit are kept; the rest show their id.
@@ -307,6 +323,20 @@ pub(super) fn check_list_member(
             None => SignedThings::default().check_list_member(params),
         },
     }
+}
+
+/// The modules that check a signed list on one of this card's choices, or
+/// `None` if no choice takes one.
+pub(super) fn list_guards(record: &ElicitationRecord) -> Option<BTreeSet<String>> {
+    let install = flow_secrets(record);
+    record.request.options.iter().find_map(|option| {
+        let signed = match (&record.request.grant, &install) {
+            (Some(grant), _) => grant.signed_things(&option.id).ok()?,
+            (None, Some(body)) if option.effect == "grant" => body.signed_things(),
+            _ => return None,
+        };
+        signed.list_guards().ok()?
+    })
 }
 
 fn approves(record: &ElicitationRecord, choice: &str) -> bool {

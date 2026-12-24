@@ -66,6 +66,7 @@ mod operator_app_tests;
 mod pending_watch;
 mod presence;
 mod sign_in;
+mod signature_list;
 mod transient_preview;
 mod worker_title;
 pub use pending_watch::{WatchSink, ITEM_LIMIT_BYTES, MAX_BACKLOG, MAX_WATCHES, WATCH_PENDING};
@@ -407,7 +408,7 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 "grant-card-batch/v1".into(),
                 // An app checks for this before it asks the person to verify who
                 // they are, since not every computer is updated at the same time.
-                "signature-list/v1".into(),
+                signature_list::CAPABILITY.into(),
                 "grant-payload-v2/v1".into(),
                 "grant-secrets/v1".into(),
                 "grant-subject-names/v1".into(),
@@ -2409,24 +2410,27 @@ impl Handler {
         let mut access_names = HashMap::new();
         let flow_grant_reader =
             stamp.is_vault_statement_approver() && feature_declared(&params, FLOW_INSTALL_GRANTS);
-        let grant_names = if stamp.grant_card_visible(&params, false, false) || flow_grant_reader {
-            self.grant_card_names(
-                method,
-                operator_surface,
-                id,
-                grant_card::NameReader {
-                    grant_cards: stamp.grant_card_visible(&params, false, false),
-                    groups: stamp.grant_card_visible(&params, true, false),
-                    secrets: stamp.grant_card_visible(&params, false, true),
-                    alternatives: feature_declared(&params, GRANT_CARD_ALTERNATIVES),
-                    batch: feature_declared(&params, GRANT_CARD_BATCH),
-                    flow_install_grants: flow_grant_reader,
-                },
-            )
-            .await?
-        } else {
-            cingulate_grant::Names::default()
-        };
+        let (grant_names, list_modules) =
+            if stamp.grant_card_visible(&params, false, false) || flow_grant_reader {
+                self.grant_card_names(
+                    method,
+                    operator_surface,
+                    id,
+                    grant_card::NameReader {
+                        grant_cards: stamp.grant_card_visible(&params, false, false),
+                        groups: stamp.grant_card_visible(&params, true, false),
+                        secrets: stamp.grant_card_visible(&params, false, true),
+                        alternatives: feature_declared(&params, GRANT_CARD_ALTERNATIVES),
+                        batch: feature_declared(&params, GRANT_CARD_BATCH),
+                        flow_install_grants: flow_grant_reader,
+                    },
+                    stamp,
+                    &params,
+                )
+                .await?
+            } else {
+                Default::default()
+            };
         let secret_use_names = self
             .secret_use_names(stamp, method, operator_surface, id, &params)
             .await?;
@@ -2844,14 +2848,16 @@ impl Handler {
                         self.block_until(&record.elicitation_id),
                         transient_preview::once_declared(&params),
                     );
-                    surface_options(
+                    let mut value = surface_options(
                         secret_use::project(
                             grant_card::project(value, &record, &grant_names)?,
                             &record,
                             &secret_use_names,
                         ),
                         shown,
-                    )
+                    );
+                    signature_list::mark(&mut value, &record, &list_modules);
+                    value
                 }
                 "consent.get" => store
                     .get_owned_inputs(&stamp.owner(), id.expect("get id"), now)
@@ -3065,6 +3071,14 @@ impl Handler {
                     if served_time {
                         revision.push_str(":served-time");
                     }
+                    // An updated module changes no card, but it can change what
+                    // the cards say about one signature for all of them.
+                    if !list_modules.is_empty() {
+                        revision.push_str(":signature-list");
+                        for module in &list_modules {
+                            revision.push_str(&format!(":{module}"));
+                        }
+                    }
                     if after.is_none()
                         && params.get("if_revision").and_then(Value::as_str) == Some(&revision)
                     {
@@ -3086,11 +3100,12 @@ impl Handler {
                                 blocks.get(&record.elicitation_id).copied(),
                                 preview_once,
                             );
-                            let value = secret_use::project(
+                            let mut value = secret_use::project(
                                 grant_card::project(value, &record, &grant_names)?,
                                 &record,
                                 &secret_use_names,
                             );
+                            signature_list::mark(&mut value, &record, &list_modules);
                             Ok((key, surface_options(value, shown)))
                         })
                         .collect::<Result<_, Refusal>>()?;

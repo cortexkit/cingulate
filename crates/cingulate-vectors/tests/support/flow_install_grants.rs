@@ -21,7 +21,7 @@ use subc_client_rs::HandlerOutcome;
 use crate::{
     grant_card::{self, capture, DELIVERY, NOW},
     grant_card_v2::sign_scalar,
-    support::{corpus, Fixture},
+    support::{corpus, historical_reply, Fixture},
     watch_pending::{Watch, INSTANCE},
 };
 
@@ -57,7 +57,9 @@ struct ConnectedDevices {
 #[async_trait]
 impl PermissionsRuntime for ConnectedDevices {
     async fn catalog(&self) -> Result<PermissionsCatalog, String> {
-        panic!("automation install grants never read the catalog")
+        // Without a module list the served cards say `signatureList: false`, which
+        // the helpers here leave out: this set is older than the member.
+        Err("no module list".into())
     }
 
     async fn call(
@@ -701,7 +703,7 @@ async fn served(card: &Card, operator: &Stamp, scalar: u8, envelope_device: Opti
             "Study computer"
         );
     }
-    let changed = watch.next_value().await;
+    let changed = historical_reply(watch.next_value().await);
     assert_eq!(changed["type"], "changed");
     assert_eq!(changed["card"], *served);
     let list = capture(&f, operator, "consent.list_pending", current.clone()).await;

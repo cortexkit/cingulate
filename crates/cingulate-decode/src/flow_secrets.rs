@@ -96,7 +96,7 @@ enum Entry {
 }
 
 /// The issuer of every grant carried on an automation install card.
-const VAULT_ISSUER: &str = "claustrum";
+pub(crate) const VAULT_ISSUER: &str = "claustrum";
 
 fn entry_field(index: usize, field: &str, detail: &str) -> Refusal {
     Refusal::invalid(format!("flow_install.secrets[{index}].{field}: {detail}"))

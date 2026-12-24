@@ -10,8 +10,8 @@ use cortexkit_fleet_records::MAX_CONTAINER_BYTES;
 
 use super::{super::*, features, filing, inputs, FEATURE};
 use list_signature::{
-    decode, digest, exchange, malformed_answers, outbox, record_digest, refused, verify_container,
-    Device,
+    decode, digest, exchange, malformed_answers, member_case, outbox, record_digest, refused,
+    verify_container, Device, Modules, MEMBER_CASES,
 };
 
 #[path = "list_signature.rs"]
@@ -85,6 +85,10 @@ impl Card {
 
     /// A store of its own for this card, at the time of its filing.
     async fn store(&self) -> Fixture {
+        self.store_with(Modules::Current).await
+    }
+
+    async fn store_with(&self, modules: Modules) -> Fixture {
         let f = Fixture::open_with_resolver(
             Some(LOCAL),
             cingulate_store::CHANGE_LOG_ROWS,
@@ -92,7 +96,8 @@ impl Card {
         )
         .await;
         f.clock.set(self.at_ms);
-        f.handler.set_permissions_runtime(Arc::new(Directory));
+        f.handler
+            .set_permissions_runtime(Arc::new(Computer(modules)));
         f
     }
 
@@ -121,13 +126,14 @@ impl Card {
     }
 }
 
-/// Names the agents and this computer, so the served cards are readable.
-struct Directory;
+/// The modules on this computer. Connected Devices names it, so the served
+/// cards are readable.
+struct Computer(Modules);
 
 #[async_trait]
-impl PermissionsRuntime for Directory {
+impl PermissionsRuntime for Computer {
     async fn catalog(&self) -> Result<PermissionsCatalog, String> {
-        panic!("a permission card never reads the catalog")
+        self.0.catalog()
     }
 
     async fn call(
@@ -145,6 +151,9 @@ impl PermissionsRuntime for Directory {
         Ok(json!({"self":computer,"computers":[]}))
     }
 }
+
+/// Names the agents.
+struct Directory;
 
 #[async_trait]
 impl Resolver for Directory {
@@ -201,17 +210,40 @@ async fn approved(card: &Card, operator: &Stamp, device: &Device) -> Value {
     json!({"answer":answer,"filer_get":read})
 }
 
+async fn read(f: &Fixture, id: &str) -> Value {
+    let params = json!({"elicitationId":id,"clientFeatures":features(FEATURE)});
+    exchange(f, &grant_card::phone(), "consent.get", params).await
+}
+
+/// What the card says about one signature, by the modules on the computer.
+async fn member(card: &Card) -> Value {
+    let mut cases = serde_json::Map::new();
+    for (name, modules, expected) in MEMBER_CASES {
+        let f = card.store_with(modules).await;
+        let id = f.request(&guards(), card.filing.clone()).await;
+        let get = read(&f, &id).await;
+        cases.insert(name.into(), member_case(modules, get, Some(expected)));
+    }
+    let (f, id) = card.file().await;
+    let answer = card.approve(&id, &Device::p256(7), &card.digests());
+    let answered = f.ok(&grant_card::phone(), "consent.answer", answer).await;
+    assert_eq!(answered["ok"], true, "{answered}");
+    let settled = member_case(Modules::Current, read(&f, &id).await, None);
+    cases.insert("settled".into(), settled);
+    let (filing, ..) = one_record(false);
+    let f = card.store().await;
+    let id = f.request(&guards(), filing).await;
+    let one = member_case(Modules::Current, read(&f, &id).await, None);
+    cases.insert("one-signed-thing".into(), one);
+    Value::Object(cases)
+}
+
 async fn served(card: &Card) -> Value {
     let f = card.store().await;
     let filing = exchange(&f, &guards(), "consent.request", card.filing.clone()).await;
     let id = filing["reply"]["elicitation_id"].as_str().unwrap();
-    let get = exchange(
-        &f,
-        &grant_card::phone(),
-        "consent.get",
-        json!({"elicitationId":id,"clientFeatures":features(FEATURE)}),
-    )
-    .await;
+    let get = read(&f, id).await;
+    assert_eq!(get["reply"]["signatureList"], true);
     let records = get["reply"]["grant"]["records"].as_array().unwrap();
     assert_eq!(records.len(), card.records().len());
     let mut approvals = serde_json::Map::new();
@@ -359,6 +391,7 @@ pub async fn generate() -> BTreeMap<String, Vec<u8>> {
         "rsa-answer.json".into(),
         json!({"card":cards[0].name,"paired-desktop-rsa":answer}),
     );
+    values.insert("signature-list-member.json".into(), member(&cards[0]).await);
     values.insert("both-forms.json".into(), both_forms(&cards[0]).await);
     values.insert("refusals.json".into(), refusals().await);
     list_signature::files(CORPUS, values)

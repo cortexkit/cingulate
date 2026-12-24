@@ -1540,12 +1540,14 @@ and [batch samples](../../test-vectors/grant-card-batch-v2/README.md).
 A person approves a card with several permissions with
 [one signature](consent-phone-v2.md#one-signature-for-a-whole-card-0750). Each
 container in `grant_containers` then also carries `digests`, the signed list with
-the digest of every permission on the card. An app sends such an approval only to a
-computer whose Approvals lists `signature-list/v1` in `capabilities.provides`, and
-offers no approval of such a card otherwise: computers are updated one after the
-other, and the app has to know before the person verifies who they are. The
-capability says nothing about your own reader, which needs the library version
-below.
+the digest of every permission on the card. An app sends such an approval only when
+the card says
+[`signatureList: true`](consent-phone-v2.md#one-signature-for-a-whole-card-0750), and
+offers no approval of the card otherwise: the app has to know before the person
+verifies who they are. **So a guard whose permissions are filed on such cards has to
+list `signature-list/v1` in its `capabilities.provides`, as soon as it reads these
+containers.** Until it does, nobody can approve its cards with several permissions in
+an app that sends one signature. Requester reads don't carry the member.
 
 ```json
 {"record":{…},"signer":{…},"signature":"…","digests":["<sha256>","<sha256>"],"payload":"…"}

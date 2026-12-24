@@ -6,11 +6,13 @@
 //! An answer may still hold one signature for each record (`grantSignatures`).
 //! A choice that approves only one thing has only that form.
 
+use std::collections::BTreeSet;
+
 use cortexkit_fleet_records::Record;
 use serde_json::{Map, Value};
 
 use super::{invalid_answer, sha256_hex, GrantCardBody, GrantSignature};
-use crate::Refusal;
+use crate::{flow_secrets::VAULT_ISSUER, Refusal};
 
 const LIST: &str = "grantListSignature";
 /// How many digests one signature can cover, as in the signed format.
@@ -27,12 +29,33 @@ pub struct SignedThings<'a> {
 }
 
 impl SignedThings<'_> {
+    /// Whether an answer with this choice can hold one signature over a list.
+    fn takes_list(&self) -> bool {
+        let signed = self.records.len() + usize::from(self.vault_envelope);
+        !self.records.is_empty() && LIST_DIGESTS.contains(&signed)
+    }
+
+    /// The modules that check the signed list, each for the thing that it
+    /// enforces: every record's guard, and the vault for its envelope. `None` if
+    /// the choice takes no list.
+    pub fn list_guards(&self) -> Result<Option<BTreeSet<String>>, Refusal> {
+        if !self.takes_list() {
+            return Ok(None);
+        }
+        let mut guards = self
+            .records
+            .iter()
+            .map(|(_, entry)| entry.record_issuer())
+            .collect::<Result<BTreeSet<_>, _>>()?;
+        if self.vault_envelope {
+            guards.insert(VAULT_ISSUER.into());
+        }
+        Ok(Some(guards))
+    }
+
     /// Refuse a signed list on a choice that signs nothing or one thing.
     pub fn check_list_member(&self, params: &Value) -> Result<(), Refusal> {
-        let signed = self.records.len() + usize::from(self.vault_envelope);
-        if params.get(LIST).is_some()
-            && (self.records.is_empty() || !LIST_DIGESTS.contains(&signed))
-        {
+        if params.get(LIST).is_some() && !self.takes_list() {
             return Err(refuse_list(
                 " requires a choice that approves permissions and signs 2 to 32 things",
             ));

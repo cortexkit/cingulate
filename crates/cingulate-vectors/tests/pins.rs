@@ -905,9 +905,9 @@ fn grant_card_batch_v2_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "grant-card-batch-v2";
     pin(
         name,
-        "3b79ac14d50abbff47527848e2be16c8d99fc6a323e4ed02e0d306387b3304b8",
+        "3accae6b2dc099a356a1849cac961c966ad13c1770d12db1107a66fc849a1bca",
     );
-    coverage(name, 7);
+    coverage(name, 8);
 }
 
 #[test]
@@ -915,7 +915,7 @@ fn flow_install_grants_v2_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "flow-install-grants-v2";
     pin(
         name,
-        "9e5c4a880d853a24b33cf40acb5b6e31347daf556df76ec54470680059ce3fad",
+        "00e8985baacc6228eeef1ecdf1151d8c3fba11374117771186aaa523f4700030",
     );
-    coverage(name, 9);
+    coverage(name, 10);
 }

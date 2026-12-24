@@ -5,8 +5,9 @@
 - One "Verify it's you" for a whole card. A card with several permissions, or an automation's install card
   with several keys and connections, is approved with one signature (`grantListSignature`) instead of one
   for each permission. The signed containers then carry `digests`; reading them needs
-  `cortexkit-fleet-records` 0.2.2. Declares `signature-list/v1`, so an app knows before the check whether a
-  computer takes one signature. One signature for each permission is still accepted for now. Samples in
+  `cortexkit-fleet-records` 0.2.2. Such a card says with `signatureList` whether the vault, the
+  guard and Connected Devices on that computer read one signature, so an app knows it before the check.
+  Declares `signature-list/v1`. One signature for each permission is still accepted for now. Samples in
   `grant-card-batch-v2` and `flow-install-grants-v2`.
 - Permission cards work for repositories of company accounts at GitHub, whose names end in an underscore
   and a short code, for example `anna_acme` (`cingulate-grant` 0.4.1). Samples in

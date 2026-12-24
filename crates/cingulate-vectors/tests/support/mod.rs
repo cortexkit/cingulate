@@ -165,25 +165,27 @@ pub fn without_requester_label(mut value: Value) -> Value {
     value
 }
 
-// These tagged samples predate answer-uptime/v1. Compare their original
-// requester projection without changing the pinned bytes or the current wire.
+// These tagged samples predate answer-uptime/v1 and the `signatureList` member of
+// cards with several signed permissions. Compare their original projection
+// without changing the pinned bytes or the current wire.
 pub fn historical_reply(mut value: Value) -> Value {
-    fn remove_uptime(value: &mut Value) {
+    fn remove_newer(value: &mut Value) {
         if let Some(fields) = value.as_object_mut() {
             fields.remove("answered_uptime_ms");
-            for key in ["result", "elicitation"] {
+            fields.remove("signatureList");
+            for key in ["result", "elicitation", "card"] {
                 if let Some(nested) = fields.get_mut(key) {
-                    remove_uptime(nested);
+                    remove_newer(nested);
                 }
             }
             if let Some(records) = fields.get_mut("records").and_then(Value::as_array_mut) {
                 for record in records {
-                    remove_uptime(record);
+                    remove_newer(record);
                 }
             }
         }
     }
-    remove_uptime(&mut value);
+    remove_newer(&mut value);
     value
 }
 

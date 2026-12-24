@@ -5,8 +5,8 @@ use cingulate_statements::{Device as EnvelopeDevice, Duration, Envelope, Stateme
 
 use super::*;
 use list_signature::{
-    decode, digest, encode, exchange, malformed_answers, record_digest, refused, verify_container,
-    verify_envelope, Device,
+    decode, digest, encode, exchange, malformed_answers, member_case, record_digest, refused,
+    verify_container, verify_envelope, Device, Modules, MEMBER_CASES,
 };
 
 #[path = "list_signature.rs"]
@@ -78,8 +78,20 @@ impl Card {
             .collect()
     }
 
-    pub async fn file(&self) -> (Fixture, String) {
+    /// A store of its own on a computer with these modules.
+    async fn store(&self, modules: Modules) -> Fixture {
         let f = fixture_on(true, self.this_computer).await;
+        let connected_devices = ConnectedDevices {
+            available: true,
+            this_computer: self.this_computer,
+        };
+        f.handler
+            .set_permissions_runtime(Arc::new(Computer(modules, connected_devices)));
+        f
+    }
+
+    pub async fn file(&self) -> (Fixture, String) {
+        let f = self.store(Modules::Current).await;
         let id = f.request(&basal(), self.body.clone()).await;
         (f, id)
     }
@@ -99,6 +111,24 @@ impl Card {
         let grants = self.grants.iter();
         params["grantSignatures"] = grants.map(|(_, grant)| grant.sign(scalar).0).collect();
         params
+    }
+}
+
+struct Computer(Modules, ConnectedDevices);
+
+#[async_trait]
+impl PermissionsRuntime for Computer {
+    async fn catalog(&self) -> Result<PermissionsCatalog, String> {
+        self.0.catalog()
+    }
+
+    async fn call(
+        &self,
+        module: &str,
+        method: &str,
+        params: Value,
+    ) -> Result<Value, PermissionsCallError> {
+        self.1.call(module, method, params).await
     }
 }
 
@@ -158,13 +188,43 @@ async fn approved(card: &Card, operator: &Stamp, device: &Device, each: Option<u
     value
 }
 
+async fn read(f: &Fixture, card: &Card, id: &str) -> Value {
+    let params = json!({"elicitationId":id,"clientFeatures":card.features});
+    exchange(f, &grant_card::phone(), "consent.get", params).await
+}
+
+/// What the card says about one signature, by the modules on the computer.
+async fn member(card: &Card, one_key: &Card) -> Value {
+    let mut cases = serde_json::Map::new();
+    for (name, modules, expected) in MEMBER_CASES {
+        let f = card.store(modules).await;
+        let id = f.request(&basal(), card.body.clone()).await;
+        let get = read(&f, card, &id).await;
+        cases.insert(name.into(), member_case(modules, get, Some(expected)));
+    }
+    let device = Device::p256(7);
+    let (f, id) = card.file().await;
+    let envelope = card.vault_envelope(&device).unwrap().sha256();
+    let digests = [&card.digests()[..], &[envelope]].concat();
+    let answer = card.approve(&id, &device, &digests);
+    let answered = f.ok(&grant_card::phone(), "consent.answer", answer).await;
+    assert_eq!(answered["ok"], true, "{answered}");
+    let settled = member_case(Modules::Current, read(&f, card, &id).await, None);
+    cases.insert("settled".into(), settled);
+    let (f, id) = one_key.file().await;
+    let one = member_case(Modules::Current, read(&f, one_key, &id).await, None);
+    cases.insert("one-signed-thing".into(), one);
+    Value::Object(cases)
+}
+
 async fn served(card: &Card, each: bool) -> Value {
-    let f = fixture_on(true, card.this_computer).await;
+    let f = card.store(Modules::Current).await;
     let filing = exchange(&f, &basal(), "consent.request", card.body.clone()).await;
     let id = filing["reply"]["elicitation_id"].as_str().unwrap();
     let phone = grant_card::phone();
-    let get = json!({"elicitationId":id,"clientFeatures":card.features});
-    let get = exchange(&f, &phone, "consent.get", get).await;
+    let get = read(&f, card, id).await;
+    let member = get["reply"].get("signatureList");
+    assert_eq!(member, (!each).then_some(&json!(true)));
     let served = get["reply"]["flowInstall"]["secrets"].as_array().unwrap();
     let filed = card.body["flow_install"]["secrets"].as_array().unwrap();
     assert_eq!(served.len(), filed.len());
@@ -320,6 +380,10 @@ pub async fn generate() -> BTreeMap<String, Vec<u8>> {
     values.insert(
         "rsa-answer.json".into(),
         json!({"card":name,"paired-desktop-rsa":answer}),
+    );
+    values.insert(
+        "signature-list-member.json".into(),
+        member(&cards[1].1, &cards[3].1).await,
     );
     values.insert("both-forms.json".into(), both_forms(&cards[0].1).await);
     values.insert("refusals.json".into(), refusals(&cards).await);

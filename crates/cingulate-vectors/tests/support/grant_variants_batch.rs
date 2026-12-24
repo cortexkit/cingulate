@@ -116,7 +116,8 @@ async fn approve() -> Value {
         "daily-fetch"
     );
     assert!(served[0]["card"]["rows"][0]["holder"].get("flow").is_none());
-    let added = watch.next_value().await;
+    // This set is older than `signatureList`, so its cards are kept without it.
+    let added = crate::support::historical_reply(watch.next_value().await);
     assert_eq!(added["card"], *card);
 
     let old_list = capture(&f, &operator, "consent.list_pending", older.clone()).await;

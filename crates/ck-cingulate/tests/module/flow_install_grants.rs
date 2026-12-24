@@ -25,14 +25,17 @@ const FLEET_FEATURES: [&str; 4] = [
 const SIGNER: &str = "5656565656565656565656565656565656565656565656565656565656565656";
 const PHONE_DEVICE: &str = "0123456789abcdef0123456789abcdef";
 
-/// Answers `callosum.computers_read` with this computer's machine id, or
+#[path = "signature_list.rs"]
+mod signature_list;
+
+/// Has no module list, and answers `callosum.computers_read` with this computer's machine id, or
 /// refuses as Connected Devices does when it cannot answer.
 struct ComputersRead(Option<&'static str>);
 
 #[async_trait]
 impl PermissionsRuntime for ComputersRead {
     async fn catalog(&self) -> Result<PermissionsCatalog, String> {
-        panic!("automation install grants never read the catalog")
+        Err("no module list".into())
     }
 
     async fn call(

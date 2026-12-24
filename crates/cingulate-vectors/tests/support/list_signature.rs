@@ -8,7 +8,7 @@ use std::{
 };
 
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
-use ck_cingulate::Stamp;
+use ck_cingulate::{PermissionsCatalog, Stamp};
 use cortexkit_fleet_records::{
     fingerprint, list_signing_input, verify, verify_list, Context, DeviceKey, KeyBook, Kind,
     Record, Refusal, Signer,
@@ -404,4 +404,73 @@ pub fn write_or_check(corpus: &str, files: BTreeMap<String, Vec<u8>>) {
         },
         files.len()
     );
+}
+
+/// What the service's module list says about the modules that check a signed
+/// list: the vault, which is also the guard of every record here, and Connected
+/// Devices.
+#[derive(Clone, Copy)]
+pub enum Modules {
+    Current,
+    VaultTooOld,
+    ConnectedDevicesTooOld,
+    Unreadable,
+}
+
+impl Modules {
+    fn listed(self) -> Option<Vec<(&'static str, bool)>> {
+        let (vault, connected_devices) = match self {
+            Self::Current => (true, true),
+            Self::VaultTooOld => (false, true),
+            Self::ConnectedDevicesTooOld => (true, false),
+            Self::Unreadable => return None,
+        };
+        Some(vec![
+            ("callosum", connected_devices),
+            ("cingulate", true),
+            ("claustrum", vault),
+        ])
+    }
+
+    pub fn catalog(self) -> Result<PermissionsCatalog, String> {
+        let modules = self.listed().ok_or("the service didn't answer")?;
+        let modules: Vec<_> = modules
+            .into_iter()
+            .map(|(module, capable)| {
+                let provides = if capable {
+                    vec!["signature-list/v1"]
+                } else {
+                    vec![]
+                };
+                json!({"module_id":module,"roles":[],"control_ops":[],
+                    "capabilities":{"provides":provides,"requires":[],"must_never_reach":[]}})
+            })
+            .collect();
+        Ok(PermissionsCatalog {
+            list: serde_json::from_value(json!({"generation":1,"modules":modules})).unwrap(),
+            complete: Some(true),
+        })
+    }
+}
+
+/// The cases of `signature-list-member.json` that differ only in the modules on
+/// the computer, with what the served card has to say.
+pub const MEMBER_CASES: [(&str, Modules, bool); 4] = [
+    ("everything-up-to-date", Modules::Current, true),
+    ("vault-too-old", Modules::VaultTooOld, false),
+    (
+        "connected-devices-too-old",
+        Modules::ConnectedDevicesTooOld,
+        false,
+    ),
+    ("module-list-unreadable", Modules::Unreadable, false),
+];
+
+/// One case of that file: which modules list `signature-list/v1`, or null
+/// without a module list, and the card that an app then reads.
+pub fn member_case(modules: Modules, get: Value, expected: Option<bool>) -> Value {
+    let member = get["reply"].get("signatureList").cloned();
+    assert_eq!(member, expected.map(Value::Bool), "{get}");
+    let listed: Option<BTreeMap<_, _>> = modules.listed().map(|list| list.into_iter().collect());
+    json!({"modules_with_signature_list":listed,"get":get})
 }

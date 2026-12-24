@@ -1123,12 +1123,35 @@ device signs once. This holds for a batch card and for an
 [automation's install card](#one-signature-for-an-install-card-0750) when
 approving it signs 2 to 32 things.
 
-**Send `grantListSignature` only to a computer whose Approvals lists
-`signature-list/v1` in `capabilities.provides` (`catalog.list`), and offer no
-approval of such a card otherwise:** a person's computers are updated one after the
-other, and without this check the app would learn from a refused answer, after the
-person has verified who they are, that a computer doesn't take one signature yet.
-Decline stays possible. There is no feature name for `clientFeatures`.
+**Send `grantListSignature` only when the card says `signatureList: true`.** Every
+pending card with a choice that takes one signature for 2 or more things carries
+`signatureList`, `true` or `false`, at its top level: in `consent.get`,
+`consent.list_pending` and the items of `consent.watch_pending`. Without this the app
+would learn from a refused answer, after the person has verified who they are, that
+the computer doesn't take one signature yet.
+
+| `signatureList` | What the app does |
+|---|---|
+| `true` | Offer the approval, and send one signature. |
+| `false` | Offer no approval of this card. Say that CortexKit on that computer has to be updated. Keep "Decline". |
+| missing, on a pending card with 2 or more things to sign | An older Approvals. The same as `false`. |
+| missing, on any other card | Nothing. A card with one thing to sign, and a card that is settled, never has the member. |
+
+It is `true` only when every module on that computer that has to read the signed list
+lists `signature-list/v1` in the service's module list: the guard of each record (its
+`issuer`), the vault if the card needs its envelope, and Connected Devices, which
+checks every shared record before it hands it on. If Approvals can't read the module
+list, or not in time, the card comes with `false`.
+
+**An update of one of these modules sends no `changed` item.** Read the card again when
+its page opens or comes to the front, and after "Check again". `consent.list_pending`
+with `if_revision` notices such an update. Take the member only from these reads: the
+card inside a reply to `consent.answer` doesn't have it.
+
+`consent.answer` accepts `grantListSignature` whatever the member said. There is no
+feature name for `clientFeatures`. Programs on the same computer can also find
+`signature-list/v1` in Approvals' own `capabilities.provides`. It says that Approvals
+takes the list, not that the other modules do.
 
 **Before "Verify it's you" the person has to see every permission of the card**, in
 the app's own rendering of the signed payloads. If the app can't read one record,
