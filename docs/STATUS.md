@@ -56,7 +56,7 @@ duration and per-item decisions. Late answers after statement expiry are refused
 ### Operations
 
 The module `cingulate` (binary `ck-cingulate`, `crates/ck-cingulate`) declares
-`consent/v1`, `presence/v1` and seventeen management operations (`OPERATIONS` and
+`consent/v1`, `presence/v1` and 21 management operations (`OPERATIONS` and
 `manifest()` in `crates/ck-cingulate/src/lib.rs`):
 
 | Operation | Kind | Who may call (`Handler::dispatch` in `lib.rs`; presence gates in `presence.rs`) |
@@ -159,10 +159,10 @@ system temp directory.
   `fed-phone:` case remains covered by existing bind-adapter unit tests, not by
   a fabricated phone identity. Supervisor nonce records are seeded for the
   in-process scope owner and carriers, so supervised spawning remains untested.
-- **Config.** The manifest's config schema is an empty object. Production
-  `Options` use wall time, an unavailable resolver (no Entorhinal names; cards
-  show raw agent ids) and a no-op notifier (no pushes until Callosum's
-  `surface-notify/v1` exists) (`Options::default`, `lib.rs:192-205`).
+- **Config.** The manifest's config schema is an empty object. Production uses
+  wall time, names of Fonsos and projects from Entorhinal (`production_options` in
+  `main.rs`; a card shows the raw id only while a name can't be read) and a no-op
+  notifier (no pushes until Callosum's `surface-notify/v1` exists).
 - **Push sender switch.** Core still sends card push notifications. Cingulate's
   notifier takes over after the computer's notification key moves into the
   Claustrum vault, the phone can open authenticated (HPKE Auth mode) pushes, and
