@@ -387,7 +387,8 @@ asker scope has definitely ended. The asker is the scope stamped at
 `consent.request` (a worker's own scope, not its parent). Liveness follows the
 permission-ask `scope.describe` rules: an ended scope, a replaced epoch, or a
 definitively non-live scope counts; unknown, unsynced or unreachable liveness
-does not. Cards without a recorded scope are left alone. Passes are bounded and
+does not. Cards without a recorded scope are left alone. A live session is asked
+about at most every 15 seconds. Passes are bounded and
 uncertain lookups use the existing bounded exponential maintenance backoff.
 Acknowledgment does not exclude a retained card. Pending cards, `flow_decision`
 cards and permission asks are not backstopped. The backstop atomically rechecks

@@ -11,6 +11,7 @@ pub(super) struct Maintenance {
     after: Option<String>,
     retry_at_ms: i64,
     attempts: u32,
+    askers: access::RecentlyChecked,
 }
 
 impl Handler {
@@ -23,6 +24,7 @@ impl Handler {
         if cingulate_store::retry_waits(state.retry_at_ms, now) {
             return Ok(());
         }
+        state.askers.forget_old(now);
         let page = self
             .with_store(|store| store.execution_candidates(state.after.as_deref(), BATCH_SIZE, now))
             .await?;
@@ -32,8 +34,13 @@ impl Handler {
         }
         let deadline = tokio::time::Instant::now() + PASS_BUDGET;
         let mut unavailable = false;
+        let mut asked = false;
         let mut interrupted = false;
         for record in page.records {
+            if state.askers.contains(&record.elicitation_id) {
+                state.after = Some(record.elicitation_id);
+                continue;
+            }
             let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
             if remaining.is_zero() {
                 interrupted = true;
@@ -45,6 +52,7 @@ impl Handler {
                     .describe_asker(record.asker.as_ref().expect("candidate asker")),
             )
             .await;
+            asked = true;
             match life {
                 Ok(Ok(ScopeLife::Gone)) => {
                     self.with_store(|store| {
@@ -55,7 +63,7 @@ impl Handler {
                     })
                     .await?;
                 }
-                Ok(Ok(ScopeLife::Live(_))) => {}
+                Ok(Ok(ScopeLife::Live(_))) => state.askers.add(&record.elicitation_id, now),
                 Ok(Ok(ScopeLife::Unknown)) | Ok(Err(_)) | Err(_) => unavailable = true,
             }
             state.after = Some(record.elicitation_id);
@@ -68,7 +76,7 @@ impl Handler {
             state.retry_at_ms =
                 now.saturating_add(cingulate_store::maintenance_backoff_ms(state.attempts));
             state.attempts = state.attempts.saturating_add(1);
-        } else {
+        } else if asked {
             state.attempts = 0;
             state.retry_at_ms = now;
         }

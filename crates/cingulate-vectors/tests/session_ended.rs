@@ -247,6 +247,23 @@ async fn execution_backstop_pages_past_live_cards_and_backs_off_unknown_scopes()
     assert_eq!(ended.described.lock().unwrap().len(), 40);
 }
 
+#[tokio::test]
+async fn execution_backstop_asks_about_a_live_session_every_15_seconds() {
+    let fixture = Fixture::open(None).await;
+    let requester = worker::stamp("cerebellum", ScopeKind::Head);
+    session_ended::answered(&fixture, &requester).await;
+    let runtime = worker::Runtime::new(Ok(ScopeLife::Live(worker::head())));
+    fixture.handler.set_access_runtime(runtime.clone());
+    for (now, probes) in [(0, 1), (14_999, 1), (15_000, 2), (29_999, 2), (30_000, 3)] {
+        fixture.clock.set(ANSWERED + now);
+        // An empty page starts the scan again, so one tick isn't enough.
+        for _ in 0..3 {
+            fixture.handler.timer_tick().await.unwrap();
+        }
+        assert_eq!(runtime.described.lock().unwrap().len(), probes, "at {now}");
+    }
+}
+
 #[tokio::test(start_paused = true)]
 async fn execution_backstop_bounds_unreachable_scope_probe_time() {
     struct HungRuntime;

@@ -27,11 +27,34 @@ const ASKER_BATCH_SIZE: usize = 16;
 const ASKER_PASS_BUDGET: Duration = Duration::from_secs(1);
 const ASKER_PROBE_BUDGET: Duration = Duration::from_millis(250);
 
+/// How often a session is asked about while its card or request is open.
+const SESSION_CHECK_MS: i64 = 15_000;
+
+/// The cards and requests whose session was asked about a moment ago. A new one
+/// isn't in here, so it is checked with the next tick.
+#[derive(Default)]
+pub(super) struct RecentlyChecked(HashMap<String, i64>);
+
+impl RecentlyChecked {
+    pub(super) fn forget_old(&mut self, now: i64) {
+        self.0
+            .retain(|_, at| (0..SESSION_CHECK_MS).contains(&now.saturating_sub(*at)));
+    }
+    pub(super) fn contains(&self, id: &str) -> bool {
+        self.0.contains_key(id)
+    }
+    pub(super) fn add(&mut self, id: &str, now: i64) {
+        self.0.insert(id.to_owned(), now);
+    }
+}
+
 #[derive(Default)]
 pub(super) struct Maintenance {
     after: Option<String>,
     retry_at_ms: i64,
     attempts: u32,
+    askers: RecentlyChecked,
+    heads: RecentlyChecked,
 }
 
 #[derive(serde::Serialize)]
@@ -913,43 +936,61 @@ impl Handler {
         Ok(())
     }
     pub(super) async fn access_maintenance(&self) -> Result<(), Refusal> {
-        for record in self.with_store(ConsentStore::access_pending).await? {
-            if record.state == "pending:head" {
-                if let Some(head) = &record.identity.head {
-                    if matches!(
-                        self.access_runtime().describe(head).await,
-                        Ok(ScopeLife::Gone)
-                    ) {
-                        if let Some(record) = self
-                            .with_store(|store| {
-                                store.access_head_gone(
-                                    &record.elicitation_id,
-                                    self.inner.options.clock.now_ms(),
-                                )
-                            })
-                            .await?
-                        {
-                            self.wake(&record.elicitation_id);
-                        }
-                    }
-                }
-            }
+        // Manual ticks share the cursor and retry delay with the timer.
+        if let Ok(mut state) = self.inner.access_maintenance.try_lock() {
+            self.access_head_maintenance(&mut state.heads).await?;
+            self.access_asker_maintenance(&mut state).await?;
         }
-        self.access_asker_maintenance().await?;
         // Not awaited: core can take seconds to answer, and the next tick has
         // to expire cards and look for ended sessions meanwhile.
         self.spawn_pending_notices().await;
         Ok(())
     }
-    async fn access_asker_maintenance(&self) -> Result<(), Refusal> {
-        // Manual ticks share the cursor and retry delay with the timer.
-        let Ok(mut state) = self.inner.access_maintenance.try_lock() else {
-            return Ok(());
-        };
+
+    async fn access_head_maintenance(&self, checked: &mut RecentlyChecked) -> Result<(), Refusal> {
+        let now = self.inner.options.clock.now_ms();
+        checked.forget_old(now);
+        let deadline = tokio::time::Instant::now() + ASKER_PASS_BUDGET;
+        for record in self.with_store(ConsentStore::access_pending).await? {
+            let Some(head) = &record.identity.head else {
+                continue;
+            };
+            if record.state != "pending:head" || checked.contains(&record.elicitation_id) {
+                continue;
+            }
+            let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
+            if remaining.is_zero() {
+                break;
+            }
+            let life = tokio::time::timeout(
+                remaining.min(ASKER_PROBE_BUDGET),
+                self.access_runtime().describe(head),
+            )
+            .await;
+            checked.add(&record.elicitation_id, now);
+            if matches!(life, Ok(Ok(ScopeLife::Gone))) {
+                if let Some(record) = self
+                    .with_store(|store| {
+                        store.access_head_gone(
+                            &record.elicitation_id,
+                            self.inner.options.clock.now_ms(),
+                        )
+                    })
+                    .await?
+                {
+                    self.wake(&record.elicitation_id);
+                }
+            }
+        }
+        Ok(())
+    }
+
+    async fn access_asker_maintenance(&self, state: &mut Maintenance) -> Result<(), Refusal> {
         let now = self.inner.options.clock.now_ms();
         if cingulate_store::retry_waits(state.retry_at_ms, now) {
             return Ok(());
         }
+        state.askers.forget_old(now);
         let records = self
             .with_store(|store| store.access_pending_page(state.after.as_deref(), ASKER_BATCH_SIZE))
             .await?;
@@ -959,7 +1000,12 @@ impl Handler {
         }
         let deadline = tokio::time::Instant::now() + ASKER_PASS_BUDGET;
         let mut unavailable = false;
+        let mut asked = false;
         for record in records {
+            if state.askers.contains(&record.elicitation_id) {
+                state.after = Some(record.elicitation_id);
+                continue;
+            }
             let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
             if remaining.is_zero() {
                 break;
@@ -969,6 +1015,7 @@ impl Handler {
                 self.access_runtime().describe_asker(&record.identity.asker),
             )
             .await;
+            asked = true;
             match life {
                 Ok(Ok(ScopeLife::Gone)) => {
                     if let Some(mutation) = self
@@ -983,7 +1030,8 @@ impl Handler {
                         self.access_changed(&mutation).await;
                     }
                 }
-                Ok(Ok(ScopeLife::Live(_))) => {}
+                Ok(Ok(ScopeLife::Live(_))) => state.askers.add(&record.elicitation_id, now),
+                // Not a check: the growing delay below decides about the next one.
                 Ok(Ok(ScopeLife::Unknown)) | Ok(Err(_)) | Err(_) => unavailable = true,
             }
             state.after = Some(record.elicitation_id);
@@ -992,7 +1040,7 @@ impl Handler {
             state.retry_at_ms =
                 now.saturating_add(cingulate_store::maintenance_backoff_ms(state.attempts));
             state.attempts = state.attempts.saturating_add(1);
-        } else {
+        } else if asked {
             state.attempts = 0;
             state.retry_at_ms = now;
         }

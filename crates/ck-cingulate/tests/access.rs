@@ -32,6 +32,7 @@ impl Clock for TestClock {
 }
 struct Runtime {
     life: Mutex<ScopeLife>,
+    head_probes: Mutex<usize>,
     asker_life: Mutex<Result<ScopeLife, String>>,
     ended_askers: Mutex<Vec<String>>,
     asker_delay: Mutex<Duration>,
@@ -61,6 +62,7 @@ impl AwaitHook for WaitHook {
 #[async_trait]
 impl AccessRuntime for Runtime {
     async fn describe(&self, _: &ScopeIdentity) -> Result<ScopeLife, String> {
+        *self.head_probes.lock().unwrap() += 1;
         Ok(self.life.lock().unwrap().clone())
     }
     async fn describe_asker(&self, scope: &ScopeIdentity) -> Result<ScopeLife, String> {
@@ -287,6 +289,7 @@ impl Fixture {
         let path = dir.path().join("store.sqlite");
         let runtime = Arc::new(Runtime {
             life: Mutex::new(ScopeLife::Live(head())),
+            head_probes: Mutex::new(0),
             asker_life: Mutex::new(Ok(ScopeLife::Live(head()))),
             ended_askers: Mutex::default(),
             asker_delay: Mutex::new(Duration::ZERO),
@@ -1977,6 +1980,11 @@ async fn head_scope_ending_refuses_but_unknown_liveness_waits() {
     f.handler.timer_tick().await.unwrap();
     assert_eq!(f.get(&id).await["state"], "pending:head");
     *f.runtime.life.lock().unwrap() = ScopeLife::Gone;
+    // The session is asked about again after 15 seconds.
+    f.clock.0.send_replace(15_999);
+    f.handler.timer_tick().await.unwrap();
+    assert_eq!(f.get(&id).await["state"], "pending:head");
+    f.clock.0.send_replace(16_000);
     f.handler.timer_tick().await.unwrap();
     assert_eq!(f.get(&id).await["outcome"], "access_head_gone");
 }
@@ -2121,19 +2129,38 @@ async fn shared_macos_card_stays_until_the_session_that_asked_last_ends() {
         .lock()
         .unwrap()
         .push("second-session".into());
+    // The card's session is asked about every 15 seconds.
+    f.clock.0.send_replace(20_000);
     two_ticks().await;
     assert_eq!(f.get(id).await["outcome"], "access_asker_gone");
 }
 
 #[tokio::test]
-async fn access_asker_live_keeps_pending_and_probes_again_without_backoff() {
+async fn open_requests_ask_about_their_sessions_at_once_and_then_every_15_seconds() {
     let f = Fixture::new(true).await;
     let id = f.ask(&stamp("aft", ScopeKind::Head), request(None)).await;
-    for _ in 0..3 {
+    let mut worker = request(Some("allow"));
+    worker["call_key"] = json!("worker");
+    let worker = f.ask(&stamp("aft", ScopeKind::Worker), worker).await;
+    let probes = || {
+        (
+            f.runtime.asker_probes.lock().unwrap().len(),
+            *f.runtime.head_probes.lock().unwrap(),
+        )
+    };
+    let (_, filing) = probes();
+    f.handler.timer_tick().await.unwrap();
+    assert_eq!(probes(), (2, filing + 1), "with the first tick");
+    // A minute in which nothing changes, one tick a second.
+    for second in 1..=60 {
+        f.clock.0.send_replace(1000 + second * 1000);
         f.handler.timer_tick().await.unwrap();
     }
+    let (askers, heads) = probes();
+    assert!((8..=10).contains(&askers), "{askers} for two requests");
+    assert_eq!(heads - filing, 5);
     assert_eq!(f.get(&id).await["state"], "pending:user");
-    assert_eq!(f.runtime.asker_probes.lock().unwrap().len(), 2);
+    assert_eq!(f.get(&worker).await["state"], "pending:head");
     assert!(!f
         .phone_notices
         .0
