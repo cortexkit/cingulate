@@ -46,6 +46,8 @@
   waited five seconds for every 64 of them while Connected Devices hung or restarted.
 - "On all computers" is no longer offered for a permission that was removed here and then given again,
   because that removal was always refused.
+- A removed permission that had a time limit leaves the page when that time is over. Before, it stayed for
+  ever if one of its computers never answered again.
 - Newer shared libraries. When the message bus loses a change while a computer's own bus restarts, it is
   noticed within five seconds instead of minutes later.
 

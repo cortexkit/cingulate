@@ -975,6 +975,8 @@ If the removal is not complete but every listed computer either reports the
 grant `removed`, `expired`, or `superseded` or reports the removal `applied`,
 the row drops without a completion marker. For a local revoke, only the other
 computers count. An unanswered grant and a pending removal are independent facts.
+**(0.75.0)** A kept row also drops at its own `expires_at_ms`, like any other row: the
+permission then counts on no computer, whatever the computers last reported.
 
 **(0.65.0)** A kept `all_computers` row can carry `revoke.failed: {code}` when the
 guard confirmed the local removal but could not confirm a removal reference and

@@ -1,4 +1,5 @@
-//! Checks for `fleet.revoke_all` on `permissions.list_all` and its relation to
+//! Checks for shared permissions on the Permissions page: the rows that stay
+//! after a removal, and `fleet.revoke_all` and its relation to
 //! `scope_unsupported` on `permissions.revoke` with `scope: "all_computers"`.
 //! The member promises only one direction: where `revoke_all: true` appears, an
 //! `all_computers` removal is accepted. A row without it may still accept a
@@ -914,6 +915,32 @@ async fn a_kept_row_with_a_replacement_does_not_offer_removal_everywhere() {
             let reply = revoke_all_of_row(&fixture, row, !kept).await.unwrap();
             let expected = if kept { "refused" } else { "pending" };
             assert_eq!(reply["results"][0]["outcome"], expected, "{reply}");
+        }
+    }
+}
+
+#[tokio::test]
+async fn a_kept_row_leaves_the_page_when_its_permission_ends() {
+    // PEER never reports anything, so nothing else would ever settle the row.
+    for scope in ["this_computer", "all_computers"] {
+        let statuses = new_statuses();
+        let mut limited = fleet_row("shared", "shared", 90);
+        limited["expires_at_ms"] = json!(NOW_MS + 1_000);
+        let listed = runtime(vec![limited], true, true, true, Bus::Listed, &statuses);
+        let fixture = open_fixture(listed).await;
+        let request = json!({"scope":scope,"targets":[{"module":MODULE,"id":"shared",
+            "grant_id":format!("{:032x}", 90)}]});
+        confirmed_phone_revoke(&fixture.handler, request)
+            .await
+            .unwrap();
+        let empty = runtime(vec![], true, true, true, Bus::Listed, &statuses);
+        fixture.handler.set_permissions_runtime(empty);
+
+        for (now, rows) in [(NOW_MS + 999, 1), (NOW_MS + 1_000, 0)] {
+            fixture.set_now(now);
+            let listed = list(&fixture.handler, json!({})).await;
+            let grants = module_entry(&listed, MODULE)["grants"].as_array().unwrap();
+            assert_eq!(grants.len(), rows, "{scope} at {now}: {listed}");
         }
     }
 }

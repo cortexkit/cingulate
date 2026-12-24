@@ -338,11 +338,16 @@ impl Handler {
         let now = self.inner.options.clock.now_ms();
         let mut finished = Vec::new();
         for snapshot in page.kept {
-            if snapshot
+            // After its own end a permission counts on no computer, whatever
+            // the others last reported.
+            let ended = snapshot.row["expires_at_ms"]
+                .as_i64()
+                .is_some_and(|at| at <= now);
+            let completed_long_ago = snapshot
                 .completion
                 .as_ref()
-                .is_some_and(|completion| now.saturating_sub(completion.at_ms) >= RETENTION_MS)
-            {
+                .is_some_and(|completion| now.saturating_sub(completion.at_ms) >= RETENTION_MS);
+            if ended || completed_long_ago {
                 finished.push(snapshot);
             } else if (page.agent_id).is_none_or(|id| snapshot.row["agent_id"] == id) {
                 kept_by_module
