@@ -187,6 +187,12 @@ pub struct ElicitationRecord {
     /// change of the card like any other. Never set on a card that isn't everyday.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub everyday_check: bool,
+    /// The person's setting lets a tap sign an everyday permission of this card, and
+    /// the card doesn't ask for the check itself. Follows the setting and is stored
+    /// for the same reasons as `everyday_check`. It doesn't say that the card has such
+    /// a permission, because that can depend on the ticks.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub tap_signs: bool,
     /// The filing route was a daemon-stamped head without an agent.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub quick_session: bool,
@@ -201,8 +207,13 @@ impl ElicitationRecord {
 
     /// Take over the person's setting. Returns whether that changed the card.
     pub(crate) fn follow_everyday_check(&mut self, check: bool) -> bool {
+        let tap_signs = !check
+            && self.request.require_presence != Some(true)
+            && self.request.has_option_grants();
         let check = check && self.request.is_everyday();
-        std::mem::replace(&mut self.everyday_check, check) != check
+        let was = (self.everyday_check, self.tap_signs);
+        (self.everyday_check, self.tap_signs) = (check, tap_signs);
+        was != (check, tap_signs)
     }
 
     pub fn session_choice_not_offered(&self, choice: &str) -> bool {
@@ -243,6 +254,7 @@ impl ElicitationRecord {
         object.remove("head");
         object.remove("quickSession");
         object.remove("everydayCheck");
+        object.remove("tapSigns");
         object.remove("late");
         object.remove("noticeRound");
         if phone {

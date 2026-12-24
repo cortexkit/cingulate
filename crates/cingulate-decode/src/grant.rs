@@ -3,8 +3,8 @@ use std::collections::BTreeMap;
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
 use cingulate_grant::{render, CardRow, GrantPayload, Names, RecordFacts, SubjectKind};
 use cortexkit_fleet_records::{
-    encode_container, encode_list_container, verify, Computers, Context, Grant, KeyBook, Kind,
-    Record, Signer,
+    encode_container, encode_list_container, Computers, Context, Grant, KeyBook, Kind, Record,
+    Signer, Verified,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -16,9 +16,11 @@ mod container;
 mod signatures;
 pub use choices::{GrantAlternatives, GrantBatch, GrantDuration, GrantLocalAnswer, GrantRequest};
 pub use container::{SignedDeny, SignedGrant, SignedLift, SignedRecord};
-pub use signatures::{CardSignatures, SignedThings};
+pub use signatures::{CardSignatures, SignedBy, SignedThings};
 
 pub(crate) use choices::{joined_names, subject_names, SubjectNames};
+
+type Verify = fn(&[u8], &Context<'_>) -> Result<Verified, cortexkit_fleet_records::Refusal>;
 
 /// The longest delivery window a fleet record may have.
 const MAX_DELIVERY_WINDOW_MS: i64 = 7 * 24 * 60 * 60 * 1000;
@@ -229,41 +231,23 @@ impl GrantCardBody {
         Ok((id, container))
     }
 
-    /// Whether a container of this record was signed by a device in `keys` that
-    /// may still sign. It doesn't matter here which computers the record names.
-    pub fn signature_verifies(
-        &self,
-        container: &[u8],
-        keys: &dyn KeyBook,
-        now_ms: i64,
-    ) -> Result<bool, Refusal> {
-        Ok(self.verified(container, keys, now_ms)?.is_ok())
-    }
-
-    /// Whether a device in `keys` signed something else than this record. It isn't
-    /// said of a device that `keys` doesn't know, because its key may still arrive.
-    pub fn signature_is_wrong(
-        &self,
-        container: &[u8],
-        keys: &dyn KeyBook,
-        now_ms: i64,
-    ) -> Result<bool, Refusal> {
-        Ok(self.verified(container, keys, now_ms)? == Err("signature_invalid"))
-    }
-
-    /// `Err` is the code of the first check that the container didn't pass.
+    /// Check a container of this record with `verify`, one of the two functions of
+    /// the shared library. The inner `Err` is the first check that it didn't pass. It
+    /// doesn't matter here which computers the record names.
     fn verified(
         &self,
+        verify: Verify,
         container: &[u8],
         keys: &dyn KeyBook,
         now_ms: i64,
-    ) -> Result<Result<(), &'static str>, Refusal> {
+    ) -> Result<Result<(), cortexkit_fleet_records::Refusal>, Refusal> {
+        let invalid = cortexkit_fleet_records::Refusal::RecordInvalid;
         let record = self.record("grant")?;
         let Computers::Listed(computers) = &record.computers else {
-            return Ok(Err("record_invalid"));
+            return Ok(Err(invalid));
         };
         let Some(machine_id) = computers.first() else {
-            return Ok(Err("record_invalid"));
+            return Ok(Err(invalid));
         };
         let context = Context {
             expected_kinds: &[Kind::Grant],
@@ -273,9 +257,7 @@ impl GrantCardBody {
             keys,
             first_apply: true,
         };
-        Ok(verify(container, &context)
-            .map(|_| ())
-            .map_err(|error| error.code()))
+        Ok(verify(container, &context).map(|_| ()))
     }
 
     pub fn deadline(&self, now_ms: i64, ttl_ms: Option<i64>) -> Result<i64, Refusal> {

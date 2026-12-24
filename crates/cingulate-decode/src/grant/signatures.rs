@@ -8,7 +8,9 @@
 
 use std::collections::BTreeSet;
 
-use cortexkit_fleet_records::Record;
+use cortexkit_fleet_records::{
+    verify, verify_tapped, KeyBook, Record, Refusal as Unverified, Signer,
+};
 use serde_json::{Map, Value};
 
 use super::{invalid_answer, sha256_hex, GrantCardBody, GrantSignature};
@@ -86,8 +88,8 @@ impl SignedThings<'_> {
 }
 
 /// The signatures of an approval, checked against the card they came for.
-/// Approvals never verifies them cryptographically; the guard that enforces a
-/// permission does.
+/// The guard that enforces a permission verifies them. Approvals asks for
+/// [`CardSignatures::signed_by`] only on an ordinary card.
 pub enum CardSignatures {
     /// One signature for each record, by grant id.
     Each(Vec<(String, GrantSignature)>),
@@ -96,6 +98,29 @@ pub enum CardSignatures {
         signature: GrantSignature,
         digests: Vec<String>,
     },
+}
+
+/// What the known device keys say about the signatures of one answer. A device can
+/// have two keys: the first asks for "Verify it's you" at every signature, the
+/// second signs after a tap.
+///
+/// The order of the variants matters: if the records of one answer differ, the
+/// answer gets the variant that is listed last.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum SignedBy {
+    /// Everything was signed with first keys.
+    Check,
+    /// The answer signs one record, with a second key. Whether a tap is enough for
+    /// that record isn't said.
+    Tap,
+    /// No known key made the signature, or the record fails another check. The key
+    /// may still arrive.
+    Unknown,
+    /// A second key signed what a tap is never enough for: more than one record. Or
+    /// the key has been removed.
+    TapRefused,
+    /// A device signed something else than what the answer takes.
+    SomethingElse { tap: bool },
 }
 
 impl CardSignatures {
@@ -147,6 +172,55 @@ impl CardSignatures {
                     .collect()
             }
         }
+    }
+}
+
+impl CardSignatures {
+    /// Who signed what the answer takes, according to `keys`.
+    pub fn signed_by(
+        &self,
+        things: &SignedThings<'_>,
+        keys: &dyn KeyBook,
+        now_ms: i64,
+    ) -> Result<SignedBy, Refusal> {
+        let mut answer = SignedBy::Check;
+        for ((id, entry), (_, container)) in things.records.iter().zip(self.containers(things)?) {
+            let signed = match entry.verified(verify, &container, keys, now_ms)? {
+                Ok(()) => SignedBy::Check,
+                Err(Unverified::SignatureInvalid) => SignedBy::SomethingElse { tap: false },
+                Err(Unverified::SignerUnknown) => {
+                    match entry.verified(verify_tapped, &container, keys, now_ms)? {
+                        Ok(()) if things.records.len() == 1 => SignedBy::Tap,
+                        Ok(()) => SignedBy::TapRefused,
+                        Err(Unverified::SignatureInvalid) => SignedBy::SomethingElse { tap: true },
+                        // The refusal is the same for a key that nobody knows.
+                        Err(_) if self.has_second_key(id, keys) => SignedBy::TapRefused,
+                        Err(_) => SignedBy::Unknown,
+                    }
+                }
+                Err(_) => SignedBy::Unknown,
+            };
+            answer = answer.max(signed);
+        }
+        Ok(answer)
+    }
+
+    /// Whether the signature over this record names a second key. A key in both
+    /// lists of the key book counts as unknown.
+    fn has_second_key(&self, grant_id: &str, keys: &dyn KeyBook) -> bool {
+        let signature = match self {
+            Self::List { signature, .. } => Some(signature),
+            Self::Each(signatures) => signatures
+                .iter()
+                .find(|(signed, _)| signed == grant_id)
+                .map(|(_, signature)| signature),
+        };
+        signature.is_some_and(|signature| match &signature.signer {
+            Signer::Device { fingerprint } => {
+                keys.tap_device(fingerprint).is_some() && keys.device(fingerprint).is_none()
+            }
+            _ => false,
+        })
     }
 }
 

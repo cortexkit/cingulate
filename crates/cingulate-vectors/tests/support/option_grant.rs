@@ -13,10 +13,15 @@ use ck_cingulate::{
     Handler, PermissionsCallError, PermissionsCatalog, PermissionsRuntime, ResolvedAgent, Resolver,
 };
 use cortexkit_fleet_records::{
-    encode_container, signing_input, verify, Context, Kind, Record, Signer,
+    encode_container, signing_input, verify, verify_tapped, Context, DeviceKey, KeyBook, Kind,
+    Record, Signer,
 };
 use serde_json::{json, Value};
-use subc_client_rs::{test_support::ModuleHarness, HandlerOutcome, RouteBindRequest, RouteHandle};
+use subc_client_rs::{
+    config::{ConfigStatus, ConfigView, Layer},
+    test_support::ModuleHarness,
+    HandlerOutcome, ModuleHandler, RouteBindRequest, RouteHandle,
+};
 use subc_protocol::FrameType;
 
 use crate::{
@@ -763,6 +768,214 @@ async fn record_publish() -> Value {
         "from_another_module_refused": other_module})
 }
 
+/// A key book with a device's second key alone, for the module that enforces the
+/// permission.
+struct SecondKey<'a>(&'a Device);
+
+impl KeyBook for SecondKey<'_> {
+    fn device(&self, _: &str) -> Option<DeviceKey> {
+        None
+    }
+
+    fn tap_device(&self, fingerprint: &str) -> Option<DeviceKey> {
+        self.0.device(fingerprint)
+    }
+
+    fn computer(&self, _: &str) -> Vec<[u8; 32]> {
+        vec![]
+    }
+}
+
+fn check_tapped_container(read: &Value, grant: &Value, second: &Device) {
+    let containers = result(read)["grant_containers"].as_array().unwrap();
+    assert_eq!(containers.len(), 1);
+    let context = Context {
+        expected_kinds: &[Kind::Grant],
+        fleet_id: &"12".repeat(16),
+        machine_id: STUDIO,
+        now_ms: NOW as u64,
+        keys: &SecondKey(second),
+        first_apply: true,
+    };
+    let verified = verify_tapped(&decode(&containers[0]["container_b64url"]), &context).unwrap();
+    let record = Record::decode(&decode(&grant["record_b64url"])).unwrap();
+    assert_eq!(verified.record, record);
+}
+
+/// What Connected Devices knows about a device with both keys.
+fn both_keys(first: &Device, second: &Device) -> Value {
+    let known = |device: &Device| {
+        json!([{"fingerprint": device.fingerprint, "registered_at_ms": 1,
+            "public_key_b64url": encode(&device.public_key())}])
+    };
+    json!({"devices": known(first), "tap_devices": known(second), "computers": []})
+}
+
+impl Scene {
+    /// A phone with both keys, at the setting "tap".
+    async fn with_second_key() -> (Self, Device) {
+        let scene = Self::new(ROUTES[0]).await;
+        let second = Device::p256(9);
+        *scene.devices.key_book.lock().unwrap() = Some(both_keys(&scene.device, &second));
+        scene.set("tap").await;
+        (scene, second)
+    }
+
+    /// Deliver the person's setting as the CortexKit service does.
+    async fn set(&self, value: &str) -> Value {
+        let setting = json!({"card_check": value});
+        let sources = [("/card_check".to_owned(), Layer::User)].into();
+        let status = ConfigStatus::Unstamped;
+        let view = ConfigView::new(1, setting.clone(), sources, vec![], status);
+        self.handler.config_apply(view).await.unwrap();
+        setting
+    }
+
+    async fn list(&mut self) -> Value {
+        self.app(
+            "consent.list_pending",
+            json!({"clientFeatures": features()}),
+        )
+        .await
+    }
+
+    /// Send an answer that a tap isn't enough for.
+    async fn needs_check(&mut self, params: Value) -> Value {
+        let refused = self.app("consent.answer", params).await;
+        assert_eq!(refusal_code(&refused), "elicitation_presence_required");
+        assert!(result(&refused)["message"].is_string());
+        assert_eq!(result(&refused)["elicitation"]["state"], "pending");
+        refused
+    }
+}
+
+fn signing(card: &Value) -> &Value {
+    &card["options"][1]["grant"]["signing"]
+}
+
+async fn tapped() -> Value {
+    let (mut scene, second) = Scene::with_second_key().await;
+    let (filed, id) = scene.file(email_card(named(permission(1).filed()))).await;
+    let list = scene.list().await;
+    let card = &result(&list)["records"][0];
+    assert_eq!(signing(card), "tap");
+    let grant = card["options"][1]["grant"].clone();
+    let mut params = choose(&id, "always_exact", features());
+    let signed = sign(&second, &mut params, &[&grant]);
+    let answer = scene.app("consent.answer", params).await;
+    assert_eq!(result(&answer)["ok"], true, "{answer}");
+    let read_back = scene.read_back(&id).await;
+    for reply in [&result(&answer)["elicitation"], result(&read_back)] {
+        assert!(reply.get("presence").is_none());
+    }
+    check_tapped_container(&read_back, &grant, &second);
+    scene.end().await;
+    json!({"file": filed, "list": list, "signed_with_tap": signed, "answer": answer,
+        "requester_get": read_back})
+}
+
+/// The setting asks for the check while the card is open. An app that didn't read the
+/// card again still sends the tap.
+async fn stricter_setting() -> Value {
+    let (mut scene, second) = Scene::with_second_key().await;
+    let (filed, id) = scene.file(email_card(named(permission(1).filed()))).await;
+    let list = scene.list().await;
+    let grant = result(&list)["records"][0]["options"][1]["grant"].clone();
+    let setting = scene.set("tap_and_check").await;
+    let mut params = choose(&id, "always_exact", features());
+    let tapped = sign(&second, &mut params, &[&grant]);
+    let refused = scene.needs_check(params.clone()).await;
+    let list_again = scene.list().await;
+    assert_eq!(signing(&result(&list)["records"][0]), "tap");
+    assert_eq!(signing(&result(&list_again)["records"][0]), "check");
+    assert_ne!(result(&list)["revision"], result(&list_again)["revision"]);
+    let signed = sign(&scene.device, &mut params, &[&grant]);
+    let answer = scene.app("consent.answer", params).await;
+    assert_eq!(result(&answer)["ok"], true, "{answer}");
+    scene.end().await;
+    json!({"file": filed, "list": list, "setting_becomes": setting,
+        "signed_with_tap": tapped, "answer_with_tap_refused": refused,
+        "list_again": list_again, "signed_with_check": signed, "answer": answer})
+}
+
+async fn tap_on_card_with_check() -> Value {
+    let (mut scene, second) = Scene::with_second_key().await;
+    let mut card = email_card(named(permission(1).filed()));
+    card["require_presence"] = json!(true);
+    let (filed, id) = scene.file(card).await;
+    let get = scene.read(&id, features()).await;
+    assert_eq!(signing(result(&get)), "check");
+    let grant = result(&get)["options"][1]["grant"].clone();
+    let mut params = choose(&id, "always_exact", features());
+    let tapped = sign(&second, &mut params, &[&grant]);
+    let refused = scene.needs_check(params.clone()).await;
+    let signed = sign(&scene.device, &mut params, &[&grant]);
+    let answer = scene.app("consent.answer", params).await;
+    assert_eq!(result(&answer)["elicitation"]["presence"], "verified");
+    scene.end().await;
+    json!({"file": filed, "get": get, "signed_with_tap": tapped,
+        "answer_with_tap_refused": refused, "signed_with_check": signed, "answer": answer})
+}
+
+/// Two ticked permissions, which one tap never signs, with `signing` of each.
+async fn tap_on_sections(chat_holder: Value, says: [&str; 2]) -> Value {
+    let (mut scene, second) = Scene::with_second_key().await;
+    let mut chat = section("chat", 2, "plexus", NOW);
+    chat["grant"]["records"][0]["holders"]["cedar"] = json!({"holder": chat_holder});
+    let (filed, id) = scene.file(install_card(vec![gmail(), chat])).await;
+    let ticks = json!({"gmail": ["cedar"], "chat": ["cedar"]});
+    let picked = scene.picked(&id, &ticks).await;
+    let grants: Vec<_> = result(&picked)["grants"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .collect();
+    let served: Vec<_> = grants.iter().map(|grant| &grant["signing"]).collect();
+    assert_eq!(served, says);
+    let mut params = with_picks(choose(&id, "install", features()), &ticks);
+    let tapped = sign(&second, &mut params, &grants);
+    let refused = scene.needs_check(params.clone()).await;
+    params.as_object_mut().unwrap().remove("grantListSignature");
+    let signed = sign(&scene.device, &mut params, &grants);
+    let answer = scene.app("consent.answer", params).await;
+    assert_eq!(result(&answer)["ok"], true, "{answer}");
+    scene.end().await;
+    json!({"file": filed, "picked_grants": picked, "signed_with_tap": tapped,
+        "answer_with_tap_refused": refused, "signed_with_check": signed, "answer": answer})
+}
+
+async fn tap_over_something_else() -> Value {
+    let (mut scene, second) = Scene::with_second_key().await;
+    let (filed, id) = scene.file(email_card(named(permission(1).filed()))).await;
+    let get = scene.read(&id, features()).await;
+    let grant = result(&get)["options"][1]["grant"].clone();
+    let mut params = choose(&id, "always_exact", features());
+    sign(&second, &mut params, &[&grant]);
+    params["grantSignatures"][0]["signature_b64url"] = json!(encode(&second.sign(b"another text")));
+    let refused = scene.app("consent.answer", params).await;
+    assert_eq!(refusal_code(&refused), "elicitation_invalid_answer");
+    let get_again = scene.read(&id, features()).await;
+    assert_eq!(result(&get_again), result(&get));
+    scene.end().await;
+    json!({"file": filed, "get": get, "answer_refused": refused, "get_again": get_again})
+}
+
+/// Permissions that a second key signs after a tap, and where that isn't enough.
+async fn tap() -> Value {
+    let agent = json!({"kind": "agent", "agent_id": "agent-cedar"});
+    json!({
+        "setting": {"card_check": "tap"},
+        "key_book": both_keys(&Device::p256(7), &Device::p256(9)),
+        "option": tapped().await,
+        "option_after_stricter_setting": stricter_setting().await,
+        "option_on_card_with_check": tap_on_card_with_check().await,
+        "sections_with_one_everyday":
+            tap_on_sections(json!({"kind": "computer"}), ["tap", "check"]).await,
+        "sections_with_two_everyday": tap_on_sections(agent, ["tap", "tap"]).await,
+        "signature_over_something_else": tap_over_something_else().await,
+    })
+}
+
 pub async fn generate() -> BTreeMap<String, Vec<u8>> {
     let mut values = BTreeMap::new();
     for route in ROUTES {
@@ -770,5 +983,6 @@ pub async fn generate() -> BTreeMap<String, Vec<u8>> {
     }
     values.insert("filing-refusals.json".into(), filing_refusals().await);
     values.insert("record-publish.json".into(), record_publish().await);
+    values.insert("tap.json".into(), tap().await);
     list_signature::files(CORPUS, values)
 }

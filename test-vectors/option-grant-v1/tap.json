@@ -1,0 +1,3046 @@
+{
+  "key_book": {
+    "computers": [],
+    "devices": [
+      {
+        "fingerprint": "c8f193e678e762f9c4b28fc9e11a6e43d5cd792d2e1e376e56b80a76f22744ac",
+        "public_key_b64url": "BB4YUy_UdUwC8wQdnHXOszuD_9gax85P6ILMscmLxYlupGwxHE4v9A3ZajZT5uRURdMt_khuztdcepDGoYiBwKM",
+        "registered_at_ms": 1
+      }
+    ],
+    "tap_devices": [
+      {
+        "fingerprint": "d8c6b0c7044fabbbfe6c30529fdea262f35a66bb454cd3235353f1dd3b5a4931",
+        "public_key_b64url": "BHE1-k_ZOgnc6Yu_aBtL_PUOfA1jVOYq-wv_KjQpYXhl7UwfAt25Aj7lalV-UV1qncZsEfIglg3llDNN9Yh3ZyQ",
+        "registered_at_ms": 1
+      }
+    ]
+  },
+  "option": {
+    "answer": {
+      "method": "consent.answer",
+      "params": {
+        "choiceId": "always_exact",
+        "clientFeatures": [
+          "option-presence",
+          "option-grant"
+        ],
+        "elicitationId": "el_1",
+        "grantSignatures": [
+          {
+            "grant_id": "01010101010101010101010101010101",
+            "signature_b64url": "MEQCIGqWVOfPMqyiDC-KXA1XAtctV9womDLHNnKhTMRJNDbkAiBPabRZjRsHy42uViXZ6yC31BK0Vwl28DATvrXc7xwsWg",
+            "signer": "d8c6b0c7044fabbbfe6c30529fdea262f35a66bb454cd3235353f1dd3b5a4931"
+          }
+        ]
+      },
+      "reply": {
+        "result": {
+          "alreadyAnswered": false,
+          "elicitation": {
+            "answeredAtMs": 10000,
+            "answeredChoiceId": "always_exact",
+            "answeredDevice": "11111111111111111111111111111111",
+            "createdAtMs": 10000,
+            "default": "decline",
+            "elicitationId": "el_1",
+            "expiresAtMs": 610000,
+            "facts": [],
+            "kind": "consent",
+            "lateExecution": "notify_only",
+            "materialDamage": false,
+            "onExpiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "send",
+                "label": "Send"
+              },
+              {
+                "effect": "grant",
+                "grant": {
+                  "card": {
+                    "computers": [
+                      {
+                        "clash": false,
+                        "machine_id": "10000000000000000000000000000000",
+                        "name": "Studio",
+                        "name_source": "paired",
+                        "short_id": "10000000"
+                      },
+                      {
+                        "clash": false,
+                        "machine_id": "20000000000000000000000000000000",
+                        "name": "Laptop",
+                        "name_source": "paired",
+                        "short_id": "20000000"
+                      }
+                    ],
+                    "decision": "use",
+                    "expert": {
+                      "grant_id": "01010101010101010101010101010101",
+                      "issuer": "plexus",
+                      "rows": [
+                        {
+                          "actions": [
+                            {
+                              "definition_digest": "3434343434343434343434343434343434343434343434343434343434343434",
+                              "id": "send:anna@example.com"
+                            }
+                          ],
+                          "row_key": "agent:agent-cedar|package:@example/plugin-gmail|*"
+                        }
+                      ]
+                    },
+                    "expires_at_ms": null,
+                    "replaces": [],
+                    "rows": [
+                      {
+                        "changes": [],
+                        "holder": {
+                          "id": "agent-cedar",
+                          "name": "Cedar",
+                          "name_source": "directory"
+                        },
+                        "reads": [],
+                        "resource": null,
+                        "row_key": "agent:agent-cedar|package:@example/plugin-gmail|*",
+                        "sends": [
+                          "Send an email"
+                        ],
+                        "subject": {
+                          "id": "@example/plugin-gmail",
+                          "name": "Gmail",
+                          "name_source": "guard"
+                        }
+                      }
+                    ],
+                    "title": "Allow this access?"
+                  },
+                  "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0Ijoic2VuZCIsImlkIjoic2VuZDphbm5hQGV4YW1wbGUuY29tIiwibGFiZWwiOiJTZW5kIGFuIGVtYWlsIn1dLCJob2xkZXIiOnsiYWdlbnRfaWQiOiJhZ2VudC1jZWRhciIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiQGV4YW1wbGUvcGx1Z2luLWdtYWlsIiwia2luZCI6InBhY2thZ2UifX1dfQ",
+                  "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjo2MTAwMDAsImZsZWV0X2lkIjoiMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIiLCJpZCI6IjAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxIiwiaXNzdWVkX2F0X21zIjoxMDAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWdyYW50L3YxIiwicGF5bG9hZF9kaWdlc3QiOiJlOGJiODVmOTgxYTBlZDBlNTVhY2E3OTEyZjhkMjlmNzYwMzdlNWQxMDgxZmZkZmNmMGYwZDhkYzMzYTk3NGY4In0",
+                  "signing": "tap"
+                },
+                "id": "always_exact",
+                "label": "Always allow emails to anna@example.com"
+              },
+              {
+                "effect": "decline",
+                "id": "decline",
+                "label": "Don't send"
+              }
+            ],
+            "prompt": "Cedar wants to send an email with Gmail.",
+            "requesterLabel": "reserved:plexus",
+            "requesterName": "Service Connections",
+            "scope": {
+              "operation": "gmail.send"
+            },
+            "state": "answered",
+            "subject": {
+              "agentId": "agent-alf",
+              "headAgentId": "agent-alf",
+              "label": "agent-alf"
+            },
+            "target": {
+              "kind": "app",
+              "label": "Gmail"
+            },
+            "title": "Send an email",
+            "urgency": "normal"
+          },
+          "ok": true
+        }
+      },
+      "route": "phone"
+    },
+    "file": {
+      "method": "consent.request",
+      "params": {
+        "default": "decline",
+        "kind": "consent",
+        "late_execution": "notify_only",
+        "material_damage": false,
+        "on_expiry": "deny",
+        "options": [
+          {
+            "effect": "grant",
+            "id": "send",
+            "label": "Send"
+          },
+          {
+            "effect": "grant",
+            "grant": {
+              "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0Ijoic2VuZCIsImlkIjoic2VuZDphbm5hQGV4YW1wbGUuY29tIiwibGFiZWwiOiJTZW5kIGFuIGVtYWlsIn1dLCJob2xkZXIiOnsiYWdlbnRfaWQiOiJhZ2VudC1jZWRhciIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiQGV4YW1wbGUvcGx1Z2luLWdtYWlsIiwia2luZCI6InBhY2thZ2UifX1dfQ",
+              "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjo2MTAwMDAsImZsZWV0X2lkIjoiMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIiLCJpZCI6IjAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxIiwiaXNzdWVkX2F0X21zIjoxMDAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWdyYW50L3YxIiwicGF5bG9hZF9kaWdlc3QiOiJlOGJiODVmOTgxYTBlZDBlNTVhY2E3OTEyZjhkMjlmNzYwMzdlNWQxMDgxZmZkZmNmMGYwZDhkYzMzYTk3NGY4In0",
+              "subject_names": {
+                "@example/plugin-gmail": "Gmail"
+              }
+            },
+            "id": "always_exact",
+            "label": "Always allow emails to anna@example.com",
+            "local_label": "Always allow emails to anna@example.com on this computer"
+          },
+          {
+            "effect": "decline",
+            "id": "decline",
+            "label": "Don't send"
+          }
+        ],
+        "prompt": "Cedar wants to send an email with Gmail.",
+        "scope": {
+          "operation": "gmail.send"
+        },
+        "target": {
+          "kind": "app",
+          "label": "Gmail"
+        },
+        "title": "Send an email",
+        "urgency": "normal"
+      },
+      "reply": {
+        "result": {
+          "elicitation_id": "el_1"
+        }
+      },
+      "route": "requester"
+    },
+    "list": {
+      "method": "consent.list_pending",
+      "params": {
+        "clientFeatures": [
+          "option-presence",
+          "option-grant"
+        ]
+      },
+      "reply": {
+        "result": {
+          "records": [
+            {
+              "createdAtMs": 10000,
+              "default": "decline",
+              "elicitationId": "el_1",
+              "expiresAtMs": 610000,
+              "facts": [],
+              "kind": "consent",
+              "lateExecution": "notify_only",
+              "materialDamage": false,
+              "onExpiry": "deny",
+              "options": [
+                {
+                  "effect": "grant",
+                  "id": "send",
+                  "label": "Send"
+                },
+                {
+                  "effect": "grant",
+                  "grant": {
+                    "card": {
+                      "computers": [
+                        {
+                          "clash": false,
+                          "machine_id": "10000000000000000000000000000000",
+                          "name": "Studio",
+                          "name_source": "paired",
+                          "short_id": "10000000"
+                        },
+                        {
+                          "clash": false,
+                          "machine_id": "20000000000000000000000000000000",
+                          "name": "Laptop",
+                          "name_source": "paired",
+                          "short_id": "20000000"
+                        }
+                      ],
+                      "decision": "use",
+                      "expert": {
+                        "grant_id": "01010101010101010101010101010101",
+                        "issuer": "plexus",
+                        "rows": [
+                          {
+                            "actions": [
+                              {
+                                "definition_digest": "3434343434343434343434343434343434343434343434343434343434343434",
+                                "id": "send:anna@example.com"
+                              }
+                            ],
+                            "row_key": "agent:agent-cedar|package:@example/plugin-gmail|*"
+                          }
+                        ]
+                      },
+                      "expires_at_ms": null,
+                      "replaces": [],
+                      "rows": [
+                        {
+                          "changes": [],
+                          "holder": {
+                            "id": "agent-cedar",
+                            "name": "Cedar",
+                            "name_source": "directory"
+                          },
+                          "reads": [],
+                          "resource": null,
+                          "row_key": "agent:agent-cedar|package:@example/plugin-gmail|*",
+                          "sends": [
+                            "Send an email"
+                          ],
+                          "subject": {
+                            "id": "@example/plugin-gmail",
+                            "name": "Gmail",
+                            "name_source": "guard"
+                          }
+                        }
+                      ],
+                      "title": "Allow this access?"
+                    },
+                    "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0Ijoic2VuZCIsImlkIjoic2VuZDphbm5hQGV4YW1wbGUuY29tIiwibGFiZWwiOiJTZW5kIGFuIGVtYWlsIn1dLCJob2xkZXIiOnsiYWdlbnRfaWQiOiJhZ2VudC1jZWRhciIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiQGV4YW1wbGUvcGx1Z2luLWdtYWlsIiwia2luZCI6InBhY2thZ2UifX1dfQ",
+                    "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjo2MTAwMDAsImZsZWV0X2lkIjoiMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIiLCJpZCI6IjAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxIiwiaXNzdWVkX2F0X21zIjoxMDAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWdyYW50L3YxIiwicGF5bG9hZF9kaWdlc3QiOiJlOGJiODVmOTgxYTBlZDBlNTVhY2E3OTEyZjhkMjlmNzYwMzdlNWQxMDgxZmZkZmNmMGYwZDhkYzMzYTk3NGY4In0",
+                    "signing": "tap"
+                  },
+                  "id": "always_exact",
+                  "label": "Always allow emails to anna@example.com"
+                },
+                {
+                  "effect": "decline",
+                  "id": "decline",
+                  "label": "Don't send"
+                }
+              ],
+              "prompt": "Cedar wants to send an email with Gmail.",
+              "requesterLabel": "reserved:plexus",
+              "requesterName": "Service Connections",
+              "scope": {
+                "operation": "gmail.send"
+              },
+              "state": "pending",
+              "subject": {
+                "agentId": "agent-alf",
+                "headAgentId": "agent-alf",
+                "label": "agent-alf"
+              },
+              "target": {
+                "kind": "app",
+                "label": "Gmail"
+              },
+              "title": "Send an email",
+              "urgency": "normal"
+            }
+          ],
+          "revision": "pending-v1:1:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a:option-presence:option-grant:e09e06e687a293090a27a7de91a31f95d6aa230260676520563de46776e04093"
+        }
+      },
+      "route": "phone"
+    },
+    "requester_get": {
+      "method": "consent.get",
+      "params": {
+        "elicitation_id": "el_1"
+      },
+      "reply": {
+        "result": {
+          "answered_at_ms": 10000,
+          "answered_choice_id": "always_exact",
+          "answered_device": "11111111111111111111111111111111",
+          "answered_uptime_ms": 0,
+          "created_at_ms": 10000,
+          "default": "decline",
+          "elicitation_id": "el_1",
+          "expires_at_ms": 610000,
+          "facts": [],
+          "grant_containers": [
+            {
+              "container_b64url": "eyJyZWNvcmQiOnsiY29tcHV0ZXJzIjpbIjEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIiwiMjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiXSwiZGVsaXZlcl91bnRpbF9tcyI6NjEwMDAwLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiIwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMSIsImlzc3VlZF9hdF9tcyI6MTAwMDAsImlzc3VlciI6InBsZXh1cyIsImtpbmQiOiJmbGVldC1ncmFudC92MSIsInBheWxvYWRfZGlnZXN0IjoiZThiYjg1Zjk4MWEwZWQwZTU1YWNhNzkxMmY4ZDI5Zjc2MDM3ZTVkMTA4MWZmZGZjZjBmMGQ4ZGMzM2E5NzRmOCJ9LCJzaWduZXIiOnsia2V5IjoiZGV2aWNlIiwiZmluZ2VycHJpbnQiOiJkOGM2YjBjNzA0NGZhYmJiZmU2YzMwNTI5ZmRlYTI2MmYzNWE2NmJiNDU0Y2QzMjM1MzUzZjFkZDNiNWE0OTMxIn0sInNpZ25hdHVyZSI6Ik1FUUNJR3FXVk9mUE1xeWlEQy1LWEExWEF0Y3RWOXdvbURMSE5uS2hUTVJKTkRia0FpQlBhYlJaalJzSHk0MnVWaVhaNnlDMzFCSzBWd2wyOERBVHZyWGM3eHdzV2ciLCJwYXlsb2FkIjoiZXlKamIyMXdkWFJsY25NaU9sc2lNVEF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBaUxDSXlNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TUNKZExDSmtaV05wYzJsdmJpSTZJblZ6WlNJc0ltVjRjR2x5WlhOZllYUmZiWE1pT201MWJHd3NJbWR5WVc1MFgybGtJam9pTURFd01UQXhNREV3TVRBeE1ERXdNVEF4TURFd01UQXhNREV3TVRBeE1ERWlMQ0pwYzNOMVpYSWlPaUp3YkdWNGRYTWlMQ0pyYVc1a0lqb2laM0poYm5RdGNHRjViRzloWkM5Mk1TSXNJbkpsY0d4aFkyVnpJanBiWFN3aWNtOTNjeUk2VzNzaVlXTjBhVzl1Y3lJNlczc2laR1ZtYVc1cGRHbHZibDlrYVdkbGMzUWlPaUl6TkRNME16UXpORE0wTXpRek5ETTBNelF6TkRNME16UXpORE0wTXpRek5ETTBNelF6TkRNME16UXpORE0wTXpRek5ETTBNelF6TkRNME16UXpORE0wSWl3aVpXWm1aV04wSWpvaWMyVnVaQ0lzSW1sa0lqb2ljMlZ1WkRwaGJtNWhRR1Y0WVcxd2JHVXVZMjl0SWl3aWJHRmlaV3dpT2lKVFpXNWtJR0Z1SUdWdFlXbHNJbjFkTENKb2IyeGtaWElpT25zaVlXZGxiblJmYVdRaU9pSmhaMlZ1ZEMxalpXUmhjaUlzSW10cGJtUWlPaUpoWjJWdWRDSjlMQ0p6ZFdKcVpXTjBJanA3SW1sa0lqb2lRR1Y0WVcxd2JHVXZjR3gxWjJsdUxXZHRZV2xzSWl3aWEybHVaQ0k2SW5CaFkydGhaMlVpZlgxZGZRIn0",
+              "grant_id": "01010101010101010101010101010101"
+            }
+          ],
+          "kind": "consent",
+          "late_execution": "notify_only",
+          "material_damage": false,
+          "on_expiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "send",
+              "label": "Send"
+            },
+            {
+              "effect": "grant",
+              "grant": {
+                "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0Ijoic2VuZCIsImlkIjoic2VuZDphbm5hQGV4YW1wbGUuY29tIiwibGFiZWwiOiJTZW5kIGFuIGVtYWlsIn1dLCJob2xkZXIiOnsiYWdlbnRfaWQiOiJhZ2VudC1jZWRhciIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiQGV4YW1wbGUvcGx1Z2luLWdtYWlsIiwia2luZCI6InBhY2thZ2UifX1dfQ",
+                "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjo2MTAwMDAsImZsZWV0X2lkIjoiMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIiLCJpZCI6IjAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxIiwiaXNzdWVkX2F0X21zIjoxMDAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWdyYW50L3YxIiwicGF5bG9hZF9kaWdlc3QiOiJlOGJiODVmOTgxYTBlZDBlNTVhY2E3OTEyZjhkMjlmNzYwMzdlNWQxMDgxZmZkZmNmMGYwZDhkYzMzYTk3NGY4In0",
+                "subject_names": {
+                  "@example/plugin-gmail": "Gmail"
+                }
+              },
+              "id": "always_exact",
+              "label": "Always allow emails to anna@example.com",
+              "local_label": "Always allow emails to anna@example.com on this computer"
+            },
+            {
+              "effect": "decline",
+              "id": "decline",
+              "label": "Don't send"
+            }
+          ],
+          "prompt": "Cedar wants to send an email with Gmail.",
+          "requester_label": "reserved:plexus",
+          "scope": {
+            "operation": "gmail.send"
+          },
+          "state": "answered",
+          "subject": {
+            "agent_id": "agent-alf",
+            "head_agent_id": "agent-alf",
+            "label": "agent-alf"
+          },
+          "target": {
+            "kind": "app",
+            "label": "Gmail"
+          },
+          "title": "Send an email",
+          "urgency": "normal"
+        }
+      },
+      "route": "requester"
+    },
+    "signed_with_tap": {
+      "form": "grantSignatures",
+      "public_key_b64url": "BHE1-k_ZOgnc6Yu_aBtL_PUOfA1jVOYq-wv_KjQpYXhl7UwfAt25Aj7lalV-UV1qncZsEfIglg3llDNN9Yh3ZyQ",
+      "text_b64url": "eyJraW5kIjoiZmxlZXQtc2lnbmF0dXJlL3YxIiwicmVjb3JkX2RpZ2VzdCI6ImUzZWNhNTA3ZDQ2YmJkNjg3NDI4ZjU1ZTBhNDI1NmY3MTgzZjA0ZmQ1OWEzMzMwYmVlMDVhMzA3MGMzYzE4ZWYiLCJzaWduZXIiOnsiZmluZ2VycHJpbnQiOiJkOGM2YjBjNzA0NGZhYmJiZmU2YzMwNTI5ZmRlYTI2MmYzNWE2NmJiNDU0Y2QzMjM1MzUzZjFkZDNiNWE0OTMxIiwia2V5IjoiZGV2aWNlIn19"
+    }
+  },
+  "option_after_stricter_setting": {
+    "answer": {
+      "method": "consent.answer",
+      "params": {
+        "choiceId": "always_exact",
+        "clientFeatures": [
+          "option-presence",
+          "option-grant"
+        ],
+        "elicitationId": "el_1",
+        "grantSignatures": [
+          {
+            "grant_id": "01010101010101010101010101010101",
+            "signature_b64url": "MEUCIQC39OB_1DZMf3qfN-eTBFLxjR7c2M3PPXwmfq6r8u-YZgIgbrnF6ozXHB3eTRO-s75ehmd2mJ4vPOFs6nP_FbOaFdc",
+            "signer": "c8f193e678e762f9c4b28fc9e11a6e43d5cd792d2e1e376e56b80a76f22744ac"
+          }
+        ]
+      },
+      "reply": {
+        "result": {
+          "alreadyAnswered": false,
+          "elicitation": {
+            "answeredAtMs": 10000,
+            "answeredChoiceId": "always_exact",
+            "answeredDevice": "11111111111111111111111111111111",
+            "createdAtMs": 10000,
+            "default": "decline",
+            "elicitationId": "el_1",
+            "expiresAtMs": 610000,
+            "facts": [],
+            "kind": "consent",
+            "lateExecution": "notify_only",
+            "materialDamage": false,
+            "onExpiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "send",
+                "label": "Send"
+              },
+              {
+                "effect": "grant",
+                "grant": {
+                  "card": {
+                    "computers": [
+                      {
+                        "clash": false,
+                        "machine_id": "10000000000000000000000000000000",
+                        "name": "Studio",
+                        "name_source": "paired",
+                        "short_id": "10000000"
+                      },
+                      {
+                        "clash": false,
+                        "machine_id": "20000000000000000000000000000000",
+                        "name": "Laptop",
+                        "name_source": "paired",
+                        "short_id": "20000000"
+                      }
+                    ],
+                    "decision": "use",
+                    "expert": {
+                      "grant_id": "01010101010101010101010101010101",
+                      "issuer": "plexus",
+                      "rows": [
+                        {
+                          "actions": [
+                            {
+                              "definition_digest": "3434343434343434343434343434343434343434343434343434343434343434",
+                              "id": "send:anna@example.com"
+                            }
+                          ],
+                          "row_key": "agent:agent-cedar|package:@example/plugin-gmail|*"
+                        }
+                      ]
+                    },
+                    "expires_at_ms": null,
+                    "replaces": [],
+                    "rows": [
+                      {
+                        "changes": [],
+                        "holder": {
+                          "id": "agent-cedar",
+                          "name": "Cedar",
+                          "name_source": "directory"
+                        },
+                        "reads": [],
+                        "resource": null,
+                        "row_key": "agent:agent-cedar|package:@example/plugin-gmail|*",
+                        "sends": [
+                          "Send an email"
+                        ],
+                        "subject": {
+                          "id": "@example/plugin-gmail",
+                          "name": "Gmail",
+                          "name_source": "guard"
+                        }
+                      }
+                    ],
+                    "title": "Allow this access?"
+                  },
+                  "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0Ijoic2VuZCIsImlkIjoic2VuZDphbm5hQGV4YW1wbGUuY29tIiwibGFiZWwiOiJTZW5kIGFuIGVtYWlsIn1dLCJob2xkZXIiOnsiYWdlbnRfaWQiOiJhZ2VudC1jZWRhciIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiQGV4YW1wbGUvcGx1Z2luLWdtYWlsIiwia2luZCI6InBhY2thZ2UifX1dfQ",
+                  "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjo2MTAwMDAsImZsZWV0X2lkIjoiMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIiLCJpZCI6IjAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxIiwiaXNzdWVkX2F0X21zIjoxMDAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWdyYW50L3YxIiwicGF5bG9hZF9kaWdlc3QiOiJlOGJiODVmOTgxYTBlZDBlNTVhY2E3OTEyZjhkMjlmNzYwMzdlNWQxMDgxZmZkZmNmMGYwZDhkYzMzYTk3NGY4In0",
+                  "signing": "check"
+                },
+                "id": "always_exact",
+                "label": "Always allow emails to anna@example.com"
+              },
+              {
+                "effect": "decline",
+                "id": "decline",
+                "label": "Don't send"
+              }
+            ],
+            "prompt": "Cedar wants to send an email with Gmail.",
+            "requesterLabel": "reserved:plexus",
+            "requesterName": "Service Connections",
+            "scope": {
+              "operation": "gmail.send"
+            },
+            "state": "answered",
+            "subject": {
+              "agentId": "agent-alf",
+              "headAgentId": "agent-alf",
+              "label": "agent-alf"
+            },
+            "target": {
+              "kind": "app",
+              "label": "Gmail"
+            },
+            "title": "Send an email",
+            "urgency": "normal"
+          },
+          "ok": true
+        }
+      },
+      "route": "phone"
+    },
+    "answer_with_tap_refused": {
+      "method": "consent.answer",
+      "params": {
+        "choiceId": "always_exact",
+        "clientFeatures": [
+          "option-presence",
+          "option-grant"
+        ],
+        "elicitationId": "el_1",
+        "grantSignatures": [
+          {
+            "grant_id": "01010101010101010101010101010101",
+            "signature_b64url": "MEQCIGqWVOfPMqyiDC-KXA1XAtctV9womDLHNnKhTMRJNDbkAiBPabRZjRsHy42uViXZ6yC31BK0Vwl28DATvrXc7xwsWg",
+            "signer": "d8c6b0c7044fabbbfe6c30529fdea262f35a66bb454cd3235353f1dd3b5a4931"
+          }
+        ]
+      },
+      "reply": {
+        "result": {
+          "code": "elicitation_presence_required",
+          "elicitation": {
+            "createdAtMs": 10000,
+            "default": "decline",
+            "elicitationId": "el_1",
+            "expiresAtMs": 610000,
+            "facts": [],
+            "kind": "consent",
+            "lateExecution": "notify_only",
+            "materialDamage": false,
+            "onExpiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "send",
+                "label": "Send"
+              },
+              {
+                "effect": "grant",
+                "grant": {
+                  "card": {
+                    "computers": [
+                      {
+                        "clash": false,
+                        "machine_id": "10000000000000000000000000000000",
+                        "name": "Studio",
+                        "name_source": "paired",
+                        "short_id": "10000000"
+                      },
+                      {
+                        "clash": false,
+                        "machine_id": "20000000000000000000000000000000",
+                        "name": "Laptop",
+                        "name_source": "paired",
+                        "short_id": "20000000"
+                      }
+                    ],
+                    "decision": "use",
+                    "expert": {
+                      "grant_id": "01010101010101010101010101010101",
+                      "issuer": "plexus",
+                      "rows": [
+                        {
+                          "actions": [
+                            {
+                              "definition_digest": "3434343434343434343434343434343434343434343434343434343434343434",
+                              "id": "send:anna@example.com"
+                            }
+                          ],
+                          "row_key": "agent:agent-cedar|package:@example/plugin-gmail|*"
+                        }
+                      ]
+                    },
+                    "expires_at_ms": null,
+                    "replaces": [],
+                    "rows": [
+                      {
+                        "changes": [],
+                        "holder": {
+                          "id": "agent-cedar",
+                          "name": "Cedar",
+                          "name_source": "directory"
+                        },
+                        "reads": [],
+                        "resource": null,
+                        "row_key": "agent:agent-cedar|package:@example/plugin-gmail|*",
+                        "sends": [
+                          "Send an email"
+                        ],
+                        "subject": {
+                          "id": "@example/plugin-gmail",
+                          "name": "Gmail",
+                          "name_source": "guard"
+                        }
+                      }
+                    ],
+                    "title": "Allow this access?"
+                  },
+                  "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0Ijoic2VuZCIsImlkIjoic2VuZDphbm5hQGV4YW1wbGUuY29tIiwibGFiZWwiOiJTZW5kIGFuIGVtYWlsIn1dLCJob2xkZXIiOnsiYWdlbnRfaWQiOiJhZ2VudC1jZWRhciIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiQGV4YW1wbGUvcGx1Z2luLWdtYWlsIiwia2luZCI6InBhY2thZ2UifX1dfQ",
+                  "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjo2MTAwMDAsImZsZWV0X2lkIjoiMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIiLCJpZCI6IjAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxIiwiaXNzdWVkX2F0X21zIjoxMDAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWdyYW50L3YxIiwicGF5bG9hZF9kaWdlc3QiOiJlOGJiODVmOTgxYTBlZDBlNTVhY2E3OTEyZjhkMjlmNzYwMzdlNWQxMDgxZmZkZmNmMGYwZDhkYzMzYTk3NGY4In0",
+                  "signing": "check"
+                },
+                "id": "always_exact",
+                "label": "Always allow emails to anna@example.com"
+              },
+              {
+                "effect": "decline",
+                "id": "decline",
+                "label": "Don't send"
+              }
+            ],
+            "prompt": "Cedar wants to send an email with Gmail.",
+            "requesterLabel": "reserved:plexus",
+            "requesterName": "Service Connections",
+            "scope": {
+              "operation": "gmail.send"
+            },
+            "state": "pending",
+            "subject": {
+              "agentId": "agent-alf",
+              "headAgentId": "agent-alf",
+              "label": "agent-alf"
+            },
+            "target": {
+              "kind": "app",
+              "label": "Gmail"
+            },
+            "title": "Send an email",
+            "urgency": "normal"
+          },
+          "message": "a tap isn't enough for this answer; sign again with the key that asks for \"Verify it's you\"",
+          "ok": false
+        }
+      },
+      "route": "phone"
+    },
+    "file": {
+      "method": "consent.request",
+      "params": {
+        "default": "decline",
+        "kind": "consent",
+        "late_execution": "notify_only",
+        "material_damage": false,
+        "on_expiry": "deny",
+        "options": [
+          {
+            "effect": "grant",
+            "id": "send",
+            "label": "Send"
+          },
+          {
+            "effect": "grant",
+            "grant": {
+              "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0Ijoic2VuZCIsImlkIjoic2VuZDphbm5hQGV4YW1wbGUuY29tIiwibGFiZWwiOiJTZW5kIGFuIGVtYWlsIn1dLCJob2xkZXIiOnsiYWdlbnRfaWQiOiJhZ2VudC1jZWRhciIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiQGV4YW1wbGUvcGx1Z2luLWdtYWlsIiwia2luZCI6InBhY2thZ2UifX1dfQ",
+              "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjo2MTAwMDAsImZsZWV0X2lkIjoiMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIiLCJpZCI6IjAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxIiwiaXNzdWVkX2F0X21zIjoxMDAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWdyYW50L3YxIiwicGF5bG9hZF9kaWdlc3QiOiJlOGJiODVmOTgxYTBlZDBlNTVhY2E3OTEyZjhkMjlmNzYwMzdlNWQxMDgxZmZkZmNmMGYwZDhkYzMzYTk3NGY4In0",
+              "subject_names": {
+                "@example/plugin-gmail": "Gmail"
+              }
+            },
+            "id": "always_exact",
+            "label": "Always allow emails to anna@example.com",
+            "local_label": "Always allow emails to anna@example.com on this computer"
+          },
+          {
+            "effect": "decline",
+            "id": "decline",
+            "label": "Don't send"
+          }
+        ],
+        "prompt": "Cedar wants to send an email with Gmail.",
+        "scope": {
+          "operation": "gmail.send"
+        },
+        "target": {
+          "kind": "app",
+          "label": "Gmail"
+        },
+        "title": "Send an email",
+        "urgency": "normal"
+      },
+      "reply": {
+        "result": {
+          "elicitation_id": "el_1"
+        }
+      },
+      "route": "requester"
+    },
+    "list": {
+      "method": "consent.list_pending",
+      "params": {
+        "clientFeatures": [
+          "option-presence",
+          "option-grant"
+        ]
+      },
+      "reply": {
+        "result": {
+          "records": [
+            {
+              "createdAtMs": 10000,
+              "default": "decline",
+              "elicitationId": "el_1",
+              "expiresAtMs": 610000,
+              "facts": [],
+              "kind": "consent",
+              "lateExecution": "notify_only",
+              "materialDamage": false,
+              "onExpiry": "deny",
+              "options": [
+                {
+                  "effect": "grant",
+                  "id": "send",
+                  "label": "Send"
+                },
+                {
+                  "effect": "grant",
+                  "grant": {
+                    "card": {
+                      "computers": [
+                        {
+                          "clash": false,
+                          "machine_id": "10000000000000000000000000000000",
+                          "name": "Studio",
+                          "name_source": "paired",
+                          "short_id": "10000000"
+                        },
+                        {
+                          "clash": false,
+                          "machine_id": "20000000000000000000000000000000",
+                          "name": "Laptop",
+                          "name_source": "paired",
+                          "short_id": "20000000"
+                        }
+                      ],
+                      "decision": "use",
+                      "expert": {
+                        "grant_id": "01010101010101010101010101010101",
+                        "issuer": "plexus",
+                        "rows": [
+                          {
+                            "actions": [
+                              {
+                                "definition_digest": "3434343434343434343434343434343434343434343434343434343434343434",
+                                "id": "send:anna@example.com"
+                              }
+                            ],
+                            "row_key": "agent:agent-cedar|package:@example/plugin-gmail|*"
+                          }
+                        ]
+                      },
+                      "expires_at_ms": null,
+                      "replaces": [],
+                      "rows": [
+                        {
+                          "changes": [],
+                          "holder": {
+                            "id": "agent-cedar",
+                            "name": "Cedar",
+                            "name_source": "directory"
+                          },
+                          "reads": [],
+                          "resource": null,
+                          "row_key": "agent:agent-cedar|package:@example/plugin-gmail|*",
+                          "sends": [
+                            "Send an email"
+                          ],
+                          "subject": {
+                            "id": "@example/plugin-gmail",
+                            "name": "Gmail",
+                            "name_source": "guard"
+                          }
+                        }
+                      ],
+                      "title": "Allow this access?"
+                    },
+                    "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0Ijoic2VuZCIsImlkIjoic2VuZDphbm5hQGV4YW1wbGUuY29tIiwibGFiZWwiOiJTZW5kIGFuIGVtYWlsIn1dLCJob2xkZXIiOnsiYWdlbnRfaWQiOiJhZ2VudC1jZWRhciIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiQGV4YW1wbGUvcGx1Z2luLWdtYWlsIiwia2luZCI6InBhY2thZ2UifX1dfQ",
+                    "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjo2MTAwMDAsImZsZWV0X2lkIjoiMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIiLCJpZCI6IjAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxIiwiaXNzdWVkX2F0X21zIjoxMDAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWdyYW50L3YxIiwicGF5bG9hZF9kaWdlc3QiOiJlOGJiODVmOTgxYTBlZDBlNTVhY2E3OTEyZjhkMjlmNzYwMzdlNWQxMDgxZmZkZmNmMGYwZDhkYzMzYTk3NGY4In0",
+                    "signing": "tap"
+                  },
+                  "id": "always_exact",
+                  "label": "Always allow emails to anna@example.com"
+                },
+                {
+                  "effect": "decline",
+                  "id": "decline",
+                  "label": "Don't send"
+                }
+              ],
+              "prompt": "Cedar wants to send an email with Gmail.",
+              "requesterLabel": "reserved:plexus",
+              "requesterName": "Service Connections",
+              "scope": {
+                "operation": "gmail.send"
+              },
+              "state": "pending",
+              "subject": {
+                "agentId": "agent-alf",
+                "headAgentId": "agent-alf",
+                "label": "agent-alf"
+              },
+              "target": {
+                "kind": "app",
+                "label": "Gmail"
+              },
+              "title": "Send an email",
+              "urgency": "normal"
+            }
+          ],
+          "revision": "pending-v1:1:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a:option-presence:option-grant:e09e06e687a293090a27a7de91a31f95d6aa230260676520563de46776e04093"
+        }
+      },
+      "route": "phone"
+    },
+    "list_again": {
+      "method": "consent.list_pending",
+      "params": {
+        "clientFeatures": [
+          "option-presence",
+          "option-grant"
+        ]
+      },
+      "reply": {
+        "result": {
+          "records": [
+            {
+              "createdAtMs": 10000,
+              "default": "decline",
+              "elicitationId": "el_1",
+              "expiresAtMs": 610000,
+              "facts": [],
+              "kind": "consent",
+              "lateExecution": "notify_only",
+              "materialDamage": false,
+              "onExpiry": "deny",
+              "options": [
+                {
+                  "effect": "grant",
+                  "id": "send",
+                  "label": "Send"
+                },
+                {
+                  "effect": "grant",
+                  "grant": {
+                    "card": {
+                      "computers": [
+                        {
+                          "clash": false,
+                          "machine_id": "10000000000000000000000000000000",
+                          "name": "Studio",
+                          "name_source": "paired",
+                          "short_id": "10000000"
+                        },
+                        {
+                          "clash": false,
+                          "machine_id": "20000000000000000000000000000000",
+                          "name": "Laptop",
+                          "name_source": "paired",
+                          "short_id": "20000000"
+                        }
+                      ],
+                      "decision": "use",
+                      "expert": {
+                        "grant_id": "01010101010101010101010101010101",
+                        "issuer": "plexus",
+                        "rows": [
+                          {
+                            "actions": [
+                              {
+                                "definition_digest": "3434343434343434343434343434343434343434343434343434343434343434",
+                                "id": "send:anna@example.com"
+                              }
+                            ],
+                            "row_key": "agent:agent-cedar|package:@example/plugin-gmail|*"
+                          }
+                        ]
+                      },
+                      "expires_at_ms": null,
+                      "replaces": [],
+                      "rows": [
+                        {
+                          "changes": [],
+                          "holder": {
+                            "id": "agent-cedar",
+                            "name": "Cedar",
+                            "name_source": "directory"
+                          },
+                          "reads": [],
+                          "resource": null,
+                          "row_key": "agent:agent-cedar|package:@example/plugin-gmail|*",
+                          "sends": [
+                            "Send an email"
+                          ],
+                          "subject": {
+                            "id": "@example/plugin-gmail",
+                            "name": "Gmail",
+                            "name_source": "guard"
+                          }
+                        }
+                      ],
+                      "title": "Allow this access?"
+                    },
+                    "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0Ijoic2VuZCIsImlkIjoic2VuZDphbm5hQGV4YW1wbGUuY29tIiwibGFiZWwiOiJTZW5kIGFuIGVtYWlsIn1dLCJob2xkZXIiOnsiYWdlbnRfaWQiOiJhZ2VudC1jZWRhciIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiQGV4YW1wbGUvcGx1Z2luLWdtYWlsIiwia2luZCI6InBhY2thZ2UifX1dfQ",
+                    "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjo2MTAwMDAsImZsZWV0X2lkIjoiMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIiLCJpZCI6IjAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxIiwiaXNzdWVkX2F0X21zIjoxMDAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWdyYW50L3YxIiwicGF5bG9hZF9kaWdlc3QiOiJlOGJiODVmOTgxYTBlZDBlNTVhY2E3OTEyZjhkMjlmNzYwMzdlNWQxMDgxZmZkZmNmMGYwZDhkYzMzYTk3NGY4In0",
+                    "signing": "check"
+                  },
+                  "id": "always_exact",
+                  "label": "Always allow emails to anna@example.com"
+                },
+                {
+                  "effect": "decline",
+                  "id": "decline",
+                  "label": "Don't send"
+                }
+              ],
+              "prompt": "Cedar wants to send an email with Gmail.",
+              "requesterLabel": "reserved:plexus",
+              "requesterName": "Service Connections",
+              "scope": {
+                "operation": "gmail.send"
+              },
+              "state": "pending",
+              "subject": {
+                "agentId": "agent-alf",
+                "headAgentId": "agent-alf",
+                "label": "agent-alf"
+              },
+              "target": {
+                "kind": "app",
+                "label": "Gmail"
+              },
+              "title": "Send an email",
+              "urgency": "normal"
+            }
+          ],
+          "revision": "pending-v1:2:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a:option-presence:option-grant:e09e06e687a293090a27a7de91a31f95d6aa230260676520563de46776e04093"
+        }
+      },
+      "route": "phone"
+    },
+    "setting_becomes": {
+      "card_check": "tap_and_check"
+    },
+    "signed_with_check": {
+      "form": "grantSignatures",
+      "public_key_b64url": "BB4YUy_UdUwC8wQdnHXOszuD_9gax85P6ILMscmLxYlupGwxHE4v9A3ZajZT5uRURdMt_khuztdcepDGoYiBwKM",
+      "text_b64url": "eyJraW5kIjoiZmxlZXQtc2lnbmF0dXJlL3YxIiwicmVjb3JkX2RpZ2VzdCI6ImUzZWNhNTA3ZDQ2YmJkNjg3NDI4ZjU1ZTBhNDI1NmY3MTgzZjA0ZmQ1OWEzMzMwYmVlMDVhMzA3MGMzYzE4ZWYiLCJzaWduZXIiOnsiZmluZ2VycHJpbnQiOiJjOGYxOTNlNjc4ZTc2MmY5YzRiMjhmYzllMTFhNmU0M2Q1Y2Q3OTJkMmUxZTM3NmU1NmI4MGE3NmYyMjc0NGFjIiwia2V5IjoiZGV2aWNlIn19"
+    },
+    "signed_with_tap": {
+      "form": "grantSignatures",
+      "public_key_b64url": "BHE1-k_ZOgnc6Yu_aBtL_PUOfA1jVOYq-wv_KjQpYXhl7UwfAt25Aj7lalV-UV1qncZsEfIglg3llDNN9Yh3ZyQ",
+      "text_b64url": "eyJraW5kIjoiZmxlZXQtc2lnbmF0dXJlL3YxIiwicmVjb3JkX2RpZ2VzdCI6ImUzZWNhNTA3ZDQ2YmJkNjg3NDI4ZjU1ZTBhNDI1NmY3MTgzZjA0ZmQ1OWEzMzMwYmVlMDVhMzA3MGMzYzE4ZWYiLCJzaWduZXIiOnsiZmluZ2VycHJpbnQiOiJkOGM2YjBjNzA0NGZhYmJiZmU2YzMwNTI5ZmRlYTI2MmYzNWE2NmJiNDU0Y2QzMjM1MzUzZjFkZDNiNWE0OTMxIiwia2V5IjoiZGV2aWNlIn19"
+    }
+  },
+  "option_on_card_with_check": {
+    "answer": {
+      "method": "consent.answer",
+      "params": {
+        "choiceId": "always_exact",
+        "clientFeatures": [
+          "option-presence",
+          "option-grant"
+        ],
+        "elicitationId": "el_1",
+        "grantSignatures": [
+          {
+            "grant_id": "01010101010101010101010101010101",
+            "signature_b64url": "MEUCIQC39OB_1DZMf3qfN-eTBFLxjR7c2M3PPXwmfq6r8u-YZgIgbrnF6ozXHB3eTRO-s75ehmd2mJ4vPOFs6nP_FbOaFdc",
+            "signer": "c8f193e678e762f9c4b28fc9e11a6e43d5cd792d2e1e376e56b80a76f22744ac"
+          }
+        ]
+      },
+      "reply": {
+        "result": {
+          "alreadyAnswered": false,
+          "elicitation": {
+            "answeredAtMs": 10000,
+            "answeredChoiceId": "always_exact",
+            "answeredDevice": "11111111111111111111111111111111",
+            "createdAtMs": 10000,
+            "default": "decline",
+            "elicitationId": "el_1",
+            "expiresAtMs": 610000,
+            "facts": [],
+            "kind": "consent",
+            "lateExecution": "notify_only",
+            "materialDamage": false,
+            "onExpiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "send",
+                "label": "Send"
+              },
+              {
+                "effect": "grant",
+                "grant": {
+                  "card": {
+                    "computers": [
+                      {
+                        "clash": false,
+                        "machine_id": "10000000000000000000000000000000",
+                        "name": "Studio",
+                        "name_source": "paired",
+                        "short_id": "10000000"
+                      },
+                      {
+                        "clash": false,
+                        "machine_id": "20000000000000000000000000000000",
+                        "name": "Laptop",
+                        "name_source": "paired",
+                        "short_id": "20000000"
+                      }
+                    ],
+                    "decision": "use",
+                    "expert": {
+                      "grant_id": "01010101010101010101010101010101",
+                      "issuer": "plexus",
+                      "rows": [
+                        {
+                          "actions": [
+                            {
+                              "definition_digest": "3434343434343434343434343434343434343434343434343434343434343434",
+                              "id": "send:anna@example.com"
+                            }
+                          ],
+                          "row_key": "agent:agent-cedar|package:@example/plugin-gmail|*"
+                        }
+                      ]
+                    },
+                    "expires_at_ms": null,
+                    "replaces": [],
+                    "rows": [
+                      {
+                        "changes": [],
+                        "holder": {
+                          "id": "agent-cedar",
+                          "name": "Cedar",
+                          "name_source": "directory"
+                        },
+                        "reads": [],
+                        "resource": null,
+                        "row_key": "agent:agent-cedar|package:@example/plugin-gmail|*",
+                        "sends": [
+                          "Send an email"
+                        ],
+                        "subject": {
+                          "id": "@example/plugin-gmail",
+                          "name": "Gmail",
+                          "name_source": "guard"
+                        }
+                      }
+                    ],
+                    "title": "Allow this access?"
+                  },
+                  "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0Ijoic2VuZCIsImlkIjoic2VuZDphbm5hQGV4YW1wbGUuY29tIiwibGFiZWwiOiJTZW5kIGFuIGVtYWlsIn1dLCJob2xkZXIiOnsiYWdlbnRfaWQiOiJhZ2VudC1jZWRhciIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiQGV4YW1wbGUvcGx1Z2luLWdtYWlsIiwia2luZCI6InBhY2thZ2UifX1dfQ",
+                  "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjo2MTAwMDAsImZsZWV0X2lkIjoiMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIiLCJpZCI6IjAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxIiwiaXNzdWVkX2F0X21zIjoxMDAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWdyYW50L3YxIiwicGF5bG9hZF9kaWdlc3QiOiJlOGJiODVmOTgxYTBlZDBlNTVhY2E3OTEyZjhkMjlmNzYwMzdlNWQxMDgxZmZkZmNmMGYwZDhkYzMzYTk3NGY4In0",
+                  "signing": "check"
+                },
+                "id": "always_exact",
+                "label": "Always allow emails to anna@example.com"
+              },
+              {
+                "effect": "decline",
+                "id": "decline",
+                "label": "Don't send"
+              }
+            ],
+            "presence": "verified",
+            "prompt": "Cedar wants to send an email with Gmail.",
+            "requesterLabel": "reserved:plexus",
+            "requesterName": "Service Connections",
+            "requirePresence": true,
+            "scope": {
+              "operation": "gmail.send"
+            },
+            "state": "answered",
+            "subject": {
+              "agentId": "agent-alf",
+              "headAgentId": "agent-alf",
+              "label": "agent-alf"
+            },
+            "target": {
+              "kind": "app",
+              "label": "Gmail"
+            },
+            "title": "Send an email",
+            "urgency": "normal"
+          },
+          "ok": true
+        }
+      },
+      "route": "phone"
+    },
+    "answer_with_tap_refused": {
+      "method": "consent.answer",
+      "params": {
+        "choiceId": "always_exact",
+        "clientFeatures": [
+          "option-presence",
+          "option-grant"
+        ],
+        "elicitationId": "el_1",
+        "grantSignatures": [
+          {
+            "grant_id": "01010101010101010101010101010101",
+            "signature_b64url": "MEQCIGqWVOfPMqyiDC-KXA1XAtctV9womDLHNnKhTMRJNDbkAiBPabRZjRsHy42uViXZ6yC31BK0Vwl28DATvrXc7xwsWg",
+            "signer": "d8c6b0c7044fabbbfe6c30529fdea262f35a66bb454cd3235353f1dd3b5a4931"
+          }
+        ]
+      },
+      "reply": {
+        "result": {
+          "code": "elicitation_presence_required",
+          "elicitation": {
+            "createdAtMs": 10000,
+            "default": "decline",
+            "elicitationId": "el_1",
+            "expiresAtMs": 610000,
+            "facts": [],
+            "kind": "consent",
+            "lateExecution": "notify_only",
+            "materialDamage": false,
+            "onExpiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "send",
+                "label": "Send"
+              },
+              {
+                "effect": "grant",
+                "grant": {
+                  "card": {
+                    "computers": [
+                      {
+                        "clash": false,
+                        "machine_id": "10000000000000000000000000000000",
+                        "name": "Studio",
+                        "name_source": "paired",
+                        "short_id": "10000000"
+                      },
+                      {
+                        "clash": false,
+                        "machine_id": "20000000000000000000000000000000",
+                        "name": "Laptop",
+                        "name_source": "paired",
+                        "short_id": "20000000"
+                      }
+                    ],
+                    "decision": "use",
+                    "expert": {
+                      "grant_id": "01010101010101010101010101010101",
+                      "issuer": "plexus",
+                      "rows": [
+                        {
+                          "actions": [
+                            {
+                              "definition_digest": "3434343434343434343434343434343434343434343434343434343434343434",
+                              "id": "send:anna@example.com"
+                            }
+                          ],
+                          "row_key": "agent:agent-cedar|package:@example/plugin-gmail|*"
+                        }
+                      ]
+                    },
+                    "expires_at_ms": null,
+                    "replaces": [],
+                    "rows": [
+                      {
+                        "changes": [],
+                        "holder": {
+                          "id": "agent-cedar",
+                          "name": "Cedar",
+                          "name_source": "directory"
+                        },
+                        "reads": [],
+                        "resource": null,
+                        "row_key": "agent:agent-cedar|package:@example/plugin-gmail|*",
+                        "sends": [
+                          "Send an email"
+                        ],
+                        "subject": {
+                          "id": "@example/plugin-gmail",
+                          "name": "Gmail",
+                          "name_source": "guard"
+                        }
+                      }
+                    ],
+                    "title": "Allow this access?"
+                  },
+                  "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0Ijoic2VuZCIsImlkIjoic2VuZDphbm5hQGV4YW1wbGUuY29tIiwibGFiZWwiOiJTZW5kIGFuIGVtYWlsIn1dLCJob2xkZXIiOnsiYWdlbnRfaWQiOiJhZ2VudC1jZWRhciIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiQGV4YW1wbGUvcGx1Z2luLWdtYWlsIiwia2luZCI6InBhY2thZ2UifX1dfQ",
+                  "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjo2MTAwMDAsImZsZWV0X2lkIjoiMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIiLCJpZCI6IjAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxIiwiaXNzdWVkX2F0X21zIjoxMDAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWdyYW50L3YxIiwicGF5bG9hZF9kaWdlc3QiOiJlOGJiODVmOTgxYTBlZDBlNTVhY2E3OTEyZjhkMjlmNzYwMzdlNWQxMDgxZmZkZmNmMGYwZDhkYzMzYTk3NGY4In0",
+                  "signing": "check"
+                },
+                "id": "always_exact",
+                "label": "Always allow emails to anna@example.com"
+              },
+              {
+                "effect": "decline",
+                "id": "decline",
+                "label": "Don't send"
+              }
+            ],
+            "prompt": "Cedar wants to send an email with Gmail.",
+            "requesterLabel": "reserved:plexus",
+            "requesterName": "Service Connections",
+            "requirePresence": true,
+            "scope": {
+              "operation": "gmail.send"
+            },
+            "state": "pending",
+            "subject": {
+              "agentId": "agent-alf",
+              "headAgentId": "agent-alf",
+              "label": "agent-alf"
+            },
+            "target": {
+              "kind": "app",
+              "label": "Gmail"
+            },
+            "title": "Send an email",
+            "urgency": "normal"
+          },
+          "message": "a tap isn't enough for this answer; sign again with the key that asks for \"Verify it's you\"",
+          "ok": false
+        }
+      },
+      "route": "phone"
+    },
+    "file": {
+      "method": "consent.request",
+      "params": {
+        "default": "decline",
+        "kind": "consent",
+        "late_execution": "notify_only",
+        "material_damage": false,
+        "on_expiry": "deny",
+        "options": [
+          {
+            "effect": "grant",
+            "id": "send",
+            "label": "Send"
+          },
+          {
+            "effect": "grant",
+            "grant": {
+              "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0Ijoic2VuZCIsImlkIjoic2VuZDphbm5hQGV4YW1wbGUuY29tIiwibGFiZWwiOiJTZW5kIGFuIGVtYWlsIn1dLCJob2xkZXIiOnsiYWdlbnRfaWQiOiJhZ2VudC1jZWRhciIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiQGV4YW1wbGUvcGx1Z2luLWdtYWlsIiwia2luZCI6InBhY2thZ2UifX1dfQ",
+              "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjo2MTAwMDAsImZsZWV0X2lkIjoiMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIiLCJpZCI6IjAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxIiwiaXNzdWVkX2F0X21zIjoxMDAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWdyYW50L3YxIiwicGF5bG9hZF9kaWdlc3QiOiJlOGJiODVmOTgxYTBlZDBlNTVhY2E3OTEyZjhkMjlmNzYwMzdlNWQxMDgxZmZkZmNmMGYwZDhkYzMzYTk3NGY4In0",
+              "subject_names": {
+                "@example/plugin-gmail": "Gmail"
+              }
+            },
+            "id": "always_exact",
+            "label": "Always allow emails to anna@example.com",
+            "local_label": "Always allow emails to anna@example.com on this computer"
+          },
+          {
+            "effect": "decline",
+            "id": "decline",
+            "label": "Don't send"
+          }
+        ],
+        "prompt": "Cedar wants to send an email with Gmail.",
+        "require_presence": true,
+        "scope": {
+          "operation": "gmail.send"
+        },
+        "target": {
+          "kind": "app",
+          "label": "Gmail"
+        },
+        "title": "Send an email",
+        "urgency": "normal"
+      },
+      "reply": {
+        "result": {
+          "elicitation_id": "el_1"
+        }
+      },
+      "route": "requester"
+    },
+    "get": {
+      "method": "consent.get",
+      "params": {
+        "clientFeatures": [
+          "option-presence",
+          "option-grant"
+        ],
+        "elicitationId": "el_1"
+      },
+      "reply": {
+        "result": {
+          "createdAtMs": 10000,
+          "default": "decline",
+          "elicitationId": "el_1",
+          "expiresAtMs": 610000,
+          "facts": [],
+          "kind": "consent",
+          "lateExecution": "notify_only",
+          "materialDamage": false,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "send",
+              "label": "Send"
+            },
+            {
+              "effect": "grant",
+              "grant": {
+                "card": {
+                  "computers": [
+                    {
+                      "clash": false,
+                      "machine_id": "10000000000000000000000000000000",
+                      "name": "Studio",
+                      "name_source": "paired",
+                      "short_id": "10000000"
+                    },
+                    {
+                      "clash": false,
+                      "machine_id": "20000000000000000000000000000000",
+                      "name": "Laptop",
+                      "name_source": "paired",
+                      "short_id": "20000000"
+                    }
+                  ],
+                  "decision": "use",
+                  "expert": {
+                    "grant_id": "01010101010101010101010101010101",
+                    "issuer": "plexus",
+                    "rows": [
+                      {
+                        "actions": [
+                          {
+                            "definition_digest": "3434343434343434343434343434343434343434343434343434343434343434",
+                            "id": "send:anna@example.com"
+                          }
+                        ],
+                        "row_key": "agent:agent-cedar|package:@example/plugin-gmail|*"
+                      }
+                    ]
+                  },
+                  "expires_at_ms": null,
+                  "replaces": [],
+                  "rows": [
+                    {
+                      "changes": [],
+                      "holder": {
+                        "id": "agent-cedar",
+                        "name": "Cedar",
+                        "name_source": "directory"
+                      },
+                      "reads": [],
+                      "resource": null,
+                      "row_key": "agent:agent-cedar|package:@example/plugin-gmail|*",
+                      "sends": [
+                        "Send an email"
+                      ],
+                      "subject": {
+                        "id": "@example/plugin-gmail",
+                        "name": "Gmail",
+                        "name_source": "guard"
+                      }
+                    }
+                  ],
+                  "title": "Allow this access?"
+                },
+                "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0Ijoic2VuZCIsImlkIjoic2VuZDphbm5hQGV4YW1wbGUuY29tIiwibGFiZWwiOiJTZW5kIGFuIGVtYWlsIn1dLCJob2xkZXIiOnsiYWdlbnRfaWQiOiJhZ2VudC1jZWRhciIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiQGV4YW1wbGUvcGx1Z2luLWdtYWlsIiwia2luZCI6InBhY2thZ2UifX1dfQ",
+                "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjo2MTAwMDAsImZsZWV0X2lkIjoiMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIiLCJpZCI6IjAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxIiwiaXNzdWVkX2F0X21zIjoxMDAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWdyYW50L3YxIiwicGF5bG9hZF9kaWdlc3QiOiJlOGJiODVmOTgxYTBlZDBlNTVhY2E3OTEyZjhkMjlmNzYwMzdlNWQxMDgxZmZkZmNmMGYwZDhkYzMzYTk3NGY4In0",
+                "signing": "check"
+              },
+              "id": "always_exact",
+              "label": "Always allow emails to anna@example.com"
+            },
+            {
+              "effect": "decline",
+              "id": "decline",
+              "label": "Don't send"
+            }
+          ],
+          "prompt": "Cedar wants to send an email with Gmail.",
+          "requesterLabel": "reserved:plexus",
+          "requesterName": "Service Connections",
+          "requirePresence": true,
+          "scope": {
+            "operation": "gmail.send"
+          },
+          "state": "pending",
+          "subject": {
+            "agentId": "agent-alf",
+            "headAgentId": "agent-alf",
+            "label": "agent-alf"
+          },
+          "target": {
+            "kind": "app",
+            "label": "Gmail"
+          },
+          "title": "Send an email",
+          "urgency": "normal"
+        }
+      },
+      "route": "phone"
+    },
+    "signed_with_check": {
+      "form": "grantSignatures",
+      "public_key_b64url": "BB4YUy_UdUwC8wQdnHXOszuD_9gax85P6ILMscmLxYlupGwxHE4v9A3ZajZT5uRURdMt_khuztdcepDGoYiBwKM",
+      "text_b64url": "eyJraW5kIjoiZmxlZXQtc2lnbmF0dXJlL3YxIiwicmVjb3JkX2RpZ2VzdCI6ImUzZWNhNTA3ZDQ2YmJkNjg3NDI4ZjU1ZTBhNDI1NmY3MTgzZjA0ZmQ1OWEzMzMwYmVlMDVhMzA3MGMzYzE4ZWYiLCJzaWduZXIiOnsiZmluZ2VycHJpbnQiOiJjOGYxOTNlNjc4ZTc2MmY5YzRiMjhmYzllMTFhNmU0M2Q1Y2Q3OTJkMmUxZTM3NmU1NmI4MGE3NmYyMjc0NGFjIiwia2V5IjoiZGV2aWNlIn19"
+    },
+    "signed_with_tap": {
+      "form": "grantSignatures",
+      "public_key_b64url": "BHE1-k_ZOgnc6Yu_aBtL_PUOfA1jVOYq-wv_KjQpYXhl7UwfAt25Aj7lalV-UV1qncZsEfIglg3llDNN9Yh3ZyQ",
+      "text_b64url": "eyJraW5kIjoiZmxlZXQtc2lnbmF0dXJlL3YxIiwicmVjb3JkX2RpZ2VzdCI6ImUzZWNhNTA3ZDQ2YmJkNjg3NDI4ZjU1ZTBhNDI1NmY3MTgzZjA0ZmQ1OWEzMzMwYmVlMDVhMzA3MGMzYzE4ZWYiLCJzaWduZXIiOnsiZmluZ2VycHJpbnQiOiJkOGM2YjBjNzA0NGZhYmJiZmU2YzMwNTI5ZmRlYTI2MmYzNWE2NmJiNDU0Y2QzMjM1MzUzZjFkZDNiNWE0OTMxIiwia2V5IjoiZGV2aWNlIn19"
+    }
+  },
+  "sections_with_one_everyday": {
+    "answer": {
+      "method": "consent.answer",
+      "params": {
+        "choiceId": "install",
+        "clientFeatures": [
+          "option-presence",
+          "option-grant"
+        ],
+        "elicitationId": "el_1",
+        "grantListSignature": {
+          "digests": [
+            "161765355b3e0b9bb3fe06690c9bc7096624374428d76b36db845ab2ba1624d5",
+            "1809afa6691dc89f237412487ad6a9e202caeeedc41b2924bd797a95818b0f73"
+          ],
+          "signature_b64url": "MEUCIQDmI1DKYFBZyKlBlzsdzqrMY_XAeRkiuLqCilpHE2iJrQIgSahhIQ7FbsfbvBF5atY0SJtuupJg_RjHPZJrqMT7VhI",
+          "signer": "c8f193e678e762f9c4b28fc9e11a6e43d5cd792d2e1e376e56b80a76f22744ac"
+        },
+        "picksDigest": "picks-1",
+        "selections": {
+          "chat": [
+            "cedar"
+          ],
+          "gmail": [
+            "cedar"
+          ]
+        }
+      },
+      "reply": {
+        "result": {
+          "alreadyAnswered": false,
+          "elicitation": {
+            "answeredAtMs": 10000,
+            "answeredChoiceId": "install",
+            "answeredDevice": "11111111111111111111111111111111",
+            "cardPicks": {
+              "sections": [
+                {
+                  "key": "gmail",
+                  "kind": "agents",
+                  "label": "Which Fonsos may use Gmail?",
+                  "max": 3,
+                  "min": 0,
+                  "options": [
+                    {
+                      "id": "cedar",
+                      "label": "Cedar"
+                    },
+                    {
+                      "id": "marble",
+                      "label": "Marble"
+                    },
+                    {
+                      "id": "birch",
+                      "label": "Birch"
+                    }
+                  ],
+                  "providerModule": "plexus",
+                  "signsGrants": true
+                },
+                {
+                  "key": "chat",
+                  "kind": "agents",
+                  "label": "Which Fonsos may use chat?",
+                  "max": 3,
+                  "min": 0,
+                  "options": [
+                    {
+                      "id": "cedar",
+                      "label": "Cedar"
+                    },
+                    {
+                      "id": "marble",
+                      "label": "Marble"
+                    },
+                    {
+                      "id": "birch",
+                      "label": "Birch"
+                    }
+                  ],
+                  "providerModule": "plexus",
+                  "signsGrants": true
+                }
+              ]
+            },
+            "createdAtMs": 10000,
+            "default": "decline",
+            "elicitationId": "el_1",
+            "expiresAtMs": 610000,
+            "facts": [],
+            "kind": "consent",
+            "lateExecution": "notify_only",
+            "materialDamage": false,
+            "onExpiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "install",
+                "label": "Install"
+              },
+              {
+                "effect": "decline",
+                "id": "decline",
+                "label": "Don't install"
+              }
+            ],
+            "picksDigest": "picks-1",
+            "prompt": "Install Gmail and choose who may use it.",
+            "requesterLabel": "reserved:plexus",
+            "requesterName": "Service Connections",
+            "scope": {
+              "operation": "install"
+            },
+            "selections": {
+              "chat": [
+                "cedar"
+              ],
+              "gmail": [
+                "cedar"
+              ]
+            },
+            "state": "answered",
+            "subject": {
+              "agentId": "agent-alf",
+              "headAgentId": "agent-alf",
+              "label": "agent-alf"
+            },
+            "target": {
+              "kind": "package",
+              "label": "Gmail"
+            },
+            "title": "Install Gmail",
+            "urgency": "normal"
+          },
+          "ok": true
+        }
+      },
+      "route": "phone"
+    },
+    "answer_with_tap_refused": {
+      "method": "consent.answer",
+      "params": {
+        "choiceId": "install",
+        "clientFeatures": [
+          "option-presence",
+          "option-grant"
+        ],
+        "elicitationId": "el_1",
+        "grantListSignature": {
+          "digests": [
+            "161765355b3e0b9bb3fe06690c9bc7096624374428d76b36db845ab2ba1624d5",
+            "1809afa6691dc89f237412487ad6a9e202caeeedc41b2924bd797a95818b0f73"
+          ],
+          "signature_b64url": "MEQCIFYxHyxG-evYqW62XHavpSflzAm3xg0hM9SIvfD10SHnAiBpGLWFu9Tc-jat94dhg1RaDE6KrArPer7pxbnJUt8WnQ",
+          "signer": "d8c6b0c7044fabbbfe6c30529fdea262f35a66bb454cd3235353f1dd3b5a4931"
+        },
+        "picksDigest": "picks-1",
+        "selections": {
+          "chat": [
+            "cedar"
+          ],
+          "gmail": [
+            "cedar"
+          ]
+        }
+      },
+      "reply": {
+        "result": {
+          "code": "elicitation_presence_required",
+          "elicitation": {
+            "cardPicks": {
+              "sections": [
+                {
+                  "key": "gmail",
+                  "kind": "agents",
+                  "label": "Which Fonsos may use Gmail?",
+                  "max": 3,
+                  "min": 0,
+                  "options": [
+                    {
+                      "id": "cedar",
+                      "label": "Cedar"
+                    },
+                    {
+                      "id": "marble",
+                      "label": "Marble"
+                    },
+                    {
+                      "id": "birch",
+                      "label": "Birch"
+                    }
+                  ],
+                  "providerModule": "plexus",
+                  "signsGrants": true
+                },
+                {
+                  "key": "chat",
+                  "kind": "agents",
+                  "label": "Which Fonsos may use chat?",
+                  "max": 3,
+                  "min": 0,
+                  "options": [
+                    {
+                      "id": "cedar",
+                      "label": "Cedar"
+                    },
+                    {
+                      "id": "marble",
+                      "label": "Marble"
+                    },
+                    {
+                      "id": "birch",
+                      "label": "Birch"
+                    }
+                  ],
+                  "providerModule": "plexus",
+                  "signsGrants": true
+                }
+              ]
+            },
+            "createdAtMs": 10000,
+            "default": "decline",
+            "elicitationId": "el_1",
+            "expiresAtMs": 610000,
+            "facts": [],
+            "kind": "consent",
+            "lateExecution": "notify_only",
+            "materialDamage": false,
+            "onExpiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "install",
+                "label": "Install"
+              },
+              {
+                "effect": "decline",
+                "id": "decline",
+                "label": "Don't install"
+              }
+            ],
+            "picksDigest": "picks-1",
+            "prompt": "Install Gmail and choose who may use it.",
+            "requesterLabel": "reserved:plexus",
+            "requesterName": "Service Connections",
+            "scope": {
+              "operation": "install"
+            },
+            "state": "pending",
+            "subject": {
+              "agentId": "agent-alf",
+              "headAgentId": "agent-alf",
+              "label": "agent-alf"
+            },
+            "target": {
+              "kind": "package",
+              "label": "Gmail"
+            },
+            "title": "Install Gmail",
+            "urgency": "normal"
+          },
+          "message": "a tap isn't enough for this answer; sign again with the key that asks for \"Verify it's you\"",
+          "ok": false
+        }
+      },
+      "route": "phone"
+    },
+    "file": {
+      "method": "consent.request",
+      "params": {
+        "card_picks": {
+          "sections": [
+            {
+              "grant": {
+                "access": [
+                  {
+                    "actions": [
+                      {
+                        "definition_digest": "5656565656565656565656565656565656565656565656565656565656565656",
+                        "effect": "read",
+                        "id": "read",
+                        "label": "Read"
+                      }
+                    ],
+                    "subject": {
+                      "id": "@example/plugin-gmail",
+                      "kind": "package"
+                    }
+                  }
+                ],
+                "computers": [
+                  "10000000000000000000000000000000",
+                  "20000000000000000000000000000000"
+                ],
+                "deliver_until_ms": 610000,
+                "expires_at_ms": null,
+                "fleet_id": "12121212121212121212121212121212",
+                "issued_at_ms": 10000,
+                "issuer": "plexus",
+                "records": [
+                  {
+                    "grant_id": "01010101010101010101010101010101",
+                    "holders": {
+                      "birch": {
+                        "holder": {
+                          "agent_id": "agent-birch",
+                          "kind": "agent"
+                        }
+                      },
+                      "cedar": {
+                        "holder": {
+                          "agent_id": "agent-cedar",
+                          "kind": "agent"
+                        }
+                      },
+                      "marble": {
+                        "holder": {
+                          "agent_id": "agent-marble",
+                          "kind": "agent"
+                        }
+                      }
+                    }
+                  }
+                ],
+                "subject_names": {
+                  "@example/plugin-gmail": "Gmail"
+                }
+              },
+              "key": "gmail",
+              "kind": "agents",
+              "label": "Which Fonsos may use Gmail?",
+              "max": 3,
+              "min": 0,
+              "options": [
+                {
+                  "id": "cedar",
+                  "label": "Cedar"
+                },
+                {
+                  "id": "marble",
+                  "label": "Marble"
+                },
+                {
+                  "id": "birch",
+                  "label": "Birch"
+                }
+              ],
+              "provider_module": "plexus"
+            },
+            {
+              "grant": {
+                "access": [
+                  {
+                    "actions": [
+                      {
+                        "definition_digest": "5656565656565656565656565656565656565656565656565656565656565656",
+                        "effect": "read",
+                        "id": "read",
+                        "label": "Read"
+                      }
+                    ],
+                    "subject": {
+                      "id": "@example/plugin-chat",
+                      "kind": "package"
+                    }
+                  }
+                ],
+                "computers": [
+                  "10000000000000000000000000000000",
+                  "20000000000000000000000000000000"
+                ],
+                "deliver_until_ms": 610000,
+                "expires_at_ms": null,
+                "fleet_id": "12121212121212121212121212121212",
+                "issued_at_ms": 10000,
+                "issuer": "plexus",
+                "records": [
+                  {
+                    "grant_id": "02020202020202020202020202020202",
+                    "holders": {
+                      "birch": {
+                        "holder": {
+                          "agent_id": "agent-birch",
+                          "kind": "agent"
+                        }
+                      },
+                      "cedar": {
+                        "holder": {
+                          "kind": "computer"
+                        }
+                      },
+                      "marble": {
+                        "holder": {
+                          "agent_id": "agent-marble",
+                          "kind": "agent"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              "key": "chat",
+              "kind": "agents",
+              "label": "Which Fonsos may use chat?",
+              "max": 3,
+              "min": 0,
+              "options": [
+                {
+                  "id": "cedar",
+                  "label": "Cedar"
+                },
+                {
+                  "id": "marble",
+                  "label": "Marble"
+                },
+                {
+                  "id": "birch",
+                  "label": "Birch"
+                }
+              ],
+              "provider_module": "plexus"
+            }
+          ]
+        },
+        "default": "decline",
+        "kind": "consent",
+        "late_execution": "notify_only",
+        "material_damage": false,
+        "on_expiry": "deny",
+        "options": [
+          {
+            "effect": "grant",
+            "id": "install",
+            "label": "Install"
+          },
+          {
+            "effect": "decline",
+            "id": "decline",
+            "label": "Don't install"
+          }
+        ],
+        "picks_digest": "picks-1",
+        "prompt": "Install Gmail and choose who may use it.",
+        "scope": {
+          "operation": "install"
+        },
+        "target": {
+          "kind": "package",
+          "label": "Gmail"
+        },
+        "title": "Install Gmail",
+        "urgency": "normal"
+      },
+      "reply": {
+        "result": {
+          "elicitation_id": "el_1"
+        }
+      },
+      "route": "requester"
+    },
+    "picked_grants": {
+      "method": "consent.picked_grants",
+      "params": {
+        "clientFeatures": [
+          "option-presence",
+          "option-grant"
+        ],
+        "elicitationId": "el_1",
+        "picksDigest": "picks-1",
+        "selections": {
+          "chat": [
+            "cedar"
+          ],
+          "gmail": [
+            "cedar"
+          ]
+        }
+      },
+      "reply": {
+        "result": {
+          "grants": [
+            {
+              "card": {
+                "computers": [
+                  {
+                    "clash": false,
+                    "machine_id": "10000000000000000000000000000000",
+                    "name": "Studio",
+                    "name_source": "paired",
+                    "short_id": "10000000"
+                  },
+                  {
+                    "clash": false,
+                    "machine_id": "20000000000000000000000000000000",
+                    "name": "Laptop",
+                    "name_source": "paired",
+                    "short_id": "20000000"
+                  }
+                ],
+                "decision": "use",
+                "expert": {
+                  "grant_id": "01010101010101010101010101010101",
+                  "issuer": "plexus",
+                  "rows": [
+                    {
+                      "actions": [
+                        {
+                          "definition_digest": "5656565656565656565656565656565656565656565656565656565656565656",
+                          "id": "read"
+                        }
+                      ],
+                      "row_key": "agent:agent-cedar|package:@example/plugin-gmail|*"
+                    }
+                  ]
+                },
+                "expires_at_ms": null,
+                "replaces": [],
+                "rows": [
+                  {
+                    "changes": [],
+                    "holder": {
+                      "id": "agent-cedar",
+                      "name": "Cedar",
+                      "name_source": "directory"
+                    },
+                    "reads": [
+                      "Read"
+                    ],
+                    "resource": null,
+                    "row_key": "agent:agent-cedar|package:@example/plugin-gmail|*",
+                    "sends": [],
+                    "subject": {
+                      "id": "@example/plugin-gmail",
+                      "name": "Gmail",
+                      "name_source": "guard"
+                    }
+                  }
+                ],
+                "title": "Allow this access?"
+              },
+              "grant_id": "01010101010101010101010101010101",
+              "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiI1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2IiwiZWZmZWN0IjoicmVhZCIsImlkIjoicmVhZCIsImxhYmVsIjoiUmVhZCJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnQtY2VkYXIiLCJraW5kIjoiYWdlbnQifSwic3ViamVjdCI6eyJpZCI6IkBleGFtcGxlL3BsdWdpbi1nbWFpbCIsImtpbmQiOiJwYWNrYWdlIn19XX0",
+              "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjo2MTAwMDAsImZsZWV0X2lkIjoiMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIiLCJpZCI6IjAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxIiwiaXNzdWVkX2F0X21zIjoxMDAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWdyYW50L3YxIiwicGF5bG9hZF9kaWdlc3QiOiJmYTJlMmFlZmVlNTUyZjY2YTIxNzQyYTQ4M2E5N2ZhNTJkNDI2NmU4M2EzNzUyMDA0N2ZiMDhmZTc5NjViYzFlIn0",
+              "section": "gmail",
+              "signing": "tap"
+            },
+            {
+              "card": {
+                "computers": [
+                  {
+                    "clash": false,
+                    "machine_id": "10000000000000000000000000000000",
+                    "name": "Studio",
+                    "name_source": "paired",
+                    "short_id": "10000000"
+                  },
+                  {
+                    "clash": false,
+                    "machine_id": "20000000000000000000000000000000",
+                    "name": "Laptop",
+                    "name_source": "paired",
+                    "short_id": "20000000"
+                  }
+                ],
+                "decision": "use",
+                "expert": {
+                  "grant_id": "02020202020202020202020202020202",
+                  "issuer": "plexus",
+                  "rows": [
+                    {
+                      "actions": [
+                        {
+                          "definition_digest": "5656565656565656565656565656565656565656565656565656565656565656",
+                          "id": "read"
+                        }
+                      ],
+                      "row_key": "computer|package:@example/plugin-chat|*"
+                    }
+                  ]
+                },
+                "expires_at_ms": null,
+                "replaces": [],
+                "rows": [
+                  {
+                    "changes": [],
+                    "holder": {
+                      "id": "computer",
+                      "name": "This computer",
+                      "name_source": "fixed"
+                    },
+                    "reads": [
+                      "Read"
+                    ],
+                    "resource": null,
+                    "row_key": "computer|package:@example/plugin-chat|*",
+                    "sends": [],
+                    "subject": {
+                      "id": "@example/plugin-chat",
+                      "name": "@example/plugin-chat",
+                      "name_source": "unknown"
+                    }
+                  }
+                ],
+                "title": "Allow this access?"
+              },
+              "grant_id": "02020202020202020202020202020202",
+              "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiMDIwMjAyMDIwMjAyMDIwMjAyMDIwMjAyMDIwMjAyMDIiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiI1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2IiwiZWZmZWN0IjoicmVhZCIsImlkIjoicmVhZCIsImxhYmVsIjoiUmVhZCJ9XSwiaG9sZGVyIjp7ImtpbmQiOiJjb21wdXRlciJ9LCJzdWJqZWN0Ijp7ImlkIjoiQGV4YW1wbGUvcGx1Z2luLWNoYXQiLCJraW5kIjoicGFja2FnZSJ9fV19",
+              "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjo2MTAwMDAsImZsZWV0X2lkIjoiMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIiLCJpZCI6IjAyMDIwMjAyMDIwMjAyMDIwMjAyMDIwMjAyMDIwMjAyIiwiaXNzdWVkX2F0X21zIjoxMDAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWdyYW50L3YxIiwicGF5bG9hZF9kaWdlc3QiOiI2ZWZlODJkN2RiOWNlZjQ2ZGQ3MWVlNjkwOTlkZjMwNTRmZjViMTkxMmJhZmE1YmY5OGYzODUwNGNjMTY2OGM3In0",
+              "section": "chat",
+              "signing": "check"
+            }
+          ],
+          "picksDigest": "picks-1"
+        }
+      },
+      "route": "phone"
+    },
+    "signed_with_check": {
+      "form": "grantListSignature",
+      "public_key_b64url": "BB4YUy_UdUwC8wQdnHXOszuD_9gax85P6ILMscmLxYlupGwxHE4v9A3ZajZT5uRURdMt_khuztdcepDGoYiBwKM",
+      "text_b64url": "eyJkaWdlc3RzIjpbIjE2MTc2NTM1NWIzZTBiOWJiM2ZlMDY2OTBjOWJjNzA5NjYyNDM3NDQyOGQ3NmIzNmRiODQ1YWIyYmExNjI0ZDUiLCIxODA5YWZhNjY5MWRjODlmMjM3NDEyNDg3YWQ2YTllMjAyY2FlZWVkYzQxYjI5MjRiZDc5N2E5NTgxOGIwZjczIl0sImtpbmQiOiJzaWduYXR1cmUtbGlzdC92MSIsInNpZ25lciI6eyJmaW5nZXJwcmludCI6ImM4ZjE5M2U2NzhlNzYyZjljNGIyOGZjOWUxMWE2ZTQzZDVjZDc5MmQyZTFlMzc2ZTU2YjgwYTc2ZjIyNzQ0YWMiLCJrZXkiOiJkZXZpY2UifX0"
+    },
+    "signed_with_tap": {
+      "form": "grantListSignature",
+      "public_key_b64url": "BHE1-k_ZOgnc6Yu_aBtL_PUOfA1jVOYq-wv_KjQpYXhl7UwfAt25Aj7lalV-UV1qncZsEfIglg3llDNN9Yh3ZyQ",
+      "text_b64url": "eyJkaWdlc3RzIjpbIjE2MTc2NTM1NWIzZTBiOWJiM2ZlMDY2OTBjOWJjNzA5NjYyNDM3NDQyOGQ3NmIzNmRiODQ1YWIyYmExNjI0ZDUiLCIxODA5YWZhNjY5MWRjODlmMjM3NDEyNDg3YWQ2YTllMjAyY2FlZWVkYzQxYjI5MjRiZDc5N2E5NTgxOGIwZjczIl0sImtpbmQiOiJzaWduYXR1cmUtbGlzdC92MSIsInNpZ25lciI6eyJmaW5nZXJwcmludCI6ImQ4YzZiMGM3MDQ0ZmFiYmJmZTZjMzA1MjlmZGVhMjYyZjM1YTY2YmI0NTRjZDMyMzUzNTNmMWRkM2I1YTQ5MzEiLCJrZXkiOiJkZXZpY2UifX0"
+    }
+  },
+  "sections_with_two_everyday": {
+    "answer": {
+      "method": "consent.answer",
+      "params": {
+        "choiceId": "install",
+        "clientFeatures": [
+          "option-presence",
+          "option-grant"
+        ],
+        "elicitationId": "el_1",
+        "grantListSignature": {
+          "digests": [
+            "110c2050c9475906f238ae7b72e8129893eadbfc1befc15cd2ceece78b0affb7",
+            "1809afa6691dc89f237412487ad6a9e202caeeedc41b2924bd797a95818b0f73"
+          ],
+          "signature_b64url": "MEQCIAQpMli3YyarxjYWxWvviTLy0ITmr4-R7dTMBJyQIRgSAiAzVSDBMMv66Q4z5i21-vDb5Aifx6mfwWJ3c4C2OgPaIg",
+          "signer": "c8f193e678e762f9c4b28fc9e11a6e43d5cd792d2e1e376e56b80a76f22744ac"
+        },
+        "picksDigest": "picks-1",
+        "selections": {
+          "chat": [
+            "cedar"
+          ],
+          "gmail": [
+            "cedar"
+          ]
+        }
+      },
+      "reply": {
+        "result": {
+          "alreadyAnswered": false,
+          "elicitation": {
+            "answeredAtMs": 10000,
+            "answeredChoiceId": "install",
+            "answeredDevice": "11111111111111111111111111111111",
+            "cardPicks": {
+              "sections": [
+                {
+                  "key": "gmail",
+                  "kind": "agents",
+                  "label": "Which Fonsos may use Gmail?",
+                  "max": 3,
+                  "min": 0,
+                  "options": [
+                    {
+                      "id": "cedar",
+                      "label": "Cedar"
+                    },
+                    {
+                      "id": "marble",
+                      "label": "Marble"
+                    },
+                    {
+                      "id": "birch",
+                      "label": "Birch"
+                    }
+                  ],
+                  "providerModule": "plexus",
+                  "signsGrants": true
+                },
+                {
+                  "key": "chat",
+                  "kind": "agents",
+                  "label": "Which Fonsos may use chat?",
+                  "max": 3,
+                  "min": 0,
+                  "options": [
+                    {
+                      "id": "cedar",
+                      "label": "Cedar"
+                    },
+                    {
+                      "id": "marble",
+                      "label": "Marble"
+                    },
+                    {
+                      "id": "birch",
+                      "label": "Birch"
+                    }
+                  ],
+                  "providerModule": "plexus",
+                  "signsGrants": true
+                }
+              ]
+            },
+            "createdAtMs": 10000,
+            "default": "decline",
+            "elicitationId": "el_1",
+            "expiresAtMs": 610000,
+            "facts": [],
+            "kind": "consent",
+            "lateExecution": "notify_only",
+            "materialDamage": false,
+            "onExpiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "install",
+                "label": "Install"
+              },
+              {
+                "effect": "decline",
+                "id": "decline",
+                "label": "Don't install"
+              }
+            ],
+            "picksDigest": "picks-1",
+            "prompt": "Install Gmail and choose who may use it.",
+            "requesterLabel": "reserved:plexus",
+            "requesterName": "Service Connections",
+            "scope": {
+              "operation": "install"
+            },
+            "selections": {
+              "chat": [
+                "cedar"
+              ],
+              "gmail": [
+                "cedar"
+              ]
+            },
+            "state": "answered",
+            "subject": {
+              "agentId": "agent-alf",
+              "headAgentId": "agent-alf",
+              "label": "agent-alf"
+            },
+            "target": {
+              "kind": "package",
+              "label": "Gmail"
+            },
+            "title": "Install Gmail",
+            "urgency": "normal"
+          },
+          "ok": true
+        }
+      },
+      "route": "phone"
+    },
+    "answer_with_tap_refused": {
+      "method": "consent.answer",
+      "params": {
+        "choiceId": "install",
+        "clientFeatures": [
+          "option-presence",
+          "option-grant"
+        ],
+        "elicitationId": "el_1",
+        "grantListSignature": {
+          "digests": [
+            "110c2050c9475906f238ae7b72e8129893eadbfc1befc15cd2ceece78b0affb7",
+            "1809afa6691dc89f237412487ad6a9e202caeeedc41b2924bd797a95818b0f73"
+          ],
+          "signature_b64url": "MEUCIQCMUHoWM4koDy_9VCUENcODh--GzOpqOZ_-y7BgWuqpZQIgDjoqYMy8X2f_Q4nip9gYM7TVhkLPh26Rg-GkrWUWKNI",
+          "signer": "d8c6b0c7044fabbbfe6c30529fdea262f35a66bb454cd3235353f1dd3b5a4931"
+        },
+        "picksDigest": "picks-1",
+        "selections": {
+          "chat": [
+            "cedar"
+          ],
+          "gmail": [
+            "cedar"
+          ]
+        }
+      },
+      "reply": {
+        "result": {
+          "code": "elicitation_presence_required",
+          "elicitation": {
+            "cardPicks": {
+              "sections": [
+                {
+                  "key": "gmail",
+                  "kind": "agents",
+                  "label": "Which Fonsos may use Gmail?",
+                  "max": 3,
+                  "min": 0,
+                  "options": [
+                    {
+                      "id": "cedar",
+                      "label": "Cedar"
+                    },
+                    {
+                      "id": "marble",
+                      "label": "Marble"
+                    },
+                    {
+                      "id": "birch",
+                      "label": "Birch"
+                    }
+                  ],
+                  "providerModule": "plexus",
+                  "signsGrants": true
+                },
+                {
+                  "key": "chat",
+                  "kind": "agents",
+                  "label": "Which Fonsos may use chat?",
+                  "max": 3,
+                  "min": 0,
+                  "options": [
+                    {
+                      "id": "cedar",
+                      "label": "Cedar"
+                    },
+                    {
+                      "id": "marble",
+                      "label": "Marble"
+                    },
+                    {
+                      "id": "birch",
+                      "label": "Birch"
+                    }
+                  ],
+                  "providerModule": "plexus",
+                  "signsGrants": true
+                }
+              ]
+            },
+            "createdAtMs": 10000,
+            "default": "decline",
+            "elicitationId": "el_1",
+            "expiresAtMs": 610000,
+            "facts": [],
+            "kind": "consent",
+            "lateExecution": "notify_only",
+            "materialDamage": false,
+            "onExpiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "install",
+                "label": "Install"
+              },
+              {
+                "effect": "decline",
+                "id": "decline",
+                "label": "Don't install"
+              }
+            ],
+            "picksDigest": "picks-1",
+            "prompt": "Install Gmail and choose who may use it.",
+            "requesterLabel": "reserved:plexus",
+            "requesterName": "Service Connections",
+            "scope": {
+              "operation": "install"
+            },
+            "state": "pending",
+            "subject": {
+              "agentId": "agent-alf",
+              "headAgentId": "agent-alf",
+              "label": "agent-alf"
+            },
+            "target": {
+              "kind": "package",
+              "label": "Gmail"
+            },
+            "title": "Install Gmail",
+            "urgency": "normal"
+          },
+          "message": "a tap isn't enough for this answer; sign again with the key that asks for \"Verify it's you\"",
+          "ok": false
+        }
+      },
+      "route": "phone"
+    },
+    "file": {
+      "method": "consent.request",
+      "params": {
+        "card_picks": {
+          "sections": [
+            {
+              "grant": {
+                "access": [
+                  {
+                    "actions": [
+                      {
+                        "definition_digest": "5656565656565656565656565656565656565656565656565656565656565656",
+                        "effect": "read",
+                        "id": "read",
+                        "label": "Read"
+                      }
+                    ],
+                    "subject": {
+                      "id": "@example/plugin-gmail",
+                      "kind": "package"
+                    }
+                  }
+                ],
+                "computers": [
+                  "10000000000000000000000000000000",
+                  "20000000000000000000000000000000"
+                ],
+                "deliver_until_ms": 610000,
+                "expires_at_ms": null,
+                "fleet_id": "12121212121212121212121212121212",
+                "issued_at_ms": 10000,
+                "issuer": "plexus",
+                "records": [
+                  {
+                    "grant_id": "01010101010101010101010101010101",
+                    "holders": {
+                      "birch": {
+                        "holder": {
+                          "agent_id": "agent-birch",
+                          "kind": "agent"
+                        }
+                      },
+                      "cedar": {
+                        "holder": {
+                          "agent_id": "agent-cedar",
+                          "kind": "agent"
+                        }
+                      },
+                      "marble": {
+                        "holder": {
+                          "agent_id": "agent-marble",
+                          "kind": "agent"
+                        }
+                      }
+                    }
+                  }
+                ],
+                "subject_names": {
+                  "@example/plugin-gmail": "Gmail"
+                }
+              },
+              "key": "gmail",
+              "kind": "agents",
+              "label": "Which Fonsos may use Gmail?",
+              "max": 3,
+              "min": 0,
+              "options": [
+                {
+                  "id": "cedar",
+                  "label": "Cedar"
+                },
+                {
+                  "id": "marble",
+                  "label": "Marble"
+                },
+                {
+                  "id": "birch",
+                  "label": "Birch"
+                }
+              ],
+              "provider_module": "plexus"
+            },
+            {
+              "grant": {
+                "access": [
+                  {
+                    "actions": [
+                      {
+                        "definition_digest": "5656565656565656565656565656565656565656565656565656565656565656",
+                        "effect": "read",
+                        "id": "read",
+                        "label": "Read"
+                      }
+                    ],
+                    "subject": {
+                      "id": "@example/plugin-chat",
+                      "kind": "package"
+                    }
+                  }
+                ],
+                "computers": [
+                  "10000000000000000000000000000000",
+                  "20000000000000000000000000000000"
+                ],
+                "deliver_until_ms": 610000,
+                "expires_at_ms": null,
+                "fleet_id": "12121212121212121212121212121212",
+                "issued_at_ms": 10000,
+                "issuer": "plexus",
+                "records": [
+                  {
+                    "grant_id": "02020202020202020202020202020202",
+                    "holders": {
+                      "birch": {
+                        "holder": {
+                          "agent_id": "agent-birch",
+                          "kind": "agent"
+                        }
+                      },
+                      "cedar": {
+                        "holder": {
+                          "agent_id": "agent-cedar",
+                          "kind": "agent"
+                        }
+                      },
+                      "marble": {
+                        "holder": {
+                          "agent_id": "agent-marble",
+                          "kind": "agent"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              "key": "chat",
+              "kind": "agents",
+              "label": "Which Fonsos may use chat?",
+              "max": 3,
+              "min": 0,
+              "options": [
+                {
+                  "id": "cedar",
+                  "label": "Cedar"
+                },
+                {
+                  "id": "marble",
+                  "label": "Marble"
+                },
+                {
+                  "id": "birch",
+                  "label": "Birch"
+                }
+              ],
+              "provider_module": "plexus"
+            }
+          ]
+        },
+        "default": "decline",
+        "kind": "consent",
+        "late_execution": "notify_only",
+        "material_damage": false,
+        "on_expiry": "deny",
+        "options": [
+          {
+            "effect": "grant",
+            "id": "install",
+            "label": "Install"
+          },
+          {
+            "effect": "decline",
+            "id": "decline",
+            "label": "Don't install"
+          }
+        ],
+        "picks_digest": "picks-1",
+        "prompt": "Install Gmail and choose who may use it.",
+        "scope": {
+          "operation": "install"
+        },
+        "target": {
+          "kind": "package",
+          "label": "Gmail"
+        },
+        "title": "Install Gmail",
+        "urgency": "normal"
+      },
+      "reply": {
+        "result": {
+          "elicitation_id": "el_1"
+        }
+      },
+      "route": "requester"
+    },
+    "picked_grants": {
+      "method": "consent.picked_grants",
+      "params": {
+        "clientFeatures": [
+          "option-presence",
+          "option-grant"
+        ],
+        "elicitationId": "el_1",
+        "picksDigest": "picks-1",
+        "selections": {
+          "chat": [
+            "cedar"
+          ],
+          "gmail": [
+            "cedar"
+          ]
+        }
+      },
+      "reply": {
+        "result": {
+          "grants": [
+            {
+              "card": {
+                "computers": [
+                  {
+                    "clash": false,
+                    "machine_id": "10000000000000000000000000000000",
+                    "name": "Studio",
+                    "name_source": "paired",
+                    "short_id": "10000000"
+                  },
+                  {
+                    "clash": false,
+                    "machine_id": "20000000000000000000000000000000",
+                    "name": "Laptop",
+                    "name_source": "paired",
+                    "short_id": "20000000"
+                  }
+                ],
+                "decision": "use",
+                "expert": {
+                  "grant_id": "01010101010101010101010101010101",
+                  "issuer": "plexus",
+                  "rows": [
+                    {
+                      "actions": [
+                        {
+                          "definition_digest": "5656565656565656565656565656565656565656565656565656565656565656",
+                          "id": "read"
+                        }
+                      ],
+                      "row_key": "agent:agent-cedar|package:@example/plugin-gmail|*"
+                    }
+                  ]
+                },
+                "expires_at_ms": null,
+                "replaces": [],
+                "rows": [
+                  {
+                    "changes": [],
+                    "holder": {
+                      "id": "agent-cedar",
+                      "name": "Cedar",
+                      "name_source": "directory"
+                    },
+                    "reads": [
+                      "Read"
+                    ],
+                    "resource": null,
+                    "row_key": "agent:agent-cedar|package:@example/plugin-gmail|*",
+                    "sends": [],
+                    "subject": {
+                      "id": "@example/plugin-gmail",
+                      "name": "Gmail",
+                      "name_source": "guard"
+                    }
+                  }
+                ],
+                "title": "Allow this access?"
+              },
+              "grant_id": "01010101010101010101010101010101",
+              "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiI1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2IiwiZWZmZWN0IjoicmVhZCIsImlkIjoicmVhZCIsImxhYmVsIjoiUmVhZCJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnQtY2VkYXIiLCJraW5kIjoiYWdlbnQifSwic3ViamVjdCI6eyJpZCI6IkBleGFtcGxlL3BsdWdpbi1nbWFpbCIsImtpbmQiOiJwYWNrYWdlIn19XX0",
+              "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjo2MTAwMDAsImZsZWV0X2lkIjoiMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIiLCJpZCI6IjAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxIiwiaXNzdWVkX2F0X21zIjoxMDAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWdyYW50L3YxIiwicGF5bG9hZF9kaWdlc3QiOiJmYTJlMmFlZmVlNTUyZjY2YTIxNzQyYTQ4M2E5N2ZhNTJkNDI2NmU4M2EzNzUyMDA0N2ZiMDhmZTc5NjViYzFlIn0",
+              "section": "gmail",
+              "signing": "tap"
+            },
+            {
+              "card": {
+                "computers": [
+                  {
+                    "clash": false,
+                    "machine_id": "10000000000000000000000000000000",
+                    "name": "Studio",
+                    "name_source": "paired",
+                    "short_id": "10000000"
+                  },
+                  {
+                    "clash": false,
+                    "machine_id": "20000000000000000000000000000000",
+                    "name": "Laptop",
+                    "name_source": "paired",
+                    "short_id": "20000000"
+                  }
+                ],
+                "decision": "use",
+                "expert": {
+                  "grant_id": "02020202020202020202020202020202",
+                  "issuer": "plexus",
+                  "rows": [
+                    {
+                      "actions": [
+                        {
+                          "definition_digest": "5656565656565656565656565656565656565656565656565656565656565656",
+                          "id": "read"
+                        }
+                      ],
+                      "row_key": "agent:agent-cedar|package:@example/plugin-chat|*"
+                    }
+                  ]
+                },
+                "expires_at_ms": null,
+                "replaces": [],
+                "rows": [
+                  {
+                    "changes": [],
+                    "holder": {
+                      "id": "agent-cedar",
+                      "name": "Cedar",
+                      "name_source": "directory"
+                    },
+                    "reads": [
+                      "Read"
+                    ],
+                    "resource": null,
+                    "row_key": "agent:agent-cedar|package:@example/plugin-chat|*",
+                    "sends": [],
+                    "subject": {
+                      "id": "@example/plugin-chat",
+                      "name": "@example/plugin-chat",
+                      "name_source": "unknown"
+                    }
+                  }
+                ],
+                "title": "Allow this access?"
+              },
+              "grant_id": "02020202020202020202020202020202",
+              "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiMDIwMjAyMDIwMjAyMDIwMjAyMDIwMjAyMDIwMjAyMDIiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiI1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2NTY1NjU2IiwiZWZmZWN0IjoicmVhZCIsImlkIjoicmVhZCIsImxhYmVsIjoiUmVhZCJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnQtY2VkYXIiLCJraW5kIjoiYWdlbnQifSwic3ViamVjdCI6eyJpZCI6IkBleGFtcGxlL3BsdWdpbi1jaGF0Iiwia2luZCI6InBhY2thZ2UifX1dfQ",
+              "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjo2MTAwMDAsImZsZWV0X2lkIjoiMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIiLCJpZCI6IjAyMDIwMjAyMDIwMjAyMDIwMjAyMDIwMjAyMDIwMjAyIiwiaXNzdWVkX2F0X21zIjoxMDAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWdyYW50L3YxIiwicGF5bG9hZF9kaWdlc3QiOiJkMWQ0YTZmOGE5NTAyZmFmYjk2MDQyMWVkMWE1MzM2OTgwY2U1ZTM3MWRkNmNlYjk0YzFmM2EwYzM4ZWM5MjEwIn0",
+              "section": "chat",
+              "signing": "tap"
+            }
+          ],
+          "picksDigest": "picks-1"
+        }
+      },
+      "route": "phone"
+    },
+    "signed_with_check": {
+      "form": "grantListSignature",
+      "public_key_b64url": "BB4YUy_UdUwC8wQdnHXOszuD_9gax85P6ILMscmLxYlupGwxHE4v9A3ZajZT5uRURdMt_khuztdcepDGoYiBwKM",
+      "text_b64url": "eyJkaWdlc3RzIjpbIjExMGMyMDUwYzk0NzU5MDZmMjM4YWU3YjcyZTgxMjk4OTNlYWRiZmMxYmVmYzE1Y2QyY2VlY2U3OGIwYWZmYjciLCIxODA5YWZhNjY5MWRjODlmMjM3NDEyNDg3YWQ2YTllMjAyY2FlZWVkYzQxYjI5MjRiZDc5N2E5NTgxOGIwZjczIl0sImtpbmQiOiJzaWduYXR1cmUtbGlzdC92MSIsInNpZ25lciI6eyJmaW5nZXJwcmludCI6ImM4ZjE5M2U2NzhlNzYyZjljNGIyOGZjOWUxMWE2ZTQzZDVjZDc5MmQyZTFlMzc2ZTU2YjgwYTc2ZjIyNzQ0YWMiLCJrZXkiOiJkZXZpY2UifX0"
+    },
+    "signed_with_tap": {
+      "form": "grantListSignature",
+      "public_key_b64url": "BHE1-k_ZOgnc6Yu_aBtL_PUOfA1jVOYq-wv_KjQpYXhl7UwfAt25Aj7lalV-UV1qncZsEfIglg3llDNN9Yh3ZyQ",
+      "text_b64url": "eyJkaWdlc3RzIjpbIjExMGMyMDUwYzk0NzU5MDZmMjM4YWU3YjcyZTgxMjk4OTNlYWRiZmMxYmVmYzE1Y2QyY2VlY2U3OGIwYWZmYjciLCIxODA5YWZhNjY5MWRjODlmMjM3NDEyNDg3YWQ2YTllMjAyY2FlZWVkYzQxYjI5MjRiZDc5N2E5NTgxOGIwZjczIl0sImtpbmQiOiJzaWduYXR1cmUtbGlzdC92MSIsInNpZ25lciI6eyJmaW5nZXJwcmludCI6ImQ4YzZiMGM3MDQ0ZmFiYmJmZTZjMzA1MjlmZGVhMjYyZjM1YTY2YmI0NTRjZDMyMzUzNTNmMWRkM2I1YTQ5MzEiLCJrZXkiOiJkZXZpY2UifX0"
+    }
+  },
+  "setting": {
+    "card_check": "tap"
+  },
+  "signature_over_something_else": {
+    "answer_refused": {
+      "method": "consent.answer",
+      "params": {
+        "choiceId": "always_exact",
+        "clientFeatures": [
+          "option-presence",
+          "option-grant"
+        ],
+        "elicitationId": "el_1",
+        "grantSignatures": [
+          {
+            "grant_id": "01010101010101010101010101010101",
+            "signature_b64url": "MEUCIQCf5lzX45kQh02xeeq8FMuY2XF64RZ00pLXg_G80rZ2UAIgOkpchCJTrgyxMKHIggc7ihGMZMoVeSA9aEzB5nZmhKo",
+            "signer": "d8c6b0c7044fabbbfe6c30529fdea262f35a66bb454cd3235353f1dd3b5a4931"
+          }
+        ]
+      },
+      "reply": {
+        "error": {
+          "code": "elicitation_invalid_answer",
+          "message": "the signature is over something else than this answer takes; read what to sign again"
+        }
+      },
+      "route": "phone"
+    },
+    "file": {
+      "method": "consent.request",
+      "params": {
+        "default": "decline",
+        "kind": "consent",
+        "late_execution": "notify_only",
+        "material_damage": false,
+        "on_expiry": "deny",
+        "options": [
+          {
+            "effect": "grant",
+            "id": "send",
+            "label": "Send"
+          },
+          {
+            "effect": "grant",
+            "grant": {
+              "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0Ijoic2VuZCIsImlkIjoic2VuZDphbm5hQGV4YW1wbGUuY29tIiwibGFiZWwiOiJTZW5kIGFuIGVtYWlsIn1dLCJob2xkZXIiOnsiYWdlbnRfaWQiOiJhZ2VudC1jZWRhciIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiQGV4YW1wbGUvcGx1Z2luLWdtYWlsIiwia2luZCI6InBhY2thZ2UifX1dfQ",
+              "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjo2MTAwMDAsImZsZWV0X2lkIjoiMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIiLCJpZCI6IjAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxIiwiaXNzdWVkX2F0X21zIjoxMDAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWdyYW50L3YxIiwicGF5bG9hZF9kaWdlc3QiOiJlOGJiODVmOTgxYTBlZDBlNTVhY2E3OTEyZjhkMjlmNzYwMzdlNWQxMDgxZmZkZmNmMGYwZDhkYzMzYTk3NGY4In0",
+              "subject_names": {
+                "@example/plugin-gmail": "Gmail"
+              }
+            },
+            "id": "always_exact",
+            "label": "Always allow emails to anna@example.com",
+            "local_label": "Always allow emails to anna@example.com on this computer"
+          },
+          {
+            "effect": "decline",
+            "id": "decline",
+            "label": "Don't send"
+          }
+        ],
+        "prompt": "Cedar wants to send an email with Gmail.",
+        "scope": {
+          "operation": "gmail.send"
+        },
+        "target": {
+          "kind": "app",
+          "label": "Gmail"
+        },
+        "title": "Send an email",
+        "urgency": "normal"
+      },
+      "reply": {
+        "result": {
+          "elicitation_id": "el_1"
+        }
+      },
+      "route": "requester"
+    },
+    "get": {
+      "method": "consent.get",
+      "params": {
+        "clientFeatures": [
+          "option-presence",
+          "option-grant"
+        ],
+        "elicitationId": "el_1"
+      },
+      "reply": {
+        "result": {
+          "createdAtMs": 10000,
+          "default": "decline",
+          "elicitationId": "el_1",
+          "expiresAtMs": 610000,
+          "facts": [],
+          "kind": "consent",
+          "lateExecution": "notify_only",
+          "materialDamage": false,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "send",
+              "label": "Send"
+            },
+            {
+              "effect": "grant",
+              "grant": {
+                "card": {
+                  "computers": [
+                    {
+                      "clash": false,
+                      "machine_id": "10000000000000000000000000000000",
+                      "name": "Studio",
+                      "name_source": "paired",
+                      "short_id": "10000000"
+                    },
+                    {
+                      "clash": false,
+                      "machine_id": "20000000000000000000000000000000",
+                      "name": "Laptop",
+                      "name_source": "paired",
+                      "short_id": "20000000"
+                    }
+                  ],
+                  "decision": "use",
+                  "expert": {
+                    "grant_id": "01010101010101010101010101010101",
+                    "issuer": "plexus",
+                    "rows": [
+                      {
+                        "actions": [
+                          {
+                            "definition_digest": "3434343434343434343434343434343434343434343434343434343434343434",
+                            "id": "send:anna@example.com"
+                          }
+                        ],
+                        "row_key": "agent:agent-cedar|package:@example/plugin-gmail|*"
+                      }
+                    ]
+                  },
+                  "expires_at_ms": null,
+                  "replaces": [],
+                  "rows": [
+                    {
+                      "changes": [],
+                      "holder": {
+                        "id": "agent-cedar",
+                        "name": "Cedar",
+                        "name_source": "directory"
+                      },
+                      "reads": [],
+                      "resource": null,
+                      "row_key": "agent:agent-cedar|package:@example/plugin-gmail|*",
+                      "sends": [
+                        "Send an email"
+                      ],
+                      "subject": {
+                        "id": "@example/plugin-gmail",
+                        "name": "Gmail",
+                        "name_source": "guard"
+                      }
+                    }
+                  ],
+                  "title": "Allow this access?"
+                },
+                "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0Ijoic2VuZCIsImlkIjoic2VuZDphbm5hQGV4YW1wbGUuY29tIiwibGFiZWwiOiJTZW5kIGFuIGVtYWlsIn1dLCJob2xkZXIiOnsiYWdlbnRfaWQiOiJhZ2VudC1jZWRhciIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiQGV4YW1wbGUvcGx1Z2luLWdtYWlsIiwia2luZCI6InBhY2thZ2UifX1dfQ",
+                "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjo2MTAwMDAsImZsZWV0X2lkIjoiMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIiLCJpZCI6IjAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxIiwiaXNzdWVkX2F0X21zIjoxMDAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWdyYW50L3YxIiwicGF5bG9hZF9kaWdlc3QiOiJlOGJiODVmOTgxYTBlZDBlNTVhY2E3OTEyZjhkMjlmNzYwMzdlNWQxMDgxZmZkZmNmMGYwZDhkYzMzYTk3NGY4In0",
+                "signing": "tap"
+              },
+              "id": "always_exact",
+              "label": "Always allow emails to anna@example.com"
+            },
+            {
+              "effect": "decline",
+              "id": "decline",
+              "label": "Don't send"
+            }
+          ],
+          "prompt": "Cedar wants to send an email with Gmail.",
+          "requesterLabel": "reserved:plexus",
+          "requesterName": "Service Connections",
+          "scope": {
+            "operation": "gmail.send"
+          },
+          "state": "pending",
+          "subject": {
+            "agentId": "agent-alf",
+            "headAgentId": "agent-alf",
+            "label": "agent-alf"
+          },
+          "target": {
+            "kind": "app",
+            "label": "Gmail"
+          },
+          "title": "Send an email",
+          "urgency": "normal"
+        }
+      },
+      "route": "phone"
+    },
+    "get_again": {
+      "method": "consent.get",
+      "params": {
+        "clientFeatures": [
+          "option-presence",
+          "option-grant"
+        ],
+        "elicitationId": "el_1"
+      },
+      "reply": {
+        "result": {
+          "createdAtMs": 10000,
+          "default": "decline",
+          "elicitationId": "el_1",
+          "expiresAtMs": 610000,
+          "facts": [],
+          "kind": "consent",
+          "lateExecution": "notify_only",
+          "materialDamage": false,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "send",
+              "label": "Send"
+            },
+            {
+              "effect": "grant",
+              "grant": {
+                "card": {
+                  "computers": [
+                    {
+                      "clash": false,
+                      "machine_id": "10000000000000000000000000000000",
+                      "name": "Studio",
+                      "name_source": "paired",
+                      "short_id": "10000000"
+                    },
+                    {
+                      "clash": false,
+                      "machine_id": "20000000000000000000000000000000",
+                      "name": "Laptop",
+                      "name_source": "paired",
+                      "short_id": "20000000"
+                    }
+                  ],
+                  "decision": "use",
+                  "expert": {
+                    "grant_id": "01010101010101010101010101010101",
+                    "issuer": "plexus",
+                    "rows": [
+                      {
+                        "actions": [
+                          {
+                            "definition_digest": "3434343434343434343434343434343434343434343434343434343434343434",
+                            "id": "send:anna@example.com"
+                          }
+                        ],
+                        "row_key": "agent:agent-cedar|package:@example/plugin-gmail|*"
+                      }
+                    ]
+                  },
+                  "expires_at_ms": null,
+                  "replaces": [],
+                  "rows": [
+                    {
+                      "changes": [],
+                      "holder": {
+                        "id": "agent-cedar",
+                        "name": "Cedar",
+                        "name_source": "directory"
+                      },
+                      "reads": [],
+                      "resource": null,
+                      "row_key": "agent:agent-cedar|package:@example/plugin-gmail|*",
+                      "sends": [
+                        "Send an email"
+                      ],
+                      "subject": {
+                        "id": "@example/plugin-gmail",
+                        "name": "Gmail",
+                        "name_source": "guard"
+                      }
+                    }
+                  ],
+                  "title": "Allow this access?"
+                },
+                "payload_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWNpc2lvbiI6InVzZSIsImV4cGlyZXNfYXRfbXMiOm51bGwsImdyYW50X2lkIjoiMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEiLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZ3JhbnQtcGF5bG9hZC92MSIsInJlcGxhY2VzIjpbXSwicm93cyI6W3siYWN0aW9ucyI6W3siZGVmaW5pdGlvbl9kaWdlc3QiOiIzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0MzQzNDM0IiwiZWZmZWN0Ijoic2VuZCIsImlkIjoic2VuZDphbm5hQGV4YW1wbGUuY29tIiwibGFiZWwiOiJTZW5kIGFuIGVtYWlsIn1dLCJob2xkZXIiOnsiYWdlbnRfaWQiOiJhZ2VudC1jZWRhciIsImtpbmQiOiJhZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoiQGV4YW1wbGUvcGx1Z2luLWdtYWlsIiwia2luZCI6InBhY2thZ2UifX1dfQ",
+                "record_b64url": "eyJjb21wdXRlcnMiOlsiMTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCIyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCJdLCJkZWxpdmVyX3VudGlsX21zIjo2MTAwMDAsImZsZWV0X2lkIjoiMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIiLCJpZCI6IjAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxIiwiaXNzdWVkX2F0X21zIjoxMDAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWdyYW50L3YxIiwicGF5bG9hZF9kaWdlc3QiOiJlOGJiODVmOTgxYTBlZDBlNTVhY2E3OTEyZjhkMjlmNzYwMzdlNWQxMDgxZmZkZmNmMGYwZDhkYzMzYTk3NGY4In0",
+                "signing": "tap"
+              },
+              "id": "always_exact",
+              "label": "Always allow emails to anna@example.com"
+            },
+            {
+              "effect": "decline",
+              "id": "decline",
+              "label": "Don't send"
+            }
+          ],
+          "prompt": "Cedar wants to send an email with Gmail.",
+          "requesterLabel": "reserved:plexus",
+          "requesterName": "Service Connections",
+          "scope": {
+            "operation": "gmail.send"
+          },
+          "state": "pending",
+          "subject": {
+            "agentId": "agent-alf",
+            "headAgentId": "agent-alf",
+            "label": "agent-alf"
+          },
+          "target": {
+            "kind": "app",
+            "label": "Gmail"
+          },
+          "title": "Send an email",
+          "urgency": "normal"
+        }
+      },
+      "route": "phone"
+    }
+  }
+}

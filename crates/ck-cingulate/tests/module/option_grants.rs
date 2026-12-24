@@ -15,6 +15,9 @@ use super::*;
 mod input;
 use input::{email_card, grant_id, holder, install_card, section, Permission, PACKAGE};
 
+#[path = "option_grants/tap.rs"]
+mod tap;
+
 const NOW: i64 = 1_000;
 
 fn features() -> Value {
@@ -137,12 +140,19 @@ fn check_container(container: &Value, grant: &Value, device: &Device) {
 struct Service {
     keys: Mutex<Option<Value>>,
     reads_lists: AtomicBool,
+    /// The setting becomes stricter for this one while the key book is read.
+    stricter: Mutex<Option<Handler>>,
 }
 
 impl Service {
+    /// The reply of a Connected Devices that knows no second keys.
     fn know(&self, devices: Value) {
-        *self.keys.lock().unwrap() = Some(json!({"devices": devices, "computers": [],
-            "tap_devices": [{"fingerprint": "00", "later": true}]}));
+        *self.keys.lock().unwrap() = Some(json!({"devices": devices, "computers": []}));
+    }
+
+    fn know_both(&self, devices: Value, tap_devices: Value) {
+        *self.keys.lock().unwrap() =
+            Some(json!({"devices": devices, "computers": [], "tap_devices": tap_devices}));
     }
 }
 
@@ -175,12 +185,19 @@ impl PermissionsRuntime for Service {
         assert_eq!(module, "callosum");
         if method == "callosum.fleet_keybook_read" {
             assert_eq!(params, json!({}));
+            let stricter = self.stricter.lock().unwrap().take();
+            if let Some(handler) = stricter {
+                card_check::set(&handler, "tap_and_check").await;
+            }
             return self
                 .keys
                 .lock()
                 .unwrap()
                 .clone()
                 .ok_or_else(|| PermissionsCallError::Refused("not_admitted".into()));
+        }
+        if method == "callosum.device_names" {
+            return Err(PermissionsCallError::Refused("not_admitted".into()));
         }
         assert_eq!(method, "callosum.computers_read");
         Ok(json!({

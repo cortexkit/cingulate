@@ -27,8 +27,22 @@ one per route:
   a new name. The card keeps its first record.
 
 `signed` says which text the device signed, and with which key. The key is made up
-for these samples.
+for these samples. In these three files Approvals doesn't know the person's setting,
+so `signing` is always `"check"`.
 
+- `tap.json` (0.80.0): a phone whose second key signs after a tap, without "Verify
+  it's you". `setting` is the person's setting, and `key_book` what Connected Devices
+  knows, with the second key in `tap_devices`. `signed_with_tap` was made with the
+  second key, `signed_with_check` with the first.
+  - `option`: a tap is enough for the permission behind an option. The answer has no
+    `presence`.
+  - `option_after_stricter_setting`: the setting changes while the card is open. The
+    tap is refused, the list says `"check"` and has another `revision`, and the first
+    key is accepted.
+  - `option_on_card_with_check`: the card asks for "Verify it's you" itself.
+  - `sections_with_one_everyday` and `sections_with_two_everyday`: two permissions
+    behind ticks. One of them, or both, say `"tap"`, but a tap never signs two.
+  - `signature_over_something_else`: a wrong signature with the second key.
 - `filing-refusals.json`: one filing for each case that is refused.
 - `record-publish.json`: `fleet.record_publish` from an app and from Agents and
   Projects, repeated, signed again on another device, with another permission under

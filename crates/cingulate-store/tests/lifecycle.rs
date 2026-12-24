@@ -1980,6 +1980,7 @@ fn access_migration_applies_to_version_three_without_changing_existing_cards() {
         answered_at_ms: None,
         answered_uptime_ms: None,
         everyday_check: false,
+        tap_signs: false,
         answered_device: None,
         answered_surface: None,
         selections: None,

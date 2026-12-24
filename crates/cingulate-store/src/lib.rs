@@ -1087,6 +1087,7 @@ impl ConsentStore {
                 head: identity.head.clone(),
                 quick_session: identity.quick_session,
                 everyday_check: false,
+                tap_signs: false,
             };
             record.follow_everyday_check(self.everyday_check());
             card_size::check(

@@ -26,12 +26,17 @@ fn everyday() -> Value {
     filing
 }
 
+/// Deliver the setting as the daemon does.
+pub(super) async fn set(handler: &Handler, value: &str) {
+    let sources = [("/card_check".to_owned(), Layer::User)].into();
+    let effective = json!({"card_check": value});
+    let view = ConfigView::new(1, effective, sources, vec![], ConfigStatus::Unstamped);
+    handler.config_apply(view).await.unwrap();
+}
+
 impl Fixture {
     async fn set_card_check(&self, value: &str) {
-        let sources = [("/card_check".to_owned(), Layer::User)].into();
-        let effective = json!({"card_check": value});
-        let view = ConfigView::new(1, effective, sources, vec![], ConfigStatus::Unstamped);
-        self.handler.config_apply(view).await.unwrap();
+        set(&self.handler, value).await;
     }
 
     async fn phone_card(&self, id: &str) -> Value {

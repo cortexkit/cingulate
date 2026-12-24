@@ -14,7 +14,7 @@ use std::{
 };
 
 use async_trait::async_trait;
-use cingulate_decode::{ConsentRequest, OptionGroup, Refusal};
+use cingulate_decode::{ConsentRequest, OptionGroup, Refusal, SignedBy};
 use cingulate_store::{
     is_prefrontal_principal, requester_name, storage_descriptor, AnswerOutcome,
     ConfigPlanAnswerRoute, ConsentStore, ElicitationRecord, State, StorageDescriptor,
@@ -483,6 +483,7 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 "transient-preview-once/v1".into(),
                 OPTION_PRESENCE_CAPABILITY.into(),
                 option_grants::CAPABILITY.into(),
+                option_grants::TAP_KEYS_CAPABILITY.into(),
                 "scope-workdir/v1".into(),
                 "scope-federated/v1".into(),
                 // Revoke events carry `check: "device"` after a passed device check.
@@ -2447,6 +2448,8 @@ impl Handler {
         let mut option_signatures = None;
         // Whether the signature stands for a check that the answer requires.
         let mut verify_signature = None;
+        // Whether a key made it that signs after a tap.
+        let mut signed_with_tap = false;
         if method == "consent.answer" || (method == "consent.get" && operator_surface) {
             if let Some(record) = store
                 .get_phone(id.expect("phone id"), now)
@@ -2672,8 +2675,8 @@ impl Handler {
                                 shown,
                             )
                         }
-                        // The device asked before it signed, so its signature is
-                        // checked instead of asking once more.
+                        // The signature says whether the device asked the person before
+                        // it signed, so it is checked instead of asking once more.
                         Ok(required) if option_signatures.is_some() => {
                             verify_signature = Some(required)
                         }
@@ -2783,16 +2786,12 @@ impl Handler {
             drop(guard);
             if let Some((signatures, required)) = option_signatures.as_ref().zip(verify_signature) {
                 let (choice, ticks) = (choice.expect("choice"), card_answer.selections);
-                if required {
-                    let verified = self
-                        .signature_verifies(card, choice, ticks, signatures)
-                        .await?;
-                    card_answer.presence =
-                        cingulate_store::PresenceProof::Signature { card, verified };
-                } else if self
-                    .signature_is_wrong(card, choice, ticks, signatures)
-                    .await?
-                {
+                let signed_by = self
+                    .signed_by(card, choice, ticks, signatures, required)
+                    .await?;
+                // Where the check is needed, a first key that signed something else gets
+                // the same refusal as one that can't be checked.
+                if matches!(signed_by, SignedBy::SomethingElse { tap } if tap || !required) {
                     return Err(Refusal::new(
                         "elicitation_invalid_answer",
                         "the signature is over something else than this answer takes; read what to sign again",
@@ -2800,6 +2799,17 @@ impl Handler {
                 }
                 let guard = self.inner.store.lock().await;
                 let now = self.inner.options.clock.now_ms();
+                signed_with_tap = matches!(signed_by, SignedBy::Tap | SignedBy::TapRefused);
+                let tapped =
+                    signed_by == SignedBy::Tap && self.tap_is_enough(card, choice, ticks)?;
+                // An accepted tap proves no check. If the open card has begun to ask for one
+                // meanwhile, the store refuses the answer.
+                if !tapped && (required || signed_with_tap) {
+                    card_answer.presence = cingulate_store::PresenceProof::Signature {
+                        card,
+                        verified: signed_by == SignedBy::Check,
+                    };
+                }
                 break 'proof (guard, now);
             }
             let own_check = card
@@ -3394,13 +3404,19 @@ impl Handler {
                         AnswerOutcome::CardRefused { record, refusal }
                             if stamp.card_visible(&record, &params) =>
                         {
-                            self.card_answer_refused(
+                            let tap_refused = signed_with_tap
+                                && refusal == cingulate_store::CardAnswerRefusal::PresenceRequired;
+                            let mut reply = self.card_answer_refused(
                                 &record,
                                 refusal,
                                 &grant_names,
                                 &secret_use_names,
                                 shown,
-                            )?
+                            )?;
+                            if tap_refused {
+                                reply["message"] = json!(option_grants::TAP_REFUSED);
+                            }
+                            reply
                         }
                         AnswerOutcome::CardRefused { .. } => json!({"ok":false,"code":"not_found"}),
                         AnswerOutcome::Answered(record) => {

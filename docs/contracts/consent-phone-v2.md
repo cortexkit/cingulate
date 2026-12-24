@@ -870,14 +870,55 @@ and behind the ticks of a section of `cardPicks`. Declare `option-grant` in
 `card` is rendered as on a [grant card](#grant-cards-0450), with names. Show its rows
 and computers before the person signs, from the app's own reading of the payload.
 `signing: "check"` means that the device asks for "Verify it's you" before it signs.
-A later version may serve `"tap"` for permissions that need no check; an app that
-can't sign without the check may always sign with it. Treat an unknown value as
-`"check"`.
+Since 0.80.0 it can also be `"tap"`, see [Signing with a tap](#signing-with-a-tap-0800).
+An app that can't sign without the check may always sign with it. Treat an unknown
+value as `"check"`.
 
 **Without the feature,** the option has another `label`, which says that the choice
 counts on this computer, and neither member is there. The card is complete, and its
 answer is that choice. `consent.list_pending` has another `revision` with the feature
 than without it, so keep a revision only for calls that name the same features.
+
+### Signing with a tap (0.80.0)
+
+A device can have two keys. The first asks for "Verify it's you" at every signature.
+The second signs without asking, so it counts only for everyday permissions.
+`signing: "tap"` stands beside a record if a tap is enough for an answer that signs
+only this one record. Approvals says so if all of this holds, otherwise `"check"`:
+
+1. The permission is an everyday one: an agent or a project may use a plugin, an
+   account connected through a plugin, or a single website. The function `everyday`
+   in the crate `cingulate-grant` decides.
+2. The person's setting in Approvals on this computer is "Tap to approve".
+3. The card doesn't have `requirePresence`, and the option doesn't have
+   `require_presence`.
+
+What the app does:
+
+| The answer signs | Sign with |
+|---|---|
+| one record, and it says `"tap"` | the second key, if the device has one, otherwise the first |
+| one record that says `"check"` | the first key |
+| two or more records, whatever they say | the first key |
+| anything, with an option that has `require_presence` | the first key |
+
+The first key is always right. In `consent.picked_grants`, `signing` can't know which
+option the person will choose, so the last row matters there.
+
+**It can change while the card is open,** because the person can change the setting.
+The list's `revision` then moves on, and `consent.watch_pending` sends a `changed`
+item. After that, ask `consent.picked_grants` again, too. An answered card keeps what
+it said. Approvals decides by the setting at the moment of the answer, so a tap can be
+refused although the card said `"tap"`:
+
+| Signed with the second key | Reply |
+|---|---|
+| One record, and a tap is enough | The answer counts. It has no `presence`, because nobody was checked. |
+| Anything that a tap isn't enough for, or with a key that was removed | `ok: false` with `elicitation_presence_required`, the current card and a `message`. The card stays open. Sign again with the first key. |
+| One record, but the signature is over something else | The error `elicitation_invalid_answer`. The card stays open. Read again what to sign. |
+
+[Grant cards](#grant-cards-0450), settings cards, automation installs and
+`permissions.prepare` take the first key only.
 
 ### `consent.picked_grants`
 
@@ -928,7 +969,8 @@ The device signs the record of the chosen option, then the records from
 **Nobody is asked twice.** If the card has `requirePresence`, or the option
 `require_presence`, the signature stands for that check, on every route. Don't ask
 again, and Cingulate doesn't call `operator.confirm`. It verifies the signature
-against the keys that Connected Devices knows for "Verify it's you":
+against the keys that Connected Devices knows for "Verify it's you". A signature by a
+second key never stands for a check (0.80.0).
 
 | Result | Reply |
 |---|---|
@@ -942,8 +984,9 @@ most the card's title, never the ticks. In both cases it's your app that answers
 sending exactly what the person ticked.
 
 A `userPresence` beside a signature changes nothing. On a choice that needs no check,
-Cingulate looks only at the signature's form, and the answer has no `presence`. An
-answer that signs nothing goes through the check as before.
+the answer has no `presence`, whichever key signed. If Connected Devices doesn't know
+the key or can't answer, the answer still counts there, and the issuer of the
+permission decides. An answer that signs nothing goes through the check as before.
 
 See the [filer contract](consent-requester-v2.md#signed-permissions-on-an-ordinary-card-0780)
 and the [served samples](../../test-vectors/option-grant-v1/README.md). To publish
@@ -1465,7 +1508,8 @@ in the right form is recorded here and refused there. The Permissions page shows
 became of a shared permission on each computer.
 
 Since 0.78.0 there is one exception: on an ordinary card, Approvals verifies the
-signature of a choice that requires "Verify it's you", see
+signature of a choice that requires "Verify it's you". Since 0.80.0 it also refuses
+there a signature made with a tap where that isn't enough. See
 [Signed permissions on an ordinary card](#signed-permissions-on-an-ordinary-card-0780).
 
 Only a settings card opens again when its signature can't be verified: see

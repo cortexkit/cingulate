@@ -192,6 +192,7 @@ fn pinned_record(id: &str, state: State, choice: Option<&str>, at: i64) -> Elici
         answered_at_ms: Some(at),
         answered_uptime_ms: None,
         everyday_check: false,
+        tap_signs: false,
         answered_device: None,
         answered_surface: None,
         selections: None,

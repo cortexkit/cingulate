@@ -1,6 +1,7 @@
 //! The person's setting whether everyday cards need "Verify it's you".
 //!
-//! Every open everyday card holds what the setting says (`everyday_check`). A new
+//! Every open everyday card holds what the setting says (`everyday_check`), and so
+//! does every open card with permissions to sign (`tap_signs`). A new
 //! setting is written into them in the next transaction, before anything else that
 //! transaction does. So no answer counts under the old one, also when a full disk
 //! delayed the writing.

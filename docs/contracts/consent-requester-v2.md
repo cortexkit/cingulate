@@ -971,6 +971,17 @@ permissions, 65,536 bytes of payload.
   container that you get, never on the record that you filed last.** Any other
   difference in a permission replaces the card.
 
+**An everyday permission can be given with a tap (0.80.0).** If the answer signs only
+one permission, for a plugin, an account connected through it or a single website, the
+person's device may sign it without "Verify it's you". Such a container is signed with
+the device's second key, which `verify` in `cortexkit-fleet-records` doesn't know and
+`verify_tapped` (0.2.4) does. File `require_presence: true` on the card or on the option
+if your permission always needs the check. Approvals follows the person's setting on the
+computer where the card was filed. Every other computer decides for itself: the module that
+enforces the permission there asks its own computer's setting
+([`consent.card_check`](#consentcard_check-)), and can keep the permission waiting until
+the person signs with the check.
+
 Refusals are `elicitation_invalid_request` and name the member, for example
 `options[1].grant.payload_b64url.rows` or
 `card_picks.sections[0].grant.records[1].holders.marble.holder`.

@@ -641,9 +641,9 @@ fn option_grant_manifest_covers_exact_bytes() {
     let name = "option-grant-v1";
     pin(
         name,
-        "7ee73ba50426369e54fd3103d14e16078d5e62cc2f533561e845d71b5cd4fac8",
+        "d9f99f20042f5a8a87eb09051120bac402042df5fdb1963f3955c73aa5ae155f",
     );
-    coverage(name, 6);
+    coverage(name, 7);
 }
 
 #[test]

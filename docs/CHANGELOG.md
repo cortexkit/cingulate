@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- When a card offers to always allow something everyday, such as a plugin or one website, on all your
+  computers, a tap can now be enough. Until now your device always asked you to verify it's you for that. It
+  still does if you chose so in the settings of Approvals, if the card itself asks for it, or if one answer
+  allows several things. It needs an app and a Connected Devices with a second key for taps. In
+  `option-grant/v1`, `signing` can now be `"tap"`; samples in `tap.json` of `option-grant-v1`. Approvals
+  declares `fleet-guard-tap/v1` and needs `cortexkit-fleet-records` 0.2.4.
 - A phone can tell that a command from this computer needs only a tap: on a paired phone,
   too, a `sandbox_escape` card that needs no check now says `requirePresence: false`.
 - `ck doctor` now checks Approvals' store after Approvals stopped or crashed, with
