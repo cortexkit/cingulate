@@ -21,7 +21,7 @@ const ACCEPTED: [&str; 12] = [
     r"C:\Users\zoe\a (1).txt",
 ];
 
-const REFUSED: [&str; 28] = [
+const REFUSED: [&str; 30] = [
     "",
     "report.txt",
     r"Users\zoe\report.txt",
@@ -47,6 +47,8 @@ const REFUSED: [&str; 28] = [
     r"\\\share\a.txt",
     r"\\.\PhysicalDrive0",
     r"\\?\C:\Users\zoe\report.txt",
+    r"\\?\UNC\server\share\report.txt",
+    r"\\?\GLOBALROOT\Device",
     r"C:\Users\zoe\report.txt:hidden",
     r"\\server\share\a.txt:hidden",
     "C:\\Users\\zoe\\report.txt\0",
