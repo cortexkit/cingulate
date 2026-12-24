@@ -755,7 +755,7 @@ async fn a_refused_answer_returns_the_card_that_a_read_returns() {
     let mut request = two_grants();
     request["require_presence"] = json!(true);
     let id = f.request(&basal(), request).await;
-    let card = ok(
+    let mut card = ok(
         &f.handler,
         &paired_desktop(),
         "consent.get",
@@ -768,6 +768,10 @@ async fn a_refused_answer_returns_the_card_that_a_read_returns() {
     // No daemon connection here, so "Verify it's you" can't succeed.
     let reply = approve(&f, &paired_desktop(), &id, &FEATURES, json!({})).await;
     assert_eq!(reply["code"], "elicitation_presence_required", "{reply}");
+    // An app takes this member only from a read of the card. A reply to an answer
+    // doesn't look up which modules read signed lists.
+    let member = card.as_object_mut().unwrap().remove("signatureList");
+    assert!(member.is_some());
     assert_eq!(reply["elicitation"], card);
 }
 
