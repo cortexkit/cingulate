@@ -56,7 +56,7 @@ duration and per-item decisions. Late answers after statement expiry are refused
 ### Operations
 
 The module `cingulate` (binary `ck-cingulate`, `crates/ck-cingulate`) declares
-`consent/v1`, `presence/v1` and 26 management operations (`OPERATIONS` and
+`consent/v1`, `presence/v1` and 27 management operations (`OPERATIONS` and
 `manifest()` in `crates/ck-cingulate/src/lib.rs`):
 
 | Operation | Kind | Who may call (`Handler::dispatch` in `lib.rs`; presence gates in `presence.rs`) |
@@ -68,6 +68,7 @@ The module `cingulate` (binary `ck-cingulate`, `crates/ck-cingulate`) declares
 | `consent.get` | query | The owner (snake_case requester projection), or an operator surface (camelCase surface projection by `elicitationId`). |
 | `consent.picked_grants` | query | Operator surfaces with `option-grant`: the permissions that the ticked options of a card would sign. |
 | `consent.card_check` | query | Reserved modules on a route of their own: whether everyday cards need "Verify it's you" now. |
+| `consent.app_features` | query | The same modules: which of the asked card features each of the person's apps lacks (`app_features.rs`). The apps are remembered from their `clientFeatures` on `consent.list_pending` and `consent.watch_pending`. |
 | `consent.await` | query | The owner. Bounded wait, at most 120 s (`lib.rs:626`). |
 | `consent.answers`, `consent.ack` | query, mutate | The owner's cursor feed of settled cards. |
 | `consent.report_execution` | mutate | The owner, after a granted card was acted on. |

@@ -628,6 +628,66 @@ refused with `elicitation_requester_refused`.
 See the [phone contract](consent-phone-v2.md#everyday-cards-0770) and the
 [served samples](../../test-vectors/card-check-setting-v1/README.md).
 
+## Which cards the person's apps can show (0.78.0)
+
+An app hides a card that needs a feature it doesn't know. An app that wasn't updated for
+a while therefore doesn't show a newer kind of card, and nobody answers it. **So ask
+first, before you switch to a newer kind of card.** You can ask if the serving
+`cingulate` module's `capabilities.provides` in `catalog.list` contains
+`consent-app-features/v1`.
+
+### `consent.app_features {features}`
+
+`features` are the names that an app has to give in `clientFeatures` to get your card. The
+[phone contract](consent-phone-v2.md) names them for each kind of card.
+
+```json
+{"features":["grant-card","grant-card-alternatives"]}
+```
+
+```json
+{"apps":[{"kind":"desktop","lacks":[]},{"kind":"phone","lacks":["grant-card-alternatives"]}]}
+```
+
+`apps` has one entry for each app that has read the open cards in the last 30 days.
+
+| Member | Meaning |
+|---|---|
+| `kind` | `desktop` is Alfonso on this computer, `phone` a paired phone, and `other_computer` Alfonso on a paired computer. |
+| `lacks` | The features you asked for that the app didn't name last, in the order of your question. |
+
+**What to do with the answer:**
+
+- **Switch to the newer kind when `apps` has an entry and every `lacks` is empty.**
+- **Go on with the older kind while `apps` is empty, or while an app lacks something.** Do
+  the same if the call fails. Ask again later, for example before your next card: an app
+  that was updated names more features as soon as it looks.
+- **`apps` is empty at first.** Approvals learns what an app can show only when the app
+  looks: when it reads the list with `consent.list_pending` or starts
+  `consent.watch_pending`. After an update from a version without this operation, the
+  list fills when the person opens an app.
+- **An empty `lacks` means that the app shows such cards, not that it may approve them.**
+  Whether an answer counts is decided when it's given. A vault card, for example, needs a
+  production build of the phone app, and many choices need "Verify it's you".
+
+**What else to know:**
+
+- The app that was seen last comes first. The time that counts for this is up to an hour
+  old, because Approvals doesn't write down every look.
+- A device that isn't paired any more is left out. If Connected Devices doesn't say
+  which devices are paired, all of them stay in the list: waiting too long with the
+  newer card is better than a card that nobody sees.
+- The answer holds no names, ids or times of devices.
+- `features` takes 1 to 32 different strings of 1 to 64 characters each. Anything else,
+  any other member included, is refused with `elicitation_invalid_request`.
+- Only a reserved module (stamped `reserved:<module id>` by the daemon) may ask, on a
+  route of its own without a session scope. An agent's session, a local program, an app
+  and a paired device are refused with `elicitation_requester_refused`.
+- While Approvals can't open its database, the call is refused with
+  `consent_unavailable`.
+
+See the [served samples](../../test-vectors/consent-app-features-v1/README.md).
+
 ## No-answer display text (0.40.0)
 
 Every `consent.request` card kind except `grant` accepts optional top-level

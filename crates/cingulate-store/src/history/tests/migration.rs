@@ -6,6 +6,7 @@ fn before_38(f: &Scratch) {
         "ALTER TABLE elicitation_records DROP COLUMN option_grants;
          DROP TABLE answer_history;
          DROP TABLE device_names;
+         DROP TABLE app_features;
          DROP INDEX access_asks_to_forget;
          ALTER TABLE access_asks DROP COLUMN forget_at_ms;
          DELETE FROM cortexkit_schema_version WHERE namespace='{MIGRATION_NAMESPACE}' AND version>=38"

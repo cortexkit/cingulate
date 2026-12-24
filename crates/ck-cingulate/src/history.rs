@@ -205,10 +205,27 @@ impl Handler {
             .collect()
     }
 
-    /// Ask Connected Devices for the names of these devices and keep them. It names
-    /// only devices that are paired now; one without a name that can be shown is
-    /// `None`. `None` for all of them means that it gave no answer.
+    /// Ask Connected Devices for the names of these devices and keep them.
     async fn paired_device_names(
+        &self,
+        fingerprints: &BTreeSet<String>,
+    ) -> Option<BTreeMap<String, Option<DeviceName>>> {
+        let named = self.ask_device_names(fingerprints).await?;
+        let seen = (named.iter())
+            .filter_map(|(id, device)| Some((id.clone(), device.clone()?)))
+            .collect();
+        let now_ms = self.inner.options.clock.now_ms();
+        // Without the copy the name is still shown, as long as the device is paired.
+        let _ = self
+            .with_store(|store| store.keep_device_names(&seen, now_ms))
+            .await;
+        Some(named)
+    }
+
+    /// Ask Connected Devices for the names of these devices. It names only devices
+    /// that are paired now; one without a name that can be shown is `None`. `None`
+    /// for all of them means that it gave no answer.
+    pub(super) async fn ask_device_names(
         &self,
         fingerprints: &BTreeSet<String>,
     ) -> Option<BTreeMap<String, Option<DeviceName>>> {
@@ -220,7 +237,7 @@ impl Handler {
         let params = json!({ "fingerprints": ids });
         let call = runtime.call("callosum", "callosum.device_names", params);
         let reply = tokio::time::timeout(NAME_TIMEOUT, call).await.ok()?.ok()?;
-        let named: BTreeMap<_, _> = reply
+        let named = reply
             .get("names")?
             .as_object()?
             .iter()
@@ -232,14 +249,6 @@ impl Handler {
                 (id.clone(), name.map(|name| DeviceName { name, class }))
             })
             .collect();
-        let seen = (named.iter())
-            .filter_map(|(id, device)| Some((id.clone(), device.clone()?)))
-            .collect();
-        let now_ms = self.inner.options.clock.now_ms();
-        // Without the copy the name is still shown, as long as the device is paired.
-        let _ = self
-            .with_store(|store| store.keep_device_names(&seen, now_ms))
-            .await;
         Some(named)
     }
 

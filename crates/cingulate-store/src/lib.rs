@@ -23,6 +23,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 mod access;
+mod app_features;
 mod card_picks;
 mod card_settled;
 mod card_size;
@@ -58,6 +59,7 @@ pub use access::{
     AccessAnswer, AccessIdentity, AccessMutation, AccessRecord, AnswerAttempt, Notice,
     ScopeIdentity, QUICK_SESSION,
 };
+pub use app_features::{AppFeatures, AppKind, APP_SEEN_MS, MAX_FEATURE_CHARS};
 pub use card_picks::{option_requires_presence, CardAnswerRefusal, CardPicksAnswer, PresenceProof};
 pub use card_size::MAX_SERVED_CARD_BYTES;
 pub use config_plan::{ConfigPlanAnswer, ConfigPlanAnswerRoute};
@@ -97,7 +99,7 @@ pub const MIGRATION_NAMESPACE: &str = "cingulate";
 /// How many change-log rows the store keeps for consent.watch_pending. A watch
 /// cursor older than the retained rows cannot be replayed and gets a reread.
 pub const CHANGE_LOG_ROWS: i64 = 4096;
-pub const MIGRATIONS: [Migration; 41] = [
+pub const MIGRATIONS: [Migration; 42] = [
     Migration {
         version: 1,
         statements: include_str!("../migrations/001_elicitation.sql"),
@@ -261,6 +263,10 @@ pub const MIGRATIONS: [Migration; 41] = [
     Migration {
         version: 41,
         statements: include_str!("../migrations/041_forget_requests.sql"),
+    },
+    Migration {
+        version: 42,
+        statements: include_str!("../migrations/042_app_features.sql"),
     },
 ];
 
@@ -2639,6 +2645,7 @@ fn prune(conn: &Connection, now_ms: i64, change_log_rows: i64) -> Result<()> {
     forget_future_times(conn, now_ms)?;
     grant_revoke::prune_confirmed(conn, now_ms)?;
     grant_outbox::expire(conn, now_ms)?;
+    app_features::prune(conn, now_ms)?;
     conn.execute(
         "UPDATE elicitation_answers SET sealed_inputs_json=NULL WHERE sealed_inputs_json IS NOT NULL AND \
          (settled_at_ms<=?1 OR EXISTS (SELECT 1 FROM elicitation_records AS card \

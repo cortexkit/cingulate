@@ -114,6 +114,9 @@ it. The history stays on this computer and in its backups. The Alfonso app shows
 under **Permissions**, **History**, as soon as your version of the app has that tab. You
 can delete it there after you **Verify it's you**; that also deletes the settled requests
 to read or change files and to run commands. The log never holds the content of a card.
+For each of your apps, Approvals also remembers which kinds of cards it can show, so that
+a module doesn't send you a card that your app would hide. It deletes this when the app
+hasn't looked for 30 days. (0.78.0)
 
 **Known limits.** Some cards need a newer version of the app; an app that doesn't know
 a kind of card doesn't show it. A program that runs under your user account can read
@@ -199,7 +202,8 @@ Run these in a terminal on the computer where CortexKit runs:
 
 - **Module id:** `cingulate`.
 - **Database:** `store.db` (SQLite) in the module's data folder. It holds the open
-  cards, the permission requests and the history of answers (table `answer_history`).
+  cards, the permission requests, the history of answers (table `answer_history`) and
+  what your apps can show (table `app_features`).
   macOS and Linux:
   `~/.local/share/cortexkit/cingulate/`, or `$XDG_DATA_HOME/cortexkit/cingulate/` if
   that's set. Windows: usually `%LOCALAPPDATA%\cortexkit\cingulate\`. The CortexKit

@@ -38,6 +38,7 @@ use subc_protocol::{
 use tokio::sync::{watch, Mutex};
 
 mod access;
+mod app_features;
 pub mod build_info;
 pub mod card_settled;
 mod grant_card;
@@ -85,7 +86,7 @@ pub use transient_preview::ChallengeSource;
 pub const MODULE_ID: &str = "cingulate";
 const DISPLAY_NAME: &str = "Approvals";
 
-pub const OPERATIONS: [(&str, ManagementOperationKind); 26] = [
+pub const OPERATIONS: [(&str, ManagementOperationKind); 27] = [
     ("presence.report", ManagementOperationKind::Mutate),
     ("presence.get", ManagementOperationKind::Query),
     ("presence.watch", ManagementOperationKind::Query),
@@ -110,6 +111,7 @@ pub const OPERATIONS: [(&str, ManagementOperationKind); 26] = [
     (history::DELETE, ManagementOperationKind::Mutate),
     ("consent.outcomes", ManagementOperationKind::Query),
     (settings::QUERY, ManagementOperationKind::Query),
+    (app_features::QUERY, ManagementOperationKind::Query),
     ("permissions.list_all", ManagementOperationKind::Query),
     (permissions::REVOKE, ManagementOperationKind::Mutate),
     (
@@ -491,6 +493,7 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 "consent-detach-vault/v1".into(),
                 settings::CAPABILITY.into(),
                 history::CAPABILITY.into(),
+                app_features::CAPABILITY.into(),
             ],
             requires: vec![],
             must_never_reach: vec![],
@@ -1023,6 +1026,8 @@ struct Inner {
     previews: StdMutex<transient_preview::Previews>,
     unlisted: pending_list::Unlisted,
     settings: StdMutex<settings::Settings>,
+    /// What apps have just named, until it's in the store.
+    named_features: StdMutex<Vec<app_features::Named>>,
 }
 impl Drop for Inner {
     fn drop(&mut self) {
@@ -1439,6 +1444,7 @@ impl Handler {
                 previews: StdMutex::new(transient_preview::Previews::default()),
                 unlisted: pending_list::Unlisted::default(),
                 settings: StdMutex::default(),
+                named_features: StdMutex::default(),
             }),
         }
     }
@@ -1890,6 +1896,9 @@ impl Handler {
         let served_time = stamp.operator_surface
             && matches!(method, "consent.get" | "consent.answer")
             && checked_feature_declared(&params, SERVED_TIME_FEATURE).unwrap_or(false);
+        let app = (method == "consent.list_pending")
+            .then(|| app_features::named(stamp, &params))
+            .flatten();
         let mut reply = self
             .dispatch_with_context_inner(stamp, method, params, ctx, confirm_card)
             .await
@@ -1905,6 +1914,9 @@ impl Handler {
         }
         if served_time {
             self.add_served_time(method, &mut reply);
+        }
+        if let Some(app) = app {
+            self.remember_app(app);
         }
         Ok(reply)
     }
@@ -1950,6 +1962,11 @@ impl Handler {
         if method == settings::QUERY {
             settings::admit_query(stamp)?;
             return Ok(json!({"card_check": self.settings().card_check()}));
+        }
+        if method == app_features::QUERY {
+            settings::admit_query(stamp)?;
+            self.available()?;
+            return self.app_features(&params).await;
         }
         if method == fleet_records::SETTING_PUBLISH {
             return self.fleet_setting_publish(stamp, &params).await;

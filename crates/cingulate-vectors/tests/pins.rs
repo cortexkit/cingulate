@@ -714,6 +714,16 @@ fn answer_history_manifest_covers_exact_bytes() {
 }
 
 #[test]
+fn consent_app_features_manifest_covers_exact_bytes() {
+    let name = "consent-app-features-v1";
+    pin(
+        name,
+        "c2a5eb64218b98ed156c8f3ebed98a8ea418f748619e44046a3a2664a1d1833b",
+    );
+    coverage(name, 6);
+}
+
+#[test]
 fn served_time_manifest_covers_exact_bytes() {
     let name = "served-time-v1";
     pin(

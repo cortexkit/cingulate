@@ -25,6 +25,8 @@ use tempfile::TempDir;
 use tokio::sync::mpsc;
 use tokio::sync::{watch, Semaphore};
 
+#[path = "module/app_features.rs"]
+mod app_features;
 #[path = "module/card_check.rs"]
 mod card_check;
 #[path = "module/card_size.rs"]
@@ -707,7 +709,8 @@ async fn manifest_envelope_health_and_unknown_ops() {
             "served-time/v1",
             "consent-detach-vault/v1",
             "card-check-setting/v1",
-            "answer-history/v1"
+            "answer-history/v1",
+            "consent-app-features/v1"
         ]
     );
     assert!(capabilities.requires.is_empty() && capabilities.must_never_reach.is_empty());
@@ -743,6 +746,7 @@ async fn manifest_envelope_health_and_unknown_ops() {
         ("consent.history_delete", true),
         ("consent.outcomes", false),
         ("consent.card_check", false),
+        ("consent.app_features", false),
         ("permissions.list_all", false),
         ("permissions.revoke", true),
         ("fleet.setting_publish", true),
@@ -776,7 +780,7 @@ async fn manifest_envelope_health_and_unknown_ops() {
                 "permissions_operator_required"
             } else if method.starts_with("fleet.") {
                 "elicitation_operator_required"
-            } else if method == "consent.card_check" {
+            } else if matches!(method, "consent.card_check" | "consent.app_features") {
                 "elicitation_requester_refused"
             } else {
                 "consent_unavailable"
@@ -949,7 +953,8 @@ fn route_bind_decodes_flow_attribute_without_declaring_flow_capability() {
             "served-time/v1",
             "consent-detach-vault/v1",
             "card-check-setting/v1",
-            "answer-history/v1"
+            "answer-history/v1",
+            "consent-app-features/v1"
         ]
     );
 }

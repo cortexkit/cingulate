@@ -813,7 +813,8 @@ async fn live_daemon_catalog_contains_consent_manifest() {
             "served-time/v1",
             "consent-detach-vault/v1",
             "card-check-setting/v1",
-            "answer-history/v1"
+            "answer-history/v1",
+            "consent-app-features/v1"
         ]
     );
     assert!(capabilities.requires.is_empty() && capabilities.must_never_reach.is_empty());
@@ -838,6 +839,7 @@ async fn live_daemon_catalog_contains_consent_manifest() {
             "consent.ack",
             "consent.answer",
             "consent.answers",
+            "consent.app_features",
             "consent.await",
             "consent.card_check",
             "consent.detach",

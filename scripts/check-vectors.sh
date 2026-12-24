@@ -15,6 +15,7 @@ for example in \
   generate_config_plan_desktop_vectors \
   generate_config_plan_files_vectors \
   generate_config_plan_waiting_vectors \
+  generate_consent_app_features_vectors \
   generate_consent_card_picks_vectors \
   generate_consent_outcomes_refs_vectors \
   generate_consent_requester_engram_vectors \

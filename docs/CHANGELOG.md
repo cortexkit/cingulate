@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- A module can find out whether your apps can show a newer kind of card before it files one. Until now such a
+  card stayed hidden when an app wasn't updated yet, and nobody could answer it. New query
+  `consent.app_features`, capability `consent-app-features/v1`; samples in `consent-app-features-v1`. For this,
+  Approvals keeps for each of your apps which kinds of cards it can show, for 30 days after the app was last
+  seen.
 - A command card of a quick session without a project now says "Quick session" at the top, like its cards for
   files, and no longer the name of the module that filed it. Samples: `session-cards-v1.1`.
 - New operation `consent.history`: the apps can show what was asked, who answered, when and from which device,
@@ -33,7 +38,7 @@
   for this computer. Declares `option-grant/v1`; the new query `consent.picked_grants` says what the ticked
   entries sign. The new operation `fleet.record_publish` takes permissions that were signed without a card.
   Samples in `option-grant-v1`; `picked` in `cingulate-grant` builds the records.
-- The first start after the update prepares the database once more (schema 41). An older version then refuses to
+- The first start after the update prepares the database once more (schema 42). An older version then refuses to
   open it, and its `ck doctor` says to run `ck upgrade`.
 
 ## 0.77.0 (ck-cingulate), 0.19.48 (cingulate-vectors)

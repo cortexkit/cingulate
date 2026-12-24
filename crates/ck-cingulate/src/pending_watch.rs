@@ -253,6 +253,9 @@ impl Handler {
         let first = self
             .changes_after(cursor.as_ref().map_or(i64::MAX, |cursor| cursor.version))
             .await?;
+        if let Some(app) = crate::app_features::named(stamp, params) {
+            self.remember_app(app);
+        }
         let replayable = cursor.as_ref().is_some_and(|cursor| {
             cursor.instance == first.instance && first.known && first.backlog <= MAX_BACKLOG
         });

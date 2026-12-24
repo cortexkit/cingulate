@@ -11,7 +11,9 @@ new ids and positions are chosen). Later migrations in
 Migration 38 creates `answer_history`, one short entry for every answer, written in the
 answer's transaction and never pruned. [design.md](../../docs/design.md#answer-history)
 says what is in an entry and what never is. Migration 39 marks the cards with signed
-permissions behind an option or a section.
+permissions behind an option or a section. Migration 42 creates `app_features`, one row for
+each of the person's apps with the card features it named last. A sweep deletes a row 30
+days after the app was last seen.
 
 ## Module integration
 

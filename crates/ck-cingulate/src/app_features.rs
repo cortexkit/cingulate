@@ -1,0 +1,145 @@
+//! `consent.app_features`: whether the person's apps can show a card. An app hides
+//! a card that needs a feature it doesn't know, so a module that files a newer kind
+//! of card without asking first can wait for an answer to a card nobody sees.
+use std::{collections::BTreeSet, sync::Arc};
+
+use cingulate_decode::Refusal;
+use cingulate_store::{AppFeatures, AppKind, ConsentStore, MAX_FEATURE_CHARS};
+use serde_json::{json, Value};
+
+use crate::{invalid, Handler, Reply, Stamp};
+
+pub(super) const QUERY: &str = "consent.app_features";
+pub(super) const CAPABILITY: &str = "consent-app-features/v1";
+
+const MAX_ASKED: usize = 32;
+
+/// What an app named, and when.
+pub(super) type Named = (AppFeatures, i64);
+
+impl Stamp {
+    /// Which of the person's apps is calling: its kind and, if it's paired, the
+    /// fingerprint of its device.
+    fn app(&self) -> Option<(AppKind, Option<&str>)> {
+        if self.is_alfonso_desktop() {
+            return Some((AppKind::Desktop, None));
+        }
+        if let Some(device) = self.paired_phone_device() {
+            return Some((AppKind::Phone, Some(device)));
+        }
+        let device = self.paired_app_device()?;
+        Some((AppKind::OtherComputer, Some(device)))
+    }
+}
+
+/// What the calling app names in a request for the open cards. `None` for every
+/// other caller. An app that names nothing can show nothing new, and that counts.
+pub(super) fn named(stamp: &Stamp, params: &Value) -> Option<AppFeatures> {
+    let (kind, device) = stamp.app()?;
+    let features = params.get("clientFeatures").and_then(Value::as_array);
+    let features = features.into_iter().flatten().filter_map(Value::as_str);
+    Some(AppFeatures::new(kind, device, features))
+}
+
+/// The features in the question of a module.
+fn asked(params: &Value) -> Result<Vec<&str>, Refusal> {
+    let refuse = |message: &str| invalid(message).reason("param_type");
+    let members = params
+        .as_object()
+        .ok_or_else(|| refuse("params must be an object"))?;
+    if members.keys().any(|member| member != "features") {
+        return Err(refuse("consent.app_features takes only features"));
+    }
+    let names: Option<Vec<&str>> = members
+        .get("features")
+        .and_then(Value::as_array)
+        .and_then(|names| names.iter().map(Value::as_str).collect());
+    names
+        .filter(|names| {
+            (1..=MAX_ASKED).contains(&names.len())
+                && names.iter().collect::<BTreeSet<_>>().len() == names.len()
+                && (names.iter())
+                    .all(|name| (1..=MAX_FEATURE_CHARS).contains(&name.chars().count()))
+        })
+        .ok_or_else(|| {
+            refuse("features must be 1 to 32 different strings of 1 to 64 characters each")
+        })
+}
+
+impl Handler {
+    /// Remember what an app has just named. Its own request neither waits for this
+    /// nor fails with it.
+    pub(super) fn remember_app(&self, app: AppFeatures) {
+        let now_ms = self.inner.options.clock.now_ms();
+        self.named_features().push((app, now_ms));
+        // Weak, so that a task that hasn't run yet can't keep the store of a handler
+        // that is gone from being opened by the next one.
+        let weak = Arc::downgrade(&self.inner);
+        tokio::spawn(async move {
+            let Some(inner) = weak.upgrade() else { return };
+            let handler = Handler { inner };
+            let written = handler
+                .with_store(|store| handler.write_named_features(store))
+                .await;
+            if written.is_err() {
+                // The next tick finds out whether the store still fails, and the
+                // health report says so then. The app soon asks again.
+                handler.store_health().suspect();
+            }
+        });
+    }
+
+    fn named_features(&self) -> std::sync::MutexGuard<'_, Vec<Named>> {
+        self.inner
+            .named_features
+            .lock()
+            .expect("named features lock")
+    }
+
+    /// Write what apps have named since the last time, in the order of their
+    /// requests. The tasks that call this can overtake each other, so each one takes
+    /// everything while it holds the store.
+    fn write_named_features(&self, store: &ConsentStore) -> Result<(), cingulate_store::Error> {
+        let named = std::mem::take(&mut *self.named_features());
+        for (app, at) in &named {
+            store.keep_app_features(app, *at)?;
+        }
+        Ok(())
+    }
+
+    pub(super) async fn app_features(&self, params: &Value) -> Reply {
+        let asked = asked(params)?;
+        let now_ms = self.inner.options.clock.now_ms();
+        let mut apps = self
+            .with_store(|store| {
+                // An app that looked a moment ago counts already. If this can't be
+                // written, what the store has is the answer.
+                if let Err(error) = self.write_named_features(store) {
+                    tracing::warn!(%error, "could not write what an app can show");
+                }
+                store.app_features(now_ms)
+            })
+            .await?;
+
+        let devices: BTreeSet<_> = apps.iter().filter_map(|app| app.device.clone()).collect();
+        if !devices.is_empty() {
+            // Without an answer nobody knows which devices are still paired. All stay
+            // then: a module that waits too long with its newer card is better than
+            // one that files it for nobody.
+            if let Some(paired) = self.ask_device_names(&devices).await {
+                apps.retain(|app| {
+                    let device = app.device.as_ref();
+                    device.is_none_or(|device| paired.contains_key(device))
+                });
+            }
+        }
+        let apps: Vec<_> = apps
+            .iter()
+            .map(|app| {
+                let lacks: Vec<_> = asked.iter().filter(|name| !app.has(name)).collect();
+                json!({"kind": app.kind, "lacks": lacks})
+            })
+            .collect();
+        Ok(json!({ "apps": apps }))
+    }
+}
