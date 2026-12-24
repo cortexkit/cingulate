@@ -41,7 +41,9 @@ pub enum AccessChange {
         proposed_name: String,
         /// The name it gets.
         final_name: String,
-        /// A label for people, chosen by the program. It has no hidden characters.
+        /// A label for people, chosen by the program. It has no control, direction
+        /// or line-break characters, but some characters that take no space, such as
+        /// U+2060, can be in it. Make those visible, as in every other name.
         display_name: Option<String>,
         grants: Vec<AccessGrant>,
     },
