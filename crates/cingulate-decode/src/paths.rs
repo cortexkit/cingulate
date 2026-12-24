@@ -61,7 +61,10 @@ pub fn covered_folder(pattern: &str) -> Option<&str> {
         [b'A'..=b'Z' | b'a'..=b'z', b':', b'\\', ..] | [b'\\', b'\\', ..]
     );
     if !windows {
-        return pattern.strip_suffix("/**");
+        // Without its slash the whole disk, `/`, is no path either.
+        return pattern
+            .strip_suffix("/**")
+            .map(|folder| if folder.is_empty() { "/" } else { folder });
     }
     let folder = pattern.strip_suffix(r"\**")?;
     // Without its backslash a whole drive, `C:\`, is no path.
@@ -159,6 +162,7 @@ mod tests {
     fn a_covered_folder_is_named_in_one_form_only() {
         for (pattern, folder) in [
             ("/work/app/**", Some("/work/app")),
+            ("/**", Some("/")),
             ("src/**", Some("src")),
             (r"/work/a\b/**", Some(r"/work/a\b")),
             (r"C:\Users\zoe\garden\**", Some(r"C:\Users\zoe\garden")),
