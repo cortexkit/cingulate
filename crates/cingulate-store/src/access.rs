@@ -7,6 +7,9 @@ use serde_json::{json, Value};
 
 use crate::{is_prefrontal_principal, CardAnswerRefusal, ConsentStore, Result};
 
+/// What people read in place of a name when a session without an agent asks.
+pub const QUICK_SESSION: &str = "Quick session";
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct ScopeIdentity {
     pub scope_ref: String,
@@ -231,7 +234,7 @@ impl AccessRecord {
             let mut subject = json!({
                 "agentId": agent_id,
                 "headAgentId": agent_id,
-                "label": if self.quick_session() { "Quick session" } else { agent_id },
+                "label": if self.quick_session() { QUICK_SESSION } else { agent_id },
             });
             if self.identity.scope_kind == "worker" {
                 subject["viaWorker"] = json!(true);

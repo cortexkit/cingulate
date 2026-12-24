@@ -894,8 +894,9 @@ same `ok:false` form. Invalid options use `elicitation_invalid_choice`.
 
 Phone-answerable cards with a daemon-stamped asker scope queue an `escalated`
 notice in their filing transaction, regardless of the filing module.
-The existing subject string supplies the agent name (or resolved fallback), plus
-`in project <name>` when the daemon stamp identifies a project. It is truncated
+The card's subject label supplies the agent name (or resolved fallback), plus
+`in project <name>` when the daemon stamp identifies a project. A quick session has
+no agent, so its notices say `Quick session` (0.75.0). The text is truncated
 to at most 200 Unicode characters, including a trailing `…` when shortened.
 
 The exact stored JSON has this stable key order (optional keys are omitted):

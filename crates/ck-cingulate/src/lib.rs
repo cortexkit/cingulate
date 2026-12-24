@@ -1932,6 +1932,17 @@ impl Handler {
             resolved_name = None;
         }
         if let Some(project) = project {
+            // An app shows the module's name in place of a bare caller id. With a
+            // project behind it the id is no longer recognised as one, so the
+            // words for people have to stand here.
+            if subject.label == stamp.label() {
+                subject.label = if stamp.quick_session() {
+                    cingulate_store::QUICK_SESSION
+                } else {
+                    requester_name(stamp.label()).unwrap_or(stamp.label())
+                }
+                .into();
+            }
             subject.label = format!("{} in project {project}", subject.label);
             // The store uses this display value for both new cards and dedup refreshes.
             resolved_name = Some(subject.label.clone());

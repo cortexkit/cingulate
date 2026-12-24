@@ -59,8 +59,15 @@ impl ElicitationRecord {
         };
         let fields = match purpose {
             "escalated" => {
-                let mut subject: String = self.subject.label.chars().take(200).collect();
-                if self.subject.label.chars().count() > 200 {
+                // Core reads the subject as the name of who asks. A quick session
+                // has none, and its card may carry the bare caller id.
+                let label = if self.quick_session && self.subject.label == self.requester {
+                    crate::QUICK_SESSION
+                } else {
+                    &self.subject.label
+                };
+                let mut subject: String = label.chars().take(200).collect();
+                if label.chars().count() > 200 {
                     subject.pop();
                     subject.push('…');
                 }

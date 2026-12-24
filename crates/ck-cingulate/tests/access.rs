@@ -623,6 +623,10 @@ struct PermissionNames;
 
 #[async_trait]
 impl Resolver for PermissionNames {
+    async fn project_name(&self, project_id: &str) -> Option<String> {
+        (project_id == "pj-garden").then(|| "Garden".into())
+    }
+
     async fn resolve(&self, agent_id: &str) -> Result<Option<ResolvedAgent>, String> {
         let name = match agent_id {
             "agent-head" => "Lead",
@@ -633,6 +637,73 @@ impl Resolver for PermissionNames {
             name: Some(name.into()),
             retired: false,
         }))
+    }
+}
+
+#[tokio::test]
+async fn a_card_without_a_fonso_never_shows_the_callers_id_as_a_name() {
+    let sandbox = json!({"kind":"sandbox_escape", "sandbox_escape":{
+        "call_key":"build", "command":"make", "cwd":"/example", "shell":"/bin/sh",
+        "escapes_level":"standard", "background":false, "reason":"Build it",
+        "expires_in_ms":600_000
+    }});
+    for (module, fonso, request, project, card_label, notice_label) in [
+        (
+            "aft",
+            false,
+            &sandbox,
+            true,
+            "Quick session in project Garden",
+            None,
+        ),
+        // Apps know the bare id and show the module's name for it.
+        (
+            "aft",
+            false,
+            &sandbox,
+            false,
+            "reserved:aft",
+            Some("Quick session"),
+        ),
+        // This module's cards never name an agent, even when its session has one.
+        (
+            "astrocyte",
+            true,
+            &consent_card(),
+            true,
+            "Spending Tracker in project Garden",
+            None,
+        ),
+    ] {
+        let f = Fixture::with_options(
+            true,
+            Options {
+                resolver: Arc::new(PermissionNames),
+                ..Options::default()
+            },
+        )
+        .await;
+        let mut filer = stamp(module, ScopeKind::Head);
+        let scope = filer.scope.as_mut().unwrap();
+        if !fonso {
+            scope.attributes.agent_id = None;
+            filer.carried_agent_id.clear();
+        }
+        scope.project_id = project.then(|| "pj-garden".into());
+        let id = f.ask(&filer, request.clone()).await;
+        let card = f
+            .ok(
+                &phone(),
+                "consent.get",
+                json!({"elicitationId":id, "clientFeatures":["sandbox-escape-approval"]}),
+            )
+            .await;
+        assert_eq!(card["subject"]["label"], card_label);
+        let notice: Value = serde_json::from_str(&f.card_notices(&id)[0].2).unwrap();
+        assert_eq!(
+            notice["fields"]["subject"],
+            notice_label.unwrap_or(card_label)
+        );
     }
 }
 

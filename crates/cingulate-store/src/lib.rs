@@ -42,7 +42,7 @@ mod storage_full_tests;
 mod test_support;
 pub use access::{
     AccessAnswer, AccessIdentity, AccessMutation, AccessRecord, AnswerAttempt, Notice,
-    ScopeIdentity,
+    ScopeIdentity, QUICK_SESSION,
 };
 pub use card_picks::{option_requires_presence, CardAnswerRefusal, CardPicksAnswer, PresenceProof};
 pub use config_plan::{ConfigPlanAnswer, ConfigPlanAnswerRoute};

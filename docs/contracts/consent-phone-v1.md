@@ -90,7 +90,7 @@ nested payload keys are not recursively renamed.
 | `facts` | Array of `{label: string, value: string}`; present even when empty. |
 | `expiresInMs` | Optional integer lifetime as filed, 1 through 86,400,000 ms: the length the card was filed with, not the time that is left. The end is `expiresAtMs`. Omitted on no-deadline cards. |
 | `createdAtMs`, `expiresAtMs` | Integer Unix milliseconds. Creation is always present; expiry is omitted on no-deadline cards. Dedup refresh may move or remove expiry without changing id or creation time. |
-| `subject` | `{label: string, agentId?: string, headAgentId?: string}`. Missing agent fields are omitted, not null. Without `agentId`, `label` can be a raw principal such as `reserved:aft`; show `requesterName` then. |
+| `subject` | `{label: string, agentId?: string, headAgentId?: string}`. Missing agent fields are omitted, not null. Without `agentId`, `label` can be a raw principal such as `reserved:aft`; show `requesterName` then. A label that names a project is always meant for people: `Quick session in project Garden` for a session without a Fonso, otherwise `Cedar in project Garden` or `Spending Tracker in project Garden`. |
 | `requesterLabel` | String requester label, e.g. `reserved:cerebellum`. Display data, not client-supplied identity. |
 | `requesterName` | Optional human-readable name for a requester principal Cingulate recognizes, such as `Browser and Computer Use` or `Automations`. Omitted for `direct` and unknown principals; never use the raw principal as a fallback. `requesterLabel` remains the raw principal. |
 | `state` | `pending`, `answered`, `expired`, or `withdrawn`. |
