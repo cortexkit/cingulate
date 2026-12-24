@@ -280,7 +280,7 @@ fn stale_revoke_evidence_bounds_and_accounts_for_omitted_holders() {
 }
 
 #[test]
-fn expired_outbox_evidence_uses_only_unpublished_grants_past_the_deadline() {
+fn expired_outbox_evidence_uses_only_unsent_grants_past_the_deadline() {
     let home = tempfile::tempdir().unwrap();
     // The URI must address the literal directory without interpreting its delimiters.
     let data = home.path().join("data # %");
@@ -293,6 +293,7 @@ fn expired_outbox_evidence_uses_only_unpublished_grants_past_the_deadline() {
         ("c", NOW, "unpublished"),
         ("d", NOW + 1, "unpublished"),
         ("e", NOW - 100, "published"),
+        ("f", NOW - 50, "expired"),
     ] {
         let container = serde_json::to_vec(&serde_json::json!({
             "record": {"kind": "fleet-grant/v1", "deliver_until_ms": deadline},
@@ -308,10 +309,10 @@ fn expired_outbox_evidence_uses_only_unpublished_grants_past_the_deadline() {
     drop(db);
     let findings = checked(&data, Mode::Quick);
     let finding = one(&findings, "fleet_outbox.expired", Severity::Warning);
-    assert_eq!(value(finding, "count"), &EvidenceValue::Count(2));
+    assert_eq!(value(finding, "count"), &EvidenceValue::Count(3));
     assert_eq!(
         value(finding, "oldest_deliver_until_ms"),
-        &EvidenceValue::TimestampMs((NOW - 30) as u64)
+        &EvidenceValue::TimestampMs((NOW - 50) as u64)
     );
 }
 

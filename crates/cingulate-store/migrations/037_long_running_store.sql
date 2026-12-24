@@ -41,3 +41,29 @@ CREATE INDEX elicitation_answered_content ON elicitation_records(elicitation_id)
 CREATE INDEX elicitation_acknowledged_empty ON elicitation_records(elicitation_id)
     WHERE acknowledged = 1 AND record_json IS NULL;
 CREATE INDEX elicitation_answers_sealed ON elicitation_answers(elicitation_id) WHERE sealed_inputs_json IS NOT NULL;
+
+-- A signed record that was not sent before its delivery deadline is refused by
+-- every receiver, so it leaves the queue in a state of its own. SQLite can't
+-- change a CHECK in place, so rebuild the table with every row as it is.
+-- `deliver_until_ms` is copied from the record inside the container.
+CREATE TABLE grant_card_outbox_next (
+    grant_id TEXT PRIMARY KEY NOT NULL,
+    elicitation_id TEXT NOT NULL,
+    container BLOB NOT NULL,
+    state TEXT NOT NULL DEFAULT 'unpublished' CHECK (state IN ('unpublished', 'published', 'conflict', 'expired')),
+    published_at_ms INTEGER,
+    retry_at_ms INTEGER NOT NULL DEFAULT 0,
+    failed_attempts INTEGER NOT NULL DEFAULT 0,
+    deliver_until_ms INTEGER
+);
+INSERT INTO grant_card_outbox_next
+    (grant_id, elicitation_id, container, state, published_at_ms, retry_at_ms, failed_attempts, deliver_until_ms)
+    SELECT grant_id, elicitation_id, container, state, published_at_ms, retry_at_ms, failed_attempts,
+        CASE WHEN json_valid(CAST(container AS TEXT))
+            THEN json_extract(CAST(container AS TEXT), '$.record.deliver_until_ms') END
+    FROM grant_card_outbox;
+DROP TABLE grant_card_outbox;
+ALTER TABLE grant_card_outbox_next RENAME TO grant_card_outbox;
+CREATE INDEX grant_card_outbox_pending ON grant_card_outbox(retry_at_ms, grant_id) WHERE state = 'unpublished';
+CREATE INDEX grant_card_outbox_deadline ON grant_card_outbox(deliver_until_ms) WHERE state = 'unpublished';
+CREATE INDEX grant_card_outbox_card ON grant_card_outbox(elicitation_id);

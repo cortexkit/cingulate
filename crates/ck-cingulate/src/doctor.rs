@@ -324,12 +324,14 @@ fn stale_revokes(conn: &Connection, now_ms: i64) -> rusqlite::Result<Option<Find
 fn expired_outbox(conn: &Connection, now_ms: i64) -> rusqlite::Result<Option<Finding>> {
     // The deadline belongs to the signed record inside the stored container.
     // Read only that field; don't report attachments, signatures or grant ids.
+    // A store that hasn't been opened since the deadline, or that an older
+    // version wrote, still calls such a record unpublished.
     let (count, oldest): (u64, Option<u64>) = conn.query_row(
         "WITH deadlines AS (
             SELECT CASE WHEN json_valid(CAST(container AS TEXT))
                 THEN json_extract(CAST(container AS TEXT), '$.record.deliver_until_ms')
                 END AS deadline
-            FROM grant_card_outbox WHERE state = 'unpublished'
+            FROM grant_card_outbox WHERE state IN ('unpublished', 'expired')
          )
          SELECT COUNT(*), MIN(deadline) FROM deadlines
          WHERE typeof(deadline) = 'integer' AND deadline BETWEEN 0 AND ?1 AND deadline < ?2",

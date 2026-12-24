@@ -1,4 +1,4 @@
-use super::{params, ConsentStore, OptionalExtension, Result};
+use super::{params, Connection, ConsentStore, OptionalExtension, Result};
 
 pub struct PendingGrant {
     pub id: String,
@@ -11,6 +11,17 @@ pub enum GrantOutboxResult {
     Published { at_ms: i64 },
     Conflict,
     Retry { at_ms: i64 },
+}
+
+/// Take records out of the queue whose delivery deadline has passed: every
+/// receiver would refuse them. Doctor tells the person about them.
+pub(crate) fn expire(conn: &Connection, now_ms: i64) -> Result<()> {
+    conn.execute(
+        "UPDATE grant_card_outbox SET state='expired' \
+         WHERE state='unpublished' AND deliver_until_ms<?1",
+        [now_ms],
+    )?;
+    Ok(())
 }
 
 impl ConsentStore {
@@ -30,8 +41,9 @@ impl ConsentStore {
         self.transaction(|tx| {
             match result {
                 GrantOutboxResult::Published { at_ms } => tx.execute(
+                    // Its deadline can pass while the hub is storing it.
                     "UPDATE grant_card_outbox SET state='published', published_at_ms=?2 \
-                     WHERE grant_id=?1 AND state='unpublished'", params![id, at_ms],
+                     WHERE grant_id=?1 AND state IN ('unpublished','expired')", params![id, at_ms],
                 )?,
                 GrantOutboxResult::Conflict => tx.execute(
                     "UPDATE grant_card_outbox SET state='conflict' WHERE grant_id=?1 AND state='unpublished'",

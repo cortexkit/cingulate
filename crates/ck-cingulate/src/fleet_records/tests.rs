@@ -316,6 +316,47 @@ async fn grant_outbox_recovers_after_outage_and_preserves_retry_time_across_rest
     assert_eq!(hub.values[&format!("grant.{GRANT_ID}")].1, container);
 }
 
+#[tokio::test(start_paused = true)]
+async fn a_record_past_its_delivery_deadline_leaves_the_queue_for_good() {
+    let dir = tempfile::tempdir().unwrap();
+    let clock = Arc::new(TestClock(tokio::time::Instant::now()));
+    let handler = open(&dir, clock.clone()).await;
+    let container: Value = serde_json::from_slice(&approve(&handler).await).unwrap();
+    let deadline = container["record"]["deliver_until_ms"].as_i64().unwrap();
+    let hub = Arc::new(FakeBucket::default());
+    hub.0.lock().unwrap().down = true;
+    handler.start_records_publisher(hub.clone());
+    wait_for(&dir, "unpublished", 1).await;
+
+    tokio::time::advance(Duration::from_millis((deadline - clock.now_ms()) as u64)).await;
+    handler.timer_tick().await.unwrap();
+    assert_eq!(
+        outbox(&dir).0,
+        "unpublished",
+        "the deadline itself is in time"
+    );
+    tokio::time::advance(Duration::from_millis(1)).await;
+    handler.timer_tick().await.unwrap();
+    assert_eq!(outbox(&dir).0, "expired");
+    let writes = hub.0.lock().unwrap().grant_writes;
+
+    // The hub returns, also after a restart: nothing is sent any more.
+    hub.0.lock().unwrap().down = false;
+    tokio::time::sleep(Duration::from_secs(3600)).await;
+    handler.inner.stopping.send_replace(true);
+    drop(handler);
+    let restarted = open(&dir, clock).await;
+    restarted.start_records_publisher(hub.clone());
+    tokio::time::sleep(Duration::from_secs(3600)).await;
+    assert_eq!(outbox(&dir).0, "expired");
+    let hub = hub.0.lock().unwrap();
+    assert!(hub.values.is_empty());
+    assert!(
+        hub.grant_writes <= writes + 1,
+        "at most one try was under way"
+    );
+}
+
 /// An unsigned record of a batch card. The payload has exactly `size` bytes, or
 /// its natural size without one.
 fn batch_entry(index: usize, size: Option<usize>) -> Value {

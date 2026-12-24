@@ -1649,9 +1649,11 @@ runs at startup and wakes on new approvals. It records the publication time
 after the hub acknowledges a new entry or returns identical bytes at that key.
 An existing different value is never overwritten: Cingulate logs an error and
 marks the local row `conflict`. Outages leave the row `unpublished`, with a
-retry time and exponential backoff that survive restart. The outbox retains
-each row independently of card retention, including published and conflicted
-rows. A requester read does not wait for or report hub delivery.
+retry time and exponential backoff that survive restart. Once the record's
+`deliver_until_ms` has passed, the row becomes `expired` and is never sent: every
+receiver would refuse the record. `ck doctor` reports it. The outbox retains
+each row independently of card retention, including published, conflicted and
+expired rows. A requester read does not wait for or report hub delivery.
 
 The hub stores records, not authorization decisions. Guards and daemons must
 verify signatures and validate records before applying them. Settings use the

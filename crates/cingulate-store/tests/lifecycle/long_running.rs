@@ -72,7 +72,11 @@ fn migration_gives_every_notice_its_closing_time_and_empties_finished_ones() {
              ('acc_no_time','settled','{"a":7}','refused'),
              ('el_removed','settled','{"a":8}','pending');
            INSERT INTO fleet_revoke_rows(module,row_id,grant_id,row_key,row_json) VALUES
-             ('plexus','row','grant','key','{}');"#,
+             ('plexus','row','grant','key','{}');
+           INSERT INTO grant_card_outbox VALUES
+             ('late','el_a','{"record":{"deliver_until_ms":8000}}','unpublished',NULL,900,3),
+             ('sent','el_a','{"record":{"deliver_until_ms":9000}}','published',850,0,0),
+             ('other','el_b',X'00FF','conflict',NULL,0,0);"#,
     )
     .unwrap();
     let before = seconds() * 1000;
@@ -92,6 +96,19 @@ fn migration_gives_every_notice_its_closing_time_and_empties_finished_ones() {
     for (row, (id, body, closed)) in rows.iter().zip(expected) {
         assert_eq!((row.0.as_str(), row.2.as_str(), row.3), (id, body, closed));
     }
+    assert_eq!(
+        super::rows(
+            &conn,
+            "(SELECT grant_id,elicitation_id,state,published_at_ms,retry_at_ms,failed_attempts,deliver_until_ms \
+              FROM grant_card_outbox)"
+        ),
+        [
+            json!(["late", "el_a", "unpublished", null, 900, 3, 8000]),
+            json!(["other", "el_b", "conflict", null, 0, 0, null]),
+            json!(["sent", "el_a", "published", 850, 0, 0, 9000]),
+        ]
+        .map(|row| row.as_array().unwrap().clone())
+    );
     // Without a known closing time the migration's own time counts.
     assert_eq!(rows[6].2, "");
     assert_eq!(rows[7].2, r#"{"a":8}"#);

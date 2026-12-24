@@ -1811,6 +1811,8 @@ fn revert_long_running_store_migration(conn: &Connection) {
          DROP INDEX access_notices_closed;
          ALTER TABLE access_notices DROP COLUMN closed_at_ms;
          ALTER TABLE fleet_revoke_rows DROP COLUMN requested_at_ms;
+         DROP INDEX grant_card_outbox_deadline;
+         ALTER TABLE grant_card_outbox DROP COLUMN deliver_until_ms;
          DROP INDEX access_asks_open;
          DROP INDEX elicitation_content;
          DROP INDEX elicitation_answered_content;

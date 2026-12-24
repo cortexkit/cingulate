@@ -1533,8 +1533,8 @@ impl ConsentStore {
                 for (grant_id, bytes) in grant_containers.iter().map(|(id, bytes)| (id, bytes))
                     .chain(flow_containers.iter().map(|(_, id, bytes)| (id, bytes))) {
                     tx.execute(
-                        "INSERT INTO grant_card_outbox (grant_id, elicitation_id, container, state) \
-                         VALUES (?1, ?2, ?3, 'unpublished')",
+                        "INSERT INTO grant_card_outbox (grant_id, elicitation_id, container, state, deliver_until_ms) \
+                         VALUES (?1, ?2, ?3, 'unpublished', json_extract(CAST(?3 AS TEXT), '$.record.deliver_until_ms'))",
                         params![grant_id, id, bytes],
                     )?;
                 }
@@ -2316,6 +2316,7 @@ fn expire(conn: &Connection, record: &mut ElicitationRecord, now_ms: i64) -> Res
 /// condition no longer matches its index reads the whole table instead.
 fn prune(conn: &Connection, now_ms: i64, change_log_rows: i64) -> Result<()> {
     grant_revoke::prune_confirmed(conn, now_ms)?;
+    grant_outbox::expire(conn, now_ms)?;
     conn.execute(
         "UPDATE elicitation_answers SET sealed_inputs_json=NULL WHERE sealed_inputs_json IS NOT NULL AND \
          (settled_at_ms<=?1 OR EXISTS (SELECT 1 FROM elicitation_records AS card \
