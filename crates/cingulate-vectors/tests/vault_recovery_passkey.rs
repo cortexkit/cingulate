@@ -8,11 +8,20 @@ mod support;
 #[path = "support/watch_pending.rs"]
 mod watch_pending;
 
-use std::{collections::BTreeSet, fs};
+use std::{
+    collections::BTreeSet,
+    fs,
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Arc,
+    },
+};
+
+use async_trait::async_trait;
 
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
 use cingulate_decode::ConsentRequest;
-use ck_cingulate::Stamp;
+use ck_cingulate::{PermissionsCallError, PermissionsCatalog, PermissionsRuntime, Stamp};
 use serde_json::{json, Value};
 use subc_client_rs::{HandlerOutcome, RouteBindRequest, RouteHandle};
 use subc_protocol::{
@@ -158,6 +167,84 @@ fn vault_recovery_passkey_requires_closed_filing_and_canonical_statement() {
     assert_refusal("extra nested filing member", extra, "filing fields");
 }
 
+/// Connected Devices, once it answers.
+struct Computers {
+    fingerprint: String,
+    ready: AtomicBool,
+}
+
+#[async_trait]
+impl PermissionsRuntime for Computers {
+    async fn catalog(&self) -> Result<PermissionsCatalog, String> {
+        panic!("a card's names never need the catalog")
+    }
+
+    async fn call(
+        &self,
+        module: &str,
+        method: &str,
+        _: Value,
+    ) -> Result<Value, PermissionsCallError> {
+        assert_eq!((module, method), ("callosum", "callosum.computers_read"));
+        if !self.ready.load(Ordering::Relaxed) {
+            return Err(PermissionsCallError::Refused("starting".into()));
+        }
+        Ok(json!({
+            "self":{"machine_id":"studio-id", "fingerprint":self.fingerprint, "name":"Studio"},
+            "computers":[]
+        }))
+    }
+}
+
+#[tokio::test]
+async fn the_card_names_the_computer_as_soon_as_its_name_is_known() {
+    let statement = vector(CORPUS, "cases.json")["statement"].clone();
+    let f = Fixture::open(None).await;
+    f.clock.set(statement["issued_at_ms"].as_i64().unwrap());
+    let computers = Arc::new(Computers {
+        fingerprint: statement["computer"].as_str().unwrap()["fed-computer:".len()..].into(),
+        ready: AtomicBool::new(false),
+    });
+    f.handler.set_permissions_runtime(computers.clone());
+    let owner = bind("claustrum", principal("claustrum"), RouteBindPeer::new());
+    let id = f.request(&owner, filing(&encode(&statement))).await;
+    let get = json!({"elicitationId":id, "clientFeatures":[FEATURE]});
+    let sentence = |computer: &str| {
+        format!("For {computer}. Your device makes a passkey file that can restore this computer's vault.")
+    };
+
+    for reader in [phone(Some("production")), desktop()] {
+        computers.ready.store(false, Ordering::Relaxed);
+        let list = json!({"clientFeatures":[FEATURE]});
+        let unnamed = f.ok(&reader, "consent.list_pending", list).await;
+        assert_eq!(
+            unnamed["records"][0]["prompt"],
+            sentence("computer 0123abcd")
+        );
+        let poll = |revision: &Value| json!({"clientFeatures":[FEATURE], "if_revision":revision});
+        let same = f
+            .ok(&reader, "consent.list_pending", poll(&unnamed["revision"]))
+            .await;
+        assert_eq!(same["unchanged"], true);
+
+        computers.ready.store(true, Ordering::Relaxed);
+        let named = f
+            .ok(&reader, "consent.list_pending", poll(&unnamed["revision"]))
+            .await;
+        assert_eq!(named["records"][0]["prompt"], sentence("Studio"));
+        let same = f
+            .ok(&reader, "consent.list_pending", poll(&named["revision"]))
+            .await;
+        assert_eq!(same["unchanged"], true);
+        let card = f.ok(&reader, "consent.get", get.clone()).await;
+        assert_eq!(card, named["records"][0]);
+    }
+    let mut decline = get;
+    decline["choiceId"] = json!("decline");
+    let reply = f.ok(&desktop(), "consent.answer", decline).await;
+    assert_eq!(reply["elicitation"]["prompt"], sentence("Studio"));
+}
+
 #[tokio::test]
 async fn vault_recovery_passkey_serves_production_phones_and_trusted_desktop_with_renderer() {
     let f = Fixture::open(None).await;
@@ -200,7 +287,7 @@ async fn vault_recovery_passkey_serves_production_phones_and_trusted_desktop_wit
     assert_eq!(card["requesterLabel"], "reserved:claustrum");
     assert_eq!(card["subject"]["label"], "reserved:claustrum");
     assert_eq!(card["title"], "Make a recovery passkey file");
-    assert_eq!(card["prompt"], "For computer 0123abcd. Your phone makes a passkey file that can restore this computer's vault.");
+    assert_eq!(card["prompt"], "For computer 0123abcd. Your device makes a passkey file that can restore this computer's vault.");
     assert_eq!(card["default"], "decline");
     assert_eq!(card["onExpiry"], "deny");
     assert_eq!(card["urgency"], "normal");

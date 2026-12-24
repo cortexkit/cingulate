@@ -15,6 +15,15 @@ pub(super) const VAULT: &str = "reserved:claustrum";
 
 pub(super) type MemberComputers = BTreeMap<String, IssuingComputer>;
 
+/// The computers named on vault cards, by fleet member. The two kinds stay apart
+/// because their readers differ, and each name is part of the list revision that
+/// its readers get.
+#[derive(Default)]
+pub(super) struct VaultComputers {
+    pub(super) secret_use: MemberComputers,
+    pub(super) recovery_passkey: MemberComputers,
+}
+
 #[derive(Serialize)]
 pub(super) struct IssuingComputer {
     member_id: String,
@@ -126,8 +135,9 @@ impl Handler {
         })
     }
 
-    /// Resolve fleet issuing computers by their Connected Devices fingerprints,
-    /// outside the store lock. The provider only supports filtering by machine ID.
+    /// Resolve the computers of fleet statements and recovery passkey cards by
+    /// their Connected Devices fingerprints, outside the store lock. The provider
+    /// only supports filtering by machine ID.
     pub(super) async fn secret_use_names(
         &self,
         stamp: &Stamp,
@@ -135,38 +145,59 @@ impl Handler {
         operator_surface: bool,
         id: Option<&str>,
         params: &Value,
-    ) -> Result<MemberComputers, Refusal> {
-        if !stamp.is_vault_statement_approver() || !feature_declared(params, FEATURE) {
-            return Ok(MemberComputers::default());
+    ) -> Result<VaultComputers, Refusal> {
+        let statements = stamp.is_vault_statement_approver() && feature_declared(params, FEATURE);
+        let passkeys = stamp.vault_recovery_passkey_visible(params);
+        if !statements && !passkeys {
+            return Ok(VaultComputers::default());
         }
         let now = self.inner.options.clock.now_ms();
         let records = match method {
             "consent.list_pending" => {
-                self.with_store(|store| store.pending_secret_use_envelope(now))
-                    .await?
+                self.with_store(|store| {
+                    let mut records = Vec::new();
+                    if statements {
+                        records.extend(store.pending_secret_use_envelope(now)?);
+                    }
+                    if passkeys {
+                        records.extend(store.pending_vault_recovery_passkey(now)?);
+                    }
+                    Ok(records)
+                })
+                .await?
             }
             "consent.answer" | "consent.get" if operator_surface => self
                 .with_store(|store| store.get_phone(id.expect("operator card id"), now))
                 .await?
                 .into_iter()
                 .collect(),
-            _ => return Ok(MemberComputers::default()),
+            _ => return Ok(VaultComputers::default()),
         };
         let mut members = BTreeSet::new();
+        let mut passkey_members = BTreeSet::new();
         for record in records {
-            if let Some(body) = &record.request.secret_use {
+            if let Some(body) = record.request.secret_use.as_ref().filter(|_| statements) {
                 members.extend(body.fleet_member_id()?);
             }
+            if let Some(body) = &record.request.vault_recovery_passkey {
+                passkey_members.insert(body.member_id()?);
+            }
         }
-        let mut names = MemberComputers::default();
-        if members.is_empty() {
+        let mut names = VaultComputers::default();
+        if members.is_empty() && passkey_members.is_empty() {
             return Ok(names);
         }
         if let Some(reply) = self.read_connected_computers(json!({})).await {
             for computer in std::iter::once(reply.local).chain(reply.computers) {
                 let member_id = format!("fed-computer:{}", computer.fingerprint);
+                if passkey_members.remove(&member_id) {
+                    names.recovery_passkey.insert(
+                        member_id.clone(),
+                        IssuingComputer::new(member_id.clone(), Some(computer.clone())),
+                    );
+                }
                 if members.remove(&member_id) {
-                    names.insert(
+                    names.secret_use.insert(
                         member_id.clone(),
                         IssuingComputer::new(member_id, Some(computer)),
                     );
@@ -177,13 +208,24 @@ impl Handler {
     }
 }
 
-/// Add the issuing computer only to fleet statements. Older statement versions
-/// keep their existing served shape byte for byte.
+/// Add the issuing computer to fleet statements, and to the sentence of a recovery
+/// passkey card. Older statement versions keep their existing served shape byte
+/// for byte.
 pub(super) fn project(
     mut value: Value,
     record: &ElicitationRecord,
-    names: &MemberComputers,
+    names: &VaultComputers,
 ) -> Value {
+    if let Some(body) = &record.request.vault_recovery_passkey {
+        let name = body.member_id().ok().and_then(|member| {
+            let computer = names.recovery_passkey.get(&member)?;
+            (computer.name_source == "paired").then_some(computer.name.as_str())
+        });
+        if let Ok(prompt) = body.prompt(name) {
+            value["prompt"] = json!(prompt);
+        }
+        return value;
+    }
     let Some(member_id) = record
         .request
         .secret_use
@@ -192,7 +234,7 @@ pub(super) fn project(
     else {
         return value;
     };
-    value["secretUse"]["computer"] = match names.get(&member_id) {
+    value["secretUse"]["computer"] = match names.secret_use.get(&member_id) {
         Some(computer) => json!(computer),
         None => json!(IssuingComputer::new(member_id, None)),
     };

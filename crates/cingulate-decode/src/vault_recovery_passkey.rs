@@ -93,6 +93,25 @@ impl VaultRecoveryPasskey {
         Ok((statement, bytes))
     }
 
+    /// The computer whose vault the file can restore, as a fleet member
+    /// (`fed-computer:` and its fingerprint).
+    pub fn member_id(&self) -> Result<String, Refusal> {
+        Ok(self.statement()?.0.computer)
+    }
+
+    /// The card's sentence. The statement carries no name for the computer, so
+    /// without one it shows the start of the fingerprint.
+    pub fn prompt(&self, computer_name: Option<&str>) -> Result<String, Refusal> {
+        let (statement, _) = self.statement()?;
+        let computer = match computer_name {
+            Some(name) => name.to_owned(),
+            None => format!("computer {}", &statement.computer_id()?[..8]),
+        };
+        Ok(format!(
+            "For {computer}. Your device makes a passkey file that can restore this computer's vault."
+        ))
+    }
+
     pub fn deadline_and_digest(&self) -> Result<(i64, String), Refusal> {
         let (statement, bytes) = self.statement()?;
         // The canonical decoder only accepts nonnegative safe JSON integers.
@@ -108,12 +127,11 @@ pub(super) fn normalize(body: Value) -> Result<Value, Refusal> {
         vault_recovery_passkey,
         ..
     } = serde_json::from_value(body).map_err(|_| invalid("filing fields"))?;
-    let (statement, _) = vault_recovery_passkey.statement()?;
-    let short = &statement.computer_id()?[..8];
+    let prompt = vault_recovery_passkey.prompt(None)?;
     Ok(json!({
         "kind": "vault_recovery_passkey", "vault_recovery_passkey": vault_recovery_passkey,
         "title": "Make a recovery passkey file",
-        "prompt": format!("For computer {short}. Your phone makes a passkey file that can restore this computer's vault."),
+        "prompt": prompt,
         "options": [{"id":"allow", "label":"Allow", "effect":"grant"}, {"id":"decline", "label":"Decline", "effect":"decline"}],
         "default":"decline", "on_expiry":"deny", "urgency":"normal", "material_damage":false,
         "late_execution":"notify_only", "scope":{}, "target":{"kind":"vault_recovery_passkey", "label":"Recovery passkey"}

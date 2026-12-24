@@ -451,7 +451,7 @@ fn vault_recovery_passkey_served_v1_1_manifest_is_pinned_and_covers_exact_bytes(
     let name = "vault-recovery-passkey-served-v1.1";
     pin(
         name,
-        "2f96c30663aa06818d82d4cc1cf70777a508250876d492da635fc241281d9593",
+        "3bf235628527dbc45ace9cb8c4c2500f3daccc5c10d7c4344b41991cdbacd39f",
     );
     coverage(name, 33);
 }
@@ -461,7 +461,7 @@ fn desktop_paired_vault_cards_manifest_covers_exact_bytes() {
     let name = "desktop-paired-vault-cards-v1";
     pin(
         name,
-        "c998d96efda3dc70d7859ac1deda055c3549c2bf4e62551edefc309059f40094",
+        "458300f35dc244e1a0e4fe4cbb57fe8e106717c3ad2d823df614c2e252d7e9c1",
     );
     coverage(name, 79);
 }

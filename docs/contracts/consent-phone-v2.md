@@ -1018,10 +1018,12 @@ The flat app record carries `vaultRecoveryPasskey: {statement_b64url}`. The
 phone gets `rp_id`, `prf_input_b64url` and `kem_public_b64url` from the exact
 [vault statement](consent-requester-v2.md#vault-recovery-passkey-requester-0360).
 Cingulate sets the title to “Make a recovery passkey file” and the prompt to
-“For computer `<short>`. Your phone makes a passkey file that can restore this
-computer's vault.” Cingulate fills in `<short>` with the first eight hex characters after
-`fed-computer:` in the statement's `computer` ID. The phone should show its own
-name for that `fed-computer:` ID when it knows one. The options are Allow and
+“For Studio. Your device makes a passkey file that can restore this computer's
+vault.” The name is the one that Connected Devices has for the statement's
+`computer`; without one the prompt says “For computer `<short>`”, with the first
+eight hex characters after `fed-computer:`. An app that knows its own name for that
+ID should show it. Before 0.75.0 the prompt always had the characters and said “Your
+phone”. The options are Allow and
 Decline, the default is Decline, `onExpiry` is deny, and `expiresAtMs` is the
 statement's expiry.
 

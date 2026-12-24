@@ -16,7 +16,7 @@ use crate::{grant_prompt, permissions_deny_check::hidden, signature_list, Handle
 
 const NAME_TIMEOUT: Duration = Duration::from_millis(500);
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 pub(super) struct Computer {
     pub machine_id: String,
     pub fingerprint: String,

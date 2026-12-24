@@ -1604,7 +1604,7 @@ impl Handler {
         record: &ElicitationRecord,
         refusal: cingulate_store::CardAnswerRefusal,
         grant_names: &cingulate_grant::Names,
-        secret_use_names: &secret_use::MemberComputers,
+        secret_use_names: &secret_use::VaultComputers,
         shown: Shown,
     ) -> Result<Value, Refusal> {
         // The app draws the card again from this reply, so it has to be the card
@@ -3020,7 +3020,7 @@ impl Handler {
                             revision.push_str(&format!(
                                 ":secret-use-envelope:{:x}",
                                 Sha256::digest(
-                                    serde_json::to_vec(&secret_use_names)
+                                    serde_json::to_vec(&secret_use_names.secret_use)
                                         .expect("names serialization")
                                 )
                             ));
@@ -3058,6 +3058,17 @@ impl Handler {
                     }
                     if stamp.vault_recovery_passkey_visible(&params) {
                         revision.push_str(":vault-recovery-passkey");
+                        // The card's sentence holds the computer's name, which may
+                        // only be known after the app's last read.
+                        let computers = &secret_use_names.recovery_passkey;
+                        if !computers.is_empty() {
+                            revision.push_str(&format!(
+                                ":{:x}",
+                                Sha256::digest(
+                                    serde_json::to_vec(computers).expect("names serialization")
+                                )
+                            ));
+                        }
                     }
                     if stamp.grant_card_visible(&params, false, false) {
                         revision.push_str(&format!(
