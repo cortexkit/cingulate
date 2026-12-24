@@ -792,7 +792,7 @@ refuse `elicitation_invalid_request`. The entire framed request retains v1's
 | `call_key` | Required nonblank string; persistent idempotency key. |
 | `tool` | Required nonblank string, at most 64 Unicode characters. |
 | `operation` | Required `read`, `write` or `exec`. |
-| `paths` | Required array of at most 16 absolute `/`-rooted paths; no NUL. For `exec` exactly one: the folder in which the command runs. The card shows it as "Folder", and a person needs it to judge the command. Approvals doesn't check the number: `read` and `write` without a path are shown as a request that didn't say which file. |
+| `paths` | Required array of at most 16 [absolute paths](#absolute-paths-0750). For `exec` exactly one: the folder in which the command runs. The card shows it as "Folder", and a person needs it to judge the command. Approvals doesn't check the number: `read` and `write` without a path are shown as a request that didn't say which file. |
 | `command` | Required for `exec`, forbidden otherwise; nonblank, at most 600 characters. |
 | `reason` | Required nonblank single line, at most 160 characters; no CR, LF or NUL. |
 | `args_hash`, `pattern` | Required nonblank strings, opaque to Cingulate. AFT owns hash and pattern semantics. |
@@ -803,7 +803,8 @@ The fixed options are `allow_once`, `allow_scope` (effect `grant`) and `deny`
 (effect `decline`, default). Heads also have `escalate`. A head with `not_held`
 is offered only `deny` and `escalate`. Unavailable answers are omitted.
 
-`macos_permission` has required string `folder` (absolute, no NUL), `program`
+`macos_permission` has required string `folder` (an
+[absolute path](#absolute-paths-0750)), `program`
 (nonblank), and `steps` (nonblank instructions for System Settings). It refuses
 `access_macos_only` outside macOS. It is informational: empty options, no default,
 no core park notice, no awaiting call (`consent.await` refuses `access_informational`).
@@ -820,6 +821,23 @@ cards with U+FFFD (see [Hidden characters in card text](#hidden-characters-in-ca
 while stored request fields such as `command`, `paths` and `reason` stay as filed.
 A replay must still be an admitted scoped AFT
 request; a settled replay does not require its original head to remain live.
+
+### Absolute paths (0.75.0)
+
+A path is written as the computer that files it writes it. Approvals looks only
+at its form, never at the system that Approvals or the reading app runs on,
+and stores and serves it unchanged. No form takes NUL. Before 0.75.0 only the
+first form was accepted.
+
+| Form | Accepted | Refused |
+|---|---|---|
+| macOS, Linux | Everything that starts with `/`, for example `/home/zoe/report.txt`. | |
+| Windows drive | One capital letter, `:\` and parts separated by `\`, for example `C:\Users\zoe\report.txt`; also a whole drive, `C:\`. | A lowercase letter; `C:`; `C:report.txt`; a second colon. |
+| Windows network share | `\\server\share` and parts after it, for example `\\server\share\folder\a.txt`. | An empty or missing server or share; a colon; device paths (`\\.\…`, `\\?\…`). |
+| Both Windows forms | | `/`; a part that is empty, `.` or `..`; a `\` at the end, except in `C:\`. |
+
+Every other path is relative and is refused with `elicitation_invalid_request`.
+See the [samples](../../test-vectors/windows-paths-v1/README.md).
 
 ## Records, await and withdrawal
 
@@ -1183,8 +1201,8 @@ and invalid fields refuse `elicitation_invalid_request`.
 |---|---|
 | `call_key` | Nonblank string. A valid repeat from the same stamped owner returns the original `elicitation_id` unchanged, even after settlement or restart. It does not refresh the deadline or replace the recorded fields. |
 | `command` | Nonblank string, at most 2,000 Unicode scalar values. Line feeds and tabs are allowed. Other Unicode control characters and bidi formatting characters (U+061C, U+200E–U+200F, U+202A–U+202E, U+2066–U+2069) are refused. |
-| `cwd` | Absolute `/`-rooted folder, no NUL. |
-| `shell` | Absolute `/`-rooted path to the shell program, no NUL. |
+| `cwd` | Folder, an [absolute path](#absolute-paths-0750). |
+| `shell` | [Absolute path](#absolute-paths-0750) to the shell program. |
 | `escapes_level` | `credentials`, `standard` or `strict`. |
 | `background` | Boolean. |
 | `reason` | One line of text, at most 160 Unicode scalar values. |
@@ -1251,9 +1269,9 @@ present. An older Cingulate refuses the unknown member with
 
 | `always_programs` field | Rule |
 |---|---|
-| `project_root` | Absolute `/`-rooted folder, no NUL. The project's canonical root. |
-| `programs` | 1–32 distinct absolute `/`-rooted executable paths, no NUL, each at most 1,024 bytes. Supply them sorted. |
-| `worktrees` | Optional. 1–32 distinct absolute `/`-rooted folders, no NUL, other than `project_root`. The repository's other registered worktrees. |
+| `project_root` | Folder, an [absolute path](#absolute-paths-0750). The project's canonical root. |
+| `programs` | 1–32 distinct executables, each an [absolute path](#absolute-paths-0750) of at most 1,024 bytes. Supply them sorted. |
+| `worktrees` | Optional. 1–32 distinct folders, each an [absolute path](#absolute-paths-0750) other than `project_root`; for Windows paths, one that differs only in case is the same. The repository's other registered worktrees. |
 
 Invalid fields refuse `elicitation_invalid_request`. Cingulate preserves the
 object and its paths unchanged. AFT files it only when every program resolves

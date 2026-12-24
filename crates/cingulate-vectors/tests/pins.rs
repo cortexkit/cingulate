@@ -647,6 +647,16 @@ fn served_time_manifest_covers_exact_bytes() {
 }
 
 #[test]
+fn windows_paths_manifest_covers_exact_bytes() {
+    let name = "windows-paths-v1";
+    pin(
+        name,
+        "0479dfd9b2c7b34296c4178c2cb8480d5ef377c98e0fd97cc97c1523436808e3",
+    );
+    coverage(name, 6);
+}
+
+#[test]
 fn vault_statements_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "vault-statements-v1";
     pin(

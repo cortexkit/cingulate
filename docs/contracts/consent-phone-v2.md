@@ -228,7 +228,11 @@ There is no `request` wrapper. Common permission fields:
 
 Tool cards carry `callKey`, `tool`, `operation`, `paths`, optional `command`,
 `reason`, `argsHash`, optional `schemaPin`, `pattern`, worker-only `headPolicy`.
-Display these as untrusted data. Cingulate sets the short `title` to
+Display these as untrusted data. A path in `paths` or `sandboxEscape` can have
+either form, `/Users/zoe/report.txt` or `C:\Users\zoe\report.txt` (on a network
+share `\\server\share\folder\a.txt`), whatever system the app runs on; in the
+second form `\` separates its parts (0.75.0,
+[samples](../../test-vectors/windows-paths-v1/README.md)). Cingulate sets the short `title` to
 "Worker permission" for a stamped worker scope, "Session permission" for a
 quick session, and "Fonso permission" otherwise. The `prompt` headline uses the
 asker's display name when available, otherwise "A quick session" for a quick

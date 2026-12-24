@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::Refusal;
+use crate::{paths, Refusal};
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
@@ -82,11 +82,7 @@ impl AccessRequest {
                 if !matches!(operation.as_str(), "read" | "write" | "exec") {
                     return Err(invalid("operation must be read, write or exec"));
                 }
-                if paths.len() > 16
-                    || paths
-                        .iter()
-                        .any(|p| !p.starts_with('/') || p.contains('\0'))
-                {
+                if paths.len() > 16 || !paths.iter().all(|path| paths::is_absolute(path)) {
                     return Err(invalid("paths must contain at most 16 absolute paths"));
                 }
                 if (operation == "exec") != command.is_some()
@@ -112,8 +108,7 @@ impl AccessRequest {
                 steps,
                 ..
             } => {
-                if !folder.starts_with('/')
-                    || folder.contains('\0')
+                if !paths::is_absolute(folder)
                     || program.trim().is_empty()
                     || steps.trim().is_empty()
                 {

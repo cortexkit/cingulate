@@ -1,6 +1,10 @@
 //! Permission asks use separate, durable rows: the ordinary card expiry and
 //! retention sweep must never settle or erase a held tool call.
-use cingulate_decode::{hidden_characters::replace_sentence_hidden, AccessRequest};
+use std::path::Path;
+
+use cingulate_decode::{
+    hidden_characters::replace_sentence_hidden, paths::common_windows_folder, AccessRequest,
+};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -360,22 +364,10 @@ impl AccessRecord {
                 } else {
                     let target = match paths.as_slice() {
                         [path] => format!("1 path: {path}"),
-                        _ => {
-                            let mut common = std::path::Path::new(&paths[0]).parent();
-                            while common.is_some_and(|prefix| {
-                                paths
-                                    .iter()
-                                    .any(|path| !std::path::Path::new(path).starts_with(prefix))
-                            }) {
-                                common = common.and_then(std::path::Path::parent);
-                            }
-                            match common {
-                                Some(prefix) => {
-                                    format!("{} paths under {}", paths.len(), prefix.display())
-                                }
-                                None => format!("{} paths: {}", paths.len(), paths.join(", ")),
-                            }
-                        }
+                        _ => match common_folder(paths) {
+                            Some(folder) => format!("{} paths under {folder}", paths.len()),
+                            None => format!("{} paths: {}", paths.len(), paths.join(", ")),
+                        },
                     };
                     format!("{actor} wants to {operation} {target}")
                 };
@@ -478,6 +470,24 @@ impl AccessRecord {
         }
         body
     }
+}
+
+/// The deepest folder that holds every path, if there is one.
+fn common_folder(paths: &[String]) -> Option<String> {
+    if !paths[0].starts_with('/') {
+        // `std::path` splits a Windows path only on Windows, but this text is
+        // the same wherever the card is served.
+        return common_windows_folder(paths);
+    }
+    let mut common = Path::new(&paths[0]).parent();
+    while common.is_some_and(|folder| {
+        paths
+            .iter()
+            .any(|path| !Path::new(path).starts_with(folder))
+    }) {
+        common = common.and_then(Path::parent);
+    }
+    common.map(|folder| folder.display().to_string())
 }
 
 pub(super) fn normalize_audit(raw: &str) -> serde_json::Result<String> {
@@ -956,6 +966,31 @@ mod phone_tests {
             disjoint.wire(true, None)["prompt"],
             "A Fonso wants to read 2 paths under /common"
         );
+    }
+
+    #[test]
+    fn phone_prompt_names_the_common_folder_of_windows_paths_on_every_system() {
+        for (paths, target) in [
+            (
+                json!([r"C:\Users\zoe\a.txt", r"C:\Users\zoe\notes\b.txt"]),
+                r"2 paths under C:\Users\zoe",
+            ),
+            (
+                json!([r"\\server\share\a.txt", r"\\server\share\b.txt"]),
+                r"2 paths under \\server\share",
+            ),
+            (
+                json!([r"C:\a.txt", r"D:\a.txt"]),
+                r"2 paths: C:\a.txt, D:\a.txt",
+            ),
+            (
+                json!(["/a/b.txt", r"C:\a.txt"]),
+                r"2 paths: /a/b.txt, C:\a.txt",
+            ),
+        ] {
+            let phone = tool("read", paths, None).wire(true, None);
+            assert_eq!(phone["prompt"], format!("A Fonso wants to read {target}"));
+        }
     }
 
     #[test]

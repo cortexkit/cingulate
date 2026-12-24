@@ -5,7 +5,7 @@ use serde_json::{json, Value};
 
 use crate::{
     hidden_characters::{is_bidi_format, is_strict_name_hidden},
-    Refusal,
+    paths, Refusal,
 };
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
@@ -79,10 +79,6 @@ pub fn bound_worker_title(title: &str) -> Option<String> {
     }
 }
 
-fn absolute_path(path: &str) -> bool {
-    path.starts_with('/') && !path.contains('\0')
-}
-
 impl AlwaysPrograms {
     fn decode(value: Value) -> Result<Self, Refusal> {
         fn field<T: DeserializeOwned>(value: Value, name: &str) -> Result<T, Refusal> {
@@ -115,23 +111,23 @@ impl AlwaysPrograms {
     }
 
     fn validate(&self) -> Result<(), Refusal> {
-        if !absolute_path(&self.project_root) {
+        if !paths::is_absolute(&self.project_root) {
             return Err(invalid("always_programs.project_root"));
         }
         if !(1..=32).contains(&self.programs.len())
             || self
                 .programs
                 .iter()
-                .any(|path| !absolute_path(path) || path.len() > 1024)
+                .any(|path| !paths::is_absolute(path) || path.len() > 1024)
             || self.programs.windows(2).any(|pair| pair[0] >= pair[1])
         {
             return Err(invalid("always_programs.programs"));
         }
         if let Some(worktrees) = &self.worktrees {
             if !(1..=32).contains(&worktrees.len())
-                || worktrees
-                    .iter()
-                    .any(|path| !absolute_path(path) || *path == self.project_root)
+                || worktrees.iter().any(|path| {
+                    !paths::is_absolute(path) || paths::same_place(path, &self.project_root)
+                })
                 || worktrees.iter().collect::<BTreeSet<_>>().len() != worktrees.len()
             {
                 return Err(invalid("always_programs.worktrees"));
@@ -165,7 +161,7 @@ impl SandboxEscape {
             return Err(invalid("command text direction"));
         }
         for (field, path) in [("cwd", &self.cwd), ("shell", &self.shell)] {
-            if !absolute_path(path) {
+            if !paths::is_absolute(path) {
                 return Err(invalid(field));
             }
         }

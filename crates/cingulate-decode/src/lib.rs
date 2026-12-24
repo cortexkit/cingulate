@@ -16,6 +16,7 @@ mod flow_secrets;
 mod grant;
 pub mod hidden_characters;
 mod manifest_binding;
+pub mod paths;
 mod sandbox_escape;
 mod sealed_text;
 mod secret_use;

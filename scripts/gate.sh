@@ -58,7 +58,8 @@ for example in \
   generate_transient_preview_once_vectors \
   generate_vault_recovery_passkey_served_vectors \
   generate_vault_statements_vectors \
-  generate_watch_pending_vectors; do
+  generate_watch_pending_vectors \
+  generate_windows_paths_vectors; do
   cargo run -q -p cingulate-vectors --example "$example" --locked -- --check
 done
 step "no orchestrator dependency"

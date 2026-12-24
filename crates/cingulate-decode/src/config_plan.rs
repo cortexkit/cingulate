@@ -318,7 +318,7 @@ fn relative_file(value: &str, field: &str) -> Result<(), Refusal> {
     if drive
         || value
             .split(['/', '\\'])
-            .any(|segment| matches!(segment, "" | "." | ".."))
+            .any(|segment| !crate::paths::is_plain_part(segment))
     {
         return Err(Refusal::invalid(format!(
             "{field} must be relative to folder, without empty, . or .. segments"
