@@ -170,7 +170,12 @@ It may change even when a particular page renders identically.
 
 Save the first-page revision for conditional polling **only after** collecting
 all pages. If revisions differ between pages, restart from the first page to
-obtain a complete current list; a continuation is not a snapshot token. If a
+obtain a complete current list; a continuation is not a snapshot token. The
+revision also moves when an agent only renews its wait, which can happen between
+any two pages. So an app doesn't have to start over each time: it may collect the
+remaining pages, show the cards it has and read the list again later. It must not
+send the revision of such a mixed list as `if_revision`. A card that was settled in
+the meantime refuses the answer, so nothing is granted by mistake. If a
 poll or page request fails, keep the last completed list and retry, never grant.
 
 Refusals (in addition to shared transport/storage failures below):
