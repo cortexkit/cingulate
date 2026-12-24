@@ -944,3 +944,56 @@ async fn a_kept_row_leaves_the_page_when_its_permission_ends() {
         }
     }
 }
+
+#[tokio::test]
+async fn a_partial_list_does_not_prove_a_removal() {
+    for scope in ["this_computer", "all_computers"] {
+        let statuses = new_statuses();
+        let row = fleet_row("shared", "shared", 100);
+        let grant = (format!("{:032x}", 100), format!("{:064x}", 1_100));
+        // The other computer no longer has it, so only this one is left.
+        let elsewhere = json!({"machine_id":PEER,"state":"removed"});
+        statuses.lock().unwrap().insert(grant, vec![elsewhere]);
+        let page = |rows, ready| runtime(rows, true, true, ready, Bus::Listed, &statuses);
+        let fixture = open_fixture(page(vec![row.clone()], true)).await;
+        list(&fixture.handler, json!({})).await;
+        // The guard is stopped when the person removes the permission.
+        fixture
+            .handler
+            .set_permissions_runtime(page(vec![row.clone()], false));
+        let request = json!({"scope":scope,"targets":[{"module":MODULE,"id":"shared",
+            "grant_id":row["fleet"]["grant_id"]}]});
+        let reply = confirmed_phone_revoke(&fixture.handler, request).await;
+        assert_eq!(reply.unwrap()["results"][0]["outcome"], "pending");
+
+        // It starts again and can't read this permission.
+        let mut partial = guard(vec![], true, true, true);
+        partial.list = served_permissions::Answer::Reply(json!({"grants":[],"incomplete":true}));
+        let mut inner = Runtime::new(vec![partial, catalog_module("ckbus", None)]);
+        inner.catalog_complete = Some(true);
+        fixture
+            .handler
+            .set_permissions_runtime(Arc::new(TestRuntime {
+                inner,
+                statuses: statuses.clone(),
+            }));
+        let listed = list(&fixture.handler, json!({})).await;
+        let kept = find_row(&module_entry(&listed, MODULE)["grants"], "shared");
+        assert_eq!(kept["revoke"]["scope"], scope);
+        assert_eq!(kept["revoke_pending"], json!({"requested_at_ms":NOW_MS}));
+
+        // The confirmation proves the removal; the list still doesn't.
+        let event = fixture.publisher.calls.lock().unwrap()[0].clone();
+        let confirmation = json!({"revoke_id":event.revoke_id,"grant_id":"shared",
+            "outcome":"revoked","applied_at_ms":NOW_MS});
+        let confirmation = serde_json::to_vec(&confirmation).unwrap();
+        fixture
+            .handler
+            .ingest_grant_revoke_confirmation(MODULE, &confirmation)
+            .await
+            .unwrap();
+        let listed = list(&fixture.handler, json!({})).await;
+        let kept = find_row(&module_entry(&listed, MODULE)["grants"], "shared");
+        assert!(kept.get("revoke_pending").is_none(), "{kept}");
+    }
+}

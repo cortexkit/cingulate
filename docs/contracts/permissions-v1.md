@@ -622,7 +622,8 @@ that counts as `true`, see above):
   omits `incomplete`, and entries with `status` `unreachable` or `unsupported`
   never carry top-level `incomplete`.
 - Without `incomplete-permissions`, `incomplete` is omitted and the reply keeps
-  every byte, `version` included, of the reply served before this member.
+  every byte, `version` included, of the reply served before this member. (0.75.0)
+  [Kept rows](#shared-permissions-0450) are the one exception.
   With `incomplete-permissions`, `version` hashes the projected `modules`
   including `incomplete`.
 - **With `last_read`.** Approvals remembers the latest successful read as
@@ -977,6 +978,12 @@ the row drops without a completion marker. For a local revoke, only the other
 computers count. An unanswered grant and a pending removal are independent facts.
 **(0.75.0)** A kept row also drops at its own `expires_at_ms`, like any other row: the
 permission then counts on no computer, whatever the computers last reported.
+
+**(0.75.0)** If the module's list is [incomplete](#incomplete-permissions-0710), a
+missing permission may only be one that the module couldn't read. Then no kept row
+drops because of what the list lacks, and a kept row carries `revoke_pending` as long as
+the module hasn't confirmed the removal. Show such a row as "Revoke pending", not as
+removed here. Every reader gets the member, also one without `incomplete-permissions`.
 
 **(0.65.0)** A kept `all_computers` row can carry `revoke.failed: {code}` when the
 guard confirmed the local removal but could not confirm a removal reference and

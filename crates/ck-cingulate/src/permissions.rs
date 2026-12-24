@@ -6,7 +6,10 @@ use crate::permissions_email_scope as email_scope;
 use crate::permissions_fleet::Fleet;
 use crate::permissions_list_warnings::Cause as ListFailure;
 use cingulate_store::FleetRevokeRow;
-use std::{collections::BTreeMap, sync::atomic::AtomicU64};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    sync::atomic::AtomicU64,
+};
 use subc_client_rs::consumer::{
     CallError, CallOptions, CatalogList, CloseRouteOptions, SubcConsumer,
 };
@@ -15,7 +18,7 @@ use subc_protocol::{BindIdentity, RouteTarget};
 #[cfg(test)]
 mod list_tests;
 mod pending;
-use pending::PendingRevokes;
+pub(super) use pending::PendingRevokes;
 
 pub(super) const PROVIDER_TIMEOUT: Duration = Duration::from_secs(5);
 pub(super) const REVOKE: &str = "permissions.revoke";
@@ -1056,19 +1059,23 @@ impl Handler {
                         if show_incomplete && list.incomplete {
                             entry["incomplete"] = json!(true);
                         }
-                        entry
+                        (entry, list.incomplete)
                     }
-                    Err(status) => json!({"module":name,"status":status}),
+                    Err(status) => (json!({"module":name,"status":status}), false),
                 }
             });
             calls.push((module, call));
         }
         let mut modules = Vec::new();
+        let mut partial = BTreeSet::new();
         for (module, call) in calls {
-            modules.push(
-                call.await
-                    .unwrap_or_else(|_| json!({"module":module,"status":"unreachable"})),
-            );
+            let (entry, incomplete) = call
+                .await
+                .unwrap_or_else(|_| (json!({"module":module,"status":"unreachable"}), false));
+            modules.push(entry);
+            if incomplete {
+                partial.insert(module.clone());
+            }
         }
         let (pending, kept, has_store) = self.inner.store.lock().await.as_ref()
             .map(|store| Ok::<_, cingulate_store::Error>((store.pending_permission_revokes()?, store.fleet_revoke_rows()?, true)))
@@ -1143,6 +1150,8 @@ impl Handler {
                     kept,
                     agent_id,
                     devices_ready,
+                    pending: &pending,
+                    partial,
                 },
             )
             .await?;

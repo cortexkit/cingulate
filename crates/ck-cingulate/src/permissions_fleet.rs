@@ -6,7 +6,9 @@ use serde::Deserialize;
 use std::collections::{BTreeSet, HashSet};
 use std::sync::Mutex;
 
-use crate::permissions::{inventory_grants_mut, PermissionsRuntime, PROVIDER_TIMEOUT};
+use crate::permissions::{
+    inventory_grants_mut, PendingRevokes, PermissionsRuntime, PROVIDER_TIMEOUT,
+};
 
 pub(super) const CAPABILITY: &str = "grant-revoke-fleet/v1";
 const STATUS_BATCH: usize = 64;
@@ -323,6 +325,9 @@ pub(super) struct PageRead<'a> {
     pub agent_id: Option<&'a str>,
     /// Whether Connected Devices can answer, as far as the module list says.
     pub devices_ready: bool,
+    pub pending: &'a PendingRevokes,
+    /// The modules that couldn't read some of their permissions.
+    pub partial: BTreeSet<String>,
 }
 
 impl Handler {
@@ -437,6 +442,8 @@ impl Handler {
                 .expect("inventory module id")
                 .to_owned();
             let live = module["status"] == "ok";
+            // A permission missing from a partial list may still be there.
+            let partial = page.partial.contains(&module_id);
             let Some(grants) = inventory_grants_mut(module) else {
                 continue;
             };
@@ -481,13 +488,15 @@ impl Handler {
                         if snapshot.completion.is_none() {
                             continue;
                         }
-                    } else if settled(
-                        &fleet,
-                        &snapshot,
-                        local,
-                        statuses.get(&fleet.record()).map(Vec::as_slice),
-                        removal,
-                    ) {
+                    } else if !partial
+                        && settled(
+                            &fleet,
+                            &snapshot,
+                            local,
+                            statuses.get(&fleet.record()).map(Vec::as_slice),
+                            removal,
+                        )
+                    {
                         finished.push(snapshot);
                         continue;
                     }
@@ -497,7 +506,11 @@ impl Handler {
                 self.inner
                     .email_scope_warnings
                     .sanitize(&module_id, &mut row);
-                if let Some(fields) = row.as_object_mut() {
+                if partial {
+                    // The module may only have failed to read this permission,
+                    // so an unconfirmed removal is still open.
+                    page.pending.mark(&module_id, &mut row);
+                } else if let Some(fields) = row.as_object_mut() {
                     fields.remove("revoke_pending");
                 }
                 join_grant(

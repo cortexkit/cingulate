@@ -48,6 +48,8 @@
   because that removal was always refused.
 - A removed permission that had a time limit leaves the page when that time is over. Before, it stayed for
   ever if one of its computers never answered again.
+- When a module can't read some of its permissions, the page no longer takes a removal as done only because
+  the permission is missing from the list; it stays "Revoke pending" until the module confirms it.
 - Newer shared libraries. When the message bus loses a change while a computer's own bus restarts, it is
   noticed within five seconds instead of minutes later.
 
