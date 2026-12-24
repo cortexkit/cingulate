@@ -6,6 +6,9 @@ use serde_json::Value;
 use crate::Stamp;
 
 pub(crate) const CAPABILITY: &str = "consent-sign-in/v1";
+/// Capability declaring that `sign_in` also accepts the `google-workspace` and
+/// `slack` forms beside `mcp`.
+pub(crate) const CAPABILITY_V2: &str = "consent-sign-in/v2";
 
 /// The module that runs the services behind plugins, so the only one that learns
 /// that a sign-in lacks a permission.

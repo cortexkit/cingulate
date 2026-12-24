@@ -8,7 +8,7 @@
 use std::collections::HashSet;
 
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{Map, Value};
 use url::Url;
 
 use crate::Refusal;
@@ -18,17 +18,25 @@ pub const FIELD: &str = "sign_in";
 /// Longest button label, counted in Unicode scalar values.
 pub const LABEL_MAX_CHARS: usize = 64;
 pub const PROVIDER: &str = "mcp";
+pub const PROVIDER_GOOGLE_WORKSPACE: &str = "google-workspace";
+pub const PROVIDER_SLACK: &str = "slack";
 pub const ID_PREFIX: &str = "oauth:mcp:";
 pub const ID_MAX_BYTES: usize = 200;
 pub const RESOURCE_MAX_BYTES: usize = 2_048;
 pub const MAX_SCOPES: usize = 512;
+/// Scope count limit for `google-workspace` and `slack`, whose address the vault
+/// already knows; the vault takes no more scopes for them.
+pub const VAULT_MAX_SCOPES: usize = 64;
 pub const SCOPE_MAX_BYTES: usize = 256;
 /// Bound on the scopes of one card together.
 pub const SCOPES_MAX_BYTES: usize = 16_384;
 
 const MEMBERS: [&str; 5] = ["label", "provider", "id", "resource", "scopes"];
+const VAULT_MEMBERS: [&str; 4] = ["label", "provider", "id", "scopes"];
 const SHAPE: &str =
     "sign_in must be an object with exactly label, provider, id, resource and scopes";
+const SHAPE_BOTH: &str =
+    "sign_in must be an object with exactly label, provider, id and scopes, plus resource for mcp";
 
 /// Members that make no sense beside the button: picks and checks belong to a
 /// choice that allows something, a temporary preview to a content that gets
@@ -50,7 +58,10 @@ pub struct SignIn {
     pub label: String,
     pub provider: String,
     pub id: String,
-    pub resource: String,
+    /// Where an `mcp` sign-in lives. Omitted for `google-workspace` and `slack`,
+    /// whose address the vault knows itself.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub resource: Option<String>,
     /// In the filer's order.
     pub scopes: Vec<String>,
 }
@@ -90,25 +101,24 @@ pub(crate) fn validate_fields(body: &Value) -> Result<(), Refusal> {
 }
 
 fn validate(value: &Value) -> Result<(), Refusal> {
-    let object = value
-        .as_object()
-        .filter(|object| {
-            object.len() == MEMBERS.len()
-                && MEMBERS.iter().all(|member| object.contains_key(*member))
-        })
-        .ok_or_else(|| invalid(SHAPE))?;
+    let Some(object) = value.as_object() else {
+        return Err(invalid(SHAPE));
+    };
+    match object.get("provider").and_then(Value::as_str) {
+        Some(provider @ (PROVIDER_GOOGLE_WORKSPACE | PROVIDER_SLACK)) => {
+            validate_vault_sign_in(object, provider)
+        }
+        _ => validate_mcp_sign_in(object),
+    }
+}
+
+fn validate_mcp_sign_in(object: &Map<String, Value>) -> Result<(), Refusal> {
+    if object.len() != MEMBERS.len() || !MEMBERS.iter().all(|member| object.contains_key(*member)) {
+        return Err(invalid(SHAPE));
+    }
     let text = |member: &str| object[member].as_str();
 
-    // The same rules as for an option's label, with a shorter limit.
-    if !text("label").is_some_and(|label| {
-        !label.trim().is_empty()
-            && label.chars().count() <= LABEL_MAX_CHARS
-            && !label.chars().any(char::is_control)
-    }) {
-        return Err(invalid(
-            "sign_in.label must be 1 to 64 characters, nonblank and without control characters",
-        ));
-    }
+    validate_label(text("label"))?;
     if text("provider") != Some(PROVIDER) {
         return Err(invalid("sign_in.provider must be mcp"));
     }
@@ -126,7 +136,57 @@ fn validate(value: &Value) -> Result<(), Refusal> {
             "sign_in.resource must be an absolute https URL with a host, at most 2048 printable ASCII characters, without user info or fragment",
         ));
     }
-    validate_scopes(&object["scopes"])
+    validate_scopes(&object["scopes"], MAX_SCOPES)
+}
+
+/// `google-workspace` and `slack`: the vault already knows the address of these
+/// sign-ins, so `resource` must be left out and `id` names one of them.
+fn validate_vault_sign_in(object: &Map<String, Value>, provider: &str) -> Result<(), Refusal> {
+    if object.contains_key("resource") {
+        return Err(invalid("sign_in.resource is only for provider mcp"));
+    }
+    if object.len() != VAULT_MEMBERS.len()
+        || !VAULT_MEMBERS
+            .iter()
+            .all(|member| object.contains_key(*member))
+    {
+        return Err(invalid(SHAPE_BOTH));
+    }
+    let text = |member: &str| object[member].as_str();
+
+    validate_label(text("label"))?;
+    let prefix = format!("oauth:{provider}");
+    if !text("id").is_some_and(|id| is_vault_id(id, &prefix)) {
+        return Err(invalid(format!(
+            "sign_in.id must be {prefix} or {prefix}:<label> with a nonempty label, at most 200 printable ASCII characters without space"
+        )));
+    }
+    validate_scopes(&object["scopes"], VAULT_MAX_SCOPES)
+}
+
+fn is_vault_id(id: &str, prefix: &str) -> bool {
+    id.len() <= ID_MAX_BYTES
+        && id.bytes().all(|byte| byte.is_ascii_graphic())
+        && id.strip_prefix(prefix).is_some_and(|rest| {
+            rest.is_empty()
+                || rest
+                    .strip_prefix(':')
+                    .is_some_and(|label| !label.is_empty())
+        })
+}
+
+fn validate_label(label: Option<&str>) -> Result<(), Refusal> {
+    // The same rules as for an option's label, with a shorter limit.
+    if !label.is_some_and(|label| {
+        !label.trim().is_empty()
+            && label.chars().count() <= LABEL_MAX_CHARS
+            && !label.chars().any(char::is_control)
+    }) {
+        return Err(invalid(
+            "sign_in.label must be 1 to 64 characters, nonblank and without control characters",
+        ));
+    }
+    Ok(())
 }
 
 /// Whether the text is an absolute `https` URL that every parser reads alike.
@@ -154,11 +214,15 @@ fn is_resource(resource: &str) -> bool {
             .is_ok_and(|url| url.scheme() == "https" && url.has_host() && url.fragment().is_none())
 }
 
-fn validate_scopes(value: &Value) -> Result<(), Refusal> {
+fn validate_scopes(value: &Value, max: usize) -> Result<(), Refusal> {
     let scopes = value
         .as_array()
-        .filter(|scopes| (1..=MAX_SCOPES).contains(&scopes.len()))
-        .ok_or_else(|| invalid("sign_in.scopes must be an array of 1 to 512 strings"))?;
+        .filter(|scopes| (1..=max).contains(&scopes.len()))
+        .ok_or_else(|| {
+            invalid(format!(
+                "sign_in.scopes must be an array of 1 to {max} strings"
+            ))
+        })?;
     let mut seen = HashSet::new();
     let mut bytes = 0;
     for scope in scopes {

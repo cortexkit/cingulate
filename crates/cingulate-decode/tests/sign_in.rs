@@ -219,8 +219,10 @@ fn the_resource_is_an_absolute_https_url() {
     ] {
         // Served as filed: the vault compares the text, so it isn't normalized.
         assert_eq!(
-            accepted(with("resource", json!(resource))).resource,
-            resource
+            accepted(with("resource", json!(resource)))
+                .resource
+                .as_deref(),
+            Some(resource)
         );
     }
     let too_long = format!("{longest}a");
@@ -311,4 +313,296 @@ fn each_scope_is_a_scope_token_and_appears_once() {
         ),
         "sign_in.scopes entries must be different",
     );
+}
+
+const SHAPE_BOTH: &str =
+    "sign_in must be an object with exactly label, provider, id and scopes, plus resource for mcp";
+const RESOURCE_FORBIDDEN: &str = "sign_in.resource is only for provider mcp";
+const SCOPE_COUNT_VAULT: &str = "sign_in.scopes must be an array of 1 to 64 strings";
+
+fn vault_id_message(provider: &str) -> String {
+    format!(
+        "sign_in.id must be oauth:{provider} or oauth:{provider}:<label> with a nonempty label, at most 200 printable ASCII characters without space"
+    )
+}
+
+fn vault_filing(provider: &str) -> Value {
+    let mut body = filing();
+    let id = format!("oauth:{provider}");
+    body[FIELD] = json!({
+        "label": "Add permission…",
+        "provider": provider,
+        "id": id,
+        "scopes": ["https://www.googleapis.com/auth/gmail.modify"]
+    });
+    body
+}
+
+#[test]
+fn google_workspace_and_slack_forms_are_stored_and_served_without_resource() {
+    for (provider, id, scopes) in [
+        (
+            "google-workspace",
+            "oauth:google-workspace",
+            json!(["https://www.googleapis.com/auth/gmail.modify"]),
+        ),
+        ("slack", "oauth:slack:acme", json!(["chat:write"])),
+    ] {
+        let mut body = vault_filing(provider);
+        body[FIELD]["id"] = json!(id);
+        body[FIELD]["scopes"] = scopes;
+        let sign_in = accepted(body.clone());
+        assert_eq!(sign_in.provider, provider);
+        assert_eq!(sign_in.id, id);
+        assert_eq!(sign_in.resource, None);
+
+        let request = ConsentRequest::decode(body.clone()).unwrap();
+        let stored = serde_json::to_value(&request).unwrap();
+        assert_eq!(stored[FIELD], body[FIELD]);
+        assert!(stored[FIELD].get("resource").is_none());
+        assert!(!stored[FIELD].to_string().contains("resource"));
+        assert_eq!(
+            serde_json::from_value::<ConsentRequest>(stored).unwrap(),
+            request
+        );
+    }
+}
+
+#[test]
+fn resource_is_refused_for_google_workspace_and_slack() {
+    for provider in ["google-workspace", "slack"] {
+        for resource in [
+            json!("https://mail.google.com/mail/u/0"),
+            json!("https://slack.com/api"),
+            json!("http://example.com"),
+            json!(""),
+            json!(null),
+            json!(7),
+        ] {
+            let mut body = vault_filing(provider);
+            body[FIELD]["resource"] = resource;
+            refused(body, RESOURCE_FORBIDDEN);
+        }
+    }
+    // The refusal names the member and never quotes the address that was filed.
+    let mut body = vault_filing("google-workspace");
+    body[FIELD]["resource"] = json!("https://secret-address.example.com/private");
+    let error = ConsentRequest::decode(body).unwrap_err();
+    assert!(!error.to_string().contains("secret-address"), "{error}");
+}
+
+#[test]
+fn mcp_still_requires_a_resource() {
+    // Positive control: the ordinary mcp button still carries its address.
+    let sign_in = accepted(filing());
+    assert_eq!(
+        sign_in.resource.as_deref(),
+        Some("https://mcp.cloudflare.com/mcp")
+    );
+
+    for (member, message) in [
+        ("label", SHAPE),
+        ("provider", SHAPE),
+        ("id", SHAPE),
+        ("resource", SHAPE),
+        ("scopes", SHAPE),
+    ] {
+        let mut body = filing();
+        body[FIELD].as_object_mut().unwrap().remove(member);
+        refused(body, message);
+    }
+    for resource in [json!(null), json!(""), json!("https://")] {
+        refused(with("resource", resource), RESOURCE);
+    }
+}
+
+#[test]
+fn id_belongs_to_its_provider() {
+    // Accepted ids: bare and with a nonempty label, at 200 bytes at most.
+    for (provider, id) in [
+        ("google-workspace", "oauth:google-workspace".to_owned()),
+        ("google-workspace", "oauth:google-workspace:work".to_owned()),
+        ("slack", "oauth:slack".to_owned()),
+        ("slack", "oauth:slack:acme".to_owned()),
+        (
+            "google-workspace",
+            format!(
+                "oauth:google-workspace:{}",
+                "a".repeat(200 - "oauth:google-workspace:".len())
+            ),
+        ),
+        (
+            "slack",
+            format!("oauth:slack:{}", "a".repeat(200 - "oauth:slack:".len())),
+        ),
+    ] {
+        let mut body = vault_filing(provider);
+        body[FIELD]["id"] = json!(&id);
+        assert_eq!(accepted(body).id, id);
+    }
+
+    // An id belonging to another provider, or malformed for its own, is refused.
+    for (provider, id) in [
+        ("google-workspace", "oauth:slack"),
+        ("google-workspace", "oauth:slack:acme"),
+        ("google-workspace", "oauth:mcp:mcp.cloudflare.com-08594bff"),
+        ("google-workspace", "oauth:google"),
+        ("google-workspace", "oauth:google-workspacex"),
+        ("google-workspace", "oauth:google-workspace:"),
+        ("google-workspace", "oauth:google-workspace:two words"),
+        ("google-workspace", "oauth:google-workspace:\n"),
+        ("google-workspace", "oauth:google-workspace:café"),
+        ("slack", "oauth:google-workspace"),
+        ("slack", "oauth:google-workspace:work"),
+        ("slack", "oauth:mcp:mcp.cloudflare.com-08594bff"),
+        ("slack", "oauth:slackx"),
+        ("slack", "oauth:slack:"),
+    ] {
+        let mut body = vault_filing(provider);
+        body[FIELD]["id"] = json!(id);
+        refused(body, &vault_id_message(provider));
+    }
+    for provider in ["google-workspace", "slack"] {
+        let base = format!("oauth:{provider}:");
+        let too_long = format!("{base}{}", "a".repeat(200 - base.len() + 1));
+        let mut body = vault_filing(provider);
+        body[FIELD]["id"] = json!(too_long);
+        refused(body.clone(), &vault_id_message(provider));
+        body[FIELD]["id"] = json!(7);
+        refused(body, &vault_id_message(provider));
+    }
+
+    // mcp still takes only its own prefix.
+    for id in ["oauth:google-workspace", "oauth:slack", "oauth:slack:acme"] {
+        refused(with("id", json!(id)), ID);
+    }
+    // A provider outside the three is refused.
+    for provider in [
+        json!("github"),
+        json!("google"),
+        json!("Google-Workspace"),
+        json!(""),
+        Value::Null,
+    ] {
+        let mut body = vault_filing("google-workspace");
+        body[FIELD]["provider"] = provider;
+        refused(body, SHAPE);
+    }
+}
+
+#[test]
+fn scopes_have_a_64_limit_for_google_and_slack_and_512_for_mcp() {
+    let numbered = |count: usize| -> Vec<String> { (0..count).map(|i| format!("s{i}")).collect() };
+    for provider in ["google-workspace", "slack"] {
+        let mut body = vault_filing(provider);
+        body[FIELD]["scopes"] = json!(numbered(64));
+        assert_eq!(accepted(body).scopes, numbered(64));
+
+        for scopes in [json!(numbered(65)), json!([]), json!("chat:write")] {
+            let mut body = vault_filing(provider);
+            body[FIELD]["scopes"] = scopes;
+            refused(body, SCOPE_COUNT_VAULT);
+        }
+
+        // Entry and duplicate rules are the same as for mcp.
+        let mut body = vault_filing(provider);
+        body[FIELD]["scopes"] = json!(["chat:write chat:read"]);
+        refused(body.clone(), SCOPE);
+        body[FIELD]["scopes"] = json!(["chat:write", "chat:write"]);
+        refused(body, "sign_in.scopes entries must be different");
+    }
+    // 64 different scopes of 256 bytes are exactly 16,384 bytes and still fit.
+    let full: Vec<String> = (0..64).map(|i| format!("{i:0>256}")).collect();
+    let mut body = vault_filing("google-workspace");
+    body[FIELD]["scopes"] = json!(full);
+    accepted(body);
+
+    // 512 stays for mcp.
+    assert_eq!(
+        accepted(with("scopes", json!(numbered(512)))).scopes,
+        numbered(512)
+    );
+    refused(with("scopes", json!(numbered(513))), SCOPE_COUNT);
+}
+
+#[test]
+fn the_new_forms_keep_the_closed_object_label_and_card_rules() {
+    for provider in ["google-workspace", "slack"] {
+        for member in ["label", "id", "scopes"] {
+            let mut body = vault_filing(provider);
+            body[FIELD].as_object_mut().unwrap().remove(member);
+            refused(body, SHAPE_BOTH);
+        }
+        // Without a `provider` member the filer named no provider, so the
+        // original shape message answers as it always has.
+        let mut body = vault_filing(provider);
+        body[FIELD].as_object_mut().unwrap().remove("provider");
+        refused(body, SHAPE);
+        let mut body = vault_filing(provider);
+        body[FIELD]["replace"] = json!(true);
+        refused(body, SHAPE_BOTH);
+        for bad in [Value::Null, json!("x"), json!([])] {
+            let mut body = vault_filing(provider);
+            body[FIELD] = bad;
+            refused(body, SHAPE);
+        }
+
+        let mut body = vault_filing(provider);
+        body[FIELD]["label"] = json!("…".repeat(65));
+        refused(body, LABEL);
+
+        body = vault_filing(provider);
+        body["kind"] = json!("package");
+        refused(body, "sign_in requires consent kind");
+
+        body = vault_filing(provider);
+        body["options"][0]["effect"] = json!("grant");
+        refused(
+            body,
+            "sign_in requires every options[].effect to be decline",
+        );
+
+        for excluded in [
+            "card_picks",
+            "picks_digest",
+            "transient_preview",
+            "preview_digest",
+            "require_presence",
+            "applies_to",
+        ] {
+            let mut body = vault_filing(provider);
+            body[excluded] = json!(true);
+            refused(body, &format!("sign_in cannot be combined with {excluded}"));
+        }
+    }
+}
+
+#[test]
+fn an_old_stored_sign_in_keeps_its_resource_and_a_new_one_omits_it() {
+    // Exact bytes an older version wrote into `record_json.request.sign_in`.
+    let old_json = "{\"label\":\"Add access…\",\"provider\":\"mcp\",\"id\":\"oauth:mcp:mcp.cloudflare.com-08594bff\",\"resource\":\"https://mcp.cloudflare.com/mcp\",\"scopes\":[\"workers:write\",\"account:read\"]}";
+    let old: SignIn = serde_json::from_str(old_json).unwrap();
+    assert_eq!(
+        old.resource.as_deref(),
+        Some("https://mcp.cloudflare.com/mcp")
+    );
+    assert_eq!(serde_json::to_string(&old).unwrap(), old_json);
+
+    // A whole stored request from an older version also deserializes as is.
+    let stored_request = serde_json::to_value(ConsentRequest::decode(filing()).unwrap()).unwrap();
+    assert_eq!(
+        stored_request[FIELD]["resource"],
+        "https://mcp.cloudflare.com/mcp"
+    );
+    let loaded: ConsentRequest = serde_json::from_value(stored_request.clone()).unwrap();
+    assert_eq!(serde_json::to_value(&loaded).unwrap(), stored_request);
+
+    // A stored google-workspace card has no resource member at all.
+    let new_stored =
+        serde_json::to_value(ConsentRequest::decode(vault_filing("google-workspace")).unwrap())
+            .unwrap();
+    assert_eq!(new_stored[FIELD], vault_filing("google-workspace")[FIELD]);
+    assert!(new_stored[FIELD].get("resource").is_none());
+    let loaded: ConsentRequest = serde_json::from_value(new_stored).unwrap();
+    assert_eq!(loaded.sign_in.unwrap().resource, None);
 }

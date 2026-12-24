@@ -26,6 +26,9 @@
   (`subject.workerTitle`), as cards for commands outside the sandbox already do.
 - The short line of a permission card names what it adds when that is only one or two rights to change or send:
   "cedar-bot in example-org/repo-00: Start test runs." instead of "…: send."
+- The button on a card that opens a service's sign-in again also works for sign-ins at Google and Slack
+  (`consent-sign-in/v2`). They have no `resource`, because the vault knows their address. Until now only a
+  service with an address of its own could have one. Samples in `consent-sign-in-v2`.
 
 ## 0.76.0 (ck-cingulate), 0.19.47 (cingulate-vectors)
 

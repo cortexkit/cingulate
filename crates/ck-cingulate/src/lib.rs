@@ -381,6 +381,7 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 "card-no-answer/v1".into(),
                 "card-applies-to/v1".into(),
                 sign_in::CAPABILITY.into(),
+                sign_in::CAPABILITY_V2.into(),
                 "answer-uptime/v1".into(),
                 "card-requester-colliculus/v1".into(),
                 "card-requester-astrocyte/v1".into(),

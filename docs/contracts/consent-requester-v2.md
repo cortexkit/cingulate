@@ -641,11 +641,13 @@ Changing the member on a `dedup_key` refresh replaces the card. See the
 When a service behind a plugin refuses a call because the saved sign-in lacks a
 permission, the module that runs the service can file a card whose button opens
 that sign-in again. The button is no answer. Approvals stores, checks and serves
-its data, and never starts a sign-in. File it only if the serving `cingulate`
-module's `capabilities.provides` in `catalog.list` contains
-`consent-sign-in/v1`.
+its data, and never starts a sign-in. File an `mcp` button only if the serving
+`cingulate` module's `capabilities.provides` in `catalog.list` contains
+`consent-sign-in/v1`. The `google-workspace` and `slack` forms (0.77.0) need
+`consent-sign-in/v2`, which Cingulate declares beside `consent-sign-in/v1`.
 
-A `kind: "consent"` filing takes the optional closed object `sign_in`:
+A `kind: "consent"` filing takes the optional closed object `sign_in`. For `mcp`
+it has these five members:
 
 ```json
 {"sign_in":{
@@ -656,15 +658,24 @@ A `kind: "consent"` filing takes the optional closed object `sign_in`:
   "scopes":["account:read","user:read","workers:read","workers:write"]}}
 ```
 
-All five members are required:
+For `google-workspace` and `slack` (0.77.0), `sign_in` has `label`, `provider`,
+`id` and `scopes` and never `resource`:
+
+```json
+{"sign_in":{
+  "label":"Add permission…",
+  "provider":"google-workspace",
+  "id":"oauth:google-workspace",
+  "scopes":["https://www.googleapis.com/auth/gmail.modify"]}}
+```
 
 | Member | Rule |
 |---|---|
 | `label` | The button's text: 1–64 characters, not blank, without control characters. Like an option's label, it is stored with [hidden characters](#hidden-characters-in-card-text-0700) replaced. |
-| `provider` | Exactly `mcp`. |
-| `id` | The saved sign-in in the vault: starts with `oauth:mcp:`, at most 200 printable ASCII characters, without space. |
-| `resource` | An absolute `https` URL with a host: at most 2,048 printable ASCII characters, without user info and without a fragment. A space or a backslash isn't part of a URL and is refused. Stored as filed, not normalized. |
-| `scopes` | 1–512 different strings, each 1–256 characters of RFC 6749's `scope-token` (`%x21 / %x23-5B / %x5D-7E`), together at most 16,384 bytes. Approvals keeps their order. |
+| `provider` | `mcp`, `google-workspace` or `slack`. `google-workspace` and `slack` are new in 0.77.0. Any other provider is refused. |
+| `id` | The saved sign-in in the vault, at most 200 printable ASCII characters without space. For `mcp`: starts with `oauth:mcp:`. For `google-workspace` or `slack` (0.77.0): exactly `oauth:<provider>` or `oauth:<provider>:<label>` with a nonempty `<label>`, for example `oauth:slack:acme`. So `oauth:google-workspacex`, `oauth:google-workspace:` and an id of another provider are refused. |
+| `resource` | Required for `mcp`, and must be omitted for `google-workspace` and `slack` (0.77.0), whose address the vault knows itself. For `mcp`: an absolute `https` URL with a host, at most 2,048 printable ASCII characters, without user info and without a fragment. A space or a backslash isn't part of a URL and is refused. Stored as filed, not normalized. |
+| `scopes` | Different strings, each 1–256 characters of RFC 6749's `scope-token` (`%x21 / %x23-5B / %x5D-7E`), together at most 16,384 bytes. 1–512 entries for `mcp`; 1–64 entries for `google-workspace` and `slack` (0.77.0), because the vault takes no more there. Approvals keeps their order. |
 
 ### Who may file it, and from where
 
@@ -693,8 +704,10 @@ filed.
 | `sign_in requires consent kind` | Any other `kind`. |
 | `sign_in cannot be combined with <member>` | The filing also has `card_picks`, `picks_digest`, `transient_preview`, `preview_digest`, `require_presence` (on the card or as `options[].require_presence`) or `applies_to`, whatever its value. |
 | `sign_in requires every options[].effect to be decline` | An option could allow something. |
-| `sign_in must be an object with exactly label, provider, id, resource and scopes` | Wrong shape, or a missing or unknown member. |
-| `sign_in.<member> …` | The member breaks its rule in the table above. |
+| `sign_in must be an object with exactly label, provider, id, resource and scopes` | Wrong shape, or a missing or unknown member, when `provider` is `mcp` or anything other than `google-workspace` or `slack` (so this is also the refusal when `resource` is missing on `mcp`). |
+| `sign_in must be an object with exactly label, provider, id and scopes, plus resource for mcp` | Wrong shape, or a missing or unknown member other than `resource`, on a `google-workspace` or `slack` button. |
+| `sign_in.resource is only for provider mcp` | `resource` is present on a `google-workspace` or `slack` button, whatever its value. |
+| `sign_in.<member> …` | The member breaks its rule in the table above (`sign_in.scopes must be an array of 1 to 64 strings` for too many or zero scopes on `google-workspace` and `slack`). |
 
 ### Changing the open card
 
@@ -727,9 +740,12 @@ settled comes back unchanged, and a card past its deadline expires without a
 reason.
 
 Both answers are declines, need no "Verify it's you" and settle the card.
-Requester reads return `sign_in` as stored. What the apps do with the button is in
+Requester reads return `sign_in` as stored, with `resource` only on an `mcp`
+button. What the apps do with the button is in
 the [reader contract](consent-phone-v2.md#sign-in-button-0740). See the
-[served samples](../../test-vectors/consent-sign-in-v1/README.md).
+[served `mcp` samples](../../test-vectors/consent-sign-in-v1/README.md) and the
+[Google Workspace and Slack samples](../../test-vectors/consent-sign-in-v2/README.md)
+(0.77.0).
 
 ## Hidden characters in card text (0.70.0)
 

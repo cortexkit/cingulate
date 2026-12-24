@@ -177,6 +177,10 @@ Run these in a terminal on the computer where CortexKit runs:
   `provider permissions.list failed` with the module's id, the cause and the time it
   took, and `provider permissions.list recovered` when it works again. A module that
   isn't ready is logged only if it still isn't a minute later.
+- **Sign-in button on cards:** Service Connections (`reserved:plexus`) on its own
+  route can put a button on a `consent` card that opens a service's sign-in again.
+  Both capabilities are declared together: `consent-sign-in/v1` for `mcp` sign-ins
+  and `consent-sign-in/v2`, which adds `google-workspace` and `slack`.
 - **What `ck doctor` checks here:** a missing, busy, newer or damaged store, removals
   unconfirmed for more than six days, and shared permissions that ran out before they
   were sent; on macOS and Linux also whether other accounts can read the files. It

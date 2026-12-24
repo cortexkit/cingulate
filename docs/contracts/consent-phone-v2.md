@@ -680,10 +680,10 @@ an option without the feature is refused with the transport error
 
 ## Sign-in button (0.74.0)
 
-Cingulate advertises `consent-sign-in/v1`. A `consent` card can carry `signIn`:
-the data for a button that opens a service's sign-in again, because the saved one
-lacks a permission. Every operator read has it, on every route and without a client
-feature:
+Cingulate advertises `consent-sign-in/v1` and, beside it, `consent-sign-in/v2`.
+A `consent` card can carry `signIn`: the data for a button that opens a service's
+sign-in again, because the saved one lacks a permission. Every operator read has
+it, on every route and without a client feature:
 
 ```json
 {"signIn":{
@@ -694,12 +694,29 @@ feature:
   "scopes":["account:read","user:read","workers:read","workers:write"]}}
 ```
 
+`provider` is `mcp`, `google-workspace` or `slack`. The `google-workspace` and
+`slack` forms (0.77.0) carry `label`, `provider`, `id` and `scopes`, and no
+`resource`, because the vault knows their address itself:
+
+```json
+{"signIn":{
+  "label":"Add permission…",
+  "provider":"google-workspace",
+  "id":"oauth:google-workspace",
+  "scopes":["https://www.googleapis.com/auth/gmail.modify"]}}
+```
+
+An `mcp` button carries `resource` and 1–512 scopes; its `id` starts with
+`oauth:mcp:`. A `google-workspace` or `slack` button has 1–64 scopes, and its `id`
+is `oauth:<provider>` or `oauth:<provider>:<label>` with a nonempty label.
+
 - **The button is no answer.** Pressing it sends nothing to Approvals, and the
   card stays pending. The filing module closes it when the access is there.
 - **On the computer whose card it is,** draw a button with `label`. It calls the
-  vault's `login.start` with `provider`, `id`, `resource` and `scopes` as they
-  stand on the card at that moment, and `replace: true`. Take them from the newest
-  read or watch item, because they can change while the card is open.
+  vault's `login.start` with `replace: true` and passes on the button's members
+  that stand on the card at that moment, so `resource` is passed only when it is
+  there on the card and is never added or dropped. Take the members from the
+  newest read or watch item, because they can change while the card is open.
 - **Every other app,** on a phone or on another computer, shows where the sign-in
   is done instead of the button.
 - **Only while the card is pending.** A settled card can still carry `signIn`; show
@@ -719,8 +736,10 @@ added". Without the member, say what the app says today for a withdrawn card. It
 the only value that apps get.
 
 An app that doesn't know `signIn` still offers the card's answers. See the
-[filer contract](consent-requester-v2.md#sign-in-button-0740) and the
-[served samples](../../test-vectors/consent-sign-in-v1/README.md).
+[filer contract](consent-requester-v2.md#sign-in-button-0740), the
+[served `mcp` samples](../../test-vectors/consent-sign-in-v1/README.md) and the
+[Google Workspace and Slack samples](../../test-vectors/consent-sign-in-v2/README.md)
+(0.77.0).
 
 ## Manifest-binding approvals (0.18.0)
 

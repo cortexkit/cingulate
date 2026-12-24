@@ -645,3 +645,358 @@ async fn recorded_requests_for_a_tool_that_the_service_hides_change_one_card() {
     )
     .await;
 }
+
+fn google_filing() -> Value {
+    let mut body = filing();
+    body["title"] = json!("Gmail needs more access");
+    body["prompt"] =
+        json!("Cedar wants to use “Send email”. The Google sign-in doesn't allow it yet.");
+    body["facts"] = json!([{"label": "Missing", "value": "gmail.modify"}]);
+    body["sign_in"] = json!({
+        "label": "Add permission…",
+        "provider": "google-workspace",
+        "id": "oauth:google-workspace",
+        "scopes": ["https://www.googleapis.com/auth/gmail.modify"]
+    });
+    body["dedup_key"] = json!("sign-in:oauth:google-workspace");
+    body["target"] = json!({"kind": "service", "label": "Gmail"});
+    body
+}
+
+fn slack_filing() -> Value {
+    let mut body = filing();
+    body["title"] = json!("Slack needs more access");
+    body["prompt"] =
+        json!("Cedar wants to post a message. The Slack sign-in doesn't allow it yet.");
+    body["facts"] = json!([{"label": "Missing", "value": "chat:write"}]);
+    body["sign_in"] = json!({
+        "label": "Add permission…",
+        "provider": "slack",
+        "id": "oauth:slack:acme",
+        "scopes": ["chat:write"]
+    });
+    body["dedup_key"] = json!("sign-in:oauth:slack:acme");
+    body["target"] = json!({"kind": "service", "label": "Slack"});
+    body
+}
+
+fn assert_no_resource(sign_in: &Value) {
+    assert!(
+        sign_in.is_object() && sign_in.get("resource").is_none(),
+        "resource must be left out, got {sign_in}"
+    );
+}
+
+#[tokio::test]
+async fn google_and_slack_sign_in_cards_are_served_and_updated_without_resource() {
+    let f = Fixture::open(Some("m1")).await;
+    let mut items = watch(&f);
+    assert_eq!(next_operator_item(&mut items).await["type"], "reread");
+
+    let google = google_filing();
+    let id = f.request(&service(), google.clone()).await;
+    let filed_item = next_operator_item(&mut items).await;
+    assert_eq!(filed_item["type"], "changed");
+    assert_eq!(filed_item["card"]["signIn"], google["sign_in"]);
+    assert_no_resource(&filed_item["card"]["signIn"]);
+
+    for app in [paired_phone(), paired_desktop(), local_desktop()] {
+        let card = app_get(&f, &app, &id).await;
+        assert_eq!(card["signIn"], google["sign_in"]);
+        assert_no_resource(&card["signIn"]);
+        assert_eq!(card, filed_item["card"]);
+        assert_eq!(list(&f, &app).await["records"], json!([card]));
+    }
+    assert_eq!(read(&f, &id).await["sign_in"], google["sign_in"]);
+    assert_no_resource(&read(&f, &id).await["sign_in"]);
+
+    // A scope added to the button updates the card under the same id, still
+    // without a resource and without telling anyone again.
+    let pointers = f.payloads();
+    let mut extended = google.clone();
+    extended["sign_in"]["scopes"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!("https://www.googleapis.com/auth/gmail.labels"));
+    assert_eq!(f.request(&service(), extended.clone()).await, id);
+    let changed_item = next_operator_item(&mut items).await;
+    assert_eq!(changed_item["type"], "changed");
+    assert_eq!(changed_item["card"]["signIn"], extended["sign_in"]);
+    assert_no_resource(&changed_item["card"]["signIn"]);
+    assert_eq!(f.payloads(), pointers);
+    assert_eq!(
+        app_get(&f, &paired_phone(), &id).await,
+        changed_item["card"]
+    );
+
+    // Closing with access_added reports the reason and still carries the button
+    // without a resource, on the watch item and on later reads.
+    let closed = close(&f, &id).await;
+    assert_eq!(closed["state"], "withdrawn");
+    assert_eq!(closed["withdrawn_reason"], "access_added");
+    assert_no_resource(&closed["sign_in"]);
+    let closed_item = next_operator_item(&mut items).await;
+    assert_eq!(closed_item["type"], "changed");
+    assert_eq!(closed_item["card"]["state"], "withdrawn");
+    assert_eq!(closed_item["card"]["withdrawnReason"], "access_added");
+    assert_eq!(closed_item["card"]["signIn"], extended["sign_in"]);
+    assert_no_resource(&closed_item["card"]["signIn"]);
+    assert_eq!(app_get(&f, &paired_phone(), &id).await, closed_item["card"]);
+
+    // Slack with a label in its id, and Slack with the bare id.
+    for slack in [slack_filing(), {
+        let mut body = slack_filing();
+        body["sign_in"]["id"] = json!("oauth:slack");
+        body["dedup_key"] = json!("sign-in:oauth:slack");
+        body
+    }] {
+        let slack_id = f.request(&service(), slack.clone()).await;
+        for app in [paired_phone(), paired_desktop(), local_desktop()] {
+            let card = app_get(&f, &app, &slack_id).await;
+            assert_eq!(card["signIn"], slack["sign_in"]);
+            assert_no_resource(&card["signIn"]);
+        }
+        assert_no_resource(&read(&f, &slack_id).await["sign_in"]);
+        let closed = close(&f, &slack_id).await;
+        assert_eq!(closed["withdrawn_reason"], "access_added");
+    }
+}
+
+#[tokio::test]
+async fn google_and_slack_sign_in_rules_refuse_through_the_handler() {
+    let f = Fixture::open(Some("m1")).await;
+    let with = |base: Value, member: &str, value: Value| {
+        let mut body = base;
+        body["sign_in"][member] = value;
+        body
+    };
+    let google = google_filing();
+    let slack = slack_filing();
+    let google_id = vault_id_message("google-workspace");
+    let slack_id = vault_id_message("slack");
+    let numbered = |count: usize| -> Vec<String> { (0..count).map(|i| format!("s{i}")).collect() };
+
+    for (name, body, message) in [
+        (
+            "google with resource",
+            with(google.clone(), "resource", json!("https://mail.google.com/mail")),
+            "sign_in.resource is only for provider mcp".to_owned(),
+        ),
+        (
+            "slack with resource",
+            with(slack.clone(), "resource", json!("https://slack.com/api")),
+            "sign_in.resource is only for provider mcp".to_owned(),
+        ),
+        (
+            "google with null resource",
+            with(google.clone(), "resource", Value::Null),
+            "sign_in.resource is only for provider mcp".to_owned(),
+        ),
+        (
+            "google id of slack",
+            with(google.clone(), "id", json!("oauth:slack")),
+            google_id.clone(),
+        ),
+        (
+            "google id with x suffix",
+            with(google.clone(), "id", json!("oauth:google-workspacex")),
+            google_id.clone(),
+        ),
+        (
+            "google id with trailing colon",
+            with(google.clone(), "id", json!("oauth:google-workspace:")),
+            google_id.clone(),
+        ),
+        (
+            "google id of mcp",
+            with(google.clone(), "id", json!("oauth:mcp:mail")),
+            google_id.clone(),
+        ),
+        (
+            "slack id of google",
+            with(slack.clone(), "id", json!("oauth:google-workspace")),
+            slack_id.clone(),
+        ),
+        (
+            "slack id with trailing colon",
+            with(slack.clone(), "id", json!("oauth:slack:")),
+            slack_id.clone(),
+        ),
+        (
+            "google 65 scopes",
+            with(google.clone(), "scopes", json!(numbered(65))),
+            "sign_in.scopes must be an array of 1 to 64 strings".to_owned(),
+        ),
+        (
+            "slack 65 scopes",
+            with(slack.clone(), "scopes", json!(numbered(65))),
+            "sign_in.scopes must be an array of 1 to 64 strings".to_owned(),
+        ),
+        (
+            "google unknown member",
+            with(google.clone(), "replace", json!(true)),
+            "sign_in must be an object with exactly label, provider, id and scopes, plus resource for mcp"
+                .to_owned(),
+        ),
+    ] {
+        let got = f
+            .unchanged_error(
+                &service(),
+                "consent.request",
+                body,
+                "elicitation_invalid_request",
+            )
+            .await;
+        assert_eq!(got, message, "{name}");
+    }
+
+    // mcp without a resource is still refused with the mcp shape message.
+    let mut mcp_without_resource = filing();
+    mcp_without_resource["sign_in"]
+        .as_object_mut()
+        .unwrap()
+        .remove("resource");
+    let got = f
+        .unchanged_error(
+            &service(),
+            "consent.request",
+            mcp_without_resource,
+            "elicitation_invalid_request",
+        )
+        .await;
+    assert_eq!(
+        got,
+        "sign_in must be an object with exactly label, provider, id, resource and scopes"
+    );
+
+    // 64 scopes pass through the handler; 65 just failed above.
+    let mut sixty_four = google.clone();
+    sixty_four["sign_in"]["scopes"] = json!(numbered(64));
+    f.request(&service(), sixty_four).await;
+
+    // Only Service Connections on its own route may file these cards, and they
+    // cannot carry card picks or offer an option that allows.
+    for stamp in [direct(), carrier()] {
+        f.unchanged_error(
+            &stamp,
+            "consent.request",
+            google.clone(),
+            "elicitation_requester_refused",
+        )
+        .await;
+    }
+    let mut scoped = google.clone();
+    scoped["card_picks"] = json!({"sections": []});
+    f.unchanged_error(
+        &service(),
+        "consent.request",
+        scoped,
+        "elicitation_invalid_request",
+    )
+    .await;
+    let mut grant_option = google.clone();
+    grant_option["options"][1]["effect"] = json!("grant");
+    f.unchanged_error(
+        &service(),
+        "consent.request",
+        grant_option,
+        "elicitation_invalid_request",
+    )
+    .await;
+}
+
+fn vault_id_message(provider: &str) -> String {
+    format!(
+        "sign_in.id must be oauth:{provider} or oauth:{provider}:<label> with a nonempty label, at most 200 printable ASCII characters without space"
+    )
+}
+
+#[tokio::test]
+async fn an_older_stored_sign_in_card_still_loads_with_its_resource() {
+    let mut f = Fixture::open(Some("m1")).await;
+    let id = f.request(&service(), filing()).await;
+
+    // Rewrite the stored record to the exact shape an older version persisted,
+    // with `sign_in.resource` as a plain string member.
+    let old_sign_in: Value = serde_json::from_str(
+        r#"{"label":"Add access…","provider":"mcp","id":"oauth:mcp:mcp.cloudflare.com-08594bff","resource":"https://mcp.cloudflare.com/mcp","scopes":["account:read","user:read"]}"#,
+    )
+    .unwrap();
+    let stored: String = f
+        .db()
+        .query_row(
+            "SELECT record_json FROM elicitation_records WHERE elicitation_id=?1",
+            [&id],
+            |row| row.get(0),
+        )
+        .unwrap();
+    let mut record: Value = serde_json::from_str(&stored).unwrap();
+    record["request"]["sign_in"] = old_sign_in.clone();
+    let record_text = serde_json::to_string(&record).unwrap();
+    f.db()
+        .execute(
+            "UPDATE elicitation_records SET record_json=?2 WHERE elicitation_id=?1",
+            rusqlite::params![id, record_text],
+        )
+        .unwrap();
+
+    // Drop all in-memory state and read the old card from the store.
+    f.reopen(Some("m1")).await;
+    for app in [paired_phone(), paired_desktop(), local_desktop()] {
+        let card = app_get(&f, &app, &id).await;
+        assert_eq!(card["signIn"], old_sign_in);
+        assert_eq!(
+            card["signIn"]["resource"],
+            json!("https://mcp.cloudflare.com/mcp")
+        );
+        assert_eq!(list(&f, &app).await["records"], json!([card]));
+    }
+    assert_eq!(read(&f, &id).await["sign_in"], old_sign_in);
+    let persisted: String = f
+        .db()
+        .query_row(
+            "SELECT record_json FROM elicitation_records WHERE elicitation_id=?1",
+            [&id],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert!(persisted.contains("\"resource\":\"https://mcp.cloudflare.com/mcp\""));
+
+    // The old card still updates in place and closes with access_added.
+    let mut changed = filing();
+    changed["sign_in"]["scopes"] = json!(["account:read", "user:read", "workers:write"]);
+    assert_eq!(f.request(&service(), changed).await, id);
+    let closed = close(&f, &id).await;
+    assert_eq!(closed["withdrawn_reason"], "access_added");
+    assert_eq!(
+        closed["sign_in"]["resource"],
+        json!("https://mcp.cloudflare.com/mcp")
+    );
+}
+
+#[tokio::test]
+async fn a_google_card_keeps_its_stored_form_across_a_restart() {
+    let mut f = Fixture::open(Some("m1")).await;
+    let google = google_filing();
+    let id = f.request(&service(), google.clone()).await;
+    let before = app_get(&f, &paired_phone(), &id).await;
+
+    f.reopen(Some("m1")).await;
+    let after = app_get(&f, &paired_phone(), &id).await;
+    assert_eq!(after, before);
+    assert_no_resource(&after["signIn"]);
+    assert_eq!(list(&f, &paired_phone()).await["records"], json!([after]));
+    assert_no_resource(&read(&f, &id).await["sign_in"]);
+
+    // Change in place still finds the stored card after the restart.
+    let mut extended = google.clone();
+    extended["sign_in"]["scopes"] = json!([
+        "https://www.googleapis.com/auth/gmail.modify",
+        "https://www.googleapis.com/auth/gmail.labels"
+    ]);
+    assert_eq!(f.request(&service(), extended.clone()).await, id);
+    let updated = app_get(&f, &paired_phone(), &id).await;
+    assert_eq!(updated["signIn"], extended["sign_in"]);
+    assert_no_resource(&updated["signIn"]);
+    assert_no_resource(&read(&f, &id).await["sign_in"]);
+}
