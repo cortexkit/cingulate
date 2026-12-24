@@ -623,9 +623,13 @@ async fn file_as_one_card(f: &Fixture, requests: &[&str]) -> String {
         for app in [&local_desktop(), &paired_phone()] {
             let card = app_get(f, app, &id).await;
             assert_eq!(card["state"], "pending");
+            // Nobody knows the agent's name in this test, so the module's name stays.
             assert_eq!(card["subject"]["label"], "Service Connections");
+            let asked_by = &request["params"]["asked_by"]["agent_id"];
+            assert_eq!(&card["subject"]["agentId"], asked_by);
             for (served, filed) in [
                 ("title", "title"),
+                ("target", "target"),
                 ("prompt", "prompt"),
                 ("facts", "facts"),
                 ("signIn", "sign_in"),
