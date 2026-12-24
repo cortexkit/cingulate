@@ -884,6 +884,21 @@ impl Default for Options {
     }
 }
 
+/// The longest time a caller waits, measured apart from the wall clock: that can
+/// be set back while the caller waits, and its deadline then lies hours ahead.
+struct BoundedWait(tokio::time::Instant);
+impl BoundedWait {
+    fn new(timeout_ms: i64) -> Self {
+        Self(tokio::time::Instant::now() + Duration::from_millis(timeout_ms.max(0) as u64))
+    }
+    fn is_over(&self) -> bool {
+        tokio::time::Instant::now() >= self.0
+    }
+    async fn end(&self) {
+        tokio::time::sleep_until(self.0).await;
+    }
+}
+
 struct Waiter {
     deadline: i64,
     wake: watch::Sender<()>,
@@ -3433,6 +3448,7 @@ impl Handler {
 
     async fn await_card(&self, owner: &str, id: &str, timeout: i64) -> Reply {
         let deadline = self.inner.options.clock.now_ms().saturating_add(timeout);
+        let wait = BoundedWait::new(timeout);
         let (sender, mut receiver) = watch::channel(());
         let registration = {
             let mut waiters = self.inner.waiters.lock().expect("waiter lock");
@@ -3472,13 +3488,14 @@ impl Handler {
             let until = record
                 .expires_at_ms
                 .map_or(deadline, |expiry| deadline.min(expiry));
-            if record.state != State::Pending || now >= until {
+            if record.state != State::Pending || now >= until || wait.is_over() {
                 drop(registration);
                 return Ok(record.requester_inputs_wire(self.block_until(id)));
             }
             tokio::select! {
                 _ = receiver.changed() => {},
                 _ = self.inner.options.clock.sleep_until(until) => {},
+                _ = wait.end() => {},
             }
         }
     }

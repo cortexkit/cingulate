@@ -113,6 +113,14 @@ impl Stamp {
     }
 }
 
+const LONGEST_TTL_MS: i64 = 120_000;
+
+/// Whether a report still counts. One that would last longer than any report may
+/// comes from before the clock was set back; the device reports again soon.
+fn current(report: &Report, now: i64) -> bool {
+    report.expires_at_ms > now && report.expires_at_ms.saturating_sub(now) <= LONGEST_TTL_MS
+}
+
 impl Handler {
     pub(crate) fn presence_dispatch(
         &self,
@@ -145,7 +153,7 @@ impl Handler {
         let ttl = params
             .get("ttl_ms")
             .and_then(Value::as_i64)
-            .filter(|ttl| (1..=120_000).contains(ttl))
+            .filter(|ttl| (1..=LONGEST_TTL_MS).contains(ttl))
             .ok_or_else(|| invalid("ttl_ms"))?;
         if state != State::Active {
             focus.clear();
@@ -166,7 +174,7 @@ impl Handler {
         };
         {
             let mut devices = self.inner.presence.lock().expect("presence lock");
-            devices.retain(|_, device| device.report.expires_at_ms > now);
+            devices.retain(|_, device| current(&device.report, now));
             devices.insert(device_id.clone(), device);
         }
         self.inner.presence_changes.send_replace(());
@@ -177,7 +185,7 @@ impl Handler {
         let now = self.inner.options.clock.now_ms();
         let devices: Vec<_> = {
             let mut devices = self.inner.presence.lock().expect("presence lock");
-            devices.retain(|_, device| device.report.expires_at_ms > now);
+            devices.retain(|_, device| current(&device.report, now));
             devices.values().cloned().collect()
         };
         let summary = summarize(&devices, now);

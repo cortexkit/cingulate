@@ -626,3 +626,45 @@ fn a_waiting_notice_follows_its_card_when_it_is_refreshed() {
     assert!(store.access_notices(60_000).unwrap().is_empty());
     assert_eq!(notices(&scratch.sql())[0].2, "");
 }
+
+#[test]
+fn work_put_off_by_a_clock_that_was_ahead_is_due_again() {
+    let hours = 3 * 60 * 60 * 1000;
+    let now = 10 * RETENTION_MS;
+    let scratch = Scratch::new();
+    let (store, _) = scratch.open(now + hours);
+    let owner = identity("direct", "s");
+    store.create(&owner, request(), now + hours).unwrap();
+    let notice = store.access_notices(now + hours).unwrap().remove(0);
+    store
+        .access_notice_result(&notice, "transport", now + hours)
+        .unwrap();
+    let conn = scratch.sql();
+    conn.execute(
+        "INSERT INTO grant_card_outbox(grant_id,elicitation_id,container,retry_at_ms) VALUES ('g','el',X'00',?1)",
+        [now + hours + 60_000],
+    )
+    .unwrap();
+    let revoke = store
+        .enqueue_grant_revoke("plexus", "grant", None, now + hours)
+        .unwrap();
+    let id = revoke.event.revoke_id;
+    store.grant_revoke_published(&id, now + hours).unwrap();
+    let due = |now: i64| {
+        store.sweep(now).unwrap();
+        (
+            store.access_notices(now).unwrap().len(),
+            store.next_pending_grant().unwrap().unwrap().retry_at_ms <= now,
+            store.grant_revokes_due(now - RETENTION_MS).unwrap().len(),
+        )
+    };
+    assert_eq!(due(now + hours), (0, false, 0));
+    // The clock is corrected.
+    assert_eq!(due(now), (1, true, 1));
+    // From now on the ordinary waiting times count again.
+    store
+        .access_notice_result(&notice, "transport", now)
+        .unwrap();
+    store.grant_revoke_published(&id, now).unwrap();
+    assert_eq!(due(now + 1), (0, true, 0));
+}

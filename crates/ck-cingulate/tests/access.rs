@@ -2610,6 +2610,48 @@ async fn notice_transport_retries_with_backoff_without_blocking_state() {
     assert_eq!(f.runtime.notices.lock().unwrap().len(), 2);
     assert_eq!(f.relay(&id, "allow_once").await["ok"], true);
 }
+#[tokio::test(start_paused = true)]
+async fn a_bounded_wait_ends_in_time_when_the_clock_is_set_back() {
+    let f = Fixture::new(true).await;
+    let aft = stamp("aft", ScopeKind::Head);
+    let request_id = f.ask(&aft, request(None)).await;
+    let card = f.ask(&local_requester(), consent_card()).await;
+    for (caller, id) in [(aft, request_id), (local_requester(), card)] {
+        let started = tokio::time::Instant::now();
+        let clock = f.clock.clone();
+        tokio::spawn(async move {
+            tokio::time::sleep(Duration::from_secs(1)).await;
+            clock.0.send_modify(|now| *now -= 100);
+        });
+        let record = f
+            .ok(
+                &caller,
+                "consent.await",
+                json!({"elicitation_id":id,"timeout_ms":20_000}),
+            )
+            .await;
+        assert!(record["state"].as_str().unwrap().starts_with("pending"));
+        assert_eq!(started.elapsed(), Duration::from_secs(20));
+    }
+}
+#[tokio::test]
+async fn an_outage_noted_by_a_clock_that_was_ahead_ends_when_it_is_corrected() {
+    let f = Fixture::new(true).await;
+    f.clock.0.send_replace(100_000_000);
+    f.runtime
+        .replies
+        .lock()
+        .unwrap()
+        .push(NoticeResult::Transport("starting".into()));
+    f.ask(&stamp("aft", ScopeKind::Worker), request(Some("allow")))
+        .await;
+    f.deliver().await;
+    assert_eq!(f.runtime.notices.lock().unwrap().len(), 1);
+    f.clock.0.send_replace(100_000_000 - 3 * 60 * 60 * 1000);
+    f.handler.timer_tick().await.unwrap();
+    f.deliver().await;
+    assert_eq!(f.runtime.notices.lock().unwrap().len(), 2);
+}
 #[tokio::test]
 async fn an_unanswered_notice_makes_all_notices_wait_together() {
     let f = Fixture::new(true).await;

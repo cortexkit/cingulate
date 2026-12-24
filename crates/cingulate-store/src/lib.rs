@@ -2162,9 +2162,18 @@ fn check_owner(conn: &Connection, owner: &str, id: &str) -> Result<()> {
     Ok(())
 }
 
+const LONGEST_BACKOFF_MS: i64 = 60_000;
+
 /// Shared exponential retry delay for maintenance work; attempts are zero-based.
 pub fn maintenance_backoff_ms(attempts: u32) -> i64 {
-    (250_i64.saturating_mul(1_i64 << attempts.min(8))).min(60_000)
+    (250_i64.saturating_mul(1_i64 << attempts.min(8))).min(LONGEST_BACKOFF_MS)
+}
+
+/// Whether a retry still has to wait. A retry time further ahead than the
+/// longest delay comes from a clock that was ahead then and has been set back
+/// since; waiting for it could take hours.
+pub fn retry_waits(retry_at_ms: i64, now_ms: i64) -> bool {
+    retry_at_ms > now_ms && retry_at_ms.saturating_sub(now_ms) <= LONGEST_BACKOFF_MS
 }
 
 fn ids<P: rusqlite::Params>(conn: &Connection, sql: &str, params: P) -> Result<Vec<String>> {
@@ -2369,10 +2378,33 @@ fn expire(conn: &Connection, record: &mut ElicitationRecord, now_ms: i64) -> Res
     )
 }
 
+/// Make work due whose stored time lies further ahead than it can have been put
+/// off (see `retry_waits`). A computer that also runs another system often starts
+/// with a clock that is hours ahead, and the first tries of the day fail then.
+fn forget_future_times(conn: &Connection, now_ms: i64) -> Result<()> {
+    let latest = now_ms.saturating_add(LONGEST_BACKOFF_MS);
+    conn.execute(
+        "UPDATE access_notices SET retry_at_ms=0 WHERE status='pending' AND retry_at_ms>?1",
+        [latest],
+    )?;
+    conn.execute(
+        "UPDATE grant_card_outbox SET retry_at_ms=0 WHERE state='unpublished' AND retry_at_ms>?1",
+        [latest],
+    )?;
+    // A removal is sent again a day after it was last sent.
+    conn.execute(
+        "UPDATE grant_revokes SET last_published_at_ms=NULL \
+         WHERE confirmed_at_ms IS NULL AND last_published_at_ms>?1",
+        [latest],
+    )?;
+    Ok(())
+}
+
 /// Runs in every sweep, so once a second. Each statement has a partial index
 /// (migration 37) that holds only the rows it is about; a statement whose
 /// condition no longer matches its index reads the whole table instead.
 fn prune(conn: &Connection, now_ms: i64, change_log_rows: i64) -> Result<()> {
+    forget_future_times(conn, now_ms)?;
     grant_revoke::prune_confirmed(conn, now_ms)?;
     grant_outbox::expire(conn, now_ms)?;
     conn.execute(

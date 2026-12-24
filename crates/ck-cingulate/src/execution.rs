@@ -20,7 +20,7 @@ impl Handler {
             return Ok(());
         };
         let now = self.inner.options.clock.now_ms();
-        if now < state.retry_at_ms {
+        if cingulate_store::retry_waits(state.retry_at_ms, now) {
             return Ok(());
         }
         let page = self

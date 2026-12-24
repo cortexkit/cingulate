@@ -116,7 +116,7 @@ pub(super) struct NoticeDelivery {
 impl NoticeDelivery {
     /// Whether every notice has to wait because core didn't answer the last one.
     pub(super) fn waits(&self, now: i64) -> bool {
-        now < self.retry_at_ms.load(Ordering::Acquire)
+        cingulate_store::retry_waits(self.retry_at_ms.load(Ordering::Acquire), now)
     }
 
     /// Returns whether this is the first failure of an outage.
@@ -947,7 +947,7 @@ impl Handler {
             return Ok(());
         };
         let now = self.inner.options.clock.now_ms();
-        if now < state.retry_at_ms {
+        if cingulate_store::retry_waits(state.retry_at_ms, now) {
             return Ok(());
         }
         let records = self
@@ -1000,6 +1000,7 @@ impl Handler {
     }
     async fn await_access(&self, id: &str, timeout: i64) -> Reply {
         let deadline = self.inner.options.clock.now_ms().saturating_add(timeout);
+        let wait = BoundedWait::new(timeout);
         let (sender, mut receiver) = watch::channel(());
         let registration = {
             let mut waiters = self.inner.waiters.lock().expect("waiter lock");
@@ -1027,11 +1028,16 @@ impl Handler {
                 .with_store(|store| store.access_get(id))
                 .await?
                 .ok_or_else(|| Refusal::new("elicitation_not_found", "ask not found"))?;
-            if !record.pending() || self.inner.options.clock.now_ms() >= deadline {
+            if !record.pending() || self.inner.options.clock.now_ms() >= deadline || wait.is_over()
+            {
                 drop(registration);
                 return Ok(record.requester_read_wire(None));
             }
-            tokio::select! { _ = receiver.changed() => {}, _ = self.inner.options.clock.sleep_until(deadline) => {} }
+            tokio::select! {
+                _ = receiver.changed() => {},
+                _ = self.inner.options.clock.sleep_until(deadline) => {},
+                _ = wait.end() => {},
+            }
         }
     }
 }
