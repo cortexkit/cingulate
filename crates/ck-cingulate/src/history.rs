@@ -316,3 +316,80 @@ impl Handler {
         Ok(json!({ "deleted": deleted }))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use async_trait::async_trait;
+
+    use super::*;
+    use crate::{Options, PermissionsCallError, PermissionsCatalog, PermissionsRuntime};
+
+    /// Answers a recorded request with its recorded reply.
+    struct Recorded(Value);
+
+    #[async_trait]
+    impl PermissionsRuntime for Recorded {
+        async fn catalog(&self) -> Result<PermissionsCatalog, String> {
+            unreachable!("names need no catalog")
+        }
+
+        async fn call(
+            &self,
+            module: &str,
+            method: &str,
+            params: Value,
+        ) -> Result<Value, PermissionsCallError> {
+            assert_eq!(module, "callosum");
+            let request = &self.0["request"];
+            assert_eq!(request["method"], method);
+            assert_eq!(params.as_object().unwrap().len(), 1);
+            assert_eq!(fingerprints(&params), fingerprints(&request["params"]));
+            Ok(self.0["reply"].clone())
+        }
+    }
+
+    fn fingerprints(params: &Value) -> BTreeSet<String> {
+        serde_json::from_value(params["fingerprints"].clone()).unwrap()
+    }
+
+    #[tokio::test]
+    async fn the_names_that_connected_devices_recorded_are_read() {
+        let cases: Value =
+            serde_json::from_str(include_str!("../tests/fixtures/device-names-v1/cases.json"))
+                .unwrap();
+        let mut read = 0;
+        for case in cases["cases"].as_array().unwrap() {
+            let Some(names) = case["reply"]["names"].as_object() else {
+                continue;
+            };
+            let handler = Handler::new(Options::default());
+            handler.set_permissions_runtime(Arc::new(Recorded(case.clone())));
+            let asked = fingerprints(&case["request"]["params"]);
+            let expected = names
+                .iter()
+                .map(|(id, device)| {
+                    let text = |member: &str| device[member].as_str().unwrap().to_owned();
+                    let device = DeviceName {
+                        name: text("name"),
+                        class: Some(text("class")),
+                    };
+                    (id.clone(), Some(device))
+                })
+                .collect();
+            assert_eq!(
+                handler.ask_device_names(&asked).await,
+                Some(expected),
+                "{}",
+                case["name"]
+            );
+            assert!(
+                names.len() < asked.len(),
+                "a device without a name is left out"
+            );
+            read += 1;
+        }
+        assert_eq!(read, 2);
+    }
+}
