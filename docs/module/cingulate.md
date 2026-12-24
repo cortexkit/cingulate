@@ -22,10 +22,10 @@ These modules can file cards:
 | Module | What it can ask about |
 | --- | --- |
 | Browser and Computer Use | Browser or computer actions, use of a saved secret, and standing access. |
-| Code Tools | Reading or changing files, running commands (including outside the sandbox) and using a saved secret. It can also show instructions when macOS blocks a folder. |
+| Agent Foundational Toolkit | Reading or changing files, running commands (including outside the sandbox) and using a saved secret. It can also show instructions when macOS blocks a folder. |
 | Service Connections | Actions through a connected service, changes to a GitHub bot's repository access, and standing access. |
 | Credential Vault | Access to the vault, making a recovery passkey file, and permission to use saved keys or other secrets. |
-| Connected Devices | Changes to a computer's CortexKit settings. |
+| Connected Devices | Changes to a computer's CortexKit settings. These cards name "This computer's settings" as the one who asks. |
 | Automations | Installing an automation or package, and what to do when an automation needs a decision. |
 | Agent Coordination | Installing an automation or package. |
 | Fonsos and Projects | Installing plugins and packages from the catalog. |

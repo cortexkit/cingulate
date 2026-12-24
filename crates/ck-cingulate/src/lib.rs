@@ -4500,6 +4500,23 @@ mod tests {
 }
 
 #[cfg(test)]
+mod module_page_tests {
+    use super::*;
+
+    /// Somebody who looks up who asked has to find the name from the card.
+    #[test]
+    fn the_module_page_uses_the_names_that_cards_show() {
+        let page = include_str!("../../../docs/module/cingulate.md");
+        for name in REQUESTER_ADMISSIONS
+            .iter()
+            .filter_map(|admission| admission.requester_name)
+        {
+            assert!(page.contains(name), "{name} is not on the module page");
+        }
+    }
+}
+
+#[cfg(test)]
 mod answering_device_tests {
     use super::*;
 
