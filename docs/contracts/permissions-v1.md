@@ -1266,6 +1266,10 @@ containers. It never takes more from the caller than ids and digests.
   missing when there are none. With them an app can make the same sentences itself
   from the signed bytes, using `cingulate-grant`. `computers` names every computer in
   the records.
+- Don't refuse a record because `lines` or `card` differ from what the app would write
+  itself. The app and the computer can have different versions of `cingulate-grant`,
+  which may word or order the same permission differently. Neither is signed; the
+  record and its payload are.
 - (0.79.0) `publish_accepts: ["subject_names"]` says the app can pass those subject
   names to [`fleet.record_publish`](consent-requester-v2.md#fleetrecord_publish-0780)
   for the history. It is present for both actions when the reply has records.

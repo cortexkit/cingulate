@@ -1396,6 +1396,10 @@ automation holder or secret subject requires `grant-card-secrets`, plus
 `grant-card-groups` if it contains action groups. Declare these features in
 addition to `grant-card`. Readers without a required feature see the same
 list, watch, get and answer behavior as readers without `grant-card`.
+Don't compare `card` with a rendering of your own, and never refuse a card because the
+two differ: the app and the computer can have different versions of
+`cingulate-grant`, which may word or order the same permission differently. The
+signed payload is what counts, so show your own reading of it.
 Display every row, listed computer and duration. Cingulate asks Connected Devices
 for computer names; missing names, unavailable reads, and timeouts never hide a
 computer. Since 0.70.0 a Fonso's row carries its name from Agents and Projects
