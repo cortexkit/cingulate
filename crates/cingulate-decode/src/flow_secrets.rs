@@ -9,7 +9,7 @@ use serde_json::{Map, Value};
 
 use crate::{
     secret_use::{read_statement, EnvelopeScope, StatementValidation},
-    GrantCardBody, Refusal, SecretUse, SecretUseAnswer, SecretUseItem,
+    GrantCardBody, Refusal, SecretUse, SecretUseAnswer, SecretUseItem, SignedThings,
 };
 
 /// The identity a card names beside its statements. The statements carry it too,
@@ -341,6 +341,19 @@ impl FlowInstallSecrets {
         result.requires_entry_statements |=
             !result.grants.is_empty() && !result.approvals.items.is_empty();
         Ok(Some(result))
+    }
+
+    /// What approving this install signs. The vault takes one envelope for all
+    /// fleet statements, however many connections and saved keys they name.
+    pub fn signed_things(&self) -> SignedThings<'_> {
+        SignedThings {
+            records: self
+                .grants
+                .iter()
+                .map(|grant| (grant.grant_id.clone(), &grant.body))
+                .collect(),
+            vault_envelope: self.requires_fleet_statements,
+        }
     }
 
     fn validate_statements(

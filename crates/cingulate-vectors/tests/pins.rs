@@ -899,3 +899,23 @@ fn fleet_setting_publish_v1_3_daemon_records_match_plan_and_are_low_s() {
         );
     }
 }
+
+#[test]
+fn grant_card_batch_v2_manifest_is_pinned_and_covers_exact_bytes() {
+    let name = "grant-card-batch-v2";
+    pin(
+        name,
+        "3b79ac14d50abbff47527848e2be16c8d99fc6a323e4ed02e0d306387b3304b8",
+    );
+    coverage(name, 7);
+}
+
+#[test]
+fn flow_install_grants_v2_manifest_is_pinned_and_covers_exact_bytes() {
+    let name = "flow-install-grants-v2";
+    pin(
+        name,
+        "9e5c4a880d853a24b33cf40acb5b6e31347daf556df76ec54470680059ce3fad",
+    );
+    coverage(name, 9);
+}

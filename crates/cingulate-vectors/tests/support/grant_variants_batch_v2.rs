@@ -1,0 +1,365 @@
+//! Batch cards that a device approves with one signature for all records.
+
+use std::{fs, path::Path, sync::Arc};
+
+use async_trait::async_trait;
+use ck_cingulate::{
+    PermissionsCallError, PermissionsCatalog, PermissionsRuntime, ResolvedAgent, Resolver, Stamp,
+};
+use cortexkit_fleet_records::MAX_CONTAINER_BYTES;
+
+use super::{super::*, features, filing, inputs, FEATURE};
+use list_signature::{
+    decode, digest, exchange, malformed_answers, outbox, record_digest, refused, verify_container,
+    Device,
+};
+
+#[path = "list_signature.rs"]
+pub mod list_signature;
+
+pub const CORPUS: &str = "grant-card-batch-v2";
+/// When the vault filed the card with six records.
+const SWITCH_FILED_AT_MS: i64 = 1_794_355_300_123;
+
+/// A card, and the time at which it is filed and answered.
+pub struct Card {
+    pub name: &'static str,
+    pub filing: Value,
+    at_ms: i64,
+}
+
+impl Card {
+    /// Two of the records from the `grant-card-batch-v1` card: an agent's secret and
+    /// an automation's.
+    pub fn two() -> Self {
+        let records = filing()["grant"]["records"].clone();
+        Self::of("two-records", vec![records[0].clone(), records[2].clone()])
+    }
+
+    /// The vault's own filing, with names, when a person switches to secrets on
+    /// all computers: one agent and five automations keep what they can use.
+    pub fn six() -> Self {
+        let file = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../ck-cingulate/tests/fixtures/claustrum-grant-subject-names-v1")
+            .join("secrets-switch-consent-request.json");
+        Self {
+            name: "six-records",
+            filing: serde_json::from_slice(&fs::read(file).unwrap()).unwrap(),
+            at_ms: SWITCH_FILED_AT_MS,
+        }
+    }
+
+    /// A card with this many small records.
+    pub fn many(count: usize) -> Self {
+        let [record, ..] = inputs();
+        let records = (0..count).map(|index| {
+            let mut input = record.clone();
+            input.grant_id = format!("{index:032x}");
+            entry(input, DELIVERY)
+        });
+        Self::of("many-records", records.collect())
+    }
+
+    fn of(name: &'static str, records: Vec<Value>) -> Self {
+        Self {
+            name,
+            filing: json!({"kind":"grant","grant":{"records":records}}),
+            at_ms: NOW as i64,
+        }
+    }
+
+    pub fn records(&self) -> &[Value] {
+        self.filing["grant"]["records"].as_array().unwrap()
+    }
+
+    pub fn digests(&self) -> Vec<String> {
+        self.records().iter().map(record_digest).collect()
+    }
+
+    fn signed_things(&self) -> Vec<(String, String)> {
+        let digests = self.digests().into_iter().enumerate();
+        digests
+            .map(|(index, digest)| (format!("grant.records[{index}]"), digest))
+            .collect()
+    }
+
+    /// A store of its own for this card, at the time of its filing.
+    async fn store(&self) -> Fixture {
+        let f = Fixture::open_with_resolver(
+            Some(LOCAL),
+            cingulate_store::CHANGE_LOG_ROWS,
+            Arc::new(Directory),
+        )
+        .await;
+        f.clock.set(self.at_ms);
+        f.handler.set_permissions_runtime(Arc::new(Directory));
+        f
+    }
+
+    pub async fn file(&self) -> (Fixture, String) {
+        let f = self.store().await;
+        let id = f.request(&guards(), self.filing.clone()).await;
+        (f, id)
+    }
+
+    /// The approval with one signature over these digests.
+    pub fn approve(&self, id: &str, device: &Device, digests: &[String]) -> Value {
+        let mut params = choose(id, "approve");
+        params["grantListSignature"] = device.sign_list(digests);
+        params
+    }
+
+    /// The approval with one signature for each record.
+    pub fn approve_each(&self, id: &str, scalar: u8) -> Value {
+        let mut params = choose(id, "approve");
+        params["grantSignatures"] = self
+            .records()
+            .iter()
+            .map(|entry| signature(entry, [scalar; 32]))
+            .collect();
+        params
+    }
+}
+
+/// Names the agents and this computer, so the served cards are readable.
+struct Directory;
+
+#[async_trait]
+impl PermissionsRuntime for Directory {
+    async fn catalog(&self) -> Result<PermissionsCatalog, String> {
+        panic!("a permission card never reads the catalog")
+    }
+
+    async fn call(
+        &self,
+        module: &str,
+        method: &str,
+        params: Value,
+    ) -> Result<Value, PermissionsCallError> {
+        assert_eq!((module, method), ("callosum", "callosum.computers_read"));
+        let [machine_id] = &params["machine_ids"].as_array().unwrap()[..] else {
+            panic!("the cards of this set name one computer: {params}")
+        };
+        let computer =
+            json!({"machine_id":machine_id,"fingerprint":"78".repeat(32),"name":"Study computer"});
+        Ok(json!({"self":computer,"computers":[]}))
+    }
+}
+
+#[async_trait]
+impl Resolver for Directory {
+    async fn resolve(&self, agent: &str) -> Result<Option<ResolvedAgent>, String> {
+        let known = matches!(agent, "agent-A" | "agent_example_a");
+        Ok(known.then(|| ResolvedAgent {
+            name: Some("Cedar".into()),
+            retired: false,
+        }))
+    }
+}
+
+pub fn choose(id: &str, choice: &str) -> Value {
+    json!({"elicitationId":id,"clientFeatures":features(FEATURE),"choiceId":choice})
+}
+
+/// The paired phone, the paired desktop and the trusted local desktop, each
+/// with its own approval key.
+pub fn routes() -> [(&'static str, Stamp, Device); 3] {
+    [
+        ("paired-phone", grant_card::phone(), Device::p256(7)),
+        (
+            "paired-desktop",
+            grant_card::paired_desktop(),
+            Device::p256(17),
+        ),
+        ("local-desktop", grant_card::desktop(), Device::p256(27)),
+    ]
+}
+
+/// Approve with one signature, send the same answer again, and read what the
+/// filer reads. Every container must verify under the device's key.
+async fn approved(card: &Card, operator: &Stamp, device: &Device) -> Value {
+    let (f, id) = card.file().await;
+    let params = card.approve(&id, device, &card.digests());
+    let answer = exchange(&f, operator, "consent.answer", params.clone()).await;
+    assert_eq!(answer["reply"]["ok"], true, "{answer}");
+    assert_eq!(answer["reply"]["alreadyAnswered"], false);
+    let read = exchange(&f, &guards(), "consent.get", json!({"elicitation_id":id})).await;
+    let containers = read["reply"]["grant_containers"].as_array().unwrap();
+    assert_eq!(containers.len(), card.records().len());
+    let queued = outbox(&f);
+    assert_eq!(queued.len(), containers.len());
+    let list = &params["grantListSignature"];
+    for (container, entry) in containers.iter().zip(card.records()) {
+        verify_container(&container["container_b64url"], entry, list, device);
+        let bytes = decode(&container["container_b64url"]);
+        assert!(bytes.len() <= MAX_CONTAINER_BYTES);
+        let row = queued.iter().find(|row| container["grant_id"] == row.0);
+        assert_eq!(row.unwrap().1, bytes);
+    }
+    let again = f.ok(operator, "consent.answer", params).await;
+    assert_eq!(again["alreadyAnswered"], true, "{again}");
+    json!({"answer":answer,"filer_get":read})
+}
+
+async fn served(card: &Card) -> Value {
+    let f = card.store().await;
+    let filing = exchange(&f, &guards(), "consent.request", card.filing.clone()).await;
+    let id = filing["reply"]["elicitation_id"].as_str().unwrap();
+    let get = exchange(
+        &f,
+        &grant_card::phone(),
+        "consent.get",
+        json!({"elicitationId":id,"clientFeatures":features(FEATURE)}),
+    )
+    .await;
+    let records = get["reply"]["grant"]["records"].as_array().unwrap();
+    assert_eq!(records.len(), card.records().len());
+    let mut approvals = serde_json::Map::new();
+    for (route, operator, device) in routes() {
+        approvals.insert(route.into(), approved(card, &operator, &device).await);
+    }
+    let answer = exchange(
+        &f,
+        &grant_card::phone(),
+        "consent.answer",
+        choose(id, "decline"),
+    )
+    .await;
+    assert_eq!(answer["reply"]["ok"], true, "{answer}");
+    let read = exchange(&f, &guards(), "consent.get", json!({"elicitation_id":id})).await;
+    assert_eq!(read["reply"]["answered_choice_id"], "decline");
+    assert!(read["reply"].get("grant_containers").is_none());
+    assert!(outbox(&f).is_empty());
+    json!({
+        "filing":filing,
+        "get":get,
+        "approve":approvals,
+        "decline":{"answer":answer,"filer_get":read},
+    })
+}
+
+/// An answer in one form, then the same card's answer in the other form.
+async fn both_forms(card: &Card) -> Value {
+    let phone = grant_card::phone();
+    let mut cases = serde_json::Map::new();
+    for (name, list_first) in [
+        ("grant-signatures-after-the-list", true),
+        ("the-list-after-grant-signatures", false),
+    ] {
+        let (f, id) = card.file().await;
+        let list = card.approve(&id, &Device::p256(7), &card.digests());
+        let each = card.approve_each(&id, 7);
+        let (first, second) = if list_first {
+            (list, each)
+        } else {
+            (each, list)
+        };
+        let stored = f.ok(&phone, "consent.answer", first.clone()).await;
+        assert_eq!(stored["ok"], true, "{stored}");
+        let queued = outbox(&f);
+        let other = exchange(&f, &phone, "consent.answer", second).await;
+        assert_eq!(other["reply"]["ok"], false, "{other}");
+        assert_eq!(other["reply"]["code"], "conflict");
+        let again = f.ok(&phone, "consent.answer", first).await;
+        assert_eq!(again["alreadyAnswered"], true, "{again}");
+        assert_eq!(outbox(&f), queued);
+        cases.insert(name.into(), other);
+    }
+    Value::Object(cases)
+}
+
+/// A card of the grant kind whose choice signs one record.
+fn one_record(alternative: bool) -> (Value, String, String) {
+    let [input, ..] = inputs();
+    let record = entry(input.clone(), DELIVERY);
+    let digest = record_digest(&record);
+    if alternative {
+        let choice = format!("grant:{}", input.grant_id);
+        let grant = json!({"alternatives":[record]});
+        (json!({"kind":"grant","grant":grant}), choice, digest)
+    } else {
+        (
+            json!({"kind":"grant","grant":record}),
+            "approve".into(),
+            digest,
+        )
+    }
+}
+
+async fn refusals() -> Value {
+    let phone = grant_card::phone();
+    let device = Device::p256(7);
+    let card = Card::two();
+    let (f, id) = card.file().await;
+    let digests = card.digests();
+    let foreign = digest(b"not on this card");
+    let mut cases = serde_json::Map::new();
+    let valid = card.approve(&id, &device, &digests);
+    let mut decline = choose(&id, "decline");
+    decline["grantListSignature"] = valid["grantListSignature"].clone();
+    let mut answers = malformed_answers(&valid);
+    answers.extend([
+        (
+            "digest-of-a-record-missing",
+            card.approve(&id, &device, &[digests[0].clone(), foreign.clone()]),
+            "grantListSignature.digests must hold the digest of every record",
+        ),
+        (
+            "digest-of-no-record",
+            card.approve(
+                &id,
+                &device,
+                &[&digests[..], std::slice::from_ref(&foreign)].concat(),
+            ),
+            "grantListSignature.digests holds a digest that is not of a record",
+        ),
+        (
+            "on-a-decline",
+            decline,
+            "grantListSignature requires a choice that approves permissions",
+        ),
+    ]);
+    for (name, params, message) in answers {
+        let refusal = refused(&f, &phone, params, message).await;
+        cases.insert(name.into(), refusal);
+    }
+    for (name, alternative) in [
+        ("on-a-card-with-one-record", false),
+        ("on-alternatives", true),
+    ] {
+        let (filing, choice, digest) = one_record(alternative);
+        let f = fixture().await;
+        let id = f.request(&guards(), filing).await;
+        let mut params = choose(&id, &choice);
+        params["clientFeatures"] = features("grant-card-alternatives");
+        params["grantListSignature"] = device.sign_list(&[digest, foreign.clone()]);
+        let message = "grantListSignature requires a choice that approves permissions";
+        cases.insert(name.into(), refused(&f, &phone, params, message).await);
+    }
+    Value::Object(cases)
+}
+
+pub async fn generate() -> BTreeMap<String, Vec<u8>> {
+    let cards = [Card::two(), Card::six()];
+    let mut values = BTreeMap::new();
+    let mut inputs = serde_json::Map::new();
+    for card in &cards {
+        values.insert(format!("{}.json", card.name), served(card).await);
+        let mut devices = serde_json::Map::new();
+        for (route, _, device) in routes() {
+            devices.insert(route.into(), device.signing_input(&card.signed_things()));
+        }
+        inputs.insert(card.name.into(), Value::Object(devices));
+    }
+    let rsa = Device::rsa();
+    inputs[cards[0].name]["paired-desktop-rsa"] = rsa.signing_input(&cards[0].signed_things());
+    values.insert("signing-input.json".into(), Value::Object(inputs));
+    let answer = approved(&cards[0], &grant_card::paired_desktop(), &rsa).await;
+    values.insert(
+        "rsa-answer.json".into(),
+        json!({"card":cards[0].name,"paired-desktop-rsa":answer}),
+    );
+    values.insert("both-forms.json".into(), both_forms(&cards[0]).await);
+    values.insert("refusals.json".into(), refusals().await);
+    list_signature::files(CORPUS, values)
+}

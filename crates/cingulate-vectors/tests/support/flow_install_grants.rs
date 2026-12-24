@@ -27,6 +27,9 @@ use crate::{
 
 #[path = "connect_flow_samples.rs"]
 mod connect_flow_samples;
+#[allow(dead_code)]
+#[path = "flow_install_grants_v2.rs"]
+pub mod v2;
 
 pub const CORPUS: &str = "flow-install-grants-v1";
 /// Automations' served flow install filing, whose shape the `vault-*` cases follow.
@@ -305,7 +308,7 @@ fn cases() -> [(&'static str, Vec<Prepared>); 3] {
 }
 
 /// A filing and what its approval needs.
-struct Card {
+pub struct Card {
     body: Value,
     /// Each grant entry with its position in `flow_install.secrets`.
     grants: Vec<(usize, Prepared)>,

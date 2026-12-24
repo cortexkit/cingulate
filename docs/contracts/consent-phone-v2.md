@@ -1093,14 +1093,15 @@ Each affirmative option has `effect: "grant"`; decline has `effect:
 "decline"`. Decline is always the default and expiry denies access.
 
 For `grant:<grant_id>`, send `grantSignatures: [{grant_id, signer,
-signature_b64url}]` with exactly one entry for the chosen record. For batch
-`approve`, send the same array with exactly one entry for every record; they
-bind by ID, not array order. Sign the individual records with the same signing
-input and formats as for a single grant card. Decline carries no signatures,
-not even an empty array. A missing, extra, malformed or wrongly bound entry
-refuses `elicitation_invalid_answer`, leaving the card pending. Cingulate does
-not verify the signature. The device asks for "Verify it's you" once per record. If any
-of them is cancelled, send no answer; never send a partial set of signatures.
+signature_b64url}]` with exactly one entry for the chosen record. Sign the
+record with the same signing input and formats as for a single grant card. For
+batch `approve`, send
+[one signature for the whole card](#one-signature-for-a-whole-card-0750). Decline
+carries no signatures, not even an empty array. A missing, extra, malformed or
+wrongly bound entry refuses `elicitation_invalid_answer`, leaving the card
+pending. Cingulate does not verify the signature. The device asks for "Verify it's
+you" once for the card, however many records it holds. If the person cancels, send
+no answer.
 
 For `once` or `session`, paired devices sign the canonical
 `ck-secret-use-envelope/v1` for the one unchanged `ck-secret-use-statement/v4`
@@ -1114,6 +1115,71 @@ duration and route's device, not the signature. The verified local Desktop
 uses the unsigned route and sends only the card ID, choice and features.
 No `grantSignatures` are allowed on a local choice. See the
 [filing and requester contract](consent-requester-v2.md#alternative-and-batch-grant-cards-0550).
+
+### One signature for a whole card (0.75.0)
+
+A person who sees all permissions of a card in one place checks once, and the
+device signs once. This holds for a batch card and for an
+[automation's install card](#one-signature-for-an-install-card-0750) when
+approving it signs 2 to 32 things.
+
+**Send `grantListSignature` only to a computer whose Approvals lists
+`signature-list/v1` in `capabilities.provides` (`catalog.list`), and offer no
+approval of such a card otherwise:** a person's computers are updated one after the
+other, and without this check the app would learn from a refused answer, after the
+person has verified who they are, that a computer doesn't take one signature yet.
+Decline stays possible. There is no feature name for `clientFeatures`.
+
+**Before "Verify it's you" the person has to see every permission of the card**, in
+the app's own rendering of the signed payloads. If the app can't read one record,
+the whole card counts as unreadable: offer only Decline.
+
+The device signs one list. `cortexkit-fleet-records` 0.2.2 builds its text
+(`list_signing_input`), the canonical JSON of:
+
+```json
+{"digests":["<sha256>","<sha256>"],"kind":"signature-list/v1","signer":{"fingerprint":"<64 hex>","key":"device"}}
+```
+
+`digests` holds the SHA-256 of the exact bytes of each signed thing, as lowercase
+hex in strictly ascending order. For a record these are the decoded bytes of
+`record_b64url`. Hash those bytes, never a document built again from them. The
+key and the form of the signature are the same as for a single record: P-256 as
+low-S DER, or RSA-2048.
+
+Send it with `choiceId: "approve"`, as a closed object, once for the card:
+
+```json
+"grantListSignature": {"signer": "<64 hex>", "digests": ["<sha256>", "<sha256>"], "signature_b64url": "…"}
+```
+
+`signer` is the key's fingerprint as text, as in `grantSignatures`. Approvals
+compares the list with the stored card. It has to hold the digest of every record
+of the card, and on a batch card nothing else. Approvals doesn't verify the
+signature; the guard that enforces the permission does.
+
+Each of these refuses `elicitation_invalid_answer`, names the member and leaves the
+card pending:
+
+- fewer than 2 or more than 32 digests, one that isn't lowercase SHA-256 hex, or
+  a list that isn't strictly ascending (so also a digest that is there twice)
+- a record's digest that is missing, or a digest too many
+- an unknown member, or a malformed `signer` or `signature_b64url`
+- `grantListSignature` together with `grantSignatures`
+- `grantListSignature` on a decline, on alternatives, on a card or choice that
+  signs one thing, or on any other kind of card
+
+A choice that signs one thing keeps its present member: `grantSignature` on a card
+with a single record, `grantSignatures` with one entry otherwise.
+
+Sending the same answer again returns `alreadyAnswered: true`. Another signature,
+another list or the other form is another answer, and returns `conflict`.
+
+**For now `grantSignatures` with one entry for each record is also accepted** on a
+card with several records, bound by `grant_id` and not by order. It asks the person
+once per record, so it's only for apps that don't sign the list yet. A later version
+refuses it. See the
+[batch samples](../../test-vectors/grant-card-batch-v2/README.md).
 
 ## Flow-install secret approvals (0.13.0)
 
@@ -1211,17 +1277,56 @@ advertises the capability, since Automations files grant entries only after it
 does. Until a desktop has a registered approval key, show these cards with
 Decline only.
 
-To approve, choose the card's grant option and send `grantSignatures:
-[{grant_id, signer, signature_b64url}]` with exactly one signature for every
-grant entry, in any order. Make each like a grant card's `grantSignature`: sign
-`signing_input(record, signer)` for the device signer, as P-256 low-S DER or
-RSA-2048, after the person passes "Verify it's you" on the device. New cards
+To approve, choose the card's grant option. If the card has 2 or more things to
+sign, send [one signature for all of them](#one-signature-for-an-install-card-0750).
+With one grant entry and no fleet statement, send `grantSignatures:
+[{grant_id, signer, signature_b64url}]` with that entry's signature. Make it like
+a grant card's `grantSignature`: sign `signing_input(record, signer)` for the
+device signer, as P-256 low-S DER or RSA-2048. Either way the person passes "Verify
+it's you" on the device once. New cards
 with grant rows cannot carry home statements. A missing, extra,
 repeated or malformed signature refuses `elicitation_invalid_answer`, and the
 card stays pending. A decline carries no signature. Approvals checks only the
 signatures' shape and queues one signed container per grant for the fleet
 records publisher; the guard that applies a container verifies it. See the
 [served samples](../../test-vectors/flow-install-grants-v1/README.md).
+
+#### One signature for an install card (0.75.0)
+
+[One signature for a whole card](#one-signature-for-a-whole-card-0750) also holds for
+an install card with at least one grant entry and 2 or more things to sign:
+
+- each grant entry's record, and
+- the vault's approval envelope, if the card has at least one
+  [fleet statement](#fleet-flow-install-statements) (a connection or a bound
+  credential).
+
+**All connections go into one envelope**, `ck-secret-use-envelope/v1` with one
+`items` entry for each fleet statement of the card. Its digest is the SHA-256 of the
+bytes in `envelope_b64url`. So a card with two keys and three connections has three
+signed things.
+
+Before "Verify it's you" the person has to see every line of the card: each key with
+where it is sent, and each connection. Then:
+
+1. Build the envelope, and the list with the digests of all records and of the
+   envelope. Sign the list once.
+2. Send `secret.approve` to the vault with `envelope_b64url`, the list as `digests`
+   and the signature as `signature_b64url`.
+3. Send `consent.answer` with the card's grant option and `grantListSignature`, with
+   the same `digests` and the same signature.
+
+Approvals never sees the envelope, so it can't compare its digest. It checks that a
+card with fleet statements has exactly one digest besides the records', and a card
+without them none. Anything else refuses `elicitation_invalid_answer`, as do the
+other cases listed for a whole card.
+
+A card with one grant entry and no fleet statement has one signed thing and keeps
+`grantSignatures`. A card with only fleet statements has no records, so its answer
+carries no signature at all. For now `grantSignatures` with one entry for each
+record is accepted on every install card, as before; the envelope then has its own
+signature. See the
+[samples](../../test-vectors/flow-install-grants-v2/README.md).
 
 #### Fleet flow install statements
 
@@ -1244,9 +1349,10 @@ key. A trusted local Desktop can use the vault's unsigned local confirmation
 path. It is the vault, not Approvals, that decides whether to grant the
 connection or credential. Do not copy the vault approval into `consent.answer`:
 on every route, Allow and Decline both omit `envelope_b64url` (`invalid_params`
-if present). Allow still carries one signature per grant row in
-`grantSignatures`; a card with only fleet statements needs neither signatures
-nor an envelope. Decline carries no signatures.
+if present). On a card that also has grant rows, both calls carry
+[the same one signature](#one-signature-for-an-install-card-0750). A card with only
+fleet statements needs neither signatures nor an envelope in its answer. Decline
+carries no signatures.
 
 ## Forwarded secret statements v2 (0.13.1)
 

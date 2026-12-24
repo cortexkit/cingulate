@@ -666,9 +666,9 @@ dependencies = [
 
 [[package]]
 name = "cortexkit-fleet-records"
-version = "0.2.1"
+version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7c18837ce009d403748a6586653c475f91539a6c2d11b1642f71c499d576c1d6"
+checksum = "46f42a338e48f2b76a5127dfe8f75ec7772f82a4bcc90c34d609a76c62081503"
 dependencies = [
  "base64 0.22.1",
  "ed25519-dalek",

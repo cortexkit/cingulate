@@ -5,7 +5,7 @@ use cingulate_statements::{Body, Coverage, Retained, Statement, StatementError};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
-use super::{decode_entry, invalid, invalid_answer, GrantCardBody};
+use super::{decode_entry, invalid, invalid_answer, GrantCardBody, SignedThings};
 use crate::{secret_use, Refusal, SecretUse, SecretUseItem};
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -117,19 +117,24 @@ impl GrantRequest {
             .collect()
     }
 
-    /// The records signed by this choice, in filing order.
-    pub fn backed_entries(&self, choice: &str) -> Result<Vec<(String, &GrantCardBody)>, Refusal> {
+    /// What this choice signs, in filing order. A card with a single record
+    /// signs that record by itself, so it has nothing here.
+    pub fn signed_things(&self, choice: &str) -> Result<SignedThings<'_>, Refusal> {
         if !(self.batch() && choice == "approve"
             || self.alternatives() && choice.starts_with("grant:"))
         {
-            return Ok(vec![]);
+            return Ok(SignedThings::default());
         }
-        Ok(self
+        let records = self
             .grant_ids()?
             .into_iter()
             .zip(self.entries())
             .filter(|(id, _)| self.batch() || choice.strip_prefix("grant:") == Some(id))
-            .collect())
+            .collect();
+        Ok(SignedThings {
+            records,
+            vault_envelope: false,
+        })
     }
 }
 

@@ -3,7 +3,10 @@ use std::{
     time::Duration,
 };
 
-use cingulate_decode::{FlowGrant, FlowInstallSecrets, GrantRequest, GrantSignature, Refusal};
+use cingulate_decode::{
+    CardSignatures, FlowGrant, FlowInstallSecrets, GrantRequest, GrantSignature, Refusal,
+    SignedThings,
+};
 use cingulate_grant::{render, GrantPayload, Holder, Name, Names};
 use cingulate_store::ElicitationRecord;
 use serde::Deserialize;
@@ -71,13 +74,17 @@ fn fit_to_show(name: &str) -> bool {
     !name.trim().is_empty() && name.chars().count() <= 64 && !name.chars().any(hidden)
 }
 
-/// The grant entries of an automation install card; empty for other cards.
-fn flow_grants(record: &ElicitationRecord) -> Vec<FlowGrant> {
+fn flow_secrets(record: &ElicitationRecord) -> Option<FlowInstallSecrets> {
     record
         .request
         .retained_flow_install_secrets()
         .ok()
         .flatten()
+}
+
+/// The grant entries of an automation install card; empty for other cards.
+fn flow_grants(record: &ElicitationRecord) -> Vec<FlowGrant> {
+    flow_secrets(record)
         .map(|body| body.grants)
         .unwrap_or_default()
 }
@@ -286,103 +293,55 @@ pub(super) fn project(
     Ok(value)
 }
 
-/// Check an automation install answer's `grantSignatures`: an approval
-/// carries exactly one well-formed signature for every grant entry, keyed by
-/// grant id; a decline, and any card without grant entries, carries none.
-/// Returns the signatures to sign each entry's container with.
+/// Refuse `grantListSignature` on every card and choice that has no use for it,
+/// so that no kind of card ignores the member.
+pub(super) fn check_list_member(
+    record: &ElicitationRecord,
+    choice: &str,
+    params: &Value,
+) -> Result<(), Refusal> {
+    match &record.request.grant {
+        Some(grant) => grant.signed_things(choice)?.check_list_member(params),
+        None => match flow_secrets(record).filter(|_| approves(record, choice)) {
+            Some(body) => body.signed_things().check_list_member(params),
+            None => SignedThings::default().check_list_member(params),
+        },
+    }
+}
+
+fn approves(record: &ElicitationRecord, choice: &str) -> bool {
+    record
+        .request
+        .options
+        .iter()
+        .any(|option| option.id == choice && option.effect == "grant")
+}
+
+/// Check the signatures in an automation install's answer: an approval signs
+/// every grant entry; a decline, and any card without grant entries, signs
+/// none. Returns the signatures for the entries' containers.
 pub(super) fn check_flow_answer(
     record: &ElicitationRecord,
     choice: &str,
     params: &Value,
-) -> Result<Option<Vec<(String, GrantSignature)>>, Refusal> {
-    let invalid = |message: String| Refusal::new("elicitation_invalid_answer", message);
-    let grants = flow_grants(record);
-    let supplied = params.get("grantSignatures");
-    if grants.is_empty() {
-        return match supplied {
-            Some(_) => Err(invalid(
-                "grantSignatures requires an automation install with grant entries".into(),
-            )),
-            None => Ok(None),
-        };
+) -> Result<Option<CardSignatures>, Refusal> {
+    let unsigned = |message: &str| match params.get("grantSignatures") {
+        Some(_) => Err(Refusal::new("elicitation_invalid_answer", message)),
+        None => Ok(None),
+    };
+    let Some(body) = flow_secrets(record).filter(|body| !body.grants.is_empty()) else {
+        return unsigned("grantSignatures requires an automation install with grant entries");
+    };
+    if !approves(record, choice) {
+        return unsigned("decline must not carry grantSignatures");
     }
-    let approves = record
-        .request
-        .options
-        .iter()
-        .any(|option| option.id == choice && option.effect == "grant");
-    if !approves {
-        return match supplied {
-            Some(_) => Err(invalid("decline must not carry grantSignatures".into())),
-            None => Ok(None),
-        };
-    }
-    let ids = grants
-        .iter()
-        .map(|grant| grant.grant_id.as_str())
-        .collect::<Vec<_>>();
-    parse_signatures(&ids, supplied).map(Some)
-}
-
-fn parse_signatures(
-    ids: &[&str],
-    supplied: Option<&Value>,
-) -> Result<Vec<(String, GrantSignature)>, Refusal> {
-    let invalid = |message: String| Refusal::new("elicitation_invalid_answer", message);
-    let supplied = supplied.and_then(Value::as_array).ok_or_else(|| {
-        invalid(
-            "approve requires grantSignatures: [{grant_id, signer, signature_b64url}], one for every grant entry"
-                .into(),
-        )
-    })?;
-    let mut signatures: Vec<(String, GrantSignature)> = Vec::new();
-    for (index, item) in supplied.iter().enumerate() {
-        let fields = item
-            .as_object()
-            .ok_or_else(|| invalid(format!("grantSignatures[{index}] must be an object")))?;
-        if fields
-            .keys()
-            .any(|key| !matches!(key.as_str(), "grant_id" | "signer" | "signature_b64url"))
-        {
-            return Err(invalid(format!(
-                "grantSignatures[{index}] contains an unknown member"
-            )));
-        }
-        let grant_id = fields
-            .get("grant_id")
-            .and_then(Value::as_str)
-            .ok_or_else(|| {
-                invalid(format!(
-                    "grantSignatures[{index}].grant_id must be a string"
-                ))
-            })?;
-        if !ids.contains(&grant_id) {
-            return Err(invalid(format!(
-                "grantSignatures[{index}].grant_id names no grant entry on this card"
-            )));
-        }
-        if signatures.iter().any(|(id, _)| id == grant_id) {
-            return Err(invalid(format!(
-                "grantSignatures[{index}].grant_id repeats an earlier signature"
-            )));
-        }
-        let signature =
-            GrantSignature::parse_fields(fields.get("signer"), fields.get("signature_b64url"))
-                .map_err(|detail| invalid(format!("grantSignatures[{index}].{detail}")))?;
-        signatures.push((grant_id.to_owned(), signature));
-    }
-    if signatures.len() != ids.len() {
-        return Err(invalid(
-            "grantSignatures must hold exactly one signature for every grant entry".into(),
-        ));
-    }
-    Ok(signatures)
+    CardSignatures::parse(params, &body.signed_things()).map(Some)
 }
 
 pub(super) enum ExtendedAnswer<'a> {
     ChoiceOnly,
     Local(&'a Value),
-    Signatures(Vec<(String, GrantSignature)>),
+    Signatures(CardSignatures),
 }
 
 pub(super) fn check_extended_answer<'a>(
@@ -392,10 +351,10 @@ pub(super) fn check_extended_answer<'a>(
     trusted_desktop: bool,
 ) -> Result<ExtendedAnswer<'a>, Refusal> {
     let invalid = |message| Refusal::new("elicitation_invalid_answer", message);
-    let entries = grant.backed_entries(choice)?;
+    let signed = grant.signed_things(choice)?;
     let local = matches!(grant, GrantRequest::Alternatives(alternatives) if alternatives.local_choices.iter().any(|id| id == choice));
-    let allowed: &[&str] = if !entries.is_empty() {
-        &["grantSignatures"]
+    let allowed: &[&str] = if !signed.records.is_empty() {
+        &["grantSignatures", "grantListSignature"]
     } else if local && !trusted_desktop {
         &["secretUseAnswer", "envelope_b64url", "signature_b64url"]
     } else {
@@ -413,13 +372,8 @@ pub(super) fn check_extended_answer<'a>(
             "answer carries members not permitted for this grant choice",
         ));
     }
-    if !entries.is_empty() {
-        let ids = entries
-            .iter()
-            .map(|(id, _)| id.as_str())
-            .collect::<Vec<_>>();
-        return parse_signatures(&ids, params.get("grantSignatures"))
-            .map(ExtendedAnswer::Signatures);
+    if !signed.records.is_empty() {
+        return CardSignatures::parse(params, &signed).map(ExtendedAnswer::Signatures);
     }
     if local && !trusted_desktop {
         return Ok(ExtendedAnswer::Local(params));

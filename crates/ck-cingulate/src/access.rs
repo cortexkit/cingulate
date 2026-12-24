@@ -2,7 +2,7 @@
 //! carrier must not make a live head look gone. Notices use a durable outbox and
 //! run off the request path so core outages never delay committing an answer.
 use super::*;
-use cingulate_decode::{validate_note, AccessRequest};
+use cingulate_decode::{validate_note, AccessRequest, SignedThings};
 use cingulate_store::{
     AccessAnswer, AccessIdentity, AccessMutation, AccessRecord, AnswerAttempt, ScopeIdentity,
 };
@@ -503,6 +503,8 @@ impl Handler {
                             return Ok(json!({"ok":false,"code":code,"elicitation":value}));
                         }
                         let parsed = (|| -> Result<AccessAnswer, Refusal> {
+                            // Nothing on a permission ask is signed.
+                            SignedThings::default().check_list_member(params)?;
                             let answer_key = if surface == "head" {
                                 "answer"
                             } else {

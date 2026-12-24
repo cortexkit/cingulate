@@ -977,6 +977,24 @@ async fn escalation_carries_note_and_phone_rule_is_unchanged() {
     );
     assert_eq!(f.get(&id).await["asker"]["scope_ref"], "Worker-session");
 }
+/// Nothing on a permission ask is signed, so a device's signature over a list
+/// is refused there instead of being ignored.
+#[tokio::test]
+async fn a_permission_ask_refuses_a_signed_list() {
+    let f = Fixture::new(true).await;
+    let id = f
+        .ask(&stamp("aft", ScopeKind::Worker), request(Some("not_held")))
+        .await;
+    assert_eq!(f.relay(&id, "escalate").await["ok"], true);
+    let answer = json!({
+        "elicitationId":id,"choiceId":"allow_once",
+        "grantListSignature":{"signer":"56".repeat(32),"digests":["01".repeat(32), "02".repeat(32)],
+            "signature_b64url":"MAYCAQECAQE"},
+    });
+    let refused = f.call(&phone(), "consent.answer", answer).await;
+    assert_eq!(refused.unwrap_err(), "elicitation_invalid_answer");
+    assert_eq!(f.audit(&id)["state"], "pending:user");
+}
 #[tokio::test]
 async fn escalated_phone_answers_keep_choices_and_remain_readable() {
     let options = json!([

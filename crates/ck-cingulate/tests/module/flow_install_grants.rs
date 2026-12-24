@@ -636,6 +636,35 @@ async fn grant_signatures_need_a_card_with_grant_entries() {
     .await;
 }
 
+/// Cards on which no fleet record is signed refuse a signed list instead of
+/// ignoring it, on every choice.
+#[tokio::test]
+async fn a_signed_list_needs_a_card_with_records() {
+    let f = grant_fixture().await;
+    let home = f.request(&basal(), filing(vec![statement_entry()])).await;
+    let plain = f.request(&carrier(), body()).await;
+    let list = json!({"signer":SIGNER,"digests":["01".repeat(32), "02".repeat(32)],
+        "signature_b64url":der(1)});
+    for (id, choices) in [
+        (home, ["install", "decline"]),
+        (plain, ["allow_once", "deny"]),
+    ] {
+        for choice in choices {
+            let mut params = answer_params(&id, choice, &HOME_FEATURES, None);
+            params["grantListSignature"] = list.clone();
+            let refused = f
+                .unchanged_error(
+                    &paired_phone(),
+                    "consent.answer",
+                    params,
+                    "elicitation_invalid_answer",
+                )
+                .await;
+            assert!(refused.contains("grantListSignature requires"), "{refused}");
+        }
+    }
+}
+
 async fn approve(f: &Fixture, route: &Stamp, id: &str, features: &[&str], extra: Value) -> Value {
     let mut params = answer_params(
         id,

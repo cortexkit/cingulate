@@ -16,6 +16,10 @@ use subc_client_rs::HandlerOutcome;
 use super::*;
 use crate::watch_pending::Watch;
 
+#[allow(dead_code)]
+#[path = "grant_variants_batch_v2.rs"]
+pub mod v2;
+
 pub const CORPUS: &str = "grant-card-batch-v1";
 const FEATURE: &str = "grant-card-batch";
 const EARLIEST: u64 = NOW + 100_000;

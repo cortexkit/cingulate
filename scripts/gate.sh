@@ -25,6 +25,7 @@ for example in \
   generate_fleet_setting_publish_vectors \
   generate_flow_entry_statements_vectors \
   generate_flow_install_grants_vectors \
+  generate_flow_install_grants_v2_vectors \
   generate_gmail_send_card_vectors \
   generate_gmail_send_card_v2_vectors \
   generate_grant_card_vectors \
@@ -35,6 +36,7 @@ for example in \
   generate_grant_card_secrets_vectors \
   generate_grant_card_alternatives_vectors \
   generate_grant_card_batch_vectors \
+  generate_grant_card_batch_v2_vectors \
   generate_grant_payload_vectors \
   generate_grant_payload_v2_vectors \
   generate_grant_repository_owners_vectors \

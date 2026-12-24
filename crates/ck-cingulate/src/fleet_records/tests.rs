@@ -1,8 +1,11 @@
 use std::{collections::BTreeMap, sync::Mutex as StdMutex};
 
+use cingulate_grant::{
+    Action, Decision, Effect, GrantInput, GrantPayload, Holder, RowInput, Subject, SubjectKind,
+};
 use cortexkit_fleet_records::{
-    encode_container, fingerprint, signing_input, verify, Context, DeviceKey, KeyBook, Kind,
-    SettingSubject, Signer,
+    encode_container, fingerprint, list_signing_input, signing_input, verify, Computers, Context,
+    DeviceKey, Grant, KeyBook, Kind, SettingSubject, Signer,
 };
 use p256::ecdsa::{signature::Signer as _, Signature, SigningKey};
 use subc_client_rs::{RouteBindRequest, RouteHandle};
@@ -311,6 +314,165 @@ async fn grant_outbox_recovers_after_outage_and_preserves_retry_time_across_rest
     let hub = hub.0.lock().unwrap();
     assert_eq!(hub.grant_writes, 3);
     assert_eq!(hub.values[&format!("grant.{GRANT_ID}")].1, container);
+}
+
+/// An unsigned record of a batch card. The payload has exactly `size` bytes, or
+/// its natural size without one.
+fn batch_entry(index: usize, size: Option<usize>) -> Value {
+    // Labels that are empty except for one letter leave room to fill up.
+    const ROWS: usize = 9;
+    const ACTIONS: usize = 32;
+    const LONGEST_LABEL: usize = 120;
+    let encode = |mut fill: usize| {
+        let mut label = || {
+            let more = fill.min(LONGEST_LABEL - 1);
+            fill -= more;
+            "x".repeat(1 + more)
+        };
+        let rows = (0..if size.is_some() { ROWS } else { 1 }).map(|row| RowInput {
+            holder: Holder::Agent {
+                agent_id: "example".into(),
+                workers: None,
+            },
+            subject: Subject {
+                kind: SubjectKind::Connection,
+                destination: None,
+                id: format!("connection:notes-{row}"),
+            },
+            resource: None,
+            actions: (0..if size.is_some() { ACTIONS } else { 1 })
+                .map(|action| Action {
+                    id: format!("notes.action-{action:02}"),
+                    definition_digest: "34".repeat(32),
+                    label: label(),
+                    effect: Effect::Read,
+                })
+                .collect(),
+            groups: vec![],
+            methods: None,
+        });
+        let input = GrantInput {
+            grant_id: format!("{index:032x}"),
+            issuer: "plexus".into(),
+            decision: Decision::KeepExisting,
+            rows: rows.collect(),
+            computers: vec!["1".repeat(32)],
+            expires_at_ms: None,
+            replaces: vec![],
+        };
+        GrantPayload::encode(input, NOW).unwrap()
+    };
+    let natural = encode(0);
+    let fill = size.map_or(0, |size| size - natural.canonical_bytes().len());
+    let payload = encode(fill);
+    if let Some(size) = size {
+        assert_eq!(payload.canonical_bytes().len(), size);
+    }
+    let record = Record::Grant(Grant {
+        id: payload.grant_id().into(),
+        fleet_id: "2".repeat(32),
+        issuer: "plexus".into(),
+        computers: Computers::Listed(vec!["1".repeat(32)]),
+        payload_digest: payload.payload_digest(),
+        issued_at_ms: NOW as u64,
+        deliver_until_ms: NOW as u64 + 600_000,
+    });
+    json!({
+        "record_b64url": URL_SAFE_NO_PAD.encode(record.canonical_bytes().unwrap()),
+        "payload_b64url": URL_SAFE_NO_PAD.encode(payload.canonical_bytes()),
+    })
+}
+
+/// The largest containers there can be, approved before a restart and
+/// published after it, arrive byte for byte and verify under the one signature.
+#[tokio::test(start_paused = true)]
+async fn containers_with_a_full_signed_list_are_published_after_a_restart() {
+    const LARGEST_PAYLOAD: usize = 64 * 1024;
+    let mut entries = vec![batch_entry(0, Some(LARGEST_PAYLOAD))];
+    entries.extend((1..32).map(|index| batch_entry(index, None)));
+    let approval_key = SigningKey::from_slice(&[7; 32]).unwrap();
+    let public = approval_key.verifying_key().to_encoded_point(false);
+    let keys = TestApprovalKey(public.as_bytes().to_vec());
+    let signer_id = fingerprint(&keys.0);
+    let signer = Signer::Device {
+        fingerprint: signer_id.clone(),
+    };
+    let decode = |text: &Value| URL_SAFE_NO_PAD.decode(text.as_str().unwrap()).unwrap();
+    let mut digests: Vec<_> = entries
+        .iter()
+        .map(|entry| format!("{:x}", Sha256::digest(decode(&entry["record_b64url"]))))
+        .collect();
+    digests.sort();
+    let text = list_signing_input(&digests, &signer).unwrap();
+    let signature: Signature = approval_key.sign(&text);
+
+    let dir = tempfile::tempdir().unwrap();
+    let clock = Arc::new(TestClock(tokio::time::Instant::now()));
+    let handler = open(&dir, clock.clone()).await;
+    let guard = stamp("filer", Some("plexus"), None);
+    let filing = json!({"kind":"grant","grant":{"records":entries}});
+    let filed = handler
+        .dispatch(&guard, "consent.request", filing)
+        .await
+        .unwrap();
+    let answer = json!({
+        "elicitationId": filed["elicitation_id"], "choiceId": "approve",
+        "clientFeatures": ["grant-card", "grant-card-batch"],
+        "grantListSignature": {
+            "signer": signer_id, "digests": digests,
+            "signature_b64url": URL_SAFE_NO_PAD.encode(signature.to_der()),
+        },
+    });
+    let answered = handler
+        .dispatch(&desktop(), "consent.answer", answer.clone())
+        .await
+        .unwrap();
+    assert_eq!(answered["ok"], true, "{answered}");
+    handler.inner.stopping.send_replace(true);
+    drop(handler);
+
+    let restarted = open(&dir, clock).await;
+    let hub = Arc::new(FakeBucket::default());
+    restarted.start_records_publisher(hub.clone());
+    tokio::time::timeout(Duration::from_secs(1), async {
+        while hub.0.lock().unwrap().values.len() < 32 {
+            tokio::time::sleep(Duration::from_millis(1)).await;
+        }
+    })
+    .await
+    .expect("every container is published");
+    let again = restarted
+        .dispatch(&desktop(), "consent.answer", answer)
+        .await
+        .unwrap();
+    assert_eq!(again["alreadyAnswered"], true, "{again}");
+    let read = restarted
+        .dispatch(&guard, "consent.get", filed)
+        .await
+        .unwrap();
+    let hub = hub.0.lock().unwrap();
+    for (index, (entry, container)) in entries
+        .iter()
+        .zip(read["grant_containers"].as_array().unwrap())
+        .enumerate()
+    {
+        let (_, published) = &hub.values[&format!("grant.{index:032x}")];
+        assert_eq!(*published, decode(&container["container_b64url"]));
+        let verified = verify(
+            published,
+            &Context {
+                expected_kinds: &[Kind::Grant],
+                fleet_id: &"2".repeat(32),
+                machine_id: &"1".repeat(32),
+                now_ms: NOW as u64,
+                keys: &keys,
+                first_apply: true,
+            },
+        )
+        .expect("a published container verifies");
+        assert_eq!(verified.digests.as_ref(), Some(&digests));
+        assert_eq!(verified.payload, Some(decode(&entry["payload_b64url"])));
+    }
 }
 
 fn setting(id: &str, supersedes: Option<&str>, payload: &[u8]) -> Record {

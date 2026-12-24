@@ -1533,7 +1533,35 @@ answer and every outbox row is one transaction. Each computer applies the
 records independently after delivery; the answered card does not prove any
 computer has applied them. A decline answers `decline` and returns no signed
 container or envelope. Expiry never grants. See the [alternative samples](../../test-vectors/grant-card-alternatives-v1/)
-and [batch samples](../../test-vectors/grant-card-batch-v1/).
+and [batch samples](../../test-vectors/grant-card-batch-v2/README.md).
+
+#### Containers with one signature for the whole card (0.75.0)
+
+A person approves a card with several permissions with
+[one signature](consent-phone-v2.md#one-signature-for-a-whole-card-0750). Each
+container in `grant_containers` then also carries `digests`, the signed list with
+the digest of every permission on the card. An app sends such an approval only to a
+computer whose Approvals lists `signature-list/v1` in `capabilities.provides`, and
+offers no approval of such a card otherwise: computers are updated one after the
+other, and the app has to know before the person verifies who they are. The
+capability says nothing about your own reader, which needs the library version
+below.
+
+```json
+{"record":{…},"signer":{…},"signature":"…","digests":["<sha256>","<sha256>"],"payload":"…"}
+```
+
+All containers of such a card have the same `digests` and `signature`, but each one
+stands for itself: it can be verified, stored, sent on and revoked without the
+others. **Reading them needs `cortexkit-fleet-records` 0.2.2 or later**; an older
+version refuses the container as `record_invalid`. A digest in the list can also
+belong to the vault's approval envelope, so don't expect a record for each. A
+container can be up to `MAX_CONTAINER_BYTES` long.
+
+A card with one signed permission keeps the container without `digests`. While the
+apps change over, a card with several can have either form, so read both. The same
+holds for [automation install cards](#automation-install-grant-entries-0510) and for
+the values in the fleet hub.
 
 ## Fleet records publishing (0.45.0)
 
@@ -1702,7 +1730,8 @@ Only a reader that declares `flow-install-grants` (and
 addition to the existing secret-approval requirements, can read or answer the
 card. The [app contract](consent-phone-v2.md#automation-install-grant-entries-0510)
 describes the served rows and the answer. An approval carries one device
-signature per grant; in the answer's transaction Approvals writes one
+signature for the whole card, or for now one per grant; in the answer's
+transaction Approvals writes one
 `unpublished` row per signed container to the fleet records outbox, and the
 [publisher](#fleet-records-publishing-0450) sends each to `grant.<record_id>` as
 it does for grant cards.
@@ -1716,10 +1745,12 @@ approved card add, in entry order:
 
 Each `container_b64url` is the unpadded base64url `cortexkit-fleet-records`
 container with the stored record and payload and the answering device's
-signer and signature. Declined, expired and withdrawn cards have no
+signer and signature. It can also carry
+[`digests`](#containers-with-one-signature-for-the-whole-card-0750). Declined, expired and withdrawn cards have no
 `grant_containers`. Home statement entries are answered as before; fleet
 statements are approved separately at the vault. See the
-[served samples](../../test-vectors/flow-install-grants-v1/README.md).
+[served samples](../../test-vectors/flow-install-grants-v1/README.md) and those
+[with one signature](../../test-vectors/flow-install-grants-v2/README.md).
 
 #### Fleet flow install statements
 
@@ -1742,8 +1773,9 @@ Paired devices authenticate that call with their consent key; a trusted local
 Desktop can use the vault's unsigned local confirmation path. The vault, not
 Approvals, grants the connection or bound credential. On every route an
 Approvals answer to a fleet card carries no envelope (`invalid_params` if
-supplied), and it records no statement answer. An approval still needs one
-`grantSignatures` signature for each grant row, if any.
+supplied), and it records no statement answer. If the card has grant rows, one
+signature can cover them and
+[the vault's envelope](consent-phone-v2.md#one-signature-for-an-install-card-0750).
 
 ## Forwarded secret statements v2 (0.13.1)
 

@@ -405,6 +405,9 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 "grant-card/v1".into(),
                 "grant-card-alternatives/v1".into(),
                 "grant-card-batch/v1".into(),
+                // An app checks for this before it asks the person to verify who
+                // they are, since not every computer is updated at the same time.
+                "signature-list/v1".into(),
                 "grant-payload-v2/v1".into(),
                 "grant-secrets/v1".into(),
                 "grant-subject-names/v1".into(),
@@ -2597,6 +2600,7 @@ impl Handler {
                     }
                 }
                 if let Some(choice) = choice {
+                    grant_card::check_list_member(&record, choice, &params)?;
                     match &record.request.grant {
                         Some(cingulate_decode::GrantRequest::Single(_)) => {
                             grant_signature = grant_card::check_answer(choice, &params)?;
@@ -2718,7 +2722,10 @@ impl Handler {
                             ) || (key == "userPresence"
                                 && record.request.require_presence == Some(true)
                                 && !stamp.is_alfonso_desktop())
-                                || (key == "grantSignatures" && flow_grant_signatures.is_some()))
+                                || (matches!(
+                                    key.as_str(),
+                                    "grantSignatures" | "grantListSignature"
+                                ) && flow_grant_signatures.is_some()))
                         })
                     })
                 {

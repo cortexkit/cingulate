@@ -20,7 +20,9 @@ pub(super) fn containers(
 ) -> Result<Vec<Container>> {
     let result = match (&record.request.grant, choice, approval) {
         (Some(GrantRequest::Single(grant)), "approve", GrantApproval::Card(signature)) => {
-            vec![grant.signed_container(signature).map_err(Error::Refused)?]
+            vec![grant
+                .signed_container(signature, None)
+                .map_err(Error::Refused)?]
         }
         (Some(GrantRequest::Single(_)), "approve", _) => {
             return Err(invalid("grant approval requires grantSignature"))
@@ -29,36 +31,19 @@ pub(super) fn containers(
             return Err(invalid("grantSignature requires a grant approval"))
         }
         (Some(grant), _, _) if grant.alternatives() || grant.batch() => {
-            let entries = grant.backed_entries(choice).map_err(Error::Refused)?;
-            let signatures = match approval {
-                GrantApproval::GrantCard(signatures)
-                    if !entries.is_empty() && signatures.len() == entries.len() =>
-                {
-                    signatures
+            let signed = grant.signed_things(choice).map_err(Error::Refused)?;
+            match approval {
+                GrantApproval::GrantCard(signatures) => {
+                    signatures.containers(&signed).map_err(Error::Refused)?
                 }
-                GrantApproval::GrantCard(_) => {
-                    return Err(invalid(
-                        "grantSignatures must contain exactly one signature per chosen record",
-                    ))
-                }
-                _ if entries.is_empty() => return Ok(vec![]),
-                _ => return Err(invalid("approving fleet records requires grantSignatures")),
-            };
-            entries
-                .into_iter()
-                .map(|(id, entry)| {
-                    let signature = signatures
-                        .iter()
-                        .find(|(signed, _)| id == *signed)
-                        .ok_or_else(|| {
-                            invalid("grantSignatures must name every chosen record's grant_id")
-                        })?;
-                    entry.signed_container(&signature.1).map_err(Error::Refused)
-                })
-                .collect::<Result<_>>()?
+                _ if signed.records.is_empty() => return Ok(vec![]),
+                _ => return Err(invalid("approving fleet records requires their signatures")),
+            }
         }
         (_, _, GrantApproval::GrantCard(_)) => {
-            return Err(invalid("grantSignatures requires approving fleet records"))
+            return Err(invalid(
+                "signatures of fleet records require approving them",
+            ))
         }
         _ => vec![],
     };

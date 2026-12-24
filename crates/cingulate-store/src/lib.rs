@@ -12,7 +12,9 @@ use std::{
 };
 
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
-use cingulate_decode::{ConsentRequest, FlowInstallSecrets, GrantSignature, Refusal};
+use cingulate_decode::{
+    CardSignatures, ConsentRequest, FlowInstallSecrets, GrantSignature, Refusal,
+};
 use cortexkit_lease::LeaseError;
 use cortexkit_store::{open_sqlite, Migration, SqliteStore, StoreError};
 pub use cortexkit_store_types::{sqlite_store_path, Isolation, StorageBackend, StorageDescriptor};
@@ -1204,8 +1206,8 @@ impl ConsentStore {
     }
 
     /// Approve an automation install card that carries grant entries. The
-    /// signatures are keyed by grant id, one for every grant entry; statement
-    /// entries keep their envelope. The signed containers are queued for the
+    /// signatures cover every grant entry; statement entries keep their
+    /// envelope. The signed containers are queued for the
     /// fleet publisher in the answer's transaction.
     #[allow(clippy::too_many_arguments)]
     pub fn approve_flow_install_grants(
@@ -1215,7 +1217,7 @@ impl ConsentStore {
         provenance: AnswerProvenance<'_>,
         envelope: Option<&str>,
         card_answer: CardPicksAnswer<'_>,
-        signatures: &[(String, GrantSignature)],
+        signatures: &CardSignatures,
         now_ms: i64,
     ) -> Result<Mutation<AnswerOutcome>> {
         self.answer_card(
@@ -1830,12 +1832,12 @@ pub enum GrantApproval<'a> {
     None,
     /// A grant card's one signature.
     Card(&'a GrantSignature),
-    /// An alternative's or a batch's record signatures, keyed by grant id.
-    GrantCard(&'a [(String, GrantSignature)]),
+    /// The signatures of a chosen alternative or of a batch's records.
+    GrantCard(&'a CardSignatures),
     /// The filed statement's signed local decision from a paired device.
     Local(&'a Value),
-    /// An automation install card's signatures, keyed by grant id.
-    FlowInstall(&'a [(String, GrantSignature)]),
+    /// The signatures of an automation install card's grant entries.
+    FlowInstall(&'a CardSignatures),
 }
 
 /// One signed container of an automation install card: the grant entry's
@@ -1850,8 +1852,7 @@ fn chooses_grant(request: &ConsentRequest, choice: &str) -> bool {
 }
 
 /// Sign every grant entry of an automation install card being approved, in
-/// entry order. The module checks the answer's shape first; this repeats the
-/// count and grant-id checks so no partial set can be stored.
+/// entry order.
 fn flow_grant_containers(
     request: &ConsentRequest,
     flow_secrets: Option<&FlowInstallSecrets>,
@@ -1862,41 +1863,24 @@ fn flow_grant_containers(
     let approves = chooses_grant(request, choice);
     match approval {
         GrantApproval::FlowInstall(signatures) => {
-            if grants.is_empty() || !approves {
+            let Some(body) = flow_secrets.filter(|_| approves && !grants.is_empty()) else {
                 return Err(refuse(
                     "elicitation_invalid_answer",
-                    "grantSignatures requires approving an automation install with grant entries",
+                    "signatures require approving an automation install with grant entries",
                 ));
-            }
-            if signatures.len() != grants.len() {
-                return Err(refuse(
-                    "elicitation_invalid_answer",
-                    "grantSignatures must hold exactly one signature for every grant entry",
-                ));
-            }
-            grants
+            };
+            let containers = signatures
+                .containers(&body.signed_things())
+                .map_err(Error::Refused)?;
+            Ok(grants
                 .iter()
-                .map(|grant| {
-                    let (_, signature) = signatures
-                        .iter()
-                        .find(|(id, _)| *id == grant.grant_id)
-                        .ok_or_else(|| {
-                            refuse(
-                                "elicitation_invalid_answer",
-                                "grantSignatures must name every grant entry's grant_id",
-                            )
-                        })?;
-                    let (grant_id, bytes) = grant
-                        .body
-                        .signed_container(signature)
-                        .map_err(Error::Refused)?;
-                    Ok((grant.request_id.clone(), grant_id, bytes))
-                })
-                .collect()
+                .zip(containers)
+                .map(|(grant, (grant_id, bytes))| (grant.request_id.clone(), grant_id, bytes))
+                .collect())
         }
         _ if approves && !grants.is_empty() => Err(refuse(
             "elicitation_invalid_answer",
-            "approving an automation install with grant entries requires grantSignatures",
+            "approving an automation install with grant entries requires their signatures",
         )),
         _ => Ok(Vec::new()),
     }

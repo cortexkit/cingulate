@@ -2,14 +2,18 @@ use std::collections::BTreeMap;
 
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
 use cingulate_grant::{render, CardRow, GrantPayload, Names, RecordFacts, SubjectKind};
-use cortexkit_fleet_records::{encode_container, Computers, Grant, Record, Signer};
+use cortexkit_fleet_records::{
+    encode_container, encode_list_container, Computers, Grant, Record, Signer,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 use crate::{Fact, Refusal};
 
 mod choices;
+mod signatures;
 pub use choices::{GrantAlternatives, GrantBatch, GrantDuration, GrantLocalAnswer, GrantRequest};
+pub use signatures::{CardSignatures, SignedThings};
 
 /// The longest delivery window a fleet record may have.
 const MAX_DELIVERY_WINDOW_MS: i64 = 7 * 24 * 60 * 60 * 1000;
@@ -56,7 +60,7 @@ impl GrantSignature {
     ) -> Result<Self, &'static str> {
         let fingerprint = signer
             .and_then(Value::as_str)
-            .filter(|s| s.len() == 64 && s.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')))
+            .filter(|s| sha256_hex(s))
             .ok_or("signer must be 64 lowercase hex characters")?;
         let bytes = signature
             .and_then(Value::as_str)
@@ -81,6 +85,10 @@ impl GrantSignature {
     ) -> Result<Vec<u8>, cortexkit_fleet_records::Refusal> {
         encode_container(record, &self.signer, &self.bytes, Some(payload))
     }
+}
+
+fn sha256_hex(text: &str) -> bool {
+    text.len() == 64 && text.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
 }
 
 fn invalid_answer(message: &str) -> Refusal {
@@ -179,18 +187,31 @@ impl GrantCardBody {
         Ok(self.payload()?.requires_groups_feature())
     }
 
+    /// The record with its payload and signature, as a guard reads it. With
+    /// `digests` the signature is over that whole list, which every container of
+    /// the card then carries.
     pub fn signed_container(
         &self,
         signature: &GrantSignature,
+        digests: Option<&[String]>,
     ) -> Result<(String, Vec<u8>), Refusal> {
         let record = self.record("grant")?;
         let id = record.id.clone();
         let payload = URL_SAFE_NO_PAD
             .decode(&self.payload_b64url)
             .map_err(|_| invalid("grant.payload_b64url", "expected unpadded base64url"))?;
-        let container = signature
-            .encode_container(&Record::Grant(record), &payload)
-            .map_err(|error| invalid("grant container", error.code()))?;
+        let record = Record::Grant(record);
+        let container = match digests {
+            None => signature.encode_container(&record, &payload),
+            Some(digests) => encode_list_container(
+                &record,
+                &signature.signer,
+                digests,
+                &signature.bytes,
+                Some(&payload),
+            ),
+        }
+        .map_err(|error| invalid("grant container", error.code()))?;
         Ok((id, container))
     }
 
