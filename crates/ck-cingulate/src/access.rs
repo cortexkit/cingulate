@@ -296,6 +296,23 @@ impl Handler {
                 "macos_permission is refused on this platform",
             ));
         }
+        let kind = match scope.kind {
+            ScopeKind::Head => "head",
+            ScopeKind::Worker => "worker",
+            ScopeKind::Ephemeral => "ephemeral",
+            _ => return Err(stamp.refuse()),
+        };
+        let project = match scope.project_id.as_deref() {
+            Some(id) => Some(
+                self.inner
+                    .options
+                    .resolver
+                    .project_name(id)
+                    .await
+                    .unwrap_or_else(|| id.to_owned()),
+            ),
+            None => None,
+        };
         Ok(AccessIdentity {
             principal: stamp.label().into(),
             scope_owner: Some(Stamp::from_principal(Some(&scope.owner)).label().into()),
@@ -304,15 +321,10 @@ impl Handler {
                 scope_epoch: scope.scope_epoch,
                 agent_id: scope.attributes.agent_id.clone(),
             },
-            scope_kind: match scope.kind {
-                ScopeKind::Head => "head",
-                ScopeKind::Worker => "worker",
-                ScopeKind::Ephemeral => "ephemeral",
-                _ => return Err(stamp.refuse()),
-            }
-            .into(),
+            scope_kind: kind.into(),
             harness: stamp.harness.clone(),
             head,
+            project,
         })
     }
     pub(super) async fn access_agent_name(&self, agent_id: &str) -> Option<String> {
@@ -362,7 +374,7 @@ impl Handler {
     ) -> Value {
         let mut value = record.phone_wire(block, names.and_then(|names| names.asker.as_deref()));
         if let Some(subject) = names.and_then(|names| names.subject.as_deref()) {
-            value["subject"]["label"] = json!(subject);
+            value["subject"]["label"] = json!(record.subject_label(Some(subject)));
         }
         if let Some(name) = requester_name(&record.identity.principal) {
             value["requesterName"] = json!(name);

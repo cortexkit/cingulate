@@ -233,7 +233,9 @@ quick session, and "Fonso permission" otherwise. The `prompt` headline uses the
 asker's display name when available, otherwise "A quick session" for a quick
 session or "A Fonso" for Fonso and worker cards. The provider's `requesterName`
 is not a stand-in for the asker's name. A supplied escalation note appears under
-"Fonso's note". Tool cards have no `target` or expiry field.
+"Fonso's note". Since 0.75.0 `subject.label` names the project of the asking
+session, as on other cards: "Cedar in project Garden". Tool cards have no `target`
+or expiry field.
 `options` are exactly `allow_once` and `allow_scope` (effect `grant`) and
 `deny` (effect `decline`); `default` is `deny`, never auto-submitted. Phone cards
 never offer `escalate`. Grants apply to `asker` only, including an escalated worker.

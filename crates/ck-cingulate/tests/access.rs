@@ -707,6 +707,67 @@ async fn a_card_without_a_fonso_never_shows_the_callers_id_as_a_name() {
     }
 }
 
+#[tokio::test]
+async fn a_permission_card_names_the_project_of_the_asking_session() {
+    for (kind, agent, project, expected) in [
+        (
+            ScopeKind::Head,
+            Some("agent-head"),
+            "pj-garden",
+            "Lead in project Garden",
+        ),
+        (
+            ScopeKind::Worker,
+            None,
+            "pj-garden",
+            "Lead in project Garden",
+        ),
+        (
+            ScopeKind::Head,
+            None,
+            "pj-garden",
+            "Quick session in project Garden",
+        ),
+        // Without a name the card shows the project's id, as other cards do.
+        (
+            ScopeKind::Head,
+            Some("agent-head"),
+            "pj-unknown",
+            "Lead in project pj-unknown",
+        ),
+    ] {
+        let f = Fixture::with_options(
+            true,
+            Options {
+                resolver: Arc::new(PermissionNames),
+                ..Options::default()
+            },
+        )
+        .await;
+        let mut asker = stamp("aft", kind);
+        let scope = asker.scope.as_mut().unwrap();
+        scope.attributes.agent_id = agent.map(str::to_owned);
+        scope.project_id = Some(project.into());
+        let worker = kind == ScopeKind::Worker;
+        let id = f.ask(&asker, request(worker.then_some("allow"))).await;
+        if worker {
+            assert_eq!(f.relay(&id, "escalate").await["ok"], true);
+        }
+        let card = f
+            .ok(&phone(), "consent.get", json!({"elicitationId":id}))
+            .await;
+        assert_eq!(card["subject"]["label"], expected);
+        assert_eq!(
+            card["facts"][1],
+            json!({"label":"Folder", "value":"/tmp/work"})
+        );
+        let list = f.ok(&phone(), "consent.list_pending", json!({})).await;
+        assert_eq!(list["records"][0]["subject"]["label"], expected);
+        // The filer's own read stays as it was.
+        assert!(f.get(&id).await.get("subject").is_none());
+    }
+}
+
 async fn assert_permission_headline(kind: ScopeKind, agent_id: Option<&str>, headline: &str) {
     let f = Fixture::with_options(
         true,

@@ -234,6 +234,7 @@ fn permission_record() -> AccessRecord {
                 scope_epoch: 2,
                 agent_id: Some("agent-alf".into()),
             }),
+            project: None,
         },
         created_at_ms: 1,
         state: "pending:head".into(),

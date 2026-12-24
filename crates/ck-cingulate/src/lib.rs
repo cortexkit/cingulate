@@ -3936,6 +3936,7 @@ mod tests {
                 scope_kind: kind.into(),
                 harness: "test".into(),
                 head: (kind == "worker").then(|| head.clone()),
+                project: None,
             };
             let request = AccessRequest::decode(json!({
                 "kind": "tool_permission", "call_key": call_key, "tool": "read",

@@ -791,7 +791,7 @@ refuse `elicitation_invalid_request`. The entire framed request retains v1's
 | `call_key` | Required nonblank string; persistent idempotency key. |
 | `tool` | Required nonblank string, at most 64 Unicode characters. |
 | `operation` | Required `read`, `write` or `exec`. |
-| `paths` | Required array of at most 16 absolute `/`-rooted paths; no NUL. Empty is allowed for pathless commands. |
+| `paths` | Required array of at most 16 absolute `/`-rooted paths; no NUL. For `exec` exactly one: the folder in which the command runs. The card shows it as "Folder", and a person needs it to judge the command. Approvals doesn't check the number: `read` and `write` without a path are shown as a request that didn't say which file. |
 | `command` | Required for `exec`, forbidden otherwise; nonblank, at most 600 characters. |
 | `reason` | Required nonblank single line, at most 160 characters; no CR, LF or NUL. |
 | `args_hash`, `pattern` | Required nonblank strings, opaque to Cingulate. AFT owns hash and pattern semantics. |

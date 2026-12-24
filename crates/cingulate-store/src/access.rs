@@ -33,6 +33,10 @@ pub struct AccessIdentity {
     pub harness: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub head: Option<ScopeIdentity>,
+    /// The project of the asking session, as people read it: its name when the
+    /// ask was filed, or its id. Absent without a project and on older records.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project: Option<String>,
 }
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct AnswerAttempt {
@@ -130,6 +134,22 @@ impl AccessRecord {
     }
     pub fn quick_session(&self) -> bool {
         self.identity.scope_kind == "head" && self.identity.asker.agent_id.is_none()
+    }
+
+    /// Whom the card is about: the lead Fonso by `name`, or by id when the name
+    /// is unknown, and the project its session works in.
+    pub fn subject_label(&self, name: Option<&str>) -> String {
+        let lead = self.identity.head.as_ref().unwrap_or(&self.identity.asker);
+        let who = if self.quick_session() {
+            QUICK_SESSION
+        } else {
+            name.or(lead.agent_id.as_deref()).unwrap_or_default()
+        };
+        match &self.identity.project {
+            Some(project) if who.is_empty() => format!("A Fonso in project {project}"),
+            Some(project) => format!("{who} in project {project}"),
+            None => who.to_owned(),
+        }
     }
 
     pub fn session_choice_not_offered(&self, choice: &str) -> bool {
@@ -234,7 +254,7 @@ impl AccessRecord {
             let mut subject = json!({
                 "agentId": agent_id,
                 "headAgentId": agent_id,
-                "label": if self.quick_session() { QUICK_SESSION } else { agent_id },
+                "label": self.subject_label(None),
             });
             if self.identity.scope_kind == "worker" {
                 subject["viaWorker"] = json!(true);
@@ -335,9 +355,10 @@ impl AccessRecord {
                 );
                 let prompt = if let Some(command) = command {
                     format!("{actor} wants to run: {command}")
+                } else if paths.is_empty() {
+                    format!("{actor} wants to {operation} a file, but didn't say which one")
                 } else {
                     let target = match paths.as_slice() {
-                        [] => "0 paths".to_owned(),
                         [path] => format!("1 path: {path}"),
                         _ => {
                             let mut common = std::path::Path::new(&paths[0]).parent();
@@ -367,7 +388,13 @@ impl AccessRecord {
                 };
                 let mut facts = vec![json!({"label": "Action", "value": action})];
                 if !paths.is_empty() {
-                    facts.push(json!({"label": "Paths", "value": paths.join("\n")}));
+                    // A command's one path is the folder it runs in.
+                    let label = if command.is_some() && paths.len() == 1 {
+                        "Folder"
+                    } else {
+                        "Paths"
+                    };
+                    facts.push(json!({"label": label, "value": paths.join("\n")}));
                 }
                 if let Some(command) = command {
                     facts.push(json!({"label": "Command", "value": command}));
@@ -814,6 +841,7 @@ mod phone_tests {
                     scope_epoch: 2,
                     agent_id: Some("agent".into()),
                 }),
+                project: None,
             },
             created_at_ms: 1,
             state: "pending:head".into(),
@@ -950,6 +978,63 @@ mod phone_tests {
             .unwrap()
             .iter()
             .any(|fact| fact["label"] == "Paths"));
+    }
+
+    #[test]
+    fn a_command_card_says_in_which_folder_it_runs() {
+        let facts = |operation, paths, command| {
+            tool(operation, paths, command).wire(true, None)["facts"].clone()
+        };
+        assert_eq!(
+            facts("exec", json!(["/home/anna/garden"]), Some("rm -rf build"))[1],
+            json!({"label":"Folder", "value":"/home/anna/garden"})
+        );
+        // Several paths beside a command, and the path of a file, stay what they are.
+        for (operation, paths, command) in [
+            ("exec", json!(["/a", "/b"]), Some("ls")),
+            ("read", json!(["/home/anna/garden/plan.md"]), None),
+        ] {
+            assert_eq!(facts(operation, paths, command)[1]["label"], "Paths");
+        }
+    }
+
+    #[test]
+    fn a_request_for_a_file_without_a_path_says_so() {
+        for operation in ["read", "write"] {
+            let card = tool(operation, json!([]), None).wire(true, None);
+            assert_eq!(
+                card["prompt"],
+                format!("A Fonso wants to {operation} a file, but didn't say which one")
+            );
+            assert_eq!(card["facts"][1]["label"], "Reason");
+        }
+    }
+
+    #[test]
+    fn the_subject_names_the_project_and_a_record_without_one_still_loads() {
+        let mut record = tool("exec", json!(["/home/anna/garden"]), Some("make"));
+        assert_eq!(record.wire(true, None)["subject"]["label"], "agent");
+        let stored = serde_json::to_value(&record).unwrap();
+        assert!(stored["identity"].get("project").is_none());
+        assert_eq!(
+            serde_json::from_value::<AccessRecord>(stored).unwrap(),
+            record
+        );
+
+        record.identity.project = Some("Garden".into());
+        let core = record.wire(false, None);
+        assert_eq!(
+            record.wire(true, None)["subject"]["label"],
+            "agent in project Garden"
+        );
+        assert_eq!(
+            record.subject_label(Some("Cedar")),
+            "Cedar in project Garden"
+        );
+        // Only the card names it; the asking module and core already know it.
+        assert!(!core.to_string().contains("Garden"));
+        record.identity.head = None;
+        assert_eq!(record.subject_label(None), "A Fonso in project Garden");
     }
 
     #[test]
