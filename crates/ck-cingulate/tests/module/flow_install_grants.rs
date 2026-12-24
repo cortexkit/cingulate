@@ -748,6 +748,29 @@ async fn approval_queues_one_container_per_grant_for_requester_reads() {
     }
 }
 
+/// An app draws the card again from the refusal, so its keys keep their lines.
+#[tokio::test]
+async fn a_refused_answer_returns_the_card_that_a_read_returns() {
+    let f = grant_fixture().await;
+    let mut request = two_grants();
+    request["require_presence"] = json!(true);
+    let id = f.request(&basal(), request).await;
+    let card = ok(
+        &f.handler,
+        &paired_desktop(),
+        "consent.get",
+        json!({"elicitationId":id, "clientFeatures":FEATURES}),
+    )
+    .await;
+    for secret in card["flowInstall"]["secrets"].as_array().unwrap() {
+        assert_eq!(secret["grant"]["rows"].as_array().unwrap().len(), 1);
+    }
+    // No daemon connection here, so "Verify it's you" can't succeed.
+    let reply = approve(&f, &paired_desktop(), &id, &FEATURES, json!({})).await;
+    assert_eq!(reply["code"], "elicitation_presence_required", "{reply}");
+    assert_eq!(reply["elicitation"], card);
+}
+
 #[tokio::test]
 async fn decline_carries_no_signature_and_reads_no_containers() {
     let f = grant_fixture().await;

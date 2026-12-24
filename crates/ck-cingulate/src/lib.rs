@@ -1600,18 +1600,23 @@ impl Handler {
         &self,
         record: &ElicitationRecord,
         refusal: cingulate_store::CardAnswerRefusal,
+        grant_names: &cingulate_grant::Names,
         secret_use_names: &secret_use::MemberComputers,
         shown: Shown,
-    ) -> Value {
+    ) -> Result<Value, Refusal> {
+        // The app draws the card again from this reply, so it has to be the card
+        // that every other read returns.
+        let card = grant_card::project(self.project(record, true), record, grant_names)?;
+        let card = secret_use::project(card, record, secret_use_names);
         let mut reply = json!({
             "ok": false,
             "code": refusal.code(),
-            "elicitation": surface_options(secret_use::project(self.project(record, true), record, secret_use_names), shown,),
+            "elicitation": surface_options(card, shown),
         });
         if let cingulate_store::CardAnswerRefusal::PickInvalid { section } = refusal {
             reply["message"] = json!({"section": section});
         }
-        reply
+        Ok(reply)
     }
     fn wake(&self, id: &str) {
         if let Some(waiters) = self
@@ -2664,46 +2669,50 @@ impl Handler {
                         && record.expires_at_ms.is_none_or(|expiry| expiry > now)
                 }) {
                     if record.session_choice_not_offered(choice) {
-                        return Ok(self.card_answer_refused(
+                        return self.card_answer_refused(
                             &record,
                             cingulate_store::CardAnswerRefusal::ChoiceNotOffered,
+                            &grant_names,
                             &secret_use_names,
                             shown,
-                        ));
+                        );
                     }
                     if card_answer.hide_option_presence
                         && cingulate_store::option_requires_presence(&record.request, choice)
                     {
-                        return Ok(self.card_answer_refused(
+                        return self.card_answer_refused(
                             &record,
                             cingulate_store::CardAnswerRefusal::ChoiceNotOffered,
+                            &grant_names,
                             &secret_use_names,
                             shown,
-                        ));
+                        );
                     }
                     // Check the preview challenge before any presence prompt;
                     // it is checked again just before the answer commits.
                     if let Some(refusal) =
                         self.preview_challenge_refusal(stamp, &record, choice, &params)
                     {
-                        return Ok(self.card_answer_refused(
+                        return self.card_answer_refused(
                             &record,
                             refusal,
+                            &grant_names,
                             &secret_use_names,
                             shown,
-                        ));
+                        );
                     }
                     card_answer
                         .include_worktrees(&record.request, choice)
                         .map_err(|refusal| store_error(cingulate_store::Error::Refused(refusal)))?;
                     match card_answer.check(&record.request, choice) {
                         Err(refusal) => {
-                            return Ok(self.card_answer_refused(
+                            return self.card_answer_refused(
                                 &record,
                                 refusal,
+                                &grant_names,
                                 &secret_use_names,
                                 shown,
-                            ))
+                            )
                         }
                         Ok(required)
                             if (required && stamp.is_alfonso_desktop())
@@ -3192,12 +3201,13 @@ impl Handler {
                         )
                         .map(|refusal| (card, refusal))
                     }) {
-                        return Ok(self.card_answer_refused(
+                        return self.card_answer_refused(
                             card,
                             refusal,
+                            &grant_names,
                             &secret_use_names,
                             shown,
-                        ));
+                        );
                     }
                     let config = record
                         .as_ref()
@@ -3369,7 +3379,13 @@ impl Handler {
                         AnswerOutcome::CardRefused { record, refusal }
                             if stamp.card_visible(&record, &params) =>
                         {
-                            self.card_answer_refused(&record, refusal, &secret_use_names, shown)
+                            self.card_answer_refused(
+                                &record,
+                                refusal,
+                                &grant_names,
+                                &secret_use_names,
+                                shown,
+                            )?
                         }
                         AnswerOutcome::CardRefused { .. } => json!({"ok":false,"code":"not_found"}),
                         AnswerOutcome::Answered(record) => {
