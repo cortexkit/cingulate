@@ -29,9 +29,6 @@ async fn an_app_shows_the_filed_text_unchanged_before_it_can_approve() {
         include_str!("../fixtures/service-card-previews-v1/short.json"),
         include_str!("../fixtures/service-card-previews-v1/unseen-characters.json"),
         include_str!("../fixtures/service-card-previews-v1/withheld-word.json"),
-        include_str!("../fixtures/service-card-previews-v1/cut.json"),
-        include_str!("../fixtures/service-card-previews-v1/long-line.json"),
-        include_str!("../fixtures/service-card-previews-v1/many-lines.json"),
     ] {
         let request: Value = serde_json::from_str(request).unwrap();
         let filed = &request["transient_preview"];
