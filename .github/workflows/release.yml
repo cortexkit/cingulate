@@ -295,8 +295,9 @@ jobs:
             exit 1
           fi
 
-      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # master
         with:
+          toolchain: "1.100.1"
           targets: ${{ matrix.target }}
 
       - name: Install Zig and cargo-zigbuild

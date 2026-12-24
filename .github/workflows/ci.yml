@@ -50,8 +50,12 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
 
-      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+      # A fixed version in all workflows: a new Rust brings new lints and new license
+      # entries, and both should come with a change of ours, not in the middle of a
+      # release.
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # master
         with:
+          toolchain: "1.100.1"
           components: clippy, rustfmt
 
       - uses: Swatinem/rust-cache@bc2d2e71bd35c5549942babaa51a89c586b981d1 # v2.8.1
@@ -78,7 +82,9 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
 
-      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # master
+        with:
+          toolchain: "1.100.1"
 
       - uses: Swatinem/rust-cache@bc2d2e71bd35c5549942babaa51a89c586b981d1 # v2.8.1
 

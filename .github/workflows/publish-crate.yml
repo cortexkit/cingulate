@@ -69,7 +69,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # master
+        with:
+          toolchain: "1.100.1"
 
       # The tag must name a crate under crates/ and match its Cargo.toml version,
       # so a stale or mistyped tag can never publish.
