@@ -22,6 +22,7 @@ for example in \
   generate_consent_card_picks_vectors \
   generate_consent_outcomes_refs_vectors \
   generate_consent_sign_in_vectors \
+  generate_desktop_answers_requester_vectors \
   generate_fleet_setting_publish_vectors \
   generate_flow_entry_statements_vectors \
   generate_flow_install_grants_vectors \

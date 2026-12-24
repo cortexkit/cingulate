@@ -617,6 +617,16 @@ fn consent_sign_in_manifest_covers_exact_bytes() {
 }
 
 #[test]
+fn desktop_answers_requester_manifest_covers_exact_bytes() {
+    let name = "desktop-answers-requester-v1";
+    pin(
+        name,
+        "7e418136e42e503b7362e2f1f73899cea7136c0314c1facc43c7918e794c1d90",
+    );
+    coverage(name, 15);
+}
+
+#[test]
 fn phone_ordinary_cards_manifest_covers_exact_bytes() {
     let name = "phone-ordinary-cards-v1";
     pin(

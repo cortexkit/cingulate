@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add `desktop-answers-requester-v1`: what a requester reads (`consent.await`, `consent.get`, `consent.answers`) after trusted local Desktop and paired-phone vault answers, an expired card, and presence-checked Backup and Restore answers.
+
 ## 0.75.0 (ck-cingulate), 0.19.46 (cingulate-vectors)
 
 - One "Verify it's you" for a whole card. A card with several permissions, or an automation's install card
