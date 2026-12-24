@@ -313,6 +313,7 @@ async fn a_tap_is_never_enough_for_two_permissions() {
         second.sign(&grants),
         each(&second, &second),
         each(&c.device, &second),
+        each(&second, &c.device),
     ] {
         c.needs_check(c.params(&id, "install", Some(&ticks), signed))
             .await;
