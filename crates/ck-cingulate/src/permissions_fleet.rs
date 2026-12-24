@@ -541,11 +541,30 @@ impl Handler {
 
 /// Mark the shared rows of a guard that takes a removal on all computers, so an
 /// app can offer it instead of learning from `scope_unsupported`. A kept row
-/// whose removal everywhere was already asked for has nothing left to offer.
+/// whose removal everywhere was already asked for has nothing left to offer,
+/// and one with a replacement would be refused as changed.
 pub(super) fn offer_all_computers(module: &mut Value) {
-    for row in inventory_grants_mut(module).into_iter().flatten() {
-        if row["revoke"]["scope"] != "all_computers" {
-            if let Some(fleet) = row.get_mut("fleet").and_then(Value::as_object_mut) {
+    let Some(rows) = inventory_grants_mut(module) else {
+        return;
+    };
+    // Only kept rows have `revoke`. A listed row with the id or the key of a
+    // kept one is always its replacement: the same grant would not be kept.
+    let replaced = |kept: &Value| {
+        rows.iter().any(|row| {
+            row.get("revoke").is_none()
+                && (row["id"] == kept["id"] || row["fleet"]["row_key"] == kept["fleet"]["row_key"])
+        })
+    };
+    let offered: Vec<_> = rows
+        .iter()
+        .map(|row| {
+            row.get("revoke")
+                .is_none_or(|revoke| revoke["scope"] == "this_computer" && !replaced(row))
+        })
+        .collect();
+    for (row, offered) in rows.iter_mut().zip(offered) {
+        if let Some(fleet) = row.get_mut("fleet").and_then(Value::as_object_mut) {
+            if offered {
                 fleet.insert("revoke_all".into(), json!(true));
             }
         }

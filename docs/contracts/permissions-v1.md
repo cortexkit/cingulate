@@ -910,7 +910,10 @@ and fall back to `Unknown computer ‹short id›` (`"unknown"`).
   bus. Offer "On all computers" only on such a row. The member is missing
   otherwise. It is also missing on a kept row whose removal on all computers was
   already asked for, and while the computer can't yet tell whether it has a
-  message bus. Approvals declares `permissions-revoke-all/v1`. Without it, a
+  message bus. Since 0.75.0 it is missing on a kept row with a listed
+  replacement too, because such a removal is refused with `row_changed`: remove
+  the kept grant on a computer that still has it. Approvals declares
+  `permissions-revoke-all/v1`. Without it, a
   missing member means nothing. A guard can't set it; Approvals does.
 - When a status read fails, affected rows carry `fleet_status_unavailable: true`.
   A still-listed grant can show `applied` on this computer based on the guard's

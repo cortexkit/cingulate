@@ -888,3 +888,32 @@ async fn a_listed_permission_that_a_guard_kept_can_be_removed_everywhere_again()
             .unwrap();
     }
 }
+
+#[tokio::test]
+async fn a_kept_row_with_a_replacement_does_not_offer_removal_everywhere() {
+    // The new grant has the same id, or only the same row key.
+    for replacement_id in ["shared", "another-id"] {
+        let statuses = new_statuses();
+        let old = fleet_row("shared", "shared", 80);
+        let old = runtime(vec![old], true, true, true, Bus::Listed, &statuses);
+        let fixture = open_fixture(old).await;
+        let request = json!({"module":MODULE,"id":"shared"});
+        confirmed_phone_revoke(&fixture.handler, request)
+            .await
+            .unwrap();
+        let new = fleet_row(replacement_id, "shared", 81);
+        let new = runtime(vec![new], true, true, true, Bus::Listed, &statuses);
+        fixture.handler.set_permissions_runtime(new);
+
+        let listed = list(&fixture.handler, json!({})).await;
+        let rows = module_entry(&listed, MODULE)["grants"].as_array().unwrap();
+        assert_eq!(rows.len(), 2, "{listed}");
+        for row in rows {
+            let kept = row.get("revoke").is_some();
+            assert_eq!(marker_present(row), !kept, "{row}");
+            let reply = revoke_all_of_row(&fixture, row, !kept).await.unwrap();
+            let expected = if kept { "refused" } else { "pending" };
+            assert_eq!(reply["results"][0]["outcome"], expected, "{reply}");
+        }
+    }
+}
