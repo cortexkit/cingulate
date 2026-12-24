@@ -104,6 +104,23 @@ async fn names_by_root_use_the_same_registry_without_resolving_project_ids() {
     assert_eq!(projects.enumerate_calls.load(Ordering::SeqCst), 1);
 }
 
+/// Naming one of them could tell a person the wrong project.
+#[tokio::test]
+async fn a_location_of_two_projects_has_no_name() {
+    let (f, projects) = fixture();
+    projects
+        .enumerations
+        .lock()
+        .unwrap()
+        .push_back(registry(&[("pj-1", "Post Room"), ("pj-2", "Garden")]));
+    let roots = BTreeSet::from(["/project/root".into()]);
+    assert!(f.resolver.project_names_by_root(roots).await.is_empty());
+    assert_eq!(
+        f.resolver.project_name("pj-2").await.as_deref(),
+        Some("Garden")
+    );
+}
+
 fn stamp(project_id: Option<&str>) -> Stamp {
     Stamp {
         principal: Some("reserved:plexus".into()),
