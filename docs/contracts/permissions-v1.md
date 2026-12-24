@@ -1009,6 +1009,10 @@ the row drops without a completion marker. For a local revoke, only the other
 computers count. An unanswered grant and a pending removal are independent facts.
 **(0.76.0)** A kept row also drops at its own `expires_at_ms`, like any other row: the
 permission then counts on no computer, whatever the computers last reported.
+**(0.76.0)** Thirty days after the removal was asked for, a computer reported as
+`unverifiable` with `not_paired` no longer keeps the row: it was sold, reinstalled or
+unpaired, and its answer will never come. Until then the row shows that the removal
+isn't confirmed there.
 
 **(0.76.0)** If the module's list is [incomplete](#incomplete-permissions-0710), a
 missing permission may only be one that the module couldn't read. Then no kept row

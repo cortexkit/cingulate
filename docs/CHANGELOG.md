@@ -117,6 +117,8 @@
   waited five seconds for every 64 of them while Connected Devices hung or restarted.
 - "On all computers" is no longer offered for a permission that was removed here and then given again,
   because that removal was always refused.
+- A removed permission no longer stays on the page for ever because of a computer that isn't paired any more. It
+  leaves 30 days after the removal; until then it shows that this computer didn't confirm.
 - A removed permission that had a time limit leaves the page when that time is over. Before, it stayed for
   ever if one of its computers never answered again.
 - When a module can't read some of its permissions, the page no longer takes a removal as done only because
@@ -176,43 +178,6 @@
   `grant-repository-owners-v1`.
 - The card for allowing a bot one single action (`broker_action`, `broker-action-approval/v1`) is gone. Nothing
   ever filed one. Such a filing is now refused as an unknown kind.
-- "For an hour" counts from the moment a program asks. If nobody answers for an hour, the choice is now
-  refused, instead of giving a permission that is already over; the card stays open for the other choices.
-  A program can no longer ask for a permission that has already ended.
-- An app that lost the reply to an approval and sends it again after the card's end learns that the
-  approval was taken. Before, it read that the card had expired.
-- An automation's install card says when one of its permissions ends and which other ones it replaces.
-- A computer whose name has a joined emoji or another hidden character keeps its name on cards and on the
-  Permissions page, without that character. Names of more than 64 characters are shortened.
-- The line under a card's title marks characters in a project's folder name that would disguise the path.
-- A permission that was removed and then given again is an ordinary permission on the Permissions page.
-  While the message bus was down, it said "Revoke pending" and couldn't be removed.
-- A removal that a module refuses at first, for example because it's busy, reads as pending. Before, it
-  read as refused, although it was kept and removed the permission later.
-- Removing a permission of a stopped module that can't be told later no longer asks for "Verify it's you"
-  first, only to say that the module can't be reached.
-- After a shared permission was removed on one computer, the page still shows the other computers that have
-  it, also when nobody had opened the page since Approvals started. In
-  `permissions-secret-fleet-served-v1` the sample `non-home-revoke-legacy.json` gains
-  `fleet_status_read_at_ms` in `list_after`.
-- When a module can't show that a removal on all computers reached the others, the page says that it couldn't
-  be confirmed there, and removing the permission again asks the module again. Before, the page waited for
-  ever and a second removal did nothing (`revoke.failed` with `no_removal_record`). In
-  `permissions-fleet-v1` the three samples `served-list-kept-malformed-confirmation-*` gain that member,
-  and with it another `version`.
-- Data about shared permissions that Approvals can't read, for example from a newer module, is logged once
-  per module instead of once per permission on every read of the page.
-- The Permissions page waits at most five seconds for Connected Devices. With many shared permissions it
-  waited five seconds for every 64 of them while Connected Devices hung or restarted.
-- "On all computers" is no longer offered for a permission that was removed here and then given again,
-  because that removal was always refused.
-- A removed permission that had a time limit leaves the page when that time is over. Before, it stayed for
-  ever if one of its computers never answered again.
-- When a module can't read some of its permissions, the page no longer takes a removal as done only because
-  the permission is missing from the list; it stays "Revoke pending" until the module confirms it.
-- While modules are still starting, the Permissions page waits up to three seconds for them. If some are
-  still missing then, an app that declares `permissions-catalog-state` is told (`catalog_incomplete`), so
-  that it doesn't show an empty page as "no permissions". Samples in `permissions-catalog-state-v1`.
 - Newer shared libraries. When the message bus loses a change while a computer's own bus restarts, it is
   noticed within five seconds instead of minutes later.
 

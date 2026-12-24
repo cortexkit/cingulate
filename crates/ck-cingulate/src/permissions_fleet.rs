@@ -304,19 +304,32 @@ fn is_replacement(row: &Value, snapshot: &FleetRevokeRow) -> bool {
         && row["fleet"]["grant_id"] != snapshot.grant_id
 }
 
+/// How long a removed permission stays on the page for a computer that is no
+/// longer paired with this one. Its answer will never come.
+const FORGET_UNPAIRED_MS: i64 = 30 * RETENTION_MS;
+
 fn settled(
     fleet: &Fleet,
     kept: &FleetRevokeRow,
     local: Option<&str>,
     grant: Option<&[FleetStatusTarget]>,
     removal: Option<&[FleetStatusTarget]>,
+    now: i64,
 ) -> bool {
+    let forget_unpaired =
+        (kept.requested_at_ms).is_some_and(|at| now.saturating_sub(at) >= FORGET_UNPAIRED_MS);
+    let unpaired = |targets, id| {
+        status_for(targets, id).is_some_and(|target| {
+            target.state == "unverifiable" && target.reason.as_deref() == Some("not_paired")
+        })
+    };
     fleet.computers.iter().all(|id| {
         (kept.revoke_id.is_none() && local == Some(id))
             || status_for(grant, id).is_some_and(|target| {
                 matches!(target.state.as_str(), "removed" | "expired" | "superseded")
             })
             || status_for(removal, id).is_some_and(|target| target.state == "applied")
+            || (forget_unpaired && (unpaired(grant, id) || unpaired(removal, id)))
     })
 }
 
@@ -496,6 +509,7 @@ impl Handler {
                             local,
                             statuses.get(&fleet.record()).map(Vec::as_slice),
                             removal,
+                            now,
                         )
                     {
                         finished.push(snapshot);

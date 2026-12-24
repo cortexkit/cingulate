@@ -946,6 +946,39 @@ async fn a_kept_row_leaves_the_page_when_its_permission_ends() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn a_computer_that_left_keeps_a_removed_row_for_30_days_only() {
+    const DAY_MS: i64 = 86_400_000;
+    let left = json!({"machine_id":PEER,"state":"unverifiable","reason":"not_paired"});
+    let silent = json!({"machine_id":PEER,"state":"unconfirmed"});
+    let unknown_key = json!({"machine_id":PEER,"state":"unverifiable","reason":"key_unknown"});
+    for (peer, after_30_days) in [(left, 0), (silent, 1), (unknown_key, 1)] {
+        let statuses = new_statuses();
+        let shared = fleet_row("shared", "shared", 95);
+        let grant = (format!("{:032x}", 95), format!("{:064x}", 1_095));
+        statuses.lock().unwrap().insert(grant, vec![peer.clone()]);
+        let listed = runtime(vec![shared], true, true, true, Bus::Listed, &statuses);
+        let fixture = open_fixture(listed).await;
+        let request = json!({"scope":"this_computer","targets":[{"module":MODULE,"id":"shared",
+            "grant_id":format!("{:032x}", 95)}]});
+        confirmed_phone_revoke(&fixture.handler, request)
+            .await
+            .unwrap();
+        let empty = runtime(vec![], true, true, true, Bus::Listed, &statuses);
+        fixture.handler.set_permissions_runtime(empty);
+
+        for (now, rows) in [
+            (NOW_MS + 30 * DAY_MS - 1, 1),
+            (NOW_MS + 30 * DAY_MS, after_30_days),
+        ] {
+            fixture.set_now(now);
+            let listed = list(&fixture.handler, json!({})).await;
+            let grants = module_entry(&listed, MODULE)["grants"].as_array().unwrap();
+            assert_eq!(grants.len(), rows, "{peer} at {now}: {listed}");
+        }
+    }
+}
+
+#[tokio::test(start_paused = true)]
 async fn a_partial_list_does_not_prove_a_removal() {
     for scope in ["this_computer", "all_computers"] {
         let statuses = new_statuses();
