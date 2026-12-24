@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.79.0 (ck-cingulate), 0.19.50 (cingulate-vectors)
+
 - The history now shows permissions you gave without a card, such as with a plugin
   switch or when installing from the Catalog. It also shows when you allowed
   something again by taking back a shared “Don't allow”. Capability
