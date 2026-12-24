@@ -39,6 +39,8 @@ mod principal;
 pub use principal::{
     is_prefrontal_module, is_prefrontal_principal, requester_name, REQUESTER_NAMES,
 };
+#[cfg(test)]
+mod growth_tests;
 mod record;
 #[cfg(test)]
 mod storage_full_tests;
@@ -65,6 +67,9 @@ pub use record::{
 };
 
 pub const RETENTION_MS: i64 = 86_400_000;
+/// How long the notices of a closed card or permission request stay, and the
+/// empty row of a settled card that its requester never acknowledged.
+pub const CLOSED_RETENTION_MS: i64 = 30 * RETENTION_MS;
 
 /// Answer provenance supplied by the caller's trusted route stamp, not the body.
 #[derive(Debug, Default, Clone, Copy)]
@@ -76,7 +81,7 @@ pub const MIGRATION_NAMESPACE: &str = "cingulate";
 /// How many change-log rows the store keeps for consent.watch_pending. A watch
 /// cursor older than the retained rows cannot be replayed and gets a reread.
 pub const CHANGE_LOG_ROWS: i64 = 4096;
-pub const MIGRATIONS: [Migration; 36] = [
+pub const MIGRATIONS: [Migration; 37] = [
     Migration {
         version: 1,
         statements: include_str!("../migrations/001_elicitation.sql"),
@@ -220,6 +225,10 @@ pub const MIGRATIONS: [Migration; 36] = [
     Migration {
         version: 36,
         statements: include_str!("../migrations/036_grant_revoke_renewal.sql"),
+    },
+    Migration {
+        version: 37,
+        statements: include_str!("../migrations/037_long_running_store.sql"),
     },
 ];
 
@@ -539,7 +548,14 @@ impl ConsentStore {
         now_ms: i64,
     ) -> Result<()> {
         record.answered_uptime_ms = Some(self.answer_uptime_ms());
-        terminal(tx, record, State::Answered, Some(choice.to_owned()), now_ms)
+        terminal(
+            tx,
+            record,
+            State::Answered,
+            Some(choice.to_owned()),
+            now_ms,
+            now_ms,
+        )
     }
 
     /// Rows this connection has written since it opened, counting trigger
@@ -784,7 +800,7 @@ impl ConsentStore {
             if let Some(id) = matched {
                 let mut old = load(tx, &id)?.ok_or(rusqlite::Error::QueryReturnedNoRows)?;
                 if old.expires_at_ms.is_some_and(|expiry| expiry <= now_ms) {
-                    expire(tx, &mut old)?;
+                    expire(tx, &mut old, now_ms)?;
                     settlements.push(old);
                 } else if same_content(&old, &request, &identity.subject) {
                     let earlier = std::mem::replace(&mut old.request, request);
@@ -812,7 +828,7 @@ impl ConsentStore {
                         settlements,
                     });
                 } else {
-                    terminal(tx, &mut old, State::Withdrawn, None, now_ms)?;
+                    terminal(tx, &mut old, State::Withdrawn, None, now_ms, now_ms)?;
                     settlements.push(old);
                 }
             }
@@ -1432,7 +1448,7 @@ impl ConsentStore {
             if record.state == State::Pending
                 && record.expires_at_ms.is_some_and(|expiry| expiry <= now_ms)
             {
-                expire(tx, &mut record)?;
+                expire(tx, &mut record, now_ms)?;
                 settlements.push(record.clone());
             }
             let value = if record.state != State::Pending {
@@ -1558,10 +1574,10 @@ impl ConsentStore {
             let mut settlements = Vec::new();
             if record.state == State::Pending {
                 if record.expires_at_ms.is_some_and(|expiry| expiry <= now_ms) {
-                    expire(tx, &mut record)?;
+                    expire(tx, &mut record, now_ms)?;
                 } else {
                     record.withdrawn_reason = reason.map(str::to_owned);
-                    terminal(tx, &mut record, State::Withdrawn, None, now_ms)?;
+                    terminal(tx, &mut record, State::Withdrawn, None, now_ms, now_ms)?;
                 }
                 settlements.push(record.clone());
             }
@@ -1597,7 +1613,7 @@ impl ConsentStore {
             if record.state == State::Pending {
                 if record.expires_at_ms.is_some_and(|expiry| expiry <= now_ms) {
                     // The card was already due, so it settled while still held.
-                    expire(tx, &mut record)?;
+                    expire(tx, &mut record, now_ms)?;
                     settlements.push(record.clone());
                 } else if !record.detached {
                     record.detached = true;
@@ -1657,8 +1673,9 @@ impl ConsentStore {
         })
     }
 
-    /// Inspect at most `limit` stored rows, returning eligible retained answers.
-    /// Advance by the scanned id even for ineligible rows to bound work and avoid starvation.
+    /// Inspect at most `limit` answered cards that still have their content, and
+    /// return the eligible ones. Advance by the scanned id even for ineligible
+    /// cards to bound work and avoid starvation.
     pub fn execution_candidates(
         &self,
         after: Option<&str>,
@@ -1666,12 +1683,7 @@ impl ConsentStore {
         now_ms: i64,
     ) -> Result<ExecutionPage> {
         self.read(|conn| {
-            let ids = ids(
-                conn,
-                "SELECT elicitation_id FROM elicitation_records \
-                 WHERE elicitation_id>COALESCE(?1,'') ORDER BY elicitation_id LIMIT ?2",
-                params![after, limit as i64],
-            )?;
+            let ids = ids(conn, ANSWERED_WITH_CONTENT, params![after, limit as i64])?;
             let mut records = Vec::new();
             for id in &ids {
                 if let Some(record) = load(conn, id)?.filter(|record| {
@@ -1731,7 +1743,7 @@ impl ConsentStore {
             for id in ids.into_iter().filter(|id| !held(id)) {
                 let mut record = load(tx, &id)?.ok_or(rusqlite::Error::QueryReturnedNoRows)?;
                 record.withdrawn_reason = Some("preview_unavailable".into());
-                terminal(tx, &mut record, State::Withdrawn, None, now_ms)?;
+                terminal(tx, &mut record, State::Withdrawn, None, now_ms, now_ms)?;
                 settlements.push(record);
             }
             Ok(settlements)
@@ -1752,7 +1764,7 @@ impl ConsentStore {
             let mut settlements = Vec::new();
             for id in ids {
                 let mut record = load(tx, &id)?.ok_or(rusqlite::Error::QueryReturnedNoRows)?;
-                expire(tx, &mut record)?;
+                expire(tx, &mut record, now_ms)?;
                 settlements.push(record);
             }
             Ok(settlements)
@@ -1779,13 +1791,11 @@ impl ConsentStore {
         }
         self.read(|conn| {
             let tx = conn.unchecked_transaction()?;
-            let mut stmt = tx.prepare(
-                "SELECT r.elicitation_id,a.settled_at_ms,r.record_json,a.cursor \
-                 FROM elicitation_answers a JOIN elicitation_records r USING(elicitation_id) \
-                 WHERE a.cursor>?1 AND ((?2 IS NULL AND r.sandbox_escape=0 AND r.vault_access=0 AND r.vault_recovery_passkey=0 AND r.grant_card=0) OR \
-                 (a.owner=?2 AND r.acknowledged=0 AND r.state IN ('answered','expired'))) \
-                 ORDER BY a.cursor",
-            )?;
+            let mut stmt = tx.prepare(if owner.is_some() {
+                OWNER_FEED
+            } else {
+                OUTCOMES_FEED
+            })?;
             let rows = stmt.query_map(params![since, owner], |row| Ok((
                  row.get::<_, String>(0)?, row.get::<_, i64>(1)?, row.get::<_, Option<String>>(2)?, row.get::<_, i64>(3)?,
             )))?.collect::<std::result::Result<Vec<_>, _>>()?;
@@ -1856,6 +1866,20 @@ impl ConsentStore {
         })
     }
 }
+
+// The two feeds are separate statements: with both conditions in one, SQLite
+// can't use the index on the owner and reads every settlement for each caller.
+const OWNER_FEED: &str = "SELECT r.elicitation_id,a.settled_at_ms,r.record_json,a.cursor \
+     FROM elicitation_answers a JOIN elicitation_records r USING(elicitation_id) \
+     WHERE a.owner=?2 AND a.cursor>?1 AND r.acknowledged=0 \
+     AND r.state IN ('answered','expired') ORDER BY a.cursor";
+const OUTCOMES_FEED: &str = "SELECT r.elicitation_id,a.settled_at_ms,r.record_json,a.cursor \
+     FROM elicitation_answers a JOIN elicitation_records r USING(elicitation_id) \
+     WHERE ?2 IS NULL AND a.cursor>?1 AND r.sandbox_escape=0 AND r.vault_access=0 \
+     AND r.vault_recovery_passkey=0 AND r.grant_card=0 ORDER BY a.cursor";
+const ANSWERED_WITH_CONTENT: &str = "SELECT elicitation_id FROM elicitation_records \
+     WHERE state='answered' AND record_json IS NOT NULL \
+     AND elicitation_id>COALESCE(?1,'') ORDER BY elicitation_id LIMIT ?2";
 
 fn load(conn: &Connection, id: &str) -> Result<Option<ElicitationRecord>> {
     let raw: Option<Option<String>> = conn
@@ -2174,18 +2198,21 @@ fn release_inputs(conn: &Connection, id: &str) -> Result<()> {
 
 /// Called only on a pending record inside the inserting/settling transaction.
 /// A unique answer id makes an inconsistent double settlement fail and roll back.
+/// `at` is the time the outcome counts from, `now_ms` when it is recorded: an
+/// expiry counts from its deadline, which can lie far in the past after sleep.
 fn terminal(
     conn: &Connection,
     record: &mut ElicitationRecord,
     state: State,
     choice: Option<String>,
     at: i64,
+    now_ms: i64,
 ) -> Result<()> {
     record.state = state;
     record.answered_choice_id = choice;
     record.answered_at_ms = Some(at);
     record.late = record.detached;
-    conn.execute("UPDATE access_notices SET status='superseded' WHERE elicitation_id=?1 AND status='pending' AND purpose='escalated'", [&record.elicitation_id])?;
+    supersede_notices(conn, &record.elicitation_id, &["escalated"])?;
     enqueue_person_notice(
         conn,
         record,
@@ -2214,24 +2241,54 @@ fn terminal(
             )?;
         }
     }
+    close_notices(conn, &record.elicitation_id, now_ms)
+}
+
+/// Drop the waiting notices that a card's new state has made pointless. A
+/// finished notice is never sent again, and it can name commands and paths. So
+/// its text goes, and the row stays to keep it from being queued twice.
+fn supersede_notices(conn: &Connection, id: &str, purposes: &[&str]) -> Result<()> {
+    for purpose in purposes {
+        conn.execute(
+            "UPDATE access_notices SET status='superseded',body_json='' \
+             WHERE elicitation_id=?1 AND status='pending' AND purpose=?2",
+            params![id, purpose],
+        )?;
+    }
     Ok(())
 }
 
-fn expire(conn: &Connection, record: &mut ElicitationRecord) -> Result<()> {
+/// Mark all notices of a card or permission request that was just closed, so
+/// that they are removed `CLOSED_RETENTION_MS` later.
+fn close_notices(conn: &Connection, id: &str, now_ms: i64) -> Result<()> {
+    conn.execute(
+        "UPDATE access_notices SET closed_at_ms=?2 WHERE elicitation_id=?1",
+        params![id, now_ms],
+    )?;
+    Ok(())
+}
+
+fn expire(conn: &Connection, record: &mut ElicitationRecord, now_ms: i64) -> Result<()> {
     terminal(
         conn,
         record,
         State::Expired,
         None,
         record.expires_at_ms.expect("only deadline cards expire"),
+        now_ms,
     )
 }
 
+/// Runs in every sweep, so once a second. Each statement has a partial index
+/// (migration 37) that holds only the rows it is about; a statement whose
+/// condition no longer matches its index reads the whole table instead.
 fn prune(conn: &Connection, now_ms: i64, change_log_rows: i64) -> Result<()> {
     grant_revoke::prune_confirmed(conn, now_ms)?;
     conn.execute(
         "UPDATE elicitation_answers SET sealed_inputs_json=NULL WHERE sealed_inputs_json IS NOT NULL AND \
-         (settled_at_ms<=?1 OR elicitation_id IN (SELECT elicitation_id FROM elicitation_records WHERE expires_at_ms<=?2 OR state='withdrawn'))",
+         (settled_at_ms<=?1 OR EXISTS (SELECT 1 FROM elicitation_records AS card \
+          WHERE card.elicitation_id=elicitation_answers.elicitation_id \
+          AND (card.expires_at_ms<=?2 OR card.state='withdrawn')))",
         params![now_ms.saturating_sub(600_000), now_ms],
     )?;
     // Only cards that still have their content. SQLite counts a row as written
@@ -2241,15 +2298,28 @@ fn prune(conn: &Connection, now_ms: i64, change_log_rows: i64) -> Result<()> {
          WHERE settled_at_ms<=?1 AND record_json IS NOT NULL",
         [now_ms.saturating_sub(RETENTION_MS)],
     )?;
+    let closed_before = now_ms.saturating_sub(CLOSED_RETENTION_MS);
     // Delete answers explicitly: do not rely on foreign key enforcement, which
     // an out-of-band SQLite reader may disable when inspecting this database.
     conn.execute(
         "DELETE FROM elicitation_answers WHERE elicitation_id IN \
-         (SELECT elicitation_id FROM elicitation_records WHERE acknowledged=1 AND record_json IS NULL)", [],
+         (SELECT elicitation_id FROM elicitation_records WHERE acknowledged=1 AND record_json IS NULL \
+          UNION ALL SELECT elicitation_id FROM elicitation_records WHERE settled_at_ms<=?1)",
+        [closed_before],
     )?;
     conn.execute(
         "DELETE FROM elicitation_records WHERE acknowledged=1 AND record_json IS NULL",
         [],
+    )?;
+    // Many requesters can't acknowledge: their session has ended, or they only
+    // ever read a card by its id.
+    conn.execute(
+        "DELETE FROM elicitation_records WHERE settled_at_ms<=?1",
+        [closed_before],
+    )?;
+    conn.execute(
+        "DELETE FROM access_notices WHERE closed_at_ms<=?1",
+        [closed_before],
     )?;
     // Keep the newest change-log rows. Record the compaction boundary before
     // deleting, so a watch cursor inside the deleted range is detected as

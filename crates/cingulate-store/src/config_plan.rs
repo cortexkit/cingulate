@@ -304,6 +304,7 @@ impl ConsentStore {
             record.state = State::Pending;
             save(tx, &record)?;
             enqueue_person_notice(tx, &record, "escalated")?;
+            tx.execute("UPDATE access_notices SET closed_at_ms=NULL WHERE elicitation_id=?1", [id])?;
             Ok(record)
         })
     }

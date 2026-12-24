@@ -103,8 +103,10 @@ projections and pinned corpus bytes are unchanged.
 (connection, WAL, single-writer lease). Migration 1 creates the card and answer
 tables; migration 2 seeds a persistent `el_` id counter, so card ids are never
 reused (`crates/cingulate-store/migrations/`). Settled cards are retained for 24
-hours (`RETENTION_MS`, `crates/cingulate-store/src/lib.rs:19`) and then read as
-tombstones until pruned. The store's own contract is in
+hours (`RETENTION_MS` in `crates/cingulate-store/src/lib.rs`) and then read as
+tombstones: an acknowledged one goes at once, any other 30 days after the
+settlement. Statements that run every second or for every list use partial indexes,
+so they don't take longer with every closed card. The store's own contract is in
 `crates/cingulate-store/README.md`.
 
 ### Lifecycle

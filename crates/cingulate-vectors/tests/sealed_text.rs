@@ -550,7 +550,7 @@ async fn sealed_text_bytes_never_appear_in_notices_logs_lists_or_other_storage()
         .await;
     let sql = fixture.sql();
     let notices: Vec<String> = sql
-        .prepare("SELECT body_json FROM access_notices ORDER BY rowid")
+        .prepare("SELECT body_json FROM queued_notices ORDER BY rowid")
         .unwrap()
         .query_map([], |row| row.get(0))
         .unwrap()

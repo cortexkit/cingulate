@@ -163,7 +163,7 @@ pub async fn generate(public_key: &str, input: Value) -> BTreeMap<String, Vec<u8
     .await;
     let notices: Vec<String> = fixture
         .sql()
-        .prepare("SELECT body_json FROM access_notices ORDER BY rowid")
+        .prepare("SELECT body_json FROM queued_notices ORDER BY rowid")
         .unwrap()
         .query_map([], |row| row.get(0))
         .unwrap()

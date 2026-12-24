@@ -186,6 +186,7 @@ impl Fleet {
             record: None,
             completion: None,
             fleet_error_code: None,
+            requested_at_ms: None,
         }
     }
 }

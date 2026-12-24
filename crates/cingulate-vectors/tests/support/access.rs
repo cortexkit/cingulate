@@ -152,6 +152,7 @@ pub async fn generate_with_resolver(resolver: Arc<dyn Resolver>) -> BTreeMap<Str
             resume_token: None,
         })
         .await;
+    crate::support::keep_notice_texts(&path);
     let mut files = BTreeMap::new();
     let core = Stamp::from_principal(Some(&principal("prefrontal-core")));
     let phone = Stamp {
@@ -327,7 +328,7 @@ pub async fn generate_with_resolver(resolver: Arc<dyn Resolver>) -> BTreeMap<Str
     .await;
     let db = rusqlite::Connection::open(&path).unwrap();
     let mut stmt = db
-        .prepare("SELECT purpose,body_json FROM access_notices ORDER BY rowid")
+        .prepare("SELECT purpose,body_json FROM queued_notices ORDER BY rowid")
         .unwrap();
     for row in stmt
         .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))
@@ -434,7 +435,7 @@ pub async fn generate_with_resolver(resolver: Arc<dyn Resolver>) -> BTreeMap<Str
     .await;
     let withdrawn_body: String = db
         .query_row(
-            "SELECT body_json FROM access_notices WHERE elicitation_id=?1 AND purpose='withdrawn'",
+            "SELECT body_json FROM queued_notices WHERE elicitation_id=?1 AND purpose='withdrawn'",
             [&pending_id],
             |row| row.get(0),
         )
@@ -513,7 +514,7 @@ pub async fn generate_with_resolver(resolver: Arc<dyn Resolver>) -> BTreeMap<Str
     .await;
     let settled_body: String = db
         .query_row(
-            "SELECT body_json FROM access_notices WHERE elicitation_id=?1 AND purpose='settled'",
+            "SELECT body_json FROM queued_notices WHERE elicitation_id=?1 AND purpose='settled'",
             [&id],
             |row| row.get(0),
         )

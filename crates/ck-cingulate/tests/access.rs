@@ -198,7 +198,7 @@ async fn person_consent_filing_enqueues_exact_notice_without_requester_text() {
     );
     let db = rusqlite::Connection::open(&f.path).unwrap();
     let bodies: Vec<String> = db
-        .prepare("SELECT body_json FROM access_notices WHERE elicitation_id=?1 ORDER BY rowid")
+        .prepare("SELECT body_json FROM queued_notices WHERE elicitation_id=?1 ORDER BY rowid")
         .unwrap()
         .query_map([&id], |row| row.get(0))
         .unwrap()
@@ -263,7 +263,11 @@ impl Fixture {
     fn card_notices(&self, id: &str) -> Vec<(String, String, String)> {
         rusqlite::Connection::open(&self.path)
             .unwrap()
-            .prepare("SELECT purpose,status,body_json FROM access_notices WHERE elicitation_id=?1 ORDER BY rowid")
+            .prepare(
+                "SELECT purpose,status,queued.body_json FROM access_notices \
+                 JOIN queued_notices AS queued USING(elicitation_id,purpose) \
+                 WHERE elicitation_id=?1 ORDER BY access_notices.rowid",
+            )
             .unwrap()
             .query_map([id], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))
             .unwrap()
@@ -311,6 +315,17 @@ impl Fixture {
         )
         .unwrap();
         handler.hello_ack(&ack).await;
+        // The store empties a finished notice, so the tests that look at its
+        // exact text read a copy that is made when it is queued.
+        rusqlite::Connection::open(&path)
+            .unwrap()
+            .execute_batch(
+                "CREATE TABLE queued_notices(elicitation_id TEXT, purpose TEXT, body_json TEXT);
+                 CREATE TRIGGER keep_queued_notices AFTER INSERT ON access_notices BEGIN
+                     INSERT INTO queued_notices VALUES (NEW.elicitation_id, NEW.purpose, NEW.body_json);
+                 END;",
+            )
+            .unwrap();
         Self {
             _dir: dir,
             path,
@@ -1757,7 +1772,7 @@ async fn core_withdraw_records_principal_and_notice() {
         let db = rusqlite::Connection::open(&f.path).unwrap();
         let body: String = db
             .query_row(
-                "SELECT body_json FROM access_notices WHERE elicitation_id=?1 AND purpose='withdrawn'",
+                "SELECT body_json FROM queued_notices WHERE elicitation_id=?1 AND purpose='withdrawn'",
                 [&id],
                 |r| r.get(0),
             )
@@ -1985,7 +2000,7 @@ async fn assert_access_asker_gone(kind: ScopeKind, escalate: bool) {
     let db = rusqlite::Connection::open(&f.path).unwrap();
     let body: String = db
         .query_row(
-            "SELECT body_json FROM access_notices WHERE elicitation_id=?1 AND purpose='settled'",
+            "SELECT body_json FROM queued_notices WHERE elicitation_id=?1 AND purpose='settled'",
             [&id],
             |row| row.get(0),
         )

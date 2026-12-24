@@ -760,8 +760,10 @@ impl Handler {
                     )
                     .await?;
                 } else if let Some(row) = row {
-                    self.with_store(|store| store.save_local_fleet_revoke(row))
-                        .await?;
+                    self.with_store(|store| {
+                        store.save_local_fleet_revoke(row, self.inner.options.clock.now_ms())
+                    })
+                    .await?;
                 }
                 revoke_here(
                     runtime,
@@ -1029,7 +1031,9 @@ impl Handler {
             } else if let Some(row) = &fleet {
                 // Legacy callers still get the direct call even if no consent store is open.
                 if let Err(error) = self
-                    .with_store(|store| store.save_local_fleet_revoke(row))
+                    .with_store(|store| {
+                        store.save_local_fleet_revoke(row, self.inner.options.clock.now_ms())
+                    })
                     .await
                 {
                     tracing::warn!(%error, module, "could not keep legacy fleet revoke row");

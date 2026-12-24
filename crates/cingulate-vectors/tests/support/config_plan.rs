@@ -334,7 +334,7 @@ pub async fn generate() -> BTreeMap<String, Vec<u8>> {
         .await;
     let db = f.sql();
     let mut rows = db
-        .prepare("SELECT body_json FROM access_notices WHERE elicitation_id=?1 ORDER BY rowid")
+        .prepare("SELECT body_json FROM queued_notices WHERE elicitation_id=?1 ORDER BY rowid")
         .unwrap();
     let notices: Vec<Value> = rows
         .query_map([&id], |r| r.get::<_, String>(0))

@@ -1,0 +1,276 @@
+//! What a store that has been in use for a long time removes, and how migration
+//! 37 takes over the rows of older stores.
+use super::*;
+use cingulate_store::{CLOSED_RETENTION_MS, MIGRATIONS};
+
+/// A store as the release before migration 37 left it.
+fn version_36(scratch: &Scratch) -> Connection {
+    let old = cortexkit_store::open_sqlite(&scratch.descriptor).unwrap();
+    old.with_conn(|conn| {
+        conn.create_scalar_function(
+            "cingulate_migration14_normalize_audit",
+            1,
+            rusqlite::functions::FunctionFlags::SQLITE_UTF8,
+            |ctx| ctx.get::<String>(0),
+        )
+    })
+    .unwrap();
+    old.migrate(MIGRATION_NAMESPACE, &MIGRATIONS[..36]).unwrap();
+    drop(old);
+    scratch.sql()
+}
+
+type NoticeRow = (String, String, String, Option<i64>);
+
+/// Card, purpose, text and closing time of every notice.
+fn notices(conn: &Connection) -> Vec<NoticeRow> {
+    conn.prepare(
+        "SELECT elicitation_id,purpose,body_json,closed_at_ms FROM access_notices ORDER BY rowid",
+    )
+    .unwrap()
+    .query_map([], |row| {
+        Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?))
+    })
+    .unwrap()
+    .collect::<rusqlite::Result<_>>()
+    .unwrap()
+}
+
+fn count(conn: &Connection, table: &str) -> i64 {
+    conn.query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |row| {
+        row.get(0)
+    })
+    .unwrap()
+}
+
+fn seconds() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64
+}
+
+#[test]
+fn migration_gives_every_notice_its_closing_time_and_empties_finished_ones() {
+    let scratch = Scratch::new();
+    let conn = version_36(&scratch);
+    // The cards and requests need no content here: only their state counts.
+    conn.execute_batch(
+        r#"INSERT INTO elicitation_records(elicitation_id,owner,state,settled_at_ms) VALUES
+             ('el_open','o','pending',NULL),('el_closed','o','answered',5000);
+           INSERT INTO access_asks(elicitation_id,principal,owner,state,record_json) VALUES
+             ('acc_open','p','{}','pending:user','{}'),
+             ('acc_closed','p','{}','settled','{"settled_at_ms":7000}'),
+             ('acc_no_time','p','{}','settled','{}');
+           INSERT INTO access_notices(elicitation_id,purpose,body_json,status) VALUES
+             ('el_open','escalated','{"a":1}','delivered'),
+             ('el_closed','escalated','{"a":2}','superseded'),
+             ('el_closed','settled','{"a":3}','pending'),
+             ('acc_open','user_ask','{"a":4}','pending'),
+             ('acc_closed','user_ask','{"a":5}','delivered'),
+             ('acc_closed','settled','{"a":6}','unclaimed'),
+             ('acc_no_time','settled','{"a":7}','refused'),
+             ('el_removed','settled','{"a":8}','pending');
+           INSERT INTO fleet_revoke_rows(module,row_id,grant_id,row_key,row_json) VALUES
+             ('plexus','row','grant','key','{}');"#,
+    )
+    .unwrap();
+    let before = seconds() * 1000;
+    let store = cortexkit_store::open_sqlite(&scratch.descriptor).unwrap();
+    store.migrate(MIGRATION_NAMESPACE, &MIGRATIONS).unwrap();
+    let after = seconds() * 1000;
+
+    let rows = notices(&conn);
+    let expected = [
+        ("el_open", "", None),
+        ("el_closed", "", Some(5000)),
+        ("el_closed", r#"{"a":3}"#, Some(5000)),
+        ("acc_open", r#"{"a":4}"#, None),
+        ("acc_closed", "", Some(7000)),
+        ("acc_closed", "", Some(7000)),
+    ];
+    for (row, (id, body, closed)) in rows.iter().zip(expected) {
+        assert_eq!((row.0.as_str(), row.2.as_str(), row.3), (id, body, closed));
+    }
+    // Without a known closing time the migration's own time counts.
+    assert_eq!(rows[6].2, "");
+    assert_eq!(rows[7].2, r#"{"a":8}"#);
+    let requested: i64 = conn
+        .query_row("SELECT requested_at_ms FROM fleet_revoke_rows", [], |row| {
+            row.get(0)
+        })
+        .unwrap();
+    for at in [rows[6].3.unwrap(), rows[7].3.unwrap(), requested] {
+        assert!((before..=after).contains(&at), "{at}");
+    }
+}
+
+#[test]
+fn an_interrupted_migration_leaves_the_old_store_and_starts_again() {
+    let scratch = Scratch::new();
+    let conn = version_36(&scratch);
+    conn.execute_batch(
+        r#"INSERT INTO elicitation_records(elicitation_id,owner,state,settled_at_ms)
+             VALUES ('el_closed','o','answered',5000);
+           INSERT INTO access_notices(elicitation_id,purpose,body_json,status)
+             VALUES ('el_closed','settled','{"a":1}','delivered');
+           -- Stops the migration after it has changed the notices.
+           CREATE INDEX elicitation_answers_sealed ON elicitation_answers(owner);"#,
+    )
+    .unwrap();
+    let version = || -> i64 {
+        conn.query_row(
+            "SELECT MAX(version) FROM cortexkit_schema_version WHERE namespace=?1",
+            [MIGRATION_NAMESPACE],
+            |row| row.get(0),
+        )
+        .unwrap()
+    };
+    assert!(ConsentStore::open(&scratch.descriptor, 6000).is_err());
+    assert_eq!(version(), 36);
+    assert_eq!(
+        conn.query_row("SELECT body_json FROM access_notices", [], |row| row
+            .get::<_, String>(0))
+            .unwrap(),
+        r#"{"a":1}"#
+    );
+    assert!(conn
+        .prepare("SELECT closed_at_ms FROM access_notices")
+        .is_err());
+
+    conn.execute_batch("DROP INDEX elicitation_answers_sealed")
+        .unwrap();
+    drop(ConsentStore::open(&scratch.descriptor, 6000).unwrap());
+    assert_eq!(version(), i64::from(MIGRATIONS.last().unwrap().version));
+    assert_eq!(notices(&conn)[0].3, Some(5000));
+}
+
+#[test]
+fn closed_cards_nobody_acknowledged_are_removed_after_thirty_days() {
+    let scratch = Scratch::new();
+    let (store, _) = scratch.open(0);
+    let owner = identity("direct", "ended");
+    let settled = store.create(&owner, request(), 0).unwrap().record;
+    let open = store.create(&owner, request(), 0).unwrap().record;
+    store
+        .answer(&settled.elicitation_id, "allow_once", 10)
+        .unwrap();
+    let last = store.answers(&owner.owner, 0, 10).unwrap().cursor;
+
+    // A day later the row has no content, and still tells its requester.
+    store.sweep(10 + CLOSED_RETENTION_MS - 1).unwrap();
+    let conn = scratch.sql();
+    let feed = store
+        .answers(&owner.owner, 0, 10 + CLOSED_RETENTION_MS - 1)
+        .unwrap();
+    assert_eq!(feed.records[0]["elicitation_id"], settled.elicitation_id);
+    assert_eq!(
+        notices(&conn)
+            .iter()
+            .filter(|notice| notice.0 == settled.elicitation_id)
+            .count(),
+        2
+    );
+
+    store.sweep(10 + CLOSED_RETENTION_MS).unwrap();
+    assert!(store.owner(&settled.elicitation_id).unwrap().is_none());
+    assert!(notices(&conn)
+        .iter()
+        .all(|notice| notice.0 == open.elicitation_id));
+    // The second card expired only in that first late sweep.
+    assert!(store.owner(&open.elicitation_id).unwrap().is_some());
+    // Positions stay above everything that was ever given out.
+    let feed = store
+        .answers(&owner.owner, last, 10 + CLOSED_RETENTION_MS)
+        .unwrap();
+    assert!(feed.cursor > last);
+}
+
+#[test]
+fn permission_requests_stay_when_their_notices_are_removed() {
+    let scratch = Scratch::new();
+    let (store, _) = scratch.open(0);
+    let asker = cingulate_store::AccessIdentity {
+        principal: "reserved:aft".into(),
+        scope_owner: Some("reserved:prefrontal-core".into()),
+        asker: cingulate_store::ScopeIdentity {
+            scope_ref: "head".into(),
+            scope_epoch: 1,
+            agent_id: Some("agent".into()),
+        },
+        scope_kind: "head".into(),
+        harness: "test".into(),
+        head: None,
+    };
+    let ask = |key: &str| {
+        let request = cingulate_decode::AccessRequest::decode(json!({
+            "kind":"tool_permission","call_key":key,"tool":"read","operation":"read",
+            "paths":["/tmp/file"],"reason":"Read file","args_hash":"hash","pattern":"/tmp/file"
+        }))
+        .unwrap();
+        store
+            .access_create(asker.clone(), request, 0)
+            .unwrap()
+            .record
+            .elicitation_id
+    };
+    let (closed, open) = (ask("closed"), ask("open"));
+    for notice in store.access_notices(1).unwrap() {
+        store.access_notice_result(&notice, "ok", 1).unwrap();
+    }
+    store.access_withdraw("reserved:aft", &closed, 5).unwrap();
+    let conn = scratch.sql();
+    store.sweep(6).unwrap();
+    let bodies: Vec<_> = notices(&conn)
+        .into_iter()
+        .map(|(id, purpose, body, closed)| (id, purpose, body.is_empty(), closed))
+        .collect();
+    assert_eq!(
+        bodies,
+        [
+            (closed.clone(), "user_ask".into(), true, Some(5)),
+            (open.clone(), "user_ask".into(), true, None),
+            (closed.clone(), "withdrawn".into(), false, Some(5)),
+        ],
+        "only the notice that still has to be sent keeps its text"
+    );
+
+    store.sweep(5 + CLOSED_RETENTION_MS).unwrap();
+    assert_eq!(notices(&conn).len(), 1);
+    assert_eq!(notices(&conn)[0].0, open);
+    assert_eq!(count(&conn, "access_asks"), 2);
+    assert_eq!(
+        store.access_get(&closed).unwrap().unwrap().outcome,
+        Some("access_withdrawn".into())
+    );
+}
+
+#[test]
+fn a_kept_fleet_removal_remembers_when_the_person_asked() {
+    let scratch = Scratch::new();
+    let (store, _) = scratch.open(0);
+    let mut row = cingulate_store::FleetRevokeRow {
+        module: "plexus".into(),
+        row_id: "row".into(),
+        grant_id: "grant".into(),
+        row_key: "key".into(),
+        row: json!({}),
+        revoke_id: None,
+        record: None,
+        completion: None,
+        fleet_error_code: None,
+        requested_at_ms: None,
+    };
+    let requested = || store.fleet_revoke_rows().unwrap()[0].requested_at_ms;
+    store.save_local_fleet_revoke(&row, 100).unwrap();
+    assert_eq!(requested(), Some(100));
+    // Asking again for this computer only changes nothing that was kept.
+    store.save_local_fleet_revoke(&row, 200).unwrap();
+    assert_eq!(requested(), Some(100));
+    // Removing it from all computers is a new request.
+    row.row = json!({"id":"row"});
+    store
+        .enqueue_revoke("plexus", "row", None, 300, Some((&row, true)), None)
+        .unwrap();
+    assert_eq!(requested(), Some(300));
+}

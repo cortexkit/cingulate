@@ -156,6 +156,7 @@ fn checked_all_computers_removal_upgrades_or_replaces_an_unchecked_revoke() {
         record: None,
         completion: None,
         fleet_error_code: None,
+        requested_at_ms: None,
     };
     let kept_revoke = || {
         store.fleet_revoke_rows().unwrap()[0]
@@ -344,6 +345,7 @@ fn revoke_check_migration_keeps_pending_revokes_as_unchecked() {
     let scratch = Scratch::new();
     drop(scratch.open(100));
     let conn = scratch.sql();
+    crate::revert_long_running_store_migration(&conn);
     conn.execute_batch(
         "DROP TRIGGER cingulate_change_card_insert;
          DROP TRIGGER cingulate_change_card_update;
@@ -380,7 +382,7 @@ fn revoke_check_migration_keeps_pending_revokes_as_unchecked() {
                 |row| row.get::<_, i64>(0)
             )
             .unwrap(),
-        36
+        i64::from(MIGRATIONS.last().unwrap().version)
     );
 }
 
@@ -600,6 +602,7 @@ fn enqueue_fleet_removal(store: &ConsentStore, all_computers: bool) -> String {
         record: None,
         completion: None,
         fleet_error_code: None,
+        requested_at_ms: None,
     };
     let event = store
         .enqueue_revoke(
@@ -879,6 +882,7 @@ fn renewed_fleet_revoke_is_confirmed_without_a_replacement() {
         record: None,
         completion: None,
         fleet_error_code: None,
+        requested_at_ms: None,
     };
     let first = store
         .enqueue_revoke(
@@ -1103,6 +1107,6 @@ fn renewal_migration_opens_version_35_revokes_as_not_renewed() {
                 |row| row.get::<_, i64>(0),
             )
             .unwrap(),
-        36
+        i64::from(MIGRATIONS.last().unwrap().version)
     );
 }

@@ -241,6 +241,20 @@ impl Notifier for Recorder {
     }
 }
 
+/// The store empties a notice as soon as it is finished. Samples and tests that
+/// look at a notice's exact text read this copy, made when it is queued.
+pub fn keep_notice_texts(path: &std::path::Path) {
+    Connection::open(path)
+        .unwrap()
+        .execute_batch(
+            "CREATE TABLE IF NOT EXISTS queued_notices(elicitation_id TEXT, purpose TEXT, body_json TEXT);
+             CREATE TRIGGER IF NOT EXISTS keep_queued_notices AFTER INSERT ON access_notices BEGIN
+                 INSERT INTO queued_notices VALUES (NEW.elicitation_id, NEW.purpose, NEW.body_json);
+             END;",
+        )
+        .unwrap();
+}
+
 pub struct Fixture {
     pub handler: Handler,
     pub clock: Arc<TestClock>,
@@ -351,6 +365,7 @@ impl Fixture {
             })
             .await;
         assert_eq!(handler.health_report().status, HealthStatus::Ok);
+        keep_notice_texts(path);
     }
 
     /// Replace the handler with a new one over the same store, as a process

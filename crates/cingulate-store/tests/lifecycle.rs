@@ -24,6 +24,8 @@ static NEXT_TEMP: AtomicU64 = AtomicU64::new(0);
 mod grant_revoke;
 #[path = "lifecycle/open_cards.rs"]
 mod open_cards;
+#[path = "lifecycle/long_running.rs"]
+mod long_running;
 #[path = "lifecycle/prefrontal.rs"]
 mod prefrontal;
 
@@ -1734,6 +1736,7 @@ fn pending_revision_migrates_existing_cards_without_rewriting_them() {
     let record = store.create(&owner, request(), 100).unwrap().record;
     drop(store);
     let before = rows(&scratch.sql(), "elicitation_records");
+    revert_long_running_store_migration(&scratch.sql());
     scratch
         .sql()
         .execute_batch(
@@ -1797,7 +1800,24 @@ fn pending_revision_migrates_existing_cards_without_rewriting_them() {
     assert_eq!(store.pending_revision().unwrap(), 1);
 }
 
+/// Take back migration 37, for tests that rebuild an older schema by hand.
+fn revert_long_running_store_migration(conn: &Connection) {
+    conn.execute_batch(
+        "DROP INDEX access_notices_waiting;
+         DROP INDEX access_notices_closed;
+         ALTER TABLE access_notices DROP COLUMN closed_at_ms;
+         ALTER TABLE fleet_revoke_rows DROP COLUMN requested_at_ms;
+         DROP INDEX access_asks_open;
+         DROP INDEX elicitation_content;
+         DROP INDEX elicitation_answered_content;
+         DROP INDEX elicitation_acknowledged_empty;
+         DROP INDEX elicitation_answers_sealed;",
+    )
+    .unwrap();
+}
+
 fn revert_grant_card_groups_migration(conn: &Connection) {
+    revert_long_running_store_migration(conn);
     conn.execute_batch(
         "DROP TRIGGER cingulate_change_card_insert;
          DROP TRIGGER cingulate_change_card_update;
@@ -2218,9 +2238,11 @@ fn optional_expiry_migration_preserves_all_existing_rows_and_cursors() {
         Value::Null,
     ]];
     expected.extend(notices);
-    // Migration 12 adds round zero without changing any earlier outbox value.
-    for row in &mut expected {
+    // Migration 12 adds round zero and migration 37 the time at which the card
+    // was closed, without changing any earlier outbox value.
+    for (row, closed_at) in expected.iter_mut().zip([Value::Null, json!(101)]) {
         row.push(json!(0));
+        row.push(closed_at);
     }
     assert_eq!(rows(&scratch.sql(), "access_notices"), expected);
     assert!(rows(&scratch.sql(), "pragma_foreign_key_check").is_empty());
@@ -2352,7 +2374,6 @@ fn person_notice_backfill_survives_two_starts() {
         json!({"scope_ref":"sc_asker","scope_epoch":3})
     );
     assert!(notices[0].body.get("head").is_none());
-    let bytes = notices[0].body_json.clone();
     store.access_notice_result(&notices[0], "ok", 102).unwrap();
     drop(store);
     let (store, _) = scratch.open(103);
@@ -2362,7 +2383,8 @@ fn person_notice_backfill_survives_two_starts() {
             Ok((row.get(0)?, row.get(1)?))
         })
         .unwrap();
-    assert_eq!(rows, (1, bytes));
+    // Delivered: the row still stops a second notice, but has no text any more.
+    assert_eq!(rows, (1, String::new()));
 }
 
 #[test]
@@ -2548,8 +2570,14 @@ fn execution_scan_bounds_ineligible_rows_and_reaches_later_answers() {
     let scratch = Scratch::new();
     let (store, _) = scratch.open(100);
     let owner = scoped_identity();
+    // Answered cards that already have their report: looked at, never returned.
     for _ in 0..39 {
-        store.create(&owner, request(), 100).unwrap();
+        let reported = store.create(&owner, request(), 100).unwrap().record;
+        let id = &reported.elicitation_id;
+        store.answer(id, "allow_once", 101).unwrap();
+        store
+            .report_execution(&owner.owner, id, "executed", None, 101)
+            .unwrap();
     }
     let id = store
         .create(&owner, request(), 100)

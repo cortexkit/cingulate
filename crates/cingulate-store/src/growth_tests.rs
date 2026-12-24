@@ -1,0 +1,83 @@
+use std::sync::{
+    atomic::{AtomicU64, Ordering},
+    Arc,
+};
+
+use rusqlite::Connection;
+
+use crate::{
+    access, storage_descriptor, test_support::scratch_root, ConsentStore, StorageBackend,
+    ANSWERED_WITH_CONTENT, CHANGE_LOG_ROWS, OWNER_FEED, RETENTION_MS,
+};
+
+const CLOSED_CARDS: i64 = 20_000;
+
+/// What runs every second, or for every list and answer, must not take longer
+/// with every card that was ever filed. The clean-up is measured in SQLite's
+/// own steps, because time depends on the machine.
+#[test]
+fn routine_work_does_not_grow_with_the_number_of_closed_cards() {
+    let root = scratch_root("cingulate-growth");
+    let descriptor = storage_descriptor(None, root.to_str().unwrap());
+    let now = 10 * RETENTION_MS;
+    drop(ConsentStore::open(&descriptor, now).unwrap());
+    let StorageBackend::Sqlite { path } = &descriptor.backend else {
+        unreachable!()
+    };
+    let mut conn = Connection::open(path).unwrap();
+    let closed_at = now - 2 * RETENTION_MS;
+    let tx = conn.transaction().unwrap();
+    for sql in [
+        "INSERT INTO elicitation_records(elicitation_id,owner,state,settled_at_ms) \
+         VALUES ('el_old_'||?1,'somebody','answered',?2)",
+        "INSERT INTO elicitation_answers(elicitation_id,owner,settled_at_ms) \
+         VALUES ('el_old_'||?1,'somebody',?2)",
+        "INSERT INTO access_asks(elicitation_id,principal,owner,state,record_json) \
+         VALUES ('acc_old_'||?1,'reserved:aft','{}','settled',?2)",
+        "INSERT INTO access_notices(elicitation_id,purpose,body_json,status,closed_at_ms) \
+         VALUES ('el_old_'||?1,'settled','','delivered',?2)",
+    ] {
+        let mut insert = tx.prepare(sql).unwrap();
+        for number in 0..CLOSED_CARDS {
+            insert.execute((number, closed_at)).unwrap();
+        }
+    }
+    // Cuts the change log that the rows above have filled.
+    crate::prune(&tx, now, CHANGE_LOG_ROWS).unwrap();
+    tx.commit().unwrap();
+
+    let steps = Arc::new(AtomicU64::new(0));
+    let count = steps.clone();
+    conn.progress_handler(
+        100,
+        Some(move || {
+            count.fetch_add(100, Ordering::Relaxed);
+            false
+        }),
+    )
+    .unwrap();
+    crate::prune(&conn, now, CHANGE_LOG_ROWS).unwrap();
+    let steps = steps.load(Ordering::Relaxed);
+    // Reading each closed card once takes several times as many.
+    assert!(steps < CLOSED_CARDS as u64, "a sweep took {steps} steps");
+
+    // A read may only walk through an index that holds the open rows alone.
+    for (sql, index) in [
+        (OWNER_FEED, "elicitation_answers_owner"),
+        (ANSWERED_WITH_CONTENT, "elicitation_answered_content"),
+        (access::OPEN_REQUESTS, "access_asks_open"),
+        (access::OPEN_REQUESTS_PAGE, "access_asks_open"),
+        (access::DUE_NOTICES, "access_notices_waiting"),
+    ] {
+        let mut explain = conn.prepare(&format!("EXPLAIN QUERY PLAN {sql}")).unwrap();
+        let nulls = vec![rusqlite::types::Null; explain.parameter_count()];
+        let plan: Vec<String> = explain
+            .query_map(rusqlite::params_from_iter(nulls), |row| row.get(3))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap();
+        assert!(plan[0].contains(index), "{sql}: {plan:?}");
+    }
+    drop(conn);
+    std::fs::remove_dir_all(&root).unwrap();
+}

@@ -82,6 +82,8 @@ pub struct FleetRevokeRow {
     pub record: Option<FleetRecordRef>,
     pub completion: Option<FleetRevokeCompletion>,
     pub fleet_error_code: Option<String>,
+    /// When the person asked for this removal. `None` until the row is saved.
+    pub requested_at_ms: Option<i64>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -476,8 +478,12 @@ impl ConsentStore {
         })
     }
 
-    pub fn save_local_fleet_revoke(&self, row: &FleetRevokeRow) -> Result<()> {
-        self.transaction(|tx| Ok(save_fleet_row(tx, row, None)?))
+    pub fn save_local_fleet_revoke(
+        &self,
+        row: &FleetRevokeRow,
+        requested_at_ms: i64,
+    ) -> Result<()> {
+        self.transaction(|tx| Ok(save_fleet_row(tx, row, None, requested_at_ms)?))
     }
 
     pub fn fleet_revoke_rows(&self) -> Result<Vec<FleetRevokeRow>> {
@@ -486,7 +492,8 @@ impl ConsentStore {
                 "SELECT module,row_id,grant_id,row_key,row_json,revoke_id,record_id,record_digest, \
                         completed_at_ms,completed_targets_json,fleet_error_code, \
                         revoke_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM grant_revokes \
-                            WHERE revoke_id=fleet_revoke_rows.revoke_id AND confirmed_at_ms IS NULL) \
+                            WHERE revoke_id=fleet_revoke_rows.revoke_id AND confirmed_at_ms IS NULL), \
+                        requested_at_ms \
                  FROM fleet_revoke_rows ORDER BY module,row_id,grant_id,row_key",
             )?;
             let rows = stmt.query_map([], |row| {
@@ -512,6 +519,7 @@ impl ConsentStore {
                         .transpose()?,
                     fleet_error_code: row.get(10)?,
                     confirmed: row.get(11)?,
+                    requested_at_ms: Some(row.get(12)?),
                 })
             })?;
             Ok(rows.collect::<rusqlite::Result<_>>()?)
@@ -650,7 +658,12 @@ fn enqueue(
             )?;
         }
         if let Some((snapshot, all)) = fleet {
-            save_fleet_row(tx, snapshot, all.then_some(row.event.revoke_id.as_str()))?;
+            save_fleet_row(
+                tx,
+                snapshot,
+                all.then_some(row.event.revoke_id.as_str()),
+                requested_at_ms,
+            )?;
         }
         return Ok(row);
     }
@@ -671,7 +684,12 @@ fn enqueue(
         read_pending,
     )?;
     if let Some((snapshot, all)) = fleet {
-        save_fleet_row(tx, snapshot, all.then_some(revoke_id.as_str()))?;
+        save_fleet_row(
+            tx,
+            snapshot,
+            all.then_some(revoke_id.as_str()),
+            requested_at_ms,
+        )?;
     }
     Ok(row)
 }
@@ -680,12 +698,14 @@ fn save_fleet_row(
     conn: &Connection,
     row: &FleetRevokeRow,
     revoke_id: Option<&str>,
+    requested_at_ms: i64,
 ) -> rusqlite::Result<()> {
     conn.execute(
-        "INSERT INTO fleet_revoke_rows(module,row_id,grant_id,row_key,row_json,revoke_id) \
-         VALUES (?1,?2,?3,?4,?5,?6) \
+        "INSERT INTO fleet_revoke_rows(module,row_id,grant_id,row_key,row_json,revoke_id,requested_at_ms) \
+         VALUES (?1,?2,?3,?4,?5,?6,?7) \
          ON CONFLICT(module,row_id,grant_id,row_key) DO UPDATE SET \
-         row_json=excluded.row_json,revoke_id=excluded.revoke_id,record_id=NULL,record_digest=NULL,fleet_error_code=NULL \
+         row_json=excluded.row_json,revoke_id=excluded.revoke_id,record_id=NULL,record_digest=NULL,fleet_error_code=NULL, \
+         requested_at_ms=excluded.requested_at_ms \
          WHERE (excluded.revoke_id IS NOT NULL AND fleet_revoke_rows.revoke_id IS NULL)",
         params![
             row.module,
@@ -693,7 +713,8 @@ fn save_fleet_row(
             row.grant_id,
             row.row_key,
             row.row.to_string(),
-            revoke_id
+            revoke_id,
+            requested_at_ms
         ],
     )?;
     Ok(())

@@ -186,7 +186,7 @@ async fn author_text_never_enters_outbox_notices_or_push_pointers() {
             .await;
         let db = fixture.sql();
         let mut query = db
-            .prepare("SELECT body_json FROM access_notices ORDER BY rowid")
+            .prepare("SELECT body_json FROM queued_notices ORDER BY rowid")
             .unwrap();
         let notices: Vec<Value> = query
             .query_map([], |row| row.get::<_, String>(0))

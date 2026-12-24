@@ -522,10 +522,22 @@ pub struct Notice {
     pub body: Value,
     /// The stored body exactly as queued. Sending these bytes keeps the key
     /// order that pinned wire formats specify; `body` is the same JSON parsed.
+    /// The store empties it as soon as the notice is finished.
     pub body_json: String,
     pub attempts: i64,
     pub round: u64,
 }
+
+pub(crate) const OPEN_REQUESTS: &str = "SELECT record_json FROM access_asks \
+     WHERE state>='pending:' AND state<'pending;' ORDER BY elicitation_id";
+pub(crate) const OPEN_REQUESTS_PAGE: &str = "SELECT record_json FROM access_asks \
+     WHERE state>='pending:' AND state<'pending;' AND elicitation_id>COALESCE(?1,'') \
+     ORDER BY elicitation_id LIMIT ?2";
+pub(crate) const DUE_NOTICES: &str =
+    "SELECT elicitation_id,purpose,body_json,attempts,round FROM access_notices AS current \
+     WHERE status='pending' AND retry_at_ms<=?1 AND NOT EXISTS \
+     (SELECT 1 FROM access_notices AS earlier WHERE earlier.elicitation_id=current.elicitation_id \
+      AND earlier.round<current.round AND earlier.status='pending') ORDER BY rowid";
 
 fn load(conn: &Connection, id: &str) -> Result<Option<AccessRecord>> {
     let raw: Option<String> = conn
@@ -563,7 +575,11 @@ fn settle(conn: &Connection, record: &mut AccessRecord, outcome: &str, now: i64)
     };
     record.outcome = Some(outcome.into());
     record.settled_at_ms = Some(now);
-    conn.execute("UPDATE access_notices SET status='superseded' WHERE elicitation_id=?1 AND status='pending' AND purpose IN ('head_ask','user_ask','escalated')", [&record.elicitation_id])?;
+    crate::supersede_notices(
+        conn,
+        &record.elicitation_id,
+        &["head_ask", "user_ask", "escalated"],
+    )?;
     save(conn, record)?;
     enqueue(
         conn,
@@ -573,7 +589,8 @@ fn settle(conn: &Connection, record: &mut AccessRecord, outcome: &str, now: i64)
         } else {
             "settled"
         },
-    )
+    )?;
+    crate::close_notices(conn, &record.elicitation_id, now)
 }
 
 impl ConsentStore {
@@ -621,9 +638,13 @@ impl ConsentStore {
     }
     pub fn access_pending(&self) -> Result<Vec<AccessRecord>> {
         self.read(|conn| {
-            let mut stmt = conn.prepare("SELECT record_json FROM access_asks WHERE state LIKE 'pending:%' ORDER BY elicitation_id")?;
-            let rows = stmt.query_map([], |r| r.get::<_, String>(0))?.collect::<std::result::Result<Vec<_>, _>>()?;
-            rows.into_iter().map(|s| serde_json::from_str(&s).map_err(Into::into)).collect()
+            let mut stmt = conn.prepare(OPEN_REQUESTS)?;
+            let rows = stmt
+                .query_map([], |r| r.get::<_, String>(0))?
+                .collect::<std::result::Result<Vec<_>, _>>()?;
+            rows.into_iter()
+                .map(|s| serde_json::from_str(&s).map_err(Into::into))
+                .collect()
         })
     }
     pub fn access_pending_page(
@@ -632,9 +653,13 @@ impl ConsentStore {
         limit: usize,
     ) -> Result<Vec<AccessRecord>> {
         self.read(|conn| {
-            let mut stmt = conn.prepare("SELECT record_json FROM access_asks WHERE state LIKE 'pending:%' AND elicitation_id>COALESCE(?1,'') ORDER BY elicitation_id LIMIT ?2")?;
-            let rows = stmt.query_map(params![after, limit as i64], |r| r.get::<_, String>(0))?.collect::<std::result::Result<Vec<_>, _>>()?;
-            rows.into_iter().map(|s| serde_json::from_str(&s).map_err(Into::into)).collect()
+            let mut stmt = conn.prepare(OPEN_REQUESTS_PAGE)?;
+            let rows = stmt
+                .query_map(params![after, limit as i64], |r| r.get::<_, String>(0))?
+                .collect::<std::result::Result<Vec<_>, _>>()?;
+            rows.into_iter()
+                .map(|s| serde_json::from_str(&s).map_err(Into::into))
+                .collect()
         })
     }
     pub fn access_answer(
@@ -681,37 +706,74 @@ impl ConsentStore {
         now: i64,
     ) -> Result<Option<AccessMutation>> {
         self.transaction(|tx| {
-            let Some(mut record) = load(tx, id)? else { return Ok(None); };
+            let Some(mut record) = load(tx, id)? else {
+                return Ok(None);
+            };
             let grant = matches!(answer.answer.as_str(), "allow_once" | "allow_scope");
             let requires_presence = grant && record.request.requires_presence();
-            let code = if !record.pending() { Some("conflict") }
-                else if record.request.informational() { Some("elicitation_invalid_choice") }
-                else if answer.surface == "head" {
-                    if !is_prefrontal_principal(&answer.principal) { Some("access_wrong_leg") }
-                    else if record.state == "pending:user" && answer.answer == "deny" && matches!(record.request, AccessRequest::ToolPermission { .. }) {
-                        match record.escalating_head() {
-                            Some(head) if answer.answered_by.as_ref() == Some(head) => None,
-                            Some(_) => Some("access_wrong_head"),
-                            None => Some("access_wrong_leg"),
-                        }
+            let code = if !record.pending() {
+                Some("conflict")
+            } else if record.request.informational() {
+                Some("elicitation_invalid_choice")
+            } else if answer.surface == "head" {
+                if !is_prefrontal_principal(&answer.principal) {
+                    Some("access_wrong_leg")
+                } else if record.state == "pending:user"
+                    && answer.answer == "deny"
+                    && matches!(record.request, AccessRequest::ToolPermission { .. })
+                {
+                    match record.escalating_head() {
+                        Some(head) if answer.answered_by.as_ref() == Some(head) => None,
+                        Some(_) => Some("access_wrong_head"),
+                        None => Some("access_wrong_leg"),
                     }
-                    else if record.state != "pending:head" { Some("access_wrong_leg") }
-                    else if answer.answered_by.as_ref() != record.identity.head.as_ref() { Some("access_wrong_head") }
-                    else if requires_presence { Some("elicitation_presence_required") }
-                    else if grant && record.request.head_policy() != Some("allow") { Some("access_head_not_held") }
-                    else if !record.answers().contains(&answer.answer.as_str()) { Some("elicitation_invalid_choice") } else { None }
-                } else if answer.surface != "user" || (answer.principal != "reserved:callosum" && !operator_authorized) || record.state != "pending:user" { Some("access_wrong_leg") }
-                else if record.session_choice_not_offered(&answer.answer) { Some(CardAnswerRefusal::ChoiceNotOffered.code()) }
-                else if !record.answers().contains(&answer.answer.as_str()) { Some("elicitation_invalid_choice") }
-                else if requires_presence && !presence_verified { Some("elicitation_presence_required") }
-                else { None };
-            record.push_attempt(AnswerAttempt { via: answer.via, device: device.map(str::to_owned), params_bytes: None, surface: answer.surface.clone(), principal: answer.principal, at_ms: now, answer: answer.answer.clone(), note: answer.note.clone(), answered_by: answer.answered_by, result: code.unwrap_or("accepted").into() });
+                } else if record.state != "pending:head" {
+                    Some("access_wrong_leg")
+                } else if answer.answered_by.as_ref() != record.identity.head.as_ref() {
+                    Some("access_wrong_head")
+                } else if requires_presence {
+                    Some("elicitation_presence_required")
+                } else if grant && record.request.head_policy() != Some("allow") {
+                    Some("access_head_not_held")
+                } else if !record.answers().contains(&answer.answer.as_str()) {
+                    Some("elicitation_invalid_choice")
+                } else {
+                    None
+                }
+            } else if answer.surface != "user"
+                || (answer.principal != "reserved:callosum" && !operator_authorized)
+                || record.state != "pending:user"
+            {
+                Some("access_wrong_leg")
+            } else if record.session_choice_not_offered(&answer.answer) {
+                Some(CardAnswerRefusal::ChoiceNotOffered.code())
+            } else if !record.answers().contains(&answer.answer.as_str()) {
+                Some("elicitation_invalid_choice")
+            } else if requires_presence && !presence_verified {
+                Some("elicitation_presence_required")
+            } else {
+                None
+            };
+            record.push_attempt(AnswerAttempt {
+                via: answer.via,
+                device: device.map(str::to_owned),
+                params_bytes: None,
+                surface: answer.surface.clone(),
+                principal: answer.principal,
+                at_ms: now,
+                answer: answer.answer.clone(),
+                note: answer.note.clone(),
+                answered_by: answer.answered_by,
+                result: code.unwrap_or("accepted").into(),
+            });
             if code.is_none() {
                 if answer.answer == "escalate" {
                     record.state = "pending:user".into();
                     record.escalation_note = answer.note;
-                    tx.execute("UPDATE access_notices SET status='superseded' WHERE elicitation_id=?1 AND status='pending' AND purpose='head_ask'", [&record.elicitation_id])?;
-                    record.surfaces.push(json!({"surface":"user","at_ms":now,"answers":record.answers()}));
+                    crate::supersede_notices(tx, &record.elicitation_id, &["head_ask"])?;
+                    record
+                        .surfaces
+                        .push(json!({"surface":"user","at_ms":now,"answers":record.answers()}));
                     save(tx, &record)?;
                     enqueue(tx, &record, "escalated")?;
                 } else {
@@ -721,8 +783,14 @@ impl ConsentStore {
                     record.answered_uptime_ms = Some(self.answer_uptime_ms());
                     settle(tx, &mut record, &answer.answer, now)?;
                 }
-            } else { save(tx, &record)?; }
-            Ok(Some(AccessMutation { record, changed: code.is_none(), code: code.map(str::to_owned) }))
+            } else {
+                save(tx, &record)?;
+            }
+            Ok(Some(AccessMutation {
+                record,
+                changed: code.is_none(),
+                code: code.map(str::to_owned),
+            }))
         })
     }
     pub fn access_withdraw(&self, principal: &str, id: &str, now: i64) -> Result<AccessMutation> {
@@ -793,9 +861,30 @@ impl ConsentStore {
     }
     pub fn access_notices(&self, now: i64) -> Result<Vec<Notice>> {
         self.read(|conn| {
-            let mut stmt = conn.prepare("SELECT elicitation_id,purpose,body_json,attempts,round FROM access_notices AS current WHERE status='pending' AND retry_at_ms<=?1 AND NOT EXISTS (SELECT 1 FROM access_notices AS earlier WHERE earlier.elicitation_id=current.elicitation_id AND earlier.round<current.round AND earlier.status='pending') ORDER BY rowid")?;
-            let rows = stmt.query_map([now], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?, r.get::<_, i64>(3)?, r.get::<_, u64>(4)?)))?.collect::<std::result::Result<Vec<_>, _>>()?;
-            rows.into_iter().map(|(elicitation_id,purpose,raw,attempts,round)| Ok(Notice { elicitation_id,purpose,body:serde_json::from_str(&raw)?,body_json:raw,attempts,round })).collect()
+            let mut stmt = conn.prepare(DUE_NOTICES)?;
+            let rows = stmt
+                .query_map([now], |r| {
+                    Ok((
+                        r.get::<_, String>(0)?,
+                        r.get::<_, String>(1)?,
+                        r.get::<_, String>(2)?,
+                        r.get::<_, i64>(3)?,
+                        r.get::<_, u64>(4)?,
+                    ))
+                })?
+                .collect::<std::result::Result<Vec<_>, _>>()?;
+            rows.into_iter()
+                .map(|(elicitation_id, purpose, raw, attempts, round)| {
+                    Ok(Notice {
+                        elicitation_id,
+                        purpose,
+                        body: serde_json::from_str(&raw)?,
+                        body_json: raw,
+                        attempts,
+                        round,
+                    })
+                })
+                .collect()
         })
     }
     /// Persist delivery results independently of the ask. A definitive refusal
@@ -814,7 +903,7 @@ impl ConsentStore {
             let missing = matches!(result, "unknown_session" | "session_not_live");
             let status = if retry { "pending" } else if result == "ok" { "delivered" } else if missing && matches!(notice.purpose.as_str(), "settled" | crate::LATE_ANSWER_PURPOSE) { "unclaimed" } else { "refused" };
             let backoff = crate::maintenance_backoff_ms(notice.attempts.clamp(0, 8) as u32);
-            tx.execute("UPDATE access_notices SET status=?3,attempts=attempts+1,retry_at_ms=?4,last_error=?5 WHERE elicitation_id=?1 AND purpose=?2 AND status='pending' AND round=?6", params![notice.elicitation_id,notice.purpose,status,now.saturating_add(backoff),if result == "ok" { None } else { Some(result) }, notice.round])?;
+            tx.execute("UPDATE access_notices SET status=?3,body_json=CASE ?3 WHEN 'pending' THEN body_json ELSE '' END,attempts=attempts+1,retry_at_ms=?4,last_error=?5 WHERE elicitation_id=?1 AND purpose=?2 AND status='pending' AND round=?6", params![notice.elicitation_id,notice.purpose,status,now.saturating_add(backoff),if result == "ok" { None } else { Some(result) }, notice.round])?;
             let Some(mut record) = load(tx, &notice.elicitation_id)? else { return Ok(None); };
             if missing && notice.purpose == "head_ask" && record.state == "pending:head" {
                 settle(tx, &mut record, "access_head_gone", now)?;

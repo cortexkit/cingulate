@@ -994,6 +994,8 @@ commit. Superseded undelivered opening notices cannot later re-park a settled as
 Notice delivery is off the state-machine request path. Missing handlers, core
 unavailability and transport errors retry from the durable outbox, with capped
 exponential backoff (250 ms to 60 s), using the existing maintenance cadence.
+A notice that is finished keeps its row without its text, and the row goes 30 days
+after its card or permission request was closed. The permission request itself stays.
 This scheduling is not an ask deadline or timed settlement. `unknown_session`
 or `session_not_live` on `head_ask` settles `access_head_gone`; on `settled` it
 records `unclaimed`. On other purposes it records refusal only. None retry.

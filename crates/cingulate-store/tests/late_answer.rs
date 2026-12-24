@@ -563,7 +563,10 @@ fn shared_outbox_migration_upgrades_version_four_keeping_rows_and_order() {
     })
     .unwrap();
     drop(old);
-    let before = scratch.outbox();
+    let mut before = scratch.outbox();
+    // The delivered notice keeps its row but not its text.
+    assert_eq!(before[0].0, "acc_2");
+    before[0].2.clear();
     let store = scratch.open(100);
     assert_eq!(scratch.outbox(), before);
     let conn = scratch.sql();
@@ -590,7 +593,7 @@ fn shared_outbox_migration_upgrades_version_four_keeping_rows_and_order() {
             |r| r.get::<_, i64>(0)
         )
         .unwrap(),
-        36
+        i64::from(MIGRATIONS.last().unwrap().version)
     );
     drop(conn);
     // After migration 5 the shared outbox also accepts a late-answer notice

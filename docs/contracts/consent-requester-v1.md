@@ -297,7 +297,9 @@ Success: `{records: RequesterRecord[], cursor: integer, continuation?: integer}`
   binding and package bodies. At or after 24 hours since settlement, an
   unacknowledged row is a tombstone: `{elicitation_id: string, state: "expired",
   settled_at: integer}`. That tombstone's `state` is a retention marker, not
-  evidence of the original choice or terminal state.
+  evidence of the original choice or terminal state. It is removed 30 days after
+  the settlement, acknowledged or not, so a requester that stays away longer
+  finds nothing about that card in its feed.
 * A card that an older version accepted and that alone exceeds a page comes
   without its content (0.75.0): `content_omitted: true`, the ids, times and
   `requester_ref`, and everything about its outcome. This holds for
@@ -314,7 +316,8 @@ phone `consent.get`, which remains available until the 24-hour retention prune.
 Ack as soon as the answer is durably saved; reporting the effect may happen later.
 `consent.report_execution` still accepts an acknowledged answered card while its
 record is retained. Ack neither reports execution nor extends retention.
-Rows are physically pruned only after retention. A future cursor is accepted, but
+An acknowledged row is removed once the 24 hours have passed, an unacknowledged
+one 30 days after the settlement. A future cursor is accepted, but
 does not pre-acknowledge settlements created later. Send only a cursor whose
 page(s) you processed: an arbitrary high cursor can discard unread existing answers.
 
