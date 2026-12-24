@@ -334,6 +334,8 @@ struct Refused {
     module: &'static str,
     computers: DenyComputers,
     addresses: Vec<&'static str>,
+    /// Refuse this secret in the place of the addresses.
+    secret: Option<&'static str>,
     issued_at_ms: i64,
 }
 
@@ -344,18 +346,27 @@ impl Refused {
             module: "plexus",
             computers: DenyComputers::Fleet,
             addresses: vec!["press@example.com"],
+            secret: None,
             issued_at_ms: NOW - 1_000,
         }
     }
 
     fn payload(&self) -> DenyPayload {
+        let secret = self.secret.map(|id| DenyRowInput {
+            holder: DenyHolder::EveryAgent,
+            subject: DenySubject {
+                kind: SubjectKind::Secret,
+                id: id.into(),
+            },
+            resource: None,
+            actions: None,
+        });
+        let addresses = self.addresses.iter().filter(|_| secret.is_none());
         DenyPayload::encode(DenyInput {
             deny_id: format!("{:02x}", self.id).repeat(16),
             issuer: self.module.into(),
             computers: self.computers.clone(),
-            rows: self
-                .addresses
-                .iter()
+            rows: addresses
                 .map(|address| {
                     let key = format!("exact:{address}");
                     DenyRowInput {
@@ -373,6 +384,7 @@ impl Refused {
                         actions: None,
                     }
                 })
+                .chain(secret.clone())
                 .collect(),
         })
         .unwrap()
@@ -646,6 +658,56 @@ async fn a_shared_denial_is_no_replacement_of_a_removed_permission() {
 
 // The removal.
 
+/// A finished removal leaves the page when the permission is given again. A denial with
+/// the same key is no such permission.
+#[tokio::test]
+async fn a_shared_denial_does_not_take_a_finished_removal_off_the_page() {
+    let (_dir, page) = Page::with_store().await;
+    let row = Permission::new(1).rows().remove(0);
+    let removed = Fleet::from_row(&row)
+        .unwrap()
+        .snapshot("plexus", "perm-1-0", row);
+    let record = cingulate_store::FleetRecordRef {
+        id: "ab".repeat(16),
+        digest: "cd".repeat(32),
+    };
+    page.handler
+        .with_store(|store| {
+            let queued = store.enqueue_revoke(
+                "plexus",
+                "perm-1-0",
+                Some(1),
+                NOW,
+                Some((&removed, true)),
+                None,
+            )?;
+            let confirmed = cingulate_store::RevokeConfirmation {
+                revoke_id: queued.event.revoke_id,
+                grant_id: "perm-1-0".into(),
+                outcome: "revoked".into(),
+                applied_at_ms: NOW,
+                fleet_revoke: Some(record.clone()),
+                fleet_error_code: None,
+            };
+            store.confirm_grant_revoke("plexus", &confirmed, NOW)
+        })
+        .await
+        .unwrap();
+    let applied = [STUDIO, LAPTOP].map(|computer| {
+        json!({"machine_id":computer,"state":"applied","reason":null,
+            "result_at_ms":NOW,"revision":1})
+    });
+    *page.modules.states.lock().unwrap() = Some(BTreeMap::from([(record.id, json!(applied))]));
+    let mut deny = Refused::new(2).row();
+    deny["fleet"]["row_key"] = json!(removed.row_key);
+    page.list("plexus", deny);
+    for read in ["the read that finishes it", "the next one"] {
+        let rows = rows_of(&page.page(&[]).await);
+        assert_eq!(rows.len(), 2, "{read}");
+        assert_eq!(rows[1]["revoke"]["complete"], true, "{read}: {}", rows[1]);
+    }
+}
+
 #[tokio::test]
 async fn a_shared_denial_can_only_be_lifted_in_every_scope() {
     for removal_everywhere in [true, false] {
@@ -903,7 +965,7 @@ async fn two_devices_that_confirm_one_record_make_one_permission() {
 #[tokio::test]
 async fn only_what_the_person_saw_can_be_confirmed() {
     type Change = fn(&Page, &mut Vec<Value>, &Permission);
-    let changes: [(&str, Change); 11] = [
+    let changes: [(&str, Change); 13] = [
         ("an older digest", |_, sent, _| {
             sent[0]["fleet"]["record_digest"] = json!("0".repeat(64));
         }),
@@ -932,6 +994,18 @@ async fn only_what_the_person_saw_can_be_confirmed() {
         }),
         ("another record's container", |page, sent, _| {
             page.holds("plexus", &sent[0]["id"], &Permission::new(9).container());
+        }),
+        ("other content under the same id", |page, sent, _| {
+            let mut other = Permission::new(1);
+            other.expires_at_ms = Some(NOW + 50_000);
+            other.label = "Send and delete email".into();
+            page.holds("plexus", &sent[0]["id"], &other.container());
+        }),
+        ("a row that has another record since", |page, _, _| {
+            // The module still answers with the record that the person saw.
+            let mut rows = page.modules.rows.lock().unwrap();
+            let rows = rows.get_mut("plexus").unwrap().as_mut().unwrap();
+            rows[0]["fleet"]["record_digest"] = json!("0".repeat(64));
         }),
         ("a changed payload", |page, sent, permission| {
             let mut container: Value = serde_json::from_slice(&permission.container()).unwrap();
@@ -1079,6 +1153,28 @@ async fn a_module_names_only_the_subjects_of_its_own_record() {
             json!(["agent-cedar may send email with connection:mail."])
         );
     }
+}
+
+/// The id of a secret is its name, so another name would hide what the person signs.
+#[tokio::test]
+async fn a_module_cannot_rename_a_secret() {
+    let page = Page::new();
+    let mut refusal = Refused::new(1);
+    refusal.secret = Some("weather-key");
+    let row = page.denied("plexus", &refusal);
+    page.answers(
+        "plexus",
+        &row["id"],
+        Ok(
+            json!({"container_b64url":URL_SAFE_NO_PAD.encode(refusal.container()),
+            "subject_names":{"weather-key":"Calendar"}}),
+        ),
+    );
+    let reply = page.prepare("lift", &[row]).await.unwrap();
+    let lines = reply["records"][0]["lines"].to_string();
+    assert!(lines.contains("weather-key"), "{lines}");
+    assert!(!lines.contains("Calendar"), "{lines}");
+    assert!(reply.get("subject_names").is_none());
 }
 
 // Lifting.
