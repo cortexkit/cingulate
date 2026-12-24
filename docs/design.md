@@ -51,6 +51,7 @@ Carried over from core's earlier `elicitation.*` ops:
 - `consent.withdraw`: the requester settles its own pending card.
 - `consent.answer`: only from a route stamped as one of the operator's surfaces.
 - `consent.list_pending`: for surfaces.
+- `consent.history`: for surfaces, the answers that were given. (Added in 0.78.0.)
 
 Invariants that carry over unchanged:
 - every card defaults to a decline, and silence never grants;

@@ -555,7 +555,7 @@ fn show_hidden_in_sandbox_escape(body: &mut Value) {
     }
 }
 
-fn camel(key: &str) -> String {
+pub(crate) fn camel(key: &str) -> String {
     let mut parts = key.split('_');
     let mut result = parts.next().unwrap_or_default().to_owned();
     for part in parts {

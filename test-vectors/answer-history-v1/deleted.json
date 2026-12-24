@@ -1,0 +1,69 @@
+{
+  "case": "deleted",
+  "steps": [
+    {
+      "clockMs": 1800028800000,
+      "reply": {
+        "code": "elicitation_presence_required",
+        "message": "the history is deleted only after \"Verify it's you\""
+      },
+      "request": {
+        "method": "consent.history_delete",
+        "params": {}
+      },
+      "route": "phone",
+      "story": "a declined check"
+    },
+    {
+      "clockMs": 1800028800000,
+      "reply": {
+        "result": {
+          "deleted": 11
+        }
+      },
+      "request": {
+        "method": "consent.history_delete",
+        "params": {
+          "userPresence": "verified"
+        }
+      },
+      "route": "phone",
+      "story": "deleted"
+    },
+    {
+      "clockMs": 1800028800000,
+      "reply": {
+        "result": {
+          "entries": [
+            {
+              "answeredAtMs": 1800028800000,
+              "answeredBy": {
+                "device": "11111111111111111111111111111111",
+                "deviceName": "Zoe's phone",
+                "kind": "person",
+                "verified": true
+              },
+              "choice": {
+                "answer": "Deleted",
+                "effect": "delete",
+                "id": "delete",
+                "label": "Deleted"
+              },
+              "id": "hd_1800028800000_12",
+              "kind": "history_deleted",
+              "summary": "History deleted"
+            }
+          ],
+          "names": {},
+          "servedAtMs": 1800028800000
+        }
+      },
+      "request": {
+        "method": "consent.history",
+        "params": {}
+      },
+      "route": "phone",
+      "story": "the list after deleting"
+    }
+  ]
+}

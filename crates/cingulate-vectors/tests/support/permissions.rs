@@ -148,6 +148,11 @@ impl PermissionsRuntime for Runtime {
         method: &str,
         params: Value,
     ) -> Result<Value, PermissionsCallError> {
+        // Approvals asks for a device's name beside the removal, whenever it gets
+        // to it, so that call is no part of what is recorded.
+        if method == "callosum.device_names" {
+            return Err(PermissionsCallError::Refused("unknown_method".into()));
+        }
         self.calls
             .lock()
             .unwrap()

@@ -1,0 +1,147 @@
+{
+  "case": "refusals",
+  "steps": [
+    {
+      "clockMs": 1799827200000,
+      "reply": {
+        "code": "elicitation_invalid_request",
+        "message": "limit must be from 1 to 100"
+      },
+      "request": {
+        "method": "consent.history",
+        "params": {
+          "limit": 0
+        }
+      },
+      "route": "phone",
+      "story": "a wrong parameter"
+    },
+    {
+      "clockMs": 1799827200000,
+      "reply": {
+        "code": "elicitation_invalid_request",
+        "message": "limit must be from 1 to 100"
+      },
+      "request": {
+        "method": "consent.history",
+        "params": {
+          "limit": 101
+        }
+      },
+      "route": "phone",
+      "story": "a wrong parameter"
+    },
+    {
+      "clockMs": 1799827200000,
+      "reply": {
+        "code": "elicitation_invalid_request",
+        "message": "limit must be a nonnegative integer"
+      },
+      "request": {
+        "method": "consent.history",
+        "params": {
+          "limit": "50"
+        }
+      },
+      "route": "phone",
+      "story": "a wrong parameter"
+    },
+    {
+      "clockMs": 1799827200000,
+      "reply": {
+        "code": "elicitation_invalid_request",
+        "message": "before must be the next_before of an earlier page"
+      },
+      "request": {
+        "method": "consent.history",
+        "params": {
+          "before": "el_1"
+        }
+      },
+      "route": "phone",
+      "story": "a wrong parameter"
+    },
+    {
+      "clockMs": 1799827200000,
+      "reply": {
+        "code": "elicitation_invalid_request",
+        "message": "answered_by must be person or fonso"
+      },
+      "request": {
+        "method": "consent.history",
+        "params": {
+          "answered_by": "agent"
+        }
+      },
+      "route": "phone",
+      "story": "a wrong parameter"
+    },
+    {
+      "clockMs": 1799827200000,
+      "reply": {
+        "code": "elicitation_invalid_request",
+        "message": "agent_id must not be empty"
+      },
+      "request": {
+        "method": "consent.history",
+        "params": {
+          "agent_id": ""
+        }
+      },
+      "route": "phone",
+      "story": "a wrong parameter"
+    },
+    {
+      "clockMs": 1799827200000,
+      "reply": {
+        "code": "elicitation_operator_required",
+        "message": "operator surface required"
+      },
+      "request": {
+        "method": "consent.history",
+        "params": {}
+      },
+      "route": "simulator",
+      "story": "not an app of the person"
+    },
+    {
+      "clockMs": 1799827200000,
+      "reply": {
+        "code": "elicitation_operator_required",
+        "message": "operator surface required"
+      },
+      "request": {
+        "method": "consent.history",
+        "params": {}
+      },
+      "route": "module",
+      "story": "not an app of the person"
+    },
+    {
+      "clockMs": 1799827200000,
+      "reply": {
+        "code": "elicitation_operator_required",
+        "message": "operator surface required"
+      },
+      "request": {
+        "method": "consent.history",
+        "params": {}
+      },
+      "route": "orchestrator",
+      "story": "not an app of the person"
+    },
+    {
+      "clockMs": 1799827200000,
+      "reply": {
+        "code": "elicitation_operator_required",
+        "message": "operator surface required"
+      },
+      "request": {
+        "method": "consent.history",
+        "params": {}
+      },
+      "route": "local_program",
+      "story": "not an app of the person"
+    }
+  ]
+}

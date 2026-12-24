@@ -14,7 +14,7 @@ use serde_json::{json, Value};
 
 use crate::{option_grants, permissions_deny_check::hidden, signature_list, Handler, Shown, Stamp};
 
-const NAME_TIMEOUT: Duration = Duration::from_millis(500);
+pub(super) const NAME_TIMEOUT: Duration = Duration::from_millis(500);
 /// The longest name that apps show on a card.
 const MAX_NAME_CHARS: usize = 64;
 
@@ -80,7 +80,7 @@ fn fit_to_show(name: &str) -> bool {
 
 /// The person named this computer, so an odd or long name is made fit to show
 /// instead of being replaced by an ID. Nothing left counts as no name.
-fn computer_name(name: &str) -> Option<String> {
+pub(super) fn computer_name(name: &str) -> Option<String> {
     let mut shown: String = name.chars().filter(|&c| !hidden(c)).collect();
     if shown.trim().is_empty() {
         return None;
@@ -196,7 +196,10 @@ impl Handler {
         Ok((names, list_modules))
     }
 
-    async fn lookup_grant_agents(&self, agent_ids: BTreeSet<String>) -> BTreeMap<String, Name> {
+    pub(super) async fn lookup_grant_agents(
+        &self,
+        agent_ids: BTreeSet<String>,
+    ) -> BTreeMap<String, Name> {
         let names = self.agent_names(agent_ids).await.into_iter();
         names
             .filter(|(_, name)| fit_to_show(name))

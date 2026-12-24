@@ -8,6 +8,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 for example in \
   generate_vectors \
+  generate_answer_history_vectors \
   generate_answer_uptime_vectors \
   generate_bot_grants_served_vectors \
   generate_card_check_setting_vectors \

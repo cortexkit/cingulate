@@ -1,6 +1,9 @@
 //! A short entry for every answer, kept after the card's own content is deleted.
 //! It says who allowed or declined what, when, and from which device.
 //!
+//! A permission that the person removed, and the deletion of the history itself,
+//! have an entry, too.
+//!
 //! An entry is written in the transaction that records the answer. Cards that
 //! expired or were withdrawn have none, because nobody decided anything.
 //!
@@ -23,10 +26,19 @@ use serde_json::{json, Value};
 
 use crate::{unreadable, AccessRecord, ElicitationRecord, Result, State};
 
+mod delete;
 mod details;
+mod read;
+mod removal;
 mod summary;
 #[cfg(test)]
 mod tests;
+
+pub(crate) use delete::forget_requests;
+pub use read::{
+    HistoryDevice, HistoryEntry, HistoryFilter, HistoryNames, HistoryPage, HistoryPosition,
+};
+pub use removal::{HistoryPerson, RemovedPermission};
 
 /// The longest entry in bytes of JSON.
 const LONGEST_ENTRY: usize = 8 * 1024;
@@ -95,6 +107,16 @@ struct Choice {
     label: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     effect: Option<String>,
+    /// The choice allowed exactly one use. Entries can lack this and the members
+    /// below.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    once: bool,
+    /// How long it allows something, as the card or the signed answer calls it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    duration: Option<String>,
+    /// The person's device signed at least one permission with this answer.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    signed: bool,
 }
 
 #[derive(Debug, Clone, Default, Serialize)]
@@ -199,6 +221,11 @@ fn card(record: &ElicitationRecord) -> Option<Row> {
             id: line(id),
             label: option.map(|option| sentence(record.taken_label(option))),
             effect: option.map(|option| option.effect.clone()),
+            once: option.is_some_and(|option| option.once),
+            duration: details::duration(record, id).map(str::to_owned),
+            signed: option.is_some_and(|option| option.effect == "grant")
+                && (record.option_grant_containers.is_some()
+                    || details::signed(&record.request, id)),
         },
         answered_by: AnsweredBy {
             kind: "person",
@@ -300,6 +327,7 @@ fn request(record: &AccessRecord) -> Option<Row> {
             id: line(id),
             label: Some(label.into()),
             effect: Some(effect.into()),
+            ..Choice::default()
         },
         answered_by,
         ..Entry::default()

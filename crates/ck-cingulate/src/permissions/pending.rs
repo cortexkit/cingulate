@@ -39,6 +39,26 @@ impl PendingRevokes {
     }
 }
 
+/// Whether the person already asked for the removal that ends this permission, and
+/// its holder hasn't confirmed it. Removing it on all computers asks for more than
+/// an earlier removal on this one.
+pub(super) fn asked_before(
+    revokes: &[UnconfirmedRevoke],
+    module: &str,
+    id: &str,
+    row: Option<&Value>,
+    all_computers: bool,
+) -> bool {
+    revokes
+        .iter()
+        .filter(|revoke| revoke.event.module == module)
+        .filter(|revoke| !all_computers || revoke.event.fleet.is_some())
+        .any(|revoke| match row.and_then(Value::as_object) {
+            Some(row) => ends(revoke, row),
+            None => revoke.event.grant_id == id,
+        })
+}
+
 /// Whether the holder will remove this row when the revoke reaches it.
 fn ends(revoke: &UnconfirmedRevoke, row: &Map<String, Value>) -> bool {
     if row.get("id").and_then(Value::as_str) != Some(revoke.event.grant_id.as_str()) {

@@ -1,0 +1,21 @@
+{
+  "case": "empty",
+  "steps": [
+    {
+      "clockMs": 1799827200000,
+      "reply": {
+        "result": {
+          "entries": [],
+          "names": {},
+          "servedAtMs": 1799827200000
+        }
+      },
+      "request": {
+        "method": "consent.history",
+        "params": {}
+      },
+      "route": "phone",
+      "story": "nothing answered yet"
+    }
+  ]
+}

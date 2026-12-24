@@ -536,6 +536,102 @@ older than those gets `reread`.
 Never infer an answer or a grant from a watch item's absence, a `removed` item,
 a `reread`, or the stream ending: those only say what to read again.
 
+## History of answers (0.78.0)
+
+`consent.history` is a management `query` that lists the answers given on this
+computer: what was asked, who answered, when and from which device. Permissions that
+the person removed stand in the same list. An app uses it when
+`capabilities.provides` contains `answer-history/v1`. Whoever may call
+`consent.list_pending` may call it: the local desktop app, a paired desktop and a
+paired phone. Every other route is refused with `elicitation_operator_required`.
+
+```
+consent.history {limit?: 1..100, before?: "<cursor>",
+                 answered_by?: "person" | "fonso", agent_id?: "<id>"}
+-> {entries: [Entry], next_before?: "<cursor>", names: {"<agent id>": "<name>"}, servedAtMs}
+```
+
+- **Order:** by `answeredAtMs`, newest first. An app that shows several computers
+  merges their entries by this time.
+- **Pages:** `limit` is 50 if left out. A page also ends at 256 KiB, but has at
+  least one entry if there is an older one. Only `next_before` says that more
+  follows; send it as `before` with the same filters. It stays valid after a
+  restart, and when entries were deleted. Any other text is refused with
+  `elicitation_invalid_request`, like every wrong parameter.
+- **Filters:** `answered_by: "fonso"` gives what Fonsos answered for their
+  workers. `agent_id` gives what was asked for one Fonso, its workers included.
+- **`names`:** the names of today for the agent ids in `subject` and `answeredBy`.
+  An id without an entry has no name any more, or it wasn't found in time.
+
+An entry has these members. One without a value is left out.
+
+| Member | Meaning |
+|---|---|
+| `id` | The id of the card or permission request. Its content may be gone already. |
+| `answeredAtMs` | When it was answered, by this computer's clock. |
+| `kind` | The kind of the card or permission request. An app shows an entry of an unknown kind, too: `summary` and `choice.answer` are enough for a row. |
+| `subject` | Who asked: `agentId`, `headAgentId`, `label`, `viaWorker`, `workerTitle`, `quickSession`, `project`, and `federated` as on cards. `label` is from the time of the request and can hold an id, so prefer the name of `headAgentId` in `names`. |
+| `summary` | One line that says what was asked. |
+| `title`, `prompt`, `target`, `facts` | As on the card. |
+| `details` | `[{label, value}]`: what exactly was asked for, where the members above don't say it. |
+| `refused` | The same for what the person left out. Only when they allowed a part. |
+| `choice` | `id`, `label` (the button as it was pressed), `effect`, `answer` and `standing`. |
+| `picked` | The labels that were selected on a card with lists. |
+| `answeredBy` | `kind` (`person` or `fonso`), `agentId` of a Fonso, `surface` (`operator_app` on the computer itself), `device` (the fingerprint of a paired device), `deviceName`, `deviceRemoved`, and `verified: true` after "Verify it's you". |
+| `shortened` | `true` when long texts were cut. |
+
+`choice.answer` is the word for the row, the same in every app: "Not allowed",
+"Allowed in part", "Allowed once", "Allowed for an hour", "Allowed for a day",
+"Allowed for this task", "Always allowed" or "Allowed", and for a card that isn't
+about allowing something the label of the chosen option. `choice.standing: true`
+says that the answer left a permission behind that outlasts the one call.
+
+`deviceName` is the name that Connected Devices gives out now, or the last one that
+it gave out. `deviceRemoved: true` says that the device isn't paired any more.
+
+An entry never holds what the person typed, the text of a temporary preview,
+scripts, signed statements or signatures. See the
+[samples](../../test-vectors/answer-history-v1/README.md).
+
+### Removed permissions
+
+A removal with `permissions.revoke` adds an entry of kind `permission_removed` for
+each target whose outcome is `revoked`, `stopping` or `pending`. A refusal, a
+declined question, a permission that was gone already and a removal that was asked
+for before add none. Removing a permission on all computers after removing it on
+this one is a new removal.
+
+- `summary` is `Removed: ` and the permission's `scope_label`, with `Don't allow`
+  before it for a denial. When the permission couldn't be read, it says so.
+- `subject` is who had it: `agentId` for a Fonso, a `label` for others.
+- `details` has the permission's own texts, the module that kept it, and where it
+  was removed.
+- `choice` has the id `this_computer` or `all_computers`, the effect `remove` and
+  the answer "Removed". It says what the person asked for: a removal that still
+  waits is marked on the Permissions page.
+
+### `consent.history_delete`
+
+`consent.history_delete {}` deletes the history on this computer and returns
+`{deleted: <number of entries>}`. The callers are those of `consent.history`.
+
+**It always asks for "Verify it's you".** A paired phone sends
+`userPresence: "verified"` after its own check, which counts only from a production
+build. For a desktop, Approvals asks on the caller's own computer: "Delete the
+history of answers on this computer?" Without the check the call is refused with
+`elicitation_presence_required`, and nothing is deleted.
+
+- All entries go, and the kept names of devices. One new entry stays: kind
+  `history_deleted`, summary "History deleted", with the time and the device.
+- The content of settled cards that their requester has acknowledged goes as well,
+  so `consent.outcomes` serves such a card without its answer if its reader hadn't
+  got to it yet.
+- Permission requests that were settled a day ago or more go, too.
+- An answer that its requester may still want to read stays until a day after it was
+  given: a card without an acknowledgement, and any younger permission request.
+- Open cards, permissions and removals that wait are not touched.
+- The deleted text is also overwritten in the database file.
+
 ## Temporary previews (0.50.0)
 
 A generic consent card may carry a temporary preview: content, such as a full

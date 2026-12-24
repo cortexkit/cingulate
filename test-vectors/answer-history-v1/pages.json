@@ -1,0 +1,588 @@
+{
+  "case": "pages",
+  "steps": [
+    {
+      "clockMs": 1800028800000,
+      "reply": {
+        "result": {
+          "entries": [
+            {
+              "answeredAtMs": 1800010800000,
+              "answeredBy": {
+                "device": "11111111111111111111111111111111",
+                "deviceName": "Zoe's phone",
+                "kind": "person"
+              },
+              "choice": {
+                "answer": "Not allowed",
+                "effect": "decline",
+                "id": "decline",
+                "label": "Decline"
+              },
+              "details": [
+                {
+                  "label": "Cedar",
+                  "value": "Secret weather-key · Can send: Use this secret · Sent only to api.weather.example/v1 · Covers only this Fonso, not its workers"
+                },
+                {
+                  "label": "Computers",
+                  "value": "Studio, Laptop"
+                }
+              ],
+              "facts": [
+                {
+                  "label": "Can send",
+                  "value": "Use this secret"
+                }
+              ],
+              "id": "el_11",
+              "kind": "grant",
+              "prompt": "1 permission on 2 computers.",
+              "subject": {
+                "label": "Credential Vault"
+              },
+              "summary": "Secret weather-key, sent only to api.weather.example/v1. For Cedar, on 2 computers.",
+              "target": {
+                "kind": "grant",
+                "label": "Grant"
+              },
+              "title": "Allow this access?"
+            },
+            {
+              "answeredAtMs": 1800007200000,
+              "answeredBy": {
+                "device": "11111111111111111111111111111111",
+                "deviceName": "Zoe's phone",
+                "kind": "person"
+              },
+              "choice": {
+                "answer": "Not allowed",
+                "effect": "decline",
+                "id": "deny",
+                "label": "Don't allow"
+              },
+              "facts": [
+                {
+                  "label": "Action",
+                  "value": "Runs a command"
+                },
+                {
+                  "label": "Folder",
+                  "value": "/Users/zoe/garden"
+                },
+                {
+                  "label": "Command",
+                  "value": "rm -r old-plans"
+                },
+                {
+                  "label": "Reason",
+                  "value": "Prepares the spring plan."
+                }
+              ],
+              "id": "acc_10",
+              "kind": "tool_permission",
+              "prompt": "A quick session wants to run: rm -r old-plans",
+              "subject": {
+                "label": "Quick session",
+                "quickSession": true
+              },
+              "summary": "Run: rm -r old-plans",
+              "title": "Session permission"
+            },
+            {
+              "answeredAtMs": 1800003600000,
+              "answeredBy": {
+                "kind": "person",
+                "surface": "operator_app"
+              },
+              "choice": {
+                "answer": "Allowed for this task",
+                "effect": "grant",
+                "id": "allow_scope",
+                "label": "Allow for this task",
+                "standing": true
+              },
+              "facts": [
+                {
+                  "label": "Action",
+                  "value": "Changes files"
+                },
+                {
+                  "label": "Paths",
+                  "value": "/Users/zoe/garden/plan.md"
+                },
+                {
+                  "label": "Reason",
+                  "value": "Prepares the spring plan."
+                }
+              ],
+              "id": "acc_9",
+              "kind": "tool_permission",
+              "prompt": "A Fonso wants to write 1 path: /Users/zoe/garden/plan.md",
+              "subject": {
+                "agentId": "agent-marble",
+                "headAgentId": "agent-marble",
+                "label": "agent-marble"
+              },
+              "summary": "Change /Users/zoe/garden/plan.md",
+              "title": "Fonso permission"
+            },
+            {
+              "answeredAtMs": 1799928000000,
+              "answeredBy": {
+                "kind": "person",
+                "surface": "operator_app"
+              },
+              "choice": {
+                "answer": "Allowed once",
+                "effect": "grant",
+                "id": "allow_once",
+                "label": "Allow once"
+              },
+              "facts": [
+                {
+                  "label": "Paired computer",
+                  "value": "“Laptop” is paired with this computer."
+                },
+                {
+                  "label": "Site",
+                  "value": "board.example"
+                }
+              ],
+              "id": "el_8",
+              "kind": "consent",
+              "prompt": "“Laptop” says Fonso Marble wants to move the card \"Tomatoes\" to \"Done\"",
+              "subject": {
+                "federated": {
+                  "pairing_id": "pairing-laptop",
+                  "peer_class": "computer",
+                  "peer_fingerprint": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                  "peer_name": "Laptop",
+                  "remote_claim": {
+                    "agent_id": "Marble",
+                    "kind": "agent"
+                  }
+                },
+                "label": "Laptop · Marble"
+              },
+              "summary": "Change the planting board",
+              "target": {
+                "kind": "service",
+                "label": "Planting board"
+              },
+              "title": "Change the planting board"
+            }
+          ],
+          "names": {
+            "agent-marble": "Marble"
+          },
+          "next_before": "h1.1799928000000.8",
+          "servedAtMs": 1800028800000
+        }
+      },
+      "request": {
+        "method": "consent.history",
+        "params": {
+          "answered_by": "person",
+          "limit": 4
+        }
+      },
+      "route": "phone",
+      "story": "first page"
+    },
+    {
+      "clockMs": 1800028800000,
+      "reply": {
+        "result": {
+          "entries": [
+            {
+              "answeredAtMs": 1799924400000,
+              "answeredBy": {
+                "device": "11111111111111111111111111111111",
+                "deviceName": "Zoe's phone",
+                "kind": "person"
+              },
+              "choice": {
+                "answer": "Allowed in part",
+                "effect": "grant",
+                "id": "allow",
+                "label": "Allow",
+                "standing": true
+              },
+              "details": [
+                {
+                  "label": "weather-key",
+                  "value": "Sent only to api.weather.example/v1"
+                },
+                {
+                  "label": "How long",
+                  "value": "For a day"
+                }
+              ],
+              "id": "el_7",
+              "kind": "secret_use",
+              "prompt": "Review the vault's requested access.",
+              "refused": [
+                {
+                  "label": "seed-shop-key",
+                  "value": "Sent only to api.seeds.example/v1"
+                }
+              ],
+              "subject": {
+                "agentId": "agent-cedar",
+                "headAgentId": "agent-cedar",
+                "label": "Cedar"
+              },
+              "summary": "Use 2 saved secrets",
+              "target": {
+                "kind": "secret_use",
+                "label": "Vault access"
+              },
+              "title": "Secret use approval"
+            },
+            {
+              "answeredAtMs": 1799917200000,
+              "answeredBy": {
+                "device": "11111111111111111111111111111111",
+                "deviceName": "Zoe's phone",
+                "kind": "person"
+              },
+              "choice": {
+                "answer": "Allowed once",
+                "effect": "grant",
+                "id": "approve",
+                "label": "Send"
+              },
+              "facts": [
+                {
+                  "label": "Signature",
+                  "value": "None added"
+                }
+              ],
+              "id": "el_5",
+              "kind": "consent",
+              "prompt": "Send this email with Gmail?",
+              "subject": {
+                "agentId": "agent-cedar",
+                "headAgentId": "agent-cedar",
+                "label": "Cedar"
+              },
+              "summary": "Send email with Gmail",
+              "target": {
+                "kind": "service",
+                "label": "Gmail"
+              },
+              "title": "Send email with Gmail"
+            },
+            {
+              "answeredAtMs": 1799841600000,
+              "answeredBy": {
+                "kind": "person",
+                "surface": "operator_app"
+              },
+              "choice": {
+                "answer": "Not allowed",
+                "effect": "decline",
+                "id": "deny",
+                "label": "Don't allow"
+              },
+              "facts": [
+                {
+                  "label": "Site",
+                  "value": "forum.example"
+                }
+              ],
+              "id": "el_4",
+              "kind": "consent",
+              "prompt": "Let Birch write in the garden forum?",
+              "subject": {
+                "agentId": "agent-birch",
+                "headAgentId": "agent-birch",
+                "label": "Birch"
+              },
+              "summary": "Open the garden forum?",
+              "target": {
+                "kind": "browser",
+                "label": "Browser"
+              },
+              "title": "Open the garden forum?"
+            },
+            {
+              "answeredAtMs": 1799838000000,
+              "answeredBy": {
+                "device": "11111111111111111111111111111111",
+                "deviceName": "Zoe's phone",
+                "kind": "person"
+              },
+              "choice": {
+                "answer": "Allowed once",
+                "effect": "grant",
+                "id": "run_once",
+                "label": "Run once"
+              },
+              "details": [
+                {
+                  "label": "Command",
+                  "value": "water-beds --bed 4"
+                },
+                {
+                  "label": "Folder",
+                  "value": "/Users/zoe/garden"
+                },
+                {
+                  "label": "What for",
+                  "value": "The pump is reached only from outside the sandbox."
+                }
+              ],
+              "id": "el_3",
+              "kind": "sandbox_escape",
+              "prompt": "Runs outside the standard sandbox, with full access to your logins and files.",
+              "subject": {
+                "agentId": "agent-cedar",
+                "headAgentId": "agent-cedar",
+                "label": "Cedar",
+                "viaWorker": true,
+                "workerTitle": "Water the beds"
+              },
+              "summary": "Run a command outside the sandbox",
+              "target": {
+                "kind": "sandbox_escape",
+                "label": "Shell command"
+              },
+              "title": "Run one command outside the sandbox?"
+            }
+          ],
+          "names": {
+            "agent-cedar": "Cedar"
+          },
+          "next_before": "h1.1799838000000.3",
+          "servedAtMs": 1800028800000
+        }
+      },
+      "request": {
+        "method": "consent.history",
+        "params": {
+          "answered_by": "person",
+          "before": "h1.1799928000000.8",
+          "limit": 4
+        }
+      },
+      "route": "phone",
+      "story": "next page"
+    },
+    {
+      "clockMs": 1800028800000,
+      "reply": {
+        "result": {
+          "entries": [
+            {
+              "answeredAtMs": 1799830800000,
+              "answeredBy": {
+                "device": "11111111111111111111111111111111",
+                "deviceName": "Zoe's phone",
+                "kind": "person",
+                "verified": true
+              },
+              "choice": {
+                "answer": "Allowed once",
+                "effect": "grant",
+                "id": "allow_once",
+                "label": "Allow once"
+              },
+              "facts": [
+                {
+                  "label": "Site",
+                  "value": "seeds.example"
+                }
+              ],
+              "id": "el_1",
+              "kind": "consent",
+              "prompt": "Let Cedar open your orders in the browser?",
+              "subject": {
+                "agentId": "agent-cedar",
+                "headAgentId": "agent-cedar",
+                "label": "Cedar"
+              },
+              "summary": "Open your seed orders?",
+              "target": {
+                "kind": "browser",
+                "label": "Browser"
+              },
+              "title": "Open your seed orders?"
+            }
+          ],
+          "names": {
+            "agent-cedar": "Cedar"
+          },
+          "servedAtMs": 1800028800000
+        }
+      },
+      "request": {
+        "method": "consent.history",
+        "params": {
+          "answered_by": "person",
+          "before": "h1.1799838000000.3",
+          "limit": 4
+        }
+      },
+      "route": "phone",
+      "story": "last page"
+    },
+    {
+      "clockMs": 1800028800000,
+      "reply": {
+        "result": {
+          "entries": [
+            {
+              "answeredAtMs": 1799920800000,
+              "answeredBy": {
+                "agentId": "agent-cedar",
+                "kind": "fonso"
+              },
+              "choice": {
+                "answer": "Not allowed",
+                "effect": "decline",
+                "id": "deny",
+                "label": "Don't allow"
+              },
+              "facts": [
+                {
+                  "label": "Action",
+                  "value": "Changes files"
+                },
+                {
+                  "label": "Paths",
+                  "value": "/Users/zoe/taxes"
+                },
+                {
+                  "label": "Reason",
+                  "value": "Prepares the spring plan."
+                }
+              ],
+              "id": "acc_6",
+              "kind": "tool_permission",
+              "prompt": "A Fonso wants to write 1 path: /Users/zoe/taxes",
+              "subject": {
+                "agentId": "agent-cedar",
+                "headAgentId": "agent-cedar",
+                "label": "agent-cedar",
+                "viaWorker": true
+              },
+              "summary": "Change /Users/zoe/taxes",
+              "title": "Worker permission"
+            },
+            {
+              "answeredAtMs": 1799834400000,
+              "answeredBy": {
+                "agentId": "agent-cedar",
+                "kind": "fonso"
+              },
+              "choice": {
+                "answer": "Allowed once",
+                "effect": "grant",
+                "id": "allow_once",
+                "label": "Allow once"
+              },
+              "facts": [
+                {
+                  "label": "Action",
+                  "value": "Reads files"
+                },
+                {
+                  "label": "Paths",
+                  "value": "/Users/zoe/garden/beds.csv"
+                },
+                {
+                  "label": "Reason",
+                  "value": "Prepares the spring plan."
+                }
+              ],
+              "id": "acc_2",
+              "kind": "tool_permission",
+              "prompt": "A Fonso wants to read 1 path: /Users/zoe/garden/beds.csv",
+              "subject": {
+                "agentId": "agent-cedar",
+                "headAgentId": "agent-cedar",
+                "label": "agent-cedar",
+                "viaWorker": true
+              },
+              "summary": "Read /Users/zoe/garden/beds.csv",
+              "title": "Worker permission"
+            }
+          ],
+          "names": {
+            "agent-cedar": "Cedar"
+          },
+          "servedAtMs": 1800028800000
+        }
+      },
+      "request": {
+        "method": "consent.history",
+        "params": {
+          "answered_by": "fonso"
+        }
+      },
+      "route": "phone",
+      "story": "answered by a Fonso"
+    },
+    {
+      "clockMs": 1800028800000,
+      "reply": {
+        "result": {
+          "entries": [
+            {
+              "answeredAtMs": 1800003600000,
+              "answeredBy": {
+                "kind": "person",
+                "surface": "operator_app"
+              },
+              "choice": {
+                "answer": "Allowed for this task",
+                "effect": "grant",
+                "id": "allow_scope",
+                "label": "Allow for this task",
+                "standing": true
+              },
+              "facts": [
+                {
+                  "label": "Action",
+                  "value": "Changes files"
+                },
+                {
+                  "label": "Paths",
+                  "value": "/Users/zoe/garden/plan.md"
+                },
+                {
+                  "label": "Reason",
+                  "value": "Prepares the spring plan."
+                }
+              ],
+              "id": "acc_9",
+              "kind": "tool_permission",
+              "prompt": "A Fonso wants to write 1 path: /Users/zoe/garden/plan.md",
+              "subject": {
+                "agentId": "agent-marble",
+                "headAgentId": "agent-marble",
+                "label": "agent-marble"
+              },
+              "summary": "Change /Users/zoe/garden/plan.md",
+              "title": "Fonso permission"
+            }
+          ],
+          "names": {
+            "agent-marble": "Marble"
+          },
+          "servedAtMs": 1800028800000
+        }
+      },
+      "request": {
+        "method": "consent.history",
+        "params": {
+          "agent_id": "agent-marble"
+        }
+      },
+      "route": "computer",
+      "story": "one agent"
+    }
+  ]
+}

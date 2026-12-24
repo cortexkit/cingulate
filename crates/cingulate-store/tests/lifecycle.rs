@@ -1806,11 +1806,14 @@ fn pending_revision_migrates_existing_cards_without_rewriting_them() {
     assert_eq!(store.pending_revision().unwrap(), 1);
 }
 
-/// Take back migrations 37 to 39, for tests that rebuild an older schema by hand.
+/// Take back migrations 37 to 41, for tests that rebuild an older schema by hand.
 fn revert_long_running_store_migration(conn: &Connection) {
     conn.execute_batch(
         "ALTER TABLE elicitation_records DROP COLUMN option_grants;
          DROP TABLE answer_history;
+         DROP TABLE device_names;
+         DROP INDEX access_asks_to_forget;
+         ALTER TABLE access_asks DROP COLUMN forget_at_ms;
          DROP INDEX access_notices_waiting;
          DROP INDEX access_notices_closed;
          ALTER TABLE access_notices DROP COLUMN closed_at_ms;

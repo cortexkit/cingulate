@@ -27,6 +27,7 @@ mod card_picks;
 mod card_settled;
 mod card_size;
 mod config_plan;
+mod device_names;
 mod everyday;
 mod grant_cards;
 mod grant_outbox;
@@ -60,11 +61,16 @@ pub use access::{
 pub use card_picks::{option_requires_presence, CardAnswerRefusal, CardPicksAnswer, PresenceProof};
 pub use card_size::MAX_SERVED_CARD_BYTES;
 pub use config_plan::{ConfigPlanAnswer, ConfigPlanAnswerRoute};
+pub use device_names::DeviceName;
 pub use grant_outbox::{GrantOutboxResult, PendingGrant, RecordPublish};
 pub use grant_revoke::{
     Confirmation, FleetRecordRef, FleetRevoke, FleetRevokeCompletion, FleetRevokeRow, FleetScope,
     FleetStatusTarget, GrantRevoke, PendingRevoke, RevokeCheck, RevokeConfirmation,
     UnconfirmedRevoke,
+};
+pub use history::{
+    HistoryDevice, HistoryEntry, HistoryFilter, HistoryNames, HistoryPage, HistoryPerson,
+    HistoryPosition, RemovedPermission,
 };
 pub use open_cards::{OpenCard, MAX_OPEN_CARDS};
 use person_notice::{enqueue_person_notice, refresh_person_notice};
@@ -91,7 +97,7 @@ pub const MIGRATION_NAMESPACE: &str = "cingulate";
 /// How many change-log rows the store keeps for consent.watch_pending. A watch
 /// cursor older than the retained rows cannot be replayed and gets a reread.
 pub const CHANGE_LOG_ROWS: i64 = 4096;
-pub const MIGRATIONS: [Migration; 39] = [
+pub const MIGRATIONS: [Migration; 41] = [
     Migration {
         version: 1,
         statements: include_str!("../migrations/001_elicitation.sql"),
@@ -247,6 +253,14 @@ pub const MIGRATIONS: [Migration; 39] = [
     Migration {
         version: 39,
         statements: include_str!("../migrations/039_option_grants.sql"),
+    },
+    Migration {
+        version: 40,
+        statements: include_str!("../migrations/040_device_names.sql"),
+    },
+    Migration {
+        version: 41,
+        statements: include_str!("../migrations/041_forget_requests.sql"),
     },
 ];
 
@@ -614,7 +628,11 @@ impl ConsentStore {
                 known: outcome.chain_max,
             });
         }
-        db.with_conn(|conn| numbers::register(conn, number_floor))?;
+        db.with_conn(|conn| {
+            // Whatever is deleted from now on is also overwritten in the file.
+            conn.pragma_update(None, "secure_delete", true)?;
+            numbers::register(conn, number_floor)
+        })?;
         let store = Self {
             db,
             change_log_rows: CHANGE_LOG_ROWS,
@@ -1967,8 +1985,9 @@ impl ConsentStore {
     /// Prune first, then settle every pending due card, including downtime
     /// expiries. Returned records represent only this transaction's settlements.
     pub fn sweep(&self, now_ms: i64) -> Result<Vec<ElicitationRecord>> {
-        self.transaction(|tx| {
+        let (settlements, forgotten) = self.transaction(|tx| {
             prune(tx, now_ms, self.change_log_rows)?;
+            let forgotten = history::forget_requests(tx, now_ms)?;
             let ids = ids(
                 tx,
                 "SELECT elicitation_id FROM elicitation_records \
@@ -1984,8 +2003,12 @@ impl ConsentStore {
                 expire(tx, &mut record, now_ms)?;
                 settlements.push(record);
             }
-            Ok(settlements)
-        })
+            Ok((settlements, forgotten))
+        })?;
+        if forgotten > 0 {
+            self.empty_write_ahead_log();
+        }
+        Ok(settlements)
     }
 
     /// Each feed's rows and global high-water are one consistent read snapshot.

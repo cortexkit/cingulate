@@ -1,0 +1,258 @@
+{
+  "case": "removed",
+  "steps": [
+    {
+      "clockMs": 1799830800000,
+      "reply": {
+        "result": {
+          "results": [
+            {
+              "code": "operator_confirmation_declined",
+              "id": "mail",
+              "module": "plexus",
+              "outcome": "refused"
+            }
+          ]
+        }
+      },
+      "request": {
+        "method": "permissions.revoke",
+        "params": {
+          "scope": "this_computer",
+          "targets": [
+            {
+              "id": "mail",
+              "module": "plexus"
+            }
+          ]
+        }
+      },
+      "route": "phone",
+      "story": "a declined question"
+    },
+    {
+      "clockMs": 1799830800000,
+      "reply": {
+        "result": {
+          "results": [
+            {
+              "id": "mail",
+              "module": "plexus",
+              "outcome": "revoked"
+            }
+          ]
+        }
+      },
+      "request": {
+        "method": "permissions.revoke",
+        "params": {
+          "scope": "this_computer",
+          "targets": [
+            {
+              "id": "mail",
+              "module": "plexus"
+            }
+          ]
+        }
+      },
+      "route": "phone",
+      "story": "removed on this computer"
+    },
+    {
+      "clockMs": 1799834400000,
+      "reply": {
+        "result": {
+          "results": [
+            {
+              "id": "weather",
+              "module": "claustrum",
+              "outcome": "pending",
+              "row_key": "agent:agent-cedar|secret:weather-key|*"
+            }
+          ]
+        }
+      },
+      "request": {
+        "method": "permissions.revoke",
+        "params": {
+          "scope": "all_computers",
+          "targets": [
+            {
+              "grant_id": "31313131313131313131313131313131",
+              "id": "weather",
+              "module": "claustrum"
+            }
+          ]
+        }
+      },
+      "route": "phone",
+      "story": "removed on all computers"
+    },
+    {
+      "clockMs": 1799838000000,
+      "reply": {
+        "result": {
+          "results": [
+            {
+              "id": "deny",
+              "module": "plexus",
+              "outcome": "revoked"
+            }
+          ]
+        }
+      },
+      "request": {
+        "method": "permissions.revoke",
+        "params": {
+          "scope": "this_computer",
+          "targets": [
+            {
+              "id": "deny",
+              "module": "plexus"
+            }
+          ]
+        }
+      },
+      "route": "phone",
+      "story": "a removed \"Don't allow\""
+    },
+    {
+      "clockMs": 1799838000000,
+      "reply": {
+        "result": {
+          "entries": [
+            {
+              "answeredAtMs": 1799838000000,
+              "answeredBy": {
+                "device": "11111111111111111111111111111111",
+                "deviceName": "Zoe's phone",
+                "kind": "person",
+                "verified": true
+              },
+              "choice": {
+                "answer": "Removed",
+                "effect": "remove",
+                "id": "this_computer",
+                "label": "Removed"
+              },
+              "details": [
+                {
+                  "label": "About",
+                  "value": "Garden mail"
+                },
+                {
+                  "label": "Permission",
+                  "value": "Sending email to example.test"
+                },
+                {
+                  "label": "Kept by",
+                  "value": "Service Connections"
+                },
+                {
+                  "label": "Removed on",
+                  "value": "This computer"
+                }
+              ],
+              "id": "rm_1799838000000_3",
+              "kind": "permission_removed",
+              "subject": {
+                "label": "Laptop · Marble"
+              },
+              "summary": "Removed: Don't allow Sending email to example.test"
+            },
+            {
+              "answeredAtMs": 1799834400000,
+              "answeredBy": {
+                "device": "11111111111111111111111111111111",
+                "deviceName": "Zoe's phone",
+                "kind": "person"
+              },
+              "choice": {
+                "answer": "Removed",
+                "effect": "remove",
+                "id": "all_computers",
+                "label": "Removed"
+              },
+              "details": [
+                {
+                  "label": "About",
+                  "value": "weather-key"
+                },
+                {
+                  "label": "Permission",
+                  "value": "use weather-key on api.weather.example/v1"
+                },
+                {
+                  "label": "Kept by",
+                  "value": "Credential Vault"
+                },
+                {
+                  "label": "Removed on",
+                  "value": "All computers"
+                }
+              ],
+              "id": "rm_1799834400000_2",
+              "kind": "permission_removed",
+              "subject": {
+                "agentId": "agent-cedar",
+                "headAgentId": "agent-cedar",
+                "label": "agent-cedar"
+              },
+              "summary": "Removed: use weather-key on api.weather.example/v1"
+            },
+            {
+              "answeredAtMs": 1799830800000,
+              "answeredBy": {
+                "device": "11111111111111111111111111111111",
+                "deviceName": "Zoe's phone",
+                "kind": "person"
+              },
+              "choice": {
+                "answer": "Removed",
+                "effect": "remove",
+                "id": "this_computer",
+                "label": "Removed"
+              },
+              "details": [
+                {
+                  "label": "About",
+                  "value": "Garden mail"
+                },
+                {
+                  "label": "Permission",
+                  "value": "Send email from this account"
+                },
+                {
+                  "label": "Kept by",
+                  "value": "Service Connections"
+                },
+                {
+                  "label": "Removed on",
+                  "value": "This computer"
+                }
+              ],
+              "id": "rm_1799830800000_1",
+              "kind": "permission_removed",
+              "subject": {
+                "agentId": "agent-cedar",
+                "headAgentId": "agent-cedar",
+                "label": "agent-cedar"
+              },
+              "summary": "Removed: Send email from this account"
+            }
+          ],
+          "names": {
+            "agent-cedar": "Cedar"
+          },
+          "servedAtMs": 1799838000000
+        }
+      },
+      "request": {
+        "method": "consent.history",
+        "params": {}
+      },
+      "route": "phone",
+      "story": "the removals"
+    }
+  ]
+}

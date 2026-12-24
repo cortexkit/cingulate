@@ -107,11 +107,13 @@ removals that still wait and a short history of every answer, and its log files.
 content of a card is deleted 24 hours after it closes. Two things stay: the requests to
 read or change files and to run commands, and the history. For every answer, the history
 says when it was given, for which Fonso, what was asked, what the answer was, and from
-which device. A command, a path or the name of a saved secret can be in it, but never
-the secret itself. What you type into a card and the emails and other texts that you
-only read before you decide are never in it. The history stays on this computer and in
-its backups. You can't look at it yet: a page for it in the Alfonso app is coming. The
-log never holds the content of a card.
+which device. The permissions that you removed are in it, too. A command, a path or the
+name of a saved secret can be in it, but never the secret itself. What you type into a
+card and the emails and other texts that you only read before you decide are never in
+it. The history stays on this computer and in its backups. The Alfonso app shows it
+under **Permissions**, **History**, as soon as your version of the app has that tab. You
+can delete it there after you **Verify it's you**; that also deletes the settled requests
+to read or change files and to run commands. The log never holds the content of a card.
 
 **Known limits.** Some cards need a newer version of the app; an app that doesn't know
 a kind of card doesn't show it. A program that runs under your user account can read

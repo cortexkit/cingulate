@@ -225,6 +225,21 @@ fn every_kind_of_card_says_what_it_asked_for() {
         assert_eq!(entry["choice"]["id"], choice);
         assert!(entry["choice"]["label"].is_string());
         assert_eq!(entry["refused"], Value::Null);
+        let shown = &f.shown()[0]["choice"];
+        let duration = match choice {
+            "grant:16161616161616161616161616161616" => Some(("hour", "Allowed for an hour")),
+            "grant:24242424242424242424242424242424" => Some(("lasting", "Always allowed")),
+            _ => None,
+        };
+        if let Some((duration, word)) = duration {
+            assert_eq!(entry["choice"]["duration"], duration);
+            assert_eq!(shown["answer"], word);
+        }
+        assert!(shown["answer"].is_string() && shown.get("duration").is_none());
+        // Only these cards file permissions that the device signs.
+        let signs = card.request.grant.is_some() || case.file.contains("flow-install-grants-v2");
+        let standing = choice != "decline" && (signs || choice == "always_programs");
+        assert_eq!(shown["standing"] == true, standing, "{}", case.file);
         let picked = if card.request.card_picks.is_some() {
             json!(["Volunteer calendar", "Garden Club"])
         } else {
@@ -239,9 +254,11 @@ fn every_kind_of_card_says_what_it_asked_for() {
         let stored = f.db().get_phone(&id, 1001).unwrap().unwrap();
         let mut secrets = vec![SIGNATURE.to_owned()];
         secrets_of(&serde_json::to_value(&stored).unwrap(), &mut secrets);
+        let shown = json!(f.shown()).to_string();
+        assert!(shown.contains(&id));
         for secret in secrets {
             assert!(
-                !entry.to_string().contains(&secret),
+                !entry.to_string().contains(&secret) && !shown.contains(&secret),
                 "{} has {secret:?} in its entry",
                 case.file
             );
@@ -336,6 +353,7 @@ fn what_was_not_allowed_is_listed_apart() {
     let some = allow(&[1]);
     assert_eq!(some["details"], json!([asked[1], how_long]));
     assert_eq!(some["refused"], json!([asked[0]]));
+    assert_eq!(some["choice"]["duration"], "session");
     let all = allow(&[0, 1]);
     assert_eq!(all["details"], json!([asked[0], asked[1], how_long]));
     assert_eq!(all["refused"], Value::Null);
@@ -385,10 +403,11 @@ fn what_a_person_typed_and_read_is_never_in_an_entry() {
         .elicitation_id;
     f.answer(&read, "create_once", 1001).unwrap();
 
-    let rows = f.rows();
-    assert_eq!(rows.len(), 2);
+    let entries: Vec<_> = f.rows().into_iter().map(|row| row.4).collect();
+    let served = f.shown();
+    assert_eq!((entries.len(), served.len()), (2, 2));
     let shown = serde_json::to_string(&shown).unwrap();
-    for row in rows {
+    for entry in entries.into_iter().chain(served) {
         for never in [
             sealed[0]["enc"].as_str().unwrap(),
             sealed[0]["ciphertext"].as_str().unwrap(),
@@ -398,7 +417,7 @@ fn what_a_person_typed_and_read_is_never_in_an_entry() {
             &digest,
             "Password",
         ] {
-            assert!(!row.4.to_string().contains(never), "{never}: {}", row.4);
+            assert!(!entry.to_string().contains(never), "{never}: {entry}");
         }
     }
 }

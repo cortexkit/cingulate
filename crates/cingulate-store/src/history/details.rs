@@ -3,8 +3,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use cingulate_decode::{
-    ConfigFileOperation, ConfigOperation, ConfigPlan, ConfigPolicyKind, Fact, GrantRequest,
-    OptionGrant, Refusal, SandboxEscape, SecretUse, SecretUseAnswer,
+    ConfigFileOperation, ConfigOperation, ConfigPlan, ConfigPolicyKind, ConsentRequest, Fact,
+    GrantDuration, GrantRequest, OptionGrant, Refusal, SandboxEscape, SecretUse, SecretUseAnswer,
 };
 use cingulate_grant::{render, CardRow, GrantPayload, Holder, Name, Names};
 use cingulate_statements::{
@@ -122,6 +122,41 @@ fn signed_payloads(signed: &[OptionGrant]) -> Result<Vec<(GrantPayload, Option<&
         .iter()
         .map(|grant| Ok((grant.body.payload()?, grant.body.subject_names.as_ref())))
         .collect()
+}
+
+/// How long the choice allows something, where the card or the answer says so.
+pub(super) fn duration<'a>(record: &'a ElicitationRecord, choice: &str) -> Option<&'a str> {
+    let answer = record.secret_use_answer.as_ref();
+    if let Some(answer) = answer.filter(|answer| answer.decision == "allow") {
+        return answer.duration.as_deref();
+    }
+    let grant = record.request.grant.as_ref()?;
+    match choice {
+        // The choices of a grant card that the vault remembers itself.
+        "once" if grant.alternatives() => Some("once"),
+        "session" if grant.alternatives() => Some("session"),
+        _ => {
+            let mut options = record.request.options.iter();
+            match options.find(|option| option.id == choice)?.duration? {
+                GrantDuration::Hour => Some("hour"),
+                GrantDuration::Lasting => Some("lasting"),
+            }
+        }
+    }
+}
+
+/// Whether approving with this choice takes a signature for a permission record.
+pub(super) fn signed(request: &ConsentRequest, choice: &str) -> bool {
+    match &request.grant {
+        // The signature of such a card is checked by itself.
+        Some(GrantRequest::Single(_)) => true,
+        Some(grant) => grant
+            .signed_things(choice)
+            .is_ok_and(|things| !things.records.is_empty()),
+        None => request
+            .retained_flow_install_secrets()
+            .is_ok_and(|flow| flow.is_some_and(|flow| !flow.grants.is_empty())),
+    }
 }
 
 /// The labels of the entries that the person selected, in the card's order.

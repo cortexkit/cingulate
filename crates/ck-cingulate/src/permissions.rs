@@ -5,7 +5,7 @@ use crate::permissions_deny_check::{self as deny_check, NeedsCheck};
 use crate::permissions_email_scope as email_scope;
 use crate::permissions_fleet::Fleet;
 use crate::permissions_list_warnings::Cause as ListFailure;
-use cingulate_store::FleetRevokeRow;
+use cingulate_store::{FleetRevokeRow, RemovedPermission};
 use std::{
     collections::{BTreeMap, BTreeSet},
     sync::atomic::AtomicU64,
@@ -489,6 +489,8 @@ struct PreparedRevoke {
     queued: Option<String>,
     check: Option<NeedsCheck>,
     remembered: bool,
+    /// The permission as it was read, for the history.
+    row: Option<Value>,
 }
 
 /// A target missing from an unreadable holder gets the device check first. If
@@ -558,6 +560,7 @@ async fn preflight(
                 queued: None,
                 check: deny_check::classify(deny_check::TargetRow::Unreadable, name),
                 remembered: false,
+                row: None,
             });
             continue;
         };
@@ -569,6 +572,7 @@ async fn preflight(
         });
         let row = matching.or_else(|| scoped.all.then_some(kept_row).flatten().map(|row| &row.row));
         let check = deny_check::classify(deny_check::TargetRow::Listed(row), name);
+        let read = row.cloned();
         if let Some((fleet, row)) = row.and_then(|row| Some((Fleet::from_row(row)?, row))) {
             let Some(grant_id) = target.grant_id else {
                 return Err(refused("grant_id_required"));
@@ -592,6 +596,7 @@ async fn preflight(
                 queued,
                 check,
                 remembered: *remembered,
+                row: read,
             });
         } else {
             if target.grant_id.is_some() {
@@ -605,6 +610,7 @@ async fn preflight(
                 queued: None,
                 check,
                 remembered: *remembered,
+                row: read,
             });
         }
     }
@@ -630,6 +636,7 @@ impl Handler {
     #[allow(clippy::too_many_arguments)]
     async fn revoke_scoped(
         &self,
+        stamp: &Stamp,
         runtime: &dyn PermissionsRuntime,
         providers: &BTreeMap<String, Provider>,
         names: &BTreeMap<String, String>,
@@ -734,6 +741,15 @@ impl Handler {
             // A row's effect is fixed under its id, so the read before the
             // check decides which events include the device check.
             let checked = reviewed.check.is_some();
+            let repeated = prepared.queued.is_some()
+                || self
+                    .removal_asked_before(
+                        target.module,
+                        target.id,
+                        prepared.row.as_ref(),
+                        scoped.all,
+                    )
+                    .await;
             let outcome = if scoped.all {
                 match (&prepared.queued, row) {
                     (Some(queued), Some(row)) => {
@@ -776,9 +792,67 @@ impl Handler {
                 )
                 .await
             };
+            if !repeated {
+                let name = names
+                    .get(target.module)
+                    .map_or(target.module, String::as_str);
+                self.record_removal(
+                    stamp,
+                    &outcome,
+                    prepared.row.as_ref(),
+                    prepared.check.as_ref(),
+                    name,
+                    scoped.all,
+                    checked,
+                )
+                .await;
+            }
             results.push(target.result(outcome, row.map(|row| row.row_key.as_str())));
         }
         Ok(json!({"results":results}))
+    }
+
+    async fn removal_asked_before(
+        &self,
+        module: &str,
+        id: &str,
+        row: Option<&Value>,
+        all_computers: bool,
+    ) -> bool {
+        let guard = self.inner.store.lock().await;
+        let pending = guard
+            .as_ref()
+            .and_then(|store| store.pending_permission_revokes().ok());
+        pending
+            .is_some_and(|revokes| pending::asked_before(&revokes, module, id, row, all_computers))
+    }
+
+    /// Write a removal into the history, unless nothing was removed.
+    #[allow(clippy::too_many_arguments)]
+    async fn record_removal(
+        &self,
+        stamp: &Stamp,
+        outcome: &Value,
+        row: Option<&Value>,
+        check: Option<&NeedsCheck>,
+        module: &str,
+        all_computers: bool,
+        verified: bool,
+    ) {
+        if !matches!(
+            outcome["outcome"].as_str(),
+            Some("revoked" | "stopping" | "pending")
+        ) {
+            return;
+        }
+        let removed = RemovedPermission {
+            summary: &deny_check::removed(row, check, module),
+            row,
+            module,
+            all_computers,
+        };
+        self.record_removed_permission(stamp, removed, verified)
+            .await;
     }
 }
 
@@ -945,6 +1019,7 @@ impl Handler {
             }
             return self
                 .revoke_scoped(
+                    stamp,
                     runtime.as_ref(),
                     &providers,
                     &display_names,
@@ -1015,10 +1090,11 @@ impl Handler {
             if !confirmed {
                 return Ok(json!({"outcome":"refused","code":"operator_confirmation_declined"}));
             }
+            let read_row = current_row.or(remembered_row);
+            let repeated = self.removal_asked_before(module, id, read_row, false).await;
             // Keep a copy of the permission that this removal ends: other
             // computers may still have it.
-            let fleet = current_row
-                .or(remembered_row)
+            let fleet = read_row
                 .and_then(|row| Some(Fleet::from_row(row)?.snapshot(module, id, row.clone())));
             if provider.durable && !no_bus {
                 self.queue_grant_revoke(
@@ -1039,7 +1115,7 @@ impl Handler {
                     tracing::warn!(%error, module, "could not keep legacy fleet revoke row");
                 }
             }
-            return Ok(revoke_here(
+            let outcome = revoke_here(
                 runtime.as_ref(),
                 &self.inner,
                 provider,
@@ -1048,7 +1124,20 @@ impl Handler {
                 no_bus,
                 remembered_row.is_some(),
             )
-            .await);
+            .await;
+            if !repeated {
+                self.record_removal(
+                    stamp,
+                    &outcome,
+                    read_row,
+                    check.as_ref(),
+                    display_names.get(module).map_or(module, String::as_str),
+                    false,
+                    check.is_some(),
+                )
+                .await;
+            }
+            return Ok(outcome);
         }
 
         let list_params = agent_id.map_or_else(|| json!({}), |id| json!({"agent_id":id}));

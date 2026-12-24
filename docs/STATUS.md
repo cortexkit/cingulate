@@ -56,7 +56,7 @@ duration and per-item decisions. Late answers after statement expiry are refused
 ### Operations
 
 The module `cingulate` (binary `ck-cingulate`, `crates/ck-cingulate`) declares
-`consent/v1`, `presence/v1` and 24 management operations (`OPERATIONS` and
+`consent/v1`, `presence/v1` and 26 management operations (`OPERATIONS` and
 `manifest()` in `crates/ck-cingulate/src/lib.rs`):
 
 | Operation | Kind | Who may call (`Handler::dispatch` in `lib.rs`; presence gates in `presence.rs`) |
@@ -76,6 +76,8 @@ The module `cingulate` (binary `ck-cingulate`, `crates/ck-cingulate`) declares
 | `consent.answer` | mutate | Stamped operator routes, subject to each card kind's answer requirements. |
 | `consent.list_pending` | query | Stamped operator routes, with the same card visibility rules as the watch. |
 | `fleet.record_publish` | mutate | Operator surfaces and `reserved:entorhinal`: queue permissions that were signed without a card. |
+| `consent.history` | query | The readers of `consent.list_pending`. |
+| `consent.history_delete` | mutate | The same, after "Verify it's you". |
 | `consent.outcomes` | query | `reserved:prefrontal` only; preserves `requester_ref`, includes `single_use` and `late` only when true. Readers use `consent-outcomes-late/v1` to interpret absent `late` (`lib.rs:588-592`). |
 
 Identity comes only from the daemon's route stamp (`Stamp`, `lib.rs:73-123`);
@@ -188,7 +190,7 @@ system temp directory.
 | Consumer | Operations | Where the code or vectors show it |
 |---|---|---|
 | prefrontal | Requester of `flow_install` and `package` cards; the only reader of `consent.outcomes`, from which it delivers notices to its heads; the client whose `elicitation.*` relays cut over | `allowed_kind` (`lib.rs:109`); `consent.outcomes` admission (`lib.rs:588-592`); `test-vectors/elicitation-requester-v1/README.md` (the requester operation shapes core uses) |
-| Callosum and the phone | `consent.list_pending`, surface `consent.get`, `consent.answer` | `reserved:callosum` and the daemon-stamped phone route establish `operator_surface` (`Stamp::from_bind`); `test-vectors/elicitation-records-v1/` and `consent-records-v1/` pin the phone projections |
+| Callosum and the phone | `consent.list_pending`, `consent.history`, surface `consent.get`, `consent.answer` | `reserved:callosum` and the daemon-stamped phone route establish `operator_surface` (`Stamp::from_bind`); `test-vectors/elicitation-records-v1/` and `consent-records-v1/` pin the phone projections |
 | Plexus | Requester of `consent` cards as a carrier, then owner ops | `allowed_kind` (`lib.rs:106`), carrier check (`lib.rs:498-504`); `test-vectors/elicitation-requester-v1/README.md` names `reserved:plexus` as the requester |
 | Basal | Requester of `flow_decision`, `flow_install`, and `package` cards, then the owner of those cards (reads their answers with `consent.answers`, reports with `consent.report_execution`) | `REQUESTER_ADMISSIONS` in `crates/ck-cingulate/src/lib.rs` |
 | Cerebellum, Entorhinal | Requesters of `consent` cards as carriers | `allowed_kind` (`lib.rs:106`) |

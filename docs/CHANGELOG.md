@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- New operation `consent.history`: the apps can show what was asked, who answered, when and from which device,
+  also after a card's content was deleted, and which permissions were removed. `consent.history_delete` empties
+  the list after "Verify it's you". Declares `answer-history/v1`; samples in `answer-history-v1`.
 - When you allow a saved secret after the Fonso has stopped waiting for it, the Fonso now hears of your answer,
   as with other cards. The vault marks the card with `consent.detach` (`consent-detach-vault/v1`); samples in
   `vault-late-answers-v1`.
@@ -25,7 +28,7 @@
   for this computer. Declares `option-grant/v1`; the new query `consent.picked_grants` says what the ticked
   entries sign. The new operation `fleet.record_publish` takes permissions that were signed without a card.
   Samples in `option-grant-v1`; `picked` in `cingulate-grant` builds the records.
-- The first start after the update prepares the database once more (schema 39). An older version then refuses to
+- The first start after the update prepares the database once more (schema 41). An older version then refuses to
   open it, and its `ck doctor` says to run `ck upgrade`.
 
 ## 0.77.0 (ck-cingulate), 0.19.48 (cingulate-vectors)

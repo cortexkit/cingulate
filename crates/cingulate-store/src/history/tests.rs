@@ -15,9 +15,11 @@ use crate::{
     RETENTION_MS,
 };
 
+mod delete;
 mod kinds;
 mod migration;
 mod options;
+mod read;
 
 const PHONE: &str = "0123456789abcdef0123456789abcdef";
 /// The smallest text with the form of a signature, which is all that Approvals
@@ -90,6 +92,15 @@ impl Scratch {
         found.retain(|row| row.0 == id);
         assert_eq!(found.len(), 1, "{id} needs exactly one entry");
         found.remove(0).4
+    }
+
+    /// Every entry as an app gets it, newest first, without any name.
+    fn shown(&self) -> Vec<Value> {
+        let page = self.db().history(HistoryFilter::default(), None, 100);
+        let entries = page.unwrap().entries.into_iter();
+        entries
+            .map(|entry| entry.show(&HistoryNames::default()))
+            .collect()
     }
 
     /// Answer on this computer, as its app does.

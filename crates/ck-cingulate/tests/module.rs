@@ -33,6 +33,8 @@ mod card_size;
 mod federated;
 #[path = "module/flow_install_grants.rs"]
 mod flow_install_grants;
+#[path = "module/history.rs"]
+mod history;
 #[path = "module/option_grants.rs"]
 mod option_grants;
 #[path = "module/pending_visibility.rs"]
@@ -78,6 +80,8 @@ fn hello_manifest_declares_exactly_the_management_operations_for_paired_clients(
                     {"surface": "management", "name": "consent.picked_grants", "audience": ["phone", "app"]},
                     {"surface": "management", "name": "consent.list_pending", "audience": ["phone", "app"]},
                     {"surface": "management", "name": "consent.watch_pending", "audience": ["phone", "app"]},
+                    {"surface": "management", "name": "consent.history", "audience": ["phone", "app"]},
+                    {"surface": "management", "name": "consent.history_delete", "audience": ["phone", "app"]},
                     {"surface": "management", "name": "permissions.list_all", "audience": ["phone", "app"]},
                     {"surface": "management", "name": "permissions.revoke", "audience": ["phone", "app"]},
                     {"surface": "management", "name": "fleet.setting_publish", "audience": ["phone", "app"]},
@@ -701,7 +705,8 @@ async fn manifest_envelope_health_and_unknown_ops() {
             "permissions-revoke-all/v1",
             "served-time/v1",
             "consent-detach-vault/v1",
-            "card-check-setting/v1"
+            "card-check-setting/v1",
+            "answer-history/v1"
         ]
     );
     assert!(capabilities.requires.is_empty() && capabilities.must_never_reach.is_empty());
@@ -733,6 +738,8 @@ async fn manifest_envelope_health_and_unknown_ops() {
         ("consent.answer", true),
         ("consent.list_pending", false),
         ("consent.watch_pending", false),
+        ("consent.history", false),
+        ("consent.history_delete", true),
         ("consent.outcomes", false),
         ("consent.card_check", false),
         ("permissions.list_all", false),
@@ -939,7 +946,8 @@ fn route_bind_decodes_flow_attribute_without_declaring_flow_capability() {
             "permissions-revoke-all/v1",
             "served-time/v1",
             "consent-detach-vault/v1",
-            "card-check-setting/v1"
+            "card-check-setting/v1",
+            "answer-history/v1"
         ]
     );
 }

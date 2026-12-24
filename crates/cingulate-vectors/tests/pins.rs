@@ -697,6 +697,16 @@ fn phone_ordinary_cards_manifest_covers_exact_bytes() {
 }
 
 #[test]
+fn answer_history_manifest_covers_exact_bytes() {
+    let name = "answer-history-v1";
+    pin(
+        name,
+        "617237b7724e6bd0b1a894a739e5daf58f065d57c24cdfbd03265cf2a5b82310",
+    );
+    coverage(name, 6);
+}
+
+#[test]
 fn served_time_manifest_covers_exact_bytes() {
     let name = "served-time-v1";
     pin(

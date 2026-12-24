@@ -52,6 +52,7 @@ pub mod federated;
 pub mod fleet_records;
 mod grant_revoke;
 pub use grant_revoke::GrantRevokePublisher;
+mod history;
 mod identity;
 pub use identity::EntorhinalResolver;
 mod permissions;
@@ -84,7 +85,7 @@ pub use transient_preview::ChallengeSource;
 pub const MODULE_ID: &str = "cingulate";
 const DISPLAY_NAME: &str = "Approvals";
 
-pub const OPERATIONS: [(&str, ManagementOperationKind); 24] = [
+pub const OPERATIONS: [(&str, ManagementOperationKind); 26] = [
     ("presence.report", ManagementOperationKind::Mutate),
     ("presence.get", ManagementOperationKind::Query),
     ("presence.watch", ManagementOperationKind::Query),
@@ -105,6 +106,8 @@ pub const OPERATIONS: [(&str, ManagementOperationKind); 24] = [
     ("consent.answer", ManagementOperationKind::Mutate),
     ("consent.list_pending", ManagementOperationKind::Query),
     (WATCH_PENDING, ManagementOperationKind::Query),
+    (history::HISTORY, ManagementOperationKind::Query),
+    (history::DELETE, ManagementOperationKind::Mutate),
     ("consent.outcomes", ManagementOperationKind::Query),
     (settings::QUERY, ManagementOperationKind::Query),
     ("permissions.list_all", ManagementOperationKind::Query),
@@ -285,7 +288,7 @@ struct PairedOperation {
 
 const PHONE_AND_APP: &[CallosumAudience] = &[CallosumAudience::Phone, CallosumAudience::App];
 
-const PAIRED_OPERATIONS: [PairedOperation; 11] = [
+const PAIRED_OPERATIONS: [PairedOperation; 13] = [
     PairedOperation {
         name: "consent.answer",
         audience: PHONE_AND_APP,
@@ -321,6 +324,18 @@ const PAIRED_OPERATIONS: [PairedOperation; 11] = [
         audience: PHONE_AND_APP,
         title: "Follow approval requests",
         description: "Notice when a card is added, changes or closes.",
+    },
+    PairedOperation {
+        name: history::HISTORY,
+        audience: PHONE_AND_APP,
+        title: "See the history of answers",
+        description: "Read what was asked, who answered, when and from which device.",
+    },
+    PairedOperation {
+        name: history::DELETE,
+        audience: PHONE_AND_APP,
+        title: "Delete the history of answers",
+        description: "Empty the list of past answers after you verify it's you.",
     },
     PairedOperation {
         name: "permissions.list_all",
@@ -2202,6 +2217,11 @@ impl Handler {
                     self.store_health().suspect();
                 }
             })?;
+        if method == "consent.answer" && reply["ok"] == true {
+            if let Some(device) = stamp.answering_device() {
+                self.keep_answering_device(device);
+            }
+        }
         if served_time {
             self.add_served_time(method, &mut reply);
         }
@@ -2274,6 +2294,15 @@ impl Handler {
         }
         if method == option_grants::PICKED {
             return self.picked_grants(stamp, &params).await;
+        }
+        if method == history::HISTORY {
+            // The same readers as for consent.list_pending.
+            operator(stamp)?;
+            return self.history(&params).await;
+        }
+        if method == history::DELETE {
+            operator(stamp)?;
+            return self.delete_history(stamp, &params, ctx).await;
         }
         // A direct caller can still read its own card with the requester form
         // (`elicitation_id`); the operator form (`elicitationId`) needs trust.
