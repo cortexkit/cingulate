@@ -693,16 +693,14 @@ async fn filing_again_with_new_ids_and_times_keeps_the_open_card() {
     assert_eq!(new["record_b64url"], old["record_b64url"]);
     assert_eq!(new["payload_b64url"], old["payload_b64url"]);
     assert_eq!(new["card"]["rows"][0]["subject"]["name"], "Google Mail");
-    let picked = c
-        .picked(&id, &json!({"gmail": ["cedar"], "chat": []}))
-        .await;
+    let picked = c.picked(&id, &json!({"gmail": ["cedar"]})).await;
     assert_eq!(picked["grants"][0]["grant_id"], grant_id(2));
     assert_eq!(
         picked["grants"][0]["card"]["rows"][0]["subject"]["name"],
         "Google Mail"
     );
     // What was signed for the first filing still counts, and the filer gets it.
-    let ticks = json!({"gmail": ["cedar"], "chat": []});
+    let ticks = json!({"gmail": ["cedar"]});
     let signed = c.device.sign(&[old, &picked["grants"][0]]);
     let answer = c.params(&id, "install", Some(&ticks), signed);
     assert_eq!(c.answer(answer).await["ok"], true);

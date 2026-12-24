@@ -239,6 +239,60 @@ impl Random {
 }
 
 #[test]
+fn a_request_with_a_missing_fact_is_never_let_through() {
+    let request = AccessRequest {
+        agent_id: "agent-cedar",
+        project_root: None,
+        subject: RequestedSubject {
+            kind: SubjectKind::Connection,
+            id: "mail-1",
+        },
+        resource: None,
+        action_id: "mail.send",
+    };
+    let one_address = place_deny(ResourceKind::Email, "exact:anna@example.com");
+    assert_eq!(covers(&one_address, &request), Covers::CannotTell);
+
+    let in_a_project = deny(vec![row(
+        DenyHolder::Project {
+            project_root: "/work/garden".into(),
+        },
+        (SubjectKind::Connection, "mail-1"),
+        None,
+    )]);
+    assert_eq!(covers(&in_a_project, &request), Covers::CannotTell);
+    for (root, answer) in [("/work/garden", Covers::Yes), ("/work/orchard", Covers::No)] {
+        let request = AccessRequest {
+            project_root: Some(root),
+            ..request
+        };
+        assert_eq!(covers(&in_a_project, &request), answer, "{root}");
+    }
+}
+
+#[test]
+fn a_longer_name_is_not_below_a_domain() {
+    let website = place_deny(ResourceKind::Website, "domain:example.com");
+    let email = place_deny(ResourceKind::Email, "domain:example.com");
+    for (name, answer) in [
+        ("example.com", Covers::Yes),
+        ("mail.example.com", Covers::Yes),
+        ("evil-example.com", Covers::No),
+        ("notexample.com", Covers::No),
+        ("example.com.example.org", Covers::No),
+    ] {
+        let site = format!("site:https://{name}");
+        assert_eq!(
+            ask(&website, ResourceKind::Website, &site),
+            answer,
+            "{name}"
+        );
+        let address = format!("exact:anna@{name}");
+        assert_eq!(ask(&email, ResourceKind::Email, &address), answer, "{name}");
+    }
+}
+
+#[test]
 fn another_spelling_of_a_covered_request_stays_covered() {
     let mut random = Random(1);
     let (mut addresses, mut sites, mut others) = (0, 0, 0);
