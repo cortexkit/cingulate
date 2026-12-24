@@ -677,6 +677,13 @@ fn consent_sign_in_v2_manifest_covers_exact_bytes() {
 }
 
 #[test]
+fn consent_sign_in_asked_by_manifest_covers_exact_bytes() {
+    let name = "consent-sign-in-asked-by-v1";
+    pin(name, "PIN_ASKED_BY");
+    coverage(name, 5);
+}
+
+#[test]
 fn desktop_answers_requester_manifest_covers_exact_bytes() {
     let name = "desktop-answers-requester-v1";
     pin(

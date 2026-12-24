@@ -10,6 +10,9 @@ pub(crate) const CAPABILITY: &str = "consent-sign-in/v1";
 /// `slack` forms beside `mcp`.
 pub(crate) const CAPABILITY_V2: &str = "consent-sign-in/v2";
 
+/// Capability declaring that a card with `sign_in` takes `asked_by`.
+pub(crate) const ASKED_BY_CAPABILITY: &str = "consent-sign-in-asked-by/v1";
+
 /// The module that runs the services behind plugins, so the only one that learns
 /// that a sign-in lacks a permission.
 const REQUESTER: &str = "reserved:plexus";

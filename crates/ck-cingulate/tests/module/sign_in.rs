@@ -259,6 +259,55 @@ async fn a_changed_text_or_button_updates_the_pending_card_in_place() {
 }
 
 #[tokio::test]
+async fn a_card_shows_the_fonso_it_names_and_stays_the_modules_own() {
+    let f = Fixture::open(Some("m1")).await;
+    let known = |name: &str| {
+        *f.resolver.reply.lock().unwrap() = Some(Ok(Some(ResolvedAgent {
+            name: Some(name.into()),
+            retired: false,
+        })));
+    };
+    let asked_by = |agent: &str| {
+        let mut body = filing();
+        body["asked_by"] = json!({"agent_id": agent});
+        body
+    };
+    let fonso =
+        |agent: &str, label: &str| json!({"agentId": agent, "headAgentId": agent, "label": label});
+
+    known("Cedar");
+    let id = f.request(&service(), asked_by("agent-cedar")).await;
+    let queued = notices(&f);
+    let card = app_get(&f, &paired_phone(), &id).await;
+    assert_eq!(card["subject"], fonso("agent-cedar", "Cedar"));
+    assert_eq!(card["requesterName"], "Service Connections");
+    assert!(card.get("askedBy").is_none());
+
+    // A name that can't be looked up now doesn't take away the one on the card.
+    *f.resolver.reply.lock().unwrap() = Some(Err("offline".into()));
+    assert_eq!(f.request(&service(), asked_by("agent-cedar")).await, id);
+    let card = app_get(&f, &paired_phone(), &id).await;
+    assert_eq!(card["subject"], fonso("agent-cedar", "Cedar"));
+
+    // The next Fonso doesn't inherit it.
+    assert_eq!(f.request(&service(), asked_by("agent-birch")).await, id);
+    let card = app_get(&f, &paired_phone(), &id).await;
+    assert_eq!(card["subject"], fonso("agent-birch", "Service Connections"));
+
+    *f.resolver.reply.lock().unwrap() = Some(Ok(Some(ResolvedAgent {
+        name: Some("Birch".into()),
+        retired: true,
+    })));
+    assert_eq!(f.request(&service(), asked_by("agent-birch")).await, id);
+    let card = app_get(&f, &paired_phone(), &id).await;
+    assert_eq!(card["subject"], json!({"label": "Service Connections"}));
+    assert_eq!(notices(&f), queued);
+
+    // It stays the module's card: its own route closes it.
+    assert_eq!(close(&f, &id).await["state"], "withdrawn");
+}
+
+#[tokio::test]
 async fn a_change_in_place_tells_nobody_again() {
     let f = Fixture::open(Some("m1")).await;
     let id = f.request(&service(), filing()).await;

@@ -15,6 +15,8 @@ use crate::Refusal;
 
 /// The filing member that carries the button.
 pub const FIELD: &str = "sign_in";
+/// The filing member that names the Fonso beside the button.
+pub const ASKED_BY: &str = "asked_by";
 /// Longest button label, counted in Unicode scalar values.
 pub const LABEL_MAX_CHARS: usize = 64;
 pub const PROVIDER: &str = "mcp";
@@ -67,11 +69,27 @@ pub struct SignIn {
     pub scopes: Vec<String>,
 }
 
+/// The Fonso whose call met the missing permission.
+///
+/// The card belongs to the module and is about the sign-in that all Fonsos
+/// share. So this says only whose name and picture stand on it: no right, no
+/// owner and no notice follows from it.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct AskedBy {
+    pub agent_id: String,
+}
+
 /// Check the button on the raw filing, before other decoding removes members
 /// that may not stand beside it. Refusals name the member and never quote it.
 pub(crate) fn validate_fields(body: &Value) -> Result<(), Refusal> {
     let Some(value) = body.get(FIELD) else {
-        return Ok(());
+        // On any other card, the daemon's own word says who asks.
+        return if body.get(ASKED_BY).is_some() {
+            Err(invalid("asked_by is only for a card with sign_in"))
+        } else {
+            Ok(())
+        };
     };
     if body.get("kind").and_then(Value::as_str) != Some("consent") {
         return Err(invalid("sign_in requires consent kind"));
@@ -98,7 +116,29 @@ pub(crate) fn validate_fields(body: &Value) -> Result<(), Refusal> {
             ));
         }
     }
+    if let Some(asked_by) = body.get(ASKED_BY) {
+        validate_asked_by(asked_by)?;
+    }
     validate(value)
+}
+
+fn validate_asked_by(value: &Value) -> Result<(), Refusal> {
+    let agent_id = value
+        .as_object()
+        .filter(|object| object.len() == 1)
+        .and_then(|object| object.get("agent_id")?.as_str())
+        .ok_or_else(|| invalid("asked_by must be an object with exactly agent_id, a string"))?;
+    if (1..=128).contains(&agent_id.len())
+        && agent_id
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || b"_-".contains(&byte))
+    {
+        Ok(())
+    } else {
+        Err(invalid(
+            "asked_by.agent_id must be 1 to 128 letters, digits, _ or -",
+        ))
+    }
 }
 
 fn validate(value: &Value) -> Result<(), Refusal> {

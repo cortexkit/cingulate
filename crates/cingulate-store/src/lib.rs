@@ -969,6 +969,10 @@ impl ConsentStore {
                     old.request = request;
                     old.follow_everyday_check(self.everyday_check());
                     old.expires_at_ms = earliest(deadline, delivery);
+                    // A card with a sign-in button can pass to the next Fonso.
+                    if old.subject.agent_id != identity.subject.agent_id {
+                        old.subject = identity.subject.clone();
+                    }
                     if let Some(name) = &identity.resolved_name {
                         old.subject.label = name.clone();
                     }
@@ -1832,7 +1836,7 @@ impl ConsentStore {
     ) -> Result<Mutation<ElicitationRecord>> {
         self.transaction(|tx| {
             let mut record = owned(tx, owner, id, now_ms)?;
-            let vault_card = record.requester == VAULT && record.late_answer_chat().is_some();
+            let vault_card = record.requester == principal::VAULT && record.late_answer_chat().is_some();
             if record.request.kind != "consent" && !vault_card {
                 return Err(refuse(
                     "elicitation_requester_refused",
@@ -2467,16 +2471,20 @@ fn same_content(old: &ElicitationRecord, request: &ConsentRequest, subject: &Sub
     }
     // Changed text normally gets a new card, so that nobody allows something
     // they haven't read. A card with a sign-in button has no answer that allows
-    // something, so its text can follow what the service asks for next.
-    if previous.sign_in.is_some() && next.sign_in.is_some() {
+    // something, so its text can follow what the service asks for next, and so
+    // can the Fonso that it names.
+    let both_sign_in = previous.sign_in.is_some() && next.sign_in.is_some();
+    if both_sign_in {
         previous.title.clone_from(&next.title);
         previous.prompt.clone_from(&next.prompt);
         previous.facts.clone_from(&next.facts);
         previous.sign_in.clone_from(&next.sign_in);
+        previous.asked_by.clone_from(&next.asked_by);
     }
     previous == next
-        && old.subject.agent_id == subject.agent_id
-        && old.subject.head_agent_id == subject.head_agent_id
+        && (both_sign_in
+            || old.subject.agent_id == subject.agent_id
+                && old.subject.head_agent_id == subject.head_agent_id)
 }
 
 fn save(conn: &Connection, record: &ElicitationRecord) -> Result<()> {

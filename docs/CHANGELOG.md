@@ -5,6 +5,9 @@
 - New operation `consent.history`: the apps can show what was asked, who answered, when and from which device,
   also after a card's content was deleted, and which permissions were removed. `consent.history_delete` empties
   the list after "Verify it's you". Declares `answer-history/v1`; samples in `answer-history-v1`.
+- A card with a sign-in button ("Gmail needs more access") can name the Fonso that needs it, so that the apps
+  show its name and picture. New filing member `asked_by` for Service Connections, with the capability
+  `consent-sign-in-asked-by/v1`; samples in `consent-sign-in-asked-by-v1`.
 - When you allow a saved secret after the Fonso has stopped waiting for it, the Fonso now hears of your answer,
   as with other cards. The vault marks the card with `consent.detach` (`consent-detach-vault/v1`); samples in
   `vault-late-answers-v1`.

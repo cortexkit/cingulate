@@ -933,8 +933,13 @@ is `oauth:<provider>` or `oauth:<provider>:<label>` with a nonempty label.
 The options are answers as on any card. All of them are declines, and none needs
 "Verify it's you".
 
-**The card can change while it is open.** `title`, `prompt`, `facts` and `signIn`
-can change under the same `elicitationId`. The list's revision moves on, and
+**Who asks (0.78.0).** The card belongs to Service Connections, and `requesterName`
+says so. Its `subject` can name the Fonso that met the missing permission, with
+`agentId`, `headAgentId` and `label` as on other cards. See the
+[samples](../../test-vectors/consent-sign-in-asked-by-v1/README.md).
+
+**The card can change while it is open.** `title`, `prompt`, `facts`, `signIn` and
+`subject` can change under the same `elicitationId`. The list's revision moves on, and
 `consent.watch_pending` sends a `changed` item. No new pointer or notice comes for
 it. Draw the new content in place.
 

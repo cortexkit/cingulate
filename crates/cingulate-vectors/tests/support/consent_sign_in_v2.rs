@@ -1,10 +1,13 @@
 //! Served samples for a card whose button opens a Google Workspace or Slack
 //! sign-in again: filing and serving without `resource`, Slack with a label in
 //! its id, the change in place, closing with `access_added` and the refusals.
+//! And, in a set of their own, cards that name the Fonso that asks.
 
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, sync::Arc};
 
-use ck_cingulate::Stamp;
+use async_trait::async_trait;
+use cingulate_store::CHANGE_LOG_ROWS;
+use ck_cingulate::{ResolvedAgent, Resolver, Stamp};
 use serde_json::{json, Map, Value};
 use subc_client_rs::{RouteBindRequest, RouteHandle};
 use subc_protocol::{
@@ -21,6 +24,28 @@ use crate::{
 };
 
 pub const CORPUS: &str = "consent-sign-in-v2";
+pub const ASKED_BY_CORPUS: &str = "consent-sign-in-asked-by-v1";
+
+const CEDAR: &str = "agent_5a3e000000000001";
+const BIRCH: &str = "agent_5a3e000000000002";
+/// No name is known for this one.
+const NAMELESS: &str = "agent_5a3e000000000003";
+
+struct Names;
+#[async_trait]
+impl Resolver for Names {
+    async fn resolve(&self, agent: &str) -> Result<Option<ResolvedAgent>, String> {
+        let name = match agent {
+            CEDAR => "Cedar",
+            BIRCH => "Birch",
+            _ => return Ok(None),
+        };
+        Ok(Some(ResolvedAgent {
+            name: Some(name.into()),
+            retired: false,
+        }))
+    }
+}
 
 /// The module that runs the services, on its own route without any agent.
 fn requester() -> Stamp {
@@ -178,7 +203,7 @@ fn changed_google_filing() -> Value {
 }
 
 async fn fixture() -> Fixture {
-    let fixture = Fixture::open(None).await;
+    let fixture = Fixture::open_with_resolver(None, CHANGE_LOG_ROWS, Arc::new(Names)).await;
     fixture.pin_store_instance(INSTANCE);
     fixture
 }
@@ -575,8 +600,124 @@ async fn refusals() -> Value {
     Value::Object(cases)
 }
 
+fn asked_by(agent_id: &str) -> Value {
+    let mut body = google_filing();
+    body["asked_by"] = json!({"agent_id": agent_id});
+    body
+}
+
+/// Every app reads who asks from `subject`, and only from there.
+fn assert_asks(card: &Value, subject: Value) {
+    assert_eq!(card["subject"], subject, "{card}");
+    assert_eq!(card["requesterName"], "Service Connections");
+    assert!(card.get("askedBy").is_none(), "{card}");
+}
+
+fn fonso(agent_id: &str, label: &str) -> Value {
+    json!({"agentId": agent_id, "headAgentId": agent_id, "label": label})
+}
+
+async fn asked_by_a_fonso(agent_id: &str, label: &str) -> Value {
+    let body = asked_by(agent_id);
+    let case = filed_and_served(body.clone()).await;
+    for (route, _) in apps() {
+        let card = result(&case["apps"][route]["get"]);
+        assert_asks(card, fonso(agent_id, label));
+    }
+    let own = result(&case["requester_get"]);
+    assert_eq!(own["asked_by"], body["asked_by"]);
+    case
+}
+
+/// The first Fonso has what it needed and the next one still waits; then nobody
+/// in particular does. It stays the same card, and nobody is told again.
+async fn passed_on() -> Value {
+    let f = fixture().await;
+    let (filed, id) = file(&f, asked_by(CEDAR)).await;
+    let mut watch = watch(&f).await;
+    let announced = f.payloads();
+
+    let mut body = asked_by(BIRCH);
+    body["prompt"] =
+        json!("Birch wants to use “Send email”. The Google sign-in doesn't allow it yet.");
+    let mut nobody = google_filing();
+    nobody["prompt"] =
+        json!("Two Fonsos want to use “Send email”. The Google sign-in doesn't allow it yet.");
+    let mut steps = Vec::new();
+    for (body, subject) in [
+        (body, fonso(BIRCH, "Birch")),
+        (nobody, json!({"label": "Service Connections"})),
+    ] {
+        let (refiled, same) = file(&f, body.clone()).await;
+        assert_eq!(same, id);
+        let item = watch.next_value().await;
+        assert_eq!(item["type"], "changed");
+        assert_asks(&item["card"], subject);
+        assert_eq!(item["card"]["prompt"], body["prompt"]);
+        let get = app_get(&f, "phone", &phone(), &id).await;
+        assert_eq!(result(&get), &item["card"]);
+        steps.push(json!({"file": refiled, "watch_item": item, "phone_get": get}));
+    }
+    assert_eq!(f.payloads(), announced);
+    watch.unsubscribe();
+    json!({"first_file": filed, "steps": steps})
+}
+
+async fn asked_by_refusals() -> Value {
+    let f = fixture().await;
+    let mut cases = Map::new();
+    let with = |value: Value| {
+        let mut body = google_filing();
+        body["asked_by"] = value;
+        body
+    };
+    let mut without_button = asked_by(CEDAR);
+    without_button.as_object_mut().unwrap().remove("sign_in");
+    for (name, body) in [
+        ("null", with(Value::Null)),
+        ("only_the_id", with(json!(CEDAR))),
+        ("no_agent_id", with(json!({}))),
+        ("agent_id_is_a_number", with(json!({"agent_id": 7}))),
+        ("agent_id_empty", with(json!({"agent_id": ""}))),
+        (
+            "agent_id_with_space",
+            with(json!({"agent_id": "agent one"})),
+        ),
+        (
+            "agent_id_too_long",
+            with(json!({"agent_id": "a".repeat(129)})),
+        ),
+        (
+            "unknown_member",
+            with(json!({"agent_id": CEDAR, "name": "Cedar"})),
+        ),
+        ("without_sign_in", without_button),
+    ] {
+        let case = call(&f, "requester", &requester(), "consent.request", body).await;
+        let error = &case["reply"]["error"];
+        assert_eq!(
+            error["code"], "elicitation_invalid_request",
+            "{name}: {case}"
+        );
+        cases.insert(name.into(), case);
+    }
+    Value::Object(cases)
+}
+
+pub async fn generate_asked_by() -> BTreeMap<String, Vec<u8>> {
+    files([
+        ("filed.json", asked_by_a_fonso(CEDAR, "Cedar").await),
+        (
+            "no-name.json",
+            asked_by_a_fonso(NAMELESS, "Service Connections").await,
+        ),
+        ("passed-on.json", passed_on().await),
+        ("refusals.json", asked_by_refusals().await),
+    ])
+}
+
 pub async fn generate() -> BTreeMap<String, Vec<u8>> {
-    [
+    files([
         ("filed.json", filed_and_served(google_filing()).await),
         (
             "slack-labelled.json",
@@ -585,12 +726,16 @@ pub async fn generate() -> BTreeMap<String, Vec<u8>> {
         ("change-in-place.json", change_in_place().await),
         ("closed-access-added.json", closed_access_added().await),
         ("refusals.json", refusals().await),
-    ]
-    .into_iter()
-    .map(|(name, value)| {
-        let mut bytes = serde_json::to_vec_pretty(&value).unwrap();
-        bytes.push(b'\n');
-        (name.into(), bytes)
-    })
-    .collect()
+    ])
+}
+
+fn files<const N: usize>(values: [(&str, Value); N]) -> BTreeMap<String, Vec<u8>> {
+    values
+        .into_iter()
+        .map(|(name, value)| {
+            let mut bytes = serde_json::to_vec_pretty(&value).unwrap();
+            bytes.push(b'\n');
+            (name.into(), bytes)
+        })
+        .collect()
 }

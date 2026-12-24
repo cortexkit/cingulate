@@ -10,7 +10,10 @@ mod support;
 mod watch_pending;
 
 use sha2::{Digest, Sha256};
-use std::{collections::BTreeSet, fs};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fs,
+};
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() {
@@ -20,11 +23,23 @@ async fn main() {
         "usage: generate_consent_sign_in_v2_vectors [--check]"
     );
     let check = !args.is_empty();
-    let root = support::corpus(consent_sign_in_v2::CORPUS);
+    write(
+        consent_sign_in_v2::CORPUS,
+        consent_sign_in_v2::generate().await,
+        check,
+    );
+    write(
+        consent_sign_in_v2::ASKED_BY_CORPUS,
+        consent_sign_in_v2::generate_asked_by().await,
+        check,
+    );
+}
+
+fn write(corpus: &str, mut files: BTreeMap<String, Vec<u8>>, check: bool) {
+    let root = support::corpus(corpus);
     if !check {
         fs::create_dir_all(&root).unwrap();
     }
-    let mut files = consent_sign_in_v2::generate().await;
     files.insert(
         "README.md".into(),
         fs::read(root.join("README.md")).unwrap(),
@@ -62,6 +77,6 @@ async fn main() {
         "{} {} {} files from the consent handler",
         if check { "Checked" } else { "Generated" },
         files.len(),
-        consent_sign_in_v2::CORPUS
+        corpus
     );
 }

@@ -973,9 +973,32 @@ agent, and the module couldn't close them together when the access is there. Use
 one `dedup_key` per saved sign-in.
 
 The card is about the module, not about an agent: its `subject` is
-`{"label":"Service Connections"}` without agent ids. Name the agent that met the
-refusal in `prompt`. The module's `consent` cards without `sign_in` still need an
-agent.
+`{"label":"Service Connections"}` without agent ids, unless the filing says who
+[asks](#who-asks-0780). Name the agent that met the refusal in `prompt`. The module's
+`consent` cards without `sign_in` still need an agent.
+
+### Who asks (0.78.0)
+
+Only when the serving `cingulate` module declares `consent-sign-in-asked-by/v1`, the
+filing can name the Fonso that met the refusal, so that apps show its name and picture:
+
+```json
+{"asked_by":{"agent_id":"agent_5a3e000000000001"}}
+```
+
+- The object is closed. `agent_id` has 1 to 128 letters, digits, `_` or `-`. It is
+  accepted only beside `sign_in`; anything else is refused with
+  `elicitation_invalid_request`.
+- `subject` then has `agent_id` and `head_agent_id` with this id, and the Fonso's name
+  of now as `label`. If no name is found, `label` stays the module's name. A retired
+  Fonso isn't shown.
+- It is only for showing. Owner, rights, notices and the end of the card stay the
+  module's, as without it. The [history of answers](consent-phone-v2.md#history-of-answers-0780)
+  lists the answer under this Fonso.
+- It can change while the card is open, like `prompt`: file again with the next Fonso
+  that waits, or without the member.
+
+See the [samples](../../test-vectors/consent-sign-in-asked-by-v1/README.md).
 
 ### Rules for the rest of the card
 
@@ -996,7 +1019,7 @@ filed.
 
 A second filing with the same `dedup_key`, when both the open card and the
 filing have `sign_in`, updates the card under its id if only `title`, `prompt`,
-`facts` or `sign_in` differ. This is the one exception to the rule that
+`facts`, `sign_in` or `asked_by` (0.78.0) differ. This is the one exception to the rule that
 [changed content gets a new card](consent-requester-v1.md#updating-or-withdrawing-an-open-card).
 The reason: no answer on such a card allows anything, so nobody can say yes to a
 text that they haven't read. Every other difference that replaces a card, for

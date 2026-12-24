@@ -269,6 +269,8 @@ impl ElicitationRecord {
         {
             match key.as_str() {
                 "binding" | "requester_ref" | "single_use" | "preview_complete" => {}
+                // Apps read who asks from `subject`, as on every card.
+                "asked_by" if phone => {}
                 "preview_digest" if phone => {}
                 "options" => {
                     // Only feature-aware operator reads add the send-once marker.

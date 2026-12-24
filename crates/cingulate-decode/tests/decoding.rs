@@ -921,6 +921,8 @@ fn a_new_card_member_needs_a_decision_about_old_apps() {
             capabilities: _,
             // Its button is no answer, and every option beside it is a decline.
             sign_in: _,
+            // Not served to an app, which reads the Fonso from `subject`.
+            asked_by: _,
             kind: _,
             title: _,
             prompt: _,

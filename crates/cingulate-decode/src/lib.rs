@@ -49,7 +49,7 @@ pub use sealed_text::{
 };
 pub use secret_use::closed_body_refusal as secret_use_closed_body_refusal;
 pub use secret_use::{SecretUse, SecretUseAnswer, SecretUseItem, UseStatement};
-pub use sign_in::SignIn;
+pub use sign_in::{AskedBy, SignIn};
 pub use transient_preview::TransientPreview;
 pub use vault_access::VaultAccess;
 pub use vault_recovery_passkey::VaultRecoveryPasskey;
@@ -325,6 +325,9 @@ pub struct ConsentRequest {
     /// The button that opens a service's sign-in again. It isn't an answer.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sign_in: Option<SignIn>,
+    /// The Fonso whose call led to the card. Only for showing who asks.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub asked_by: Option<AskedBy>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub expires_in_ms: Option<i64>,
     /// Checked against the option ids, then cleared by `decode`. Never serialized

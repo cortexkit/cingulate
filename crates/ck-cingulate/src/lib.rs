@@ -426,6 +426,7 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 "card-applies-to/v1".into(),
                 sign_in::CAPABILITY.into(),
                 sign_in::CAPABILITY_V2.into(),
+                sign_in::ASKED_BY_CAPABILITY.into(),
                 "answer-uptime/v1".into(),
                 "card-requester-colliculus/v1".into(),
                 "card-requester-astrocyte/v1".into(),
@@ -1862,26 +1863,41 @@ impl Handler {
                 quick_session: false,
             });
         }
-        // The subject of these cards is the filing module itself, never an agent.
+        // These cards are the filing module's own, not an agent's.
         if request.kind == "config_plan"
             || request.grant.is_some()
             || request.sign_in.is_some()
             || (request.kind == "consent" && is_prefrontal_principal(stamp.label()))
         {
+            let mut subject = Subject {
+                agent_id: None,
+                head_agent_id: String::new(),
+                label: requester_name(stamp.label())
+                    .unwrap_or(stamp.label())
+                    .into(),
+                via_worker: false,
+                worker_title: None,
+                federated: None,
+            };
+            let mut resolved_name = None;
+            // The module may name the Fonso that met the missing permission. The
+            // person then sees who asks, and the card stays the module's own.
+            if let Some(asked_by) = &request.asked_by {
+                let agent_id = &asked_by.agent_id;
+                let agent = self.inner.options.resolver.resolve(agent_id).await;
+                let agent = agent.ok().flatten();
+                if !agent.as_ref().is_some_and(|agent| agent.retired) {
+                    subject.agent_id = Some(agent_id.clone());
+                    subject.head_agent_id.clone_from(agent_id);
+                    // Without a name, the module's stays instead of a bare id.
+                    resolved_name = agent.and_then(|agent| agent.name);
+                }
+            }
             return Ok(RequestIdentity {
                 owner: stamp.owner(),
                 requester: stamp.label().into(),
-                subject: Subject {
-                    agent_id: None,
-                    head_agent_id: String::new(),
-                    label: requester_name(stamp.label())
-                        .unwrap_or(stamp.label())
-                        .into(),
-                    via_worker: false,
-                    worker_title: None,
-                    federated: None,
-                },
-                resolved_name: None,
+                subject,
+                resolved_name,
                 asker: None,
                 head: None,
                 quick_session: stamp.quick_session(),
