@@ -435,7 +435,8 @@ A module can mark a card as an everyday one, and the person's setting in Approva
 decides whether allowing it needs "Verify it's you". Cingulate advertises
 `card-check-setting/v1`. An app needs nothing new for it: such a card carries
 `requirePresence: true` exactly while the check is needed, and every rule above
-applies. The mark itself is never served to an app.
+applies. (Only a [sandbox-escape card on a paired desktop](#sandbox-escape-approvals-0280)
+says `false` when it isn't.) The mark itself is never served to an app.
 
 The setting can change while a card is open. The list's `revision` then moves on, and
 `consent.watch_pending` sends a `changed` item for every open everyday card. No push
@@ -863,8 +864,9 @@ On a paired desktop, Cingulate asks for "Verify it's you" (`operator.confirm` on
 answering route) only when the card has `requirePresence: true`, as on every other
 device (0.78.0). If the check does not confirm, the answer returns
 `elicitation_presence_required` and the live card stays open. Decline never prompts.
-Before 0.78.0 a paired desktop was asked for every approval of a sandbox escape,
-whatever the card said.
+A paired desktop reads `requirePresence: false` on a sandbox-escape card that needs no
+check. If the member is missing there, the other computer has an older version, which
+asks for every approval of a sandbox escape, whatever the card says.
 
 The renderer feature by itself is not approval authority. An answer from an
 operator surface without device authority or without the renderer feature refuses

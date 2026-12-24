@@ -25,7 +25,7 @@
   it. Payloads without a port keep their bytes, digests and text.
   Breaking: `secret_use::StatementRule` has the new member `port`, and
   `secret_use::flat_api_key` takes a `StatementRule` instead of a host and a prefix.
-  The rules come from `aft-secret-rules` 0.74.0.
+  The rules come from `aft-secret-rules` 0.74.1.
 
 - **0.4.1:** Accept GitHub Enterprise Managed User owners in `github:` repository
   keys and derived row keys: an owner may end with one `_` and 3–8 lowercase

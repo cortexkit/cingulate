@@ -6,5 +6,3 @@ resolver = "2"
 # The oldest core that every module of the first public release names.
 requires_core = "0.25.19"
 
-[patch.crates-io]
-aft-secret-rules = { git = "https://github.com/cortexkit/aft", rev = "bfe204d80b6d8b414dca59f824db7a5d45f5d083" }

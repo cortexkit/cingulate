@@ -1262,20 +1262,31 @@ struct Shown {
     sandbox_escape_always: bool,
     option_presence: bool,
     config_plan_files: bool,
+    /// The reader is the app on a paired computer.
+    paired_app: bool,
 }
 
 impl Shown {
-    fn new(params: &Value, option_group: bool) -> Self {
+    fn new(stamp: &Stamp, params: &Value, option_group: bool) -> Self {
         Self {
             option_group,
             sandbox_escape_always: feature_declared(params, SANDBOX_ESCAPE_ALWAYS),
             option_presence: feature_declared(params, OPTION_PRESENCE),
             config_plan_files: feature_declared(params, CONFIG_PLAN_FILES),
+            paired_app: stamp.paired_app_device().is_some(),
         }
     }
 }
 
 fn surface_options(mut value: Value, shown: Shown) -> Value {
+    // Before 0.78.0 a paired computer was asked for every command, whatever the card
+    // said. An app that finds `false` here knows that the card decides.
+    if shown.paired_app
+        && value["kind"] == "sandbox_escape"
+        && value.get("requirePresence").is_none()
+    {
+        value["requirePresence"] = json!(false);
+    }
     let hide_always = !shown.sandbox_escape_always && value["kind"] == "sandbox_escape";
     if hide_always {
         if let Some(body) = value
@@ -2632,7 +2643,7 @@ impl Handler {
             .ok_or_else(|| Refusal::new("consent_unavailable", "consent store is not open"))?;
         let now = self.inner.options.clock.now_ms();
         let secret_use = feature_declared(&params, "secret-use-approval");
-        let shown = Shown::new(&params, option_group);
+        let shown = Shown::new(stamp, &params, option_group);
         let mut sandbox_always = None;
         let mut verified_presence = stamp.verified_phone_presence(&params);
         let paired_app = stamp.paired_app_device().is_some();
