@@ -11,6 +11,7 @@ use subc_client_rs::{
     ModuleHandle,
 };
 use subc_protocol::{
+    error_codes,
     scope::{ScopeKind, ScopeStatus},
     BindIdentity, RouteTarget,
 };
@@ -58,8 +59,82 @@ fn access_phone_subject_id(record: &AccessRecord) -> &str {
 #[derive(Debug, Clone)]
 pub enum NoticeResult {
     Delivered,
+    /// Core refused this notice for good.
     Refused(String),
+    /// Core answered this notice with another error. Only this notice waits.
+    Failed(String),
+    /// Nobody answered. The other notices wouldn't get through either.
     Transport(String),
+}
+
+/// Whether nobody answered a call to core, so that the next notice would fail
+/// the same way. Of the client's errors only `Module` can be an answer:
+///
+/// - `NotSent`: no connection, or `route.open` was refused, for example with
+///   `unknown_module` (not installed), `target_unavailable` (stopped),
+///   `module_warming`, `module_reloading` or `module_timeout`.
+/// - `OutcomeUnknown`: the reply didn't come in time, or the connection or the
+///   route ended while waiting for it.
+/// - `RouteDead`, `StaleRouteHandle`, `DaemonTooOld`: the route or the service
+///   can't be used. The capability and subscription errors can't happen here.
+///
+/// The service itself can answer on core's route, and such an error arrives as
+/// `Module` too. Its codes are the ones listed below.
+fn nobody_answered(error: &CallError) -> bool {
+    let CallError::Module(body) = error else {
+        return true;
+    };
+    matches!(
+        body.code.as_str(),
+        error_codes::MODULE_RELOADING
+            | error_codes::MODULE_WARMING
+            | error_codes::MODULE_TIMEOUT
+            | error_codes::MODULE_REMOVED
+            | error_codes::UNKNOWN_MODULE
+            | error_codes::TARGET_UNAVAILABLE
+            | error_codes::UNKNOWN_CHANNEL
+            | error_codes::STALE_ROUTE_EPOCH
+            | error_codes::ROUTE_BUSY
+    )
+}
+
+/// Delivery of the notice outbox. Core is one receiver: when it doesn't answer,
+/// all notices wait together instead of trying again one by one.
+#[derive(Default)]
+pub(super) struct NoticeDelivery {
+    /// Held by the one pass that may run at a time.
+    pass: Mutex<()>,
+    /// A notice may be waiting. A pass that is running sees this before it ends,
+    /// so nobody has to queue behind it.
+    requested: AtomicBool,
+    /// Passes in a row that ended because nobody answered. Only a pass writes
+    /// this and the next field.
+    failures: AtomicU32,
+    retry_at_ms: AtomicI64,
+}
+
+impl NoticeDelivery {
+    /// Whether every notice has to wait because core didn't answer the last one.
+    pub(super) fn waits(&self, now: i64) -> bool {
+        now < self.retry_at_ms.load(Ordering::Acquire)
+    }
+
+    /// Returns whether this is the first failure of an outage.
+    fn failed(&self, now: i64) -> bool {
+        let failures = self.failures.load(Ordering::Relaxed);
+        let delay = cingulate_store::maintenance_backoff_ms(failures);
+        self.failures
+            .store(failures.saturating_add(1), Ordering::Relaxed);
+        self.retry_at_ms
+            .store(now.saturating_add(delay), Ordering::Release);
+        failures == 0
+    }
+
+    /// Returns whether this answer ends an outage.
+    fn answered(&self) -> bool {
+        self.retry_at_ms.store(0, Ordering::Release);
+        self.failures.swap(0, Ordering::Relaxed) > 0
+    }
 }
 
 #[derive(Deserialize)]
@@ -212,7 +287,7 @@ impl AccessRuntime for DaemonAccessRuntime {
                 Ok(value) if value.get("result").unwrap_or(&value)["ok"] == true => {
                     NoticeResult::Delivered
                 }
-                _ => NoticeResult::Transport("unreadable session.notice reply".into()),
+                _ => NoticeResult::Failed("unreadable_reply".into()),
             },
             Err(CallError::Module(error))
                 if matches!(
@@ -225,7 +300,8 @@ impl AccessRuntime for DaemonAccessRuntime {
             {
                 NoticeResult::Refused(error.code)
             }
-            Err(e) => NoticeResult::Transport(e.to_string()),
+            Err(error) if nobody_answered(&error) => NoticeResult::Transport(error.to_string()),
+            Err(error) => NoticeResult::Failed(error.code().unwrap_or("unknown").to_owned()),
         }
     }
 }
@@ -757,17 +833,44 @@ impl Handler {
     pub(super) fn spawn_notice_delivery(&self) {
         let handler = self.clone();
         tokio::spawn(async move {
-            if let Err(error) = handler.deliver_access_notices().await {
-                tracing::warn!(%error, "notice delivery failed");
+            let delivery = &handler.inner.notice_delivery;
+            delivery.requested.store(true, Ordering::Release);
+            while delivery.requested.load(Ordering::Acquire) {
+                let Ok(_pass) = delivery.pass.try_lock() else {
+                    return;
+                };
+                if let Err(error) = handler.deliver_requested_notices().await {
+                    tracing::warn!(%error, "notice delivery failed");
+                    return;
+                }
             }
         });
     }
+
+    /// Deliver what is due and wait for the end, after a pass that is running.
     pub async fn deliver_access_notices(&self) -> Result<(), Refusal> {
-        let _delivery = self.inner.notice_delivery.lock().await;
-        let notices = self
-            .with_store(|store| store.access_notices(self.inner.options.clock.now_ms()))
-            .await?;
-        for notice in notices {
+        let delivery = &self.inner.notice_delivery;
+        let _pass = delivery.pass.lock().await;
+        delivery.requested.store(true, Ordering::Release);
+        self.deliver_requested_notices().await
+    }
+
+    async fn deliver_requested_notices(&self) -> Result<(), Refusal> {
+        let requested = &self.inner.notice_delivery.requested;
+        while requested.swap(false, Ordering::AcqRel) {
+            self.deliver_due_notices().await?;
+        }
+        Ok(())
+    }
+
+    async fn deliver_due_notices(&self) -> Result<(), Refusal> {
+        let delivery = &self.inner.notice_delivery;
+        let clock = &self.inner.options.clock;
+        let now = clock.now_ms();
+        if delivery.waits(now) {
+            return Ok(());
+        }
+        for notice in self.with_store(|store| store.access_notices(now)).await? {
             if !self
                 .with_store(|store| store.access_notice_pending(&notice))
                 .await?
@@ -781,18 +884,30 @@ impl Handler {
                     tracing::warn!(%code, purpose=%notice.purpose, "core refused permission notice");
                     code.as_str()
                 }
-                NoticeResult::Transport(error) => {
-                    tracing::warn!(%error, purpose=%notice.purpose, "permission notice transport failed; delivery will retry");
-                    "transport"
+                NoticeResult::Failed(code) => {
+                    // Tried again up to once a minute for a day or longer, so
+                    // only the first time is worth a line.
+                    if !notice.failed_before {
+                        tracing::warn!(%code, purpose=%notice.purpose, "core couldn't handle a notice; delivery of this notice will retry");
+                    }
+                    "failed"
                 }
+                NoticeResult::Transport(_) => "transport",
             };
             let record = self
-                .with_store(|store| {
-                    store.access_notice_result(&notice, code, self.inner.options.clock.now_ms())
-                })
+                .with_store(|store| store.access_notice_result(&notice, code, clock.now_ms()))
                 .await?;
             if let Some(record) = record {
                 self.wake(&record.elicitation_id);
+            }
+            if let NoticeResult::Transport(error) = &result {
+                if delivery.failed(clock.now_ms()) {
+                    tracing::warn!(%error, "core doesn't answer; notices wait and delivery will retry");
+                }
+                return Ok(());
+            }
+            if delivery.answered() {
+                tracing::info!("core answers again; delivering the waiting notices");
             }
         }
         Ok(())
@@ -821,7 +936,10 @@ impl Handler {
             }
         }
         self.access_asker_maintenance().await?;
-        self.deliver_access_notices().await
+        // Not awaited: core can take seconds to answer, and the next tick has
+        // to expire cards and look for ended sessions meanwhile.
+        self.spawn_pending_notices().await;
+        Ok(())
     }
     async fn access_asker_maintenance(&self) -> Result<(), Refusal> {
         // Manual ticks share the cursor and retry delay with the timer.
@@ -915,5 +1033,51 @@ impl Handler {
             }
             tokio::select! { _ = receiver.changed() => {}, _ = self.inner.options.clock.sleep_until(deadline) => {} }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use subc_protocol::ErrorBody;
+
+    #[test]
+    fn only_an_answer_from_core_concerns_a_single_notice() {
+        let module = |code: &str| CallError::Module(ErrorBody::new(code, "example"));
+        for code in ["store_busy", "internal", error_codes::FRAME_TOO_LARGE] {
+            assert!(!nobody_answered(&module(code)), "{code}");
+        }
+        for code in [
+            "unknown_module",
+            "target_unavailable",
+            "module_warming",
+            "module_reloading",
+            "module_timeout",
+        ] {
+            assert!(nobody_answered(&module(code)), "{code}");
+        }
+        assert!(nobody_answered(&CallError::NotSent("refused".into())));
+        assert!(nobody_answered(&CallError::OutcomeUnknown("late".into())));
+        assert!(nobody_answered(&CallError::RouteDead(Box::new(
+            ErrorBody::new("unknown_channel", "example")
+        ))));
+    }
+
+    #[test]
+    fn an_outage_of_core_is_reported_once_and_ends_with_its_first_answer() {
+        let delivery = NoticeDelivery::default();
+        assert!(!delivery.answered());
+        assert!(delivery.failed(1000));
+        assert!(delivery.waits(1249) && !delivery.waits(1250));
+        assert!(!delivery.failed(1250));
+        assert!(delivery.waits(1749) && !delivery.waits(1750));
+        for _ in 0..20 {
+            assert!(!delivery.failed(2000));
+        }
+        assert!(delivery.waits(61_999) && !delivery.waits(62_000));
+        assert!(delivery.answered());
+        assert!(!delivery.waits(0));
+        assert!(!delivery.answered());
+        assert!(delivery.failed(3000));
     }
 }

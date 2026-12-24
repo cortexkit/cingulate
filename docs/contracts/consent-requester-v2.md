@@ -991,9 +991,15 @@ of the same shape, and typed `fields`. Purposes are `head_ask`, `user_ask`,
 Settlements withdraw previously offered user surfaces and wake awaiters after
 commit. Superseded undelivered opening notices cannot later re-park a settled ask.
 
-Notice delivery is off the state-machine request path. Missing handlers, core
-unavailability and transport errors retry from the durable outbox, with capped
-exponential backoff (250 ms to 60 s), using the existing maintenance cadence.
+Notice delivery is off the state-machine request path and off the maintenance tick;
+one pass runs at a time. When nobody answers a notice (core isn't installed, is
+stopped or starting, or doesn't reply in time), the pass ends and all notices wait
+together, with capped exponential backoff (250 ms to 60 s). When core answers a
+notice with an error other than the refusals below, only that notice waits, with the
+same backoff, and the pass goes on. Both retry from the durable outbox. A notice that
+tells of a closed card or request (`settled`, `withdrawn`, `consent_answered`) is
+given up when it couldn't be delivered within 24 hours of the closing. A notice of an
+open one has no such limit.
 A notice that is finished keeps its row without its text, and the row goes 30 days
 after its card or permission request was closed. The permission request itself stays.
 This scheduling is not an ask deadline or timed settlement. `unknown_session`

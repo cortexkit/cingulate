@@ -37,6 +37,8 @@ struct Runtime {
     asker_delay: Mutex<Duration>,
     asker_probes: Mutex<Vec<ScopeIdentity>>,
     replies: Mutex<Vec<NoticeResult>>,
+    /// While set, a notice gets no answer at all.
+    silent: Mutex<bool>,
     notices: Mutex<Vec<Value>>,
     macos: bool,
 }
@@ -74,6 +76,9 @@ impl AccessRuntime for Runtime {
     }
     async fn notice(&self, body: Value) -> NoticeResult {
         self.notices.lock().unwrap().push(body);
+        if *self.silent.lock().unwrap() {
+            std::future::pending::<()>().await;
+        }
         let mut replies = self.replies.lock().unwrap();
         if replies.is_empty() {
             NoticeResult::Delivered
@@ -287,6 +292,7 @@ impl Fixture {
             asker_delay: Mutex::new(Duration::ZERO),
             asker_probes: Mutex::new(vec![]),
             replies: Mutex::new(vec![]),
+            silent: Mutex::new(false),
             notices: Mutex::new(vec![]),
             macos,
         });
@@ -461,6 +467,11 @@ async fn person_card_answer_and_withdraw_pin_exact_retraction_bytes() {
             r#"{{"elicitation_id":"{id}","purpose":"withdrawn","asker":{{"scope_epoch":3,"scope_ref":"Worker-session"}},"head":{{"scope_epoch":7,"scope_ref":"head-session"}}}}"#
         )
     );
+    // Core didn't answer the first notice, so the others weren't tried yet.
+    assert_eq!(f.runtime.notices.lock().unwrap().len(), 1);
+    f.clock.0.send_replace(1250);
+    f.runtime.replies.lock().unwrap().clear();
+    f.deliver().await;
     assert!(f
         .runtime
         .notices
@@ -2215,6 +2226,8 @@ async fn access_asker_batch_progress_preserves_other_maintenance_and_unscoped_ca
     *f.runtime.asker_life.lock().unwrap() = Ok(ScopeLife::Gone);
     for (pass, count) in [(1, 16), (2, 32), (3, 38)] {
         f.handler.timer_tick().await.unwrap();
+        // The tick starts the delivery but doesn't wait for it.
+        f.deliver().await;
         assert_eq!(
             f.runtime.asker_probes.lock().unwrap().len(),
             count,
@@ -2596,6 +2609,120 @@ async fn notice_transport_retries_with_backoff_without_blocking_state() {
     f.deliver().await;
     assert_eq!(f.runtime.notices.lock().unwrap().len(), 2);
     assert_eq!(f.relay(&id, "allow_once").await["ok"], true);
+}
+#[tokio::test]
+async fn an_unanswered_notice_makes_all_notices_wait_together() {
+    let f = Fixture::new(true).await;
+    *f.runtime.replies.lock().unwrap() = vec![NoticeResult::Transport("not installed".into()); 3];
+    let mut ids = Vec::new();
+    for n in 0..20 {
+        let mut params = request(Some("allow"));
+        params["call_key"] = json!(format!("outage-{n}"));
+        ids.push(f.ask(&stamp("aft", ScopeKind::Worker), params).await);
+    }
+    f.deliver().await;
+    let calls = || f.runtime.notices.lock().unwrap().len();
+    assert_eq!(calls(), 1, "nobody answered, so the other 19 aren't tried");
+    // The waiting time grows once for all of them.
+    for (now, expected) in [(1249, 1), (1250, 2), (1749, 2), (1750, 3), (2749, 3)] {
+        f.clock.0.send_replace(now);
+        f.deliver().await;
+        assert_eq!(calls(), expected, "at {now}");
+    }
+    f.clock.0.send_replace(2750);
+    f.deliver().await;
+    let notices = f.runtime.notices.lock().unwrap();
+    let delivered: Vec<_> = notices[3..]
+        .iter()
+        .map(|notice| notice["elicitation_id"].as_str().unwrap())
+        .collect();
+    assert_eq!(delivered, ids, "all of them, in their order, at once");
+}
+#[tokio::test]
+async fn a_notice_core_cannot_handle_does_not_hold_up_the_others() {
+    let f = Fixture::new(true).await;
+    *f.runtime.replies.lock().unwrap() = vec![NoticeResult::Failed("store_busy".into()); 2];
+    let mut ids = Vec::new();
+    for n in 0..3 {
+        let mut params = request(Some("allow"));
+        params["call_key"] = json!(format!("bad-{n}"));
+        ids.push(f.ask(&stamp("aft", ScopeKind::Worker), params).await);
+        if n == 0 {
+            f.deliver().await;
+        }
+    }
+    let status = |id: &str| f.card_notices(id)[0].1.clone();
+    f.deliver().await;
+    assert_eq!(status(&ids[0]), "pending");
+    // The second one failed too, and the third was still delivered.
+    assert_eq!(status(&ids[1]), "pending");
+    assert_eq!(status(&ids[2]), "delivered");
+    f.clock.0.send_replace(1249);
+    f.deliver().await;
+    assert_eq!(f.runtime.notices.lock().unwrap().len(), 3);
+    f.clock.0.send_replace(1250);
+    f.deliver().await;
+    assert_eq!(status(&ids[0]), "delivered");
+    assert_eq!(status(&ids[1]), "delivered");
+}
+#[tokio::test]
+async fn a_silent_core_does_not_stop_the_maintenance_tick() {
+    let f = Fixture::new(true).await;
+    *f.runtime.silent.lock().unwrap() = true;
+    let id = f.ask(&local_requester(), consent_card()).await;
+    let tick = || async {
+        tokio::time::timeout(Duration::from_secs(5), f.handler.timer_tick())
+            .await
+            .expect("the tick must not wait for core")
+            .unwrap();
+        tokio::task::yield_now().await;
+    };
+    tick().await;
+    assert_eq!(f.runtime.notices.lock().unwrap().len(), 1);
+    f.clock.0.send_replace(61_000);
+    tick().await;
+    tick().await;
+    let state: String = rusqlite::Connection::open(&f.path)
+        .unwrap()
+        .query_row(
+            "SELECT state FROM elicitation_records WHERE elicitation_id=?1",
+            [&id],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(state, "expired");
+    assert_eq!(
+        f.runtime.notices.lock().unwrap().len(),
+        1,
+        "never a second pass beside the first"
+    );
+}
+#[tokio::test]
+async fn a_closing_notice_is_given_up_after_a_day_and_an_open_request_never() {
+    let f = Fixture::new(true).await;
+    *f.runtime.replies.lock().unwrap() = vec![NoticeResult::Transport("offline".into()); 50];
+    let card = f.ask(&local_requester(), consent_card()).await;
+    let open = f
+        .ask(&stamp("aft", ScopeKind::Worker), request(Some("allow")))
+        .await;
+    f.ok(
+        &phone(),
+        "consent.answer",
+        json!({"elicitationId":card,"choiceId":"deny"}),
+    )
+    .await;
+    let status = |id: &str| f.card_notices(id).last().unwrap().1.clone();
+    let day = 86_400_000;
+    for (now, expected) in [(1000 + day - 1, "pending"), (1000 + day, "undelivered")] {
+        f.clock.0.send_replace(now);
+        f.handler.timer_tick().await.unwrap();
+        assert_eq!(status(&card), expected, "at {now}");
+        assert_eq!(status(&open), "pending");
+    }
+    f.clock.0.send_replace(100 * day);
+    f.runtime.replies.lock().unwrap().clear();
+    f.deliver().await;
+    assert_eq!(status(&open), "delivered");
 }
 #[tokio::test]
 async fn notice_other_missing_sessions_do_not_retry_or_settle() {

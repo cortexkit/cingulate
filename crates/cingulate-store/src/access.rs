@@ -526,6 +526,8 @@ pub struct Notice {
     pub body_json: String,
     pub attempts: i64,
     pub round: u64,
+    /// Core answered this notice with an error the last time.
+    pub failed_before: bool,
 }
 
 pub(crate) const OPEN_REQUESTS: &str = "SELECT record_json FROM access_asks \
@@ -534,7 +536,8 @@ pub(crate) const OPEN_REQUESTS_PAGE: &str = "SELECT record_json FROM access_asks
      WHERE state>='pending:' AND state<'pending;' AND elicitation_id>COALESCE(?1,'') \
      ORDER BY elicitation_id LIMIT ?2";
 pub(crate) const DUE_NOTICES: &str =
-    "SELECT elicitation_id,purpose,body_json,attempts,round FROM access_notices AS current \
+    "SELECT elicitation_id,purpose,body_json,attempts,round,last_error IS 'failed' \
+     FROM access_notices AS current \
      WHERE status='pending' AND retry_at_ms<=?1 AND NOT EXISTS \
      (SELECT 1 FROM access_notices AS earlier WHERE earlier.elicitation_id=current.elicitation_id \
       AND earlier.round<current.round AND earlier.status='pending') ORDER BY rowid";
@@ -859,6 +862,16 @@ impl ConsentStore {
     pub fn access_notice_pending(&self, notice: &Notice) -> Result<bool> {
         self.read(|conn| Ok(conn.query_row("SELECT status='pending' FROM access_notices WHERE elicitation_id=?1 AND purpose=?2 AND round=?3", params![notice.elicitation_id,notice.purpose,notice.round], |r| r.get(0)).optional()?.unwrap_or(false)))
     }
+    /// Whether any notice is due, without reading it.
+    pub fn access_notice_due(&self, now: i64) -> Result<bool> {
+        self.read(|conn| {
+            Ok(conn.query_row(
+                "SELECT EXISTS(SELECT 1 FROM access_notices WHERE status='pending' AND retry_at_ms<=?1)",
+                [now],
+                |row| row.get(0),
+            )?)
+        })
+    }
     pub fn access_notices(&self, now: i64) -> Result<Vec<Notice>> {
         self.read(|conn| {
             let mut stmt = conn.prepare(DUE_NOTICES)?;
@@ -870,24 +883,30 @@ impl ConsentStore {
                         r.get::<_, String>(2)?,
                         r.get::<_, i64>(3)?,
                         r.get::<_, u64>(4)?,
+                        r.get::<_, bool>(5)?,
                     ))
                 })?
                 .collect::<std::result::Result<Vec<_>, _>>()?;
             rows.into_iter()
-                .map(|(elicitation_id, purpose, raw, attempts, round)| {
-                    Ok(Notice {
-                        elicitation_id,
-                        purpose,
-                        body: serde_json::from_str(&raw)?,
-                        body_json: raw,
-                        attempts,
-                        round,
-                    })
-                })
+                .map(
+                    |(elicitation_id, purpose, raw, attempts, round, failed_before)| {
+                        Ok(Notice {
+                            elicitation_id,
+                            purpose,
+                            body: serde_json::from_str(&raw)?,
+                            body_json: raw,
+                            attempts,
+                            round,
+                            failed_before,
+                        })
+                    },
+                )
                 .collect()
         })
     }
-    /// Persist delivery results independently of the ask. A definitive refusal
+    /// Persist delivery results independently of the ask. `transport` (nobody
+    /// answered) and `failed` (core answered this notice with an error) leave
+    /// the notice waiting; everything else finishes it. A definitive refusal
     /// saying the worker's supervising session ended settles its head-only
     /// question; an unreachable server is not evidence that session ended.
     /// A late answer on a generic consent card whose session is gone is kept
@@ -899,7 +918,7 @@ impl ConsentStore {
         now: i64,
     ) -> Result<Option<AccessRecord>> {
         self.transaction(|tx| {
-            let retry = result == "transport";
+            let retry = matches!(result, "transport" | "failed");
             let missing = matches!(result, "unknown_session" | "session_not_live");
             let status = if retry { "pending" } else if result == "ok" { "delivered" } else if missing && matches!(notice.purpose.as_str(), "settled" | crate::LATE_ANSWER_PURPOSE) { "unclaimed" } else { "refused" };
             let backoff = crate::maintenance_backoff_ms(notice.attempts.clamp(0, 8) as u32);

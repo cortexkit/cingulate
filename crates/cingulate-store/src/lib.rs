@@ -2298,6 +2298,13 @@ fn prune(conn: &Connection, now_ms: i64, change_log_rows: i64) -> Result<()> {
          WHERE settled_at_ms<=?1 AND record_json IS NOT NULL",
         [now_ms.saturating_sub(RETENTION_MS)],
     )?;
+    // Tells a session or a phone that a card was closed. After a day the card's
+    // content is gone, and nobody could do anything with the notice.
+    conn.execute(
+        "UPDATE access_notices SET status='undelivered',body_json='' \
+         WHERE status='pending' AND closed_at_ms<=?1",
+        [now_ms.saturating_sub(RETENTION_MS)],
+    )?;
     let closed_before = now_ms.saturating_sub(CLOSED_RETENTION_MS);
     // Delete answers explicitly: do not rely on foreign key enforcement, which
     // an out-of-band SQLite reader may disable when inspecting this database.

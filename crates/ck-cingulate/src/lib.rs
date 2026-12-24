@@ -8,7 +8,7 @@ use std::{
     future::{ready, Future},
     path::PathBuf,
     sync::{
-        atomic::{AtomicU64, AtomicU8, Ordering},
+        atomic::{AtomicBool, AtomicI64, AtomicU32, AtomicU64, AtomicU8, Ordering},
         Arc, Mutex as StdMutex,
     },
     time::{Duration, SystemTime, UNIX_EPOCH},
@@ -915,7 +915,7 @@ struct Inner {
     grant_revokes: grant_revoke::State,
     fleet_status_read_at_ms: StdMutex<Option<i64>>,
     fleet_records: fleet_records::State,
-    notice_delivery: Mutex<()>,
+    notice_delivery: access::NoticeDelivery,
     execution_maintenance: Mutex<execution::Maintenance>,
     access_maintenance: Mutex<access::Maintenance>,
     options: Options,
@@ -1319,7 +1319,7 @@ impl Handler {
                 permissions_list_warnings: permissions_list_warnings::Warnings::default(),
                 fleet_status_read_at_ms: StdMutex::new(None),
                 fleet_records: fleet_records::State::default(),
-                notice_delivery: Mutex::new(()),
+                notice_delivery: access::NoticeDelivery::default(),
                 execution_maintenance: Mutex::new(execution::Maintenance::default()),
                 access_maintenance: Mutex::new(access::Maintenance::default()),
                 options,
@@ -1642,18 +1642,22 @@ impl Handler {
     }
 
     async fn spawn_pending_notices(&self) {
-        let notices = {
+        let now = self.inner.options.clock.now_ms();
+        if self.inner.notice_delivery.waits(now) {
+            return;
+        }
+        let due = {
             let store = self.inner.store.lock().await;
             let Some(store) = store.as_ref() else {
                 return;
             };
-            store.access_notices(self.inner.options.clock.now_ms())
+            store.access_notice_due(now)
         };
         // An empty delivery task would keep the handler and its store lease
         // alive after shutdown, despite having no durable work to finish.
-        match notices {
-            Ok(notices) if !notices.is_empty() => self.spawn_notice_delivery(),
-            Ok(_) => {}
+        match due {
+            Ok(true) => self.spawn_notice_delivery(),
+            Ok(false) => {}
             Err(error) => {
                 tracing::warn!(%error, "notice outbox read failed; maintenance will retry")
             }
