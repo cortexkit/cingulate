@@ -5,6 +5,9 @@
 //! doesn't know, an id absent from a readable listing, or a listing it couldn't
 //! read gets the same check, because the target may be a denial.
 use serde_json::Value;
+use subc_protocol::manifest::is_display_safe_char;
+
+use crate::operator_summary::{shorten, MAX as SUMMARY_MAX};
 
 /// The operation named in the device check's `operator.confirm`. It is
 /// deliberately absent from the manifest's `confirm_operations`, so the daemon
@@ -13,9 +16,6 @@ pub(super) const OPERATION: &str = "permissions.unblock";
 /// Tells holders that Approvals marks a revoke event with `check: "device"`
 /// after the person passed the device check.
 pub(super) const CAPABILITY: &str = "deny-revoke-check/v1";
-/// The daemon refuses an `operator.confirm` summary longer than this many
-/// Unicode scalar values.
-const SUMMARY_MAX: usize = 200;
 /// Below this many characters a shortened row label no longer tells the person
 /// which rule they are removing, so a batch summary counts the rows instead.
 const LABEL_MIN: usize = 12;
@@ -181,15 +181,6 @@ fn chars(text: &str) -> usize {
     text.chars().count()
 }
 
-/// Keep at most `limit` characters, marking a cut with an ellipsis.
-fn shorten(text: &str, limit: usize) -> String {
-    if chars(text) <= limit {
-        return text.to_owned();
-    }
-    let kept: String = text.chars().take(limit.saturating_sub(1)).collect();
-    format!("{}…", kept.trim_end())
-}
-
 fn fit(summary: String) -> String {
     shorten(&summary, SUMMARY_MAX)
 }
@@ -206,19 +197,7 @@ fn clean(text: &str) -> Option<String> {
 }
 
 pub(super) fn hidden(ch: char) -> bool {
-    ch.is_control()
-        || matches!(
-            ch,
-            '\u{00AD}'
-                | '\u{061C}'
-                | '\u{180E}'
-                | '\u{200B}'..='\u{200F}'
-                | '\u{2028}'..='\u{202E}'
-                | '\u{2060}'..='\u{206F}'
-                | '\u{FEFF}'
-                | '\u{FFF9}'..='\u{FFFB}'
-                | '\u{E0000}'..='\u{E007F}'
-        )
+    !is_display_safe_char(ch) || matches!(ch, '\u{00AD}' | '\u{E0000}'..='\u{E007F}')
 }
 
 #[cfg(test)]

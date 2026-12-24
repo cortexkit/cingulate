@@ -426,6 +426,25 @@ async fn paired_app_presence_is_verified_for_permission_cards() {
     fixture.daemon.shutdown().await;
 }
 
+/// The daemon opens no window for a summary with such a character, so the person
+/// could never confirm a card that names somebody in Arabic.
+#[tokio::test]
+async fn the_daemon_never_gets_a_direction_mark_from_a_title() {
+    let mut params: Value = serde_json::from_str(include_str!(
+        "../../../test-vectors/elicitation-request-v1/valid/app-grant-once.json"
+    ))
+    .unwrap();
+    params["title"] = json!("Emails to \u{61c}زوي");
+    params["require_presence"] = json!(true);
+    let mut fixture = Fixture::start_with_request([OperatorAnswer::Confirmed], params).await;
+    let app = fixture.paired_app().await;
+    let approved = result(fixture.answer(app, "allow_once").await);
+    assert_eq!(approved["ok"], true, "{approved}");
+    assert_eq!(approved["elicitation"]["title"], "Emails to \u{61c}زوي");
+    assert_paired_app_prompt(&fixture.daemon, "Emails to  زوي", 1);
+    fixture.daemon.shutdown().await;
+}
+
 #[tokio::test]
 async fn paired_app_presence_is_required_for_sandbox_run_once_even_without_the_flag() {
     let mut fixture = Fixture::start(

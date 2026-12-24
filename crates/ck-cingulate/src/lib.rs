@@ -63,6 +63,7 @@ mod permissions_list_warnings;
 pub use permissions::{PermissionsCallError, PermissionsCatalog, PermissionsRuntime};
 #[cfg(test)]
 mod operator_app_tests;
+mod operator_summary;
 mod pending_watch;
 #[cfg(test)]
 mod person_notice_tests;
@@ -1046,7 +1047,7 @@ async fn confirm_on_route(ctx: Option<&RequestCtx>, summary: &str) -> bool {
         // that allows some named operations without a prompt.
         Some(ctx) => ctx
             .module_handle()
-            .confirm_operator(summary, &ctx.route_handle())
+            .confirm_operator(&operator_summary::line(summary), &ctx.route_handle())
             .await
             .is_ok(),
         None => false,
@@ -1061,7 +1062,11 @@ async fn confirm_operation_on_route(
     match ctx {
         Some(ctx) => ctx
             .module_handle()
-            .confirm_operation(summary, &ctx.route_handle(), operation)
+            .confirm_operation(
+                &operator_summary::line(summary),
+                &ctx.route_handle(),
+                operation,
+            )
             .await
             .is_ok(),
         None => false,
@@ -1070,28 +1075,13 @@ async fn confirm_operation_on_route(
 
 /// Ask on the answering route with the card's or the option's own text.
 async fn confirm_card_text(ctx: Option<&RequestCtx>, text: &str) -> bool {
-    // The daemon accepts at most 200 Unicode scalars in a single line. Replace
-    // controls and invisible formatting before sending the text.
-    let summary: String = text
-        .trim()
-        .chars()
-        .take(200)
-        .map(|ch| match ch {
-            '\u{200b}'..='\u{200f}'
-            | '\u{2028}'..='\u{202e}'
-            | '\u{2060}'..='\u{2069}'
-            | '\u{feff}' => ' ',
-            ch if ch.is_control() => ' ',
-            ch => ch,
-        })
-        .collect();
-    let summary = summary.trim();
+    let summary = operator_summary::line(text);
     confirm_on_route(
         ctx,
         if summary.is_empty() {
             "Approve the request shown in Alfonso"
         } else {
-            summary
+            &summary
         },
     )
     .await
