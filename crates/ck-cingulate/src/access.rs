@@ -6,7 +6,8 @@ use std::collections::BTreeSet;
 use super::*;
 use cingulate_decode::{validate_note, AccessRequest, SignedThings};
 use cingulate_store::{
-    AccessAnswer, AccessIdentity, AccessMutation, AccessRecord, AnswerAttempt, ScopeIdentity,
+    is_prefrontal_module, AccessAnswer, AccessIdentity, AccessMutation, AccessRecord,
+    AnswerAttempt, ScopeIdentity,
 };
 use subc_client_rs::{
     consumer::{CallError, CallOptions, ConsumerOptions, SubcConsumer},

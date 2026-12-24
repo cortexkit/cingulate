@@ -347,8 +347,9 @@ impl Handler {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{Options, Subject};
+    use crate::Options;
     use cingulate_store::RequestIdentity;
+    use cingulate_store::Subject;
     use tokio::sync::{Notify, Semaphore};
 
     async fn setup() -> (tempfile::TempDir, Handler) {

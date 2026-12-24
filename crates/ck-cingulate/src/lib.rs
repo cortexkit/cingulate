@@ -17,8 +17,7 @@ use async_trait::async_trait;
 use cingulate_decode::{ConsentRequest, OptionGroup, Refusal};
 use cingulate_store::{
     is_prefrontal_principal, requester_name, storage_descriptor, AnswerOutcome,
-    ConfigPlanAnswerRoute, ConsentStore, ElicitationRecord, ScopeIdentity, State,
-    StorageDescriptor,
+    ConfigPlanAnswerRoute, ConsentStore, ElicitationRecord, State, StorageDescriptor,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
@@ -491,6 +490,7 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 // The vault may call `consent.detach` for its cards about a saved secret.
                 "consent-detach-vault/v1".into(),
                 settings::CAPABILITY.into(),
+                history::CAPABILITY.into(),
             ],
             requires: vec![],
             must_never_reach: vec![],
@@ -3536,6 +3536,7 @@ impl ModuleHandler for Handler {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cingulate_store::ScopeIdentity;
     use subc_protocol::{session::HealthStatus, BindIdentity, RouteTarget};
 
     #[derive(Clone)]

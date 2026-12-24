@@ -60,7 +60,7 @@ fn a_signed_choice_is_told_by_its_permission() {
     );
     assert_eq!(
         entry["summary"],
-        "Gmail: send. For {agent:agent-cedar}, on 2 computers."
+        "Gmail: Send an email. For {agent:agent-cedar}, on 2 computers."
     );
     assert_eq!(
         entry["details"],

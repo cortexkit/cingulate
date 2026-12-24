@@ -1,6 +1,6 @@
 use super::*;
 use cingulate_decode::AccessRequest;
-use cingulate_store::{AccessIdentity, AccessRecord};
+use cingulate_store::{AccessIdentity, AccessRecord, RequestIdentity, ScopeIdentity};
 use cortexkit_agent_identity::{AgentGone, CoreAgentResolution, GoneReason};
 use std::{
     collections::VecDeque,
