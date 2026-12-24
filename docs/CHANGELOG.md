@@ -19,6 +19,8 @@
 - "For an hour" counts from the moment a program asks. If nobody answers for an hour, the choice is now
   refused, instead of giving a permission that is already over; the card stays open for the other choices.
   A program can no longer ask for a permission that has already ended.
+- An app that lost the reply to an approval and sends it again after the card's end learns that the
+  approval was taken. Before, it read that the card had expired.
 - An automation's install card says when one of its permissions ends and which other ones it replaces.
 - A computer whose name has a joined emoji or another hidden character keeps its name on cards and on the
   Permissions page, without that character. Names of more than 64 characters are shortened.

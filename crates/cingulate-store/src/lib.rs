@@ -1316,7 +1316,10 @@ impl ConsentStore {
             {
                 return Err(refuse("elicitation_expired", "vault_recovery_passkey.expires_at_ms has passed"));
             }
+            // An answered card's own answer may be sent again after the deadline,
+            // when its reply was lost, and has to read what was decided.
             if record.request.grant.is_some()
+                && record.state != State::Answered
                 && record.expires_at_ms.is_some_and(|expiry| expiry <= now_ms)
             {
                 return Err(refuse("elicitation_expired", "grant card expiry has passed"));

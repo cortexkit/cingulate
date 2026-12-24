@@ -92,3 +92,36 @@ async fn an_ended_permission_gets_no_new_card_but_its_open_card_is_found_again()
         );
     }
 }
+
+#[tokio::test]
+async fn an_approval_sent_again_after_the_cards_end_reads_what_was_decided() {
+    let f = fixture().await;
+    let phone = grant_card::phone();
+    let records = hour_or_lasting(ISSUED + DAY_MS);
+    let approved = f.request(&guards(), filing(&records)).await;
+    let answer = approval(&approved, &records[0]);
+    f.ok(&phone, "consent.answer", answer.clone()).await;
+    let [_, lasting] = hour_or_lasting(ISSUED + DAY_MS - 1);
+    let unanswered = f
+        .request(
+            &guards(),
+            json!({"kind":"grant","grant":{"alternatives":[lasting]}}),
+        )
+        .await;
+
+    // Both the card and the approved hour are over.
+    f.clock.set((ISSUED + DAY_MS) as i64);
+    let again = f.ok(&phone, "consent.answer", answer).await;
+    assert_eq!(again["alreadyAnswered"], true, "{again}");
+    let other = f
+        .ok(&phone, "consent.answer", approval(&approved, &records[1]))
+        .await;
+    assert_eq!(other["code"], "conflict", "{other}");
+    assert_eq!(outbox(&f).len(), 1);
+
+    let late = f
+        .call(&phone, "consent.answer", approval(&unanswered, &lasting))
+        .await
+        .unwrap_err();
+    assert_eq!(late["code"], "elicitation_expired", "{late}");
+}

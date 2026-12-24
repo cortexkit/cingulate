@@ -1097,6 +1097,9 @@ sent. This holds for every card that approves permissions, an automation's insta
 included. **On a card that is still open, this refusal is about the choice and not about
 the card: keep the card and its other choices.**
 
+The same answer sent again returns `alreadyAnswered: true`, since 0.75.0 also after the
+card's end, so an app that lost the reply still learns that its answer was taken. A
+first answer after the end refuses `elicitation_expired`.
 See the [requester contract](consent-requester-v2.md#grant-cards-0450) and
 the [served examples](../../test-vectors/grant-card-v1/README.md), including the
 [automation and secret card samples](../../test-vectors/grant-card-secrets-v1/README.md).
