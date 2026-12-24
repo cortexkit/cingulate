@@ -279,6 +279,7 @@ impl ConsentStore {
             }
             tx.execute("UPDATE config_plan_audit SET unverified_code=?3,reported_at_ms=?4 WHERE elicitation_id=?1 AND answer_seq=?2", params![id,seq,code,now_ms])?;
             tx.execute("DELETE FROM elicitation_answers WHERE elicitation_id=?1", [id])?;
+            history::forget(tx, id)?;
             tx.execute("UPDATE elicitation_records SET acknowledged=0,notice_delivered=0,settled_at_ms=NULL WHERE elicitation_id=?1", [id])?;
             let unverified = json!({"code":code,"reported_at_ms":now_ms});
             record.answered_choice_id = None;

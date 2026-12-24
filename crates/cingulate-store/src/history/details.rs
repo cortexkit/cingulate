@@ -1,0 +1,449 @@
+//! The pairs of an entry that say what exactly a card asked for, where its title,
+//! prompt and facts don't. Grant cards and secrets get the words their cards use.
+use std::collections::BTreeSet;
+
+use cingulate_decode::{
+    ConfigFileOperation, ConfigOperation, ConfigPlan, ConfigPolicyKind, Fact, GrantRequest,
+    Refusal, SandboxEscape, SecretUse, SecretUseAnswer,
+};
+use cingulate_grant::{render, CardRow, GrantPayload, Holder, Name, Names};
+use cingulate_statements::{
+    AccessChange, AccessGrant, Body, Destination, LocalProgram, Operation, Selector, Statement,
+    VaultAccess,
+};
+use serde_json::Value;
+
+use super::{agent, computer, line, lines, sentence};
+use crate::ElicitationRecord;
+
+/// The statement or the permission of a card can't be read.
+pub(super) struct Unreadable;
+
+impl From<Refusal> for Unreadable {
+    fn from(_: Refusal) -> Self {
+        Self
+    }
+}
+
+pub(super) type Result<T> = std::result::Result<T, Unreadable>;
+
+#[derive(Default)]
+pub(super) struct Asked {
+    pub details: Vec<Fact>,
+    pub refused: Vec<Fact>,
+}
+
+fn pair(label: impl Into<String>, value: impl Into<String>) -> Fact {
+    Fact {
+        label: label.into(),
+        value: value.into(),
+    }
+}
+
+/// Why, in the Fonso's own words, as the card shows them.
+fn what_for(words: &str) -> Option<Fact> {
+    (!words.trim().is_empty()).then(|| pair("What for", lines(words)))
+}
+
+pub(super) fn of_card(record: &ElicitationRecord, choice: &str) -> Result<Asked> {
+    let request = &record.request;
+    let mut asked = Asked::default();
+    let details = &mut asked.details;
+    // What an automation or a package may do. Its card shows these rows beside
+    // the facts.
+    if let Some(capabilities) = &request.capabilities {
+        details.extend(
+            capabilities
+                .rows
+                .iter()
+                .map(|row| pair(sentence(&row.label), sentence(&row.value))),
+        );
+    }
+    if let Some(body) = &request.sandbox_escape {
+        let worktrees = record.include_worktrees == Some(true);
+        sandbox_escape(body, choice, worktrees, details);
+    }
+    if let Some(body) = &request.manifest_binding {
+        details.push(pair("Bot", line(&body.app_slug)));
+        details.push(pair("Repository", line(&body.repo)));
+    }
+    if let Some(plan) = &request.config_plan {
+        config_plan(plan, details);
+    }
+    if let Some(body) = &request.vault_access {
+        match statement(&body.statement_b64url)?.body() {
+            Body::VaultAccess(access) => vault_access(access, details),
+            _ => return Err(Unreadable),
+        }
+    }
+    if let Some(grant) = &request.grant {
+        grant_card(grant, choice, details)?;
+    }
+    if let Some(flow) = request.retained_flow_install_secrets()? {
+        for item in &flow.approvals.items {
+            secret(&statement(&item.statement_b64url)?, details);
+        }
+        for grant in &flow.grants {
+            let payload = grant.body.payload()?;
+            let card = render(&payload, &placeholders([&payload], request.grant.as_ref()));
+            details.extend(card.rows.iter().map(|row| permission(row, None)));
+        }
+    }
+    if let Some(body) = &request.secret_use {
+        secret_use(body, record.secret_use_answer.as_ref(), &mut asked)?;
+    }
+    Ok(asked)
+}
+
+/// The labels of the entries that the person selected, in the card's order.
+pub(super) fn picked(record: &ElicitationRecord) -> Vec<String> {
+    let (Some(picks), Some(selections)) = (&record.request.card_picks, &record.selections) else {
+        return Vec::new();
+    };
+    let list = |value: &Value| value.as_array().cloned().unwrap_or_default();
+    let mut labels = Vec::new();
+    for section in list(&picks["sections"]) {
+        let selected = section["key"]
+            .as_str()
+            .map(|key| list(&selections[key]))
+            .unwrap_or_default();
+        for option in list(&section["options"]) {
+            if selected.contains(&option["id"]) {
+                labels.extend(option["label"].as_str().map(sentence));
+            }
+        }
+    }
+    labels
+}
+
+fn sandbox_escape(
+    body: &SandboxEscape,
+    choice: &str,
+    include_worktrees: bool,
+    details: &mut Vec<Fact>,
+) {
+    details.push(pair("Command", lines(&body.command)));
+    details.push(pair("Folder", line(&body.cwd)));
+    details.extend(what_for(&body.reason));
+    let always = body.always_programs.as_ref();
+    if let Some(always) = always.filter(|_| choice == "always_programs") {
+        details.push(pair("Always allowed programs", paths(&always.programs)));
+        details.push(pair("Project", line(&always.project_root)));
+        if let Some(worktrees) = always.worktrees.as_ref().filter(|_| include_worktrees) {
+            details.push(pair("Also in its worktrees", paths(worktrees)));
+        }
+    }
+}
+
+/// One path on each line, as in the facts of a permission request.
+fn paths(paths: &[String]) -> String {
+    let paths: Vec<_> = paths.iter().map(|path| line(path)).collect();
+    paths.join("\n")
+}
+
+/// The names of the changed settings, never their values.
+fn config_plan(plan: &ConfigPlan, details: &mut Vec<Fact>) {
+    let mut setting = |name: String| details.push(pair("Setting", name));
+    if plan.safety_level.is_some() {
+        setting("Safety level".into());
+    }
+    if let Some(settings) = &plan.replaces_unreadable_settings {
+        setting(format!("{}: all settings", line(&settings.module_id)));
+    }
+    for change in &plan.changes {
+        let name = format!("{}: {}", line(&change.module_id), line(&change.path));
+        setting(match &change.project_id {
+            Some(project) => format!("{name} (project {})", line(project)),
+            None => name,
+        });
+    }
+    for change in plan.policy_changes.iter().flatten() {
+        let what = match change.kind {
+            ConfigPolicyKind::Declaration => "what the module declares",
+            ConfigPolicyKind::SubcJsonc => "the CortexKit service",
+            ConfigPolicyKind::ReviewedProgram => "the reviewed program",
+            ConfigPolicyKind::LayerFile => "settings file changed; no setting changed",
+        };
+        setting(match &change.module_id {
+            Some(module) => format!("{}: {what}", line(module)),
+            None => what.into(),
+        });
+    }
+    for manifest in plan.launch_manifests.iter().flatten() {
+        let module = line(&manifest.module_id);
+        if manifest.programs.is_empty() {
+            setting(format!("{module}: its program changed"));
+        }
+        for program in &manifest.programs {
+            setting(format!("{module}: program {}", line(&program.input)));
+        }
+    }
+    for file in plan.files.iter().flatten() {
+        let (name, folder) = (line(&file.file), line(&file.folder));
+        details.push(pair(
+            "Settings file",
+            match file.operation {
+                ConfigFileOperation::Write => format!("Changes {name} in {folder}"),
+                ConfigFileOperation::Adopt => format!("Accepts {name} in {folder} as it is now"),
+                ConfigFileOperation::Removed => {
+                    format!("Accepts that {name} in {folder} was deleted")
+                }
+            },
+        ));
+    }
+    if let Some(apply) = &plan.apply {
+        if let (ConfigOperation::Rollback, Some(revision)) = (apply.operation, &apply.rollback_to) {
+            details.push(pair("Goes back to version", line(revision)));
+        }
+    }
+}
+
+fn vault_access(access: &VaultAccess, details: &mut Vec<Fact>) {
+    let grants = match &access.change {
+        AccessChange::Enroll {
+            final_name,
+            display_name,
+            grants,
+            ..
+        } => {
+            details.push(pair(
+                "New program",
+                match display_name {
+                    Some(name) => format!("{} ({})", line(final_name), line(name)),
+                    None => line(final_name),
+                },
+            ));
+            grants.as_slice()
+        }
+        AccessChange::Grant(grant) => std::slice::from_ref(grant),
+    };
+    for AccessGrant {
+        selector,
+        operation,
+        ..
+    } in grants
+    {
+        let what = match (operation, selector) {
+            (Operation::Read, Selector::Exact(entry)) => format!("read {}", line(entry)),
+            (Operation::Read, Selector::Category(category)) => {
+                format!("read every entry of {}", line(category))
+            }
+            (Operation::List, Selector::Exact(entry)) => {
+                format!("see that {} exists", line(entry))
+            }
+            (Operation::List, Selector::Category(category)) => {
+                format!("see every entry of {}", line(category))
+            }
+        };
+        details.push(pair(line(&access.principal), what));
+    }
+}
+
+/// Read a statement by the rules for a stored card, as answering it does.
+pub(super) fn statement(encoded: &str) -> Result<Statement> {
+    Statement::decode_retained(encoded)
+        .map(|retained| retained.statement)
+        .map_err(|_| Unreadable)
+}
+
+fn secret_use(body: &SecretUse, answer: Option<&SecretUseAnswer>, asked: &mut Asked) -> Result<()> {
+    // An answer on the vault's own computer goes to the vault first, and
+    // Approvals learns neither the items nor the duration.
+    let allowed = answer.filter(|answer| answer.decision == "allow");
+    for item in &body.items {
+        let left_out = allowed.is_some_and(|answer| {
+            !answer
+                .items
+                .iter()
+                .any(|row| row.request_id == item.request_id && row.decision == "allow")
+        });
+        let list = if left_out {
+            &mut asked.refused
+        } else {
+            &mut asked.details
+        };
+        secret(&statement(&item.statement_b64url)?, list);
+    }
+    // The words that apps show for the durations of a secret card.
+    let duration = match allowed.and_then(|answer| answer.duration.as_deref()) {
+        Some("once") => "Once",
+        Some("hour") => "For an hour",
+        Some("session") => "For a day",
+        Some("permanent") => "Until you revoke it",
+        _ => return Ok(()),
+    };
+    asked.details.push(pair("How long", duration));
+    Ok(())
+}
+
+fn secret(statement: &Statement, list: &mut Vec<Fact>) {
+    let (name, destination) = match statement.body() {
+        Body::AgentSecret(body) => (&body.secret.name, &body.destination),
+        Body::FlowSecret(body) => (&body.secret.name, &body.destination),
+        Body::FlowCredential(body) => (&body.credential.name, &body.destination),
+        Body::FlowConnection(body) => (&body.connection.name, &body.destination),
+        Body::LocalProgram(body) => {
+            let mut why = None;
+            list.push(match &body.program {
+                LocalProgram::Sudo {
+                    secret, purpose, ..
+                } => {
+                    why = what_for(purpose);
+                    // The command runs where the Fonso asked for it.
+                    let place = body.asking_member_id.as_ref().unwrap_or(&body.member_id);
+                    pair(
+                        line(&secret.name),
+                        format!("Used by sudo on {}", computer(place)),
+                    )
+                }
+                LocalProgram::Ssh {
+                    key,
+                    user,
+                    host,
+                    port,
+                } => pair(
+                    line(&key.credential_id),
+                    format!("Used by SSH for {}@{}:{port}", line(user), line(host)),
+                ),
+            });
+            list.push(pair("Command", lines(&body.command)));
+            list.push(pair("Folder", line(&body.workdir)));
+            list.extend(why);
+            return;
+        }
+        // Every other statement is for a card without secrets.
+        _ => return,
+    };
+    let (targets, methods) = match destination {
+        Destination::ApiKey { rules, methods, .. } => (
+            rules
+                .iter()
+                .map(|rule| format!("{}{}", rule.host, rule.path_prefix))
+                .collect::<Vec<_>>(),
+            methods.as_ref(),
+        ),
+        Destination::Login { origins } => (origins.clone(), None),
+    };
+    let mut value = format!("Sent only to {}", line(&targets.join(", ")));
+    if let Some(methods) = methods {
+        value = format!("{value} · {}", line(&methods.join(", ")));
+    }
+    list.push(pair(line(name), value));
+}
+
+fn grant_card(grant: &GrantRequest, choice: &str, details: &mut Vec<Fact>) -> Result<()> {
+    let mut payloads = grant.payloads()?;
+    let mut coverage = None;
+    if grant.alternatives() {
+        // They differ only in how long they last, which the choice says, and in
+        // whether they cover the workers.
+        let chosen = choice
+            .strip_prefix("grant:")
+            .and_then(|id| payloads.iter().position(|payload| payload.grant_id() == id));
+        if chosen.is_none() {
+            coverage = Some(match choice {
+                "once" | "session" => Coverage::FonsoAlone,
+                _ => Coverage::NotChosen,
+            });
+        }
+        payloads = payloads.drain(chosen.unwrap_or(0)..).take(1).collect();
+    }
+    let names = placeholders(&payloads, Some(grant));
+    let mut computers = BTreeSet::new();
+    for payload in &payloads {
+        let rows = render(payload, &names).rows;
+        details.extend(rows.iter().map(|row| permission(row, coverage)));
+        computers.extend(payload.computers().iter().map(|id| computer(id)));
+    }
+    // The card's prompt only counts them.
+    let computers: Vec<_> = computers.into_iter().collect();
+    details.push(pair("Computers", computers.join(", ")));
+    Ok(())
+}
+
+/// Whether a permission covers the workers of its Fonso, where the row doesn't
+/// say what was chosen.
+#[derive(Clone, Copy)]
+enum Coverage {
+    FonsoAlone,
+    NotChosen,
+}
+
+/// Names for `render`: the ones that the filing brought along, and for computers
+/// and Fonsos the forms that are replaced when the history is read.
+pub(super) fn placeholders<'a>(
+    payloads: impl IntoIterator<Item = &'a GrantPayload>,
+    grant: Option<&GrantRequest>,
+) -> Names {
+    let name = |name: String| Name {
+        name,
+        source: "history".into(),
+    };
+    let mut names = Names::default();
+    for payload in payloads {
+        let mut machines = payload.computers().to_vec();
+        for row in payload.rows() {
+            match row.holder() {
+                Holder::Agent { agent_id, .. } => {
+                    names.agents.insert(agent_id.clone(), name(agent(agent_id)));
+                }
+                Holder::Flow { machine_id, .. } => machines.push(machine_id.clone()),
+                _ => {}
+            }
+            let destination = row.subject().destination.as_ref();
+            machines.extend(destination.and_then(|place| place.machine_id.clone()));
+        }
+        for id in machines {
+            let shown = name(computer(&id));
+            names.computers.insert(id, shown);
+        }
+    }
+    for (id, filed) in grant
+        .and_then(GrantRequest::subject_names)
+        .into_iter()
+        .flatten()
+    {
+        if !filed.trim().is_empty() {
+            names.subjects.insert(id.clone(), name(filed.clone()));
+        }
+    }
+    names
+}
+
+/// One row of a permission card: who holds it, and what it's for.
+fn permission(row: &CardRow, coverage: Option<Coverage>) -> Fact {
+    let mut parts = vec![match &row.resource {
+        Some(resource) => format!("{} in {}", row.subject.name, resource.label),
+        None => row.subject.name.clone(),
+    }];
+    for (what, labels) in [
+        ("Can read", &row.reads),
+        ("Can change", &row.changes),
+        ("Can send", &row.sends),
+    ] {
+        if !labels.is_empty() {
+            parts.push(format!("{what}: {}", labels.join(", ")));
+        }
+    }
+    parts.extend(row.subject.destination_line.clone());
+    parts.extend(row.methods.as_ref().map(|methods| methods.join(", ")));
+    if let Some(flow) = &row.holder.flow {
+        parts.push(format!(
+            "Version {} on {}",
+            flow.version, flow.computer.name
+        ));
+    }
+    let workers = match coverage {
+        None => row.holder.workers,
+        Some(Coverage::FonsoAlone) => Some(false),
+        Some(Coverage::NotChosen) => None,
+    };
+    parts.extend(workers.map(|workers| {
+        if workers {
+            "Covers the Fonso and all its workers".to_owned()
+        } else {
+            "Covers only this Fonso, not its workers".to_owned()
+        }
+    }));
+    pair(line(&row.holder.name), line(&parts.join(" · ")))
+}

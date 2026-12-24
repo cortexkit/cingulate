@@ -1,0 +1,445 @@
+//! One recorded filing for every kind of card, and what its entry says.
+use sha2::{Digest, Sha256};
+
+use super::*;
+
+struct Case {
+    file: &'static str,
+    pointer: &'static str,
+    choice: &'static str,
+    summary: &'static str,
+    details: Value,
+}
+
+fn case<const N: usize>(
+    file: &'static str,
+    pointer: &'static str,
+    choice: &'static str,
+    summary: &'static str,
+    details: [(&str, &str); N],
+) -> Case {
+    Case {
+        file,
+        pointer,
+        choice,
+        summary,
+        details: if N == 0 { Value::Null } else { pairs(details) },
+    }
+}
+
+fn pairs<const N: usize>(pairs: [(&str, &str); N]) -> Value {
+    pairs
+        .iter()
+        .map(|(label, value)| json!({"label":label,"value":value}))
+        .collect()
+}
+
+/// An empty list means that the title, the prompt and the facts say it all.
+fn cases() -> Vec<Case> {
+    const COMMAND: &str =
+        "  printf '%s\\n' 'Garden inventory'\n\tprintf '%s\\n' 'End of example'  ";
+    const ONE: &str = "{computer:10000000000000000000000000000000}";
+    vec![
+        case("elicitation-request-v1/valid/app-grant-once.json","","allow_once","Allow app access",[]),
+        case("consent-card-picks-v2/cases.json","/request/params","approve","Install Garden Planner",[]),
+        case("consent-card-no-answer-v1/file-request.json","/params","check_now","Decide about flow-x",[]),
+        case("basal-flow-install-cards-served-v1.2/package-register-request.json","/params","allow","Install sample-template v1",[("Runs","on an interval each agent sets"),("Can read","Nothing"),("Can change","Nothing"),("Notifies","Nothing")]),
+        case("basal-flow-install-cards-served-v1.2/agent-update-v2-request.json","/params","approve","Install the automation \"sample-queue v2\"",[]),
+        case("basal-flow-install-cards-served-v1.2/flow-secrets-request.json","/params","approve","Install the automation \"sample-vault v1\"",[("Runs","Every hour"),("Can read","Nothing"),("Can change","Nothing"),("Notifies","Nothing"),("inventory-token","Sent only to service.test/inventory · GET"),("status-token","Sent only to service.test/status · GET")]),
+        case("flow-install-entry-statements-v1/mixed-local-desktop.json","/filing/params","install","Install the automation \"crash watcher\"",[("crash-key","Sent only to api.appstoreconnect.apple.com/v1/apps · GET, POST"),("crash-key","Sent only to api.appstoreconnect.apple.com/v1/apps · DELETE, GET, POST"),("key","Sent only to x.test/repos/a · GET")]),
+        case("flow-install-grants-v2/real-mixed-flow-and-connection.json","/filing/params","approve","Install the automation \"daily-fetch v7\"",[("Runs","Every hour"),("Can read","Nothing"),("Can change","Nothing"),("Reaches the web","api.anthropic.com (GET)\napi.openai.com (GET)"),("Uses secrets","anthropic provider for api.anthropic.com\nfetch-key (credential apikey:openai) for api.openai.com"),("Notifies","Nothing"),("anthropic","Sent only to api.anthropic.com/v1 · GET"),("daily-fetch","credential:apikey:openai · Can send: Use this secret · Sent only to api.openai.com/v1 · GET · Version 7 on {computer:0000000000000000000000000000000b}")]),
+        case("secret-use-approval-v1/filer-request.json","/params","allow","Use \"key\" for x.test",[("key","Sent only to x.test/repos/a")]),
+        case("desktop-answers-requester-v1/secret-use-site-login-allow.json","/filing/request/params","decline","Use \"login\" for x.test",[("login","Sent only to https://x.test")]),
+        case("local-secret-cards-served-v1.3/sudo-vault-request.json","","allow","Use \"sudo\" for sudo",[("sudo","Used by sudo on {computer:fed-computer:22222222222222222222222222222222}"),("Command","apt upgrade"),("Folder","/home/alice"),("What for","update packages")]),
+        case("local-secret-cards-served-v1.3/ssh-vault-request.json","","allow","Use \"signing:local-use-vector\" for SSH to alice@127.0.0.1",[("signing:local-use-vector","Used by SSH for alice@127.0.0.1:22"),("Command","ssh alice@127.0.0.1"),("Folder","/home/alice")]),
+        case("sandbox-escape-v1/always.json","/file-with-worktrees/params","run_once","Run a command outside the sandbox",[("Command",COMMAND),("Folder","/example/orchard"),("What for","Show the inventory report in the example folder.")]),
+        case("sandbox-escape-v1/always.json","/file-with-worktrees/params","always_programs","Run a command outside the sandbox",[("Command",COMMAND),("Folder","/example/orchard"),("What for","Show the inventory report in the example folder."),("Always allowed programs","/example/bin/inventory\n/example/bin/report"),("Project","/example/orchard"),("Also in its worktrees","/example/orchard-spring\n/example/orchard-autumn")]),
+        case("manifest-binding-v1/filer-request.json","/params","allow","Connect the bot plex-alfonso to Octo-Owner/New-Repo",[("Bot","plex-alfonso"),("Repository","Octo-Owner/New-Repo")]),
+        case("vault-access-cards-served-v1/enroll-four-grants-filing-request.json","/params","allow","Let the new program sample-four-grants use the vault",[("New program","sample-four-grants (Four Grants Plugin)"),("enrolled:sample-four-grants","read apikey:openai"),("enrolled:sample-four-grants","see that apikey:anthropic exists"),("enrolled:sample-four-grants","read every entry of llm-provider"),("enrolled:sample-four-grants","see every entry of web-search")]),
+        case("vault-access-cards-served-v1/grant-unusual-strings-filing-request.json","/params","decline","Give reserved:módulo.ñ/β:1 (test) more access to the vault",[("reserved:módulo.ñ/β:1 (test)","see that apikey:café-☕/über.prod exists")]),
+        case("vault-recovery-passkey-served-v1.1/recovery-passkey-filing-request.json","/params","allow","Make a recovery passkey file for {computer:fed-computer:9a2db2e23f1504cd056606553ac049c5}",[]),
+        case("config-plan-files-v1/phone-approve.json","/filing/params","approve","Change settings of example-module, another-module",[("Setting","Safety level"),("Setting","example-module: all settings"),("Setting","example-module: settings.enabled (project example-project)"),("Settings file","Changes .cortexkit/example-module.jsonc in /home/example/repos/project"),("Settings file","Accepts .cortexkit/example-module.jsonc in /home/example/repos as it is now"),("Settings file","Accepts that .cortexkit/another-module.jsonc in /home/example/repos/project was deleted")]),
+        case("grant-card-v2/cases.json","/cases/1/file/params","approve","2 permissions for 1 Fonso, on 2 computers.",[("{agent:agent-example}","github_app:20418 in example-org/repo-00 · Can read: Read, Read check runs · Can change: Change · Can send: Send"),("{agent:agent-example}","github_app:20418 in example-org/repo-01 · Can read: Read check runs"),("Computers","{computer:10000000000000000000000000000000}, {computer:20000000000000000000000000000000}")]),
+        case("grant-card-secrets-v1/cases.json","/cases/15/file/params","approve","Secret sudo-password, used by sudo on {computer:10000000000000000000000000000000}. For {agent:agent-A}, on {computer:10000000000000000000000000000000}.",[("{agent:agent-A}","Secret sudo-password · Can send: Use this secret · Used by sudo on {computer:10000000000000000000000000000000} · Covers only this Fonso, not its workers"),("Computers",ONE)]),
+        case("grant-card-secrets-v1/cases.json","/cases/0/file/params","decline","Secret github-token, sent only to api.github.com/repos. For the automation daily-fetch, on {computer:10000000000000000000000000000000}.",[("daily-fetch","Secret github-token · Can send: Use this secret · Sent only to api.github.com/repos · GET, POST · Version 7 on {computer:10000000000000000000000000000000}"),("Computers",ONE)]),
+        case("grant-card-alternatives-v1/cases.json","/served/file/params","grant:16161616161616161616161616161616","Secret github-token, sent only to *.github.com/repos. For {agent:agent-A}, on {computer:10000000000000000000000000000000}.",[("{agent:agent-A}","Secret github-token · Can send: Use this secret · Sent only to *.github.com/repos · Covers only this Fonso, not its workers"),("Computers",ONE)]),
+        case("grant-card-alternatives-v1/cases.json","/served/file/params","grant:24242424242424242424242424242424","Secret github-token, sent only to *.github.com/repos. For {agent:agent-A} and its workers, on {computer:10000000000000000000000000000000}.",[("{agent:agent-A}","Secret github-token · Can send: Use this secret · Sent only to *.github.com/repos · Covers the Fonso and all its workers"),("Computers",ONE)]),
+        case("grant-card-alternatives-v1/cases.json","/served/file/params","decline","Secret github-token, sent only to *.github.com/repos. For {agent:agent-A}, on {computer:10000000000000000000000000000000}.",[("{agent:agent-A}","Secret github-token · Can send: Use this secret · Sent only to *.github.com/repos"),("Computers",ONE)]),
+        case("grant-card-batch-v2/two-records.json","/filing/params","approve","2 permissions for 1 Fonso and 1 automation, on {computer:10000000000000000000000000000000}.",[("{agent:agent-A}","Secret github-token · Can send: Use this secret · Sent only to api.github.com/repos · Covers only this Fonso, not its workers"),("daily-fetch","Secret github-token · Can send: Use this secret · Sent only to api.github.com/repos · GET, POST · Version 7 on {computer:10000000000000000000000000000000}"),("Computers",ONE)]),
+        case("bot-grants-served-v1/named-cards.json","/cases/0/file/params","approve","4 permissions for 3 Fonsos, on {computer:0000000000000000000000000000000a}.",[("{agent:agent_example_a}","example-one-alfonso in example-org/demo · Can read: Read · Can change: Change · Can send: Send"),("{agent:agent_example_a}","example-one-alfonso in example-org/site · Can read: Read · Can change: Change · Can send: Send"),("{agent:agent_example_b}","example-two-alfonso in example-org/tools · Can read: Read · Can change: Change · Can send: Send"),("{agent:agent_example_c}","example-three-alfonso in example-org/docs · Can read: Read · Can change: Change · Can send: Send"),("Computers","{computer:0000000000000000000000000000000a}")]),
+    ]
+}
+
+/// Answer a card from a paired phone, with what its kind asks for.
+fn answer(f: &Scratch, id: &str, params: &Value, choice: &str) -> AnswerOutcome {
+    let store = f.db();
+    let phone = AnswerProvenance {
+        device: Some(PHONE),
+        surface: None,
+    };
+    let here = AnswerProvenance {
+        device: None,
+        surface: Some("operator_app"),
+    };
+    let request = store.get_phone(id, 1001).unwrap().unwrap().request;
+    let sign = |things: &cingulate_decode::SignedThings<'_>| {
+        let signatures: Vec<_> = things
+            .records
+            .iter()
+            .map(|(grant_id, _)| {
+                json!({"grant_id":grant_id,"signer":"ab".repeat(32),"signature_b64url":SIGNATURE})
+            })
+            .collect();
+        CardSignatures::parse(&json!({"grantSignatures":signatures}), things).unwrap()
+    };
+    let approves = choice != "decline";
+    let result = if request.config_plan.is_some() {
+        let statement = URL_SAFE_NO_PAD.encode(r#"{"v":"ck-config-consent/v3"}"#);
+        let answer = ConfigPlanAnswer {
+            choice,
+            route: Some(ConfigPlanAnswerRoute::Paired(PHONE)),
+            statement: Some(&statement),
+            signature: Some(SIGNATURE),
+            expected_round: 0,
+        };
+        store.answer_config_plan(id, answer, 1001)
+    } else if let Some(grant) = request.grant.as_ref().filter(|_| approves) {
+        let things = grant.signed_things(choice).unwrap();
+        if things.records.is_empty() {
+            let signature = json!({"signer":"ab".repeat(32),"signature_b64url":SIGNATURE});
+            let signature = GrantSignature::parse(Some(&signature)).unwrap();
+            store.approve_grant(id, phone, &signature, 1001)
+        } else {
+            let approval = GrantApproval::GrantCard(&sign(&things));
+            store.answer_grant_card(id, choice, phone, approval, 1001)
+        }
+    } else if let Some(flow) = request
+        .flow_install_secrets()
+        .unwrap()
+        .filter(|flow| !flow.grants.is_empty())
+    {
+        let things = cingulate_decode::SignedThings {
+            vault_envelope: false,
+            ..flow.signed_things()
+        };
+        store.approve_flow_install_grants(
+            id,
+            choice,
+            phone,
+            None,
+            CardPicksAnswer::default(),
+            &sign(&things),
+            1001,
+        )
+    } else {
+        let selections = json!({"calendars":["volunteers"],"chats":["garden-club"]});
+        let worktrees = json!(true);
+        let picks = request.card_picks.is_some();
+        let answer = CardPicksAnswer {
+            selections: picks.then_some(&selections),
+            digest: picks.then_some(&params["picks_digest"]),
+            include_worktrees: (choice == "always_programs").then_some(&worktrees),
+            presence: PresenceProof::ProductionPhone,
+            ..CardPicksAnswer::default()
+        };
+        // The vault takes an approval on its own computer itself.
+        let from = if request.is_secret_card() {
+            here
+        } else {
+            phone
+        };
+        store.answer_with_card_picks(id, choice, from, None, None, answer, 1001)
+    };
+    result.unwrap().value
+}
+
+/// Every string of a card that must not get into its entry, by member name.
+fn secrets_of(value: &Value, found: &mut Vec<String>) {
+    const MEMBERS: [&str; 19] = [
+        "source",
+        "script",
+        "manifest_json",
+        "manifest",
+        "explanation",
+        "statement_b64url",
+        "statement_sha256",
+        "record_b64url",
+        "payload_b64url",
+        "envelope_b64url",
+        "envelope_sha256",
+        "signature_b64url",
+        "signatureB64url",
+        "statement",
+        "code_hash",
+        "args_digest",
+        "plan_digest",
+        "picks_digest",
+        "preview",
+    ];
+    fn strings(value: &Value, found: &mut Vec<String>) {
+        match value {
+            Value::String(text) if text.len() > 9 => found.push(text.clone()),
+            Value::Array(items) => items.iter().for_each(|item| strings(item, found)),
+            Value::Object(members) => members.values().for_each(|item| strings(item, found)),
+            _ => {}
+        }
+    }
+    match value {
+        Value::Array(items) => items.iter().for_each(|item| secrets_of(item, found)),
+        Value::Object(members) => {
+            for (key, value) in members {
+                if MEMBERS.contains(&key.as_str()) {
+                    strings(value, found);
+                }
+                secrets_of(value, found);
+            }
+        }
+        _ => {}
+    }
+}
+
+#[test]
+fn every_kind_of_card_says_what_it_asked_for() {
+    let mut kinds = std::collections::BTreeSet::new();
+    let mut wrong = Vec::new();
+    for case in cases() {
+        let f = Scratch::new();
+        let params = sample(case.file, case.pointer);
+        let id = f.file(params.clone());
+        let card = f.db().get_phone(&id, 1001).unwrap().unwrap();
+        let choice = case.choice;
+        let answered = answer(&f, &id, &params, choice);
+        assert!(
+            matches!(answered, AnswerOutcome::Answered(_)),
+            "{}: {answered:?}",
+            case.file
+        );
+        kinds.insert(card.request.kind.clone());
+
+        let entry = f.entry(&id);
+        assert_eq!(entry["title"], card.request.title);
+        assert_eq!(entry["prompt"], card.request.prompt);
+        assert_eq!(entry["target"], json!(card.request.target));
+        assert_eq!(entry["choice"]["id"], choice);
+        assert!(entry["choice"]["label"].is_string());
+        assert_eq!(entry["refused"], Value::Null);
+        let picked = if card.request.card_picks.is_some() {
+            json!(["Volunteer calendar", "Garden Club"])
+        } else {
+            Value::Null
+        };
+        assert_eq!(entry["picked"], picked);
+        // All of them together say more about a changed rule than the first one.
+        if entry["summary"] != case.summary || entry["details"] != case.details {
+            wrong.push(format!("{} {choice}\n{entry:#}", case.file));
+        }
+
+        let stored = f.db().get_phone(&id, 1001).unwrap().unwrap();
+        let mut secrets = vec![SIGNATURE.to_owned()];
+        secrets_of(&serde_json::to_value(&stored).unwrap(), &mut secrets);
+        for secret in secrets {
+            assert!(
+                !entry.to_string().contains(&secret),
+                "{} has {secret:?} in its entry",
+                case.file
+            );
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
+    assert_eq!(kinds.iter().map(String::as_str).collect::<Vec<_>>(), {
+        let mut all = CARD_KINDS.to_vec();
+        all.sort_unstable();
+        all
+    });
+}
+
+/// The recorded statement of one secret, with changed members.
+fn secret(change: impl FnOnce(&mut Value)) -> Value {
+    let filing = sample("secret-use-approval-v1/filer-request.json", "/params");
+    let bytes = URL_SAFE_NO_PAD
+        .decode(
+            filing["secret_use"]["items"][0]["statement_b64url"]
+                .as_str()
+                .unwrap(),
+        )
+        .unwrap();
+    let mut statement: Value = serde_json::from_slice(&bytes).unwrap();
+    change(&mut statement);
+    json!({"request_id":statement["request_id"],
+        "statement_b64url":URL_SAFE_NO_PAD.encode(statement.to_string())})
+}
+
+#[test]
+fn what_was_not_allowed_is_listed_apart() {
+    let f = Scratch::new();
+    let items = json!([
+        secret(|_| {}),
+        secret(|statement| {
+            statement["request_id"] = json!("01HF7YAT000000000000000002");
+            statement["secret"]["name"] = json!("spare\u{202e}\n key");
+            statement["use"]["host"] = json!("y.test");
+        }),
+    ]);
+    let filing = json!({"kind":"secret_use","secret_use":{"items":items}});
+    let asked = pairs([
+        ("key", "Sent only to x.test/repos/a"),
+        ("spare\u{fffd}\u{fffd} key", "Sent only to y.test/repos/a"),
+    ]);
+
+    let allow = |allowed: &[usize]| {
+        let id = f.file(filing.clone());
+        let hash = |item: &Value| {
+            let bytes = URL_SAFE_NO_PAD
+                .decode(item["statement_b64url"].as_str().unwrap())
+                .unwrap();
+            format!("{:x}", Sha256::digest(bytes))
+        };
+        let chosen: Vec<_> = allowed
+            .iter()
+            .map(|index| {
+                let item = &items[*index];
+                json!({"request_id":item["request_id"],"statement_sha256":hash(item)})
+            })
+            .collect();
+        let envelope = json!({"v":"ck-secret-use-envelope/v1","items":chosen,"decision":"allow",
+            "duration":"session","grant_expires_at_ms":2000,"device_fingerprint":PHONE,
+            "issued_at_ms":1000})
+        .to_string();
+        let envelope = URL_SAFE_NO_PAD.encode(envelope);
+        f.db()
+            .answer_with_envelope(&id, "allow", Some(PHONE), Some(&envelope), 1001)
+            .unwrap();
+        let entry = f.entry(&id);
+        // The next card needs the same request ids.
+        f.sql("DELETE FROM secret_use_requests");
+        assert_eq!(entry["summary"], "Use 2 saved secrets");
+        assert!(!entry.to_string().contains(&envelope));
+        entry
+    };
+    let how_long = json!({"label":"How long","value":"For a day"});
+    let some = allow(&[1]);
+    assert_eq!(some["details"], json!([asked[1], how_long]));
+    assert_eq!(some["refused"], json!([asked[0]]));
+    let all = allow(&[0, 1]);
+    assert_eq!(all["details"], json!([asked[0], asked[1], how_long]));
+    assert_eq!(all["refused"], Value::Null);
+
+    let declined = f.file(filing.clone());
+    f.answer(&declined, "decline", 1001).unwrap();
+    let declined = f.entry(&declined);
+    assert_eq!(declined["details"], asked);
+    assert_eq!(declined["refused"], Value::Null);
+}
+
+#[test]
+fn what_a_person_typed_and_read_is_never_in_an_entry() {
+    let f = Scratch::new();
+    let mut card = consent();
+    card["inputs"] = json!([{"kind":"sealed_text","id":"password","label":"Password",
+        "max_bytes":64,"hpke":{"suite":cingulate_decode::SEALED_TEXT_SUITE,
+        "public_key":URL_SAFE_NO_PAD.encode([9; 32])}}]);
+    card["preview"] = json!({"label":"The letter","text":"Dear Juniper, the stored text."});
+    let typed = f.file(card);
+    let sealed = json!([{"id":"password","enc":URL_SAFE_NO_PAD.encode([42; 32]),
+        "ciphertext":URL_SAFE_NO_PAD.encode([43; 37])}]);
+    f.db()
+        .answer_with_inputs(
+            &typed,
+            "allow_once",
+            AnswerProvenance::default(),
+            None,
+            Some(&sealed),
+            1001,
+        )
+        .unwrap();
+
+    let filing = sample("transient-preview-v1/phone.json", "/file/params");
+    let shown = filing["transient_preview"]["text"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let (request, preview) = ConsentRequest::decode_filing(filing).unwrap();
+    assert!(preview.is_some() && shown.len() > 9);
+    let digest = request.preview_digest.clone().unwrap();
+    let read = f
+        .db()
+        .create(&identity(), request, 1000)
+        .unwrap()
+        .record
+        .elicitation_id;
+    f.answer(&read, "create_once", 1001).unwrap();
+
+    let rows = f.rows();
+    assert_eq!(rows.len(), 2);
+    let shown = serde_json::to_string(&shown).unwrap();
+    for row in rows {
+        for never in [
+            sealed[0]["enc"].as_str().unwrap(),
+            sealed[0]["ciphertext"].as_str().unwrap(),
+            "The letter",
+            "Dear Juniper",
+            shown.trim_matches('"'),
+            &digest,
+            "Password",
+        ] {
+            assert!(!row.4.to_string().contains(never), "{never}: {}", row.4);
+        }
+    }
+}
+
+/// A folder can have a name that draws as another one.
+#[test]
+fn hidden_characters_are_replaced() {
+    let f = Scratch::new();
+    let mut card = sample(
+        "sandbox-escape-v1/always.json",
+        "/file-with-worktrees/params",
+    );
+    card["sandbox_escape"]["cwd"] = json!("/a\u{202e}b\nc");
+    card["sandbox_escape"]["reason"] = json!("Look\u{200b}up");
+    card["sandbox_escape"]["always_programs"]["programs"] = json!(["/bin/x\u{2066}y"]);
+    let mut owner = identity();
+    owner.subject.label = "Ce\u{202e}dar".into();
+    owner.subject.federated = Some(json!({"peer_name":"Ju\u{2066}niper","claim":null}));
+    let request = ConsentRequest::decode(card).unwrap();
+    let id = f
+        .db()
+        .create(&owner, request, 1000)
+        .unwrap()
+        .record
+        .elicitation_id;
+    let worktrees = json!(false);
+    let answer = CardPicksAnswer {
+        include_worktrees: Some(&worktrees),
+        ..CardPicksAnswer::default()
+    };
+    let choice = "always_programs";
+    f.db()
+        .answer_with_card_picks(
+            &id,
+            choice,
+            AnswerProvenance::default(),
+            None,
+            None,
+            answer,
+            1001,
+        )
+        .unwrap();
+    let entry = f.entry(&id);
+    assert_eq!(
+        entry["details"].as_array().unwrap()[1..],
+        *pairs([
+            ("Folder", "/a\u{fffd}b\u{fffd}c"),
+            ("What for", "Look\u{fffd}up"),
+            ("Always allowed programs", "/bin/x\u{fffd}y"),
+            ("Project", "/example/orchard"),
+        ])
+        .as_array()
+        .unwrap()
+    );
+    assert_eq!(entry["subject"]["label"], "Ce\u{fffd}dar");
+    assert_eq!(
+        entry["subject"]["federated"],
+        json!({"peer_name":"Ju\u{fffd}niper"})
+    );
+}

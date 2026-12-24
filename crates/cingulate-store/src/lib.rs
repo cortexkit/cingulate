@@ -30,6 +30,7 @@ mod config_plan;
 mod grant_cards;
 mod grant_outbox;
 mod grant_revoke;
+mod history;
 mod open_cards;
 pub use card_settled::{
     CardSettled, CardSettledCounts, CARD_SETTLED_PENDING_CAP, CARD_SETTLED_READERS,
@@ -85,7 +86,7 @@ pub const MIGRATION_NAMESPACE: &str = "cingulate";
 /// How many change-log rows the store keeps for consent.watch_pending. A watch
 /// cursor older than the retained rows cannot be replayed and gets a reread.
 pub const CHANGE_LOG_ROWS: i64 = 4096;
-pub const MIGRATIONS: [Migration; 37] = [
+pub const MIGRATIONS: [Migration; 38] = [
     Migration {
         version: 1,
         statements: include_str!("../migrations/001_elicitation.sql"),
@@ -233,6 +234,10 @@ pub const MIGRATIONS: [Migration; 37] = [
     Migration {
         version: 37,
         statements: include_str!("../migrations/037_long_running_store.sql"),
+    },
+    Migration {
+        version: 38,
+        statements: include_str!("../migrations/038_answer_history.sql"),
     },
 ];
 
@@ -564,8 +569,8 @@ impl ConsentStore {
         let db = open_sqlite(descriptor)?;
         let rewritten = Arc::new(AtomicU64::new(0));
         let count = rewritten.clone();
-        // cortexkit-store migrations are SQL-only. A migration-only SQL function
-        // bridges typed audit normalization into migration 14's transaction.
+        // cortexkit-store migrations are SQL-only. Migration-only SQL functions
+        // bridge typed code into the transactions of migrations 14 and 38.
         db.with_conn(|conn| {
             conn.create_scalar_function(
                 "cingulate_migration14_normalize_audit",
@@ -579,10 +584,14 @@ impl ConsentStore {
                     count.fetch_add(1, Ordering::Relaxed);
                     Ok(clean)
                 },
-            )
+            )?;
+            history::register_migration(conn)
         })?;
         let outcome = db.migrate(MIGRATION_NAMESPACE, &MIGRATIONS)?;
-        db.with_conn(|conn| conn.remove_function("cingulate_migration14_normalize_audit", 1))?;
+        db.with_conn(|conn| {
+            conn.remove_function("cingulate_migration14_normalize_audit", 1)?;
+            history::unregister_migration(conn)
+        })?;
         if outcome.applied > 0 {
             tracing::info!(
                 records = rewritten.load(Ordering::Relaxed),
@@ -654,7 +663,8 @@ impl ConsentStore {
             Some(choice.to_owned()),
             now_ms,
             now_ms,
-        )
+        )?;
+        history::record_card(tx, record)
     }
 
     /// Rows this connection has written since it opened, counting trigger

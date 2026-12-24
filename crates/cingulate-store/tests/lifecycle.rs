@@ -1804,10 +1804,11 @@ fn pending_revision_migrates_existing_cards_without_rewriting_them() {
     assert_eq!(store.pending_revision().unwrap(), 1);
 }
 
-/// Take back migration 37, for tests that rebuild an older schema by hand.
+/// Take back migrations 37 and 38, for tests that rebuild an older schema by hand.
 fn revert_long_running_store_migration(conn: &Connection) {
     conn.execute_batch(
-        "DROP INDEX access_notices_waiting;
+        "DROP TABLE answer_history;
+         DROP INDEX access_notices_waiting;
          DROP INDEX access_notices_closed;
          ALTER TABLE access_notices DROP COLUMN closed_at_ms;
          ALTER TABLE fleet_revoke_rows DROP COLUMN requested_at_ms;

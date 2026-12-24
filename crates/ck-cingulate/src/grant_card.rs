@@ -4,15 +4,15 @@ use std::{
 };
 
 use cingulate_decode::{
-    CardSignatures, FlowGrant, FlowInstallSecrets, GrantRequest, GrantSignature, Refusal,
-    SignedThings,
+    grant_prompt, CardSignatures, FlowGrant, FlowInstallSecrets, GrantRequest, GrantSignature,
+    Refusal, SignedThings,
 };
 use cingulate_grant::{render, GrantPayload, Holder, Name, Names};
 use cingulate_store::ElicitationRecord;
 use serde::Deserialize;
 use serde_json::{json, Value};
 
-use crate::{grant_prompt, permissions_deny_check::hidden, signature_list, Handler, Stamp};
+use crate::{permissions_deny_check::hidden, signature_list, Handler, Stamp};
 
 const NAME_TIMEOUT: Duration = Duration::from_millis(500);
 /// The longest name that apps show on a card.
@@ -303,7 +303,7 @@ pub(super) fn project(
             })
             .collect::<Vec<_>>();
         let alternatives = matches!(grant, GrantRequest::Alternatives(_));
-        value["prompt"] = json!(grant_prompt::line(&cards, alternatives));
+        value["prompt"] = json!(grant_prompt::line(&cards, alternatives, hidden));
         for (index, (_, card)) in cards.iter().enumerate() {
             let card = json!(card);
             match grant {

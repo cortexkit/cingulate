@@ -81,7 +81,9 @@ fn migration_gives_every_notice_its_closing_time_and_empties_finished_ones() {
     .unwrap();
     let before = seconds() * 1000;
     let store = cortexkit_store::open_sqlite(&scratch.descriptor).unwrap();
-    store.migrate(MIGRATION_NAMESPACE, &MIGRATIONS).unwrap();
+    store
+        .migrate(MIGRATION_NAMESPACE, &MIGRATIONS[..37])
+        .unwrap();
     let after = seconds() * 1000;
 
     let rows = notices(&conn);

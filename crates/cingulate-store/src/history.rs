@@ -1,0 +1,508 @@
+//! A short entry for every answer, kept after the card's own content is deleted.
+//! It says who allowed or declined what, when, and from which device.
+//!
+//! An entry is written in the transaction that records the answer. Cards that
+//! expired or were withdrawn have none, because nobody decided anything.
+//!
+//! An entry never holds what the person typed, sealed inputs, a card's preview,
+//! scripts and manifests, statements, envelopes, signatures, digests, or notes to
+//! a Fonso. So it is composed from single named members, never from a whole card.
+//!
+//! Computers and Fonsos inside a sentence that is composed here are written as
+//! `{computer:<full id>}` and `{agent:<full id>}`. Their names can change, and an
+//! id in the middle of a sentence tells a person nothing, so the names of the day
+//! take the place of these two forms when the history is read. Text that somebody
+//! else wrote is kept as it is and never searched for them.
+use cingulate_decode::{
+    hidden_characters::{is_strict_name_hidden, replace_line_hidden, replace_sentence_hidden},
+    lowercase_hex, AccessRequest, Fact, Target,
+};
+use rusqlite::{functions::FunctionFlags, params, Connection};
+use serde::Serialize;
+use serde_json::{json, Value};
+
+use crate::{unreadable, AccessRecord, ElicitationRecord, Result, State};
+
+mod details;
+mod summary;
+#[cfg(test)]
+mod tests;
+
+/// The longest entry in bytes of JSON.
+const LONGEST_ENTRY: usize = 8 * 1024;
+/// No text is cut below this many bytes; whole lines are left out instead.
+const SHORTEST_CUT: usize = 100;
+/// The longest text in an entry that says only what was chosen and by whom.
+const LONGEST_BARE_TEXT: usize = 200;
+
+#[derive(Debug, Clone, Default, Serialize)]
+struct Entry {
+    v: u8,
+    kind: String,
+    /// One line that says what was asked, for a list of many entries.
+    summary: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    requester: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    subject: Option<EntrySubject>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    title: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    prompt: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    target: Option<Target>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    facts: Vec<Fact>,
+    /// What exactly was allowed, where the title, prompt and facts don't say it.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    details: Vec<Fact>,
+    /// What was asked for but not allowed, on a card where the person allowed only
+    /// some of it. A card that was declined as a whole has it all in `details`.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    refused: Vec<Fact>,
+    choice: Choice,
+    /// The labels that the person selected on a card with lists to pick from.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    picked: Vec<String>,
+    answered_by: AnsweredBy,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    shortened: bool,
+}
+
+#[derive(Debug, Clone, Default, Serialize)]
+struct EntrySubject {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    agent_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    head_agent_id: Option<String>,
+    label: String,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    via_worker: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    worker_title: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    federated: Option<Value>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    quick_session: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    project: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, Serialize)]
+struct Choice {
+    id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    label: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    effect: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, Serialize)]
+struct AnsweredBy {
+    /// `person`, or `fonso` when a Fonso answered for its own worker.
+    kind: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    agent_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    surface: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    device: Option<String>,
+    /// The person confirmed "Verify it's you" for this answer.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    verified: bool,
+}
+
+/// A row of `answer_history`, without the id it belongs to.
+#[derive(Serialize)]
+struct Row {
+    answered_at_ms: i64,
+    agent_id: Option<String>,
+    by_person: bool,
+    entry_json: String,
+}
+
+/// Write the entry of a card that was just answered.
+pub(crate) fn record_card(conn: &Connection, record: &ElicitationRecord) -> Result<()> {
+    insert(conn, &record.elicitation_id, card(record))
+}
+
+/// Write the entry of a permission request that a person or a Fonso answered.
+pub(crate) fn record_request(conn: &Connection, record: &AccessRecord) -> Result<()> {
+    insert(conn, &record.elicitation_id, request(record))
+}
+
+/// Take back the entry of an answer that never counted.
+pub(crate) fn forget(conn: &Connection, id: &str) -> Result<()> {
+    conn.execute("DELETE FROM answer_history WHERE elicitation_id=?1", [id])?;
+    Ok(())
+}
+
+fn insert(conn: &Connection, id: &str, row: Option<Row>) -> Result<()> {
+    if let Some(row) = row {
+        conn.execute(
+            "INSERT INTO answer_history(elicitation_id,answered_at_ms,agent_id,by_person,entry_json) \
+             VALUES (?1,?2,?3,?4,?5)",
+            params![
+                id,
+                row.answered_at_ms,
+                row.agent_id,
+                row.by_person,
+                row.entry_json
+            ],
+        )?;
+    }
+    Ok(())
+}
+
+const MIGRATION_FUNCTION: &str = "cingulate_migration38_answer";
+
+/// Migrations are SQL only. This function turns the answers that a store already
+/// holds into rows of the history, as JSON. It returns NULL for a record that
+/// isn't answered or that this version can't read, so an odd record can't stop
+/// the migration.
+pub(crate) fn register_migration(conn: &Connection) -> rusqlite::Result<()> {
+    conn.create_scalar_function(
+        MIGRATION_FUNCTION,
+        3,
+        FunctionFlags::SQLITE_UTF8 | FunctionFlags::SQLITE_DETERMINISTIC,
+        |context| {
+            let text = |index| context.get_raw(index).as_str().ok();
+            let row = match (text(0), text(1), text(2)) {
+                (Some("card"), Some(id), Some(raw)) => {
+                    unreadable::decode(id, raw).and_then(|record| card(&record))
+                }
+                (Some("request"), Some(id), Some(raw)) => {
+                    unreadable::decode(id, raw).and_then(|record| request(&record))
+                }
+                _ => None,
+            };
+            Ok(row.map(|row| json!(row).to_string()))
+        },
+    )
+}
+
+pub(crate) fn unregister_migration(conn: &Connection) -> rusqlite::Result<()> {
+    conn.remove_function(MIGRATION_FUNCTION, 3)
+}
+
+fn card(record: &ElicitationRecord) -> Option<Row> {
+    if record.state != State::Answered {
+        return None;
+    }
+    let id = record.answered_choice_id.as_deref()?;
+    let option = record.request.options.iter().find(|option| option.id == id);
+    let bare = Entry {
+        v: 1,
+        kind: record.request.kind.clone(),
+        summary: summary::short(&record.request.title),
+        choice: Choice {
+            id: line(id),
+            label: option.map(|option| sentence(&option.label)),
+            effect: option.map(|option| option.effect.clone()),
+        },
+        answered_by: AnsweredBy {
+            kind: "person",
+            agent_id: None,
+            surface: record.answered_surface.as_deref().map(line),
+            device: record.answered_device.as_deref().map(line),
+            verified: record.presence.as_deref() == Some("verified"),
+        },
+        ..Entry::default()
+    };
+    let subject = &record.subject;
+    let head_agent_id = known(&subject.head_agent_id);
+    let asked = details::of_card(record, id);
+    let summary = summary::of_card(&record.request, id);
+    let full = asked.ok().zip(summary.ok()).map(|(asked, summary)| Entry {
+        summary,
+        requester: Some(line(&record.requester)),
+        subject: Some(EntrySubject {
+            agent_id: subject.agent_id.as_deref().and_then(known),
+            head_agent_id: head_agent_id.clone(),
+            label: sentence(&subject.label),
+            via_worker: subject.via_worker,
+            worker_title: subject.worker_title.as_deref().map(sentence),
+            federated: subject.federated.clone().map(shown),
+            quick_session: record.quick_session,
+            project: None,
+        }),
+        title: Some(sentence(&record.request.title)),
+        prompt: Some(sentence(&record.request.prompt)),
+        target: Some(Target {
+            kind: line(&record.request.target.kind),
+            label: sentence(&record.request.target.label),
+        }),
+        facts: record
+            .request
+            .facts
+            .iter()
+            // The digest of an automation's code, which tells a person nothing.
+            .filter(|fact| !lowercase_hex(&fact.value, 64))
+            .map(|fact| Fact {
+                label: sentence(&fact.label),
+                value: sentence(&fact.value),
+            })
+            .collect(),
+        details: asked.details,
+        refused: asked.refused,
+        picked: details::picked(record),
+        ..bare.clone()
+    });
+    Some(Row {
+        answered_at_ms: record.answered_at_ms?,
+        agent_id: head_agent_id.or_else(|| subject.agent_id.as_deref().and_then(known)),
+        by_person: true,
+        entry_json: write(&record.elicitation_id, full, bare),
+    })
+}
+
+fn request(record: &AccessRecord) -> Option<Row> {
+    // An outcome such as `access_withdrawn` is no answer.
+    if record.state != "settled" {
+        return None;
+    }
+    let id = record.outcome.as_deref()?;
+    let (label, effect) = AccessRecord::shown_choice(id);
+    let attempt = record
+        .attempts
+        .iter()
+        .rev()
+        .find(|attempt| attempt.result == "accepted" && attempt.answer == id);
+    let answered_by = if record.answered_by.as_deref() == Some("head") {
+        AnsweredBy {
+            kind: "fonso",
+            agent_id: attempt
+                .and_then(|attempt| attempt.answered_by.as_ref()?.agent_id.as_deref())
+                .and_then(known),
+            ..AnsweredBy::default()
+        }
+    } else {
+        AnsweredBy {
+            kind: "person",
+            agent_id: None,
+            surface: attempt.and_then(|attempt| attempt.via.as_deref()).map(line),
+            device: attempt
+                .and_then(|attempt| attempt.device.as_deref())
+                .map(line),
+            verified: record.presence.as_deref() == Some("verified"),
+        }
+    };
+    let (title, prompt, facts) = record.phone_description(None);
+    let bare = Entry {
+        v: 1,
+        summary: summary::of_request(&record.request),
+        kind: match record.request {
+            AccessRequest::ToolPermission { .. } => "tool_permission",
+            AccessRequest::MacosPermission { .. } => "macos_permission",
+        }
+        .into(),
+        choice: Choice {
+            id: line(id),
+            label: Some(label.into()),
+            effect: Some(effect.into()),
+        },
+        answered_by,
+        ..Entry::default()
+    };
+    let head = record
+        .identity
+        .head
+        .as_ref()
+        .unwrap_or(&record.identity.asker);
+    let agent_id = head.agent_id.as_deref().and_then(known);
+    let full = Entry {
+        requester: Some(line(&record.identity.principal)),
+        subject: Some(EntrySubject {
+            agent_id: agent_id.clone(),
+            head_agent_id: agent_id.clone(),
+            label: sentence(&record.subject_label(None)),
+            via_worker: record.identity.scope_kind == "worker",
+            worker_title: None,
+            federated: None,
+            quick_session: record.quick_session(),
+            project: record.identity.project.as_deref().map(sentence),
+        }),
+        title: Some(sentence(title)),
+        prompt: Some(sentence(&prompt)),
+        facts: facts
+            .iter()
+            .filter_map(|fact| {
+                Some(Fact {
+                    label: sentence(fact["label"].as_str()?),
+                    value: sentence(fact["value"].as_str()?),
+                })
+            })
+            .collect(),
+        ..bare.clone()
+    };
+    Some(Row {
+        answered_at_ms: record.settled_at_ms?,
+        agent_id,
+        by_person: bare.answered_by.kind == "person",
+        entry_json: write(&record.elicitation_id, Some(full), bare),
+    })
+}
+
+fn known(id: &str) -> Option<String> {
+    (!id.trim().is_empty()).then(|| line(id))
+}
+
+/// The texts are drawn later on a page that has none of a card's checks, so
+/// characters that hide or reorder something are replaced here, as on cards.
+fn sentence(text: &str) -> String {
+    replace_sentence_hidden(text)
+}
+
+fn line(text: &str) -> String {
+    replace_line_hidden(text)
+}
+
+/// A command, or what a Fonso wrote about it, can have several lines, but
+/// nothing in it may hide.
+fn lines(text: &str) -> String {
+    sentence(text)
+        .chars()
+        .map(|c| match c {
+            '\n' | '\t' => c,
+            c if is_strict_name_hidden(c) => cingulate_decode::hidden_characters::REPLACEMENT,
+            c => c,
+        })
+        .collect()
+}
+
+/// JSON from another module, without its null members.
+fn shown(value: Value) -> Value {
+    match value {
+        Value::String(text) => sentence(&text).into(),
+        Value::Array(items) => items.into_iter().map(shown).collect(),
+        Value::Object(members) => members
+            .into_iter()
+            .filter(|(_, value)| !value.is_null())
+            .map(|(key, value)| (key, shown(value)))
+            .collect(),
+        other => other,
+    }
+}
+
+/// The JSON of `full`, shortened if it's too long. An answer must never fail
+/// because its entry can't be composed, so then only `bare` is kept: what was
+/// chosen, and by whom.
+fn write(id: &str, full: Option<Entry>, mut bare: Entry) -> String {
+    if let Some(json) = full.and_then(fit) {
+        return json;
+    }
+    tracing::warn!(
+        card = id,
+        "the history can't say what this answer was about, only what was chosen"
+    );
+    let choice = &mut bare.choice;
+    let by = &mut bare.answered_by;
+    for text in [
+        Some(&mut bare.kind),
+        Some(&mut choice.id),
+        choice.label.as_mut(),
+        choice.effect.as_mut(),
+        by.agent_id.as_mut(),
+        by.surface.as_mut(),
+        by.device.as_mut(),
+    ]
+    .into_iter()
+    .flatten()
+    {
+        bare.shortened |= cut(text, LONGEST_BARE_TEXT);
+    }
+    json(&bare)
+}
+
+fn json(entry: &Entry) -> String {
+    serde_json::to_string(entry).expect("history entry serialization")
+}
+
+/// Shorten an entry to `LONGEST_ENTRY`. What was refused goes first, the longest
+/// lines before the others, then the details, the facts and the prompt. If that isn't enough, lines
+/// are left out from the end. `None` if even that doesn't help.
+fn fit(mut entry: Entry) -> Option<String> {
+    let whole = json(&entry);
+    if whole.len() <= LONGEST_ENTRY {
+        return Some(whole);
+    }
+    entry.shortened = true;
+    fn values(facts: &mut [Fact]) -> Vec<&mut String> {
+        facts.iter_mut().map(|fact| &mut fact.value).collect()
+    }
+    let parts: [fn(&mut Entry) -> Vec<&mut String>; 4] = [
+        |entry| values(&mut entry.refused),
+        |entry| values(&mut entry.details),
+        |entry| values(&mut entry.facts),
+        |entry| entry.prompt.iter_mut().collect(),
+    ];
+    for part in parts {
+        let with_limit = |limit| {
+            let mut entry = entry.clone();
+            for text in part(&mut entry) {
+                cut(text, limit);
+            }
+            entry
+        };
+        // The largest limit that is short enough cuts only the longest texts.
+        let (mut fits, mut too_long) = (SHORTEST_CUT, LONGEST_ENTRY);
+        if json(&with_limit(fits)).len() <= LONGEST_ENTRY {
+            while too_long - fits > 1 {
+                let middle = fits + (too_long - fits) / 2;
+                if json(&with_limit(middle)).len() <= LONGEST_ENTRY {
+                    fits = middle;
+                } else {
+                    too_long = middle;
+                }
+            }
+            return Some(json(&with_limit(fits)));
+        }
+        entry = with_limit(SHORTEST_CUT);
+    }
+    loop {
+        if entry.refused.pop().is_none()
+            && entry.details.pop().is_none()
+            && entry.facts.pop().is_none()
+        {
+            return None;
+        }
+        let short = json(&entry);
+        if short.len() <= LONGEST_ENTRY {
+            return Some(short);
+        }
+    }
+}
+
+/// Cut `text` to at most `limit` bytes, the "…" included. Says whether it did.
+fn cut(text: &mut String, limit: usize) -> bool {
+    const END: &str = "…";
+    if text.len() <= limit {
+        return false;
+    }
+    let mut end = limit.saturating_sub(END.len());
+    while !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    text.truncate(end);
+    // Half an id can't be replaced by a name any more.
+    if let Some(open) = text.rfind('{') {
+        let rest = &text[open..];
+        if !rest.contains('}') && PLACEHOLDERS.iter().any(|form| rest.starts_with(form)) {
+            text.truncate(open);
+        }
+    }
+    text.push_str(END);
+    true
+}
+
+const PLACEHOLDERS: [&str; 2] = ["{computer:", "{agent:"];
+
+/// Stands for a computer in text that is composed here. `id` is a machine id, or
+/// a `fed-computer:` member id where a statement names the computer that way.
+fn computer(id: &str) -> String {
+    format!("{{computer:{}}}", line(id))
+}
+
+fn agent(id: &str) -> String {
+    format!("{{agent:{}}}", line(id))
+}

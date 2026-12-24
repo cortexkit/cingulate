@@ -14,6 +14,7 @@ mod config_plan;
 mod flow_card_structure;
 mod flow_secrets;
 mod grant;
+pub mod grant_prompt;
 pub mod hidden_characters;
 mod manifest_binding;
 pub mod paths;

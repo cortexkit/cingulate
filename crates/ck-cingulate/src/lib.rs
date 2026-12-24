@@ -43,7 +43,6 @@ mod access;
 pub mod build_info;
 pub mod card_settled;
 mod grant_card;
-mod grant_prompt;
 mod secret_use;
 pub use access::{AccessRuntime, DaemonAccessRuntime, NoticeResult, ScopeLife};
 use secret_use::VAULT;

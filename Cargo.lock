@@ -438,6 +438,8 @@ version = "0.33.0"
 dependencies = [
  "base64 0.22.1",
  "cingulate-decode",
+ "cingulate-grant 0.4.1",
+ "cingulate-statements",
  "cortexkit-lease",
  "cortexkit-store",
  "cortexkit-store-types",

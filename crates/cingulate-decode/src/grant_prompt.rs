@@ -3,17 +3,21 @@
 //! new permission, so the line has to tell one card from another.
 use std::collections::BTreeSet;
 
-use cingulate_decode::hidden_characters::REPLACEMENT;
 use cingulate_grant::{CardRow, GrantCard, GrantPayload, Holder};
 
-use crate::permissions_deny_check::hidden;
+use crate::hidden_characters::REPLACEMENT;
 
 /// A line, not a page: the card itself lists every row and destination.
 const MAX_CHARS: usize = 300;
 
 /// `cards` are the rendered payloads of one card. With `alternatives` they
 /// offer the same permission for different times, so the first one stands for all.
-pub(super) fn line(cards: &[(GrantPayload, GrantCard)], alternatives: bool) -> String {
+/// `hidden` says which characters of a folder's name have to be replaced.
+pub fn line(
+    cards: &[(GrantPayload, GrantCard)],
+    alternatives: bool,
+    hidden: fn(char) -> bool,
+) -> String {
     let cards = if alternatives { &cards[..1] } else { cards };
     let computers: BTreeSet<_> = cards
         .iter()
@@ -33,7 +37,7 @@ pub(super) fn line(cards: &[(GrantPayload, GrantCard)], alternatives: bool) -> S
         (Some(row), None) => {
             let whom = match holders[0] {
                 Holder::Computer => "For the whole computer".into(),
-                holder => format!("For {}", name(holder, row)),
+                holder => format!("For {}", name(holder, row, hidden)),
             };
             format!("{}. {whom}{place}.", what(row))
         }
@@ -45,7 +49,7 @@ pub(super) fn line(cards: &[(GrantPayload, GrantCard)], alternatives: bool) -> S
     text.chars().take(MAX_CHARS - 1).chain(['…']).collect()
 }
 
-fn name(holder: &Holder, row: &CardRow) -> String {
+fn name(holder: &Holder, row: &CardRow, hidden: fn(char) -> bool) -> String {
     match holder {
         Holder::Flow { flow_id, .. } => format!("the automation {flow_id}"),
         Holder::Agent {
@@ -143,6 +147,7 @@ mod tests {
     use serde_json::Value;
 
     use super::*;
+    use crate::hidden_characters::is_strict_name_hidden;
 
     const GROUPS: &str = include_str!("../../../test-vectors/grant-payload-v2.1/valid.json");
     const SECRETS: &str = include_str!("../../../test-vectors/grant-secrets-v1/valid.json");
@@ -194,7 +199,11 @@ mod tests {
             (SECRETS, "local-program", "Secret sudo-password, used by sudo on Studio. For Cedar, on Studio."),
             (SECRETS, "flow-api-key", "Secret github-token, sent only to api.github.com/repos. For the automation daily-fetch, on Studio."),
         ] {
-            assert_eq!(line(&[card(set, case)], false), expected, "{case}");
+            assert_eq!(
+                line(&[card(set, case)], false, is_strict_name_hidden),
+                expected,
+                "{case}"
+            );
         }
     }
 
@@ -207,7 +216,7 @@ mod tests {
             row.reads = labels(reads);
             row.changes = labels(changes);
             row.sends = labels(sends);
-            line(&[sample], false)
+            line(&[sample], false, is_strict_name_hidden)
         };
         for (reads, changes, sends, expected) in [
             (
@@ -258,7 +267,7 @@ mod tests {
                 "3 permissions for 1 Fonso and 1 automation, on Studio.",
             ),
         ] {
-            assert_eq!(line(&cards, false), expected);
+            assert_eq!(line(&cards, false, is_strict_name_hidden), expected);
         }
     }
 
@@ -269,7 +278,7 @@ mod tests {
             card(SECRETS, "agent-secret-with-workers"),
         ];
         assert_eq!(
-            line(&cards, true),
+            line(&cards, true, is_strict_name_hidden),
             "Secret github-token, sent only to api.github.com/repos. For Cedar, on Studio."
         );
     }
@@ -300,7 +309,7 @@ mod tests {
         let card = render(&payload, &Names::default());
         // The rows keep the signed path; only this line is our own text.
         assert_eq!(card.rows[0].holder.name, "/work/a\u{202e}b\u{2028}c\nd");
-        let line = line(&[(payload, card)], false);
+        let line = line(&[(payload, card)], false, is_strict_name_hidden);
         assert!(
             line.contains("For /work/a\u{fffd}b\u{fffd}c\u{fffd}d, on "),
             "{line}"
@@ -311,7 +320,7 @@ mod tests {
     fn a_long_line_is_cut_and_says_so() {
         let mut long = card(GROUPS, "use-group-only");
         long.1.rows[0].resource.as_mut().unwrap().label = "ö".repeat(400);
-        let text = line(&[long], false);
+        let text = line(&[long], false, is_strict_name_hidden);
         assert_eq!(text.chars().count(), MAX_CHARS);
         assert!(text.ends_with('…'));
     }

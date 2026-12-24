@@ -309,11 +309,17 @@ impl AccessRecord {
             } else {
                 self.answers()
             };
-            object.insert("options".into(), json!(answers.iter().filter(|id| **id != "escalate").map(|id| json!({
-                "id": id,
-                "label": match *id { "allow_once" => "Allow once", "allow_scope" => "Allow for this task", _ => "Don't allow" },
-                "effect": match *id { "allow_once" | "allow_scope" => "grant", _ => "decline" },
-            })).collect::<Vec<_>>()));
+            object.insert(
+                "options".into(),
+                json!(answers
+                    .iter()
+                    .filter(|id| **id != "escalate")
+                    .map(|id| {
+                        let (label, effect) = Self::shown_choice(id);
+                        json!({"id": id, "label": label, "effect": effect})
+                    })
+                    .collect::<Vec<_>>()),
+            );
             Value::Object(
                 object
                     .iter()
@@ -335,7 +341,21 @@ impl AccessRecord {
             value
         }
     }
-    fn phone_description(&self, asker_name: Option<&str>) -> (&'static str, String, Vec<Value>) {
+    /// The label and the effect of an answer, as apps show it.
+    pub(crate) fn shown_choice(id: &str) -> (&'static str, &'static str) {
+        match id {
+            "allow_once" => ("Allow once", "grant"),
+            "allow_scope" => ("Allow for this task", "grant"),
+            _ => ("Don't allow", "decline"),
+        }
+    }
+
+    /// Title, prompt and facts as apps show them, before hidden characters are
+    /// replaced.
+    pub(crate) fn phone_description(
+        &self,
+        asker_name: Option<&str>,
+    ) -> (&'static str, String, Vec<Value>) {
         match &self.request {
             AccessRequest::ToolPermission {
                 operation,
@@ -474,7 +494,7 @@ impl AccessRecord {
 }
 
 /// The deepest folder that holds every path, if there is one.
-fn common_folder(paths: &[String]) -> Option<String> {
+pub(crate) fn common_folder(paths: &[String]) -> Option<String> {
     if !paths[0].starts_with('/') {
         // `std::path` splits a Windows path only on Windows, but this text is
         // the same wherever the card is served.
@@ -583,6 +603,9 @@ fn settle(conn: &Connection, record: &mut AccessRecord, outcome: &str, now: i64)
         &["head_ask", "user_ask", "escalated"],
     )?;
     save(conn, record)?;
+    if record.state == "settled" {
+        crate::history::record_request(conn, record)?;
+    }
     enqueue(
         conn,
         record,

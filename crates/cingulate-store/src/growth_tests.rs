@@ -36,6 +36,8 @@ fn routine_work_does_not_grow_with_the_number_of_closed_cards() {
          VALUES ('acc_old_'||?1,'reserved:aft','{}','settled',?2)",
         "INSERT INTO access_notices(elicitation_id,purpose,body_json,status,closed_at_ms) \
          VALUES ('el_old_'||?1,'settled','','delivered',?2)",
+        "INSERT INTO answer_history(elicitation_id,answered_at_ms,by_person,entry_json) \
+         VALUES ('el_old_'||?1,?2,1,'{}')",
     ] {
         let mut insert = tx.prepare(sql).unwrap();
         for number in 0..CLOSED_CARDS {
