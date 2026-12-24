@@ -16,7 +16,10 @@ use cingulate_decode::{
     CardSignatures, ConsentRequest, FlowInstallSecrets, GrantSignature, Refusal,
 };
 use cortexkit_lease::LeaseError;
-use cortexkit_store::{open_sqlite, Migration, SqliteStore, StoreError};
+use cortexkit_store::{
+    open_sqlite, sqlite_error_is_damaged, sqlite_error_is_storage_full, Migration, SqliteStore,
+    StoreError,
+};
 pub use cortexkit_store_types::{sqlite_store_path, Isolation, StorageBackend, StorageDescriptor};
 use rusqlite::{params, Connection, OptionalExtension, Transaction, TransactionBehavior};
 use serde::{Deserialize, Serialize};
@@ -346,12 +349,20 @@ impl Error {
             {
                 StoreTrouble::Full
             }
-            Self::Sqlite(error) => match error.sqlite_error_code() {
-                Some(ErrorCode::DiskFull) => StoreTrouble::Full,
-                Some(ErrorCode::DatabaseCorrupt | ErrorCode::NotADatabase) => StoreTrouble::Damaged,
-                Some(ErrorCode::DatabaseBusy | ErrorCode::DatabaseLocked) => StoreTrouble::InUse,
-                _ => StoreTrouble::Unavailable,
-            },
+            Self::Sqlite(error) => {
+                if sqlite_error_is_storage_full(error) {
+                    StoreTrouble::Full
+                } else if sqlite_error_is_damaged(error) {
+                    StoreTrouble::Damaged
+                } else if matches!(
+                    error.sqlite_error_code(),
+                    Some(ErrorCode::DatabaseBusy | ErrorCode::DatabaseLocked)
+                ) {
+                    StoreTrouble::InUse
+                } else {
+                    StoreTrouble::Unavailable
+                }
+            }
             _ => StoreTrouble::Unavailable,
         }
     }

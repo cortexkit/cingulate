@@ -182,10 +182,12 @@ Run these in a terminal on the computer where CortexKit runs:
   Everyday approvals ask you to verify it's you until it can, whatever you chose.
   Approvals tries again by itself. If it stays that way, run
   `ck module restart cingulate`.
-- **`ck doctor` says that Approvals' store is missing or was skipped.** "Missing" can
-  mean that Approvals hasn't started yet on this computer. While Approvals is running,
-  the check skips its store. If it isn't running, start it with
-  `ck module start cingulate` and check again.
+- **`ck doctor` says that Approvals' store is missing, in use or wasn't checked.**
+  "Missing" can mean that Approvals hasn't started yet on this computer. A stopped
+  store is checked with its newest saved changes, even after a crash. "In use" means
+  Approvals or another program is using the store right now, so the check left it
+  alone. If the store couldn't be read without changing its files, restart Approvals
+  with `ck module restart cingulate` and run `ck doctor` again.
 - **`ck doctor` reports a newer or a damaged store.** For a newer one, run
   `ck upgrade`. For a damaged one, restore Approvals from **Backup & Restore** in the
   Alfonso app, then run `ck module restart cingulate`.
@@ -224,9 +226,10 @@ Run these in a terminal on the computer where CortexKit runs:
   route can put a button on a `consent` card that opens a service's sign-in again.
   Both capabilities are declared together: `consent-sign-in/v1` for `mcp` sign-ins
   and `consent-sign-in/v2`, which adds `google-workspace` and `slack`.
-- **What `ck doctor` checks here:** a missing, busy, newer or damaged store, removals
-  unconfirmed for more than six days, and shared permissions that ran out before they
-  were sent; on macOS and Linux also whether other accounts can read the files. It
-  doesn't start the module or change the database.
+- **What `ck doctor` checks here:** a missing, in-use, newer or damaged store (a
+  stopped store is read with its newest saved changes), removals unconfirmed for
+  more than six days, and shared permissions that ran out before they were sent;
+  on macOS and Linux also whether other accounts can read the files. It doesn't
+  start the module or change any files.
 - **After a restart** the page can show and remove the permissions of a stopped module
   only once that module has been read again.

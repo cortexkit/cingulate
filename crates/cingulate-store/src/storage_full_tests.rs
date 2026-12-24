@@ -92,3 +92,25 @@ fn an_answer_that_does_not_fit_on_the_disk_is_refused_and_leaves_the_card_waitin
     drop(store);
     std::fs::remove_dir_all(&root).unwrap();
 }
+
+#[test]
+fn trouble_classifies_sqlite_error_codes() {
+    use rusqlite::{ffi, Error as SqliteError};
+
+    let trouble_for = |code: i32| {
+        crate::Error::Sqlite(SqliteError::SqliteFailure(ffi::Error::new(code), None)).trouble()
+    };
+    assert_eq!(trouble_for(ffi::SQLITE_FULL), StoreTrouble::Full);
+    for code in [
+        ffi::SQLITE_CORRUPT,
+        ffi::SQLITE_CORRUPT_VTAB,
+        ffi::SQLITE_CORRUPT_INDEX,
+        ffi::SQLITE_NOTADB,
+    ] {
+        assert_eq!(trouble_for(code), StoreTrouble::Damaged, "code {code}");
+    }
+    for code in [ffi::SQLITE_BUSY, ffi::SQLITE_LOCKED] {
+        assert_eq!(trouble_for(code), StoreTrouble::InUse, "code {code}");
+    }
+    assert_eq!(trouble_for(ffi::SQLITE_ERROR), StoreTrouble::Unavailable);
+}

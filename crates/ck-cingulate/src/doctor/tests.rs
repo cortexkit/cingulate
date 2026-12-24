@@ -1,4 +1,9 @@
-use std::io::{Seek, SeekFrom, Write};
+use std::{
+    collections::BTreeMap,
+    io::{BufRead, BufReader, Seek, SeekFrom, Write},
+    process::{Child, Command, Stdio},
+    time::SystemTime,
+};
 
 use cingulate_store::{ConsentStore, StorageBackend, StorageDescriptor};
 use cortexkit_doctor::{CheckOutput, FixClass};
@@ -64,49 +69,370 @@ fn missing_store_ignores_the_unsupervised_fallback_and_creates_nothing() {
     drop(store);
 }
 
+const CHILD_ROLE: &str = "CINGULATE_DOCTOR_TEST_CHILD_ROLE";
+const CHILD_HOME: &str = "CINGULATE_DOCTOR_TEST_CHILD_HOME";
+const CHILD_SQL: &str = "CINGULATE_DOCTOR_TEST_CHILD_SQL";
+
+/// Runs a role when a test below starts this test binary again. In an ordinary
+/// test run the variable is unset and this test does nothing.
 #[test]
-fn real_wal_store_is_in_use_and_neither_check_changes_its_directory() {
-    let home = tempfile::tempdir().unwrap();
-    let (store, path) = seed(home.path());
-    let dir = path.parent().unwrap();
-    assert!(dir.join("store.db-wal").exists());
-    assert!(dir.join("store.db-shm").exists());
-    let snapshot = || {
-        let mut names: Vec<_> = fs::read_dir(dir)
-            .unwrap()
-            .map(|e| e.unwrap().file_name())
-            .collect();
-        names.sort();
-        names
+fn store_child_process() {
+    let Some(role) = std::env::var_os(CHILD_ROLE) else {
+        return;
     };
-    let before = snapshot();
-    for mode in [Mode::Quick, Mode::Full] {
-        let findings = checked(home.path(), mode);
-        one(&findings, "store.in_use", Severity::Info);
-        assert_eq!(findings.len(), 1);
-        assert_eq!(snapshot(), before);
+    let role = role.to_str().unwrap();
+    let home = PathBuf::from(std::env::var_os(CHILD_HOME).unwrap());
+    match role {
+        "hold" => {
+            // Keep the lease and store open, with one committed row in the -wal file.
+            let (store, _) = ConsentStore::open(&descriptor(&home), NOW).unwrap();
+            store
+                .enqueue_revoke(
+                    "entorhinal",
+                    "running-grant",
+                    None,
+                    NOW - STALE_REVOKE_MS - 10,
+                    None,
+                    None,
+                )
+                .unwrap();
+            println!("\nready");
+            io::stdout().flush().unwrap();
+            let mut line = String::new();
+            io::stdin().read_line(&mut line).unwrap();
+            drop(store);
+        }
+        "sql" => {
+            let sql = std::env::var(CHILD_SQL).unwrap();
+            let db = cortexkit_store_types::sqlite_store_path(home.to_str().unwrap(), MODULE_ID);
+            let conn = Connection::open(db).unwrap();
+            conn.execute_batch(&sql).unwrap();
+            println!("\nready");
+            io::stdout().flush().unwrap();
+            let mut line = String::new();
+            io::stdin().read_line(&mut line).unwrap();
+            // End without closing or checkpointing the connection.
+            std::process::exit(0);
+        }
+        _ => panic!("unknown child role {role}"),
     }
-    drop(store);
+}
+
+/// A process this test started. Dropping it ends and reaps only that process.
+struct TestChild(Child);
+
+impl TestChild {
+    fn start(home: &Path, role: &str, sql: Option<&str>) -> Self {
+        let mut command = Command::new(std::env::current_exe().unwrap());
+        command
+            .args([
+                "--exact",
+                "doctor::tests::store_child_process",
+                "--nocapture",
+            ])
+            .env(CHILD_HOME, home)
+            .env(CHILD_ROLE, role)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::inherit());
+        if let Some(sql) = sql {
+            command.env(CHILD_SQL, sql);
+        }
+        let child = command.spawn().expect("start child process");
+        let mut running = Self(child);
+        let mut reader = BufReader::new(running.0.stdout.as_mut().unwrap());
+        let mut seen = Vec::new();
+        let mut ready = false;
+        for line in reader.by_ref().lines() {
+            let line = line.unwrap();
+            if line == "ready" {
+                ready = true;
+                break;
+            }
+            seen.push(line);
+        }
+        if !ready {
+            seen.extend(reader.lines().map(|line| line.unwrap()));
+            panic!("child process ended before it was ready: {seen:?}");
+        }
+        running
+    }
+
+    fn close_stdin_and_wait(mut self) {
+        drop(self.0.stdin.take());
+        let status = self.0.wait().unwrap();
+        assert!(status.success(), "child process failed: {status}");
+    }
+}
+
+impl Drop for TestChild {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
+/// Commits `sql` into the `-wal` file from a real child process and ends that
+/// process without closing its store.
+fn ended_without_closing(home: &Path, sql: &str) {
+    TestChild::start(home, "sql", Some(sql)).close_stdin_and_wait();
+}
+
+type Snapshot = BTreeMap<PathBuf, (u64, Vec<SystemTime>, Option<Vec<u8>>)>;
+
+/// Every entry's name, size, times and contents, plus the folder's own size and
+/// times. Where Windows refuses to read bytes behind another process's byte
+/// lock, contents are `None`.
+fn snapshot(folder: &Path) -> Snapshot {
+    let mut paths: Vec<_> = fs::read_dir(folder)
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .collect();
+    paths.push(folder.into());
+    paths
+        .into_iter()
+        .map(|path| {
+            let metadata = fs::metadata(&path).unwrap();
+            let mut times = vec![metadata.modified().unwrap()];
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::MetadataExt;
+                times.push(
+                    SystemTime::UNIX_EPOCH
+                        + Duration::new(metadata.ctime() as u64, metadata.ctime_nsec() as u32),
+                );
+            }
+            times.extend(metadata.created());
+            let contents = if metadata.is_dir() {
+                Some(Vec::new())
+            } else {
+                match fs::read(&path) {
+                    Ok(bytes) => Some(bytes),
+                    Err(error) if cfg!(windows) && error.raw_os_error() == Some(33) => None,
+                    Err(error) => panic!("{}: {error}", path.display()),
+                }
+            };
+            (path, (metadata.len(), times, contents))
+        })
+        .collect()
 }
 
 #[test]
-fn a_lone_shm_also_prevents_even_the_header_check() {
+fn a_store_left_by_an_ended_process_is_checked_with_its_newest_wal_rows() {
+    let home = tempfile::tempdir().unwrap();
+    // URI delimiters in the folder name must not break the WAL read either.
+    let data = home.path().join("data # %");
+    let cutoff = NOW - STALE_REVOKE_MS;
+    {
+        let (store, path) = seed(&data);
+        drop(store);
+        let db = Connection::open(&path).unwrap();
+        revoke(&db, 1, "entorhinal", cutoff - 200, None);
+        drop(db);
+    }
+    let dir = data.join("cortexkit").join(MODULE_ID);
+    assert!(
+        fs::read_dir(&dir).unwrap().any(|entry| entry
+            .unwrap()
+            .path()
+            .extension()
+            .is_some_and(|ext| ext == "lease")),
+        "a lease file stays beside the store"
+    );
+    ended_without_closing(
+        &data,
+        &format!(
+            "INSERT INTO grant_revokes (revoke_id, module, grant_id, requested_at_ms, confirmed_at_ms)
+             VALUES ('revoke-2', 'hippocampus', 'grant-2', {}, NULL)",
+            cutoff - 100
+        ),
+    );
+    assert!(fs::metadata(dir.join("store.db-wal")).unwrap().len() > 0);
+    assert!(dir.join("store.db-shm").exists());
+
+    let before = snapshot(&dir);
+    for mode in [Mode::Quick, Mode::Full] {
+        let findings = checked(&data, mode);
+        assert_eq!(findings.len(), 1, "{mode:?}: {findings:?}");
+        let finding = one(&findings, "revokes.stale", Severity::Warning);
+        assert_eq!(value(finding, "count"), &EvidenceValue::Count(2));
+        assert_eq!(
+            value(finding, "oldest_requested_at_ms"),
+            &EvidenceValue::TimestampMs((cutoff - 200) as u64)
+        );
+        assert_eq!(
+            value(finding, "holder_1"),
+            &EvidenceValue::Code("entorhinal".into())
+        );
+        assert_eq!(
+            value(finding, "holder_2"),
+            &EvidenceValue::Code("hippocampus".into())
+        );
+        assert_eq!(snapshot(&dir), before);
+    }
+}
+
+#[test]
+fn a_store_held_by_a_running_process_is_not_read() {
     let home = tempfile::tempdir().unwrap();
     let (store, path) = seed(home.path());
     drop(store);
     let dir = path.parent().unwrap();
-    fs::write(&path, b"not a SQLite header").unwrap();
-    assert!(!dir.join("store.db-wal").exists());
-    fs::write(dir.join("store.db-shm"), []).unwrap();
-    let findings = checked(home.path(), Mode::Full);
-    // Nothing runs here: a crash leaves such a file, too.
-    let finding = one(&findings, "store.in_use", Severity::Info);
-    assert_eq!(
-        finding.summary(),
-        "Approvals is running, or it stopped without closing its store, so this check skipped it. \
-         If Approvals isn't running, start it and check again."
+
+    let child = TestChild::start(home.path(), "hold", None);
+    assert!(dir.join("store.db-wal").exists());
+    assert!(dir.join("store.db-shm").exists());
+    let before = snapshot(dir);
+    for mode in [Mode::Quick, Mode::Full] {
+        let findings = checked(home.path(), mode);
+        assert_eq!(findings.len(), 1, "{mode:?}: {findings:?}");
+        let finding = one(&findings, "store.in_use", Severity::Info);
+        assert_eq!(finding.summary(), NotRead::InUse.finding().summary());
+        assert_eq!(snapshot(dir), before);
+    }
+    child.close_stdin_and_wait();
+
+    // Once the holder closes the store, its newest row is checked and reported.
+    let findings = checked(home.path(), Mode::Quick);
+    assert!(!findings.iter().any(|f| f.id().as_str() == "store.in_use"));
+    let finding = one(&findings, "revokes.stale", Severity::Warning);
+    assert_eq!(value(finding, "count"), &EvidenceValue::Count(1));
+}
+
+#[test]
+fn the_check_creates_deletes_or_changes_no_file_in_the_folder() {
+    let home = tempfile::tempdir().unwrap();
+    let before = snapshot(home.path());
+    let missing = checked(home.path(), Mode::Quick);
+    one(&missing, "store.missing", Severity::Info);
+    assert_eq!(snapshot(home.path()), before);
+
+    let (store, path) = seed(home.path());
+    drop(store);
+    let dir = path.parent().unwrap();
+
+    let before = snapshot(dir);
+    for mode in [Mode::Quick, Mode::Full] {
+        assert!(checked(home.path(), mode).is_empty());
+        assert_eq!(snapshot(dir), before);
+    }
+
+    // Without -shm, reading the -wal would create a file or delete the log, so
+    // the store must be left untouched and reported as not checked.
+    ended_without_closing(
+        home.path(),
+        "INSERT INTO grant_revokes (revoke_id, module, grant_id, requested_at_ms, confirmed_at_ms)
+         VALUES ('revoke-wal', 'entorhinal', 'grant-wal', 1, NULL)",
     );
+    assert!(fs::metadata(dir.join("store.db-wal")).unwrap().len() > 0);
+    fs::remove_file(dir.join("store.db-shm")).unwrap();
+    let before = snapshot(dir);
+    for mode in [Mode::Quick, Mode::Full] {
+        let findings = checked(home.path(), mode);
+        assert_eq!(findings.len(), 1);
+        let finding = one(&findings, "store.not_checked", Severity::Info);
+        assert_eq!(
+            finding.summary(),
+            NotRead::LogNeedsWrite.finding().summary()
+        );
+        assert_eq!(snapshot(dir), before);
+    }
+}
+
+#[test]
+fn a_damaged_store_of_a_stopped_module_is_reported() {
+    let home = tempfile::tempdir().unwrap();
+    let (store, path) = seed(home.path());
+    drop(store);
+    let dir = path.parent().unwrap();
+    let db = Connection::open(&path).unwrap();
+    db.execute_batch(
+        "CREATE TABLE unrelated (value TEXT); INSERT INTO unrelated VALUES ('valid');",
+    )
+    .unwrap();
+    let page: u64 = db
+        .query_row(
+            "SELECT rootpage FROM sqlite_schema WHERE name = 'unrelated'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    let size: u64 = db
+        .pragma_query_value(None, "page_size", |r| r.get(0))
+        .unwrap();
+    drop(db);
+
+    ended_without_closing(
+        home.path(),
+        "INSERT INTO grant_revokes (revoke_id, module, grant_id, requested_at_ms, confirmed_at_ms)
+         VALUES ('revoke-wal', 'entorhinal', 'grant-wal', 1, NULL)",
+    );
+    assert!(fs::metadata(dir.join("store.db-wal")).unwrap().len() > 0);
+    {
+        let mut file = OpenOptions::new().write(true).open(&path).unwrap();
+        file.seek(SeekFrom::Start((page - 1) * size)).unwrap();
+        file.write_all(&[0]).unwrap();
+    }
+
+    let before = snapshot(dir);
+    let findings = checked(home.path(), Mode::Full);
+    let finding = one(&findings, "store.corrupt", Severity::Error);
+    assert!(finding
+        .summary()
+        .contains("Backup & Restore in Alfonso Desktop"));
+    assert!(!findings.iter().any(|f| f.id().as_str() == "store.in_use"));
+    assert_eq!(snapshot(dir), before);
+}
+
+#[test]
+fn a_store_of_a_newer_version_with_a_wal_is_reported() {
+    let home = tempfile::tempdir().unwrap();
+    let (store, path) = seed(home.path());
+    drop(store);
+    let dir = path.parent().unwrap();
+
+    ended_without_closing(
+        home.path(),
+        "INSERT INTO cortexkit_schema_version VALUES ('cingulate', 10000, 0)",
+    );
+    assert!(fs::metadata(dir.join("store.db-wal")).unwrap().len() > 0);
+
+    let before = snapshot(dir);
+    for mode in [Mode::Quick, Mode::Full] {
+        let findings = checked(home.path(), mode);
+        assert_eq!(findings.len(), 1, "{mode:?}: {findings:?}");
+        let finding = one(&findings, "store.newer_than_program", Severity::Error);
+        assert_eq!(
+            value(finding, "stored_version"),
+            &EvidenceValue::Version("10000".into())
+        );
+        assert_eq!(
+            value(finding, "newest_known_version"),
+            &EvidenceValue::Version(MIGRATIONS.last().unwrap().version.to_string())
+        );
+        assert_eq!(snapshot(dir), before);
+    }
+}
+
+#[test]
+fn a_lone_shm_file_does_not_mean_the_store_is_in_use() {
+    let home = tempfile::tempdir().unwrap();
+    let (store, path) = seed(home.path());
+    drop(store);
+    let dir = path.parent().unwrap();
+    fs::write(dir.join("store.db-shm"), []).unwrap();
+
+    let before = snapshot(dir);
+    for mode in [Mode::Quick, Mode::Full] {
+        assert!(checked(home.path(), mode).is_empty());
+        assert_eq!(snapshot(dir), before);
+    }
+
+    // The header check still applies when the store is not in use.
+    fs::write(&path, b"not a SQLite header").unwrap();
+    let findings = checked(home.path(), Mode::Full);
     assert_eq!(findings.len(), 1);
+    one(&findings, "store.corrupt", Severity::Error);
 }
 
 #[test]

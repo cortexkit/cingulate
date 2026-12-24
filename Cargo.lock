@@ -517,6 +517,7 @@ dependencies = [
  "cortexkit-log",
  "cortexkit-presence",
  "cortexkit-project-identity",
+ "cortexkit-store",
  "cortexkit-store-types",
  "cortexkit-test-support",
  "getrandom 0.2.17",

@@ -16,7 +16,9 @@ by the SDK's control plane and reads only an atomic readiness status.
 `ck-cingulate doctor check --json` diagnoses the standard supervised Approvals
 store under `XDG_DATA_HOME` without starting the module or taking its writer
 lease. Add `--full` to also run SQLite's quick integrity check when the store is
-not in use. The permissions finding covers Unix only and provides manual
+not in use. A store left behind by a stopped or crashed module is checked with its
+newest changes; one that can't be read without changing its files is reported as
+not checked. The permissions finding covers Unix only and provides manual
 guidance; Approvals does not offer automatic fixes.
 
 Approvals writes its log with `cortexkit-log` to `logs/` in its module data folder

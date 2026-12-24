@@ -1,6 +1,5 @@
 use std::{
     ffi::OsString,
-    fmt::Write as _,
     fs::{self, Metadata, OpenOptions},
     io::{self, Read},
     path::{Path, PathBuf},
@@ -12,9 +11,10 @@ use cingulate_store::{MIGRATIONS, MIGRATION_NAMESPACE};
 use ck_cingulate::{Clock, SystemClock, MODULE_ID};
 use cortexkit_doctor::{
     module::{self, CheckError, FixOutcome, PreflightError},
+    store::{NotRead, Store, READ_PRAGMAS},
     Evidence, EvidenceValue, Finding, FindingId, Fix, Mode, ModuleId, Severity,
 };
-use rusqlite::{Connection, ErrorCode, OpenFlags};
+use rusqlite::{config::DbConfig, Connection, ErrorCode, OpenFlags};
 
 #[cfg(test)]
 mod tests;
@@ -46,48 +46,55 @@ fn check(data_home: &Path, mode: Mode, now_ms: i64) -> Result<Vec<Finding>, Chec
         return Ok(vec![missing()]);
     };
     let mut findings = Vec::new();
-    let dir = path.parent().expect("module data directory");
     let db = entry(&path, Metadata::is_file)?;
     #[cfg(unix)]
-    if let Some(finding) = permissions(dir, db.as_ref().map(|metadata| (path.as_path(), metadata)))?
-    {
+    if let Some(finding) = permissions(
+        path.parent().expect("module data directory"),
+        db.as_ref().map(|metadata| (path.as_path(), metadata)),
+    )? {
         findings.push(finding);
     }
-    if sidecar_exists(dir)? {
-        findings.push(in_use());
-    } else if db.is_none() {
+    if db.is_none() {
         findings.push(missing());
-    } else {
-        let valid_header = has_sqlite_header(&path)?;
-        if sidecar_exists(dir)? {
-            findings.push(in_use());
-            return Ok(findings);
-        }
-        let mut store_findings = Vec::new();
-        if valid_header {
-            match inspect_store(&path, mode, started, now_ms, &mut store_findings) {
-                Ok(()) => {}
-                Err(error) if sidecar_exists(dir)? || locked(&error) => {
-                    findings.push(in_use());
-                    return Ok(findings);
-                }
-                Err(error) if corrupt(&error) => {
-                    if mode == Mode::Full {
-                        store_findings.push(store_corrupt());
-                    }
-                }
-                Err(_) => return Err(CheckError),
-            }
-        } else if mode == Mode::Full {
-            store_findings.push(store_corrupt());
-        }
-        if sidecar_exists(dir)? {
-            findings.push(in_use());
-        } else {
-            findings.extend(store_findings);
-        }
+        return Ok(findings);
+    }
+    // Leftover -wal or -shm files do not mean the store is in use: Store::read asks
+    // the system before and after, and supplies a URI that changes no file.
+    match Store::new(&path).read(|uri| read_store(&path, uri, mode, started, now_ms)) {
+        Ok(None) => findings.push(missing()),
+        Ok(Some(store_findings)) => findings.extend(store_findings?),
+        Err(not_read) => findings.push(not_read.finding()),
     }
     Ok(findings)
+}
+
+fn read_store(
+    path: &Path,
+    uri: &str,
+    mode: Mode,
+    started: Instant,
+    now_ms: i64,
+) -> Result<Vec<Finding>, CheckError> {
+    let mut store_findings = Vec::new();
+    if !has_sqlite_header(path)? {
+        if mode == Mode::Full {
+            store_findings.push(store_corrupt());
+        }
+        return Ok(store_findings);
+    }
+    match inspect_store(uri, mode, started, now_ms, &mut store_findings) {
+        Ok(()) => {}
+        Err(error) if locked(&error) => {
+            store_findings = vec![NotRead::InUse.finding()];
+        }
+        Err(error) if cortexkit_store::sqlite_error_is_damaged(&error) => {
+            if mode == Mode::Full {
+                store_findings.push(store_corrupt());
+            }
+        }
+        Err(_) => return Err(CheckError),
+    }
+    Ok(store_findings)
 }
 
 fn store_path(data_home: &Path) -> Result<Option<PathBuf>, CheckError> {
@@ -137,17 +144,6 @@ fn is_link(metadata: &Metadata) -> bool {
     metadata.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0
 }
 
-fn sidecar_exists(dir: &Path) -> Result<bool, CheckError> {
-    for name in ["store.db-wal", "store.db-shm"] {
-        match fs::symlink_metadata(dir.join(name)) {
-            Ok(_) => return Ok(true),
-            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
-            Err(_) => return Err(CheckError),
-        }
-    }
-    Ok(false)
-}
-
 fn has_sqlite_header(path: &Path) -> Result<bool, CheckError> {
     let mut options = OpenOptions::new();
     options.read(true);
@@ -175,55 +171,25 @@ fn has_sqlite_header(path: &Path) -> Result<bool, CheckError> {
     }
 }
 
-fn immutable_uri(path: &Path) -> rusqlite::Result<String> {
-    let path = path
-        .to_str()
-        .ok_or(rusqlite::Error::InvalidPath(path.into()))?;
-    #[cfg(windows)]
-    let path = {
-        let path = path.replace('\\', "/");
-        if let Some(server) = path.strip_prefix("//?/UNC/") {
-            // An empty URI authority followed by the UNC path.
-            format!("////{server}")
-        } else {
-            path.strip_prefix("//?/").unwrap_or(&path).to_owned()
-        }
-    };
-    // A data home containing '?', '#' or '%' must not supply URI options or
-    // turn the path into a different filename when SQLite unescapes it.
-    let mut uri = String::from("file:");
-    for byte in path.bytes() {
-        if byte.is_ascii_alphanumeric() || b"/-._~:".contains(&byte) {
-            uri.push(char::from(byte));
-        } else {
-            write!(uri, "%{byte:02X}").expect("writing to String");
-        }
-    }
-    uri.push_str("?mode=ro&immutable=1");
-    Ok(uri)
-}
-
 fn inspect_store(
-    path: &Path,
+    uri: &str,
     mode: Mode,
     started: Instant,
     now_ms: i64,
     findings: &mut Vec<Finding>,
 ) -> rusqlite::Result<()> {
     let mut conn = Connection::open_with_flags(
-        immutable_uri(path)?,
-        OpenFlags::SQLITE_OPEN_READ_ONLY
-            | OpenFlags::SQLITE_OPEN_URI
-            | OpenFlags::SQLITE_OPEN_NOFOLLOW,
+        uri,
+        OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_URI,
     )?;
+    conn.set_db_config(DbConfig::SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE, true)?;
+    // A read-only check must not checkpoint, wait on a lock, or write temporary files.
+    conn.execute_batch(READ_PRAGMAS)?;
     let budget = match mode {
         Mode::Quick => Duration::from_secs(9),
         Mode::Full => Duration::from_secs(29 * 60),
     };
     conn.progress_handler(1_000, Some(move || started.elapsed() >= budget))?;
-    conn.busy_timeout(Duration::ZERO)?;
-    // Immutable prevents database and journal writes, not temporary sort files.
-    conn.execute_batch("PRAGMA temp_store = MEMORY; PRAGMA trusted_schema = OFF;")?;
 
     let mut ahead = false;
     // Approvals never sets the header's user_version. Normal startup uses the
@@ -258,6 +224,8 @@ fn inspect_store(
             findings.push(store_corrupt());
         }
     }
+    // Close before Store::read asks again whether somebody has used the store.
+    drop(conn);
     Ok(())
 }
 
@@ -399,28 +367,11 @@ fn locked(error: &rusqlite::Error) -> bool {
     )
 }
 
-fn corrupt(error: &rusqlite::Error) -> bool {
-    matches!(
-        sqlite_code(error),
-        Some(ErrorCode::DatabaseCorrupt | ErrorCode::NotADatabase)
-    )
-}
-
 fn missing() -> Finding {
     finding(
         "store.missing",
         Severity::Info,
         "Approvals hasn't started on this computer yet, so there's no store to check.",
-        vec![],
-    )
-}
-
-fn in_use() -> Finding {
-    finding(
-        "store.in_use",
-        Severity::Info,
-        "Approvals is running, or it stopped without closing its store, so this check skipped it. \
-         If Approvals isn't running, start it and check again.",
         vec![],
     )
 }
