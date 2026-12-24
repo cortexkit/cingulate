@@ -817,7 +817,8 @@ async fn live_daemon_catalog_contains_consent_manifest() {
             "answer-history/v1",
             "consent-app-features/v1",
             "card-target-id/v1",
-            "permissions-sign/v1"
+            "permissions-sign/v1",
+            "permissions-sign-line/v1"
         ]
     );
     assert!(capabilities.requires.is_empty() && capabilities.must_never_reach.is_empty());

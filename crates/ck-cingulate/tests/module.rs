@@ -716,7 +716,8 @@ async fn manifest_envelope_health_and_unknown_ops() {
             "answer-history/v1",
             "consent-app-features/v1",
             "card-target-id/v1",
-            "permissions-sign/v1"
+            "permissions-sign/v1",
+            "permissions-sign-line/v1"
         ]
     );
     assert!(capabilities.requires.is_empty() && capabilities.must_never_reach.is_empty());
@@ -964,7 +965,8 @@ fn route_bind_decodes_flow_attribute_without_declaring_flow_capability() {
             "answer-history/v1",
             "consent-app-features/v1",
             "card-target-id/v1",
-            "permissions-sign/v1"
+            "permissions-sign/v1",
+            "permissions-sign-line/v1"
         ]
     );
 }
