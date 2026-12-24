@@ -15,7 +15,7 @@ mod choices;
 mod container;
 mod signatures;
 pub use choices::{GrantAlternatives, GrantBatch, GrantDuration, GrantLocalAnswer, GrantRequest};
-pub use container::SignedGrant;
+pub use container::{SignedDeny, SignedGrant, SignedLift, SignedRecord};
 pub use signatures::{CardSignatures, SignedThings};
 
 pub(crate) use choices::{joined_names, subject_names, SubjectNames};

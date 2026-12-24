@@ -41,7 +41,7 @@ pub use flow_card_structure::{Capabilities, CapabilityRow, Comparison, Compariso
 pub use flow_secrets::{FlowGrant, FlowIdentity, FlowInstallSecrets};
 pub use grant::{
     CardSignatures, GrantAlternatives, GrantBatch, GrantCardBody, GrantDuration, GrantLocalAnswer,
-    GrantRequest, GrantSignature, SignedGrant, SignedThings,
+    GrantRequest, GrantSignature, SignedDeny, SignedGrant, SignedLift, SignedRecord, SignedThings,
 };
 pub use manifest_binding::{ManifestBinding, ManifestBindingAnswer, ManifestBindingStatement};
 pub use option_grants::{option_grant_payloads, option_signed_things, OptionGrant};

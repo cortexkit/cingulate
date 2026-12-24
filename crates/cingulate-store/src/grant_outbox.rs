@@ -1,7 +1,8 @@
-use cingulate_decode::SignedGrant;
+use cingulate_decode::SignedRecord;
 
 use super::{params, refuse, Connection, ConsentStore, OptionalExtension, Result};
 
+/// A permission, or the lift of shared denials, that waits for the hub.
 pub struct PendingGrant {
     pub id: String,
     pub container: Vec<u8>,
@@ -29,7 +30,7 @@ pub enum GrantOutboxResult {
 /// What became of one container that somebody handed over to be published.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RecordPublish {
-    pub grant_id: String,
+    pub id: String,
     /// The digest of the record that is published under this id.
     pub record_digest: String,
     pub published: bool,
@@ -38,7 +39,8 @@ pub struct RecordPublish {
 }
 
 /// Take records out of the queue whose delivery deadline has passed: every
-/// receiver would refuse them. Doctor tells the person about them.
+/// receiver would refuse them. Doctor tells the person about them. A lift has no
+/// deadline, so its `deliver_until_ms` is NULL and it waits for as long as it takes.
 pub(crate) fn expire(conn: &Connection, now_ms: i64) -> Result<()> {
     conn.execute(
         "UPDATE grant_card_outbox SET state='expired' \
@@ -62,61 +64,65 @@ impl ConsentStore {
     }
 
     /// Queue containers that were signed without a card, all of them or none. A
-    /// permission that is already queued or published stays as it is.
+    /// record that is already queued or published stays as it is.
     ///
     /// A refusal names the container by its index in `field`.
     pub fn publish_records(
         &self,
-        grants: &[SignedGrant],
+        records: &[SignedRecord],
         field: &str,
         now_ms: i64,
     ) -> Result<Vec<RecordPublish>> {
         self.transaction(|tx| {
             let mut results: Vec<RecordPublish> = Vec::new();
-            for (index, grant) in grants.iter().enumerate() {
+            for (index, record) in records.iter().enumerate() {
                 let refusal = |code, detail: &str| refuse(code, &format!("{field}[{index}]: {detail}"));
-                if results.iter().any(|earlier| earlier.grant_id == grant.grant_id) {
+                let (id, container) = (record.id(), record.container());
+                if results.iter().any(|earlier| earlier.id == id) {
                     return Err(refusal("elicitation_invalid_request", "repeats the id of an earlier container"));
                 }
                 let row: Option<(Vec<u8>, String)> = tx
                     .query_row(
                         "SELECT container, state FROM grant_card_outbox WHERE grant_id=?1",
-                        [&grant.grant_id],
+                        [id],
                         |row| Ok((row.get(0)?, row.get(1)?)),
                     )
                     .optional()?;
-                if let Some((container, state)) = row {
-                    let earlier = SignedGrant::decode(&container)
+                if let Some((stored, state)) = row {
+                    let earlier = SignedRecord::decode(&stored)
                         .ok()
-                        .filter(|earlier| state != "conflict" && earlier.same_permission(grant))
+                        .filter(|earlier| state != "conflict" && earlier.same_effect(record))
                         .ok_or_else(|| {
                             refusal(
                                 "elicitation_request_conflict",
-                                "another permission was already sent under this id",
+                                match record {
+                                    SignedRecord::Grant(_) => "another permission was already sent under this id",
+                                    SignedRecord::Lift(_) => "another record was already sent under this id",
+                                },
                             )
                         })?;
                     // A container that missed its deadline reached nobody, so a new
                     // signature for the same permission takes its place.
                     if state != "expired" {
                         results.push(RecordPublish {
-                            grant_id: earlier.grant_id,
-                            record_digest: earlier.record_digest,
+                            id: id.to_owned(),
+                            record_digest: earlier.record_digest().to_owned(),
                             published: state == "published",
-                            stays: (container != grant.container).then_some(container),
+                            stays: (stored != container).then_some(stored),
                         });
                         continue;
                     }
                 }
-                grant.check_time(now_ms).map_err(|error| refusal(error.code, &error.message))?;
+                record.check_time(now_ms).map_err(|error| refusal(error.code, &error.message))?;
                 tx.execute(
                     // No card belongs to it.
                     "INSERT OR REPLACE INTO grant_card_outbox (grant_id, elicitation_id, container, deliver_until_ms) \
                      VALUES (?1, '', ?2, json_extract(CAST(?2 AS TEXT), '$.record.deliver_until_ms'))",
-                    params![grant.grant_id, grant.container],
+                    params![id, container],
                 )?;
                 results.push(RecordPublish {
-                    grant_id: grant.grant_id.clone(),
-                    record_digest: grant.record_digest.clone(),
+                    id: id.to_owned(),
+                    record_digest: record.record_digest().to_owned(),
                     published: false,
                     stays: None,
                 });

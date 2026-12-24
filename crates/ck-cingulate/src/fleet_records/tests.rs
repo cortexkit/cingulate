@@ -5,7 +5,7 @@ use cingulate_grant::{
 };
 use cortexkit_fleet_records::{
     encode_container, fingerprint, list_signing_input, signing_input, verify, Computers, Context,
-    DeviceKey, Grant, KeyBook, Kind, SettingSubject, Signer,
+    DenyLift, DeviceKey, Grant, KeyBook, Kind, LiftedDeny, SettingSubject, Signer,
 };
 use p256::ecdsa::{signature::Signer as _, Signature, SigningKey};
 use subc_client_rs::{RouteBindRequest, RouteHandle};
@@ -13,6 +13,8 @@ use subc_protocol::{
     peer::{OperatorApp, RouteBindPeer},
     BindIdentity, Principal, RouteTarget,
 };
+
+use cingulate_decode::SignedGrant;
 
 use super::*;
 use crate::{Clock, Options};
@@ -1298,4 +1300,180 @@ async fn a_new_signature_takes_the_place_of_one_that_was_never_delivered() {
         outbox_rows(&dir),
         [(GRANT_ID.into(), "unpublished".into(), second)]
     );
+}
+
+const LIFT_ID: &str = "abcdef03000000000000000000000000";
+
+/// A signed lift of one denial. `scalar` is the device that signs it.
+fn signed_lift(id: &str, denied: &str, scalar: u8) -> Vec<u8> {
+    let record = Record::DenyLift(DenyLift {
+        id: id.into(),
+        fleet_id: "12".repeat(16),
+        issuer: "plexus".into(),
+        computers: Computers::Fleet,
+        lifts: vec![LiftedDeny {
+            deny_id: denied.repeat(16),
+            deny_digest: "56".repeat(32),
+        }],
+        issued_at_ms: NOW as u64,
+    });
+    let key = SigningKey::from_slice(&[scalar; 32]).unwrap();
+    let signer = Signer::Device {
+        fingerprint: fingerprint(key.verifying_key().to_encoded_point(false).as_bytes()),
+    };
+    let signature: Signature = key.sign(&signing_input(&record, &signer));
+    encode_container(&record, &signer, signature.to_der().as_bytes(), None).unwrap()
+}
+
+fn lift_digest(container: &[u8]) -> String {
+    let container: Value = serde_json::from_slice(container).unwrap();
+    let record = Record::decode(container["record"].to_string().as_bytes()).unwrap();
+    record.canonical_digest().unwrap()
+}
+
+/// A lift waits for the hub longer than any permission could, and then arrives at
+/// its own key.
+#[tokio::test(start_paused = true)]
+async fn a_lift_waits_for_the_hub_beside_a_permission_and_never_expires() {
+    let dir = tempfile::tempdir().unwrap();
+    let clock = Arc::new(TestClock(tokio::time::Instant::now()));
+    let handler = open(&dir, clock).await;
+    let hub = Arc::new(FakeBucket::default());
+    hub.0.lock().unwrap().down = true;
+    handler.start_records_publisher(hub.clone());
+    let (grant, lift) = (
+        signed(GRANT_ID, "list", NOW, 1),
+        signed_lift(LIFT_ID, "a1", 1),
+    );
+    let reply = handler
+        .dispatch(&desktop(), RECORD_PUBLISH, publish_params(&[&grant, &lift]))
+        .await
+        .unwrap();
+    assert_eq!(
+        reply["records"][1],
+        json!({"id": LIFT_ID, "record_digest": lift_digest(&lift), "state": "queued"})
+    );
+    tokio::time::advance(Duration::from_secs(365 * 24 * 60 * 60)).await;
+    handler.timer_tick().await.unwrap();
+    let states = || -> Vec<_> {
+        outbox_rows(&dir)
+            .into_iter()
+            .map(|(id, state, _)| (id, state))
+            .collect()
+    };
+    let row = |id: &str, state: &str| (id.to_owned(), state.to_owned());
+    assert_eq!(
+        states(),
+        [row(GRANT_ID, "expired"), row(LIFT_ID, "unpublished")]
+    );
+    hub.0.lock().unwrap().down = false;
+    tokio::time::sleep(Duration::from_secs(120)).await;
+    assert_eq!(
+        states(),
+        [row(GRANT_ID, "expired"), row(LIFT_ID, "published")]
+    );
+    let hub = hub.0.lock().unwrap();
+    assert_eq!(hub.values.len(), 1);
+    assert_eq!(hub.values[&format!("lift.{LIFT_ID}")].1, lift);
+}
+
+#[tokio::test]
+async fn a_repeated_lift_keeps_the_first_container_and_another_one_is_a_conflict() {
+    let (dir, handler) = publisher().await;
+    let publish = |containers: &[&Vec<u8>]| {
+        let params = publish_params(containers);
+        async { handler.dispatch(&desktop(), RECORD_PUBLISH, params).await }
+    };
+    let first = signed_lift(LIFT_ID, "a1", 1);
+    publish(&[&first]).await.unwrap();
+    let again = publish(&[&first]).await.unwrap();
+    assert!(again["records"][0].get("stays_b64url").is_none());
+    let other_device = publish(&[&signed_lift(LIFT_ID, "a1", 2)]).await.unwrap();
+    assert_eq!(
+        other_device["records"][0]["stays_b64url"],
+        URL_SAFE_NO_PAD.encode(&first)
+    );
+    for other in [
+        signed_lift(LIFT_ID, "a2", 1),
+        signed(LIFT_ID, "list", NOW, 1),
+    ] {
+        let refusal = publish(&[&other]).await.unwrap_err();
+        assert_eq!(refusal.code, "elicitation_request_conflict");
+    }
+    // One id names one record, whatever kind the two are.
+    let grant = signed(OTHER_ID, "list", NOW, 1);
+    let same_id = signed_lift(OTHER_ID, "a1", 1);
+    let refusal = publish(&[&grant, &same_id]).await.unwrap_err();
+    assert!(refusal.message.contains("containers_b64url[1]: repeats"));
+    assert_eq!(outbox_rows(&dir).len(), 1);
+}
+
+#[tokio::test]
+async fn a_lift_already_at_the_hub_stays_and_a_different_one_is_never_overwritten() {
+    for (denied, state) in [("a1", "published"), ("a2", "conflict")] {
+        let (dir, handler) = publisher().await;
+        let own = signed_lift(LIFT_ID, "a1", 1);
+        let at_hub = signed_lift(LIFT_ID, denied, 2);
+        let hub = Arc::new(FakeBucket::default());
+        let key = format!("lift.{LIFT_ID}");
+        (hub.0.lock().unwrap().values).insert(key.clone(), (3, at_hub.clone()));
+        handler.start_records_publisher(hub.clone());
+        handler
+            .dispatch(&desktop(), RECORD_PUBLISH, publish_params(&[&own]))
+            .await
+            .unwrap();
+        for _ in 0..100 {
+            if outbox_rows(&dir)[0].1 == state {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(1)).await;
+        }
+        let kept = if state == "published" { &at_hub } else { &own };
+        assert_eq!(
+            outbox_rows(&dir),
+            [(LIFT_ID.into(), state.into(), kept.clone())]
+        );
+        assert_eq!(hub.0.lock().unwrap().values[&key].1, at_hub);
+    }
+}
+
+#[tokio::test]
+async fn a_lift_needs_a_device_and_a_signature_of_its_own() {
+    let (dir, handler) = publisher().await;
+    let lift: Value = serde_json::from_slice(&signed_lift(LIFT_ID, "a1", 1)).unwrap();
+    let with = |member: &str, value: Value| {
+        let mut container = lift.clone();
+        container[member] = value;
+        serde_json::to_vec(&container).unwrap()
+    };
+    let mut names_a_grant = lift.clone();
+    names_a_grant["record"]["lifts"] = json!([{"grant_id": GRANT_ID}]);
+    let digests = json!([lift_digest(&signed_lift(LIFT_ID, "a1", 1)), "f".repeat(64)]);
+    for (container, message) in [
+        (
+            with(
+                "signer",
+                json!({"key": "computer", "box_id": "1".repeat(32)}),
+            ),
+            "signer: must be a device",
+        ),
+        (with("digests", digests), "sign each lift by itself"),
+        (with("payload", json!("e30")), "a lift has none"),
+        (
+            with("signature", json!("AAAA")),
+            "signature_b64url must decode",
+        ),
+        (
+            serde_json::to_vec(&names_a_grant).unwrap(),
+            "record_invalid",
+        ),
+    ] {
+        let refusal = handler
+            .dispatch(&desktop(), RECORD_PUBLISH, publish_params(&[&container]))
+            .await
+            .unwrap_err();
+        assert_eq!(refusal.code, "elicitation_invalid_request");
+        assert!(refusal.message.contains(message), "{refusal}");
+        assert!(outbox_rows(&dir).is_empty());
+    }
 }
