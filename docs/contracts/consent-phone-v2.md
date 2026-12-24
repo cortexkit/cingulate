@@ -856,6 +856,8 @@ Reads of a worker's sandbox-escape card can include `subject.workerTitle`, a
 plain-text title from Agent Coordination. The stamped head remains the subject
 agent. Follow the [fixed attribution text](consent-card-text-v1.md#worker-attribution-0440)
 when the title is present; without it, show “A worker asked.” as before.
+Since 0.77.0 a worker's permission requests (`tool_permission` and `macos_permission`)
+carry it, too.
 See the [served readbacks](../../test-vectors/sandbox-escape-worker-title-v1/README.md).
 
 ### Always allow these programs (0.43.0)

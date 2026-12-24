@@ -2024,6 +2024,7 @@ fn access_migration_applies_to_version_three_without_changing_existing_cards() {
         harness: "test".into(),
         head: None,
         project: None,
+        worker_title: None,
     };
     let access = cingulate_decode::AccessRequest::decode(json!({"kind":"tool_permission","call_key":"key","tool":"read","operation":"read","paths":["/tmp/file"],"reason":"Read file","args_hash":"hash","pattern":"/tmp/file"})).unwrap();
     let record = store
@@ -2075,6 +2076,7 @@ fn development_local_operator_permission_answer_requires_explicit_authority() {
         harness: "test".into(),
         head: None,
         project: None,
+        worker_title: None,
     };
     let request = cingulate_decode::AccessRequest::decode(json!({
         "kind":"tool_permission", "call_key":"local-user", "tool":"read",

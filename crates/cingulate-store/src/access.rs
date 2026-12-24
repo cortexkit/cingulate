@@ -43,6 +43,10 @@ pub struct AccessIdentity {
     /// ask was filed, or its id. Absent without a project and on older records.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub project: Option<String>,
+    /// What the asking worker was started for, as its title says. Absent for
+    /// other sessions, on older records, and when the title couldn't be read.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub worker_title: Option<String>,
 }
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct AnswerAttempt {
@@ -264,6 +268,9 @@ impl AccessRecord {
             });
             if self.identity.scope_kind == "worker" {
                 subject["viaWorker"] = json!(true);
+                if let Some(title) = &self.identity.worker_title {
+                    subject["workerTitle"] = json!(title);
+                }
             }
             object.insert("subject".into(), subject);
             // Shipped phones list and answer only cards whose state is exactly
@@ -987,6 +994,7 @@ mod phone_tests {
                     agent_id: Some("agent".into()),
                 }),
                 project: None,
+                worker_title: None,
             },
             created_at_ms: 1,
             state: "pending:head".into(),

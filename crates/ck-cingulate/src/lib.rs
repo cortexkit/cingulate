@@ -4082,6 +4082,7 @@ mod tests {
                 harness: "test".into(),
                 head: (kind == "worker").then(|| head.clone()),
                 project: None,
+                worker_title: None,
             };
             let request = AccessRequest::decode(json!({
                 "kind": "tool_permission", "call_key": call_key, "tool": "read",

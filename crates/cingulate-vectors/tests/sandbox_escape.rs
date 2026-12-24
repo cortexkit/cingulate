@@ -306,6 +306,47 @@ async fn worker_title_comes_from_agent_coordination_on_both_reads() {
     assert_eq!(describe.calls(), 1);
 }
 
+/// The card and the history of answers both say which of its jobs the Fonso's
+/// worker asked for.
+#[tokio::test]
+async fn a_permission_request_of_a_worker_names_its_job() {
+    let f = fixture().await;
+    let sample: Value = serde_json::from_str(MASON).unwrap();
+    let (stamp, describe) = WorkerDescribe::install(&f, &sample, Some(sample["reply"].clone()));
+    let head = cingulate_store::ScopeIdentity {
+        agent_id: Some(AGENT.into()),
+        ..worker::head()
+    };
+    f.handler
+        .set_access_runtime(worker::Runtime::new(Ok(ScopeLife::Live(head.clone()))));
+    let ask = json!({
+        "kind":"tool_permission", "call_key":"job", "tool":"bash", "operation":"exec",
+        "paths":["/home/alice"], "command":"npm test", "reason":"Runs the tests.",
+        "args_hash":"hash", "pattern":"/home/alice/**", "head_policy":"allow"
+    });
+    let filed = f.ok(&stamp, "consent.request", ask.clone()).await;
+    let id = filed["elicitation_id"].as_str().unwrap().to_owned();
+    assert_eq!(
+        f.ok(&stamp, "consent.request", ask).await["elicitation_id"],
+        id
+    );
+    let core = worker::stamp("prefrontal-core", subc_protocol::scope::ScopeKind::Head);
+    let passed_on = json!({
+        "elicitation_id":id, "answer":"escalate", "note":"Please decide",
+        "answered_by":head
+    });
+    f.ok(&core, "consent.answer", passed_on).await;
+    let card = f.ok(&phone(), "consent.get", get(&id)).await;
+    assert_eq!(card["subject"]["viaWorker"], true);
+    assert_eq!(card["subject"]["workerTitle"], "Restore the index");
+
+    let allow = json!({"elicitationId":id, "choiceId":"allow_once"});
+    f.ok(&phone(), "consent.answer", allow).await;
+    let entry = f.history_entry(&id);
+    assert_eq!(entry["subject"]["worker_title"], "Restore the index");
+    assert!(describe.calls() >= 1);
+}
+
 #[tokio::test]
 async fn worker_title_lookup_is_only_for_sandbox_escape_on_workers() {
     let f = fixture().await;

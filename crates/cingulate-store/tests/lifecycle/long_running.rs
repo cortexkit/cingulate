@@ -221,6 +221,7 @@ fn file_request(
         harness: "test".into(),
         head: None,
         project: None,
+        worker_title: None,
     };
     let request = cingulate_decode::AccessRequest::decode(json!({
         "kind":"tool_permission","call_key":key,"tool":"read","operation":"read",

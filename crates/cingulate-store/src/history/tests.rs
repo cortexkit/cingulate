@@ -122,6 +122,7 @@ impl Scratch {
             harness: "test".into(),
             head: worker.then(|| scope("head", Some("agent-cedar"))),
             project: Some("garden".into()),
+            worker_title: None,
         };
         self.db()
             .access_create(identity, AccessRequest::decode(request).unwrap(), 1000)

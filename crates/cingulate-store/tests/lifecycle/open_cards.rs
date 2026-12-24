@@ -61,6 +61,7 @@ fn the_limit_for_permission_asks_counts_one_asking_session() {
             harness: "test".into(),
             head: None,
             project: None,
+            worker_title: None,
         };
         let request = cingulate_decode::AccessRequest::decode(json!({
             "kind":"tool_permission", "call_key":key, "tool":"read", "operation":"read",

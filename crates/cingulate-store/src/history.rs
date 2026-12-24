@@ -317,7 +317,7 @@ fn request(record: &AccessRecord) -> Option<Row> {
             head_agent_id: agent_id.clone(),
             label: sentence(&record.subject_label(None)),
             via_worker: record.identity.scope_kind == "worker",
-            worker_title: None,
+            worker_title: record.identity.worker_title.as_deref().map(sentence),
             federated: None,
             quick_session: record.quick_session(),
             project: record.identity.project.as_deref().map(sentence),

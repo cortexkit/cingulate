@@ -434,6 +434,19 @@ impl Fixture {
             .unwrap();
     }
 
+    /// What the history of answers keeps about this card or request.
+    pub fn history_entry(&self, id: &str) -> Value {
+        let entry: String = Connection::open(&self.path)
+            .unwrap()
+            .query_row(
+                "SELECT entry_json FROM answer_history WHERE elicitation_id=?1",
+                [id],
+                |row| row.get(0),
+            )
+            .unwrap();
+        serde_json::from_str(&entry).unwrap()
+    }
+
     pub fn stored_record(&self, id: &str) -> cingulate_store::ElicitationRecord {
         let record: String = Connection::open(&self.path)
             .unwrap()

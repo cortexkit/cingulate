@@ -444,17 +444,17 @@ impl Handler {
             ScopeKind::Ephemeral => "ephemeral",
             _ => return Err(stamp.refuse()),
         };
-        let project = match scope.project_id.as_deref() {
-            Some(id) => Some(
-                self.inner
-                    .options
-                    .resolver
-                    .project_name(id)
-                    .await
-                    .unwrap_or_else(|| id.to_owned()),
-            ),
-            None => None,
+        let project = async {
+            let id = scope.project_id.as_deref()?;
+            let name = self.inner.options.resolver.project_name(id).await;
+            Some(name.unwrap_or_else(|| id.to_owned()))
         };
+        let worker_title = async {
+            head.as_ref()?;
+            self.worker_title(&scope.scope_ref).await
+        };
+        // Both are only for display, so they share one wait.
+        let (project, worker_title) = tokio::join!(project, worker_title);
         Ok(AccessIdentity {
             principal: stamp.label().into(),
             scope_owner: Some(Stamp::from_principal(Some(&scope.owner)).label().into()),
@@ -467,6 +467,7 @@ impl Handler {
             harness: stamp.harness.clone(),
             head,
             project,
+            worker_title,
         })
     }
     pub(super) async fn access_agent_name(&self, agent_id: &str) -> Option<String> {
