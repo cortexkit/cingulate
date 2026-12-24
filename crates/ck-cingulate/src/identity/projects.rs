@@ -17,6 +17,7 @@ pub(super) trait ProjectRuntime: Send + Sync {
 struct Registry {
     at: i64,
     names: HashMap<String, String>,
+    roots: HashMap<String, Option<String>>,
 }
 
 pub(super) struct ProjectNames {
@@ -45,6 +46,26 @@ impl ProjectNames {
             .ok()?
     }
 
+    pub(super) async fn names_by_root(&self, roots: BTreeSet<String>) -> BTreeMap<String, String> {
+        tokio::time::timeout(LOOKUP_TIMEOUT, async {
+            let mut registry = self.registry.lock().await;
+            let registry = self.registry(&mut registry).await.ok()?;
+            Some(
+                roots
+                    .into_iter()
+                    .filter_map(|root| {
+                        let name = registry.roots.get(&root)?.clone()?;
+                        Some((root, name))
+                    })
+                    .collect(),
+            )
+        })
+        .await
+        .ok()
+        .flatten()
+        .unwrap_or_default()
+    }
+
     async fn lookup(&self, project_id: &str) -> Result<Option<String>, Failure> {
         let runtime = self
             .runtime
@@ -64,26 +85,53 @@ impl ProjectNames {
             _ => return Err(Failure::Decode),
         };
         let mut registry = self.registry.lock().await;
+        Ok(self
+            .registry(&mut registry)
+            .await?
+            .names
+            .get(current_id)
+            .filter(|name| !name.trim().is_empty())
+            .cloned())
+    }
+
+    async fn registry<'a>(
+        &self,
+        registry: &'a mut Option<Registry>,
+    ) -> Result<&'a Registry, Failure> {
         if registry
             .as_ref()
             .is_none_or(|registry| self.clock.now_ms().saturating_sub(registry.at) >= CACHE_MS)
         {
+            let runtime = self
+                .runtime
+                .lock()
+                .expect("project runtime lock")
+                .clone()
+                .ok_or(Failure::Unavailable)?;
             let reply = runtime.enumerate(EnumerateParams::new(None)).await?;
-            // Enumerations include every root; retain only the display names for a minute.
+            let mut names = HashMap::new();
+            let mut roots = HashMap::new();
+            for project in reply.projects {
+                for root in project.roots {
+                    // A location shared by differently named projects has no single name.
+                    roots
+                        .entry(root)
+                        .and_modify(|name: &mut Option<String>| {
+                            if name.as_deref() != Some(&project.name) {
+                                *name = None;
+                            }
+                        })
+                        .or_insert_with(|| Some(project.name.clone()));
+                }
+                names.insert(project.project_id, project.name);
+            }
             *registry = Some(Registry {
                 at: self.clock.now_ms(),
-                names: reply
-                    .projects
-                    .into_iter()
-                    .map(|project| (project.project_id, project.name))
-                    .collect(),
+                names,
+                roots,
             });
         }
-        Ok(registry
-            .as_ref()
-            .and_then(|registry| registry.names.get(current_id))
-            .filter(|name| !name.trim().is_empty())
-            .cloned())
+        Ok(registry.as_ref().expect("loaded project registry"))
     }
 }
 

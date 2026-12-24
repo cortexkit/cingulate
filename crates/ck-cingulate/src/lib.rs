@@ -4,7 +4,7 @@
 //! operations authorize before doing any sweep, and notify only after commit.
 
 use std::{
-    collections::{BTreeMap, HashMap},
+    collections::{BTreeMap, BTreeSet, HashMap},
     future::{ready, Future},
     sync::{
         atomic::{AtomicBool, AtomicI64, AtomicU32, AtomicU64, Ordering},
@@ -508,6 +508,7 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 // A module lists permissions that wait for the check, and shared
                 // denials, only where this stands.
                 permissions_sign::CAPABILITY.into(),
+                permissions_sign::LINE_CAPABILITY.into(),
             ],
             requires: vec![],
             must_never_reach: vec![],
@@ -897,6 +898,11 @@ pub trait Resolver: Send + Sync {
     async fn project_name(&self, _project_id: &str) -> Option<String> {
         None
     }
+
+    /// Best-effort display names keyed by the exact project roots in a permission.
+    async fn project_names_by_root(&self, _roots: BTreeSet<String>) -> BTreeMap<String, String> {
+        BTreeMap::new()
+    }
 }
 pub struct UnavailableResolver;
 #[async_trait]
@@ -1008,6 +1014,7 @@ struct Inner {
     email_scope_warnings: permissions_email_scope::Warnings,
     module_warnings: permissions_fleet::ModuleWarnings,
     permissions_list_warnings: permissions_list_warnings::Warnings,
+    denial_records: permissions::DenialRecordCache,
     grant_revokes: grant_revoke::State,
     fleet_status_read_at_ms: StdMutex<Option<i64>>,
     fleet_records: fleet_records::State,
@@ -1434,6 +1441,7 @@ impl Handler {
                 email_scope_warnings: permissions_email_scope::Warnings::default(),
                 module_warnings: permissions_fleet::ModuleWarnings::default(),
                 permissions_list_warnings: permissions_list_warnings::Warnings::default(),
+                denial_records: permissions::DenialRecordCache::default(),
                 fleet_status_read_at_ms: StdMutex::new(None),
                 fleet_records: fleet_records::State::default(),
                 notice_delivery: access::NoticeDelivery::default(),

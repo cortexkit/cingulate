@@ -1198,7 +1198,16 @@ shared row, with one more member:
   objects for the computers that Connected Devices knows now. When their state can't
   be read, `states` is missing and the row has `fleet_status_unavailable: true`. An
   empty `states` means that no computer is known yet.
-- An app without the feature gets the row without `fleet`, as an ordinary denial.
+- `line` (0.79.0) is an optional string beside `fleet`: one sentence for this row,
+  with the wording from `permissions.prepare` for a lift. An app can follow
+  `stopped_by` to show the sentence of the denial that stops a permission.
+  Approvals, not the provider, writes `line` from the row's checked record. The
+  denial stays listed without `line` when the record can't be read or doesn't
+  match. Approvals declares `permissions-sign-line/v1` when it can write `line`.
+  Agent and project names are resolved for each list; subject names are those
+  supplied when the record was read. A new or changed sentence changes `version`.
+- An app without `permissions-sign` gets the row without `fleet` or `line`, as an
+  ordinary denial.
 - `permissions.revoke` refuses such a row with `lift_required` in every form and
   scope, before anybody is asked and before anything changes. The row never has
   `fleet.revoke_all`. A denial on this computer only is removed as before.

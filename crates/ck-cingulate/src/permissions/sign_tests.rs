@@ -42,6 +42,9 @@ struct Modules {
     /// `None` stands for a module that doesn't answer.
     rows: StdMutex<BTreeMap<String, Option<Vec<Value>>>>,
     records: StdMutex<BTreeMap<(String, String), Result<Value, PermissionsCallError>>>,
+    hanging_records: StdMutex<BTreeSet<String>>,
+    list_delays: StdMutex<BTreeMap<String, Duration>>,
+    stopped: StdMutex<BTreeSet<String>>,
     /// What Connected Devices reports, by record id. `None`: it doesn't answer.
     states: StdMutex<Option<BTreeMap<String, Value>>>,
     without_removal_everywhere: AtomicBool,
@@ -68,7 +71,8 @@ impl PermissionsRuntime for Modules {
         }
         let modules: Vec<_> = (self.rows.lock().unwrap().keys())
             .map(|module| {
-                json!({"module_id":module,"ready":true,"roles":[role],"control_ops":[],
+                let ready = !self.stopped.lock().unwrap().contains(module);
+                json!({"module_id":module,"ready":ready,"roles":[role],"control_ops":[],
                 "capabilities":{"provides":provides,"requires":[],"must_never_reach":[]}})
             })
             .collect();
@@ -89,12 +93,28 @@ impl PermissionsRuntime for Modules {
             .unwrap()
             .push(format!("{module} {method}"));
         match method {
-            "permissions.list" => (self.rows.lock().unwrap()[module].clone())
-                .map(|rows| json!({"grants":rows}))
-                .ok_or(PermissionsCallError::Unreachable),
+            "permissions.list" => {
+                let delay = self.list_delays.lock().unwrap().get(module).copied();
+                if let Some(delay) = delay {
+                    tokio::time::sleep(delay).await;
+                }
+                (self.rows.lock().unwrap()[module].clone())
+                    .map(|rows| json!({"grants":rows}))
+                    .ok_or(PermissionsCallError::Unreachable)
+            }
             "permissions.record" => {
-                let key = (module.to_owned(), params["id"].as_str().unwrap().to_owned());
-                self.records.lock().unwrap()[&key].clone()
+                let id = params["id"].as_str().unwrap();
+                let hangs = self.hanging_records.lock().unwrap().contains(id);
+                if hangs {
+                    std::future::pending::<()>().await;
+                }
+                let key = (module.to_owned(), id.to_owned());
+                self.records
+                    .lock()
+                    .unwrap()
+                    .get(&key)
+                    .cloned()
+                    .unwrap_or_else(|| Err(PermissionsCallError::Refused("not_found".into())))
             }
             "callosum.fleet_record_status" => {
                 let states = self.states.lock().unwrap().clone();
@@ -129,9 +149,14 @@ struct Page {
 
 impl Page {
     fn new() -> Self {
+        Self::with_resolver(Arc::new(UnavailableResolver))
+    }
+
+    fn with_resolver(resolver: Arc<dyn Resolver>) -> Self {
         let clock = Arc::new(SetClock(AtomicI64::new(NOW)));
         let handler = Handler::new(Options {
             clock: clock.clone(),
+            resolver,
             sweep_timer: false,
             ..Options::default()
         });
@@ -192,6 +217,17 @@ impl Page {
         row
     }
 
+    fn named_denial(&self, row: &Value, refusal: &Refused) {
+        self.answers(
+            refusal.module,
+            &row["id"],
+            Ok(json!({
+                "container_b64url":URL_SAFE_NO_PAD.encode(refusal.container()),
+                "subject_names":{MAIL:"Gmail"},
+            })),
+        );
+    }
+
     async fn call(&self, method: &str, params: Value) -> Reply {
         self.handler.dispatch(&direct(), method, params).await
     }
@@ -208,6 +244,13 @@ impl Page {
 
     fn take_calls(&self) -> Vec<String> {
         std::mem::take(&mut self.modules.calls.lock().unwrap())
+    }
+
+    fn take_record_reads(&self) -> usize {
+        self.take_calls()
+            .iter()
+            .filter(|call| call.ends_with(" permissions.record"))
+            .count()
     }
 }
 
@@ -334,6 +377,7 @@ struct Refused {
     module: &'static str,
     computers: DenyComputers,
     addresses: Vec<&'static str>,
+    holder: DenyHolder,
     /// Refuse this secret in the place of the addresses.
     secret: Option<&'static str>,
     issued_at_ms: i64,
@@ -346,6 +390,7 @@ impl Refused {
             module: "plexus",
             computers: DenyComputers::Fleet,
             addresses: vec!["press@example.com"],
+            holder: DenyHolder::EveryAgent,
             secret: None,
             issued_at_ms: NOW - 1_000,
         }
@@ -370,7 +415,7 @@ impl Refused {
                 .map(|address| {
                     let key = format!("exact:{address}");
                     DenyRowInput {
-                        holder: DenyHolder::EveryAgent,
+                        holder: self.holder.clone(),
                         subject: DenySubject {
                             kind: SubjectKind::Connection,
                             id: MAIL.into(),
@@ -469,6 +514,266 @@ fn rows_of(page: &Value) -> Vec<Value> {
 }
 
 // The list.
+
+#[tokio::test]
+async fn each_shared_denial_row_gets_only_its_own_sentence() {
+    let page = Page::new();
+    let mut refusal = Refused::new(1);
+    refusal.addresses.push("news@example.com");
+    let payload = refusal.payload();
+    let first = refusal.row();
+    let mut second = first.clone();
+    second["id"] = json!("deny-1-second");
+    second["fleet"]["row_key"] = json!(payload.rows()[1].row_key());
+    for row in [&second, &first] {
+        page.list("plexus", row.clone());
+        page.named_denial(row, &refusal);
+    }
+    let rows = rows_of(&page.page(&[sign::FEATURE]).await);
+    assert_eq!(
+        rows[0]["line"],
+        "No Fonso may use Gmail for press@example.com."
+    );
+    assert_eq!(
+        rows[1]["line"],
+        "No Fonso may use Gmail for news@example.com."
+    );
+    assert_eq!(page.take_record_reads(), 1);
+    let lift = page.prepare("lift", &[second]).await.unwrap();
+    assert_eq!(
+        lift["records"][0]["lines"],
+        json!([rows[1]["line"], rows[0]["line"]])
+    );
+}
+
+#[tokio::test]
+async fn a_denial_sentence_requires_the_matching_id_digest_key_and_issuer() {
+    let page = Page::new();
+    let refusal = Refused::new(1);
+    let valid = page.denied("plexus", &refusal);
+    for (field, value) in [
+        ("deny_id", "53".repeat(16)),
+        ("record_digest", "42".repeat(32)),
+        ("row_key", "every_agent|connection:mail|*".to_owned()),
+    ] {
+        let mut row = valid.clone();
+        row["id"] = json!(field);
+        row["fleet"][field] = json!(value);
+        page.list("plexus", row.clone());
+        page.holds("plexus", &row["id"], &refusal.container());
+    }
+    page.list("other", valid.clone());
+    page.holds("other", &valid["id"], &refusal.container());
+    let list = page.page(&[sign::FEATURE]).await;
+    let rows = list["modules"][1]["grants"].as_array().unwrap();
+    assert!(rows[0]["line"].is_string());
+    assert!(rows[1..].iter().all(|row| row.get("line").is_none()));
+    assert!(list["modules"][0]["grants"][0].get("line").is_none());
+}
+
+#[tokio::test]
+async fn a_line_written_by_a_module_is_never_served() {
+    let page = Page::new();
+    let mut shared = Refused::new(1).row();
+    shared["line"] = json!("invented for a shared denial");
+    let mut waiting = Permission::new(2).rows().remove(0);
+    waiting["line"] = json!("invented for a permission that waits");
+    for row in [
+        shared,
+        waiting,
+        json!({"id":"local","effect":"deny","line":"invented for a local denial"}),
+        json!({"id":"ordinary","line":"invented for a permission"}),
+    ] {
+        page.list("plexus", row);
+    }
+    for (features, count) in [(&[][..], 3), (&[sign::FEATURE][..], 4)] {
+        let rows = rows_of(&page.page(features).await);
+        assert_eq!(rows.len(), count);
+        assert!(rows.iter().all(|row| row.get("line").is_none()));
+    }
+}
+
+#[tokio::test]
+async fn only_apps_with_permissions_sign_get_a_shared_denial_sentence() {
+    let page = Page::new();
+    page.denied("plexus", &Refused::new(1));
+    assert!(rows_of(&page.page(&[]).await)[0].get("line").is_none());
+    assert_eq!(page.take_record_reads(), 0);
+    assert!(rows_of(&page.page(&[sign::FEATURE]).await)[0]["line"].is_string());
+    assert!(rows_of(&page.page(&[]).await)[0].get("line").is_none());
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_failed_record_read_keeps_the_row_and_backs_off_for_a_minute() {
+    let page = Page::new();
+    let refusal = Refused::new(1);
+    let row = refusal.row();
+    page.list("plexus", row.clone());
+    let first = page.page(&[sign::FEATURE]).await;
+    let denied = &rows_of(&first)[0];
+    assert_eq!(denied["id"], row["id"]);
+    assert_eq!(denied["effect"], "deny");
+    assert!(denied.get("line").is_none());
+    assert_eq!(page.take_record_reads(), 1);
+
+    page.named_denial(&row, &refusal);
+    tokio::time::advance(Duration::from_secs(59)).await;
+    let read_again = || {
+        page.call(
+            "permissions.list_all",
+            json!({
+                "clientFeatures":[sign::FEATURE], "since_version":first["version"],
+            }),
+        )
+    };
+    assert_eq!(read_again().await.unwrap()["unchanged"], true);
+    assert_eq!(page.take_record_reads(), 0);
+    tokio::time::advance(Duration::from_secs(1)).await;
+    let found = read_again().await.unwrap();
+    assert_ne!(found["version"], first["version"]);
+    assert_eq!(
+        rows_of(&found)[0]["line"],
+        "No Fonso may use Gmail for press@example.com."
+    );
+    assert_eq!(page.take_record_reads(), 1);
+}
+
+#[tokio::test]
+async fn a_known_denial_digest_is_not_read_again() {
+    let page = Page::new();
+    let row = page.denied("plexus", &Refused::new(1));
+    let first = page.page(&[sign::FEATURE]).await;
+    assert!(rows_of(&first)[0]["line"].is_string());
+    assert_eq!(page.take_record_reads(), 1);
+    page.modules.records.lock().unwrap().clear();
+    let mut renamed = row;
+    renamed["id"] = json!("new-row-id");
+    page.modules
+        .rows
+        .lock()
+        .unwrap()
+        .insert("plexus".into(), Some(vec![renamed]));
+    let second = rows_of(&page.page(&[sign::FEATURE]).await);
+    assert_eq!(second[0]["id"], "new-row-id");
+    assert_eq!(second[0]["line"], rows_of(&first)[0]["line"]);
+    assert_eq!(page.take_record_reads(), 0);
+}
+
+#[tokio::test]
+async fn at_most_thirty_two_records_are_read_per_page() {
+    let page = Page::new();
+    for id in 1..=34 {
+        page.denied("plexus", &Refused::new(id));
+    }
+    let first = rows_of(&page.page(&[sign::FEATURE]).await);
+    assert_eq!(first.len(), 34);
+    assert_eq!(
+        first.iter().filter(|row| row["line"].is_string()).count(),
+        32
+    );
+    assert_eq!(page.take_record_reads(), 32);
+
+    let second = rows_of(&page.page(&[sign::FEATURE]).await);
+    assert!(second.iter().all(|row| row["line"].is_string()));
+    assert_eq!(page.take_record_reads(), 2);
+}
+
+#[tokio::test(start_paused = true)]
+async fn unanswered_record_reads_do_not_extend_the_module_list_deadline() {
+    let page = Page::new();
+    for id in 1..=3 {
+        page.denied("plexus", &Refused::new(id));
+    }
+    page.modules
+        .hanging_records
+        .lock()
+        .unwrap()
+        .extend(["deny-1".into(), "deny-2".into()]);
+    page.modules
+        .list_delays
+        .lock()
+        .unwrap()
+        .insert("plexus".into(), Duration::from_secs(4));
+    let started = tokio::time::Instant::now();
+    let rows = rows_of(&page.page(&[sign::FEATURE]).await);
+    assert!(started.elapsed() <= PROVIDER_TIMEOUT + Duration::from_millis(10));
+    assert_eq!(rows.len(), 3);
+    assert!(rows[..2].iter().all(|row| row.get("line").is_none()));
+    assert!(rows[2]["line"].is_string());
+    assert_eq!(page.take_record_reads(), 3);
+}
+
+#[tokio::test]
+async fn a_stopped_module_keeps_the_sentence_of_its_last_read_without_a_call() {
+    let (_dir, page) = Page::with_store().await;
+    page.denied("plexus", &Refused::new(1));
+    let features = &[sign::FEATURE, LAST_READ_FEATURE];
+    let live = rows_of(&page.page(features).await);
+    assert!(live[0]["line"].is_string());
+    page.take_calls();
+    page.modules.stopped.lock().unwrap().insert("plexus".into());
+    let stopped = page.page(features).await;
+    assert_eq!(
+        stopped["modules"][0]["last_read"]["grants"][0]["line"],
+        live[0]["line"]
+    );
+    assert!(page
+        .take_calls()
+        .iter()
+        .all(|call| !call.starts_with("plexus ")));
+}
+
+#[tokio::test]
+async fn renaming_an_agent_changes_the_sentence_and_the_list_version() {
+    struct Names(StdMutex<&'static str>);
+    #[async_trait]
+    impl Resolver for Names {
+        async fn resolve(&self, id: &str) -> Result<Option<ResolvedAgent>, String> {
+            assert_eq!(id, "agent-cedar");
+            Ok(Some(ResolvedAgent {
+                name: Some((*self.0.lock().unwrap()).into()),
+                retired: false,
+            }))
+        }
+    }
+    let names = Arc::new(Names(StdMutex::new("Cedar")));
+    let page = Page::with_resolver(names.clone());
+    let mut refusal = Refused::new(1);
+    refusal.holder = DenyHolder::Agent {
+        agent_id: "agent-cedar".into(),
+    };
+    let row = page.denied("plexus", &refusal);
+    page.named_denial(&row, &refusal);
+    let first = page.page(&[sign::FEATURE]).await;
+    let unchanged = |version: &Value| {
+        page.call(
+            "permissions.list_all",
+            json!({
+                "clientFeatures":[sign::FEATURE], "since_version":version,
+            }),
+        )
+    };
+    assert_eq!(
+        rows_of(&first)[0]["line"],
+        "Cedar may not use Gmail for press@example.com."
+    );
+    let old_client = page.page(&[]).await;
+    assert_eq!(page.take_record_reads(), 1);
+
+    *names.0.lock().unwrap() = "Juniper";
+    let second = unchanged(&first["version"]).await.unwrap();
+    assert_eq!(
+        rows_of(&second)[0]["line"],
+        "Juniper may not use Gmail for press@example.com."
+    );
+    assert_ne!(first["version"], second["version"]);
+    assert_eq!(
+        unchanged(&second["version"]).await.unwrap()["unchanged"],
+        true
+    );
+    assert_eq!(page.page(&[]).await["version"], old_client["version"]);
+    assert_eq!(page.take_record_reads(), 0);
+}
 
 #[tokio::test]
 async fn a_waiting_permission_is_served_only_to_an_app_that_can_confirm_it() {

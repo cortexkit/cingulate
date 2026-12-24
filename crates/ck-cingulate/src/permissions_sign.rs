@@ -15,6 +15,7 @@ use serde_json::{json, Value};
 use crate::permissions_fleet::{lower_hex, sorted_machine_ids, Fleet};
 
 pub(super) const CAPABILITY: &str = "permissions-sign/v1";
+pub(super) const LINE_CAPABILITY: &str = "permissions-sign-line/v1";
 pub(super) const FEATURE: &str = "permissions-sign";
 /// The query that builds what a person signs to confirm or to allow again.
 pub(super) const PREPARE: &str = "permissions.prepare";

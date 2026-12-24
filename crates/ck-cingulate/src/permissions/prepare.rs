@@ -11,12 +11,13 @@ use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
 use cingulate_decode::{SignedDeny, SignedGrant};
 use cingulate_grant::{
     permission_lines, render, render_computers, render_deny, DenyHolder, GrantInput, GrantPayload,
-    Name, Names, RowInput, SubjectKind,
+    Holder, Name, Names, RowInput, SubjectKind,
 };
 use cortexkit_fleet_records::{Computers, DenyLift, Grant, LiftedDeny, Record};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use tokio::task::JoinSet;
+use tokio::time::{timeout_at, Instant};
 
 use super::{
     admit, provider_list, read_providers, ModuleList, PermissionsCallError, PROVIDER_TIMEOUT,
@@ -38,7 +39,7 @@ const DELIVERY_MS: u64 = 7 * 24 * 60 * 60 * 1000;
 const MAX_REPLY_BYTES: usize = 1024 * 1024;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Action {
+pub(super) enum Action {
     Confirm,
     Lift,
 }
@@ -101,7 +102,7 @@ fn parse(params: &Value) -> Result<(Action, Vec<Target<'_>>), Refusal> {
 /// Why a target can't be prepared. A reply names one reason, the first of these
 /// that applies, with every target that has it.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-enum Problem {
+pub(super) enum Problem {
     NotAProvider,
     Unreachable,
     /// The row is gone, or it isn't any more what the person saw.
@@ -125,6 +126,16 @@ struct RowRecord {
     computers: Computers,
 }
 
+impl From<SharedDeny> for RowRecord {
+    fn from(deny: SharedDeny) -> Self {
+        Self {
+            id: deny.deny_id,
+            row_key: deny.row_key,
+            computers: deny.computers,
+        }
+    }
+}
+
 /// The record of a row that `action` fits and that is still the reviewed one.
 fn reviewed(action: Action, rows: &[Value], target: &Target<'_>) -> Option<RowRecord> {
     let row = rows.iter().find(|row| row["id"] == target.id)?;
@@ -140,12 +151,7 @@ fn reviewed(action: Action, rows: &[Value], target: &Target<'_>) -> Option<RowRe
         }
         Action::Lift => {
             let deny = SharedDeny::from_row(row)?;
-            let record = RowRecord {
-                id: deny.deny_id,
-                row_key: deny.row_key,
-                computers: deny.computers,
-            };
-            (deny.record_digest, record)
+            (deny.record_digest.clone(), deny.into())
         }
     };
     (digest == target.record_digest).then_some(record)
@@ -218,6 +224,28 @@ impl Held {
         }
     }
 
+    fn project_roots(&self, roots: &mut BTreeSet<String>) {
+        match self {
+            Self::Grant(_, payload) => {
+                roots.extend(payload.rows().iter().filter_map(|row| match row.holder() {
+                    Holder::Project { project_root } => Some(project_root.clone()),
+                    _ => None,
+                }))
+            }
+            Self::Deny(deny) => {
+                roots.extend(
+                    deny.payload
+                        .rows()
+                        .iter()
+                        .filter_map(|row| match row.holder() {
+                            DenyHolder::Project { project_root } => Some(project_root.clone()),
+                            _ => None,
+                        }),
+                )
+            }
+        }
+    }
+
     fn machine_ids(&self, ids: &mut BTreeSet<String>) {
         match self {
             Self::Grant(_, payload) => grant_card::payload_machine_ids(payload, ids),
@@ -248,9 +276,50 @@ impl Held {
 }
 
 /// A module's answer for one record.
-struct Read {
+pub(super) struct Read {
     held: Held,
     subject_names: BTreeMap<String, String>,
+}
+
+impl Read {
+    pub(super) fn issued_by(&self, module: &str) -> bool {
+        matches!(&self.held, Held::Deny(deny) if deny.record.issuer == module)
+    }
+
+    pub(super) fn holds_denial(&self, module: &str, row: &SharedDeny) -> bool {
+        matches!(&self.held, Held::Deny(deny) if deny.record_digest == row.record_digest)
+            && self.held.holds(module, &row.clone().into())
+    }
+
+    pub(super) fn denial_lines(&self, names: &Names) -> BTreeMap<String, String> {
+        let Held::Deny(deny) = &self.held else {
+            return BTreeMap::new();
+        };
+        let names = grant_card::with_subject_names(names, Some(&self.subject_names));
+        render_deny(&deny.payload, &names)
+            .rows
+            .into_iter()
+            .map(|row| (row.row_key, row.line))
+            .collect()
+    }
+}
+
+pub(super) async fn read_record(
+    runtime: &dyn super::PermissionsRuntime,
+    action: Action,
+    module: &str,
+    id: &str,
+    digest: &str,
+    deadline: Instant,
+) -> Result<Read, Problem> {
+    let reply = timeout_at(deadline, runtime.call(module, RECORD, json!({"id":id}))).await;
+    match reply {
+        Ok(Ok(reply)) => read_reply(action, module, digest, &reply),
+        Ok(Err(PermissionsCallError::Refused(code))) if code == "not_found" => {
+            Err(Problem::Changed)
+        }
+        _ => Err(Problem::Unreachable),
+    }
 }
 
 fn read_reply(action: Action, module: &str, digest: &str, reply: &Value) -> Result<Read, Problem> {
@@ -569,18 +638,11 @@ impl Handler {
             }
             let runtime = runtime.clone();
             let (module, digest) = (target.module.to_owned(), target.record_digest.to_owned());
-            let params = json!({"id":target.id});
+            let id = target.id.to_owned();
             calls.spawn(async move {
-                let reply =
-                    tokio::time::timeout(PROVIDER_TIMEOUT, runtime.call(&module, RECORD, params))
-                        .await;
-                let read = match reply {
-                    Ok(Ok(reply)) => read_reply(action, &module, &digest, &reply),
-                    Ok(Err(PermissionsCallError::Refused(code))) if code == "not_found" => {
-                        Err(Problem::Changed)
-                    }
-                    _ => Err(Problem::Unreachable),
-                };
+                let deadline = Instant::now() + PROVIDER_TIMEOUT;
+                let read =
+                    read_record(runtime.as_ref(), action, &module, &id, &digest, deadline).await;
                 ((module, digest), read)
             });
         }
@@ -639,11 +701,9 @@ impl Handler {
     /// The names for the sentences and the cards. A missing name shows the id.
     async fn record_names(&self, records: &[(String, Read)]) -> Names {
         let mut machine_ids = BTreeSet::new();
-        let mut agent_ids = BTreeSet::new();
         let mut subjects = BTreeMap::new();
         for (_, read) in records {
             read.held.machine_ids(&mut machine_ids);
-            read.held.agent_ids(&mut agent_ids);
             for (id, name) in &read.subject_names {
                 subjects.entry(id.clone()).or_insert(Name {
                     name: name.clone(),
@@ -651,14 +711,52 @@ impl Handler {
                 });
             }
         }
-        let ((names, _), agents) = tokio::join!(
+        let ((computers, _), mut names) = tokio::join!(
             self.lookup_grant_computers(machine_ids),
-            self.lookup_grant_agents(agent_ids),
+            self.record_holder_names(records.iter().map(|(_, read)| read)),
         );
+        names.computers = computers.computers;
+        names.subjects = subjects;
+        names
+    }
+
+    pub(super) async fn record_holder_names<'a>(
+        &self,
+        records: impl Iterator<Item = &'a Read>,
+    ) -> Names {
+        let mut agent_ids = BTreeSet::new();
+        let mut roots = BTreeSet::new();
+        for read in records {
+            read.held.agent_ids(&mut agent_ids);
+            read.held.project_roots(&mut roots);
+        }
+        let (agents, projects) = tokio::join!(self.lookup_grant_agents(agent_ids), async {
+            if roots.is_empty() {
+                return BTreeMap::new();
+            }
+            tokio::time::timeout(
+                crate::access::NAMES_TIMEOUT,
+                self.inner.options.resolver.project_names_by_root(roots),
+            )
+            .await
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|(_, name)| grant_card::fit_to_show(name))
+            .map(|(root, name)| {
+                (
+                    root,
+                    Name {
+                        name,
+                        source: "directory".into(),
+                    },
+                )
+            })
+            .collect()
+        });
         Names {
             agents,
-            subjects,
-            ..names
+            projects,
+            ..Names::default()
         }
     }
 

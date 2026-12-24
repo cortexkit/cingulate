@@ -641,7 +641,7 @@ fn permissions_sign_manifest_covers_exact_bytes() {
     let name = "permissions-sign-v1";
     pin(
         name,
-        "639547cac6637fb45bec6899cac93c023cba0f33e49f3934e8d00ba4bac5dbd7",
+        "aa00600053bf49475fdc67eeee752778e3998c8ff3a99b339d13b6632d79cd6f",
     );
     coverage(name, 5);
 }

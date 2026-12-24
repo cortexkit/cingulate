@@ -517,6 +517,13 @@ async fn list() -> Value {
         listed.row(),
     ];
     scene.list("plexus", rows.clone());
+    for (row, refusal) in [(&rows[3], &everywhere), (&rows[4], &listed)] {
+        scene.holds(
+            std::slice::from_ref(row),
+            &refusal.container(),
+            Some(json!({GMAIL:"Gmail"})),
+        );
+    }
     let applied = |id: &str| json!({"machine_id":id,"state":"applied","result_at_ms":NOW - 1_000,"revision":1});
     let states = BTreeMap::from([
         (

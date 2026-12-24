@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The Permissions page can show the full sentence for a shared “Don't allow”, also
+  when it explains why a permission has stopped. Declares `permissions-sign-line/v1`;
+  samples in `permissions-sign-v1`.
+
 ## 0.78.0 (ck-cingulate), 0.19.49 (cingulate-vectors)
 
 - A module can find out whether your apps can show a newer kind of card before it files one. Until now such a

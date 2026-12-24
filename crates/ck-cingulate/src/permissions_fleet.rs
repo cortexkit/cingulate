@@ -39,6 +39,7 @@ impl ModuleWarnings {
         };
         fields.remove("fleet_status_unavailable");
         fields.remove("revoke");
+        fields.remove("line");
         // A `deny_id` that isn't a readable shared denial must not pass as a permission.
         let malformed = !shared_deny
             && fields.get("fleet").is_some_and(|fleet| {
@@ -590,6 +591,9 @@ impl Handler {
                     }
                 }
                 let mut row = snapshot.row;
+                if let Some(fields) = row.as_object_mut() {
+                    fields.remove("line");
+                }
                 self.inner.module_warnings.bind(&module_id, &mut row);
                 self.inner
                     .email_scope_warnings

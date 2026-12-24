@@ -12,7 +12,8 @@ and, for the last step, in
   `connected_devices_does_not_answer` shows how a page says that it couldn't ask.
   Of two permissions with `stopped_by`, one names a row that isn't there and is
   served without `stopped_by`. That one also has a `removal_note`, the sentence for the
-  question before a removal.
+  question before a removal. The other points to the shared denial, whose `line`
+  gives its whole sentence to apps with the feature (0.79.0).
 - `confirm.json`: one permission, two rows of one record, and two records under one
   signature. The confirmation of `a_permission_that_replaced_another` replaces both.
   `confirmed_on_a_second_device` shows the same record confirmed again,

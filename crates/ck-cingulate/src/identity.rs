@@ -238,6 +238,10 @@ impl Resolver for EntorhinalResolver {
         self.projects.name(project_id).await
     }
 
+    async fn project_names_by_root(&self, roots: BTreeSet<String>) -> BTreeMap<String, String> {
+        self.projects.names_by_root(roots).await
+    }
+
     async fn resolve(&self, agent_id: &str) -> Result<Option<ResolvedAgent>, String> {
         let now = self.clock.now_ms();
         {

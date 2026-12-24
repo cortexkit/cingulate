@@ -82,6 +82,28 @@ fn fixture() -> (Fixture, Arc<FakeProjects>) {
     (f, projects)
 }
 
+#[tokio::test]
+async fn names_by_root_use_the_same_registry_without_resolving_project_ids() {
+    let (f, projects) = fixture();
+    projects
+        .enumerations
+        .lock()
+        .unwrap()
+        .push_back(registry(&[("pj-1", "Post Room")]));
+    let roots = BTreeSet::from(["/project/root".into(), "/other/root".into()]);
+    let names = f.resolver.project_names_by_root(roots).await;
+    assert_eq!(
+        names,
+        BTreeMap::from([("/project/root".into(), "Post Room".into())])
+    );
+    assert!(projects.ids.lock().unwrap().is_empty());
+    assert_eq!(
+        f.resolver.project_name("pj-1").await.as_deref(),
+        Some("Post Room")
+    );
+    assert_eq!(projects.enumerate_calls.load(Ordering::SeqCst), 1);
+}
+
 fn stamp(project_id: Option<&str>) -> Stamp {
     Stamp {
         principal: Some("reserved:plexus".into()),

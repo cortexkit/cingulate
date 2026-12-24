@@ -16,8 +16,10 @@ use subc_client_rs::consumer::{
 };
 use subc_protocol::{BindIdentity, RouteTarget};
 
+mod denial_lines;
 #[cfg(test)]
 mod list_tests;
+pub(super) use denial_lines::Cache as DenialRecordCache;
 mod module_list;
 #[cfg(test)]
 mod sign_tests;
@@ -1041,6 +1043,7 @@ impl Handler {
                     .collect(),
             );
         }
+        let complete_catalog = catalog.complete == Some(true);
         let catalog = catalog.list;
         let devices_ready = !(catalog.modules.iter())
             .any(|entry| entry.module_id == permissions_fleet::CONNECTED_DEVICES && !entry.ready);
@@ -1185,13 +1188,21 @@ impl Handler {
         }
 
         let list_params = agent_id.map_or_else(|| json!({}), |id| json!({"agent_id":id}));
-        let mut calls = Vec::new();
+        let mut calls = tokio::task::JoinSet::new();
+        let deadline = tokio::time::Instant::now() + PROVIDER_TIMEOUT;
+        let mut denial_reads = signs.then(|| {
+            let cache = &self.inner.denial_records;
+            if complete_catalog {
+                cache.observe_catalog(catalog_order, &providers);
+            }
+            denial_lines::ListReads::new(cache, deadline)
+        });
         for (module, &provider) in &providers {
             let runtime = runtime.clone();
             let inner = self.inner.clone();
             let params = list_params.clone();
             let name = module.clone();
-            let call = tokio::spawn(async move {
+            calls.spawn(async move {
                 match provider_list(
                     runtime.as_ref(),
                     &inner,
@@ -1212,19 +1223,36 @@ impl Handler {
                     Err(status) => (json!({"module":name,"status":status}), false),
                 }
             });
-            calls.push((module, call));
         }
-        let mut modules = Vec::new();
+        let mut entries = BTreeMap::new();
         let mut partial = BTreeSet::new();
-        for (module, call) in calls {
-            let (entry, incomplete) = call
-                .await
-                .unwrap_or_else(|_| (json!({"module":module,"status":"unreachable"}), false));
-            modules.push(entry);
-            if incomplete {
-                partial.insert(module.clone());
+        while let Some(call) = calls.join_next().await {
+            let Ok((entry, incomplete)) = call else {
+                continue;
+            };
+            let module = entry["module"].as_str().expect("inventory module id");
+            if let (Some(reads), Some(rows)) = (&mut denial_reads, entry["grants"].as_array()) {
+                reads.observe(
+                    &runtime,
+                    module,
+                    catalog_order,
+                    rows,
+                    agent_id.is_none() && !incomplete,
+                );
             }
+            if incomplete {
+                partial.insert(module.to_owned());
+            }
+            entries.insert(module.to_owned(), entry);
         }
+        let mut modules: Vec<_> = providers
+            .keys()
+            .map(|module| {
+                entries
+                    .remove(module)
+                    .unwrap_or_else(|| json!({"module":module,"status":"unreachable"}))
+            })
+            .collect();
         let (pending, kept, has_store) = self.inner.store.lock().await.as_ref()
             .map(|store| Ok::<_, cingulate_store::Error>((store.pending_permission_revokes()?, store.fleet_revoke_rows()?, true)))
             .transpose()
@@ -1292,6 +1320,10 @@ impl Handler {
                     holder.insert("label".into(), json!(display_name));
                 }
             }
+        }
+        if let Some(reads) = denial_reads {
+            reads.finish().await;
+            self.join_denial_lines(&mut modules).await;
         }
         let read_at = self
             .join_fleet_permissions(
