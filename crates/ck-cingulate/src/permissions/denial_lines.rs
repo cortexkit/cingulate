@@ -242,3 +242,51 @@ impl Handler {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn key(record: usize) -> Key {
+        ("plexus".into(), format!("{record:064x}"))
+    }
+
+    /// Every read here fails, and may be dropped once its waiting time is over.
+    fn full() -> Cache {
+        let cache = Cache::default();
+        for record in 0..MAX_RECORDS {
+            let mut slot = cache.reserve(key(record), 1).unwrap();
+            slot.finish(None);
+        }
+        cache
+    }
+
+    fn kept(cache: &Cache, record: usize) -> bool {
+        cache.0.lock().unwrap().contains_key(&key(record))
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_record_that_is_no_longer_listed_makes_room_first() {
+        let cache = full();
+        tokio::time::advance(RETRY_AFTER).await;
+        let gone = 7;
+        let digests: Vec<_> = (0..MAX_RECORDS)
+            .filter(|record| *record != gone)
+            .map(|record| key(record).1)
+            .collect();
+        let listed = digests.iter().map(String::as_str).collect();
+        cache.observe("plexus", 2, &listed, true);
+        assert!(cache.reserve(key(MAX_RECORDS), 2).is_some());
+        assert!(!kept(&cache, gone));
+        assert!((0..MAX_RECORDS).all(|record| record == gone || kept(&cache, record)));
+        assert_eq!(cache.0.lock().unwrap().len(), MAX_RECORDS);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_failed_read_keeps_its_place_until_it_may_be_repeated() {
+        let cache = full();
+        assert!(cache.reserve(key(MAX_RECORDS), 2).is_none());
+        tokio::time::advance(RETRY_AFTER).await;
+        assert!(cache.reserve(key(MAX_RECORDS), 2).is_some());
+    }
+}

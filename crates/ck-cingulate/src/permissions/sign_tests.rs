@@ -724,6 +724,36 @@ async fn a_stopped_module_keeps_the_sentence_of_its_last_read_without_a_call() {
 }
 
 #[tokio::test]
+async fn a_denial_for_a_project_names_it_in_the_list_and_before_it_is_lifted() {
+    struct Projects;
+    #[async_trait]
+    impl Resolver for Projects {
+        async fn resolve(&self, _: &str) -> Result<Option<ResolvedAgent>, String> {
+            Ok(None)
+        }
+
+        async fn project_names_by_root(&self, roots: BTreeSet<String>) -> BTreeMap<String, String> {
+            assert_eq!(roots, BTreeSet::from(["/work/garden".into()]));
+            BTreeMap::from([("/work/garden".into(), "Garden".into())])
+        }
+    }
+    let page = Page::with_resolver(Arc::new(Projects));
+    let mut refusal = Refused::new(1);
+    refusal.holder = DenyHolder::Project {
+        project_root: "/work/garden".into(),
+    };
+    let row = page.denied("plexus", &refusal);
+    page.named_denial(&row, &refusal);
+    let sentence = "No Fonso in Garden may use Gmail for press@example.com.";
+    assert_eq!(
+        rows_of(&page.page(&[sign::FEATURE]).await)[0]["line"],
+        sentence
+    );
+    let lift = page.prepare("lift", &[row]).await.unwrap();
+    assert_eq!(lift["records"][0]["lines"], json!([sentence]));
+}
+
+#[tokio::test]
 async fn renaming_an_agent_changes_the_sentence_and_the_list_version() {
     struct Names(StdMutex<&'static str>);
     #[async_trait]
@@ -968,7 +998,8 @@ async fn a_shared_denial_is_no_replacement_of_a_removed_permission() {
 #[tokio::test]
 async fn a_shared_denial_does_not_take_a_finished_removal_off_the_page() {
     let (_dir, page) = Page::with_store().await;
-    let row = Permission::new(1).rows().remove(0);
+    let mut row = Permission::new(1).rows().remove(0);
+    row["line"] = json!("invented by the module");
     let removed = Fleet::from_row(&row)
         .unwrap()
         .snapshot("plexus", "perm-1-0", row);
@@ -1010,6 +1041,7 @@ async fn a_shared_denial_does_not_take_a_finished_removal_off_the_page() {
         let rows = rows_of(&page.page(&[]).await);
         assert_eq!(rows.len(), 2, "{read}");
         assert_eq!(rows[1]["revoke"]["complete"], true, "{read}: {}", rows[1]);
+        assert!(rows[1].get("line").is_none(), "{read}: {}", rows[1]);
     }
 }
 
