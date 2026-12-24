@@ -80,7 +80,7 @@ nested payload keys are not recursively renamed.
 | `elicitationId` | String; opaque card id. |
 | `kind` | `package`, `flow_install`, `flow_decision`, or `consent`. |
 | `title`, `prompt` | Strings to display. `prompt` is the card's headline question; `title` is a short label. |
-| `options` | Array of `{id: string, label: string, effect: string, detail?: string}`. Send the exact `id` when answering. Package and installation cards have one grant and one decline. Decision cards have one decline and otherwise `choose` effects. Consent effects are strings, not a closed enum enforced by this interface. |
+| `options` | Array of `{id: string, label: string, effect: string, detail?: string, group?: "danger"}`. Only an app that declares `option-group` gets options with a `group`; see [Danger option group](danger-option-group.md). Send the exact `id` when answering. Package and installation cards have one grant and one decline. Decision cards have one decline and otherwise `choose` effects. Consent effects are strings, not a closed enum enforced by this interface. |
 | `default` | String option id whose effect is `decline`. Do not auto-submit it. |
 | `urgency` | `low`, `normal`, or `high`. |
 | `onExpiry` | `deny`. Silence never grants. |
@@ -187,7 +187,8 @@ Refusals (in addition to shared transport/storage failures below):
 | `elicitationId` | String | Yes | Send exactly this spelling. `elicitation_id` does not satisfy it; if both exist, only camelCase is read. Empty strings are accepted syntactically and normally not found. |
 
 Success result is the full `Card`, not `{elicitation: Card}`. An answered card
-includes its selected `answeredChoiceId` and original options and labels. An
+includes its selected `answeredChoiceId` and original options and labels, except
+for [dangerous options](danger-option-group.md) that the app doesn't declare. An
 expired or withdrawn retained card returns that full card with its terminal
 `state` and `answeredAtMs`; settlement does not make it disappear. Unknown ids
 return the typed refusal `elicitation_not_found`, **never null**.

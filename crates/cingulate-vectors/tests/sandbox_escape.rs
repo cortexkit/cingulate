@@ -910,6 +910,11 @@ async fn always_programs_answer_is_explicit_recorded_and_private_to_the_requeste
         .ok(&production, "consent.get", sandbox_escape::get(&id))
         .await;
     assert!(hidden.get("includeWorktrees").is_none());
+    assert!(hidden["sandboxEscape"].get("always_programs").is_none());
+    // An app that can't offer the lasting choice still has its label, to say what
+    // another device chose.
+    assert_eq!(hidden["answeredChoiceId"], "always_programs");
+    assert_eq!(hidden["options"], visible["options"]);
     let replay = f.ok(&production, "consent.answer", approve).await;
     assert_eq!(replay["alreadyAnswered"], true);
     let different = f

@@ -1269,6 +1269,9 @@ fn surface_options(mut value: Value, shown: Shown) -> Value {
             hide_config_plan_files(plan);
         }
     }
+    // A settled card offers nothing any more. The app has to be able to say what
+    // was chosen, on this device or on another one.
+    let hide_always = hide_always && value["answeredChoiceId"] != "always_programs";
     if let Some(options) = value.get_mut("options").and_then(Value::as_array_mut) {
         options.retain(|option| {
             (shown.option_group || option["group"] != "danger")

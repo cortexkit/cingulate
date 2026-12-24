@@ -226,7 +226,7 @@ Generic `consent` params add two optional top-level fields:
 
 | Field | Rule |
 |---|---|
-| `requester_ref` | Opaque string of 1–128 printable ASCII characters (bytes `0x20`–`0x7e`), returned unchanged. If present, null, non-string, empty, overlong, control and non-ASCII values refuse `elicitation_invalid_request` with a fixed `requester_ref` field message. Other kinds cannot carry it. |
+| `requester_ref` | Opaque string of 1–128 printable ASCII characters (bytes `0x20`–`0x7e`), returned unchanged. If present, null, non-string, empty, overlong, control and non-ASCII values refuse `elicitation_invalid_request` with a fixed `requester_ref` field message. Of the other kinds only [`grant`](#grant-cards-0450) can carry it. |
 | `single_use` | Optional boolean accepted only for `kind: "consent"`; null and every non-boolean value refuse `elicitation_invalid_request` with `single_use` in the message. Absence means false. Providers must check `catalog.list` for `consent-single-use/v1` before sending it. |
 
 The reference correlates an originating call with a later answer; it supplies
@@ -406,8 +406,9 @@ A decline, an expiry or a withdrawal records no `selections`.
 
 ## "Verify it's you" on any card (0.35.0)
 
-Every kind admitted from a requester accepts the optional top-level boolean
-`require_presence`, even in filing bodies that are otherwise closed. Absence
+Every kind admitted from a requester except `grant` accepts the optional top-level
+boolean `require_presence`, even in filing bodies that are otherwise closed. (A
+`grant` card is signed on the device, which asks the person itself.) Absence
 means false; `null` and other non-boolean values refuse
 `elicitation_invalid_request`. Before sending it for any non-`consent` kind,
 requesters must check for `card-presence/v1` in `catalog.list`. This does not
@@ -453,8 +454,8 @@ settlement without that mark: it is the record that the check ran. See the
 
 ## No-answer display text (0.40.0)
 
-Every `consent.request` card kind accepts optional top-level `no_answer`,
-including otherwise closed filing bodies. File it only if the serving
+Every `consent.request` card kind except `grant` accepts optional top-level
+`no_answer`, including otherwise closed filing bodies. File it only if the serving
 `cingulate` module's `capabilities.provides` in `catalog.list` contains
 `card-no-answer/v1`.
 
@@ -474,8 +475,8 @@ See the [served samples](../../test-vectors/consent-card-no-answer-v1/README.md)
 
 ## Which computers a card applies to (0.41.0)
 
-Every `consent.request` card kind accepts optional top-level `applies_to`,
-including otherwise closed filing bodies. File it only if the serving
+Every `consent.request` card kind except `grant` accepts optional top-level
+`applies_to`, including otherwise closed filing bodies. File it only if the serving
 `cingulate` module's `capabilities.provides` in `catalog.list` contains
 `card-applies-to/v1`.
 
@@ -2280,7 +2281,8 @@ For all `ConsentRequest` options, `id` is 1–64 Unicode characters and `label` 
 1–200 Unicode characters. Both must be nonblank and contain no control characters
 (U+0000–U+001F or U+007F–U+009F); ids must be unique.
 
-Get, list and watch cards carry the input definitions exactly as filed; nested
+Get, list and watch cards carry the input definitions as filed, with
+[hidden characters](#hidden-characters-in-card-text-0700) in `label` replaced; nested
 member names stay snake_case on phone and desktop too. `round` is unchanged
 (ordinary cards remain round 0, omitted as today). Notices carry at most
 `"input": true`, or omit it; they never contain a public key, `enc`, ciphertext

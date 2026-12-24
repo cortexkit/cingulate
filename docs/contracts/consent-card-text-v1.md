@@ -35,7 +35,9 @@ not parse, execute or otherwise interpret either field.
 
 ## Storage and readbacks
 
-The values are stored verbatim with the card. They participate in pending-card
+`source` is stored verbatim with the card. In the strings of `dry_run_text`,
+[hidden characters](consent-requester-v2.md#hidden-characters-in-card-text-0700)
+are replaced before they are stored (0.70.0). Both values participate in pending-card
 deduplication: changing either value replaces the pending card rather than
 refreshing it as unchanged. Existing JSON records omit these fields and remain
 readable without a store migration.

@@ -325,8 +325,10 @@ These fields come only from the daemon's bind stamp, never from answer params.
 ### No-answer display text (0.40.0)
 
 On any card, operator `consent.get`, `consent.list_pending` and
-`consent.watch_pending` changed items can include `noAnswer`, the unmodified
-plain text filed as [`no_answer`](consent-requester-v2.md#no-answer-display-text-0400).
+`consent.watch_pending` changed items can include `noAnswer`, the plain text filed
+as [`no_answer`](consent-requester-v2.md#no-answer-display-text-0400). On the four
+ordinary kinds its [hidden characters](consent-requester-v2.md#hidden-characters-in-card-text-0700)
+are replaced.
 Phone and desktop render it in place of the “If you don't answer” default
 line. If `noAnswer` is absent, keep the existing default line wherever the
 card would normally show it. This text never selects a choice or changes what
@@ -637,6 +639,18 @@ approval applies to this option, too.
 See the [filer contract](consent-requester-v2.md#a-choice-with-its-own-check-0700)
 and the [served samples](../../test-vectors/option-presence-v1/README.md).
 
+## Dangerous choices (0.6.0)
+
+An option can carry `group: "danger"`, for a permission that is much broader than
+what was asked for. Declare `option-group` in `clientFeatures` on every list, get,
+watch and answer to receive these options, and draw them apart from the others,
+never as the preselected or main action. Without the feature Approvals leaves them
+out, also on a settled card, so `answeredChoiceId` can name an option that isn't
+listed; the card doesn't say that something is missing. An answer that names such
+an option without the feature is refused with the transport error
+`elicitation_option_group_required`. See
+[Danger option group](danger-option-group.md).
+
 ## Sign-in button (0.74.0)
 
 Cingulate advertises `consent-sign-in/v1`. A `consent` card can carry `signIn`:
@@ -772,7 +786,11 @@ Use `choiceId` of `run_once` or `decline`; no envelope or typed input is used.
 can decline without build verification. A paired phone can approve `run_once`
 only on a route with `peer_build: "production"` on the daemon's stamp; a card
 with `requirePresence: true` also needs `userPresence: "verified"`. The build
-stamp verifies the current connection, not just the device's roster entry.
+stamp verifies the current connection, not just the device's roster entry. On a
+route without it the approval is refused with the transport error
+`peer_build_not_production`, or, on a card with `requirePresence: true`, with the
+result code `elicitation_presence_required`. The card stays pending; a phone with a
+release build of the app, or a desktop, can approve it.
 A paired desktop must pass `operator.confirm` on the answering route for
 `run_once`, even when `requirePresence` is absent. If "Verify it's you" does not confirm,
 the answer returns `elicitation_presence_required` and the live card stays open.
