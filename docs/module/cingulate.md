@@ -116,7 +116,7 @@ can delete it there after you **Verify it's you**; that also deletes the settled
 to read or change files and to run commands. The log never holds the content of a card.
 For each of your apps, Approvals also remembers which kinds of cards it can show, so that
 a module doesn't send you a card that your app would hide. It deletes this when the app
-hasn't looked for 30 days. (0.78.0)
+hasn't looked for 30 days.
 
 **Known limits.** Some cards need a newer version of the app; an app that doesn't know
 a kind of card doesn't show it. A program that runs under your user account can read
@@ -124,7 +124,7 @@ the list of your permissions, but can't change it without asking you.
 
 ## Settings
 
-Approvals has one setting (0.77.0). You find it in the Alfonso app under **Settings**,
+Approvals has one setting. You find it in the Alfonso app under **Settings**,
 **Approvals**. It counts at once, also for cards that are already open.
 
 **Verify it's you for approvals.** Choose what it takes when you allow something
@@ -178,7 +178,7 @@ Run these in a terminal on the computer where CortexKit runs:
   disk is full, free some space. If another program uses the database, close it.
   Approvals tries again by itself every 30 seconds at the latest, so you don't have to
   restart it.
-- **`ck health cingulate` says that Approvals can't read its settings.** (0.77.0)
+- **`ck health cingulate` says that Approvals can't read its settings.**
   Everyday approvals ask you to verify it's you until it can, whatever you chose.
   Approvals tries again by itself. If it stays that way, run
   `ck module restart cingulate`.
