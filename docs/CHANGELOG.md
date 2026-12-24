@@ -5,6 +5,8 @@
 - The phone contract describes `flowInstall.author.agent_id`: the Fonso that asked for an automation, for the
   name and the place of its card only. Approvals passed it on before, too.
 - New page `test-vectors/README.md`: how to read the recorded samples, and where a live reply differs from them.
+- The short line of a permission card names what it adds when that is only one or two rights to change or send:
+  "cedar-bot in example-org/repo-00: Start test runs." instead of "…: send."
 
 ## 0.76.0 (ck-cingulate), 0.19.47 (cingulate-vectors)
 

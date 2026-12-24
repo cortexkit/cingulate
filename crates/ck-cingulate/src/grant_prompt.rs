@@ -78,6 +78,13 @@ fn what(row: &CardRow) -> String {
         ));
         return text;
     }
+    // "Read" says enough. "Change" and "send" don't say what, so a card that
+    // adds only one or two such rights names them.
+    let named: Vec<_> = row.changes.iter().chain(&row.sends).cloned().collect();
+    if row.reads.is_empty() && (1..=2).contains(&named.len()) {
+        text.push_str(&format!(": {}", named.join(", ")));
+        return text;
+    }
     let can: Vec<_> = [
         ("read", &row.reads),
         ("change", &row.changes),
@@ -188,6 +195,46 @@ mod tests {
             (SECRETS, "flow-api-key", "Secret github-token, sent only to api.github.com/repos. For the automation daily-fetch, on Studio."),
         ] {
             assert_eq!(line(&[card(set, case)], false), expected, "{case}");
+        }
+    }
+
+    #[test]
+    fn one_or_two_added_rights_are_named() {
+        let line_for = |reads: &[&str], changes: &[&str], sends: &[&str]| {
+            let mut sample = card(GROUPS, "use-group-only");
+            let row = &mut sample.1.rows[0];
+            let labels = |labels: &[&str]| labels.iter().map(|label| label.to_string()).collect();
+            row.reads = labels(reads);
+            row.changes = labels(changes);
+            row.sends = labels(sends);
+            line(&[sample], false)
+        };
+        for (reads, changes, sends, expected) in [
+            (
+                &[][..],
+                &[][..],
+                &["Repeat test runs", "Start test runs"][..],
+                "Repeat test runs, Start test runs",
+            ),
+            (
+                &[],
+                &["Edit pages"],
+                &["Send pages"],
+                "Edit pages, Send pages",
+            ),
+            (
+                &[],
+                &[],
+                &["Send pages", "Send notes", "Send files"],
+                "send",
+            ),
+            (&["Read pages"], &[], &["Send pages"], "read and send"),
+            (&["Read pages"], &[], &[], "read"),
+        ] {
+            assert_eq!(
+                line_for(reads, changes, sends),
+                format!("cedar-bot in example-org/repo-00: {expected}. For Cedar, on Studio.")
+            );
         }
     }
 

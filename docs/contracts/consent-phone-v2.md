@@ -1096,8 +1096,9 @@ direction, line-break and zero-width characters visible before you draw one**; t
 served `prompt` has U+FFFD in their place (0.76.0). The generic title uses the rendered title, and the short prompt
 and facts summarize the same card. Since 0.73.0, the served `prompt` says what the card is about, so that
 cards with the same title can be told apart in a list: "cedar-bot in example-org/repo-00: read, change
-and send. For Cedar, on Studio.", or "37 permissions for 1 Fonso, on 2 computers." It's a line for a
-person, at most 300 characters long. It isn't signed and its wording may change, so never parse or
+and send. For Cedar, on Studio.", or "37 permissions for 1 Fonso, on 2 computers." Since 0.77.0 a card that
+adds only one or two rights to change or send names them: "cedar-bot in example-org/repo-00: Start test
+runs. For Cedar, on Studio." It's a line for a person, at most 300 characters long. It isn't signed and its wording may change, so never parse or
 compare it; what the person approves are the rows. The options are `approve` (grant) and
 `decline` (decline). Decline is the default, `onExpiry` is deny, and no partial
 approval is offered.
