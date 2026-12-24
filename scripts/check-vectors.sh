@@ -50,6 +50,7 @@ for example in \
   generate_phone_ordinary_cards_vectors \
   generate_sandbox_escape_desktop_vectors \
   generate_sandbox_escape_vectors \
+  generate_secret_rule_port_vectors \
   generate_secret_use_envelope_vectors \
   generate_secret_use_fleet_statement_vectors \
   generate_served_time_vectors \

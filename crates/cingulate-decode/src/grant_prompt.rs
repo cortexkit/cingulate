@@ -3,7 +3,7 @@
 //! new permission, so the line has to tell one card from another.
 use std::collections::BTreeSet;
 
-use cingulate_grant::{CardRow, GrantCard, GrantPayload, Holder};
+use cingulate_grant::{CardRow, GrantCard, GrantPayload, Holder, ResourceKind};
 
 use crate::hidden_characters::REPLACEMENT;
 
@@ -39,7 +39,9 @@ pub fn line(
                 Holder::Computer => "For the whole computer".into(),
                 holder => format!("For {}", name(holder, row, hidden)),
             };
-            format!("{}. {whom}{place}.", what(row))
+            let resource = cards.iter().flat_map(|(payload, _)| payload.rows()).next();
+            let resource = resource.and_then(|row| row.resource()).map(|r| r.kind);
+            format!("{}. {whom}{place}.", what(row, resource))
         }
         _ => format!("{} permissions{}{place}.", holders.len(), whose(&holders)),
     };
@@ -67,10 +69,15 @@ fn name(holder: &Holder, row: &CardRow, hidden: fn(char) -> bool) -> String {
 
 /// The subject, where it may be used, and what for. A secret is only ever
 /// "used"; its destination says more than that word.
-fn what(row: &CardRow) -> String {
+fn what(row: &CardRow, kind: Option<ResourceKind>) -> String {
     let mut text = row.subject.name.clone();
     if let Some(resource) = &row.resource {
-        text.push_str(&format!(" in {}", resource.label));
+        let word = match kind {
+            Some(ResourceKind::Email) => "to",
+            Some(ResourceKind::Website) => "on",
+            _ => "in",
+        };
+        text.push_str(&format!(" {word} {}", resource.label));
     }
     if let Some(destination) = &row.subject.destination_line {
         let mut chars = destination.chars();
@@ -150,6 +157,7 @@ mod tests {
     use crate::hidden_characters::is_strict_name_hidden;
 
     const GROUPS: &str = include_str!("../../../test-vectors/grant-payload-v2.1/valid.json");
+    const PLACES: &str = include_str!("../../../test-vectors/grant-places-v1/valid.json");
     const SECRETS: &str = include_str!("../../../test-vectors/grant-secrets-v1/valid.json");
 
     fn card(set: &str, case: &str) -> (GrantPayload, GrantCard) {
@@ -177,7 +185,7 @@ mod tests {
             name: name.into(),
             source: "sample".into(),
         };
-        for id in ["agent-A", "agent-example"] {
+        for id in ["agent-A", "agent-cedar", "agent-example"] {
             names.agents.insert(id.into(), name("Cedar"));
         }
         names
@@ -243,6 +251,27 @@ mod tests {
             assert_eq!(
                 line_for(reads, changes, sends),
                 format!("cedar-bot in example-org/repo-00: {expected}. For Cedar, on Studio.")
+            );
+        }
+    }
+
+    #[test]
+    fn an_email_and_a_website_read_like_places() {
+        for (case, expected) in [
+            (
+                "email-keys",
+                "mail-1 to anyone: Send email. For Cedar, on Studio.",
+            ),
+            (
+                "website-keys",
+                "Browser on example.com and everything below it: Browse. For Cedar, on Studio.",
+            ),
+        ] {
+            let (payload, mut card) = card(PLACES, case);
+            card.rows.truncate(1);
+            assert_eq!(
+                line(&[(payload, card)], false, is_strict_name_hidden),
+                expected
             );
         }
     }

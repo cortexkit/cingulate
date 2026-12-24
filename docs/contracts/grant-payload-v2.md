@@ -175,7 +175,7 @@ otherwise. The closed `use` shapes are:
 
 | Destination `kind` | `use` |
 | --- | --- |
-| `agent_api_key` | `{host, path_prefix, location}` or `{rules: [{host, path_prefix}, …], location}`. Rules are strictly ascending by `host` and then `path_prefix`. Each may also have a [`port`](#ports-and-ip-addresses-0770) (0.77.0). |
+| `agent_api_key` | `{host, path_prefix, location}` or `{rules: [{host, path_prefix}, …], location}`. Rules are strictly ascending by `host` and then `path_prefix`. Each may also have a [`port`](#ports-and-ip-addresses-0780) (0.78.0). |
 | `site_login` | `{origin}` or `{origins: […]}`. Origins are strictly ascending and distinct after removing explicit default ports. |
 | `local_program` | `{program: "sudo", use: "sudo_password", targets: [{user}, …]}`. |
 
@@ -200,7 +200,7 @@ equals the secret's current destination. A change stops existing grants from
 applying (`destination_changed`) until new approval. Only standing approvals
 are filed as fleet grants; once or session approvals remain local to the vault.
 
-### Ports and IP addresses (0.77.0)
+### Ports and IP addresses (0.78.0)
 
 In both `agent_api_key` forms a rule may name a port, and its `host` may be an IP
 address. `catalog.list` advertises this as `secret-rule-port/v1`. Wait for it before
@@ -255,7 +255,7 @@ the automation may send the key, so the person approving sees it.
   `agent_api_key` destination: `{kind: "agent_api_key", use}`, where `use` is
   `{host, path_prefix, location}` or `{rules: [{host, path_prefix}, …],
   location}`, with the same grammar, ordering and refusal paths, and since
-  0.77.0 the same [ports and IP addresses](#ports-and-ip-addresses-0770). No other
+  0.78.0 the same [ports and IP addresses](#ports-and-ip-addresses-0780). No other
   destination kind is accepted and `machine_id` is forbidden.
 - `methods` stays a row member, required as before.
 - The destination is not part of the row key, as for a secret. The signed

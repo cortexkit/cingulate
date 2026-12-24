@@ -7,7 +7,7 @@ use cingulate_decode::{
     hidden_characters::{is_sentence_hidden, is_strict_name_hidden},
     AccessRequest, ConfigPlan, ConsentRequest, SecretUse,
 };
-use cingulate_grant::{render, GrantPayload, Holder};
+use cingulate_grant::{render, rule_text, GrantPayload, Holder};
 use cingulate_statements::{AccessChange, Body, Destination, LocalProgram, Statement};
 
 use super::{
@@ -141,16 +141,17 @@ fn secret_use(body: &SecretUse) -> Result<String> {
 fn one_secret(statement: &Statement) -> String {
     match statement.body() {
         Body::AgentSecret(body) => {
-            let hosts: Vec<_> = match &body.destination {
-                Destination::ApiKey { rules, .. } => {
-                    rules.iter().map(|rule| rule.host.as_str()).collect()
-                }
-                Destination::Login { origins } => origins
-                    .iter()
-                    .map(|origin| origin.strip_prefix("https://").unwrap_or(origin))
+            // Another port is another place, so it stands in the short line, too.
+            let places: Vec<_> = match &body.destination {
+                Destination::ApiKey { rules, .. } => (rules.iter())
+                    .map(|rule| rule_text(&rule.host, rule.port, ""))
+                    .collect(),
+                Destination::Login { origins } => (origins.iter())
+                    .map(|origin| origin.strip_prefix("https://").unwrap_or(origin).to_owned())
                     .collect(),
             };
-            format!("Use \"{}\" for {}", body.secret.name, distinct(hosts))
+            let places = distinct(places.iter().map(String::as_str).collect());
+            format!("Use \"{}\" for {places}", body.secret.name)
         }
         Body::LocalProgram(body) => match &body.program {
             LocalProgram::Sudo { secret, .. } => format!("Use \"{}\" for sudo", secret.name),

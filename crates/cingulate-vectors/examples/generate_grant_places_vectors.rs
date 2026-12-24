@@ -371,13 +371,13 @@ fn cases() -> Vec<(&'static str, PayloadKind, GrantInput, Vec<String>)> {
             "older-agent-secret-with-workers",
             PayloadKind::V2,
             secret("agent-secret-with-workers"),
-            lines(&["Cedar and its workers may use this secret with Secret github-token, sent only to api.github.com/repos."]),
+            lines(&["Cedar and its workers may use the secret github-token, sent only to api.github.com/repos."]),
         ),
         (
             "older-local-program",
             PayloadKind::V2,
             secret("local-program"),
-            lines(&["Cedar may use this secret with Secret sudo-password, used by sudo on Study computer."]),
+            lines(&["Cedar may use the secret sudo-password, used by sudo on Study computer."]),
         ),
         (
             "older-automation-with-groups",
@@ -395,7 +395,7 @@ fn cases() -> Vec<(&'static str, PayloadKind, GrantInput, Vec<String>)> {
             "line-leaves-out-targets",
             PayloadKind::V2,
             many_targets,
-            lines(&["Cedar may use this secret with Secret github-token, sent only to server-1.a-rather-long-name.example.com/version-1/part-1, server-2.a-rather-long-name.example.com/version-1/part-2, server-3.a-rather-long-name.example.com/version-1/part-3, server-4.a-rather-long-name.example.com/version-1/part-4, server-5.a-rather-long-name.example.com/version-1/part-5 and 3 more."]),
+            lines(&["Cedar may use the secret github-token, sent only to server-1.a-rather-long-name.example.com/version-1/part-1, server-2.a-rather-long-name.example.com/version-1/part-2, server-3.a-rather-long-name.example.com/version-1/part-3, server-4.a-rather-long-name.example.com/version-1/part-4, server-5.a-rather-long-name.example.com/version-1/part-5 and 3 more."]),
         ),
     ]
 }

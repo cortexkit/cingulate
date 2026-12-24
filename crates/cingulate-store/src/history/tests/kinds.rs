@@ -64,6 +64,8 @@ fn cases() -> Vec<Case> {
         case("grant-card-secrets-v1/cases.json","/cases/0/file/params","decline","Secret github-token, sent only to api.github.com/repos. For the automation daily-fetch, on {computer:10000000000000000000000000000000}.",[("daily-fetch","Secret github-token · Can send: Use this secret · Sent only to api.github.com/repos · GET, POST · Version 7 on {computer:10000000000000000000000000000000}"),("Computers",ONE)]),
         case("grant-card-alternatives-v1/cases.json","/served/file/params","grant:16161616161616161616161616161616","Secret github-token, sent only to *.github.com/repos. For {agent:agent-A}, on {computer:10000000000000000000000000000000}.",[("{agent:agent-A}","Secret github-token · Can send: Use this secret · Sent only to *.github.com/repos · Covers only this Fonso, not its workers"),("Computers",ONE)]),
         case("grant-card-alternatives-v1/cases.json","/served/file/params","grant:24242424242424242424242424242424","Secret github-token, sent only to *.github.com/repos. For {agent:agent-A} and its workers, on {computer:10000000000000000000000000000000}.",[("{agent:agent-A}","Secret github-token · Can send: Use this secret · Sent only to *.github.com/repos · Covers the Fonso and all its workers"),("Computers",ONE)]),
+        case("secret-rule-port-v1/permission-card.json","/paired-phone/file/params","approve","Secret home-server-key, sent only to 192.0.2.10, [2001:db8::1]:8443/v1, api.example.com/v1, nas.home.example:8443. For {agent:agent-A}, on 2 computers.",[("{agent:agent-A}","Secret home-server-key · Can send: Use this secret · Sent only to 192.0.2.10, [2001:db8::1]:8443/v1, api.example.com/v1, nas.home.example:8443 · Covers only this Fonso, not its workers"),("Computers","{computer:10000000000000000000000000000000}\n{computer:20000000000000000000000000000000}")]),
+        case("secret-rule-port-v1/install-card.json","/paired-phone/file/params","install","Install the automation \"daily-fetch\"",[("example-key","Sent only to api.example.com/v1 · GET"),("home-server-key","Sent only to nas.home.example:8443 · GET")]),
         case("grant-card-alternatives-v1/cases.json","/served/file/params","decline","Secret github-token, sent only to *.github.com/repos. For {agent:agent-A}, on {computer:10000000000000000000000000000000}.",[("{agent:agent-A}","Secret github-token · Can send: Use this secret · Sent only to *.github.com/repos"),("Computers",ONE)]),
         case("grant-card-batch-v2/two-records.json","/filing/params","approve","2 permissions for 1 Fonso and 1 automation, on {computer:10000000000000000000000000000000}.",[("{agent:agent-A}","Secret github-token · Can send: Use this secret · Sent only to api.github.com/repos · Covers only this Fonso, not its workers"),("daily-fetch","Secret github-token · Can send: Use this secret · Sent only to api.github.com/repos · GET, POST · Version 7 on {computer:10000000000000000000000000000000}"),("Computers",ONE)]),
         case("bot-grants-served-v1/named-cards.json","/cases/0/file/params","approve","4 permissions for 3 Fonsos, on {computer:0000000000000000000000000000000a}.",[("{agent:agent_example_a}","example-one-alfonso in example-org/demo · Can read: Read · Can change: Change · Can send: Send"),("{agent:agent_example_a}","example-one-alfonso in example-org/site · Can read: Read · Can change: Change · Can send: Send"),("{agent:agent_example_b}","example-two-alfonso in example-org/tools · Can read: Read · Can change: Change · Can send: Send"),("{agent:agent_example_c}","example-three-alfonso in example-org/docs · Can read: Read · Can change: Change · Can send: Send"),("Computers","{computer:0000000000000000000000000000000a}")]),
@@ -267,6 +269,20 @@ fn secret(change: impl FnOnce(&mut Value)) -> Value {
     change(&mut statement);
     json!({"request_id":statement["request_id"],
         "statement_b64url":URL_SAFE_NO_PAD.encode(statement.to_string())})
+}
+
+#[test]
+fn a_saved_key_for_another_port_says_so() {
+    let f = Scratch::new();
+    let item = secret(|statement| statement["use"]["port"] = json!(8443));
+    let id = f.file(json!({"kind":"secret_use","secret_use":{"items":[item]}}));
+    f.answer(&id, "decline", 1001).unwrap();
+    let entry = f.entry(&id);
+    assert_eq!(entry["summary"], "Use \"key\" for x.test:8443");
+    assert_eq!(
+        entry["details"],
+        pairs([("key", "Sent only to x.test:8443/repos/a")])
+    );
 }
 
 #[test]

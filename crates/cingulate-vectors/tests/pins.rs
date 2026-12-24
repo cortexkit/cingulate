@@ -707,6 +707,16 @@ fn windows_paths_manifest_covers_exact_bytes() {
 }
 
 #[test]
+fn secret_rule_port_manifest_is_pinned_and_covers_exact_bytes() {
+    let name = "secret-rule-port-v1";
+    pin(
+        name,
+        "4fd447fcbff75e9ac42d8dbf44315298dab7101432f5f159d00a81e028b58d8e",
+    );
+    coverage(name, 4);
+}
+
+#[test]
 fn vault_statements_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "vault-statements-v1";
     pin(

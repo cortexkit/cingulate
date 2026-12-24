@@ -1552,7 +1552,7 @@ as `<host>[:<port>]<path_prefix>`, with an IPv6 address in brackets:
 `cingulate-statements` gives this text, and `destination_line` on grant cards uses it.
 An app whose reader doesn't know `port` can't read such a card; the person then
 answers on another device. Cingulate advertises `secret-rule-port/v1`. The rules are in
-[grant-payload-v2](grant-payload-v2.md#ports-and-ip-addresses-0770), and there are
+[grant-payload-v2](grant-payload-v2.md#ports-and-ip-addresses-0780), and there are
 [samples](../../test-vectors/secret-rule-port-v1/README.md).
 
 Render rules and origins in their canonical signed order. Show all hosts and

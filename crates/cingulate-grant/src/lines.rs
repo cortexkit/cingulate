@@ -254,18 +254,24 @@ pub fn permission_lines(payload: &GrantPayload, names: &Names) -> Vec<String> {
                 } => " and its workers may ",
                 _ => " may ",
             });
-            line.labels(
-                (row.groups().iter().map(|group| group.label.as_str()))
-                    .chain(row.actions().iter().map(|action| action.label.as_str())),
-            );
             let Subject {
                 kind,
                 id,
                 destination,
             } = row.subject();
-            if !built_in_browser(*kind, id) {
-                line.text(" with ");
-                line.name(&card.subject.name);
+            if *kind == SubjectKind::Secret {
+                // Its one action is "Use this secret", and its name says "Secret" too.
+                line.text("use the ");
+                line.name(&lowercase_first(&card.subject.name));
+            } else {
+                line.labels(
+                    (row.groups().iter().map(|group| group.label.as_str()))
+                        .chain(row.actions().iter().map(|action| action.label.as_str())),
+                );
+                if !built_in_browser(*kind, id) {
+                    line.text(" with ");
+                    line.name(&card.subject.name);
+                }
             }
             if let Some(resource) = row.resource() {
                 line.text(format!("{}{}", preposition(resource), resource.label));

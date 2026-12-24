@@ -57,7 +57,13 @@ fn destination_facts(destination: &Destination) -> Value {
         } => {
             let rules: Vec<_> = rules
                 .iter()
-                .map(|rule| json!({"host": rule.host, "path_prefix": rule.path_prefix}))
+                .map(|rule| {
+                    let mut facts = json!({"host": rule.host, "path_prefix": rule.path_prefix});
+                    if let Some(port) = rule.port {
+                        facts["port"] = json!(port);
+                    }
+                    facts
+                })
                 .collect();
             json!({"kind": "api_key", "rules": rules, "location": location, "methods": methods,
                 "flat": flat})

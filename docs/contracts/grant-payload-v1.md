@@ -126,7 +126,10 @@ program would repair, and refuses it at `rows[i].resource.key`:
   otherwise it shows the whole origin: "http://www.example.com only".
 
 The decoder doesn't know whether a website is public. The guard decides that.
-A decoder before 0.6.0 refuses both kinds at `rows[i].resource.kind`.
+A decoder before 0.6.0 refuses both kinds at `rows[i].resource.kind`. So a guard files
+a card with one only when `catalog.list` advertises `grant-places/v1` for Cingulate
+(0.78.0). An app with an older decoder can't read such a card; the person then answers
+on another device.
 
 ### Row key
 
@@ -203,6 +206,7 @@ contain them and stays as it was.
 - "Cedar may send email with Gmail to anna@example.com."
 - "Cedar may browse on example.com and everything below it."
 - "Everybody in Garden may read notes with Example Notes."
+- "Cedar may use the secret github-token, sent only to api.github.com/repos."
 
 A sentence has these parts:
 
@@ -211,7 +215,8 @@ A sentence has these parts:
    workers" and "The automation ‹flow_id›".
 2. "may", and the labels of the row's groups and then of its actions, each with a
    lowercase first letter, joined with commas and "and".
-3. "with ‹subject›". It is left out for the ability `browser`.
+3. "with ‹subject›". It is left out for the ability `browser`. For a secret, "use the
+   secret ‹name›" stands in place of 2 and 3.
 4. The resource's label, after "to" for `email` and after "on" for every other kind.
 5. For a subject with a destination, a comma and the card's `destination_line` with a
    lowercase first letter: ", sent only to api.example.com/v1".

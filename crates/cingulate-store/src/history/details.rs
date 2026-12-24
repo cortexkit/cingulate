@@ -316,10 +316,7 @@ fn secret(statement: &Statement, list: &mut Vec<Fact>) {
     };
     let (targets, methods) = match destination {
         Destination::ApiKey { rules, methods, .. } => (
-            rules
-                .iter()
-                .map(|rule| format!("{}{}", rule.host, rule.path_prefix))
-                .collect::<Vec<_>>(),
+            rules.iter().map(|rule| rule.text()).collect::<Vec<_>>(),
             methods.as_ref(),
         ),
         Destination::Login { origins } => (origins.clone(), None),

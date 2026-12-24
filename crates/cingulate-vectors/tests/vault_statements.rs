@@ -155,8 +155,9 @@ fn filed(bytes: &[u8]) -> Result<(), Refusal> {
 #[test]
 fn recorded_statements_are_read_by_the_crate_exactly_when_approvals_files_them() {
     let recorded = Recorded::read();
-    // What Approvals said to each statement before it used the crate. It keeps
-    // the comparison honest now that both sides share a reader.
+    // What Approvals said to each statement before it used the crate, and to the
+    // later ones about ports when they were recorded. It keeps the comparison
+    // honest now that both sides share a reader.
     let before: BTreeMap<String, Value> =
         serde_json::from_str(include_str!("fixtures/vault-statement-refusals.json")).unwrap();
     let mut seen = BTreeSet::new();

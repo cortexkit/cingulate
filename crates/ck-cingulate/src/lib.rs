@@ -416,6 +416,9 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 // Both signed forms of a secret's use accept a port or an IP address.
                 // The vault waits for this before it sends such a rule.
                 "secret-rule-port/v1".into(),
+                // A permission may name an email address, a domain or a website.
+                // A guard waits for this before it files a card with one.
+                "grant-places/v1".into(),
                 "grant-subject-names/v1".into(),
                 "fleet-setting-publish/v1".into(),
                 "manifest-binding-approval/v1".into(),

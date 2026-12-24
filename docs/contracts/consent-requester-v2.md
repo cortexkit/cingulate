@@ -1692,7 +1692,7 @@ with an automation holder or secret subject (0.50.0). These cards need the
 `grant-card-groups` if any row contains groups. The record and payload `issuer`
 are both `claustrum` for vault cards. The signed destination and, where required,
 row-level `methods` describe the permitted use; the vault enforces them.
-(0.77.0) A destination may name a [port or an IP address](grant-payload-v2.md#ports-and-ip-addresses-0770)
+(0.78.0) A destination may name a [port or an IP address](grant-payload-v2.md#ports-and-ip-addresses-0780)
 when `catalog.list` also advertises `secret-rule-port/v1`.
 (0.70.0) The signed payload names a bot or a saved key only by its ID. When
 `catalog.list` advertises `grant-subject-names/v1`, a card with one record or a
@@ -2119,10 +2119,10 @@ For API keys in either family and any version, `location` must be one of:
 | `json_pointer:` | A pointer starting with `/`, at most 256 bytes of `0x21`–`0x7e`, with `~` only as `~0` or `~1` |
 | `authorization_basic:` | A user of 1–128 bytes of `A-Za-z0-9._@+-` |
 
-(0.77.0) A rule, and the flat single-host form, may carry `port` beside `host` and
+(0.78.0) A rule, and the flat single-host form, may carry `port` beside `host` and
 `path_prefix`, and `host` may be an IP address, in every version of the use and flow
 statements, fleet ones too. The rules are those of
-[grant payloads](grant-payload-v2.md#ports-and-ip-addresses-0770). Send such a
+[grant payloads](grant-payload-v2.md#ports-and-ip-addresses-0780). Send such a
 statement only when `catalog.list` advertises `secret-rule-port/v1`.
 
 In v1 and v2, the flat API-key `use.host` must be nonempty and contain no `*`.

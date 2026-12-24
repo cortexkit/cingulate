@@ -54,6 +54,11 @@
     "message": "invalid secret approval statement or envelope",
     "reason": "statement_invalid"
   },
+  "19a66c740b9851addad39a6f38c4c7416e0c084a5a4d2436151aea904b112902": {
+    "code": "elicitation_invalid_flow_secrets",
+    "message": "flow_install.secrets[0] statement use.rules port must be a whole number from 1 to 65535 and must be left out when it is 443",
+    "reason": "statement_invalid"
+  },
   "1ae3295d53dbde6bc248b7cde9aa601c4414e8ed22aca768ebeae621399d6172": {
     "code": "elicitation_invalid_request",
     "message": "invalid secret approval statement or envelope",
@@ -74,6 +79,11 @@
     "message": "invalid secret approval statement or envelope",
     "reason": "statement_invalid"
   },
+  "236caeb9ef9feeeb5376791dcb3d0b9775a4b8ecfb0b43a0f959a32540786496": {
+    "code": "elicitation_invalid_flow_secrets",
+    "message": "flow_install.secrets[0] statement use.port must be a whole number from 1 to 65535 and must be left out when it is 443",
+    "reason": "statement_invalid"
+  },
   "263a00be552ca6cb441bf846030f5df7fd599b98c73b2ce66cacbae05588871a": {
     "code": "elicitation_invalid_request",
     "message": "invalid secret approval statement or envelope",
@@ -82,6 +92,11 @@
   "2d01738a30db1ac0853dd7ec5ac084515dfca4fb293113ab44052e63a3a3ca44": {
     "code": "elicitation_invalid_request",
     "message": "invalid secret approval statement or envelope",
+    "reason": "statement_invalid"
+  },
+  "2e0665cb1ec2ebeb1ea0c16b444c7c7133d7f46fc937e2a397c9c8e16b52d104": {
+    "code": "elicitation_invalid_flow_secrets",
+    "message": "flow_install.secrets[0] statement use.rules must be strictly ascending by host, then path_prefix, then port",
     "reason": "statement_invalid"
   },
   "2ee9c8a0104c05bd020c1063fc01855604e56a1562d7a14a58c468d6872f3c57": {
@@ -114,6 +129,11 @@
     "message": "invalid secret approval statement or envelope",
     "reason": "statement_invalid"
   },
+  "4c1b4e02a8e068938a85f68564eecb71c85307d5c38ecc081d8b2642b92a4155": {
+    "code": "elicitation_invalid_flow_secrets",
+    "message": "flow_install.secrets[0] statement use.host must be nonempty and contain no wildcard",
+    "reason": "statement_invalid"
+  },
   "4f4d63b59f89f667ec46729c50aaf1231bdb37114e29989954cce827a94fbd7d": {
     "code": "elicitation_invalid_request",
     "message": "invalid secret approval statement or envelope",
@@ -139,9 +159,19 @@
     "message": "invalid flow secret statements",
     "reason": "statement_invalid"
   },
+  "57ca2a3260e8fce57de119ba223fdc1e5d1aacf0fbb636ed0b7af0014fb25403": {
+    "code": "elicitation_invalid_flow_secrets",
+    "message": "flow_install.secrets[0] statement use.port must be a whole number from 1 to 65535 and must be left out when it is 443",
+    "reason": "statement_invalid"
+  },
   "5b2878f6f8b57948251adcc976cc78d5efdf3137b317bb70f038c4da53fb7243": {
     "code": "elicitation_invalid_request",
     "message": "invalid secret approval statement or envelope",
+    "reason": "statement_invalid"
+  },
+  "614208caf0f6787c6836761f91b08ad5c4411a9cfaa4a6bc2ada2c9f0c9b9f2e": {
+    "code": "elicitation_invalid_flow_secrets",
+    "message": "flow_install.secrets[0] statement use.port must be a whole number from 1 to 65535 and must be left out when it is 443",
     "reason": "statement_invalid"
   },
   "62f4888d610b5a85dc07d03e701e63a3f1981c180f066338ae55cc8bee1d5e4d": {
@@ -172,6 +202,11 @@
   "73eb8ddd47f25a12c486b198a77cbf45d9a5300f8f3fe2313af0924b7253ae18": {
     "code": "elicitation_invalid_request",
     "message": "invalid secret approval statement or envelope",
+    "reason": "statement_invalid"
+  },
+  "786c7488bbf25680af264b417d71bc79a934d824d95d9c198e53c43bee0ede00": {
+    "code": "elicitation_invalid_flow_secrets",
+    "message": "flow_install.secrets[0] statement use.port must be a whole number from 1 to 65535 and must be left out when it is 443",
     "reason": "statement_invalid"
   },
   "7890d828dfbbd116a76e9103c580e22ac282f3bbeb2343981e344fb3a0d2fbb7": {
@@ -299,6 +334,11 @@
     "message": "flow_install.secrets[0] statement use.rules requires a wildcard host when there is only one rule",
     "reason": "statement_invalid"
   },
+  "c02f8d8c894c610886fb59aa4344ab48439af34b4579b55b64f8da10aecdb9ba": {
+    "code": "elicitation_invalid_flow_secrets",
+    "message": "invalid flow secret statements",
+    "reason": "statement_invalid"
+  },
   "c364551b40b560968ba6305e2ed06fbed84f80f49a96e68321d4cb812637d6d9": {
     "code": "elicitation_invalid_request",
     "message": "invalid secret approval statement or envelope",
@@ -392,6 +432,11 @@
   "f90b109d49f7d3a0098bd7b4b8f19d43456ee4200fe5fe6f5f901f4f3bd64706": {
     "code": "elicitation_invalid_flow_secrets",
     "message": "invalid flow secret statements",
+    "reason": "statement_invalid"
+  },
+  "fbe6f5e82692556de8a4906dcaddbfb56c9bc1105ca5820ca0f39489bb074712": {
+    "code": "elicitation_invalid_flow_secrets",
+    "message": "flow_install.secrets[0] statement use.port must be a whole number from 1 to 65535 and must be left out when it is 443",
     "reason": "statement_invalid"
   },
   "fe272d642fe96f3fb763fb79a4285cded24b69f493ffc8fe25182f7d7ca1107a": {

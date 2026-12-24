@@ -10,8 +10,8 @@ description = "Durable, orchestrator-independent consent card lifecycle and feed
 [dependencies]
 base64 = "0.22"
 cingulate-decode = { path = "../cingulate-decode" }
-cingulate-grant = { version = "0.4.1", path = "../cingulate-grant" }
-cingulate-statements = { version = "0.1", path = "../cingulate-statements" }
+cingulate-grant = { version = "0.6.0", path = "../cingulate-grant" }
+cingulate-statements = { version = "0.2", path = "../cingulate-statements" }
 cortexkit-lease = "=0.1.12"
 cortexkit-store = { version = "=0.5.7", features = ["sqlite"] }
 cortexkit-store-types = "=0.2.4"
