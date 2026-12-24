@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
 use cingulate_decode::{
     ConsentRequest, FlowInstallSecrets, GrantCardBody, GrantLocalAnswer, GrantRequest,
@@ -6,7 +8,7 @@ use rusqlite::{params, Connection};
 
 use crate::{
     chooses_grant, record::BatchGrantContainer, refuse, AnswerProvenance, ElicitationRecord, Error,
-    GrantApproval, Result, State,
+    GrantApproval, RequestIdentity, Result, State,
 };
 
 type Container = (String, Vec<u8>);
@@ -140,6 +142,88 @@ pub(super) fn local_answer(
             "a paired device's local choice requires a signed secretUseAnswer",
         )),
     }
+}
+
+/// The ids of the records that a grant card, or an automation install card with
+/// grant entries, asks to approve.
+fn record_ids(
+    request: &ConsentRequest,
+) -> std::result::Result<BTreeSet<String>, cingulate_decode::Refusal> {
+    if let Some(grant) = &request.grant {
+        return Ok(grant
+            .payloads()?
+            .iter()
+            .map(|payload| payload.grant_id().to_owned())
+            .collect());
+    }
+    Ok(request
+        .retained_flow_install_secrets()?
+        .into_iter()
+        .flat_map(|body| body.grants)
+        .map(|grant| grant.grant_id)
+        .collect())
+}
+
+/// Refuse a filing with a record that waits on another card or was approved:
+/// each record is signed and sent once, so the person could never approve the
+/// second card. A requester that lost its reply and files the same again
+/// without a `dedup_key` gets its open card back. A card found overdue here is
+/// expired and added to `settlements`; its records are free again.
+pub(super) fn find_repeat(
+    conn: &Connection,
+    identity: &RequestIdentity,
+    request: &ConsentRequest,
+    now_ms: i64,
+    settlements: &mut Vec<ElicitationRecord>,
+) -> Result<Option<ElicitationRecord>> {
+    let filed = record_ids(request).map_err(Error::Refused)?;
+    for id in &filed {
+        let approved: bool = conn.query_row(
+            "SELECT EXISTS(SELECT 1 FROM grant_card_outbox WHERE grant_id=?1)",
+            [id],
+            |row| row.get(0),
+        )?;
+        if approved {
+            return Err(refuse(
+                "elicitation_request_conflict",
+                &format!("grant {id} was already approved"),
+            ));
+        }
+    }
+    if filed.is_empty() {
+        return Ok(None);
+    }
+    let open = crate::ids(
+        conn,
+        "SELECT elicitation_id FROM elicitation_records \
+         WHERE state='pending' AND (grant_card=1 OR flow_install_grants=1) ORDER BY elicitation_id",
+        [],
+    )?;
+    for card_id in open {
+        let Some(mut card) = crate::load(conn, &card_id)? else {
+            continue;
+        };
+        let waiting = record_ids(&card.request).unwrap_or_default();
+        let Some(repeated) = filed.intersection(&waiting).next() else {
+            continue;
+        };
+        if card.expires_at_ms.is_some_and(|expiry| expiry <= now_ms) {
+            crate::expire(conn, &mut card, now_ms)?;
+            settlements.push(card);
+            continue;
+        }
+        if request.dedup_key.is_none()
+            && crate::check_owner(conn, &identity.owner, &card_id).is_ok()
+            && crate::same_content(&card, request, &identity.subject)
+        {
+            return Ok(Some(card));
+        }
+        return Err(refuse(
+            "elicitation_request_conflict",
+            &format!("grant {repeated} already waits for an answer on another card"),
+        ));
+    }
+    Ok(None)
 }
 
 fn load(conn: &Connection, record: &ElicitationRecord, id: &str) -> Result<Vec<u8>> {

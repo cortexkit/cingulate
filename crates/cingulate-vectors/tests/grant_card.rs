@@ -192,6 +192,120 @@ async fn grant_card_outbox_insert_failure_rolls_back_approval() {
     assert_eq!(answers["records"], json!([]));
 }
 
+async fn conflict(f: &support::Fixture, filer: &ck_cingulate::Stamp, filing: serde_json::Value) {
+    let error = f.call(filer, "consent.request", filing).await.unwrap_err();
+    assert_eq!(error["code"], "elicitation_request_conflict", "{error}");
+}
+
+#[tokio::test]
+async fn a_grant_filed_again_returns_its_open_card_and_any_other_overlap_is_refused() {
+    use ck_cingulate::Clock as _;
+    use grant_card::{approval, filer, filing, fixture, phone, DELIVERY, FEATURE};
+    let f = fixture().await;
+    let guard = filer("plexus");
+    let grant = filing("plexus", DELIVERY);
+    let mut keyed = grant.clone();
+    keyed["dedup_key"] = json!("setup");
+
+    let id = f.request(&guard, grant.clone()).await;
+    assert_eq!(f.request(&guard, grant.clone()).await, id);
+    conflict(&f, &guard, keyed.clone()).await;
+
+    // Declined, withdrawn and expired cards leave their record free.
+    f.ok(
+        &phone(),
+        "consent.answer",
+        json!({"elicitationId":id,"choiceId":"decline","clientFeatures":[FEATURE]}),
+    )
+    .await;
+    let withdrawn = f.request(&guard, keyed.clone()).await;
+    assert_ne!(withdrawn, id);
+    assert_eq!(f.request(&guard, keyed.clone()).await, withdrawn);
+    f.ok(
+        &guard,
+        "consent.withdraw",
+        json!({"elicitation_id":withdrawn}),
+    )
+    .await;
+    let mut short = grant.clone();
+    short["expires_in_ms"] = json!(5_000);
+    let expired = f.request(&guard, short).await;
+    f.clock.set(f.clock.now_ms() + 5_000);
+    let id = f.request(&guard, grant.clone()).await;
+    assert_ne!(id, expired);
+    assert_eq!(
+        f.stored_record(&expired).state,
+        cingulate_store::State::Expired
+    );
+
+    let approve = approval(&id, &"56".repeat(32), &[0xA5; 256]);
+    assert_eq!(f.ok(&phone(), "consent.answer", approve).await["ok"], true);
+    conflict(&f, &guard, grant).await;
+    conflict(&f, &guard, keyed).await;
+}
+
+#[tokio::test]
+async fn a_batch_cannot_repeat_a_record_of_another_card() {
+    let vectors: serde_json::Value = serde_json::from_slice(
+        &fs::read(support::corpus("grant-card-batch-v1").join("cases.json")).unwrap(),
+    )
+    .unwrap();
+    let batch = vectors["approved"]["file"]["params"].clone();
+    let guard = grant_card::filer("claustrum");
+    let single = json!({"kind":"grant","grant":batch["grant"]["records"][1]});
+
+    let f = grant_card::fixture().await;
+    let id = f.request(&guard, batch.clone()).await;
+    assert_eq!(f.request(&guard, batch.clone()).await, id);
+    conflict(&f, &guard, single.clone()).await;
+
+    let f = grant_card::fixture().await;
+    f.request(&guard, single).await;
+    conflict(&f, &guard, batch).await;
+}
+
+/// Older versions let two cards with the same record wait side by side.
+#[tokio::test]
+async fn the_second_approval_of_one_record_is_refused_without_a_database_error() {
+    use grant_card::{approval, filer, filing, fixture, phone, DELIVERY, FEATURE};
+    let f = fixture().await;
+    let guard = filer("plexus");
+    let hide = |hidden: bool| {
+        f.sql()
+            .execute("UPDATE elicitation_records SET grant_card=?1", [!hidden])
+            .unwrap();
+    };
+    let first = f.request(&guard, filing("plexus", DELIVERY)).await;
+    hide(true);
+    let second = f.request(&guard, filing("plexus", DELIVERY)).await;
+    hide(false);
+    assert_ne!(first, second);
+    let approve = |id: &str| approval(id, &"56".repeat(32), &[0xA5; 256]);
+    f.ok(&phone(), "consent.answer", approve(&first)).await;
+    let error = f
+        .call(&phone(), "consent.answer", approve(&second))
+        .await
+        .unwrap_err();
+    assert_eq!(error["code"], "elicitation_request_conflict");
+    let message = error["message"].as_str().unwrap();
+    assert!(
+        message.contains("already approved on another card"),
+        "{message}"
+    );
+    assert_eq!(
+        f.stored_record(&second).state,
+        cingulate_store::State::Pending
+    );
+    let declined = f
+        .ok(
+            &phone(),
+            "consent.answer",
+            json!({"elicitationId":second,"choiceId":"decline","clientFeatures":[FEATURE]}),
+        )
+        .await;
+    assert_eq!(declined["ok"], true);
+}
+
 #[tokio::test]
 async fn grant_card_watch_hides_removal_after_pruning() {
     use cingulate_store::RETENTION_MS;

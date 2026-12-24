@@ -22,10 +22,10 @@ static NEXT_TEMP: AtomicU64 = AtomicU64::new(0);
 
 #[path = "lifecycle/grant_revoke.rs"]
 mod grant_revoke;
-#[path = "lifecycle/open_cards.rs"]
-mod open_cards;
 #[path = "lifecycle/long_running.rs"]
 mod long_running;
+#[path = "lifecycle/open_cards.rs"]
+mod open_cards;
 #[path = "lifecycle/prefrontal.rs"]
 mod prefrontal;
 

@@ -859,6 +859,15 @@ impl ConsentStore {
                     settlements.push(old);
                 }
             }
+            if let Some(record) =
+                grant_cards::find_repeat(tx, identity, &request, now_ms, &mut settlements)?
+            {
+                return Ok(CreateResult {
+                    record,
+                    created: false,
+                    settlements,
+                });
+            }
             // A repeated filing returned its open card above, also when one of
             // that card's permissions has ended since.
             grant_cards::refuse_ended_filing(&request, flow_secrets.as_ref(), now_ms)?;
@@ -1532,11 +1541,20 @@ impl ConsentStore {
                 )?;
                 for (grant_id, bytes) in grant_containers.iter().map(|(id, bytes)| (id, bytes))
                     .chain(flow_containers.iter().map(|(_, id, bytes)| (id, bytes))) {
-                    tx.execute(
+                    let queued = tx.execute(
                         "INSERT INTO grant_card_outbox (grant_id, elicitation_id, container, state, deliver_until_ms) \
-                         VALUES (?1, ?2, ?3, 'unpublished', json_extract(CAST(?3 AS TEXT), '$.record.deliver_until_ms'))",
+                         VALUES (?1, ?2, ?3, 'unpublished', json_extract(CAST(?3 AS TEXT), '$.record.deliver_until_ms')) \
+                         ON CONFLICT(grant_id) DO NOTHING",
                         params![grant_id, id, bytes],
                     )?;
+                    // Filing refuses a repeated record. Only cards that an older
+                    // version left open can still share one.
+                    if queued == 0 {
+                        return Err(refuse(
+                            "elicitation_request_conflict",
+                            "this permission was already approved on another card",
+                        ));
+                    }
                 }
                 if record.request.inputs.as_ref().is_some_and(|inputs| !inputs.is_empty()) {
                     tx.execute(

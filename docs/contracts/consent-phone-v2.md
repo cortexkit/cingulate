@@ -1098,7 +1098,10 @@ signer, not the record bytes directly. Send the signature as unpadded base64url
 (DER P-256 ECDSA up to 72 bytes, or raw 256-byte RSA-2048). The device
 asks the person to "Verify it's you" (for example with biometrics or a password) before
 signing; Cingulate does not call `operator.confirm`. A malformed `grantSignature`
-returns `elicitation_invalid_answer` and leaves the card pending. Cingulate checks
+returns `elicitation_invalid_answer` and leaves the card pending. If another card
+with the same permission was approved before, the approval refuses
+`elicitation_request_conflict` and the card stays open; it can only be declined. New
+cards can't get into this state. Cingulate checks
 only the shape; the enforcing guard verifies the container.
 
 A permission's time runs from the filing, so it can end while its card is still open.

@@ -425,6 +425,13 @@ async fn check_card_deadline(tagged: bool) {
     )
     .await;
     assert_eq!(card["expiresAtMs"], 300_000);
+    ok(
+        &f.handler,
+        &basal(),
+        "consent.withdraw",
+        json!({"elicitation_id":id}),
+    )
+    .await;
     let mut filed = two_grants();
     filed["expires_in_ms"] = json!(5_000);
     let id = f.request(&basal(), filed).await;
@@ -773,6 +780,34 @@ async fn a_refused_answer_returns_the_card_that_a_read_returns() {
     let member = card.as_object_mut().unwrap().remove("signatureList");
     assert!(member.is_some());
     assert_eq!(reply["elicitation"], card);
+}
+
+#[tokio::test]
+async fn an_install_card_cannot_repeat_a_grant_of_another_card() {
+    let f = grant_fixture().await;
+    let id = f.request(&basal(), two_grants()).await;
+    assert_eq!(f.request(&basal(), two_grants()).await, id);
+    let overlapping = filing(vec![entry(
+        13,
+        Spec {
+            id: 0x32,
+            ..Spec::default()
+        },
+    )]);
+    let code = "elicitation_request_conflict";
+    error(
+        &f.handler,
+        &basal(),
+        "consent.request",
+        overlapping.clone(),
+        code,
+    )
+    .await;
+    let reply = approve(&f, &paired_phone(), &id, &FEATURES, json!({})).await;
+    assert_eq!(reply["ok"], true);
+    for filed in [two_grants(), overlapping] {
+        error(&f.handler, &basal(), "consent.request", filed, code).await;
+    }
 }
 
 #[tokio::test]

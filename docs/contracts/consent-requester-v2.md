@@ -1525,6 +1525,14 @@ The record's `deliver_until_ms` may be at most 7 days after its `issued_at_ms`.
 Since 0.70.0 a longer window refuses `elicitation_invalid_request`, because apps
 and guards would refuse the record later.
 
+Each record is signed and sent once, so it can wait on one card only. If you lost
+the reply to a filing without `dedup_key`, file exactly the same again: you get the
+ID of the open card. With a `dedup_key`, the ordinary refresh does this. Every other
+filing with a record that waits on another card, or that was already approved,
+refuses `elicitation_request_conflict` and stores nothing. You may file a record
+again after its card was declined, withdrawn or expired. This holds for all grant
+cards and for [grant entries of an automation install card](#automation-install-grant-entries-0510).
+
 The payload's `issuer` must equal the module ID in the daemon's route stamp,
 without the `reserved:` prefix. Wrong filers or issuers refuse
 `elicitation_requester_refused`. Bad records or payloads return
@@ -1783,7 +1791,8 @@ deadline. In addition:
 - the holder's `machine_id` is this computer's Connected Devices machine id: the
   `self` entry of `callosum.computers_read`, the same read that names computers
   on grant cards;
-- grant ids are distinct on the card.
+- grant ids are distinct on the card. A grant that waits on another card or was
+  already approved refuses as [on grant cards](#grant-cards-0450).
 
 A failed check refuses `elicitation_invalid_request`, naming the entry and the
 field, for example
