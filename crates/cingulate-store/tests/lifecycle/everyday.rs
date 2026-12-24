@@ -188,6 +188,7 @@ fn a_head_relay_follows_the_setting() {
         harness: "aft".into(),
         head: Some(head.clone()),
         project: None,
+        worker_title: None,
     };
     let ask = json!({"kind":"tool_permission", "call_key":"call", "tool":"read",
         "operation":"read", "paths":["/example/report"], "reason":"Read the report",
