@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **0.6.1:** `permission_lines` names first what a permission lets somebody read, then
+  what it changes and what it sends. Commas set off a longer action, so that its end
+  isn't read as part of the others: "Cedar may read, and change things after
+  asking you, with Notes."
 - **0.6.1:** A refusal for an address or a domain at iCloud or Proton also covers the
   provider's other domains (icloud.com, me.com and mac.com; proton.me, protonmail.com
   and pm.me), as it does at Gmail. At Proton, dots, hyphens and underscores before the

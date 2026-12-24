@@ -224,8 +224,12 @@ A sentence has these parts:
 1. The holder: an agent's or a package's name, "Everybody in ‹project›", "This
    computer", or in a [grant-payload/v2](grant-payload-v2.md) "‹agent› and its
    workers" and "The automation ‹flow_id›".
-2. "may", and the labels of the row's groups and then of its actions, each with a
-   lowercase first letter, joined with commas and "and".
+2. "may", and the labels of the row's groups and actions, each with a lowercase first
+   letter, joined with commas and "and". Since `cingulate-grant` 0.6.1 those with the
+   effect `read` come first, then `change`, then `send`, and otherwise they keep the
+   payload's order. If one of several has more than three words, a comma stands before the
+   "and", and if it's the last one, also after it: "Cedar may read, and change things
+   after asking you, with Example Notes."
 3. "with ‹subject›". It is left out for the ability `browser`. For a secret, "use the
    secret ‹name›" stands in place of 2 and 3.
 4. The resource's label, after "to" for `email` and after "on" for every other kind.

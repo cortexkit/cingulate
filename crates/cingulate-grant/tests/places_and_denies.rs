@@ -141,6 +141,71 @@ fn a_permission_takes_only_the_text_that_the_library_makes() {
     assert!(valid_row_key(payload.rows()[0].row_key()));
 }
 
+/// Reading comes first, and nobody can take "after asking you" for a part of it.
+#[test]
+fn a_sentence_names_what_reads_first_and_sets_longer_actions_apart() {
+    let line = |actions: &[(&str, Effect, &str)]| {
+        let mut row = RowInput {
+            holder: Holder::Agent {
+                agent_id: "agent-cedar".into(),
+                workers: None,
+            },
+            subject: Subject {
+                kind: SubjectKind::Package,
+                id: "Notes".into(),
+                destination: None,
+            },
+            resource: None,
+            actions: vec![],
+            groups: vec![],
+            methods: None,
+        };
+        row.actions
+            .extend(actions.iter().map(|(id, effect, label)| Action {
+                id: (*id).into(),
+                definition_digest: "de".repeat(32),
+                label: (*label).into(),
+                effect: *effect,
+            }));
+        let input = GrantInput {
+            grant_id: ID.into(),
+            issuer: "example-guard".into(),
+            decision: Decision::Use,
+            rows: vec![row],
+            computers: vec![COMPUTER.into()],
+            expires_at_ms: None,
+            replaces: vec![],
+        };
+        let payload = GrantPayload::encode(input, 1000).unwrap();
+        permission_lines(&payload, &Names::default()).remove(0)
+    };
+    let read = ("z.read", Effect::Read, "Read");
+    let search = ("y.search", Effect::Read, "Search");
+    let send = ("a.send", Effect::Send, "Send email");
+    let change = ("b.change", Effect::Change, "Change things after asking you");
+    for (actions, sentence) in [
+        (vec![read], "agent-cedar may read with Notes."),
+        (
+            vec![change],
+            "agent-cedar may change things after asking you with Notes.",
+        ),
+        (
+            vec![read, change],
+            "agent-cedar may read, and change things after asking you, with Notes.",
+        ),
+        (
+            vec![read, search, send],
+            "agent-cedar may search, read and send email with Notes.",
+        ),
+        (
+            vec![read, change, send],
+            "agent-cedar may read, change things after asking you, and send email with Notes.",
+        ),
+    ] {
+        assert_eq!(line(&actions), sentence);
+    }
+}
+
 #[test]
 fn the_browser_has_its_name_whatever_the_catalog_says() {
     let payload = grant(ResourceKind::Website, "public", "all public websites").unwrap();

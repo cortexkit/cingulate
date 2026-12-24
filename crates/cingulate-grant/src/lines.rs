@@ -6,13 +6,15 @@ use super::{
     deny::{DenyHolder, DenyRow},
     place,
     render::{destination_parts, render, NamedId, Names, BROWSER},
-    GrantPayload, Holder, Resource, ResourceKind, Subject, SubjectKind,
+    Effect, GrantPayload, Holder, Resource, ResourceKind, Subject, SubjectKind,
 };
 
 const MAX_LINE_CHARS: usize = 400;
 /// The longest that a name may be once a sentence is too long: the later ones
 /// are tried only when the earlier ones aren't enough.
 const NAME_CHARS: [usize; 3] = [60, 24, 12];
+/// A label with more words than this is set off from the others with a comma.
+const PLAIN_WORDS: usize = 3;
 /// With names, a label and a target of this length, the longest sentence still
 /// has room for the longest resource, which is never cut.
 const MIN_CUT_CHARS: usize = 12;
@@ -58,7 +60,8 @@ impl Sentence {
 
     fn write(&self, limits: Limits) -> String {
         let mut text = String::new();
-        for part in &self.parts {
+        let mut parts = self.parts.iter().peekable();
+        while let Some(part) = parts.next() {
             match part {
                 Part::Text(fixed) => text.push_str(fixed),
                 Part::Name(name) => text.push_str(&cut(name, limits.name_chars)),
@@ -68,13 +71,21 @@ impl Sentence {
                     } else {
                         ("and", ["more", "more"])
                     };
+                    // Without commas the end of a longer label could be read as part of
+                    // the others: "may read, and change things after asking you, with Notes".
+                    let several = labels.len() > 1 && limits.labels >= labels.len();
+                    let long = |label: &String| label.split_whitespace().count() > PLAIN_WORDS;
+                    let comma = |set_off| if several && set_off { "," } else { "" };
                     text.push_str(&list(
                         labels,
                         limits.labels,
                         limits.label_chars,
-                        &format!(" {last} "),
+                        &format!("{} {last} ", comma(labels.iter().any(long))),
                         (last, omitted),
                     ));
+                    if parts.peek().is_some() {
+                        text.push_str(comma(labels.last().is_some_and(long)));
+                    }
                 }
                 Part::Targets(targets) => text.push_str(&list(
                     targets,
@@ -224,8 +235,9 @@ fn built_in_browser(kind: SubjectKind, id: &str) -> bool {
 /// person has said yes. For example "Cedar may send email with Gmail to
 /// anna@example.com."
 ///
-/// The words are the labels of the row's groups and actions, and the names are
-/// the ones on the card that [`render`] gives. A sentence has at most 400
+/// The words are the labels of the row's groups and actions, first what reads, then
+/// what changes and what sends. The names are the ones on the card that [`render`]
+/// gives. A sentence has at most 400
 /// characters. A longer one says how many labels or destinations it leaves out;
 /// the resource is always complete.
 ///
@@ -264,10 +276,17 @@ pub fn permission_lines(payload: &GrantPayload, names: &Names) -> Vec<String> {
                 line.text("use the ");
                 line.name(&lowercase_first(&card.subject.name));
             } else {
-                line.labels(
-                    (row.groups().iter().map(|group| group.label.as_str()))
-                        .chain(row.actions().iter().map(|action| action.label.as_str())),
-                );
+                let mut labels: Vec<_> = (row.groups().iter())
+                    .map(|group| (group.effect, group.label.as_str()))
+                    .chain((row.actions().iter()).map(|a| (a.effect, a.label.as_str())))
+                    .collect();
+                // The payload has them by id, which means nothing to a person.
+                labels.sort_by_key(|(effect, _)| match effect {
+                    Effect::Read => 0,
+                    Effect::Change => 1,
+                    Effect::Send => 2,
+                });
+                line.labels(labels.into_iter().map(|(_, label)| label));
                 if !built_in_browser(*kind, id) {
                     line.text(" with ");
                     line.name(&card.subject.name);
