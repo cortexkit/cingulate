@@ -66,13 +66,16 @@ SDK's daemon-attested `scope`: bind session is the JSON tuple
 keep both fields empty; carrier requests without an attested agent fail closed.
 Answering and listing pending ordinary cards require an operator surface: a
 daemon-verified `operator_app` bind stamp, or both the `reserved:callosum` principal
-and a bind identity `harness` beginning with the literal `fed-phone:` prefix.
+and a bind identity `harness` beginning with the literal prefix `fed-phone:` (phone) or
+`fed-app:` (the desktop app on a paired computer).
 When Callosum opens a route for a paired device's
 call, it sets that harness to `fed-<class>:<device fingerprint>`, where the class
-(`phone`, `sim`, `mac` or `unknown`) is fixed by the operator at pairing and the
+(`phone`, `app`, `sim`, `computer` or `unknown`) is fixed by the operator at pairing and the
 device cannot choose it. `secret_use`, `manifest_binding`, `config_plan`, and
-`flow_install` cards carrying secrets retain their phone-only rules; desktop
-recognition alone is not a signed approval.
+`flow_install` cards carrying secrets can be answered by a paired phone, a paired
+desktop and the Alfonso desktop on the same computer, each with the client feature for
+that kind. Being recognised as an app is not a signed approval: the module that enforces
+the decision still checks the signature.
 The harness only
 narrows Callosum's answer authority; on any other principal it grants nothing. Body identity
 and the bind identity's session are never trusted.

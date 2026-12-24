@@ -8,7 +8,8 @@
 Cingulate is the permission-card module of the [CortexKit](https://github.com/cortexkit) stack.
 When an agent or a module wants to do something that needs a person's approval, it files a
 consent card with Cingulate. Cingulate stores the card, shows it on the surfaces where the user
-can answer (the paired phone, or the desktop app), records the first answer, and hands the
+can answer (a paired phone, or the desktop app here or on a paired computer), records the first
+answer, and hands the
 outcome back to the requester.
 
 The name comes from the anterior cingulate cortex, the part of the brain that notices a conflict
@@ -32,10 +33,11 @@ requesters (agents' tools, modules, the orchestrator)
 - **Requesters** file cards through the `consent/v1` capability, not this module's id, so any
   implementation that serves `consent/v1` can replace it. Each card kind has a fixed list of
   principals allowed to file it.
-- **The apps** answer. The phone reaches Cingulate through Callosum, CortexKit's federation
-  module; the desktop app connects locally and is recognised by the daemon as the operator app.
-  Cards bound to a signed statement (secret use, flow installs carrying secrets, manifest
-  bindings, configuration plans) can only be answered from the phone.
+- **The apps** answer. A phone, and the desktop app on a paired computer, reach Cingulate through
+  Callosum, CortexKit's federation module; the desktop app on the same computer connects locally
+  and is recognised by the daemon as the operator app. All three can also answer cards bound to a
+  signed statement (secret use, flow installs carrying secrets, manifest bindings, configuration
+  plans), once they can show and sign that kind.
 - **Presence.** Apps report short-lived activity through `presence/v1`, so the stack can route
   asks to the surface the user is on. Presence stays in memory and never grants consent.
 
@@ -95,8 +97,8 @@ The tests run the module in process, and the live-daemon tests start a real subc
 process over loopback, all with scratch stores under a temporary directory. Nothing touches a
 real CortexKit installation.
 
-Operator reads and answers require a stamped phone route or a daemon-trusted
-Alfonso desktop route. Plain local programs can file cards but cannot answer
+Operator reads and answers require a stamped route of a paired phone or a paired
+desktop, or the daemon-trusted desktop app on the same computer. Plain local programs can file cards but cannot answer
 them; see [SECURITY.md](SECURITY.md).
 
 ## Install

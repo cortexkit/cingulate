@@ -151,8 +151,10 @@ system temp directory.
   JSON, and carried agent is `attributes.agent_id`. Scoped Cerebellum, Plexus
   and Entorhinal requests can therefore carry their subjects in production.
   Unscoped routes keep the previous empty identity and fail closed for carriers.
-  Operator answers require `reserved:callosum` **and** a bind identity harness
-  with the literal `fed-phone:` prefix; other paired device classes cannot answer.
+  Operator answers require either a daemon-stamped `operator_app`, or
+  `reserved:callosum` **and** a bind identity harness with the literal prefix
+  `fed-phone:` (phone) or `fed-app:` (the desktop app on a paired computer). Other
+  paired device classes cannot answer.
   Live-daemon tests now exercise scope sync, carrier admission, stamped bind
   sessions, subject propagation and cross-epoch owner isolation. Direct routes,
   including a forged phone harness, cannot answer. No actual Callosum or paired
