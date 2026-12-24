@@ -1353,14 +1353,16 @@ async fn an_install_is_refused_once_one_of_its_permissions_has_ended() {
     );
     assert!(outbox(&f).is_empty());
 
+    // The filer still finds its open card, and gets no new one once it is closed.
+    assert_eq!(f.request(&basal(), filing(&grants)).await, id);
+    let declined = f
+        .ok(&phone, "consent.answer", answer(&id, "decline", None))
+        .await;
+    assert_eq!(declined["ok"], true, "{declined}");
     let refused = f.call(&basal(), "consent.request", filing(&grants)).await;
     refusal(
         &json!({"reply":{"error":refused.unwrap_err()}}),
         "elicitation_invalid_request",
         "flow_install.secrets[1].grant.payload_b64url.expires_at_ms: has passed",
     );
-    let declined = f
-        .ok(&phone, "consent.answer", answer(&id, "decline", None))
-        .await;
-    assert_eq!(declined["ok"], true, "{declined}");
 }

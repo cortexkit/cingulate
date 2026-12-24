@@ -253,7 +253,7 @@ async fn a_card_takes_one_signature_only_if_each_of_its_readers_does() {
 async fn only_an_open_card_with_several_signed_things_has_the_member() {
     let (f, service) = fixture(listed(&[("claustrum", true), ("callosum", true)])).await;
     let source = connect_flow_samples::source(true);
-    let one_key = f.request(&basal(), filing(vec![key(11, 0x31)])).await;
+    let one_key = f.request(&basal(), filing(vec![key(11, 0x39)])).await;
     let connection = filing(vec![fleet_entry(&source, "connection-item")]);
     let connection = f.request(&basal(), connection).await;
     let plain = f.request(&carrier(), body()).await;

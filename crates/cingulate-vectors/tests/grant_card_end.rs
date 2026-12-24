@@ -68,12 +68,17 @@ async fn an_ended_permission_gets_no_new_card_but_its_open_card_is_found_again()
     let f = fixture().await;
     let records = hour_or_lasting(ISSUED + DAY_MS);
     let card = f.request(&guards(), filing(&records)).await;
-    f.clock.set(HOUR_ENDS as i64 - 1);
-    f.request(&guards(), json!({"kind":"grant","grant":records[0]}))
-        .await;
-
     f.clock.set(HOUR_ENDS as i64);
     assert_eq!(f.request(&guards(), filing(&records)).await, card);
+
+    let f = fixture().await;
+    f.clock.set(HOUR_ENDS as i64 - 1);
+    let in_time = f
+        .request(&guards(), json!({"kind":"grant","grant":records[0]}))
+        .await;
+    let withdraw = json!({"elicitation_id":in_time});
+    f.ok(&guards(), "consent.withdraw", withdraw).await;
+    f.clock.set(HOUR_ENDS as i64);
     for (body, path) in [
         (json!({"kind":"grant","grant":records[0]}), "grant"),
         (
