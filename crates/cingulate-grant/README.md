@@ -75,4 +75,7 @@ anna@example.com." `picked` builds the records to sign for what a person ticked 
 list, so that the program that shows them and the one that files them get the same
 bytes.
 
+Version 0.6.2 adds `everyday`: whether a signature by a key that doesn't check the
+person is enough for a permission.
+
 See the [changelog](CHANGELOG.md) for other version changes.

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **0.6.2:** `everyday` says whether a permission may be given with a tap, signed by a
+  key that doesn't check the person: plugins, accounts connected through them, and
+  single websites or domains in the browser. Everything else answers no.
 - **0.6.1:** `permission_lines` names first what a permission lets somebody read, then
   what it changes and what it sends. Commas set off a longer action, so that its end
   isn't read as part of the others: "Cedar may read, and change things after

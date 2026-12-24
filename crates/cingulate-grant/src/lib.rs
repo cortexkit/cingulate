@@ -36,6 +36,7 @@
 
 mod decode;
 mod deny;
+mod everyday;
 mod lines;
 pub mod paths;
 mod picked;
@@ -50,6 +51,7 @@ pub use deny::{
     DenyCardRow, DenyComputers, DenyHolder, DenyInput, DenyPayload, DenyRecordFacts, DenyRow,
     DenyRowInput, DenySubject, RequestedResource, RequestedSubject, DENY_PAYLOAD_KIND,
 };
+pub use everyday::everyday;
 pub use lines::permission_lines;
 pub use picked::{allowed_on_ordinary_cards, picked, PickedGrant, PickedRecord};
 pub use place::resource_label;
