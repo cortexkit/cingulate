@@ -1153,3 +1153,54 @@ async fn a_module_missing_from_an_incomplete_list_keeps_its_last_read() {
     let listed = fixture.list(last_read_params()).await;
     assert_eq!(remembered(&listed)["grants"][0]["id"], "one");
 }
+
+#[tokio::test(start_paused = true)]
+async fn installed_module_rows_keep_their_own_label_and_stay_unfiltered_and_in_last_read() {
+    let (_dir, fixture) = Fixture::durable().await;
+    let bare = json!({"id":"chat-allow","holder":{"kind":"installed_module","module_id":"indexer"},
+        "module":MODULE,"subject_label":"Your chats","scope":"chat_module",
+        "scope_label":"Can change your messages and stop tool calls","granted_at_ms":1});
+    let mut named = bare.clone();
+    named["id"] = json!("chat-deny");
+    named["effect"] = json!("deny");
+    named["holder"] = json!({"kind":"installed_module","module_id":"indexer","label":"Key Guard"});
+    named["scope_label"] = json!("indexer may not work in your chats");
+    let mut cortex_module = bare.clone();
+    cortex_module["id"] = json!("cortexkit");
+    cortex_module["holder"] = json!({"kind":"module","module_id":"indexer"});
+    let rows = json!([bare.clone(), named.clone(), cortex_module]);
+
+    fixture.rows(rows);
+    let live = fixture.list(json!({})).await;
+    let grants = live["modules"][0]["grants"].as_array().unwrap();
+    assert_eq!(grants.len(), 3);
+    // `indexer` has a catalog display_name, which fills only a `module` holder's
+    // label; `installed_module` labels stay absent or exactly as claimed.
+    assert_eq!(grants[0]["holder"], bare["holder"]);
+    assert!(grants[0]["holder"].get("label").is_none());
+    assert_eq!(grants[1]["holder"], named["holder"]);
+    assert_eq!(grants[2]["holder"]["label"], "Indexer");
+    assert!(grants.iter().all(|row| row.get("agent_id").is_none()));
+
+    // Agent-filtered reads never list rows that name no agent.
+    let filtered = fixture
+        .list(json!({"agent_id":"river","clientFeatures":[LAST_READ_FEATURE]}))
+        .await;
+    assert_eq!(filtered["modules"][0]["grants"], json!([]));
+
+    // A later unfiltered read remembers the rows for a stopped module; last_read
+    // serves them untouched and leaves them out of an agent-filtered read.
+    fixture.list(json!({})).await;
+    fixture.ready(false);
+    let stopped = fixture.list(last_read_params()).await;
+    assert_eq!(stopped["modules"][0]["status"], "unreachable");
+    let remembered_rows = remembered(&stopped)["grants"].as_array().unwrap();
+    assert_eq!(remembered_rows.len(), 3);
+    assert_eq!(remembered_rows[0]["holder"], bare["holder"]);
+    assert_eq!(remembered_rows[1]["holder"], named["holder"]);
+
+    let mut filtered_stopped_params = last_read_params();
+    filtered_stopped_params["agent_id"] = json!("river");
+    let filtered_stopped = fixture.list(filtered_stopped_params).await;
+    assert_eq!(remembered(&filtered_stopped)["grants"], json!([]));
+}

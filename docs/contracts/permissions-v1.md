@@ -40,8 +40,8 @@ Returns `{grants: [row, ...]}`, live grants only, filtered to one agent when
 | Field | Meaning |
 |---|---|
 | `id` | Opaque, stable for the grant's life. |
-| `agent_id?` | The local agent the grant belongs to; for a local worker grant, its supervising local agent (the head). Absent for operator, flow, project, module, enrolled and federated grants. |
-| `holder` | An open tagged object: `kind` is `agent`, `worker`, `operator`, `flow`, `project`, `module`, `enrolled`, `federated`, or a future kind. See the kind-specific fields below. |
+| `agent_id?` | The local agent the grant belongs to; for a local worker grant, its supervising local agent (the head). Absent for operator, flow, project, module, installed_module, enrolled and federated grants. |
+| `holder` | An open tagged object: `kind` is `agent`, `worker`, `operator`, `flow`, `project`, `module`, `installed_module`, `enrolled`, `federated`, or a future kind. See the kind-specific fields below. |
 | `module` | The provider's module id, so the page can address a revoke. |
 | `subject_label` | What the grant covers, for display: an app name, a site, "Whole computer". |
 | `scope` | A token from the provider's declared vocabulary. Cerebellum declares exactly `app`, `whole_computer`, `site` and `all_sites`. Readers treat it as opaque: a reader that meets a token it doesn't know keeps the row, shows its `scope_label` and offers revoke, and never drops the row or fails the list for it, so a provider can add a grant kind without a reader release ([`provider-list-unknown-scope`](../../test-vectors/permissions-v1/provider-list-unknown-scope.json)). |
@@ -198,7 +198,7 @@ names no agent, so it carries neither the top-level `agent_id` nor
 
 | Holder field | Meaning |
 |---|---|
-| `module_id` | With `module`: the bare id of a supervised module whose identity the daemon verifies at launch (the attested principal `reserved:<module_id>`, written without the prefix). |
+| `module_id` | With `module`: the bare id of a supervised module whose identity the daemon verifies at launch (the attested principal `reserved:<module_id>`, written without the prefix). `kind: "module"` stays for CortexKit's own modules. |
 | `name` | With `enrolled`: the name of a program the person approved by enrolment, such as a login plugin inside OpenCode or Pi (the principal `enrolled:<name>`, written without the prefix). The daemon does not supervise it, so its name is only what the person approved. |
 | `label` | Optional, with either kind: a display name the provider writes, such as "Thalamus" or "Claude sign-in for Pi". Plain text, at most 80 characters. A surface shows it when present and otherwise shows the bare `module_id` or `name`; it never keeps its own table of names. |
 
@@ -208,6 +208,50 @@ Like flow rows, module and enrolled rows appear only in an unfiltered
 surface labels a `module` holder as a CortexKit module and an `enrolled` holder
 as a program the person approved. A provider lists only grants a person can
 safely revoke; keys a provider needs to run at all stay out of the list.
+
+### Installed module grants (0.77.0)
+
+(0.77.0) An `installed_module` holder is a module that the person installed,
+which the service starts itself, and which isn't one of CortexKit's own modules.
+`kind: "module"` stays for CortexKit's own modules; `installed_module` is never
+the same kind and is never shown as a CortexKit module.
+
+Its holder is:
+
+```json
+{"kind": "installed_module", "module_id": "key-guard", "label": "Key Guard"}
+```
+
+(`label` is optional; without it the holder is
+`{"kind": "installed_module", "module_id": "key-guard"}`.)
+
+| Holder field | Meaning |
+|---|---|
+| `module_id` | Required. 1 to 64 characters. The id of the installed module. |
+| `label` | Optional. Plain text, at most 80 characters. The module's own claim about its name — nobody but the module itself vouches for it. |
+
+Row and display rules:
+
+- Like `module` and `enrolled` rows, an `installed_module` row names no agent: it
+  carries neither top-level `agent_id` nor `holder.agent_id`. It appears only in
+  an unfiltered `permissions.list` and `permissions.list_all`, never in a reply
+  filtered by `agent_id` (nor in an agent-filtered `last_read`).
+- The row's `module` is still the provider that enforces the grant and answers
+  the revoke, which need not equal `holder.module_id`. `effect: "deny"` rows
+  follow the ordinary [rules on any holder kind](#denials-on-any-holder-kind-0550).
+- A surface always shows `module_id` beside any name and never calls the holder
+  a CortexKit module:
+  - When `label` is absent or equal to `module_id`, show the id once:
+    `key-guard, a module you installed`.
+  - Otherwise show the claimed name and the id together:
+    `Key Guard (key-guard), a module you installed`.
+- Cingulate passes `installed_module` holders through unchanged. It does not
+  fill `holder.label` from the daemon catalog's `display_name` for this kind;
+  that fill stays only for `kind: "module"`.
+
+The [served samples](../../test-vectors/permissions-installed-module-v1/README.md)
+show a provider list with one allowing row (no `label`) and one denial row (with
+`label`), the page as served, and the removal of each row.
 
 ### Federated grants
 
@@ -567,7 +611,9 @@ Cingulate calls `permissions.list {agent_id?}` on every module that provides
   Cingulate fills `holder.label` from that module's `display_name` in the
   daemon's `catalog.list`, when the module is registered and declares one. A
   label the provider wrote always wins. A surface therefore reads only
-  `holder.label` and falls back to the bare `module_id`.
+  `holder.label` and falls back to the bare `module_id`. (0.77.0) This fill
+  applies only to `kind: "module"`; `installed_module` holders pass through
+  without it.
 - `version` is the lowercase hex SHA-256 of the RFC 8785 bytes of `modules`,
   after labels are filled, so a module renaming itself changes it. Clients
   treat it as opaque. When `since_version` equals the current version the
@@ -863,7 +909,11 @@ row, so the check is bound to that one removal:
 | Id missing from a readable holder listing (0.67.0) | `Remove a permission that <module> no longer lists` |
 
 `subject_label` stands in when `scope_label` is missing, and ` for
-<holder.label>` is left out when the holder has no label. Control, format and
+<holder.label>` is left out when the holder has no label. (0.77.0) For an
+`installed_module` holder, the holder part is `label (module_id)`, or
+`module_id` alone when `label` is absent or equal to `module_id`, so the check
+always names the module's id beside any name the module claims for itself.
+Control, format and
 separator characters in provider text become spaces. With several `targets`,
 one check covers the batch when any target needs it, and the summary is
 `Revoke <n> permission(s) on this computer|all computers, including <rows>`,

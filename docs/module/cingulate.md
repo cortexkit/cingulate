@@ -28,7 +28,7 @@ These modules can ask you:
 | Credential Vault | Access to the vault, making a recovery passkey file, and permission to use saved keys or other secrets. |
 | Connected Devices | Changes to a computer's CortexKit settings. These cards name "This computer's settings" as the one who asks. |
 | Automations | Installing an automation or package, and what to do when an automation needs a decision. |
-| Agent Coordination | Installing an automation or package. |
+| Agent Coordination | Installing an automation or package, and whether a module you installed (not one of CortexKit's own) may work in your chats. Allowing one asks you to verify it's you. |
 | Fonsos and Projects | Installing plugins and packages from the catalog. |
 | Spending Tracker | Spending requests, such as going over a limit or paying for media work. |
 | Backup and Restore | Letting another computer join and read your backups. |

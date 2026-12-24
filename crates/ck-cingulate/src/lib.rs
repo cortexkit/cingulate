@@ -202,7 +202,7 @@ const REQUESTER_ADMISSIONS: &[RequesterAdmission] = &[
     },
     RequesterAdmission {
         principal: "reserved:prefrontal",
-        kinds: &["flow_install", "package"],
+        kinds: &["flow_install", "package", "consent"],
         agent: SubjectAgent::FromScope,
     },
     RequesterAdmission {
@@ -227,6 +227,18 @@ fn requester_admission(principal: &str) -> Option<&'static RequesterAdmission> {
     REQUESTER_ADMISSIONS
         .iter()
         .find(|admission| admission.principal == principal)
+}
+
+/// Allowing Agent Coordination's card about an installed module lets a program
+/// read and change every message of every agent, so every option that allows
+/// something must ask for "Verify it's you", on the card or on each such option.
+fn prefrontal_consent_allows_checked(request: &ConsentRequest) -> bool {
+    request.require_presence == Some(true)
+        || request
+            .options
+            .iter()
+            .filter(|option| option.effect != "decline")
+            .all(|option| option.require_presence)
 }
 
 // Connected Devices (Callosum) uses these declarations to grant paired clients
@@ -386,6 +398,7 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 "card-requester-colliculus/v1".into(),
                 "card-requester-astrocyte/v1".into(),
                 "card-requester-engram/v1".into(),
+                "card-requester-prefrontal/v1".into(),
                 "consent-outcomes-late/v1".into(),
                 "consent-no-expiry/v1".into(),
                 "secret-use-approval/v1".into(),
@@ -1785,7 +1798,11 @@ impl Handler {
             });
         }
         // The subject of these cards is the filing module itself, never an agent.
-        if request.kind == "config_plan" || request.grant.is_some() || request.sign_in.is_some() {
+        if request.kind == "config_plan"
+            || request.grant.is_some()
+            || request.sign_in.is_some()
+            || (request.kind == "consent" && is_prefrontal_principal(stamp.label()))
+        {
             return Ok(RequestIdentity {
                 owner: stamp.owner(),
                 requester: stamp.label().into(),
@@ -2307,8 +2324,28 @@ impl Handler {
             {
                 return Err(stamp.refuse());
             }
+            if params.get("kind").and_then(Value::as_str) == Some("consent")
+                && is_prefrontal_principal(stamp.label())
+                && sign_in::off_own_route(stamp)
+            {
+                return Err(Refusal::new(
+                    "elicitation_requester_refused",
+                    format!(
+                        "requester {} must file this consent card from the module's own route, without an agent's scope or carried agent",
+                        stamp.label()
+                    ),
+                ));
+            }
             sign_in::admit(stamp, &params)?;
             let (mut request, transient) = ConsentRequest::decode_filing(params)?;
+            if request.kind == "consent"
+                && is_prefrontal_principal(stamp.label())
+                && !prefrontal_consent_allows_checked(&request)
+            {
+                return Err(invalid(
+                    "every allowing option requires require_presence on the card or on each allowing option",
+                ));
+            }
             // Only the issuing vault may key a `secret_use` card for resends;
             // AFT and Cerebellum keep their closed body.
             if request.secret_use.is_some() && request.dedup_key.is_some() && stamp.label() != VAULT
@@ -4206,7 +4243,7 @@ mod tests {
                 (
                     "reserved:prefrontal",
                     Some("Agent Coordination"),
-                    vec!["flow_install", "package"]
+                    vec!["flow_install", "package", "consent"]
                 ),
                 (
                     "reserved:aft",
@@ -4266,6 +4303,7 @@ mod tests {
                 "reserved:colliculus",
                 "reserved:astrocyte",
                 "reserved:engram",
+                "reserved:prefrontal",
                 "reserved:aft"
             ]
         );
@@ -4276,6 +4314,8 @@ mod tests {
                 &["consent", "secret_use", "grant"]
             } else if name == "reserved:plexus" {
                 &["consent", "manifest_binding", "grant"]
+            } else if name == "reserved:prefrontal" {
+                &["flow_install", "package", "consent"]
             } else if name == "reserved:aft" {
                 &[
                     "tool_permission",

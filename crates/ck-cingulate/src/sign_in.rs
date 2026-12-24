@@ -29,11 +29,18 @@ pub(crate) fn admit(stamp: &Stamp, params: &Value) -> Result<(), Refusal> {
             format!("requester {} may not file sign_in", stamp.label()),
         ));
     }
-    if stamp.scope.is_some() || !stamp.carried_agent_id.is_empty() {
+    if off_own_route(stamp) {
         return Err(Refusal::new(
             "elicitation_requester_refused",
             "file a card with sign_in from the module's own route, without an agent's scope",
         ));
     }
     Ok(())
+}
+
+/// Whether a route carries a session scope or a carried agent instead of being
+/// the module's own route. Shared with other module-level cards so both refuse
+/// the same routes.
+pub(crate) fn off_own_route(stamp: &Stamp) -> bool {
+    stamp.scope.is_some() || !stamp.carried_agent_id.is_empty()
 }

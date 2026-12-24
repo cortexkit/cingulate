@@ -65,14 +65,24 @@ fn cards(principal: &str) -> Vec<(Stamp, Value, &'static str)> {
                 (own(), package, "Automations"),
             ]
         }
-        "reserved:prefrontal" => vec![
-            (own(), package.clone(), "Agent Coordination"),
-            (
-                own_route("reserved:prefrontal-core"),
-                package,
-                "Agent Coordination",
-            ),
-        ],
+        "reserved:prefrontal" => {
+            let mut module_consent = consent;
+            module_consent["require_presence"] = json!(true);
+            vec![
+                (own(), module_consent.clone(), "Agent Coordination"),
+                (
+                    own_route("reserved:prefrontal-core"),
+                    module_consent,
+                    "Agent Coordination",
+                ),
+                (own(), package.clone(), "Agent Coordination"),
+                (
+                    own_route("reserved:prefrontal-core"),
+                    package,
+                    "Agent Coordination",
+                ),
+            ]
+        }
         "reserved:aft" => {
             let sandbox = json!({"kind":"sandbox_escape", "sandbox_escape":{
                 "call_key":"build", "command":"make", "cwd":"/example", "shell":"/bin/sh",

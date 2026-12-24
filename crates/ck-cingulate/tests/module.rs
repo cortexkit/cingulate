@@ -35,6 +35,8 @@ mod federated;
 mod flow_install_grants;
 #[path = "module/pending_visibility.rs"]
 mod pending_visibility;
+#[path = "module/prefrontal_consent.rs"]
+mod prefrontal_consent;
 #[path = "module/served_time.rs"]
 mod served_time;
 #[path = "module/service_previews.rs"]
@@ -718,6 +720,7 @@ async fn manifest_envelope_health_and_unknown_ops() {
             "card-requester-colliculus/v1",
             "card-requester-astrocyte/v1",
             "card-requester-engram/v1",
+            "card-requester-prefrontal/v1",
             "consent-outcomes-late/v1",
             "consent-no-expiry/v1",
             "secret-use-approval/v1",
@@ -945,6 +948,7 @@ fn route_bind_decodes_flow_attribute_without_declaring_flow_capability() {
             "card-requester-colliculus/v1",
             "card-requester-astrocyte/v1",
             "card-requester-engram/v1",
+            "card-requester-prefrontal/v1",
             "consent-outcomes-late/v1",
             "consent-no-expiry/v1",
             "secret-use-approval/v1",
@@ -1559,7 +1563,7 @@ async fn allowlist_table_identity_and_order() {
         ),
         (
             "reserved:prefrontal-core",
-            &["flow_install"],
+            &["flow_install", "consent"],
             "",
             "reserved:prefrontal-core",
         ),
@@ -1597,7 +1601,11 @@ async fn allowlist_table_identity_and_order() {
                     .await
                     .contains(label));
             } else {
-                let id = f.request(&stamp, kind_body(kind)).await;
+                let mut filing = kind_body(kind);
+                if label.starts_with("reserved:prefrontal") && kind == "consent" {
+                    filing["require_presence"] = json!(true);
+                }
+                let id = f.request(&stamp, filing).await;
                 let owner = ok(
                     &f.handler,
                     &stamp,
@@ -1610,6 +1618,8 @@ async fn allowlist_table_identity_and_order() {
                     owner["subject"]["label"],
                     if kind == "flow_decision" {
                         "operator decision"
+                    } else if label.starts_with("reserved:prefrontal") && kind == "consent" {
+                        "Agent Coordination"
                     } else {
                         expected_label
                     }
@@ -2694,13 +2704,20 @@ async fn package_request_is_restricted_to_basal_and_prefrontal() {
         .await;
     f.request(&stamp("reserved:basal"), package_body()).await;
     assert_eq!(f.counts(), (2, 0));
+    // Since 0.77.0 prefrontal also files `consent` from its own route, but every
+    // allowing option must ask for "Verify it's you": bare `body()` lacks it.
     f.unchanged_error(
         &stamp("reserved:prefrontal-core"),
         "consent.request",
         body(),
-        "elicitation_requester_refused",
+        "elicitation_invalid_request",
     )
     .await;
+    let mut checked_consent = body();
+    checked_consent["require_presence"] = json!(true);
+    f.request(&stamp("reserved:prefrontal-core"), checked_consent)
+        .await;
+    assert_eq!(f.counts(), (3, 0));
 }
 
 #[tokio::test]

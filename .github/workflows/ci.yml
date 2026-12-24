@@ -100,6 +100,7 @@ jobs:
             generate_consent_card_picks_vectors \
             generate_consent_outcomes_refs_vectors \
             generate_consent_requester_engram_vectors \
+            generate_consent_requester_prefrontal_vectors \
             generate_consent_sign_in_vectors \
             generate_consent_sign_in_v2_vectors \
             generate_desktop_answers_requester_vectors \
@@ -131,6 +132,7 @@ jobs:
             generate_permissions_catalog_state_vectors \
             generate_permissions_deny_revoke_vectors \
             generate_permissions_incomplete_vectors \
+            generate_permissions_installed_module_vectors \
             generate_permissions_last_read_vectors \
             generate_permissions_no_bus_vectors \
             generate_permissions_save_unconfirmed_vectors \

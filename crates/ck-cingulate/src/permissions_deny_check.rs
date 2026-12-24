@@ -85,7 +85,19 @@ pub(super) fn classify(row: TargetRow<'_>, module_name: &str) -> Option<NeedsChe
 fn row_label(row: &Value) -> Option<String> {
     let text = |value: &Value| value.as_str().and_then(clean);
     let sentence = text(&row["scope_label"]).or_else(|| text(&row["subject_label"]))?;
-    Some(match text(&row["holder"]["label"]) {
+    let holder = &row["holder"];
+    // An installed module's label is only its own claim, so the check also names
+    // its module_id; otherwise a label alone could pass it off as another program.
+    let holder_name = if holder.get("kind").and_then(Value::as_str) == Some("installed_module") {
+        match (text(&holder["module_id"]), text(&holder["label"])) {
+            (Some(id), Some(label)) if label != id => Some(format!("{label} ({id})")),
+            (Some(id), _) => Some(id),
+            (None, label) => label,
+        }
+    } else {
+        text(&holder["label"])
+    };
+    Some(match holder_name {
         Some(holder) => format!("\"{sentence}\" for {holder}"),
         None => format!("\"{sentence}\""),
     })
@@ -263,6 +275,35 @@ mod tests {
         assert_eq!(
             single_summary(&classify(TargetRow::Unreadable, "Service Connections").unwrap()),
             "Remove a permission Approvals couldn't read in Service Connections"
+        );
+    }
+
+    #[test]
+    fn installed_module_removal_names_module_id_beside_its_label_claim() {
+        let rows = [
+            json!({"id":"named","effect":"deny","scope_label":"Key Guard may not work in your chats",
+                "holder":{"kind":"installed_module","module_id":"key-guard","label":"Key Guard"}}),
+            json!({"id":"unnamed","effect":"deny","scope_label":"Key Guard may not work in your chats",
+                "holder":{"kind":"installed_module","module_id":"key-guard"}}),
+            json!({"id":"same","effect":"deny","scope_label":"Key Guard may not work in your chats",
+                "holder":{"kind":"installed_module","module_id":"key-guard","label":"key-guard"}}),
+            json!({"id":"cortexkit","effect":"deny","scope_label":"may not run",
+                "holder":{"kind":"module","module_id":"broca","label":"Model Runner"}}),
+        ];
+        let summary = |id| single_summary(&classify_in(&rows, id, "Agent Coordination").unwrap());
+        assert_eq!(
+            summary("named"),
+            "Remove the \"Don't allow\" rule \"Key Guard may not work in your chats\" for Key Guard (key-guard) in Agent Coordination"
+        );
+        assert_eq!(
+            summary("unnamed"),
+            "Remove the \"Don't allow\" rule \"Key Guard may not work in your chats\" for key-guard in Agent Coordination"
+        );
+        assert_eq!(summary("same"), summary("unnamed"));
+        // CortexKit's own module holder keeps the label-only wording.
+        assert_eq!(
+            summary("cortexkit"),
+            "Remove the \"Don't allow\" rule \"may not run\" for Model Runner in Agent Coordination"
         );
     }
 

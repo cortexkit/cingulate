@@ -1143,6 +1143,9 @@ impl Handler {
                 let Some(holder) = grant.get_mut("holder").and_then(Value::as_object_mut) else {
                     continue;
                 };
+                // Only CortexKit's own `module` holders take a catalog label; an
+                // `installed_module` label stays the module's own claim, and
+                // surfaces show `module_id` beside it.
                 if holder.get("kind").and_then(Value::as_str) != Some("module")
                     || holder.contains_key("label")
                 {

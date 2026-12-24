@@ -507,6 +507,26 @@ fn engram_requester_manifest_covers_exact_bytes() {
 }
 
 #[test]
+fn prefrontal_requester_manifest_covers_exact_bytes() {
+    let name = "consent-requester-prefrontal-v1";
+    pin(
+        name,
+        "11bd697a3ddc209f55cd27ef87f78d8b9ca7803cef7d1ea89a36507a3cbad14d",
+    );
+    coverage(name, 92);
+}
+
+#[test]
+fn permissions_installed_module_manifest_covers_exact_bytes() {
+    let name = "permissions-installed-module-v1";
+    pin(
+        name,
+        "ff750b8c6bd41c0f6b8355029941aad93cacb42c0f8ce0f82d8d8877fa8036d1",
+    );
+    coverage(name, 6);
+}
+
+#[test]
 fn astrocyte_media_requester_manifest_covers_exact_bytes() {
     let name = "consent-requester-astrocyte-media-v1";
     pin(

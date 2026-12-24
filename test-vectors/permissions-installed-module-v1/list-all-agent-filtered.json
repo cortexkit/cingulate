@@ -1,0 +1,32 @@
+{
+  "method": "permissions.list_all",
+  "provider_calls": [
+    {
+      "method": "permissions.list",
+      "module": "prefrontal",
+      "params": {
+        "agent_id": "agent-alf"
+      }
+    }
+  ],
+  "reply": {
+    "modules": [
+      {
+        "grants": [],
+        "module": "prefrontal",
+        "status": "ok"
+      }
+    ],
+    "version": "12fb9fd1f3e2ba156d0f28b03337e939471a192717c2471d5d9f5713da4593b2"
+  },
+  "request": {
+    "agent_id": "agent-alf"
+  },
+  "route": {
+    "harness": "fed-phone:0123456789abcdef0123456789abcdef",
+    "operator_surface": true,
+    "principal": "reserved:callosum",
+    "production_peer_build": true
+  },
+  "tag": "permissions-installed-module-v1"
+}

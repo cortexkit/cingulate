@@ -29,6 +29,10 @@
 - The button on a card that opens a service's sign-in again also works for sign-ins at Google and Slack
   (`consent-sign-in/v2`). They have no `resource`, because the vault knows their address. Until now only a
   service with an address of its own could have one. Samples in `consent-sign-in-v2`.
+- Agent Coordination can ask whether a module that you installed, one that isn't CortexKit's own, may work in
+  your chats. Every choice that allows it needs "Verify it's you". The Permissions page lists the answer under
+  the installed module's id, never as a CortexKit module. Samples in `consent-requester-prefrontal-v1` and
+  `permissions-installed-module-v1`.
 
 ## 0.76.0 (ck-cingulate), 0.19.47 (cingulate-vectors)
 

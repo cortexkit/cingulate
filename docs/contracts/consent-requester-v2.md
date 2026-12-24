@@ -158,13 +158,17 @@ kind refuses `elicitation_requester_refused`. Voice and Media files as
 `card-requester-colliculus/v1` in `catalog.list`, the Spending Tracker files
 as `reserved:astrocyte` only when it advertises `card-requester-astrocyte/v1`,
 and Backup and Restore files as `reserved:engram` only when it advertises
-`card-requester-engram/v1`; check the matching capability before filing.
+`card-requester-engram/v1`, and Agent Coordination files its chat-module
+`consent` card only when it advertises `card-requester-prefrontal/v1` (0.77.0,
+[rules](#agent-coordination-module-card-0770)); check the matching capability
+before filing.
 Requester and subject identity come only from the daemon's route stamp, never
 from body fields. A nonblank carried agent id is required for reserved requesters
 except for the worker admission rule below, `manifest_binding` as described
 in its dedicated section, a card with `sign_in` ([its rules](#sign-in-button-0740)
 refuse one; 0.74.0), `reserved:astrocyte` and `reserved:engram`, whose
-cards carry no subject agent. A `reserved:colliculus` card names the
+cards carry no subject agent, and Agent Coordination's chat-module card (0.77.0),
+whose subject is `Agent Coordination` without agent ids. A `reserved:colliculus` card names the
 daemon-stamped carried agent, like the other Carried requesters; a
 `reserved:astrocyte` card names the spender and a `reserved:engram` card names
 the computers in its card text instead.
@@ -217,14 +221,16 @@ replace earlier reports, including the backstop, as specified in v1.
 
 `reserved:cerebellum`, `reserved:plexus`, `reserved:broca`,
 `reserved:entorhinal`, `reserved:colliculus`, `reserved:astrocyte`,
-`reserved:engram` and `reserved:aft` may call `consent.request`,
-`consent.await`, `consent.get`, `consent.answers`, `consent.ack`,
-`consent.withdraw`, `consent.report_execution`, `consent.detach` and
+`reserved:engram`, `reserved:prefrontal` and `reserved:aft` may call `consent.request`,
+`consent.await`, `consent.get`, `consent.answers`, `consent.ack`, `consent.withdraw`, `consent.report_execution`, `consent.detach` and
 `consent.release_inputs`. Get, await, release_inputs,
 report_execution, withdraw and detach require the raising owner. `consent.answers`
 returns only that owner's answers, and `consent.ack` acknowledges only that
 owner's answers. None of these requesters can call phone-only `consent.answer` or
-`consent.list_pending`, nor read the core-only `consent.outcomes` feed.
+`consent.list_pending`. Among them, only `reserved:prefrontal` may also read the
+core-only `consent.outcomes` feed. (0.77.0) For generic `consent`,
+`reserved:prefrontal` also covers the `reserved:prefrontal-core` principal on its
+module card, described under [Agent Coordination module card](#agent-coordination-module-card-0770).
 Generic `consent` params add two optional top-level fields:
 
 | Field | Rule |
@@ -331,6 +337,111 @@ nothing. In particular, a card without an answer after 24 hours is a no: its
 requester read settles as `expired` with no answered choice or presence mark.
 The [handler-generated samples](../../test-vectors/consent-requester-engram-v1/README.md)
 record these filings, reads, answers, deadline and withdrawals.
+
+## Agent Coordination module card (0.77.0)
+
+(0.77.0) Agent Coordination asks whether a module the person installed, which is
+not one of CortexKit's own modules, may work in their chats. It files as
+`reserved:prefrontal` (the daemon also stamps the alias `reserved:prefrontal-core`,
+which has the same rules) and only after checking that the serving Cingulate
+advertises `card-requester-prefrontal/v1` in `catalog.list` `capabilities.provides`.
+For these two principals, `kind: "consent"` is admitted in addition to
+`flow_install` and `package`, whose admission and subject rules are unchanged.
+No other principal gains this admission.
+
+### Own route and subject
+
+The filing must come from the module's own route: the daemon stamp carries no
+session scope and no nonblank carried agent id. A route with a session scope —
+even a head or worker scope with no `agent_id` — or a carried agent id is refused
+with `elicitation_requester_refused` before the filing body is decoded. Because
+`dedup_key` and `consent.withdraw` count per owner and each scope is an owner of
+its own, a card on agents' scopes would open one card per scope and could not be
+closed for the others together. File one card per installed module with its own
+`dedup_key` (for example `chat-module:<module_id>`).
+
+The card is about the module's question, never about an agent. Its `subject` is
+exactly `{"label": "Agent Coordination"}` with no `agent_id` or `head_agent_id`
+(and no `agentId` or `headAgentId` on phone reads), and `asker` and `head` are
+absent. Phone and Desktop cards show `requesterName: "Agent Coordination"` and
+keep the stamped spelling in `requesterLabel`; requester reads carry
+`requester_label` and no `requesterName`. Ownership is the stamped principal and
+bind session as usual, so a card filed on `reserved:prefrontal-core` is read back
+and withdrawn with that principal (and is visible to the core `consent.outcomes`
+feed like other cards).
+
+### "Verify it's you" on every allowing choice
+
+Every option that allows something — every option whose `effect` is not
+`decline` — must ask for "Verify it's you". A filing satisfies this when its card
+carries `require_presence: true`, or when every non-`decline` option carries
+`require_presence: true` (which itself requires `effect: "grant"`, so a non-`decline`
+option of any other effect needs the card-level flag). A filing by this requester
+whose allowing options don't ask for the check — card `require_presence` absent or
+`false` and at least one non-`decline` option without `require_presence: true` — is
+refused with `elicitation_invalid_request`. The reason: such a yes lets a program
+read and change every message of every agent.
+
+The generic ["Verify it's you"](#the-persons-check-on-any-card-0350) answer rules
+apply unchanged: an approval without a passing check refuses
+`elicitation_presence_required` and leaves the card pending, and a passing
+approval records `presence: "verified"`. If an app ignores `requirePresence`,
+Cingulate still refuses its unchecked approval. When using option-level
+`require_presence` instead of the card-level flag, note that readers that do not
+declare the `option-presence` client feature are not offered those choices (and
+their attempts to choose them are refused); card-level `require_presence: true`
+reaches every reader. A decline needs no check and records no presence.
+
+The requester must accept an approval only when the record's `state` is
+`"answered"`, `answered_choice_id` is its allowing option, and `presence` is
+`"verified"`, together with its own unchanged correlation data (`binding` or
+`requester_ref`) when it filed any. Silence, withdrawal or expiry never allows
+the module. Omitting `expires_in_ms` (no deadline, staying pending until answered
+or withdrawn) requires the existing `consent-no-expiry/v1` capability.
+
+The module is identified in card text, never in body identity fields, and
+`facts` items are closed `{label, value}` string objects (`facts` itself is an
+array of them, subject to the ordinary hidden-character replacement and card
+size limits). A typical filing with no deadline (only use without `expires_in_ms`
+after checking `consent-no-expiry/v1`) is:
+
+```json
+{
+  "kind": "consent",
+  "title": "Allow \"key-guard\" in your chats?",
+  "prompt": "Until you answer, key-guard isn't used in any chat.",
+  "target": {"kind": "module", "label": "key-guard"},
+  "facts": [
+    {"label": "Module", "value": "key-guard"},
+    {"label": "Program", "value": "/Users/zoe/modules/key-guard/bin/key-guard"},
+    {"label": "Your messages", "value": "Can read them and change them before the model sees them"},
+    {"label": "Tool calls", "value": "Can stop a tool call before it runs (only bash)"},
+    {"label": "If it isn't running", "value": "Your messages wait"}
+  ],
+  "options": [
+    {"id": "allow", "label": "Allow", "effect": "grant"},
+    {"id": "deny", "label": "Don't allow", "effect": "decline"}
+  ],
+  "default": "deny",
+  "urgency": "normal",
+  "on_expiry": "deny",
+  "late_execution": "execute",
+  "material_damage": true,
+  "require_presence": true,
+  "no_answer": "key-guard isn't used in any chat.",
+  "scope": {"operation": "chat_module", "module_id": "key-guard"},
+  "dedup_key": "chat-module:key-guard"
+}
+```
+
+Changing the filing's content under the same `dedup_key` withdraws the open card
+and files a new card id under the ordinary [content-change rule](consent-phone-v2.md#what-an-app-may-ignore-0720);
+an identical repeat returns the same open card id. Once the person allows, the
+lasting permission is held under the [`installed_module` holder kind](permissions-v1.md#installed-module-grants-0770)
+on the Permissions page. The [handler-generated samples](../../test-vectors/consent-requester-prefrontal-v1/README.md)
+record this card served on a paired phone, a paired desktop and the local
+desktop, checked approvals on each route, a decline, replacement and withdrawal,
+requester reads after phone and computer answers, and every refusal above.
 
 <a id="card-picks-and-the-persons-check-0340"></a>
 
