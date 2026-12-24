@@ -145,6 +145,10 @@ impl PermissionsRuntime for NameRead {
         method: &str,
         params: Value,
     ) -> Result<Value, PermissionsCallError> {
+        // An answer also asks for the device's name. This set is older than that.
+        if method == "callosum.device_names" {
+            return Err(PermissionsCallError::Refused("unknown_method".into()));
+        }
         let exchange = computers_read();
         assert_eq!(module, "callosum");
         assert_eq!(method, exchange["method"]);

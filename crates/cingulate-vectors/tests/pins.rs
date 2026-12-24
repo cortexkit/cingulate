@@ -1055,7 +1055,7 @@ fn grant_places_v1_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "grant-places-v1";
     pin(
         name,
-        "b2a5bb0e0c490bba7e579fb4af9036074a3767093c06ee955767662b836f2d84",
+        "8694c763f8684de332267dd3d3894e9507ddb79e273e39501f9af24da0cc4c0e",
     );
     coverage(name, 3);
 }
