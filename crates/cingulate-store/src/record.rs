@@ -134,6 +134,11 @@ pub struct ElicitationRecord {
     pub unverified: Option<Value>,
     #[serde(default, skip_serializing_if = "zero")]
     pub notice_round: u64,
+    /// The settings cards that this one took the place of, newest first. An app
+    /// that still shows one of them goes on with this card, and a phone that rang
+    /// for one of them doesn't have to ring again.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub replaces: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub execution: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -218,6 +223,8 @@ impl ElicitationRecord {
             {
                 object.remove("withdrawnReason");
             }
+        } else {
+            object.remove("replaces");
         }
         if self.notice_round > 0 {
             object.insert("round".into(), json!(self.notice_round));

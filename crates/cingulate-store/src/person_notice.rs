@@ -40,6 +40,8 @@ enum PersonFields<'a> {
         phone_only: bool,
         #[serde(skip_serializing_if = "std::ops::Not::not")]
         via_worker: bool,
+        #[serde(skip_serializing_if = "<[String]>::is_empty")]
+        replaces: &'a [String],
     },
     Settled {
         outcome: &'a str,
@@ -98,6 +100,14 @@ impl ElicitationRecord {
                     expires_at_ms: self.expires_at_ms,
                     phone_only: self.request.notice_phone_only(),
                     via_worker: self.subject.via_worker,
+                    // The phone stays silent when it rang for one of these a
+                    // short time ago. A card that asks again after an approval
+                    // that didn't count is news, so it names none.
+                    replaces: if self.notice_round == 0 {
+                        &self.replaces
+                    } else {
+                        &[]
+                    },
                 })
             }
             "settled" => Some(PersonFields::Settled {

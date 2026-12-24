@@ -205,6 +205,7 @@ fn pinned_record(id: &str, state: State, choice: Option<&str>, at: i64) -> Elici
         signature_b64url: None,
         unverified: None,
         notice_round: 0,
+        replaces: vec![],
         execution: None,
         execution_reason: None,
         withdrawn_reason: None,

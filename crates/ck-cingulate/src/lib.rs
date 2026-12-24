@@ -405,6 +405,8 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 "manifest-binding-approval/v1".into(),
                 "config-plan-local/v1".into(),
                 "config-plan-files/v1".into(),
+                "config-plan-no-expiry/v1".into(),
+                "consent-get-by-key/v1".into(),
                 "sandbox-escape-approval/v1".into(),
                 "sandbox-escape-always/v1".into(),
                 "sandbox-escape-card-presence/v1".into(),
@@ -2393,8 +2395,25 @@ impl Handler {
             }
             return Ok(json!({"elicitation_id": id}));
         }
+        let found_by_key;
         let id = match method {
             "consent.get" if operator_surface => Some(text(&params, "elicitationId")?),
+            // The requester stopped between its filing and the reply, so it knows
+            // the key it filed under and not the id.
+            "consent.get" if params.get("dedup_key").is_some() => {
+                if params.get("elicitation_id").is_some() {
+                    return Err(invalid("elicitation_id and dedup_key exclude each other"));
+                }
+                let key = text(&params, "dedup_key")?;
+                let owner = stamp.owner();
+                found_by_key = self
+                    .with_store(|store| store.newest_under_key(&owner, key))
+                    .await?
+                    .ok_or_else(|| {
+                        Refusal::new("elicitation_not_found", "no card was filed under this key")
+                    })?;
+                Some(found_by_key.as_str())
+            }
             "consent.answer" => Some(text(&params, "elicitationId")?),
             "consent.get"
             | "consent.await"

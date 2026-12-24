@@ -629,6 +629,100 @@ mod tests {
     }
 
     #[test]
+    fn a_card_names_the_cards_it_took_the_place_of() {
+        let mut f = Scratch::new();
+        f.open();
+        let file = |revision: usize| {
+            f.file_keyed(Some("plan"), |params| {
+                params["config_plan"]["base_revision"] = json!(revision.to_string());
+            })
+        };
+        let shown = |id: &str| f.db().get_phone(id, 100).unwrap().unwrap().phone(None);
+        let notice = |id: &str| -> Value {
+            let round = f.db().get_phone(id, 100).unwrap().unwrap().notice_round;
+            let body: String = f
+                .db()
+                .read(|conn| {
+                    Ok(conn.query_row(
+                        "SELECT body_json FROM access_notices WHERE elicitation_id=?1 \
+                         AND purpose='escalated' AND round=?2",
+                        params![id, round],
+                        |row| row.get(0),
+                    )?)
+                })
+                .unwrap();
+            serde_json::from_str(&body).unwrap()
+        };
+        let mut ids = vec![file(0)];
+        assert_eq!(shown(&ids[0]).get("replaces"), None);
+        assert_eq!(notice(&ids[0])["fields"].get("replaces"), None);
+        // The same plan again is the same card, not a replacement.
+        assert_eq!(file(0), ids[0]);
+        assert_eq!(shown(&ids[0]).get("replaces"), None);
+
+        for revision in 1..=20 {
+            let id = file(revision);
+            let before: Vec<_> = ids.iter().rev().take(MAX_REPLACED).cloned().collect();
+            assert_eq!(shown(&id)["replaces"], json!(before));
+            assert_eq!(notice(&id)["fields"]["replaces"], json!(before));
+            ids.push(id);
+        }
+
+        // An approval that couldn't be verified has to ring, also shortly after.
+        let last = ids.last().unwrap();
+        let requester = f.db().get_owned("callosum-owner", last, 100).unwrap();
+        assert_eq!(requester.requester_read_wire(None).get("replaces"), None);
+        f.approve(last, 101);
+        f.db()
+            .report_unverified("callosum-owner", last, 1, "signature", 102)
+            .unwrap();
+        assert_eq!(notice(last)["round"], 1);
+        assert_eq!(notice(last)["fields"].get("replaces"), None);
+    }
+
+    /// A settings change can wait while the person is away for days. Nothing but
+    /// an answer or a withdrawal may end its card, also after a restart, and an
+    /// answer that can't be verified has to put the question back.
+    #[test]
+    fn a_card_without_a_deadline_waits_and_can_be_asked_again() {
+        const DAY: i64 = crate::RETENTION_MS;
+        let mut f = Scratch::new();
+        f.open();
+        let id = f.file_keyed(Some("plan"), |params| {
+            params.as_object_mut().unwrap().remove("expires_in_ms");
+        });
+        f.db().sweep(100 + 40 * DAY).unwrap();
+        f.store = None;
+        f.open();
+        let waiting = f.db().get_phone(&id, 100 + 40 * DAY).unwrap().unwrap();
+        assert_eq!(waiting.state, State::Pending);
+        assert_eq!(waiting.expires_at_ms, None);
+
+        let answered = 100 + 41 * DAY;
+        f.approve(&id, answered);
+        f.store = None;
+        f.open();
+        f.db().sweep(answered + DAY - 1).unwrap();
+        let read = |at| f.db().get_owned("callosum-owner", &id, at);
+        let record = read(answered + DAY - 1).unwrap();
+        assert_eq!(record.statement.as_deref(), Some(PAIRED_STATEMENT));
+        assert_eq!(record.signature_b64url.as_deref(), Some("AQ"));
+
+        let again = f
+            .db()
+            .report_unverified("callosum-owner", &id, 1, "time", answered + DAY - 1)
+            .unwrap();
+        assert_eq!(again.state, State::Pending);
+        assert_eq!((again.notice_round, again.expires_at_ms), (1, None));
+        f.db().sweep(answered + 40 * DAY).unwrap();
+        assert_eq!(
+            read(answered + 40 * DAY).unwrap().state,
+            State::Pending,
+            "a reopened card waits as long as the first time"
+        );
+    }
+
+    #[test]
     fn a_recorded_answer_sent_again_after_the_deadline_is_not_expired() {
         let answer = |choice, signature| ConfigPlanAnswer {
             choice,

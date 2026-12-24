@@ -8,6 +8,14 @@
   signatures are never in it. It stays on the computer and in its backups. A page that shows it is coming.
 - The first start after the update prepares the database once (schema 38) and takes over the answers that it
   still holds. An older version then refuses to open it, and its `ck doctor` says to run `ck upgrade`.
+- A settings change can wait for the person without a deadline: `config_plan` may leave out `expires_in_ms`
+  (`config-plan-no-expiry/v1`). Until now such a card ended after five minutes at the latest.
+- When another setting is changed while a settings card waits, the new card names the ones it took the place of
+  (`replaces`), on the card and in the notice to Agent Coordination. An open page can go on with the new card,
+  and the phone needn't ring for every change.
+- `consent.get` takes the `dedup_key` in place of the id (`consent-get-by-key/v1`). A requester that stopped
+  between its filing and the reply can find its open card, or the answer that was given meanwhile. Samples for
+  all three in `config-plan-waiting-v1`.
 - The phone contract describes `flowInstall.author.agent_id`: the Fonso that asked for an automation, for the
   name and the place of its card only. Approvals passed it on before, too.
 - New page `test-vectors/README.md`: how to read the recorded samples, and where a live reply differs from them.

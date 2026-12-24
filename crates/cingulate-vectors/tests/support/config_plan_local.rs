@@ -243,7 +243,7 @@ pub async fn generate(root: &Path) -> BTreeMap<String, Vec<u8>> {
     files
 }
 
-fn pretty(value: Value) -> Vec<u8> {
+pub fn pretty(value: Value) -> Vec<u8> {
     let mut bytes = serde_json::to_vec_pretty(&value).unwrap();
     bytes.push(b'\n');
     bytes

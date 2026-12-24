@@ -112,6 +112,7 @@ jobs:
             generate_bot_grants_served_vectors \
             generate_config_plan_desktop_vectors \
             generate_config_plan_files_vectors \
+            generate_config_plan_waiting_vectors \
             generate_grant_card_v2_vectors \
             generate_grant_card_secrets_vectors \
             generate_secret_use_envelope_vectors \

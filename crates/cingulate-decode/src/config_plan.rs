@@ -607,7 +607,9 @@ pub(super) fn normalize(body: Value) -> Result<Value, Refusal> {
     #[serde(deny_unknown_fields)]
     struct Filing {
         kind: String,
-        expires_in_ms: i64,
+        // Absent for a card that waits until it's answered or withdrawn.
+        #[serde(default)]
+        expires_in_ms: Option<i64>,
         binding: Map<String, Value>,
         #[serde(default)]
         dedup_key: Option<String>,
@@ -616,6 +618,13 @@ pub(super) fn normalize(body: Value) -> Result<Value, Refusal> {
     let plan = &body["config_plan"];
     if !plan.get("apply").is_some_and(Value::is_object) {
         return Err(Refusal::invalid("config_plan.apply must be an object"));
+    }
+    // Left out means "waits without a deadline". A null is more likely a time that
+    // the requester failed to work out.
+    if body.get("expires_in_ms").is_some_and(Value::is_null) {
+        return Err(Refusal::invalid(
+            "config_plan.expires_in_ms must be an integer when present",
+        ));
     }
     for field in ["rollback_to", "review"] {
         if plan["apply"].get(field).is_none() {
@@ -733,9 +742,12 @@ pub(super) fn normalize(body: Value) -> Result<Value, Refusal> {
     }
     let filing: Filing = serde_json::from_value(body)
         .map_err(|_| Refusal::invalid("config_plan filing has invalid fields"))?;
-    if !(1..=300_000).contains(&filing.expires_in_ms) {
+    if filing
+        .expires_in_ms
+        .is_some_and(|ttl| !(1..=300_000).contains(&ttl))
+    {
         return Err(Refusal::invalid(
-            "config_plan.expires_in_ms must be 1..=300000",
+            "config_plan.expires_in_ms must be 1..=300000 when present",
         ));
     }
     if serde_json::to_vec(&filing.binding).expect("JSON").len() > 4096 {

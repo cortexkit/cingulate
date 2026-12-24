@@ -2122,7 +2122,7 @@ section object and row. Unknown keys refuse `elicitation_invalid_request`. Examp
 
 | Field | Rule |
 |---|---|
-| `expires_in_ms` | Required integer, 1–300,000. No omitted/null or longer lifetime. |
+| `expires_in_ms` | Optional integer, 1–300,000; a null is refused. Left out (0.77.0), the card waits until it is answered or withdrawn. Leave it out only when Approvals lists `config-plan-no-expiry/v1` in `capabilities.provides`; an older version refuses the filing. |
 | `binding` | Required opaque JSON object, at most 4,096 serialized UTF-8 bytes. Returned only to the requester, never the phone. |
 | `dedup_key` | Optional, with the existing pending-card dedup/refresh behavior. |
 | `config_plan.plan_digest` | String, 1–128 UTF-8 bytes. |
@@ -2233,6 +2233,41 @@ the matching `expectedRound` and fresh statement bytes. These are typed answer
 result refusals, not code/message transport errors. Cingulate already stores
 the digest in `config_plan_audit`; no new schema migration is required.
 
+### Cards without a deadline (0.77.0)
+
+A person can be away for days while a settings change waits. Such a card has no
+`expires_at_ms`, and only an answer or `consent.withdraw` ends it. It survives
+restarts of Approvals, of the requester and of the service, because it belongs to
+the requester's principal and not to a session.
+
+- After a restart, read the card by the id you kept before you file again. The
+  same plan under the same `dedup_key` returns the open card, but once that card
+  is answered, the filing makes a new one and the person is asked twice.
+- If you stopped between a filing and its reply, you have no id. Look the card up by
+  its key, as described [below](#find-a-card-by-its-key-0770).
+- An answer stays readable for 24 hours after it was given. After that the card's
+  id refuses `elicitation_not_found`.
+- `consent.report_unverified` works in those 24 hours and opens the card again,
+  without a deadline as before.
+
+Filing a changed plan under the same `dedup_key` withdraws the open card and files a
+new one. Agent Coordination gets the ids of the replaced cards in the new card's
+`escalated` notice (`fields.replaces`, newest first, at most 16), so that a phone
+needn't ring for every change. The notice of a card that asks again after
+`consent.report_unverified` has no `replaces` and always rings.
+
+See the [served samples](../../test-vectors/config-plan-waiting-v1/README.md).
+
+### Find a card by its key (0.77.0)
+
+`consent.get {"dedup_key": "…"}` returns the newest card that you filed under that
+key: the open one if there is one, or else a settled one for 24 hours. It works for
+every requester and kind, counts per owner like the key itself, and needs
+`consent-get-by-key/v1` in Approvals' `capabilities.provides`. Send either
+`elicitation_id` or `dedup_key`; both or neither refuses
+`elicitation_invalid_request`. `elicitation_not_found` means that no such card was
+filed or that it is no longer kept.
+
 ### Settings files, safety level and replaced settings (0.70.0)
 
 `config-plan-files/v1` in the serving module's `capabilities.provides` means that
@@ -2290,7 +2325,7 @@ Callosum reports an answer that failed verification:
 ```
 
 Params are closed; `code` is exactly `time`, `plan`, `decision`, `signature` or
-`key`. The card must be answered and still within its original expiry. A stale
+`key`. The card must be answered and still within its original expiry, if it has one. A stale
 or nonexistent `answer_seq` refuses `elicitation_invalid_request`, naming
 `answer_seq`; an expired card refuses `elicitation_expired`. Wrong kind or
 principal refuses `elicitation_requester_refused`. A valid report atomically

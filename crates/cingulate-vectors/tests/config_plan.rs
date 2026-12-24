@@ -39,7 +39,8 @@ fn config_plan_closed_shapes_and_required_fields() {
             .unwrap()
             .keys()
         {
-            if ["dedup_key", "other_sections", "project_id"].contains(&field.as_str()) {
+            let optional = ["dedup_key", "expires_in_ms", "other_sections", "project_id"];
+            if optional.contains(&field.as_str()) {
                 continue;
             }
             let mut b = original.clone();

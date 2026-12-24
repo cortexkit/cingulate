@@ -1636,6 +1636,19 @@ Callosum phone or App routes. Simulators and readers without opt-in do not quali
 Without opt-in, lists omit the card, get refuses `elicitation_not_found`, and
 answer refuses `elicitation_config_plan_required` (including a decline).
 
+Since 0.77.0 a settings card can wait without a deadline: `expiresAtMs` is then
+missing, as on other cards without one. Show no countdown; everything else stays the
+same.
+
+When another setting is changed before the person answers, a new card takes the
+place of the open one, which becomes `withdrawn`. The new card then carries
+`replaces: ["el_9", "el_7"]`: the ids of the cards it stands for, newest first, at
+most 16 (0.77.0, settings cards only). A page that has one of them open can go on
+with the new card. It is a different plan, so the person has to look at it again, and
+a press that began on the old card must not count for the new one.
+
+See the [samples](../../test-vectors/config-plan-waiting-v1/README.md) for both.
+
 The card subject and “who asks” line are **This computer's settings**, never an
 agent, even if the requester route carries an agent scope. The phone renders all
 recorded `old`/`new` JSON values and sources, and treats a field row's `apply` as an open string

@@ -72,6 +72,9 @@ pub use record::{
 };
 
 pub const RETENTION_MS: i64 = 86_400_000;
+/// How many earlier cards a settings card names. Changes are collected for a while
+/// before each filing, so more than a few in one evening are unusual.
+const MAX_REPLACED: usize = 16;
 /// How long the notices of a closed card or permission request stay, and the
 /// empty row of a settled card that its requester never acknowledged.
 pub const CLOSED_RETENTION_MS: i64 = 30 * RETENTION_MS;
@@ -915,6 +918,7 @@ impl ConsentStore {
                 None => None,
             };
             let mut settlements = Vec::new();
+            let mut replaces = Vec::new();
             let matched = match matched {
                 Some(id) => {
                     let old = load(tx, &id)?;
@@ -955,6 +959,11 @@ impl ConsentStore {
                     });
                 } else {
                     terminal(tx, &mut old, State::Withdrawn, None, now_ms, now_ms)?;
+                    if request.kind == "config_plan" {
+                        replaces.push(old.elicitation_id.clone());
+                        replaces.extend(old.replaces.iter().cloned());
+                        replaces.truncate(MAX_REPLACED);
+                    }
                     settlements.push(old);
                 }
             }
@@ -1009,6 +1018,7 @@ impl ConsentStore {
                 signature_b64url: None,
                 unverified: None,
                 notice_round: 0,
+                replaces,
                 answered_choice_id: None,
                 execution: None,
                 execution_reason: None,
@@ -1071,6 +1081,22 @@ impl ConsentStore {
                 created: true,
                 settlements,
             })
+        })
+    }
+
+    /// The id of the newest card that this owner filed under the key. If one is
+    /// open, that's the one, because a new filing closes an older open card.
+    pub fn newest_under_key(&self, owner: &str, dedup_key: &str) -> Result<Option<String>> {
+        self.read(|conn| {
+            Ok(conn
+                .query_row(
+                    "SELECT elicitation_id FROM elicitation_records \
+                     WHERE owner=?1 AND dedup_key=?2 \
+                     ORDER BY CAST(substr(elicitation_id,4) AS INTEGER) DESC LIMIT 1",
+                    params![owner, dedup_key],
+                    |row| row.get(0),
+                )
+                .optional()?)
         })
     }
 

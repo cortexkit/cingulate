@@ -1989,6 +1989,7 @@ fn access_migration_applies_to_version_three_without_changing_existing_cards() {
         signature_b64url: None,
         unverified: None,
         notice_round: 0,
+        replaces: vec![],
         answered_choice_id: None,
         execution: None,
         execution_reason: None,
