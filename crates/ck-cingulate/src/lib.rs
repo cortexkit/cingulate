@@ -2436,7 +2436,7 @@ impl Handler {
         } else {
             None
         };
-        let mut access_names = HashMap::new();
+        let mut access_names = BTreeMap::new();
         let flow_grant_reader =
             stamp.is_vault_statement_approver() && feature_declared(&params, FLOW_INSTALL_GRANTS);
         let (grant_names, list_modules) =
@@ -3091,7 +3091,7 @@ impl Handler {
                         revision.push_str(":grant-card-batch");
                     }
                     if feature_declared(&params, "config-plan")
-                        && stamp.paired_answering_device().is_some()
+                        && stamp.config_plan_answer_route().is_some()
                     {
                         revision.push_str(":config-plan");
                     }
@@ -3111,6 +3111,20 @@ impl Handler {
                         revision.push_str(":transient-preview-once");
                     } else if feature_declared(&params, transient_preview::FEATURE) {
                         revision.push_str(":transient-preview");
+                    }
+                    // Permission asks show names that are looked up for each
+                    // read, so a name that was missing before is a change.
+                    let known: BTreeMap<_, _> = access_names
+                        .iter()
+                        .filter(|(_, names)| names.any())
+                        .collect();
+                    if !known.is_empty() {
+                        revision.push_str(&format!(
+                            ":ask-names:{:x}",
+                            Sha256::digest(
+                                serde_json::to_vec(&known).expect("names serialization")
+                            )
+                        ));
                     }
                     let served_time = feature_declared(&params, SERVED_TIME_FEATURE);
                     if served_time {

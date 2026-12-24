@@ -33,9 +33,16 @@ pub(super) struct Maintenance {
     attempts: u32,
 }
 
+#[derive(serde::Serialize)]
 pub(super) struct AccessPhoneNames {
     subject: Option<String>,
     asker: Option<String>,
+}
+
+impl AccessPhoneNames {
+    pub(super) fn any(&self) -> bool {
+        self.subject.is_some() || self.asker.is_some()
+    }
 }
 
 fn access_phone_subject_id(record: &AccessRecord) -> &str {

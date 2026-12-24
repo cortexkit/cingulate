@@ -768,6 +768,54 @@ async fn a_permission_card_names_the_project_of_the_asking_session() {
     }
 }
 
+/// The module that knows the names, which may still be starting.
+struct LateNames(std::sync::atomic::AtomicBool);
+
+#[async_trait]
+impl Resolver for LateNames {
+    async fn resolve(&self, agent_id: &str) -> Result<Option<ResolvedAgent>, String> {
+        if self.0.load(std::sync::atomic::Ordering::Relaxed) {
+            PermissionNames.resolve(agent_id).await
+        } else {
+            Err("starting".into())
+        }
+    }
+}
+
+#[tokio::test]
+async fn a_name_that_was_missing_changes_the_list_revision() {
+    let names = Arc::new(LateNames(false.into()));
+    let f = Fixture::with_options(
+        true,
+        Options {
+            resolver: names.clone(),
+            ..Options::default()
+        },
+    )
+    .await;
+    f.ask(&stamp("aft", ScopeKind::Head), request(None)).await;
+    let poll = |revision: Value| {
+        let f = &f;
+        async move {
+            f.ok(
+                &phone(),
+                "consent.list_pending",
+                json!({"if_revision":revision}),
+            )
+            .await
+        }
+    };
+    let unnamed = poll(Value::Null).await;
+    assert_eq!(unnamed["records"][0]["subject"]["label"], "agent-head");
+    assert_eq!(poll(unnamed["revision"].clone()).await["unchanged"], true);
+
+    names.0.store(true, std::sync::atomic::Ordering::Relaxed);
+    let named = poll(unnamed["revision"].clone()).await;
+    assert_eq!(named["records"][0]["subject"]["label"], "Lead");
+    assert_eq!(named["records"][0]["prompt"], "Lead wants to run: pwd");
+    assert_eq!(poll(named["revision"].clone()).await["unchanged"], true);
+}
+
 async fn assert_permission_headline(kind: ScopeKind, agent_id: Option<&str>, headline: &str) {
     let f = Fixture::with_options(
         true,

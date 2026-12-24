@@ -379,7 +379,7 @@ fn config_plan_local_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "config-plan-local-v1";
     pin(
         name,
-        "2e2ac7b4f3d3facfbac0fdbf0e271f96ec2d20360c69caa078631d16d0c1386e",
+        "2032f06ec3ec2743d8d0dcabc065be0216f71f986a6b84a7ee0b9fd18ea8690a",
     );
     coverage(name, 8);
 }
@@ -389,7 +389,7 @@ fn config_plan_files_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "config-plan-files-v1";
     pin(
         name,
-        "816ef5028374a43a9d93c755ba678dc18ffc1bd0892d209214607b129fa9d6a2",
+        "86dc655f5976d1ffb2600b58d081220f72632a4843922ad36d8b0a2192091915",
     );
     coverage(name, 17);
 }
@@ -611,7 +611,7 @@ fn phone_ordinary_cards_manifest_covers_exact_bytes() {
     let name = "phone-ordinary-cards-v1";
     pin(
         name,
-        "70ae129b51d8a21f633b18657eb6d4f8728552e83d2fc36ba459dcf61c1437ea",
+        "fa4278dbb60bcebea802b71756f737ec7c01154c23d12ae5729073b26f33875c",
     );
     coverage(name, 6);
 }
@@ -621,7 +621,7 @@ fn served_time_manifest_covers_exact_bytes() {
     let name = "served-time-v1";
     pin(
         name,
-        "315661841502a14a94a17ba002a0ea532284dfb4906ed28573f1644fe3807f87",
+        "cfe3e2fa7d1543a6183798f2667dc97fb7ca8005ca5c3ff5d5e9dc19508161e8",
     );
     coverage(name, 3);
 }

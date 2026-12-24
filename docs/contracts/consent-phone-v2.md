@@ -480,6 +480,10 @@ older than those gets `reread`.
   `reread`. Replace all pending cards with it and apply later items on top. An
   item that was on its way can briefly show an older state of its card, but the
   card's last item always carries its latest state.
+- Names are looked up when a card is read. A name that becomes known later or
+  changes sends no item; it changes the list's `revision` (0.75.0 also for
+  permission asks). An app that shows an id in place of a name reads the card or
+  the list again.
 - `blockUntilMs` isn't stored, so a change of it alone sends no item. Any other
   item of the card carries its current value. A new `round` on the same card is
   an ordinary `changed` item with a higher `version`.

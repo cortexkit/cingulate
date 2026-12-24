@@ -136,7 +136,16 @@ async fn a_cached_list_is_not_shared_between_the_two_readers() {
             let (f, stamp) = (&f, &stamp);
             async move { f.ok(stamp, "consent.list_pending", params).await }
         };
-        let before = list(PREDATES, Value::Null).await;
+        // An app that can't show settings cards gets none. Once it can, its old
+        // list must not count as current.
+        let without = list(&[], Value::Null).await;
+        assert_eq!(without["records"], json!([]), "{route}");
+        let before = list(PREDATES, without["revision"].clone()).await;
+        assert_eq!(
+            before["records"].as_array().map(Vec::len),
+            Some(1),
+            "{route}"
+        );
         let updated = list(SHOWS, before["revision"].clone()).await;
         assert_eq!(
             updated["records"][0]["configPlan"],
