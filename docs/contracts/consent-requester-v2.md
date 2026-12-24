@@ -472,6 +472,7 @@ Each section is a closed object:
 | `provider_module` | Optional, same grammar as `kind`. Opaque; returned unchanged. |
 | `reads` | Optional, same grammar as `kind`. Opaque; returned unchanged. |
 | `min`, `max` | Required integers with `0 <= min <= max <= options.length`. |
+| `grant` | Optional since 0.78.0: the [permissions that the device signs](#signed-permissions-on-an-ordinary-card-0780) for the ticked options. |
 | `options` | Required array of 1–500 closed objects `{id, label}`. `id` follows the `key` grammar and is unique within its section; `label` follows the section `label` rule. |
 
 The fields are stored with the card and returned on requester `consent.get` and
@@ -804,6 +805,119 @@ A bad member refuses `elicitation_invalid_request`:
 Changing the member on a `dedup_key` refresh replaces the card. See the
 [reader contract](consent-phone-v2.md#a-choice-with-its-own-check-0700) and the
 [served samples](../../test-vectors/option-presence-v1/README.md).
+
+## Signed permissions on an ordinary card (0.78.0)
+
+An ordinary card's answer is a choice that counts on one computer. When
+`catalog.list` advertises `option-grant/v1`, a `kind: "consent"` filing can offer
+more: a permission that the person's device signs, so that it counts on every
+computer it names. It can stand behind an option ("Always allow emails to …") and
+behind the ticks of a section of [`card_picks`](#card-picks-and-verify-its-you-0340)
+("Which Fonsos may use Gmail?"). An app that can't sign still shows and answers the
+card. Its answer is the choice for this computer.
+
+### Behind an option
+
+```json
+{"id":"always_exact","label":"Always allow emails to anna@example.com","effect":"grant",
+ "local_label":"Always allow emails to anna@example.com on this computer",
+ "grant":{"record_b64url":"…","payload_b64url":"…",
+          "subject_names":{"@example/plugin-gmail":"Gmail"}}}
+```
+
+- `grant` and `local_label` require each other. `grant` is closed; only
+  `subject_names` is optional. `local_label` follows the rule for `label`. It says
+  what an answer without a signature allows, and is all that an app without the
+  feature shows.
+- At most 3 options of a card can have a `grant`, each with `effect: "grant"` and
+  without `once: true`.
+- The record and payload are checked as on a [grant card](#grant-cards-0450). Also,
+  `decision` is `use`, and the payload has 1 to 16 rows with the same holder.
+
+### Behind the ticks of a section
+
+```json
+{"key":"gmail","kind":"agents","label":"Which Fonsos may use Gmail?","min":0,"max":2,
+ "provider_module":"plexus",
+ "options":[{"id":"cedar","label":"Cedar"},{"id":"marble","label":"Marble"}],
+ "grant":{"issuer":"plexus","fleet_id":"…","computers":["…","…"],
+   "issued_at_ms":0,"deliver_until_ms":0,"expires_at_ms":null,
+   "subject_names":{"@example/plugin-gmail":"Gmail"},
+   "access":[{"subject":{"kind":"package","id":"@example/plugin-gmail"},"actions":[{…}]}],
+   "records":[{"grant_id":"<32 hex>","holders":{
+     "cedar":{"holder":{"kind":"agent","agent_id":"agent-cedar"}},
+     "marble":{"holder":{"kind":"agent","agent_id":"agent-marble"},"replaces":["<grant id>"]}}}]}}
+```
+
+`grant` and everything in it are closed. All members are required except
+`subject_names` and `replaces`.
+
+| Member | Rule |
+|---|---|
+| `access` | 1–16 payload rows without their holder. |
+| `records` | 1–32 entries. Each becomes one record at most. |
+| `holders` | Option ids of this section, each with its holder and the grant ids that its permission replaces. An option stands in one entry at most. An option in no entry can be ticked and gives no signed permission. |
+
+For each entry of `records`, in order, Approvals takes the ticked options. If there
+are none, there is no record. Otherwise the record has one row for every ticked
+holder and every entry of `access`, `replaces` is the union of theirs, and
+`decision` is `use`. The same ticks always give the same bytes. The function that
+builds them is `picked` in the crate `cingulate-grant`.
+
+When you file, Approvals builds every record with all its options ticked and checks
+it as on a grant card. So no choice can fail a limit later: 64 rows, 16 replaced
+permissions, 65,536 bytes of payload.
+
+### For both
+
+- **Issuer.** The record and the payload are issued by the module that files the
+  card. Agents and Projects (`reserved:entorhinal`) may also name a section's
+  `provider_module`, because it asks for other modules. A paired computer can't file
+  permissions here.
+- **Holders** are `agent`, `project` or `computer`. **Subjects** are `package`,
+  `connection` or `ability`. Secrets, saved keys, bots and automations have cards of
+  their own and are refused. Payload versions 1 and 2 are both fine.
+- **Names.** `subject_names` has the rules that it has on a grant card.
+- **At most 32 permissions in one answer:** one if any option has a `grant`, plus all
+  entries of `records`.
+- **Other members.** A card with [`sign_in`](#sign-in-button-0740) can't have
+  permissions. `applies_to` and `transient_preview` are fine. `applies_to` says where
+  the rest of the card counts; each record names its own computers.
+- **Deadline.** The card ends at the earliest `deliver_until_ms` at the latest. A
+  later `expires_in_ms` is refused.
+- **One permission waits on one card,** as on grant cards. A `grant_id` that waits on
+  another card, or was approved, refuses `elicitation_request_conflict`.
+- **Filing again under the same `dedup_key`.** Another grant id, issue time, delivery
+  deadline or name is no change, and neither is the digest that follows from them. The
+  open card keeps its first records and takes over the names. **So act on the
+  container that you get, never on the record that you filed last.** Any other
+  difference in a permission replaces the card.
+
+Refusals are `elicitation_invalid_request` and name the member, for example
+`options[1].grant.payload_b64url.rows` or
+`card_picks.sections[0].grant.records[1].holders.marble.holder`.
+
+### What you read back
+
+`consent.get`, `consent.await` and `consent.answers` add this to an approved card:
+
+```json
+{"grant_containers":[{"grant_id":"…","container_b64url":"…"},
+                     {"grant_id":"…","section":"gmail","container_b64url":"…"}]}
+```
+
+The option's container comes first and has no `section`. The others follow in the
+order of the sections and of their `records`. **No `grant_containers` means a choice
+for this computer only,** also when the card offered more. Other replies, such as the
+one of `consent.withdraw`, never carry the member.
+
+A container has the [form that grant cards have](#containers-with-one-signature-for-the-whole-card-0750),
+and its issuer verifies it before applying it. If the issuer is another module, hand
+the container to it. Approvals also publishes it to the other computers.
+
+`presence: "verified"` on a signed answer means that Approvals verified the signature,
+see the [app's side](consent-phone-v2.md#signed-permissions-on-an-ordinary-card-0780).
+The [served samples](../../test-vectors/option-grant-v1/README.md) show every case.
 
 ## Sign-in button (0.74.0)
 
@@ -1859,13 +1973,48 @@ base64url text from requester reads or another JSON envelope.
 Approval commits locally whether or not the hub is available. The publisher
 runs at startup and wakes on new approvals. It records the publication time
 after the hub acknowledges a new entry or returns identical bytes at that key.
-An existing different value is never overwritten: Cingulate logs an error and
-marks the local row `conflict`. Outages leave the row `unpublished`, with a
+An existing different value is never overwritten. Since 0.78.0, a value with the
+same id and the same `payload_digest` counts as the same permission, signed on
+another device or at another moment: the hub's container stays and takes the place
+of the local one. For any other value Cingulate logs an error and marks the local
+row `conflict`. Outages leave the row `unpublished`, with a
 retry time and exponential backoff that survive restart. Once the record's
 `deliver_until_ms` has passed, the row becomes `expired` and is never sent: every
 receiver would refuse the record. `ck doctor` reports it. The outbox retains
 each row independently of card retention, including published, conflicted and
 expired rows. A requester read does not wait for or report hub delivery.
+
+### `fleet.record_publish` (0.78.0)
+
+A person can also sign permissions where no card is shown: while they install from
+the Catalog page, or on the Permissions page. This operation takes the containers:
+
+```json
+{"method":"fleet.record_publish","params":{"containers_b64url":["…","…"]}}
+```
+
+```json
+{"records":[{"id":"…","record_digest":"…","state":"queued"},
+            {"id":"…","record_digest":"…","state":"published","stays_b64url":"…"}]}
+```
+
+The callers are the operator apps, as for `consent.answer`, and
+`reserved:entorhinal`. Everybody else gets `elicitation_operator_required`. The
+params are closed. They hold 1–32 signed `fleet-grant/v1` containers with their
+payloads, of different ids. Approvals checks their form as on a card and queues all
+of them in one transaction, or none. A refusal names the container by its index, for
+example `containers_b64url[1]`. The replies are in the order of the request.
+
+`record_digest` is the SHA-256 of the record that is published under this id. A
+container for a permission that is already queued or published, with the same id and
+the same `payload_digest`, changes nothing. If its bytes are different,
+`stays_b64url` holds the container that stays, and `record_digest` is that one's:
+**go on with that record, because status and results are kept under its digest.**
+Another payload under the same id refuses `elicitation_request_conflict`.
+
+The operation decides nothing. A permission counts only where its issuer has verified
+the signature, so hand the container to the issuer as well if it should count on this
+computer at once.
 
 The hub stores records, not authorization decisions. Guards and daemons must
 verify signatures and validate records before applying them. Settings use the

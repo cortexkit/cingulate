@@ -1,10 +1,11 @@
 use super::*;
 
-/// Take the store back to the release before migration 38.
+/// Take the store back to before migration 38.
 fn before_38(f: &Scratch) {
     f.sql(&format!(
-        "DROP TABLE answer_history;
-         DELETE FROM cortexkit_schema_version WHERE namespace='{MIGRATION_NAMESPACE}' AND version=38"
+        "ALTER TABLE elicitation_records DROP COLUMN option_grants;
+         DROP TABLE answer_history;
+         DELETE FROM cortexkit_schema_version WHERE namespace='{MIGRATION_NAMESPACE}' AND version>=38"
     ));
 }
 

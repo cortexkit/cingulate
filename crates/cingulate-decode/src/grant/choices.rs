@@ -42,6 +42,23 @@ pub enum GrantDuration {
     Lasting,
 }
 
+pub(crate) type SubjectNames = BTreeMap<String, String>;
+
+/// The guard looks the names up for every filing: a newer name counts, and one
+/// that is missing now stays as it was.
+pub(crate) fn joined_names(
+    earlier: Option<&SubjectNames>,
+    newer: Option<&SubjectNames>,
+) -> Option<SubjectNames> {
+    let mut names = earlier.cloned();
+    for (id, name) in newer.into_iter().flatten() {
+        names
+            .get_or_insert_default()
+            .insert(id.clone(), name.clone());
+    }
+    names
+}
+
 impl GrantRequest {
     pub fn alternatives(&self) -> bool {
         matches!(self, Self::Alternatives(_))
@@ -69,17 +86,9 @@ impl GrantRequest {
         }
     }
 
-    /// The names of this filing and of one that repeats it. The guard looks them
-    /// up for every filing: a newer name counts, and one that is missing now stays
-    /// as it was.
-    pub fn joined_subject_names(&self, newer: &Self) -> Option<BTreeMap<String, String>> {
-        let mut names = self.subject_names().cloned();
-        for (id, name) in newer.subject_names().into_iter().flatten() {
-            names
-                .get_or_insert_default()
-                .insert(id.clone(), name.clone());
-        }
-        names
+    /// The names of this filing and of one that repeats it.
+    pub(crate) fn joined_subject_names(&self, newer: &Self) -> Option<SubjectNames> {
+        joined_names(self.subject_names(), newer.subject_names())
     }
 
     pub fn set_subject_names(&mut self, names: Option<BTreeMap<String, String>>) {
@@ -244,7 +253,11 @@ pub(super) fn decode(
         GrantRequest::Single(decode_entry(&Value::Object(entry), "grant")?)
     };
     let mut payloads = request.payloads()?;
-    let names = subject_names(fields.get("subject_names"), &payloads)?;
+    let names = subject_names(
+        fields.get("subject_names"),
+        "grant.subject_names",
+        &payloads,
+    )?;
     match &mut request {
         GrantRequest::Single(grant) => grant.subject_names = names,
         GrantRequest::Batch(grant) => grant.subject_names = names,
@@ -272,14 +285,14 @@ pub(super) fn decode(
 /// The shape is checked here, so a guard's mistake shows in its own tests. The
 /// text of a name is not: a card must not get lost over a name that can't be
 /// shown, and then shows the id.
-fn subject_names(
+pub(crate) fn subject_names(
     value: Option<&Value>,
+    field: &str,
     payloads: &[GrantPayload],
 ) -> Result<Option<BTreeMap<String, String>>, Refusal> {
     let Some(value) = value else {
         return Ok(None);
     };
-    let field = "grant.subject_names";
     let names = BTreeMap::<String, String>::deserialize(value)
         .map_err(|_| invalid(field, "expected a map of names by subject id"))?;
     // A secret's name is part of the signed payload, so nothing may replace it.

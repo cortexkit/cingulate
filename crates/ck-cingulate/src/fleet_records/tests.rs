@@ -1044,3 +1044,258 @@ async fn a_bucket_without_an_identity_is_never_written_and_warns_once() {
         "{text}"
     );
 }
+
+/// Containers for one permission that differ in who signed it and when.
+fn signed(id: &str, action: &str, issued_at_ms: i64, scalar: u8) -> Vec<u8> {
+    let computers = vec!["10000000000000000000000000000000".to_owned()];
+    let payload = GrantPayload::encode(
+        GrantInput {
+            grant_id: id.into(),
+            issuer: "plexus".into(),
+            decision: Decision::Use,
+            rows: vec![RowInput {
+                holder: Holder::Computer,
+                subject: Subject {
+                    kind: SubjectKind::Package,
+                    id: "notes".into(),
+                    destination: None,
+                },
+                resource: None,
+                actions: vec![Action {
+                    id: action.into(),
+                    definition_digest: "34".repeat(32),
+                    label: "List notes".into(),
+                    effect: Effect::Read,
+                }],
+                groups: vec![],
+                methods: None,
+            }],
+            computers: computers.clone(),
+            expires_at_ms: None,
+            replaces: vec![],
+        },
+        issued_at_ms,
+    )
+    .unwrap();
+    let record = Record::Grant(Grant {
+        id: id.into(),
+        fleet_id: "12".repeat(16),
+        issuer: "plexus".into(),
+        computers: Computers::Listed(computers),
+        payload_digest: payload.payload_digest(),
+        issued_at_ms: issued_at_ms as u64,
+        deliver_until_ms: (issued_at_ms + 60_000) as u64,
+    });
+    let key = SigningKey::from_slice(&[scalar; 32]).unwrap();
+    let signer = Signer::Device {
+        fingerprint: fingerprint(key.verifying_key().to_encoded_point(false).as_bytes()),
+    };
+    let signature: Signature = key.sign(&signing_input(&record, &signer));
+    let der = signature.to_der();
+    encode_container(
+        &record,
+        &signer,
+        der.as_bytes(),
+        Some(payload.canonical_bytes()),
+    )
+    .unwrap()
+}
+
+fn record_digest(container: &[u8]) -> String {
+    SignedGrant::decode(container).unwrap().record_digest
+}
+
+fn publish_params(containers: &[&Vec<u8>]) -> Value {
+    let containers: Vec<_> = containers
+        .iter()
+        .map(|c| URL_SAFE_NO_PAD.encode(c))
+        .collect();
+    json!({"containers_b64url": containers})
+}
+
+fn outbox_rows(dir: &tempfile::TempDir) -> Vec<(String, String, Vec<u8>)> {
+    let db = cingulate_store::sqlite_store_path(dir.path().to_str().unwrap(), "ck-cingulate");
+    let db = rusqlite::Connection::open(db).unwrap();
+    let mut rows = db
+        .prepare("SELECT grant_id, state, container FROM grant_card_outbox ORDER BY grant_id")
+        .unwrap();
+    rows.query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))
+        .unwrap()
+        .map(Result::unwrap)
+        .collect()
+}
+
+async fn publisher() -> (tempfile::TempDir, Handler) {
+    let dir = tempfile::tempdir().unwrap();
+    let clock = Arc::new(TestClock(tokio::time::Instant::now()));
+    let handler = open(&dir, clock).await;
+    (dir, handler)
+}
+
+const OTHER_ID: &str = "abcdef02000000000000000000000000";
+
+#[tokio::test]
+async fn only_agents_and_projects_and_operator_apps_may_publish_records() {
+    let (dir, handler) = publisher().await;
+    let params = publish_params(&[&signed(GRANT_ID, "list", NOW, 1)]);
+    for caller in [
+        stamp("module", Some("plexus"), None),
+        stamp("module", Some("claustrum"), None),
+        stamp("module", Some("callosum"), None),
+        stamp("program", None, None),
+        paired("sim"),
+    ] {
+        let refusal = handler
+            .dispatch(&caller, RECORD_PUBLISH, params.clone())
+            .await
+            .unwrap_err();
+        assert_eq!(refusal.code, "elicitation_operator_required");
+        assert!(outbox_rows(&dir).is_empty());
+    }
+    for caller in [
+        stamp("module", Some("entorhinal"), None),
+        desktop(),
+        paired("phone"),
+        paired("app"),
+    ] {
+        let reply = handler
+            .dispatch(&caller, RECORD_PUBLISH, params.clone())
+            .await
+            .unwrap();
+        assert_eq!(reply["records"][0]["state"], "queued");
+        assert!(reply["records"][0].get("stays_b64url").is_none());
+    }
+}
+
+#[tokio::test]
+async fn one_refused_container_stores_none_of_them() {
+    let (dir, handler) = publisher().await;
+    let good = signed(GRANT_ID, "list", NOW, 1);
+    let mut altered: Value = serde_json::from_slice(&good).unwrap();
+    altered["record"]["id"] = json!(OTHER_ID);
+    let altered = serde_json::to_vec(&altered).unwrap();
+    let late = signed(OTHER_ID, "list", NOW - 60_000, 1);
+    let mut unsigned: Value = serde_json::from_slice(&signed(OTHER_ID, "list", NOW, 1)).unwrap();
+    unsigned["signature"] = json!("AAAA");
+    let unsigned = serde_json::to_vec(&unsigned).unwrap();
+    for (second, message) in [
+        (&altered, "grant_id"),
+        (&late, "deliver_until_ms: has passed"),
+        (&unsigned, "signature_b64url must decode"),
+        (&good, "repeats the id of an earlier container"),
+        (
+            &b"{}".to_vec(),
+            "expected a signed fleet-grant/v1 container",
+        ),
+    ] {
+        let refusal = handler
+            .dispatch(&desktop(), RECORD_PUBLISH, publish_params(&[&good, second]))
+            .await
+            .unwrap_err();
+        assert_eq!(refusal.code, "elicitation_invalid_request");
+        assert!(
+            refusal.message.contains("containers_b64url[1]: ") && refusal.message.contains(message),
+            "{refusal}"
+        );
+        assert!(outbox_rows(&dir).is_empty());
+    }
+    for params in [
+        json!({}),
+        json!({"containers_b64url": []}),
+        json!({"containers_b64url": vec!["AA"; 33]}),
+        json!({"containers_b64url": ["AA"], "extra": 1}),
+    ] {
+        let refusal = handler
+            .dispatch(&desktop(), RECORD_PUBLISH, params)
+            .await
+            .unwrap_err();
+        assert_eq!(refusal.code, "elicitation_invalid_request");
+    }
+}
+
+#[tokio::test]
+async fn the_first_container_of_a_permission_stays_here_and_at_the_hub() {
+    let (dir, handler) = publisher().await;
+    let publish = |containers: &[&Vec<u8>]| {
+        let params = publish_params(containers);
+        async { handler.dispatch(&desktop(), RECORD_PUBLISH, params).await }
+    };
+    let first = signed(GRANT_ID, "list", NOW, 1);
+    let second = signed(GRANT_ID, "list", NOW + 5, 2);
+    let other = signed(OTHER_ID, "list", NOW, 2);
+    let reply = publish(&[&other, &first]).await.unwrap();
+    assert_eq!(
+        reply,
+        json!({"records": [
+            {"id": OTHER_ID, "record_digest": record_digest(&other), "state": "queued"},
+            {"id": GRANT_ID, "record_digest": record_digest(&first), "state": "queued"},
+        ]})
+    );
+    let stays = |state: &str| {
+        json!({"records": [{"id": GRANT_ID, "record_digest": record_digest(&first),
+            "state": state, "stays_b64url": URL_SAFE_NO_PAD.encode(&first)}]})
+    };
+    assert_eq!(publish(&[&second]).await.unwrap(), stays("queued"));
+    let another_permission = signed(GRANT_ID, "read", NOW, 1);
+    let refusal = publish(&[&another_permission]).await.unwrap_err();
+    assert_eq!(refusal.code, "elicitation_request_conflict");
+    assert!(refusal.message.contains("containers_b64url[0]: "));
+
+    // Another computer was faster with the second permission.
+    let at_hub = signed(OTHER_ID, "list", NOW + 7, 3);
+    let bucket = Arc::new(FakeBucket::default());
+    bucket
+        .0
+        .lock()
+        .unwrap()
+        .values
+        .insert(format!("grant.{OTHER_ID}"), (4, at_hub.clone()));
+    handler.start_records_publisher(bucket.clone());
+    wait_for(&dir, "published", 0).await;
+    for _ in 0..100 {
+        if outbox_rows(&dir).iter().all(|row| row.1 == "published") {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(1)).await;
+    }
+    assert_eq!(
+        outbox_rows(&dir),
+        [
+            (GRANT_ID.into(), "published".into(), first.clone()),
+            (OTHER_ID.into(), "published".into(), at_hub.clone()),
+        ]
+    );
+    assert_eq!(publish(&[&second]).await.unwrap(), stays("published"));
+    assert_eq!(
+        publish(&[&other]).await.unwrap()["records"][0],
+        json!({"id": OTHER_ID, "record_digest": record_digest(&at_hub),
+            "state": "published", "stays_b64url": URL_SAFE_NO_PAD.encode(&at_hub)})
+    );
+    let hub = bucket.0.lock().unwrap();
+    assert_eq!(hub.values[&format!("grant.{GRANT_ID}")].1, first);
+    assert_eq!(hub.values[&format!("grant.{OTHER_ID}")].1, at_hub);
+}
+
+#[tokio::test]
+async fn a_new_signature_takes_the_place_of_one_that_was_never_delivered() {
+    let (dir, handler) = publisher().await;
+    let first = signed(GRANT_ID, "list", NOW, 1);
+    let publish = |container: &Vec<u8>| {
+        let params = publish_params(&[container]);
+        async { handler.dispatch(&desktop(), RECORD_PUBLISH, params).await }
+    };
+    publish(&first).await.unwrap();
+    let db = cingulate_store::sqlite_store_path(dir.path().to_str().unwrap(), "ck-cingulate");
+    rusqlite::Connection::open(db)
+        .unwrap()
+        .execute("UPDATE grant_card_outbox SET state='expired'", [])
+        .unwrap();
+    let second = signed(GRANT_ID, "list", NOW + 5, 1);
+    let reply = publish(&second).await.unwrap();
+    assert_eq!(reply["records"][0]["state"], "queued");
+    assert!(reply["records"][0].get("stays_b64url").is_none());
+    assert_eq!(
+        outbox_rows(&dir),
+        [(GRANT_ID.into(), "unpublished".into(), second)]
+    );
+}

@@ -1,28 +1,36 @@
 //! The one line of an entry that says what was asked. A list of the history shows
 //! it alone, and many cards have the same title and prompt.
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use cingulate_decode::{
     grant_prompt,
     hidden_characters::{is_sentence_hidden, is_strict_name_hidden},
-    AccessRequest, ConfigPlan, ConsentRequest, SecretUse,
+    option_grant_payloads, AccessRequest, ConfigPlan, SecretUse,
 };
 use cingulate_grant::{render, rule_text, GrantPayload, Holder};
 use cingulate_statements::{AccessChange, Body, Destination, LocalProgram, Statement};
 
 use super::{
     computer,
-    details::{placeholders, statement, Result, Unreadable},
+    details::{placeholders, signed_options, statement, Result, Unreadable},
     line, PLACEHOLDERS,
 };
-use crate::access::common_folder;
+use crate::{access::common_folder, ElicitationRecord};
 
 const MAX_CHARS: usize = 120;
 /// What a name takes, counted for the id that stands in its place.
 const NAME_CHARS: usize = 20;
 
-pub(super) fn of_card(request: &ConsentRequest, choice: &str) -> Result<String> {
-    let text = if let Some(body) = &request.secret_use {
+pub(super) fn of_card(record: &ElicitationRecord, choice: &str) -> Result<String> {
+    let request = &record.request;
+    let signed = signed_options(record, choice)?;
+    let text = if !signed.is_empty() {
+        // The title only says what was asked, for this computer.
+        let names = signed
+            .iter()
+            .filter_map(|grant| grant.body.subject_names.as_ref());
+        permissions(option_grant_payloads(&signed)?, names, false)
+    } else if let Some(body) = &request.secret_use {
         secret_use(body)?
     } else if request.sandbox_escape.is_some() {
         "Run a command outside the sandbox".into()
@@ -50,17 +58,7 @@ pub(super) fn of_card(request: &ConsentRequest, choice: &str) -> Result<String> 
                 .unwrap_or(0);
             payloads.swap(0, place);
         }
-        let names = placeholders(&payloads, Some(grant));
-        let cards: Vec<_> = payloads
-            .into_iter()
-            .map(|payload| {
-                let card = render(&payload, &names);
-                (payload, card)
-            })
-            .collect();
-        grant_prompt::line(&cards, grant.alternatives(), |c| {
-            is_strict_name_hidden(c) || is_sentence_hidden(c)
-        })
+        permissions(payloads, grant.subject_names(), grant.alternatives())
     } else if let Some(plan) = &request.config_plan {
         config_plan(plan)
     } else if let Some(package) = &request.package {
@@ -91,6 +89,25 @@ pub(super) fn of_card(request: &ConsentRequest, choice: &str) -> Result<String> 
         request.title.clone()
     };
     Ok(short(&text))
+}
+
+/// The line of a permission card, with the forms that names replace later.
+fn permissions<'a>(
+    payloads: Vec<GrantPayload>,
+    filed: impl IntoIterator<Item = &'a BTreeMap<String, String>>,
+    alternatives: bool,
+) -> String {
+    let names = placeholders(&payloads, filed);
+    let cards: Vec<_> = payloads
+        .into_iter()
+        .map(|payload| {
+            let card = render(&payload, &names);
+            (payload, card)
+        })
+        .collect();
+    grant_prompt::line(&cards, alternatives, |c| {
+        is_strict_name_hidden(c) || is_sentence_hidden(c)
+    })
 }
 
 pub(super) fn of_request(request: &AccessRequest) -> String {

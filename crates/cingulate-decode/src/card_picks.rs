@@ -148,6 +148,8 @@ fn validate_section(section: &Value, index: usize) -> Result<(&str, &[Value]), I
             "min",
             "max",
             "options",
+            // The members of `grant` are checked with the other signed permissions.
+            "grant",
         ],
     )
     .ok_or(Field("card_picks.sections"))?;

@@ -413,6 +413,7 @@ name = "cingulate-grant"
 version = "0.6.0"
 dependencies = [
  "aft-secret-rules",
+ "cortexkit-fleet-records",
  "hex",
  "serde",
  "serde_jcs",
@@ -440,6 +441,7 @@ dependencies = [
  "cingulate-decode",
  "cingulate-grant 0.6.0",
  "cingulate-statements",
+ "cortexkit-fleet-records",
  "cortexkit-lease",
  "cortexkit-store",
  "cortexkit-store-types",

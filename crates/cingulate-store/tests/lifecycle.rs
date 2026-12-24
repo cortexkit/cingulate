@@ -1806,10 +1806,11 @@ fn pending_revision_migrates_existing_cards_without_rewriting_them() {
     assert_eq!(store.pending_revision().unwrap(), 1);
 }
 
-/// Take back migrations 37 and 38, for tests that rebuild an older schema by hand.
+/// Take back migrations 37 to 39, for tests that rebuild an older schema by hand.
 fn revert_long_running_store_migration(conn: &Connection) {
     conn.execute_batch(
-        "DROP TABLE answer_history;
+        "ALTER TABLE elicitation_records DROP COLUMN option_grants;
+         DROP TABLE answer_history;
          DROP INDEX access_notices_waiting;
          DROP INDEX access_notices_closed;
          ALTER TABLE access_notices DROP COLUMN closed_at_ms;
@@ -1986,6 +1987,7 @@ fn access_migration_applies_to_version_three_without_changing_existing_cards() {
         grant_container_b64url: None,
         grant_containers: None,
         batch_grant_containers: None,
+        option_grant_containers: None,
         grant_local_answer: None,
         answer_seq: None,
         statement: None,
@@ -2011,7 +2013,7 @@ fn access_migration_applies_to_version_three_without_changing_existing_cards() {
     let mut before = rows(&scratch.sql(), "elicitation_records");
     for row in &mut before {
         // The later kind-visibility columns default to false for consent.
-        row.extend((0..17).map(|_| json!(0)));
+        row.extend((0..18).map(|_| json!(0)));
     }
     let (store, settlements) = scratch.open(100);
     assert!(settlements.is_empty());
@@ -2231,7 +2233,7 @@ fn optional_expiry_migration_preserves_all_existing_rows_and_cursors() {
         row.push(Value::Null);
     }
     for row in &mut before.records {
-        row.extend((0..17).map(|_| json!(0)));
+        row.extend((0..18).map(|_| json!(0)));
     }
     let notices = rows(&scratch.sql(), "access_notices");
     let (store, events) = scratch.open(102);

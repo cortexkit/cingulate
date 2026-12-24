@@ -3,7 +3,8 @@ use std::collections::BTreeMap;
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
 use cingulate_grant::{render, CardRow, GrantPayload, Names, RecordFacts, SubjectKind};
 use cortexkit_fleet_records::{
-    encode_container, encode_list_container, Computers, Grant, Record, Signer,
+    encode_container, encode_list_container, verify, Computers, Context, Grant, KeyBook, Kind,
+    Record, Signer,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -11,9 +12,13 @@ use serde_json::{json, Value};
 use crate::{Fact, Refusal};
 
 mod choices;
+mod container;
 mod signatures;
 pub use choices::{GrantAlternatives, GrantBatch, GrantDuration, GrantLocalAnswer, GrantRequest};
+pub use container::SignedGrant;
 pub use signatures::{CardSignatures, SignedThings};
+
+pub(crate) use choices::{joined_names, subject_names, SubjectNames};
 
 /// The longest delivery window a fleet record may have.
 const MAX_DELIVERY_WINDOW_MS: i64 = 7 * 24 * 60 * 60 * 1000;
@@ -123,7 +128,7 @@ fn ecdsa_der_shape(bytes: &[u8]) -> bool {
 }
 
 impl GrantCardBody {
-    fn record(&self, field: &str) -> Result<Grant, Refusal> {
+    pub(crate) fn record(&self, field: &str) -> Result<Grant, Refusal> {
         let field = format!("{field}.record_b64url");
         let bytes = URL_SAFE_NO_PAD
             .decode(&self.record_b64url)
@@ -142,7 +147,7 @@ impl GrantCardBody {
         self.payload_at("grant", &self.record("grant")?)
     }
 
-    fn payload_at(&self, field: &str, record: &Grant) -> Result<GrantPayload, Refusal> {
+    pub(crate) fn payload_at(&self, field: &str, record: &Grant) -> Result<GrantPayload, Refusal> {
         let Computers::Listed(computers) = &record.computers else {
             return Err(invalid(
                 &format!("{field}.record_b64url.computers"),
@@ -224,31 +229,40 @@ impl GrantCardBody {
         Ok((id, container))
     }
 
+    /// Whether a container of this record was signed by a device in `keys` that
+    /// may still sign. It doesn't matter here which computers the record names.
+    pub fn signature_verifies(
+        &self,
+        container: &[u8],
+        keys: &dyn KeyBook,
+        now_ms: i64,
+    ) -> Result<bool, Refusal> {
+        let record = self.record("grant")?;
+        let Computers::Listed(computers) = &record.computers else {
+            return Ok(false);
+        };
+        let Some(machine_id) = computers.first() else {
+            return Ok(false);
+        };
+        let context = Context {
+            expected_kinds: &[Kind::Grant],
+            fleet_id: &record.fleet_id,
+            machine_id,
+            now_ms: u64::try_from(now_ms).unwrap_or_default(),
+            keys,
+            first_apply: true,
+        };
+        Ok(verify(container, &context).is_ok())
+    }
+
     pub fn deadline(&self, now_ms: i64, ttl_ms: Option<i64>) -> Result<i64, Refusal> {
         self.deadline_at("grant", now_ms, ttl_ms)
     }
 
     fn deadline_at(&self, field: &str, now_ms: i64, ttl_ms: Option<i64>) -> Result<i64, Refusal> {
-        let delivery_field = format!("{field}.record_b64url.deliver_until_ms");
-        let record = self.record(field)?;
-        let delivery = i64::try_from(record.deliver_until_ms)
-            .map_err(|_| invalid(&delivery_field, "out of range"))?;
-        let issued = i64::try_from(record.issued_at_ms).map_err(|_| {
-            invalid(
-                &format!("{field}.record_b64url.issued_at_ms"),
-                "out of range",
-            )
-        })?;
-        if delivery <= now_ms {
-            return Err(invalid(&delivery_field, "has passed"));
-        }
-        // Apps and guards refuse a longer window, so nobody could approve the card.
-        if delivery > issued.saturating_add(MAX_DELIVERY_WINDOW_MS) {
-            return Err(invalid(
-                &delivery_field,
-                "is more than 7 days after issued_at_ms",
-            ));
-        }
+        let members = format!("{field}.record_b64url");
+        let delivery_field = format!("{members}.deliver_until_ms");
+        let delivery = self.delivery(&self.record(field)?, &members, now_ms)?;
         let expiry = ttl_ms.map_or(delivery, |ttl| now_ms.saturating_add(ttl));
         if expiry > delivery {
             return Err(invalid(
@@ -266,9 +280,35 @@ impl GrantCardBody {
         }
         Ok(expiry)
     }
+
+    /// The delivery deadline of a record that can still be delivered. `members` is
+    /// the path of the filed object that holds the record's times.
+    pub(crate) fn delivery(
+        &self,
+        record: &Grant,
+        members: &str,
+        now_ms: i64,
+    ) -> Result<i64, Refusal> {
+        let delivery_field = format!("{members}.deliver_until_ms");
+        let delivery = i64::try_from(record.deliver_until_ms)
+            .map_err(|_| invalid(&delivery_field, "out of range"))?;
+        let issued = i64::try_from(record.issued_at_ms)
+            .map_err(|_| invalid(&format!("{members}.issued_at_ms"), "out of range"))?;
+        if delivery <= now_ms {
+            return Err(invalid(&delivery_field, "has passed"));
+        }
+        // Apps and guards refuse a longer window, so nobody could approve the card.
+        if delivery > issued.saturating_add(MAX_DELIVERY_WINDOW_MS) {
+            return Err(invalid(
+                &delivery_field,
+                "is more than 7 days after issued_at_ms",
+            ));
+        }
+        Ok(delivery)
+    }
 }
 
-fn invalid(field: &str, detail: impl std::fmt::Display) -> Refusal {
+pub(crate) fn invalid(field: &str, detail: impl std::fmt::Display) -> Refusal {
     Refusal::invalid(format!("{field}: {detail}"))
 }
 
@@ -286,7 +326,7 @@ fn closed<'a>(
     Ok(object)
 }
 
-fn decode_entry(value: &Value, path: &str) -> Result<GrantCardBody, Refusal> {
+pub(crate) fn decode_entry(value: &Value, path: &str) -> Result<GrantCardBody, Refusal> {
     let fields = value
         .as_object()
         .ok_or_else(|| invalid(path, "expected an object"))?;

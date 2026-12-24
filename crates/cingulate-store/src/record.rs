@@ -1,4 +1,4 @@
-use cingulate_decode::{hidden_characters::replace_line_hidden, ConsentRequest};
+use cingulate_decode::{hidden_characters::replace_line_hidden, ConsentOption, ConsentRequest};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 
@@ -75,6 +75,15 @@ pub struct BatchGrantContainer {
     pub container_b64url: String,
 }
 
+/// One signed permission that an answer took on an ordinary card.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OptionGrantContainer {
+    pub grant_id: String,
+    /// The section whose ticks it is for; `None` for the chosen option's.
+    pub section: Option<String>,
+    pub container: Vec<u8>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct ElicitationRecord {
@@ -94,6 +103,11 @@ pub struct ElicitationRecord {
     pub grant_containers: Option<Vec<FlowGrantContainer>>,
     #[serde(skip)]
     pub batch_grant_containers: Option<Vec<BatchGrantContainer>>,
+    /// What the answer to an ordinary card signed. Set while the answer is recorded
+    /// and in the reads that return it to the requester; every other read leaves it
+    /// empty, also for a signed answer.
+    #[serde(skip)]
+    pub option_grant_containers: Option<Vec<OptionGrantContainer>>,
     /// Only the module that filed the card can read the signed local decision.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub grant_local_answer: Option<cingulate_decode::GrantLocalAnswer>,
@@ -264,6 +278,14 @@ impl ElicitationRecord {
                     for option in options.as_array_mut().expect("card options") {
                         let option = option.as_object_mut().expect("card option");
                         option.remove("once");
+                        if phone {
+                            // What an app gets that can't sign. The module adds the
+                            // permission for one that can.
+                            option.remove("grant");
+                            if let Some(label) = option.remove("local_label") {
+                                option.insert("label".into(), label);
+                            }
+                        }
                         if phone && self.state != State::Pending {
                             option.remove("require_presence");
                         }
@@ -336,6 +358,9 @@ impl ElicitationRecord {
         }
         if let Some(containers) = &self.batch_grant_containers {
             value["grant_containers"] = json!(containers);
+        }
+        if let Some(containers) = &self.option_grant_containers {
+            value["grant_containers"] = containers.iter().map(OptionGrantContainer::wire).collect();
         }
         if let Some(answer) = &self.grant_local_answer {
             value["secret_use_envelope_b64url"] = json!(answer.envelope_b64url);
@@ -458,6 +483,15 @@ impl ElicitationRecord {
         })
     }
 
+    /// What the person took with this option. Without a signature that is the
+    /// choice for this computer. Only valid while the answer is recorded.
+    pub(crate) fn taken_label<'a>(&self, option: &'a ConsentOption) -> &'a str {
+        match &option.local_label {
+            Some(label) if self.option_grant_containers.is_none() => label,
+            _ => &option.label,
+        }
+    }
+
     /// The exact `session.notice` body for a settled detached card, or `None`
     /// for a pending card or one with no chat to tell.
     /// It carries only the outcome: never `requester_ref`, the prompt, facts
@@ -491,7 +525,7 @@ impl ElicitationRecord {
                     .unwrap_or(&self.requester),
                 outcome,
                 choice_id: choice.map(|option| option.id.as_str()),
-                choice_label: choice.map(|option| option.label.as_str()),
+                choice_label: choice.map(|option| self.taken_label(option)),
                 settled_at_ms: settled_at_ms.max(0) as u64,
             },
         };

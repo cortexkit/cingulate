@@ -681,7 +681,7 @@ impl ConsentStore {
             let mut record = AccessRecord { elicitation_id: format!("acc_{seq}"), state: if identity.scope_kind == "worker" && !request.informational() { "pending:head" } else { "pending:user" }.into(), request, identity, created_at_ms: now, surfaces: vec![], attempts: vec![], attempts_dropped: 0, escalation_note: None, outcome: None, note: None, answered_by: None, presence: None, withdrawn_by: None, settled_at_ms: None, answered_uptime_ms: None, unclaimed: false, everyday_check: false };
             record.follow_everyday_check(self.everyday_check());
             record.surfaces.push(json!({"surface":if record.state == "pending:head" { "head" } else { "user" },"at_ms":now,"answers":record.answers()}));
-            crate::card_size::check([record.phone_wire(None, None), record.requester_read_wire(None)])?;
+            crate::card_size::check([record.phone_wire(None, None), record.requester_read_wire(None)], 0)?;
             let (folder, program) = match &record.request { AccessRequest::MacosPermission { folder, program, .. } => (Some(folder), Some(program)), _ => (None, None) };
             tx.execute("INSERT INTO access_asks(elicitation_id,principal,owner,call_key,folder,program,state,record_json) VALUES (?1,?2,?3,?4,?5,?6,?7,?8)", params![record.elicitation_id,record.identity.principal,serde_json::to_string(&record.identity.asker)?,record.request.call_key(),folder,program,record.state,serde_json::to_string(&record)?])?;
             enqueue(tx, &record, if record.state == "pending:head" { "head_ask" } else { "user_ask" })?;

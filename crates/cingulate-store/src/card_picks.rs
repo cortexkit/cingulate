@@ -27,6 +27,12 @@ pub enum PresenceProof<'a> {
         card: &'a ElicitationRecord,
         confirmed: bool,
     },
+    /// The answer's signature, compared with a device key that only signs after
+    /// "Verify it's you". It takes the place of a question to the person.
+    Signature {
+        card: &'a ElicitationRecord,
+        verified: bool,
+    },
 }
 
 impl<'a> PresenceProof<'a> {
@@ -35,6 +41,10 @@ impl<'a> PresenceProof<'a> {
             Self::Desktop {
                 card,
                 confirmed: true,
+            }
+            | Self::Signature {
+                card,
+                verified: true,
             } => Some(card),
             _ => None,
         }
@@ -97,9 +107,60 @@ impl CardPicksAnswer<'_> {
         }
     }
 
+    /// Check the ticks of an approving answer, or of a question what they would
+    /// sign. A card without sections takes none.
+    pub fn check_picks(&self, request: &ConsentRequest) -> Result<(), CardAnswerRefusal> {
+        use CardAnswerRefusal::{CardChanged, InvalidChoice, PickInvalid};
+
+        let Some(picks) = &request.card_picks else {
+            return if self.selections.is_some() || self.digest.is_some() {
+                Err(InvalidChoice)
+            } else {
+                Ok(())
+            };
+        };
+        let (Some(selections), Some(digest)) = (self.selections, self.digest) else {
+            return Err(InvalidChoice);
+        };
+        if digest
+            .as_str()
+            .zip(request.picks_digest.as_deref())
+            .is_none_or(|(echoed, stored)| echoed != stored)
+        {
+            return Err(CardChanged);
+        }
+        let sections = picks["sections"].as_array().expect("validated card picks");
+        let selections = selections.as_object();
+        let mut keys = HashSet::new();
+        for section in sections {
+            let key = section["key"].as_str().expect("validated section key");
+            keys.insert(key);
+            let valid = selections
+                .and_then(|object| object.get(key))
+                .and_then(Value::as_array)
+                .is_some_and(|ids| valid_section_answer(section, ids));
+            if !valid {
+                return Err(PickInvalid {
+                    section: key.to_owned(),
+                });
+            }
+        }
+        if let Some(key) = selections
+            .into_iter()
+            .flat_map(|object| object.keys())
+            .filter(|key| !keys.contains(key.as_str()))
+            .min()
+        {
+            return Err(PickInvalid {
+                section: key.clone(),
+            });
+        }
+        Ok(())
+    }
+
     /// Validate the picks before running a presence check; return whether that check is needed.
     pub fn check(&self, card: &ElicitationRecord, choice: &str) -> Result<bool, CardAnswerRefusal> {
-        use CardAnswerRefusal::{CardChanged, InvalidChoice, PickInvalid};
+        use CardAnswerRefusal::InvalidChoice;
 
         let request = &card.request;
         let has_fields = self.selections.is_some() || self.digest.is_some();
@@ -118,59 +179,31 @@ impl CardPicksAnswer<'_> {
             .find(|option| option.id == choice && self.choice_visible(request, choice))
             .ok_or(InvalidChoice)?;
         let approving = option.effect != "decline";
-        if let Some(picks) = request.card_picks.as_ref().filter(|_| approving) {
-            let (Some(selections), Some(digest)) = (self.selections, self.digest) else {
-                return Err(InvalidChoice);
-            };
-            if digest
-                .as_str()
-                .zip(request.picks_digest.as_deref())
-                .is_none_or(|(echoed, stored)| echoed != stored)
-            {
-                return Err(CardChanged);
-            }
-            let sections = picks["sections"].as_array().expect("validated card picks");
-            let selections = selections.as_object();
-            let mut keys = HashSet::new();
-            for section in sections {
-                let key = section["key"].as_str().expect("validated section key");
-                keys.insert(key);
-                let valid = selections
-                    .and_then(|object| object.get(key))
-                    .and_then(Value::as_array)
-                    .is_some_and(|ids| valid_section_answer(section, ids));
-                if !valid {
-                    return Err(PickInvalid {
-                        section: key.to_owned(),
-                    });
-                }
-            }
-            if let Some(key) = selections
-                .into_iter()
-                .flat_map(|object| object.keys())
-                .filter(|key| !keys.contains(key.as_str()))
-                .min()
-            {
-                return Err(PickInvalid {
-                    section: key.clone(),
-                });
-            }
+        if approving {
+            self.check_picks(request)?;
         } else if has_fields {
             return Err(InvalidChoice);
         }
         Ok(approving && requires_presence)
     }
 
-    pub(super) fn verified(&self, required: bool) -> Result<bool, CardAnswerRefusal> {
-        if (required && matches!(self.presence, PresenceProof::None))
-            || matches!(
-                self.presence,
-                PresenceProof::Desktop {
-                    confirmed: false,
-                    ..
-                }
-            )
-        {
+    /// Whether to record that the person was verified. A signed answer proves that
+    /// by its signature or not at all, whatever else came with it.
+    pub(super) fn verified(&self, required: bool, signed: bool) -> Result<bool, CardAnswerRefusal> {
+        let proven = match self.presence {
+            PresenceProof::None => false,
+            PresenceProof::ProductionPhone => !signed,
+            // Somebody was asked, or a signature was checked, and it didn't hold.
+            PresenceProof::Desktop {
+                confirmed: false, ..
+            }
+            | PresenceProof::Signature {
+                verified: false, ..
+            } => return Err(CardAnswerRefusal::PresenceRequired),
+            PresenceProof::Desktop { .. } => !signed,
+            PresenceProof::Signature { .. } => signed,
+        };
+        if required && !proven {
             return Err(CardAnswerRefusal::PresenceRequired);
         }
         Ok(required)
@@ -197,9 +230,10 @@ fn valid_section_answer(section: &Value, ids: &[Value]) -> bool {
 }
 
 /// Whether two cards offer the same picks. The noun is only a word in a hint,
-/// and the filer leaves it out of the digest.
+/// and the filer leaves it out of the digest. Permissions are compared by
+/// themselves, because a filer mints new ids for them every time.
 pub(super) fn same_picks(a: &ConsentRequest, b: &ConsentRequest) -> bool {
-    let without_nouns = |request: &ConsentRequest| {
+    let compared = |request: &ConsentRequest| {
         let mut picks = request.card_picks.clone();
         let sections = picks
             .as_mut()
@@ -210,16 +244,19 @@ pub(super) fn same_picks(a: &ConsentRequest, b: &ConsentRequest) -> bool {
             .filter_map(Value::as_object_mut)
         {
             section.remove("item_noun");
+            section.remove("grant");
         }
         picks
     };
-    without_nouns(a) == without_nouns(b)
+    compared(a) == compared(b)
 }
 
 pub(super) fn phone_picks(picks: &Value) -> Value {
     let mut picks = picks.clone();
     if let Some(sections) = picks["sections"].as_array_mut() {
         for section in sections.iter_mut().filter_map(Value::as_object_mut) {
+            // For an app that can sign, the module says that the section has one.
+            section.remove("grant");
             for (filed, operator) in [
                 ("provider_module", "providerModule"),
                 ("item_noun", "itemNoun"),

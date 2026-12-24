@@ -8,7 +8,7 @@ use std::{collections::BTreeSet, time::Duration};
 use cingulate_store::{ElicitationRecord, State};
 use serde_json::{json, Value};
 
-use crate::{grant_card, Handler};
+use crate::{grant_card, Handler, Shown};
 
 pub(super) const CAPABILITY: &str = "signature-list/v1";
 /// Connected Devices checks every shared record before it hands it on, on the
@@ -19,20 +19,26 @@ const CONNECTED_DEVICES: &str = "callosum";
 const TIMEOUT: Duration = Duration::from_millis(500);
 
 /// The modules here that have to read the card's signed list, or `None` if no
-/// open choice of the card takes one.
-pub(super) fn readers(record: &ElicitationRecord) -> Option<BTreeSet<String>> {
+/// open choice of the card takes one. `option_grants` says whether the app knows
+/// that an ordinary card can have something to sign.
+pub(super) fn readers(record: &ElicitationRecord, option_grants: bool) -> Option<BTreeSet<String>> {
     if record.state != State::Pending {
         return None;
     }
-    let mut readers = grant_card::list_guards(record)?;
+    let mut readers = grant_card::list_guards(record, option_grants)?;
     readers.insert(CONNECTED_DEVICES.into());
     Some(readers)
 }
 
 /// Add the member to an operator's read of a card. `capable` are the modules
 /// that `signature_list_modules` found.
-pub(super) fn mark(value: &mut Value, record: &ElicitationRecord, capable: &BTreeSet<String>) {
-    if let Some(readers) = readers(record) {
+pub(super) fn mark(
+    value: &mut Value,
+    record: &ElicitationRecord,
+    capable: &BTreeSet<String>,
+    shown: Shown,
+) {
+    if let Some(readers) = readers(record, shown.option_grants) {
         value["signatureList"] = json!(readers.is_subset(capable));
     }
 }

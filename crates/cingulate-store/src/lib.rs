@@ -33,6 +33,7 @@ mod grant_outbox;
 mod grant_revoke;
 mod history;
 mod open_cards;
+mod option_grants;
 pub use card_settled::{
     CardSettled, CardSettledCounts, CARD_SETTLED_PENDING_CAP, CARD_SETTLED_READERS,
 };
@@ -59,7 +60,7 @@ pub use access::{
 pub use card_picks::{option_requires_presence, CardAnswerRefusal, CardPicksAnswer, PresenceProof};
 pub use card_size::MAX_SERVED_CARD_BYTES;
 pub use config_plan::{ConfigPlanAnswer, ConfigPlanAnswerRoute};
-pub use grant_outbox::{GrantOutboxResult, PendingGrant};
+pub use grant_outbox::{GrantOutboxResult, PendingGrant, RecordPublish};
 pub use grant_revoke::{
     Confirmation, FleetRecordRef, FleetRevoke, FleetRevokeCompletion, FleetRevokeRow, FleetScope,
     FleetStatusTarget, GrantRevoke, PendingRevoke, RevokeCheck, RevokeConfirmation,
@@ -68,8 +69,8 @@ pub use grant_revoke::{
 pub use open_cards::{OpenCard, MAX_OPEN_CARDS};
 use person_notice::{enqueue_person_notice, refresh_person_notice};
 pub use record::{
-    ElicitationRecord, FlowGrantContainer, State, Subject, ACCESS_ADDED, LATE_ANSWER_PURPOSE,
-    OPERATOR_DECISION,
+    ElicitationRecord, FlowGrantContainer, OptionGrantContainer, State, Subject, ACCESS_ADDED,
+    LATE_ANSWER_PURPOSE, OPERATOR_DECISION,
 };
 
 pub const RETENTION_MS: i64 = 86_400_000;
@@ -90,7 +91,7 @@ pub const MIGRATION_NAMESPACE: &str = "cingulate";
 /// How many change-log rows the store keeps for consent.watch_pending. A watch
 /// cursor older than the retained rows cannot be replayed and gets a reread.
 pub const CHANGE_LOG_ROWS: i64 = 4096;
-pub const MIGRATIONS: [Migration; 38] = [
+pub const MIGRATIONS: [Migration; 39] = [
     Migration {
         version: 1,
         statements: include_str!("../migrations/001_elicitation.sql"),
@@ -242,6 +243,10 @@ pub const MIGRATIONS: [Migration; 38] = [
     Migration {
         version: 38,
         statements: include_str!("../migrations/038_answer_history.sql"),
+    },
+    Migration {
+        version: 39,
+        statements: include_str!("../migrations/039_option_grants.sql"),
     },
 ];
 
@@ -848,16 +853,12 @@ impl ConsentStore {
             // Grant entries bound the card by their delivery deadline, as a
             // grant card's record does. Statement-derived and omitted expiries
             // are clamped to it; a filed expiry past it refuses.
-            let deadline = match flow_secrets
-                .as_ref()
-                .map(|body| body.grant_delivery(now_ms, request.expires_in_ms))
-                .transpose()
-                .map_err(Error::Refused)?
-                .flatten()
-            {
-                Some(delivery) => Some(deadline.map_or(delivery, |deadline| deadline.min(delivery))),
-                None => deadline,
-            };
+            let delivery = match &flow_secrets {
+                Some(body) => body.grant_delivery(now_ms, request.expires_in_ms),
+                None => request.option_grants_delivery(now_ms, request.expires_in_ms),
+            }
+            .map_err(Error::Refused)?;
+            let deadline = earliest(deadline, delivery);
             if statement_expiry.is_some_and(|expiry| expiry <= now_ms) {
                 return Err(refuse(
                     "elicitation_expired",
@@ -941,13 +942,15 @@ impl ConsentStore {
                     expire(tx, &mut old, now_ms)?;
                     settlements.push(old);
                 } else if same_content(&old, &request, &identity.subject) {
-                    let names = grant_cards::joined_names(&old, &request);
+                    // Somebody may be signing the permissions that are on their
+                    // screen, so those stay, and with them their deadline.
+                    request.keep_permissions_of(&old.request);
+                    let delivery = request
+                        .option_grants_delivery(now_ms, None)
+                        .map_err(Error::Refused)?;
                     old.request = request;
-                    if let Some(grant) = &mut old.request.grant {
-                        grant.set_subject_names(names);
-                    }
                     old.follow_everyday_check(self.everyday_check());
-                    old.expires_at_ms = deadline;
+                    old.expires_at_ms = earliest(deadline, delivery);
                     if let Some(name) = &identity.resolved_name {
                         old.subject.label = name.clone();
                     }
@@ -956,7 +959,10 @@ impl ConsentStore {
                     // detach mark, or an answer delivered in that call would
                     // also be sent as a late-answer notice.
                     old.detached = false;
-                    card_size::check([old.phone(None), old.requester_read_wire(None)])?;
+                    card_size::check(
+                        [old.phone(None), old.requester_read_wire(None)],
+                        option_grants::served_bytes(&old.request)?,
+                    )?;
                     save(tx, &old)?;
                     refresh_person_notice(tx, &old)?;
                     return Ok(CreateResult {
@@ -1020,6 +1026,7 @@ impl ConsentStore {
                 grant_container_b64url: None,
                 grant_containers: None,
                 batch_grant_containers: None,
+                option_grant_containers: None,
                 grant_local_answer: None,
                 statement: None,
                 signature_b64url: None,
@@ -1038,14 +1045,17 @@ impl ConsentStore {
                 everyday_check: false,
             };
             record.follow_everyday_check(self.everyday_check());
-            card_size::check([record.phone(None), record.requester_read_wire(None)])?;
+            card_size::check(
+                [record.phone(None), record.requester_read_wire(None)],
+                option_grants::served_bytes(&record.request)?,
+            )?;
             // `broker_action` stays in the schema with default 0 so older
             // versions can still open the store, but this code never reads or
             // writes that column.
             tx.execute(
                 "INSERT INTO elicitation_records \
-                  (elicitation_id,owner,dedup_key,record_json,state,expires_at_ms,secret_use,manifest_binding,config_plan,sandbox_escape,vault_access,vault_recovery_passkey,grant_card,grant_card_groups,flow_entry_statements,transient_preview,grant_card_secrets,flow_install_grants,secret_use_envelope,grant_card_alternatives,grant_card_batch,flow_install_fleet_statements) \
-                  VALUES (?1,?2,?3,?4,'pending',?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21)",
+                  (elicitation_id,owner,dedup_key,record_json,state,expires_at_ms,secret_use,manifest_binding,config_plan,sandbox_escape,vault_access,vault_recovery_passkey,grant_card,grant_card_groups,flow_entry_statements,transient_preview,grant_card_secrets,flow_install_grants,secret_use_envelope,grant_card_alternatives,grant_card_batch,flow_install_fleet_statements,option_grants) \
+                  VALUES (?1,?2,?3,?4,'pending',?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22)",
                 params![
                     record.elicitation_id,
                     identity.owner,
@@ -1068,6 +1078,7 @@ impl ConsentStore {
                         record.request.grant.as_ref().is_some_and(|body| body.alternatives()),
                          record.request.grant.as_ref().is_some_and(|body| body.batch()),
                          flow_secrets.as_ref().is_some_and(|body| body.requires_fleet_statements),
+                    record.request.has_option_grants(),
                 ],
             )?;
             if let Some(body) = &record.request.secret_use {
@@ -1159,6 +1170,7 @@ impl ConsentStore {
                 load_grant_container(conn, &record)?.map(|bytes| URL_SAFE_NO_PAD.encode(bytes));
             record.grant_containers = flow_grant_container_wire(conn, &record)?;
             record.batch_grant_containers = grant_cards::batch_wire(conn, &record)?;
+            record.option_grant_containers = option_grants::load(conn, &record)?;
             Ok(record)
         })
     }
@@ -1197,13 +1209,14 @@ impl ConsentStore {
         })
     }
 
-    /// Fetch only the grant cards, and automation install cards with grant
-    /// entries, for a pending-list name read. The caller resolves names without
-    /// holding the store lock, then projects the list.
+    /// Fetch only the cards with permissions to sign, for a pending-list name read.
+    /// The caller resolves names without holding the store lock, then projects the
+    /// list.
     pub fn pending_grants(&self, now_ms: i64) -> Result<Vec<ElicitationRecord>> {
         self.read(|conn| {
             readable(conn, "SELECT elicitation_id,record_json FROM elicitation_records \
-                 WHERE state='pending' AND (grant_card=1 OR flow_install_grants=1) AND expires_at_ms>?1", [now_ms])
+                 WHERE state='pending' AND (grant_card=1 OR flow_install_grants=1 OR option_grants=1) \
+                 AND expires_at_ms>?1", [now_ms])
         })
     }
 
@@ -1417,6 +1430,34 @@ impl ConsentStore {
         )
     }
 
+    /// Take the signed permissions of an ordinary card's option and ticks. The
+    /// signatures cover all that the answer takes. Without them the same answer is
+    /// a choice for this computer, see `answer_with_card_picks`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn answer_signed_options(
+        &self,
+        id: &str,
+        choice: &str,
+        provenance: AnswerProvenance<'_>,
+        envelope: Option<&str>,
+        inputs: Option<&Value>,
+        card_answer: CardPicksAnswer<'_>,
+        signatures: &CardSignatures,
+        now_ms: i64,
+    ) -> Result<Mutation<AnswerOutcome>> {
+        self.answer_card(
+            id,
+            choice,
+            provenance,
+            envelope,
+            None,
+            inputs,
+            card_answer,
+            GrantApproval::Options(signatures),
+            now_ms,
+        )
+    }
+
     /// Approve an automation install card that carries grant entries. The
     /// signatures cover every grant entry; statement entries keep their
     /// envelope. The signed containers are queued for the
@@ -1513,6 +1554,8 @@ impl ConsentStore {
                 return Err(refuse("elicitation_expired", "grant card expiry has passed"));
             }
             let grant_containers = grant_cards::containers(&record, choice, grant_approval)?;
+            let option_containers =
+                option_grants::signed(&record, choice, card_answer.selections, grant_approval)?;
             let grant_local_answer = grant_cards::local_answer(&record, choice, provenance, grant_approval)?;
             let choice_visible = card_answer.choice_visible(&record.request, choice);
             let include_worktrees = card_answer.include_worktrees(&record.request, choice).map_err(Error::Refused)?;
@@ -1616,6 +1659,7 @@ impl ConsentStore {
                     && grant_cards::matches(tx, &record, &grant_containers)?
                     && (flow_containers.is_empty()
                         || load_flow_grant_containers(tx, &record)? == flow_containers)
+                    && option_grants::load(tx, &record)?.unwrap_or_default() == option_containers
                     && tx.query_row(
                         "SELECT sealed_answer_sha256 FROM elicitation_answers WHERE elicitation_id=?1",
                         [id], |row| row.get::<_, Option<String>>(0),
@@ -1643,8 +1687,12 @@ impl ConsentStore {
                     choice,
                     now_ms,
                 )?;
+                let signs_options = !option_containers.is_empty();
+                if signs_options {
+                    option_grants::refuse_ended(&record, choice, card_answer.selections, now_ms)?;
+                }
                 let presence = match card_answer.check(&record, choice)
-                    .and_then(|required| card_answer.verified(required)) {
+                    .and_then(|required| card_answer.verified(required, signs_options)) {
                     Ok(verified) => verified,
                     Err(refusal) => return Ok(Mutation {
                         value: AnswerOutcome::CardRefused { record, refusal },
@@ -1660,6 +1708,7 @@ impl ConsentStore {
                 record.manifest_binding_answer = manifest_answer;
                 record.include_worktrees = include_worktrees;
                 record.input_supplied = !sealed_inputs.is_empty();
+                record.option_grant_containers = signs_options.then(|| option_containers.clone());
                 self.commit_answer(
                     tx,
                     &mut record,
@@ -1667,7 +1716,8 @@ impl ConsentStore {
                     now_ms,
                 )?;
                 for (grant_id, bytes) in grant_containers.iter().map(|(id, bytes)| (id, bytes))
-                    .chain(flow_containers.iter().map(|(_, id, bytes)| (id, bytes))) {
+                    .chain(flow_containers.iter().map(|(_, id, bytes)| (id, bytes)))
+                    .chain(option_containers.iter().map(|signed| (&signed.grant_id, &signed.container))) {
                     let queued = tx.execute(
                         "INSERT INTO grant_card_outbox (grant_id, elicitation_id, container, state, deliver_until_ms) \
                          VALUES (?1, ?2, ?3, 'unpublished', json_extract(CAST(?3 AS TEXT), '$.record.deliver_until_ms')) \
@@ -1988,6 +2038,7 @@ impl ConsentStore {
                                 .map(|bytes| URL_SAFE_NO_PAD.encode(bytes));
                             record.grant_containers = flow_grant_container_wire(&tx, &record)?;
                             record.batch_grant_containers = grant_cards::batch_wire(&tx, &record)?;
+                            record.option_grant_containers = option_grants::load(&tx, &record)?;
                             record.requester_read_wire(None)
                         }
                     }
@@ -2093,11 +2144,17 @@ pub enum GrantApproval<'a> {
     Local(&'a Value),
     /// The signatures of an automation install card's grant entries.
     FlowInstall(&'a CardSignatures),
+    /// The signatures of what an answer takes on an ordinary card.
+    Options(&'a CardSignatures),
 }
 
 /// One signed container of an automation install card: the grant entry's
 /// request id, the grant id and the container bytes.
 type FlowContainer = (String, String, Vec<u8>);
+
+fn earliest(a: Option<i64>, b: Option<i64>) -> Option<i64> {
+    a.into_iter().chain(b).min()
+}
 
 fn chooses_grant(request: &ConsentRequest, choice: &str) -> bool {
     request
@@ -2345,8 +2402,15 @@ fn confirms(shown: &ElicitationRecord, now: &ElicitationRecord) -> bool {
 }
 
 fn same_content(old: &ElicitationRecord, request: &ConsentRequest, subject: &Subject) -> bool {
+    // A filer mints a new id for the same permission every time.
+    if old.request.comparable_option_grants() != request.comparable_option_grants() {
+        return false;
+    }
     let mut previous = old.request.clone();
     let mut next = request.clone();
+    for option in previous.options.iter_mut().chain(&mut next.options) {
+        option.grant = None;
+    }
     previous.dedup_key = None;
     next.dedup_key = None;
     // Reply correlation can change on a refresh without replacing the card.

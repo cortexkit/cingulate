@@ -107,6 +107,9 @@ impl ConsentRequest {
         }
         for option in &mut self.options {
             option.label = replace_sentence_hidden(&option.label);
+            if let Some(label) = &mut option.local_label {
+                *label = replace_sentence_hidden(label);
+            }
             if let Some(detail) = &mut option.detail {
                 *detail = replace_sentence_hidden(detail);
             }

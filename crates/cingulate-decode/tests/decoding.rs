@@ -959,6 +959,9 @@ fn a_new_card_member_needs_a_decision_about_old_apps() {
             require_presence: _,
             // Served only with a client feature.
             once: _,
+            grant: _,
+            // Served as the label to an app without that feature.
+            local_label: _,
         } = option;
     }
     let _ = members as fn(ConsentRequest) -> Vec<ConsentOption>;

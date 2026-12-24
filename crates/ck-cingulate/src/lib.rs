@@ -63,6 +63,7 @@ pub use permissions::{PermissionsCallError, PermissionsCatalog, PermissionsRunti
 #[cfg(test)]
 mod operator_app_tests;
 mod operator_summary;
+mod option_grants;
 mod pending_list;
 use pending_list::Listed;
 mod pending_watch;
@@ -83,7 +84,7 @@ pub use transient_preview::ChallengeSource;
 pub const MODULE_ID: &str = "cingulate";
 const DISPLAY_NAME: &str = "Approvals";
 
-pub const OPERATIONS: [(&str, ManagementOperationKind); 22] = [
+pub const OPERATIONS: [(&str, ManagementOperationKind); 24] = [
     ("presence.report", ManagementOperationKind::Mutate),
     ("presence.get", ManagementOperationKind::Query),
     ("presence.watch", ManagementOperationKind::Query),
@@ -92,6 +93,7 @@ pub const OPERATIONS: [(&str, ManagementOperationKind); 22] = [
     // A read: paired transports must not keep its reply, which holds the
     // preview text and the device's challenge.
     (transient_preview::OPEN, ManagementOperationKind::Query),
+    (option_grants::PICKED, ManagementOperationKind::Query),
     ("consent.await", ManagementOperationKind::Query),
     ("consent.answers", ManagementOperationKind::Query),
     ("consent.ack", ManagementOperationKind::Mutate),
@@ -109,6 +111,10 @@ pub const OPERATIONS: [(&str, ManagementOperationKind); 22] = [
     (permissions::REVOKE, ManagementOperationKind::Mutate),
     (
         fleet_records::SETTING_PUBLISH,
+        ManagementOperationKind::Mutate,
+    ),
+    (
+        fleet_records::RECORD_PUBLISH,
         ManagementOperationKind::Mutate,
     ),
 ];
@@ -279,7 +285,7 @@ struct PairedOperation {
 
 const PHONE_AND_APP: &[CallosumAudience] = &[CallosumAudience::Phone, CallosumAudience::App];
 
-const PAIRED_OPERATIONS: [PairedOperation; 9] = [
+const PAIRED_OPERATIONS: [PairedOperation; 11] = [
     PairedOperation {
         name: "consent.answer",
         audience: PHONE_AND_APP,
@@ -297,6 +303,12 @@ const PAIRED_OPERATIONS: [PairedOperation; 9] = [
         audience: PHONE_AND_APP,
         title: "Read a temporary preview",
         description: "See text that a card keeps only until you answer, such as an email draft.",
+    },
+    PairedOperation {
+        name: option_grants::PICKED,
+        audience: PHONE_AND_APP,
+        title: "See what your picks allow",
+        description: "Read the permissions for what you selected on a card, before you sign them.",
     },
     PairedOperation {
         name: "consent.list_pending",
@@ -327,6 +339,12 @@ const PAIRED_OPERATIONS: [PairedOperation; 9] = [
         audience: PHONE_AND_APP,
         title: "Change shared settings",
         description: "Send a setting that you signed to all your computers.",
+    },
+    PairedOperation {
+        name: fleet_records::RECORD_PUBLISH,
+        audience: PHONE_AND_APP,
+        title: "Send signed permissions",
+        description: "Send permissions that you signed to all your computers.",
     },
     PairedOperation {
         name: "presence.report",
@@ -437,6 +455,7 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 "transient-preview/v1".into(),
                 "transient-preview-once/v1".into(),
                 OPTION_PRESENCE_CAPABILITY.into(),
+                option_grants::CAPABILITY.into(),
                 "scope-workdir/v1".into(),
                 "scope-federated/v1".into(),
                 // Revoke events carry `check: "device"` after a passed device check.
@@ -1261,6 +1280,7 @@ struct Shown {
     option_group: bool,
     sandbox_escape_always: bool,
     option_presence: bool,
+    option_grants: bool,
     config_plan_files: bool,
     /// The reader is the app on a paired computer.
     paired_app: bool,
@@ -1272,6 +1292,7 @@ impl Shown {
             option_group,
             sandbox_escape_always: feature_declared(params, SANDBOX_ESCAPE_ALWAYS),
             option_presence: feature_declared(params, OPTION_PRESENCE),
+            option_grants: feature_declared(params, option_grants::FEATURE),
             config_plan_files: feature_declared(params, CONFIG_PLAN_FILES),
             paired_app: stamp.paired_app_device().is_some(),
         }
@@ -1706,7 +1727,7 @@ impl Handler {
     ) -> Result<Value, Refusal> {
         // The app draws the card again from this reply, so it has to be the card
         // that every other read returns.
-        let card = grant_card::project(self.project(record, true), record, grant_names)?;
+        let card = grant_card::project(self.project(record, true), record, grant_names, shown)?;
         let card = secret_use::project(card, record, secret_use_names);
         let mut reply = json!({
             "ok": false,
@@ -2232,6 +2253,9 @@ impl Handler {
         if method == fleet_records::SETTING_PUBLISH {
             return self.fleet_setting_publish(stamp, &params).await;
         }
+        if method == fleet_records::RECORD_PUBLISH {
+            return self.fleet_record_publish(stamp, &params).await;
+        }
         if method == "consent.request"
             && params.get("inputs").is_some()
             && params.get("kind").and_then(Value::as_str) != Some("consent")
@@ -2247,6 +2271,9 @@ impl Handler {
         self.available()?;
         if method == transient_preview::OPEN {
             return self.preview_open(stamp, &params).await;
+        }
+        if method == option_grants::PICKED {
+            return self.picked_grants(stamp, &params).await;
         }
         // A direct caller can still read its own card with the requester form
         // (`elicitation_id`); the operator form (`elicitationId`) needs trust.
@@ -2404,6 +2431,7 @@ impl Handler {
                     }
                 }
             }
+            option_grants::check_filing(stamp, &request)?;
             if let Some(facts) = federated::facts(stamp)? {
                 federated::prepare(facts, &mut request)?;
             }
@@ -2601,27 +2629,32 @@ impl Handler {
         let mut access_names = BTreeMap::new();
         let flow_grant_reader =
             stamp.is_vault_statement_approver() && feature_declared(&params, FLOW_INSTALL_GRANTS);
-        let (grant_names, list_modules) =
-            if stamp.grant_card_visible(&params, false, false) || flow_grant_reader {
-                self.grant_card_names(
-                    method,
-                    operator_surface,
-                    id,
-                    grant_card::NameReader {
-                        grant_cards: stamp.grant_card_visible(&params, false, false),
-                        groups: stamp.grant_card_visible(&params, true, false),
-                        secrets: stamp.grant_card_visible(&params, false, true),
-                        alternatives: feature_declared(&params, GRANT_CARD_ALTERNATIVES),
-                        batch: feature_declared(&params, GRANT_CARD_BATCH),
-                        flow_install_grants: flow_grant_reader,
-                    },
-                    stamp,
-                    &params,
-                )
-                .await?
-            } else {
-                Default::default()
-            };
+        let option_grant_reader =
+            operator_surface && feature_declared(&params, option_grants::FEATURE);
+        let (grant_names, list_modules) = if stamp.grant_card_visible(&params, false, false)
+            || flow_grant_reader
+            || option_grant_reader
+        {
+            self.grant_card_names(
+                method,
+                operator_surface,
+                id,
+                grant_card::NameReader {
+                    grant_cards: stamp.grant_card_visible(&params, false, false),
+                    groups: stamp.grant_card_visible(&params, true, false),
+                    secrets: stamp.grant_card_visible(&params, false, true),
+                    alternatives: feature_declared(&params, GRANT_CARD_ALTERNATIVES),
+                    batch: feature_declared(&params, GRANT_CARD_BATCH),
+                    flow_install_grants: flow_grant_reader,
+                    option_grants: option_grant_reader,
+                },
+                stamp,
+                &params,
+            )
+            .await?
+        } else {
+            Default::default()
+        };
         let secret_use_names = self
             .secret_use_names(stamp, method, operator_surface, id, &params)
             .await?;
@@ -2663,6 +2696,8 @@ impl Handler {
         let mut grant_signature = None;
         let mut extended_grant_answer = None;
         let mut flow_grant_signatures = None;
+        let mut option_signatures = None;
+        let mut verify_signature = false;
         if method == "consent.answer" || (method == "consent.get" && operator_surface) {
             if let Some(record) = store
                 .get_phone(id.expect("phone id"), now)
@@ -2815,8 +2850,17 @@ impl Handler {
                                     "grantSignature requires a grant card",
                                 ));
                             }
-                            flow_grant_signatures =
-                                grant_card::check_flow_answer(&record, choice, &params)?;
+                            if record.request.has_option_grants() {
+                                option_signatures = option_grants::check_answer(
+                                    &record,
+                                    choice,
+                                    &params,
+                                    &card_answer,
+                                )?;
+                            } else {
+                                flow_grant_signatures =
+                                    grant_card::check_flow_answer(&record, choice, &params)?;
+                            }
                         }
                     }
                     transient_preview::challenge_member(&record, choice, &params)?;
@@ -2879,6 +2923,9 @@ impl Handler {
                                 shown,
                             )
                         }
+                        // The device asked before it signed, so its signature is
+                        // checked instead of asking once more.
+                        Ok(true) if option_signatures.is_some() => verify_signature = true,
                         Ok(required) if required && (stamp.is_alfonso_desktop() || paired_app) => {
                             // Check the ordinary answer fields before asking the person.
                             if record.request.kind != "config_plan"
@@ -2948,7 +2995,7 @@ impl Handler {
                         ),
                     ));
                 }
-                if confirm_presence {
+                if confirm_presence || verify_signature {
                     if sandbox_approval {
                         sandbox_always = Some(choice == Some("always_programs"));
                     }
@@ -2975,11 +3022,28 @@ impl Handler {
                 }
             }
         }
-        let (guard, now) = if let Some(card) = presence_card.as_deref() {
+        let (guard, now) = 'proof: {
+            let Some(card) = presence_card.as_deref() else {
+                break 'proof (guard, now);
+            };
             // A prompt can outlast the card. Let other operations use the store
             // while it is open, then let the normal answer path recheck state
             // and expiry against the current time before granting anything.
             drop(guard);
+            if let Some(signatures) = option_signatures.as_ref().filter(|_| verify_signature) {
+                let verified = self
+                    .signature_verifies(
+                        card,
+                        choice.expect("choice"),
+                        card_answer.selections,
+                        signatures,
+                    )
+                    .await?;
+                card_answer.presence = cingulate_store::PresenceProof::Signature { card, verified };
+                let guard = self.inner.store.lock().await;
+                let now = self.inner.options.clock.now_ms();
+                break 'proof (guard, now);
+            }
             let own_check = card
                 .request
                 .options
@@ -2987,7 +3051,9 @@ impl Handler {
                 .find(|option| option.require_presence && Some(option.id.as_str()) == choice);
             let confirmed = if let Some(option) = own_check {
                 // Name the one choice, because the card itself needs no check.
-                confirm_card_text(ctx, &option.label).await
+                // Without a signature it counts on this computer only.
+                let label = option.local_label.as_ref().unwrap_or(&option.label);
+                confirm_card_text(ctx, label).await
             } else if let Some(always) = sandbox_always {
                 // The card's title speaks of one command, so it can't stand for
                 // the lasting choice.
@@ -3009,8 +3075,6 @@ impl Handler {
             card_answer.presence = cingulate_store::PresenceProof::Desktop { card, confirmed };
             let guard = self.inner.store.lock().await;
             (guard, self.inner.options.clock.now_ms())
-        } else {
-            (guard, now)
         };
         let store = guard
             .as_ref()
@@ -3048,16 +3112,18 @@ impl Handler {
                         secret_use::project(
                             // Stored by another version, with a payload that this
                             // one refuses. A watch then reports the card as removed.
-                            grant_card::project(value, &record, &grant_names).map_err(|_| {
-                                cingulate_store::report_unreadable(&record.elicitation_id);
-                                Refusal::new("elicitation_not_found", "elicitation not found")
-                            })?,
+                            grant_card::project(value, &record, &grant_names, shown).map_err(
+                                |_| {
+                                    cingulate_store::report_unreadable(&record.elicitation_id);
+                                    Refusal::new("elicitation_not_found", "elicitation not found")
+                                },
+                            )?,
                             &record,
                             &secret_use_names,
                         ),
                         shown,
                     );
-                    signature_list::mark(&mut value, &record, &list_modules);
+                    signature_list::mark(&mut value, &record, &list_modules, shown);
                     value
                 }
                 "consent.get" => store
@@ -3273,6 +3339,14 @@ impl Handler {
                     if shown.option_presence {
                         revision.push_str(":option-presence");
                     }
+                    if shown.option_grants {
+                        revision.push_str(&format!(
+                            ":option-grant:{:x}",
+                            Sha256::digest(
+                                serde_json::to_vec(&grant_names).expect("names serialization")
+                            )
+                        ));
+                    }
                     let preview_once = transient_preview::once_declared(&params);
                     if preview_once {
                         revision.push_str(":transient-preview-once");
@@ -3329,14 +3403,14 @@ impl Handler {
                                     // One card that this version refuses must not
                                     // take the others off the list.
                                     let Ok(value) =
-                                        grant_card::project(value, &record, &grant_names)
+                                        grant_card::project(value, &record, &grant_names, shown)
                                     else {
                                         cingulate_store::report_unreadable(&record.elicitation_id);
                                         return Ok(None);
                                     };
                                     let mut value =
                                         secret_use::project(value, &record, &secret_use_names);
-                                    signature_list::mark(&mut value, &record, &list_modules);
+                                    signature_list::mark(&mut value, &record, &list_modules, shown);
                                     surface_options(value, shown)
                                 }
                                 Listed::Ask(record) => Self::access_phone_wire(
@@ -3512,6 +3586,17 @@ impl Handler {
                                 signatures,
                                 now,
                             )
+                        } else if let Some(signatures) = &option_signatures {
+                            store.answer_signed_options(
+                                id.expect("answer id"),
+                                choice.expect("choice"),
+                                provenance,
+                                envelope,
+                                params.get("inputs"),
+                                card_answer,
+                                signatures,
+                                now,
+                            )
                         } else if secret_use_card {
                             store.answer_secret_use(
                                 id.expect("answer id"),
@@ -3546,7 +3631,7 @@ impl Handler {
                             json!({"ok":false,"code":"statement_reused"})
                         }
                         AnswerOutcome::Conflict(record) => {
-                            json!({"ok":false,"code":"conflict","elicitation":surface_options(secret_use::project(grant_card::project(self.project(&record, true), &record, &grant_names)?, &record, &secret_use_names), shown,)})
+                            json!({"ok":false,"code":"conflict","elicitation":surface_options(secret_use::project(grant_card::project(self.project(&record, true), &record, &grant_names, shown)?, &record, &secret_use_names), shown,)})
                         }
                         AnswerOutcome::CardRefused { record, refusal }
                             if stamp.card_visible(&record, &params) =>
@@ -3563,6 +3648,7 @@ impl Handler {
                         AnswerOutcome::Answered(record) => {
                             if grant_signature.is_some()
                                 || flow_grant_signatures.is_some()
+                                || option_signatures.is_some()
                                 || matches!(
                                     extended_grant_answer,
                                     Some(grant_card::ExtendedAnswer::Signatures(_))
@@ -3570,10 +3656,10 @@ impl Handler {
                             {
                                 self.inner.fleet_records.wake();
                             }
-                            json!({"ok":true,"alreadyAnswered":false,"elicitation":surface_options(secret_use::project(grant_card::project(self.project(&record, true), &record, &grant_names)?, &record, &secret_use_names), shown,)})
+                            json!({"ok":true,"alreadyAnswered":false,"elicitation":surface_options(secret_use::project(grant_card::project(self.project(&record, true), &record, &grant_names, shown)?, &record, &secret_use_names), shown,)})
                         }
                         AnswerOutcome::AlreadyAnswered(record) => {
-                            json!({"ok":true,"alreadyAnswered":true,"elicitation":surface_options(secret_use::project(grant_card::project(self.project(&record, true), &record, &grant_names)?, &record, &secret_use_names), shown,)})
+                            json!({"ok":true,"alreadyAnswered":true,"elicitation":surface_options(secret_use::project(grant_card::project(self.project(&record, true), &record, &grant_names, shown)?, &record, &secret_use_names), shown,)})
                         }
                     }
                 }

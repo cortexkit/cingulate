@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
 use cingulate_decode::{
@@ -7,8 +7,8 @@ use cingulate_decode::{
 use rusqlite::{params, Connection};
 
 use crate::{
-    chooses_grant, record::BatchGrantContainer, refuse, AnswerProvenance, ElicitationRecord, Error,
-    GrantApproval, RequestIdentity, Result, State, Subject,
+    chooses_grant, option_grants, record::BatchGrantContainer, refuse, AnswerProvenance,
+    ElicitationRecord, Error, GrantApproval, RequestIdentity, Result, State, Subject,
 };
 
 type Container = (String, Vec<u8>);
@@ -41,6 +41,13 @@ pub(super) fn refuse_ended_filing(
                 &format!("{path}.payload_b64url.expires_at_ms: has passed"),
             ));
         }
+    }
+    let behind_options = request.option_grants().map_err(Error::Refused)?;
+    if let Some(grant) = option_grants::ended(&behind_options, now_ms)? {
+        return Err(refuse(
+            "elicitation_invalid_request",
+            &format!("{}: has passed", grant.expiry_field()),
+        ));
     }
     Ok(())
 }
@@ -144,8 +151,7 @@ pub(super) fn local_answer(
     }
 }
 
-/// The ids of the records that a grant card, or an automation install card with
-/// grant entries, asks to approve.
+/// The ids of the records that a card asks to approve.
 fn record_ids(
     request: &ConsentRequest,
 ) -> std::result::Result<BTreeSet<String>, cingulate_decode::Refusal> {
@@ -156,21 +162,19 @@ fn record_ids(
             .map(|payload| payload.grant_id().to_owned())
             .collect());
     }
+    if request.has_option_grants() {
+        return Ok(request
+            .option_grants()?
+            .into_iter()
+            .map(|grant| grant.grant_id)
+            .collect());
+    }
     Ok(request
         .retained_flow_install_secrets()?
         .into_iter()
         .flat_map(|body| body.grants)
         .map(|grant| grant.grant_id)
         .collect())
-}
-
-/// The display names that a permission card shows after a repeated filing.
-pub(super) fn joined_names(
-    card: &ElicitationRecord,
-    request: &ConsentRequest,
-) -> Option<BTreeMap<String, String>> {
-    let (earlier, newer) = (card.request.grant.as_ref()?, request.grant.as_ref()?);
-    earlier.joined_subject_names(newer)
 }
 
 /// Whether a filing repeats a card. The order of its records doesn't count: a
@@ -232,7 +236,7 @@ pub(super) fn find_repeat(
     let open = crate::ids(
         conn,
         "SELECT elicitation_id FROM elicitation_records \
-         WHERE state='pending' AND (grant_card=1 OR flow_install_grants=1) ORDER BY elicitation_id",
+         WHERE state='pending' AND (grant_card=1 OR flow_install_grants=1 OR option_grants=1) ORDER BY elicitation_id",
         [],
     )?;
     for card_id in open {
@@ -252,10 +256,7 @@ pub(super) fn find_repeat(
             && crate::check_owner(conn, &identity.owner, &card_id).is_ok()
             && same_filing(&card, request, &identity.subject)
         {
-            let names = joined_names(&card, request);
-            if let Some(grant) = &mut card.request.grant {
-                grant.set_subject_names(names);
-            }
+            card.request.take_names_of(request);
             crate::save(conn, &card)?;
             return Ok(Some(card));
         }

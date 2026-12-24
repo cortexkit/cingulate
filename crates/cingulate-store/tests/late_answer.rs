@@ -162,6 +162,8 @@ fn pinned_record(id: &str, state: State, choice: Option<&str>, at: i64) -> Elici
             group: None,
             once: false,
             require_presence: false,
+            local_label: None,
+            grant: None,
         },
         ConsentOption {
             id: "deny".into(),
@@ -174,6 +176,8 @@ fn pinned_record(id: &str, state: State, choice: Option<&str>, at: i64) -> Elici
             group: None,
             once: false,
             require_presence: false,
+            local_label: None,
+            grant: None,
         },
     ];
     ElicitationRecord {
@@ -200,6 +204,7 @@ fn pinned_record(id: &str, state: State, choice: Option<&str>, at: i64) -> Elici
         grant_container_b64url: None,
         grant_containers: None,
         batch_grant_containers: None,
+        option_grant_containers: None,
         grant_local_answer: None,
         answer_seq: None,
         statement: None,

@@ -18,6 +18,7 @@ mod grant;
 pub mod grant_prompt;
 pub mod hidden_characters;
 mod manifest_binding;
+mod option_grants;
 pub mod paths;
 mod sandbox_escape;
 mod sealed_text;
@@ -38,9 +39,10 @@ pub use flow_card_structure::{Capabilities, CapabilityRow, Comparison, Compariso
 pub use flow_secrets::{FlowGrant, FlowIdentity, FlowInstallSecrets};
 pub use grant::{
     CardSignatures, GrantAlternatives, GrantBatch, GrantCardBody, GrantDuration, GrantLocalAnswer,
-    GrantRequest, GrantSignature, SignedThings,
+    GrantRequest, GrantSignature, SignedGrant, SignedThings,
 };
 pub use manifest_binding::{ManifestBinding, ManifestBindingAnswer, ManifestBindingStatement};
+pub use option_grants::{option_grant_payloads, option_signed_things, OptionGrant};
 pub use sandbox_escape::{bound_worker_title, AlwaysPrograms, SandboxEscape, SandboxLevel};
 pub use sealed_text::{
     sealed_answer_fingerprint, HpkeKey, SealedText, SealedTextAnswer, SEALED_TEXT_SUITE,
@@ -102,6 +104,13 @@ pub struct ConsentOption {
     /// This choice asks for "Verify it's you" although the card doesn't.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub require_presence: bool,
+    /// What the option says to an app that can't sign, and in every other place
+    /// where it was taken without a signature.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub local_label: Option<String>,
+    /// The permission that a device signs when the person takes this option.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grant: Option<GrantCardBody>,
 }
 
 fn deserialize_option_group<'de, D>(deserializer: D) -> Result<Option<OptionGroup>, D::Error>
@@ -520,6 +529,7 @@ impl ConsentRequest {
             body = grant::normalize(body)?;
         }
         card_picks::validate_fields(&body)?;
+        option_grants::validate_fields(&body)?;
         if body.get("kind").and_then(Value::as_str) != Some("grant")
             && body
                 .get("options")
@@ -852,9 +862,8 @@ impl ConsentRequest {
                 ));
             }
             if option.id.chars().count() > 64
-                || option.label.chars().count() > 200
+                || !option_label_fits(&option.label)
                 || option.id.chars().any(char::is_control)
-                || option.label.chars().any(char::is_control)
             {
                 return Err(Refusal::invalid("option.id must be 1-64 characters and option.label 1-200, without control characters"));
             }
@@ -1008,6 +1017,11 @@ impl ConsentRequest {
     pub fn notice_phone_only(&self) -> bool {
         self.is_secret_card() || self.sandbox_escape.is_some() || self.kind == "config_plan"
     }
+}
+
+/// How long an option's label may be and what it may hold, besides not being blank.
+fn option_label_fits(label: &str) -> bool {
+    label.chars().count() <= 200 && !label.chars().any(char::is_control)
 }
 
 fn validate_author_text(field: &str, value: &AuthorText) -> Result<(), Refusal> {

@@ -1,10 +1,10 @@
 //! The pairs of an entry that say what exactly a card asked for, where its title,
 //! prompt and facts don't. Grant cards and secrets get the words their cards use.
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use cingulate_decode::{
     ConfigFileOperation, ConfigOperation, ConfigPlan, ConfigPolicyKind, Fact, GrantRequest,
-    Refusal, SandboxEscape, SecretUse, SecretUseAnswer,
+    OptionGrant, Refusal, SandboxEscape, SecretUse, SecretUseAnswer,
 };
 use cingulate_grant::{render, CardRow, GrantPayload, Holder, Name, Names};
 use cingulate_statements::{
@@ -85,14 +85,43 @@ pub(super) fn of_card(record: &ElicitationRecord, choice: &str) -> Result<Asked>
         }
         for grant in &flow.grants {
             let payload = grant.body.payload()?;
-            let card = render(&payload, &placeholders([&payload], request.grant.as_ref()));
+            let card = render(&payload, &placeholders([&payload], None));
             details.extend(card.rows.iter().map(|row| permission(row, None)));
         }
     }
     if let Some(body) = &request.secret_use {
         secret_use(body, record.secret_use_answer.as_ref(), &mut asked)?;
     }
+    let signed = signed_options(record, choice)?;
+    // A new line for the computers only where they differ from the ones before.
+    for same_computers in
+        signed_payloads(&signed)?.chunk_by(|(a, _), (b, _)| a.computers() == b.computers())
+    {
+        let payloads: Vec<_> = same_computers.iter().map(|(payload, _)| payload).collect();
+        let names = same_computers.iter().filter_map(|(_, names)| *names);
+        permissions(&payloads, names, None, &mut asked.details);
+    }
     Ok(asked)
+}
+
+/// The permissions that an ordinary card's answer signed. An answer without a
+/// signature was a choice for this computer, which the card's texts describe.
+pub(super) fn signed_options(record: &ElicitationRecord, choice: &str) -> Result<Vec<OptionGrant>> {
+    if record.option_grant_containers.is_none() {
+        return Ok(Vec::new());
+    }
+    Ok(record
+        .request
+        .taken_option_grants(choice, record.selections.as_ref())?)
+}
+
+type FiledNames = BTreeMap<String, String>;
+
+fn signed_payloads(signed: &[OptionGrant]) -> Result<Vec<(GrantPayload, Option<&FiledNames>)>> {
+    signed
+        .iter()
+        .map(|grant| Ok((grant.body.payload()?, grant.body.subject_names.as_ref())))
+        .collect()
 }
 
 /// The labels of the entries that the person selected, in the card's order.
@@ -345,9 +374,21 @@ fn grant_card(grant: &GrantRequest, choice: &str, details: &mut Vec<Fact>) -> Re
         }
         payloads = payloads.drain(chosen.unwrap_or(0)..).take(1).collect();
     }
-    let names = placeholders(&payloads, Some(grant));
+    let payloads: Vec<_> = payloads.iter().collect();
+    permissions(&payloads, grant.subject_names(), coverage, details);
+    Ok(())
+}
+
+/// The rows of permissions, and the computers on which they count.
+fn permissions<'a>(
+    payloads: &[&GrantPayload],
+    filed: impl IntoIterator<Item = &'a FiledNames>,
+    coverage: Option<Coverage>,
+    details: &mut Vec<Fact>,
+) {
+    let names = placeholders(payloads.iter().copied(), filed);
     let mut computers = BTreeSet::new();
-    for payload in &payloads {
+    for payload in payloads {
         let rows = render(payload, &names).rows;
         details.extend(rows.iter().map(|row| permission(row, coverage)));
         computers.extend(payload.computers().iter().map(|id| computer(id)));
@@ -355,7 +396,6 @@ fn grant_card(grant: &GrantRequest, choice: &str, details: &mut Vec<Fact>) -> Re
     // The card's prompt only counts them.
     let computers: Vec<_> = computers.into_iter().collect();
     details.push(pair("Computers", computers.join(", ")));
-    Ok(())
 }
 
 /// Whether a permission covers the workers of its Fonso, where the row doesn't
@@ -368,9 +408,9 @@ enum Coverage {
 
 /// Names for `render`: the ones that the filing brought along, and for computers
 /// and Fonsos the forms that are replaced when the history is read.
-pub(super) fn placeholders<'a>(
+pub(super) fn placeholders<'a, 'b>(
     payloads: impl IntoIterator<Item = &'a GrantPayload>,
-    grant: Option<&GrantRequest>,
+    filed: impl IntoIterator<Item = &'b FiledNames>,
 ) -> Names {
     let name = |name: String| Name {
         name,
@@ -395,11 +435,7 @@ pub(super) fn placeholders<'a>(
             names.computers.insert(id, shown);
         }
     }
-    for (id, filed) in grant
-        .and_then(GrantRequest::subject_names)
-        .into_iter()
-        .flatten()
-    {
+    for (id, filed) in filed.into_iter().flatten() {
         if !filed.trim().is_empty() {
             names.subjects.insert(id.clone(), name(filed.clone()));
         }

@@ -8,6 +8,7 @@ description = "Canonical grant payloads and deterministic grant cards"
 
 [dependencies]
 aft-secret-rules = "=0.74.1"
+cortexkit-fleet-records = "0.2"
 hex = "0.4"
 serde = { version = "1", features = ["derive"] }
 serde_jcs = "0.2"

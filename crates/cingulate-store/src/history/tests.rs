@@ -17,6 +17,7 @@ use crate::{
 
 mod kinds;
 mod migration;
+mod options;
 
 const PHONE: &str = "0123456789abcdef0123456789abcdef";
 /// The smallest text with the form of a signature, which is all that Approvals

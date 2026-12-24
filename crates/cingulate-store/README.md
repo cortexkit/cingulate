@@ -10,7 +10,8 @@ new ids and positions are chosen). Later migrations in
 
 Migration 38 creates `answer_history`, one short entry for every answer, written in the
 answer's transaction and never pruned. [design.md](../../docs/design.md#answer-history)
-says what is in an entry and what never is.
+says what is in an entry and what never is. Migration 39 marks the cards with signed
+permissions behind an option or a section.
 
 ## Module integration
 

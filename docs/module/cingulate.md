@@ -80,8 +80,10 @@ to **Verify it's you**. You find the page here:
   removed. The page shows **Revoke pending** until the module has started again and
   confirmed it.
 - **Permissions for several computers.** Some permissions count on more than one of
-  your computers. The page shows each computer, and you can remove the permission on
-  this computer or on all of them.
+  your computers. The card says on which, and you **Verify it's you** once to allow
+  them. An app that is too old for that offers the choice for this computer instead.
+  The Permissions page shows each computer, and you can remove the permission on this
+  computer or on all of them.
 
 ## Security
 

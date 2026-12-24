@@ -12,7 +12,7 @@ use cingulate_store::ElicitationRecord;
 use serde::Deserialize;
 use serde_json::{json, Value};
 
-use crate::{permissions_deny_check::hidden, signature_list, Handler, Stamp};
+use crate::{option_grants, permissions_deny_check::hidden, signature_list, Handler, Shown, Stamp};
 
 const NAME_TIMEOUT: Duration = Duration::from_millis(500);
 /// The longest name that apps show on a card.
@@ -33,6 +33,7 @@ pub(super) struct ComputersRead {
 }
 
 /// Which grants a reader may see, so names are looked up only for those.
+#[derive(Default)]
 pub(super) struct NameReader {
     pub grant_cards: bool,
     pub groups: bool,
@@ -40,6 +41,7 @@ pub(super) struct NameReader {
     pub alternatives: bool,
     pub batch: bool,
     pub flow_install_grants: bool,
+    pub option_grants: bool,
 }
 
 /// Every computer a payload names: its listed computers, an automation
@@ -126,7 +128,7 @@ impl Handler {
         let now = self.inner.options.clock.now_ms();
         let records = match method {
             "consent.list_pending" => self.with_store(|store| store.pending_grants(now)).await?,
-            "consent.answer" | "consent.get" if operator_surface => self
+            "consent.answer" | "consent.get" | option_grants::PICKED if operator_surface => self
                 .with_store(|store| store.get_phone(id.expect("operator card id"), now))
                 .await?
                 .into_iter()
@@ -139,7 +141,7 @@ impl Handler {
         for record in records {
             // An answer's reply shows the settled card, which takes no list.
             if method != "consent.answer" {
-                if let Some(readers) = signature_list::readers(&record) {
+                if let Some(readers) = signature_list::readers(&record, reader.option_grants) {
                     if stamp.card_visible(&record, params) {
                         list_readers.extend(readers);
                     }
@@ -170,6 +172,14 @@ impl Handler {
                 for grant in flow_grants(&record) {
                     if let Ok(payload) = grant.body.payload() {
                         payload_machine_ids(&payload, &mut machine_ids);
+                    }
+                }
+            }
+            if reader.option_grants {
+                for grant in record.request.option_grants().unwrap_or_default() {
+                    if let Ok(payload) = grant.body.payload() {
+                        payload_machine_ids(&payload, &mut machine_ids);
+                        payload_agent_ids(&payload, &mut agent_ids);
                     }
                 }
             }
@@ -276,24 +286,34 @@ impl Handler {
     }
 }
 
+/// Add the names that the guard filed for a permission's subjects.
+pub(super) fn with_subject_names(names: &Names, filed: Option<&BTreeMap<String, String>>) -> Names {
+    let mut names = names.clone();
+    for (id, name) in filed.into_iter().flatten() {
+        if fit_to_show(name) {
+            names.subjects.insert(
+                id.clone(),
+                Name {
+                    name: name.clone(),
+                    source: "guard".into(),
+                },
+            );
+        }
+    }
+    names
+}
+
 pub(super) fn project(
     mut value: Value,
     record: &ElicitationRecord,
     names: &Names,
+    shown: Shown,
 ) -> Result<Value, Refusal> {
+    if shown.option_grants {
+        option_grants::project(&mut value, record, names)?;
+    }
     if let Some(grant) = &record.request.grant {
-        let mut names = names.clone();
-        for (id, name) in grant.subject_names().into_iter().flatten() {
-            if fit_to_show(name) {
-                names.subjects.insert(
-                    id.clone(),
-                    Name {
-                        name: name.clone(),
-                        source: "guard".into(),
-                    },
-                );
-            }
-        }
+        let names = with_subject_names(names, grant.subject_names());
         let cards = grant
             .payloads()?
             .into_iter()
@@ -339,6 +359,8 @@ pub(super) fn check_list_member(
 ) -> Result<(), Refusal> {
     match &record.request.grant {
         Some(grant) => grant.signed_things(choice)?.check_list_member(params),
+        // Their answers are checked with their picks, see `option_grants`.
+        None if record.request.has_option_grants() => Ok(()),
         None => match flow_secrets(record).filter(|_| approves(record, choice)) {
             Some(body) => body.signed_things().check_list_member(params),
             None => SignedThings::default().check_list_member(params),
@@ -348,7 +370,15 @@ pub(super) fn check_list_member(
 
 /// The modules that check a signed list on one of this card's choices, or
 /// `None` if no choice takes one.
-pub(super) fn list_guards(record: &ElicitationRecord) -> Option<BTreeSet<String>> {
+pub(super) fn list_guards(
+    record: &ElicitationRecord,
+    option_grants: bool,
+) -> Option<BTreeSet<String>> {
+    if record.request.has_option_grants() {
+        return option_grants
+            .then(|| option_grants::list_guards(&record.request))
+            .flatten();
+    }
     let install = flow_secrets(record);
     record.request.options.iter().find_map(|option| {
         let signed = match (&record.request.grant, &install) {

@@ -7,7 +7,7 @@ use std::{
 
 use async_trait::async_trait;
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
-use cingulate_decode::{GrantSignature, Refusal};
+use cingulate_decode::{GrantSignature, Refusal, SignedGrant};
 use cingulate_store::{GrantOutboxResult, PendingGrant};
 use cortexkit_bus_client::{
     BucketPosition, BusClientOptions, CreateOutcome, Error, HubBucket, HubClient,
@@ -25,6 +25,11 @@ use crate::{invalid, operator, DaemonAccessRuntime, Handler, Reply, Stamp, MODUL
 mod tests;
 
 pub(super) const SETTING_PUBLISH: &str = "fleet.setting_publish";
+pub(super) const RECORD_PUBLISH: &str = "fleet.record_publish";
+/// How many containers one call can hold: as many as one signature can cover.
+const MAX_RECORDS: usize = 32;
+/// Agents and Projects takes the signatures of a review that it shows itself.
+const REVIEWS: &str = "reserved:entorhinal";
 const HUB_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// A fleet-records KV value is the exact fleet-records container with its
@@ -211,16 +216,18 @@ impl Handler {
         let id = row.id.clone();
         let failed_attempts = row.failed_attempts;
         let result = match write_grant(bucket, row).await {
-            Ok(CreateOutcome::Created { .. } | CreateOutcome::AlreadyPresent { .. }) => {
-                GrantOutboxResult::Published {
-                    at_ms: self.inner.options.clock.now_ms(),
-                }
-            }
-            Ok(CreateOutcome::Conflict { stored_revision }) => {
+            Ok(GrantWrite::Published) => GrantOutboxResult::Published {
+                at_ms: self.inner.options.clock.now_ms(),
+            },
+            Ok(GrantWrite::AlreadyThere(container)) => GrantOutboxResult::AlreadyThere {
+                at_ms: self.inner.options.clock.now_ms(),
+                container,
+            },
+            Ok(GrantWrite::Conflict { stored_revision }) => {
                 tracing::error!(grant_id = %id, stored_revision, "fleet records grant conflict; existing value was not overwritten");
                 GrantOutboxResult::Conflict
             }
-            Ok(_) | Err(_) => {
+            Err(_) => {
                 let retry_delay_ms = (1000_i64 << failed_attempts.min(6)).min(60_000);
                 tracing::debug!(grant_id = %id, retry_delay_ms, "could not publish grant; will retry");
                 GrantOutboxResult::Retry {
@@ -236,6 +243,56 @@ impl Handler {
         self.with_store(|store| store.finish_grant_attempt(&id, result))
             .await?;
         Ok(Some(Duration::ZERO))
+    }
+
+    /// `fleet.record_publish`: queue permissions that a person signed where no card
+    /// was shown. Approvals decides nothing here. A permission counts only where
+    /// its module has verified the signature.
+    pub(super) async fn fleet_record_publish(&self, stamp: &Stamp, params: &Value) -> Reply {
+        let reviews = stamp.label() == REVIEWS && crate::federated::facts(stamp)?.is_none();
+        if !reviews {
+            operator(stamp)?;
+        }
+        const FIELD: &str = "containers_b64url";
+        let containers = params
+            .as_object()
+            .filter(|fields| fields.len() == 1)
+            .and_then(|fields| fields.get(FIELD)?.as_array())
+            .filter(|containers| (1..=MAX_RECORDS).contains(&containers.len()))
+            .ok_or_else(|| {
+                invalid("fleet.record_publish takes only containers_b64url with 1 to 32 containers")
+            })?;
+        let mut grants = Vec::new();
+        for (index, container) in containers.iter().enumerate() {
+            let bytes = container
+                .as_str()
+                .and_then(|text| URL_SAFE_NO_PAD.decode(text).ok())
+                .ok_or_else(|| invalid(format!("{FIELD}[{index}]: must be unpadded base64url")))?;
+            grants.push(SignedGrant::decode(&bytes).map_err(|refusal| Refusal {
+                message: format!("{FIELD}[{index}]: {}", refusal.message),
+                ..refusal
+            })?);
+        }
+        let now = self.inner.options.clock.now_ms();
+        let results = self
+            .with_store(|store| store.publish_records(&grants, FIELD, now))
+            .await?;
+        self.inner.fleet_records.wake();
+        let records: Vec<_> = results
+            .into_iter()
+            .map(|result| {
+                let mut record = json!({
+                    "id": result.grant_id,
+                    "record_digest": result.record_digest,
+                    "state": if result.published { "published" } else { "queued" },
+                });
+                if let Some(container) = result.stays {
+                    record["stays_b64url"] = json!(URL_SAFE_NO_PAD.encode(container));
+                }
+                record
+            })
+            .collect();
+        Ok(json!({"records": records}))
     }
 
     pub(super) async fn fleet_setting_publish(&self, stamp: &Stamp, params: &Value) -> Reply {
@@ -263,19 +320,48 @@ impl Handler {
     }
 }
 
-async fn write_grant(
-    bucket: &dyn RecordsBucket,
-    row: PendingGrant,
-) -> Result<CreateOutcome, Error> {
+enum GrantWrite {
+    Published,
+    /// The same permission, signed on another device or at another moment.
+    AlreadyThere(Vec<u8>),
+    Conflict {
+        stored_revision: u64,
+    },
+}
+
+/// Write a permission if the hub has none under its id.
+async fn write_grant(bucket: &dyn RecordsBucket, row: PendingGrant) -> Result<GrantWrite, Error> {
     let value = BucketValue::from_container(row.container);
     let record = value
         .record()
         .filter(|record| matches!(record, Record::Grant(grant) if grant.id == row.id))
         .ok_or(Error::Reply("outbox container does not match grant ID"))?;
     let key = bucket_key(&record).map_err(|error| Error::Nats(error.to_string()))?;
-    tokio::time::timeout(HUB_TIMEOUT, bucket.create_or_same(&key, &value.0))
+    let late = |_| Error::Reply("grant publish timed out");
+    let outcome = tokio::time::timeout(HUB_TIMEOUT, bucket.create_or_same(&key, &value.0))
         .await
-        .map_err(|_| Error::Reply("grant publish timed out"))?
+        .map_err(late)??;
+    let stored_revision = match outcome {
+        CreateOutcome::Created { .. } | CreateOutcome::AlreadyPresent { .. } => {
+            return Ok(GrantWrite::Published)
+        }
+        CreateOutcome::Conflict { stored_revision } => stored_revision,
+        _ => return Err(Error::Reply("unknown outcome of a grant publish")),
+    };
+    let stored = tokio::time::timeout(HUB_TIMEOUT, bucket.read(&key))
+        .await
+        .map_err(late)??
+        .value
+        // It was removed since; the next try writes ours.
+        .ok_or(Error::Reply("the hub's grant is gone"))?;
+    let same = SignedGrant::decode(&stored).ok().is_some_and(|stored| {
+        SignedGrant::decode(&value.0).is_ok_and(|own| own.same_permission(&stored))
+    });
+    Ok(if same {
+        GrantWrite::AlreadyThere(stored)
+    } else {
+        GrantWrite::Conflict { stored_revision }
+    })
 }
 
 struct SettingPublish {

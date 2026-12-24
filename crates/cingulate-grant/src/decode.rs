@@ -141,7 +141,7 @@ pub(super) fn computer_ids(node: &Node<'_>) -> Result<Vec<String>, Refusal> {
 
 pub(super) struct Node<'a> {
     pub(super) value: &'a Value,
-    path: String,
+    pub(super) path: String,
 }
 
 impl<'a> Node<'a> {
@@ -231,12 +231,12 @@ impl<'a> Node<'a> {
 }
 
 pub(super) struct Object<'a> {
-    map: &'a Map<String, Value>,
+    pub(super) map: &'a Map<String, Value>,
     path: String,
 }
 
 impl<'a> Object<'a> {
-    fn path(&self, key: &str) -> String {
+    pub(super) fn path(&self, key: &str) -> String {
         if key
             .as_bytes()
             .first()
@@ -332,27 +332,46 @@ fn row(node: Node<'_>, kind: PayloadKind) -> Result<Row, Refusal> {
             return Err(actions.invalid());
         }
     }
-    let resource = object.optional("resource").map(resource).transpose()?;
-    let actions = match kind {
-        PayloadKind::V1 => Some(object.member("actions")?),
-        PayloadKind::V2 => object.optional("actions"),
-    };
-    let groups = object.optional("groups");
-    if actions.is_none() && groups.is_none() {
-        return Err(Refusal::invalid(object.path));
+    if kind == PayloadKind::V1 {
+        object.member("actions")?;
     }
-    let actions = ordered_list(actions, 32, action, |action| &action.id)?;
-    let groups = ordered_list(groups, 8, group, |group| &group.id)?;
     let input = RowInput {
-        holder,
-        subject,
-        resource,
-        actions,
-        groups,
         methods,
+        ..uses(&object, holder, subject)?
     };
     let row_key = derive_row_key(&input);
     Ok(Row { input, row_key })
+}
+
+/// What a row allows and where: its resource, actions and groups.
+fn uses(object: &Object<'_>, holder: Holder, subject: Subject) -> Result<RowInput, Refusal> {
+    let resource = object.optional("resource").map(resource).transpose()?;
+    let actions = object.optional("actions");
+    let groups = object.optional("groups");
+    if actions.is_none() && groups.is_none() {
+        return Err(Refusal::invalid(object.path.clone()));
+    }
+    Ok(RowInput {
+        holder,
+        subject,
+        resource,
+        actions: ordered_list(actions, 32, action, |action| &action.id)?,
+        groups: ordered_list(groups, 8, group, |group| &group.id)?,
+        methods: None,
+    })
+}
+
+/// A row without its holder, for which the whole computer stands in.
+pub(super) fn access(node: Node<'_>) -> Result<RowInput, Refusal> {
+    let object = node.object()?;
+    object.closed(&["subject", "resource", "actions", "groups"])?;
+    let subject = subject(object.member("subject")?, PayloadKind::V1, false)?;
+    uses(&object, Holder::Computer, subject)
+}
+
+/// A holder other than an automation, for a subject other than a secret.
+pub(super) fn plain_holder(node: Node<'_>) -> Result<Holder, Refusal> {
+    holder(node, PayloadKind::V1, false)
 }
 
 pub(super) fn forbid(object: &Object<'_>, key: &str) -> Result<(), Refusal> {

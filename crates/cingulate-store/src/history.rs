@@ -197,7 +197,7 @@ fn card(record: &ElicitationRecord) -> Option<Row> {
         summary: summary::short(&record.request.title),
         choice: Choice {
             id: line(id),
-            label: option.map(|option| sentence(&option.label)),
+            label: option.map(|option| sentence(record.taken_label(option))),
             effect: option.map(|option| option.effect.clone()),
         },
         answered_by: AnsweredBy {
@@ -212,7 +212,7 @@ fn card(record: &ElicitationRecord) -> Option<Row> {
     let subject = &record.subject;
     let head_agent_id = known(&subject.head_agent_id);
     let asked = details::of_card(record, id);
-    let summary = summary::of_card(&record.request, id);
+    let summary = summary::of_card(record, id);
     let full = asked.ok().zip(summary.ok()).map(|(asked, summary)| Entry {
         summary,
         requester: Some(line(&record.requester)),

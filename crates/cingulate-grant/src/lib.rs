@@ -25,10 +25,16 @@
 //! - `computers_mismatch` (`computers`): the payload and record computer lists differ.
 //! - `invalid_field`: an unknown, missing, or invalid member or array element.
 //!   Paths use dots for member names and zero-based brackets for array indices.
+//! - `repeated` ([`picked`] only): an entry equals an earlier one, or an option
+//!   stands in two records.
+//! - `limit_exceeded` ([`picked`] only): with all its options ticked, a record
+//!   would have more than 64 rows, replace more than 16 permissions, or have a
+//!   payload of more than 65,536 bytes.
 
 mod decode;
 mod deny;
 mod lines;
+mod picked;
 mod place;
 mod render;
 
@@ -41,6 +47,7 @@ pub use deny::{
     DenyRowInput, DenySubject, RequestedResource, RequestedSubject, DENY_PAYLOAD_KIND,
 };
 pub use lines::permission_lines;
+pub use picked::{allowed_on_ordinary_cards, picked, PickedGrant, PickedRecord};
 pub use place::resource_label;
 pub use render::{
     render, render_computers, rule_text, short_id, CardComputer, CardComputerName, CardExpert,

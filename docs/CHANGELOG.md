@@ -19,6 +19,14 @@
   sentence for a permission: "Cedar may send email with Gmail to anna@example.com." Contracts
   `deny-payload-v1.md` and `grant-payload-v1.md`; samples in `deny-payload-v1` and `grant-places-v1`. New
   capability `grant-places/v1`: a guard waits for it before it files a card with such a permission.
+- An ordinary card can now offer permissions that count on all of a person's computers, not only on the one
+  that asked: behind an option ("Always allow emails to …") and behind the entries of a list ("Which Fonsos
+  may use Gmail?"). The device signs them with one "Verify it's you". Older apps show the card with a choice
+  for this computer. Declares `option-grant/v1`; the new query `consent.picked_grants` says what the ticked
+  entries sign. The new operation `fleet.record_publish` takes permissions that were signed without a card.
+  Samples in `option-grant-v1`; `picked` in `cingulate-grant` builds the records.
+- The first start after the update prepares the database once more (schema 39). An older version then refuses to
+  open it, and its `ck doctor` says to run `ck upgrade`.
 
 ## 0.77.0 (ck-cingulate), 0.19.48 (cingulate-vectors)
 

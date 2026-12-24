@@ -688,6 +688,96 @@ approval applies to this option, too.
 See the [filer contract](consent-requester-v2.md#a-choice-with-its-own-check-0700)
 and the [served samples](../../test-vectors/option-presence-v1/README.md).
 
+## Signed permissions on an ordinary card (0.78.0)
+
+Cingulate advertises `option-grant/v1`. A `consent` card can offer permissions that
+the device signs, so that they count on every computer they name: behind an option
+and behind the ticks of a section of `cardPicks`. Declare `option-grant` in
+`clientFeatures` on every list, get, watch and answer to be offered them.
+
+**With the feature,** an option can carry `grant`, and a section `signsGrants: true`:
+
+```json
+{"id":"always_exact","label":"Always allow emails to anna@example.com","effect":"grant",
+ "grant":{"record_b64url":"…","payload_b64url":"…","card":{…},"signing":"check"}}
+```
+
+`card` is rendered as on a [grant card](#grant-cards-0450), with names. Show its rows
+and computers before the person signs, from the app's own reading of the payload.
+`signing: "check"` means that the device asks for "Verify it's you" before it signs.
+A later version may serve `"tap"` for permissions that need no check; an app that
+can't sign without the check may always sign with it. Treat an unknown value as
+`"check"`.
+
+**Without the feature,** the option has another `label`, which says that the choice
+counts on this computer, and neither member is there. The card is complete, and its
+answer is that choice. Revisions of the two lists differ.
+
+### `consent.picked_grants`
+
+What a section signs depends on the ticks, so ask when the person has made them:
+
+```json
+{"method":"consent.picked_grants","params":{"elicitationId":"el_7","picksDigest":"…",
+ "selections":{"gmail":["cedar","marble"]},"clientFeatures":["option-grant"]}}
+```
+
+```json
+{"grants":[{"section":"gmail","grant_id":"…","record_b64url":"…","payload_b64url":"…",
+            "card":{…},"signing":"check"}],"picksDigest":"…"}
+```
+
+It is a query for the callers of `consent.get`, and stores nothing. It checks
+`picksDigest` and `selections` as an answer does and refuses alike, for example with
+`ok: false` and `elicitation_card_changed`. `grants` is empty when no ticked option
+has a permission. The params are closed. Without the feature it refuses
+`elicitation_option_grant_required`, and on a card that isn't pending
+`elicitation_not_pending`. Ask again after every change of a tick.
+
+### The signed answer
+
+The device signs the record of the chosen option, then the records from
+`consent.picked_grants` in their order:
+
+| Records | The answer carries |
+|---|---|
+| none | no signature |
+| one | `grantSignatures` with one entry `{grant_id, signer, signature_b64url}` |
+| 2 to 32 | one [`grantListSignature`](#one-signature-for-a-whole-card-0750) over their digests |
+
+- An answer that declares the feature and takes something with a permission must carry
+  the signature. Otherwise it refuses `elicitation_invalid_answer`, and the card stays
+  open. So does a signature for something that the answer doesn't take, and one from
+  an app that didn't declare the feature.
+- `signatureList` is on the card when an answer can sign two or more records, for the
+  issuers of all of them. While it is `false`, offer only answers that sign one record
+  or none.
+- Sending the same answer again returns `alreadyAnswered: true`. Another signature or
+  another choice returns `conflict`.
+- **Send new signatures after a change of a tick.** For a single record, Approvals
+  can't tell a signature over the old record from one over the new. The issuer refuses
+  it later, and nothing is allowed then.
+
+**Nobody is asked twice.** If the card has `requirePresence`, or the option
+`require_presence`, the signature stands for that check, on every route. Don't ask
+again, and Cingulate doesn't call `operator.confirm`. It verifies the signature
+against the keys that Connected Devices knows for "Verify it's you":
+
+| Result | Reply |
+|---|---|
+| It verifies | The answer counts and records `presence: "verified"`. |
+| It doesn't | `ok: false` with `elicitation_presence_required`. The card stays open. |
+| Connected Devices can't answer | The error `consent_unavailable`. Nothing is stored. Send the same answer again later, without a new signature. |
+
+A `userPresence` beside a signature changes nothing. On a choice that needs no check,
+Cingulate looks only at the signature's form, and the answer has no `presence`. An
+answer that signs nothing goes through the check as before.
+
+See the [filer contract](consent-requester-v2.md#signed-permissions-on-an-ordinary-card-0780)
+and the [served samples](../../test-vectors/option-grant-v1/README.md). To publish
+permissions that were signed where no card is shown, see
+[`fleet.record_publish`](consent-requester-v2.md#fleetrecord_publish-0780).
+
 ## Dangerous choices (0.6.0)
 
 An option can carry `group: "danger"`, for a permission that is much broader than
@@ -1190,6 +1280,10 @@ Whoever acts on the answer verifies it: the guard of a record, Connected Devices
 records that go to other computers, and the vault for its envelope. So a wrong signature
 in the right form is recorded here and refused there. The Permissions page shows what
 became of a shared permission on each computer.
+
+Since 0.78.0 there is one exception: on an ordinary card, Approvals verifies the
+signature of a choice that requires "Verify it's you", see
+[Signed permissions on an ordinary card](#signed-permissions-on-an-ordinary-card-0780).
 
 Only a settings card opens again when its signature can't be verified: see
 [Config-plan approvals](#config-plan-approvals-0210).

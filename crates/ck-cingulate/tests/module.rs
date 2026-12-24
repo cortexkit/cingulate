@@ -33,6 +33,8 @@ mod card_size;
 mod federated;
 #[path = "module/flow_install_grants.rs"]
 mod flow_install_grants;
+#[path = "module/option_grants.rs"]
+mod option_grants;
 #[path = "module/pending_visibility.rs"]
 mod pending_visibility;
 #[path = "module/prefrontal_consent.rs"]
@@ -73,11 +75,13 @@ fn hello_manifest_declares_exactly_the_management_operations_for_paired_clients(
                     {"surface": "management", "name": "consent.answer", "audience": ["phone", "app"]},
                     {"surface": "management", "name": "consent.get", "audience": ["phone", "app"]},
                     {"surface": "management", "name": "consent.preview_open", "audience": ["phone", "app"]},
+                    {"surface": "management", "name": "consent.picked_grants", "audience": ["phone", "app"]},
                     {"surface": "management", "name": "consent.list_pending", "audience": ["phone", "app"]},
                     {"surface": "management", "name": "consent.watch_pending", "audience": ["phone", "app"]},
                     {"surface": "management", "name": "permissions.list_all", "audience": ["phone", "app"]},
                     {"surface": "management", "name": "permissions.revoke", "audience": ["phone", "app"]},
                     {"surface": "management", "name": "fleet.setting_publish", "audience": ["phone", "app"]},
+                    {"surface": "management", "name": "fleet.record_publish", "audience": ["phone", "app"]},
                     {"surface": "management", "name": "presence.report", "audience": ["phone"]}
                 ]
             }
@@ -687,6 +691,7 @@ async fn manifest_envelope_health_and_unknown_ops() {
             "transient-preview/v1",
             "transient-preview-once/v1",
             "option-presence/v1",
+            "option-grant/v1",
             "scope-workdir/v1",
             "scope-federated/v1",
             "deny-revoke-check/v1",
@@ -716,6 +721,7 @@ async fn manifest_envelope_health_and_unknown_ops() {
         ("consent.request", true),
         ("consent.get", false),
         ("consent.preview_open", false),
+        ("consent.picked_grants", false),
         ("consent.await", false),
         ("consent.answers", false),
         ("consent.ack", true),
@@ -732,6 +738,7 @@ async fn manifest_envelope_health_and_unknown_ops() {
         ("permissions.list_all", false),
         ("permissions.revoke", true),
         ("fleet.setting_publish", true),
+        ("fleet.record_publish", true),
     ];
     assert_eq!(operations.len(), expected.len());
     for (operation, (name, mutate)) in operations.iter().zip(expected) {
@@ -759,7 +766,7 @@ async fn manifest_envelope_health_and_unknown_ops() {
                 "presence_read_not_allowed"
             } else if method.starts_with("permissions.") {
                 "permissions_operator_required"
-            } else if method == "fleet.setting_publish" {
+            } else if method.starts_with("fleet.") {
                 "elicitation_operator_required"
             } else if method == "consent.card_check" {
                 "elicitation_requester_refused"
@@ -922,6 +929,7 @@ fn route_bind_decodes_flow_attribute_without_declaring_flow_capability() {
             "transient-preview/v1",
             "transient-preview-once/v1",
             "option-presence/v1",
+            "option-grant/v1",
             "scope-workdir/v1",
             "scope-federated/v1",
             "deny-revoke-check/v1",

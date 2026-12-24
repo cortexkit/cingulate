@@ -627,6 +627,16 @@ fn transient_preview_once_manifest_covers_exact_bytes() {
 }
 
 #[test]
+fn option_grant_manifest_covers_exact_bytes() {
+    let name = "option-grant-v1";
+    pin(
+        name,
+        "7ee73ba50426369e54fd3103d14e16078d5e62cc2f533561e845d71b5cd4fac8",
+    );
+    coverage(name, 6);
+}
+
+#[test]
 fn option_presence_manifest_covers_exact_bytes() {
     let name = "option-presence-v1";
     pin(

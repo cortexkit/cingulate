@@ -39,6 +39,7 @@ for example in \
   generate_grant_places_vectors \
   generate_grant_repository_owners_vectors \
   generate_no_expiry_vectors \
+  generate_option_grant_vectors \
   generate_option_presence_vectors \
   generate_permissions_catalog_state_vectors \
   generate_permissions_deny_revoke_vectors \

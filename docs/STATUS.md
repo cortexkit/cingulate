@@ -56,7 +56,7 @@ duration and per-item decisions. Late answers after statement expiry are refused
 ### Operations
 
 The module `cingulate` (binary `ck-cingulate`, `crates/ck-cingulate`) declares
-`consent/v1`, `presence/v1` and 21 management operations (`OPERATIONS` and
+`consent/v1`, `presence/v1` and 24 management operations (`OPERATIONS` and
 `manifest()` in `crates/ck-cingulate/src/lib.rs`):
 
 | Operation | Kind | Who may call (`Handler::dispatch` in `lib.rs`; presence gates in `presence.rs`) |
@@ -66,6 +66,8 @@ The module `cingulate` (binary `ck-cingulate`, `crates/ck-cingulate`) declares
 | `presence.watch` | query/watch | Same readers as get; current summary followed by coalesced changes, including expiry. |
 | `consent.request` | mutate | An allowlisted requester for its card kind (`Stamp::allowed_kind`, `lib.rs:104-113`; checked in `identity`, `lib.rs:495-497`). |
 | `consent.get` | query | The owner (snake_case requester projection), or an operator surface (camelCase surface projection by `elicitationId`). |
+| `consent.picked_grants` | query | Operator surfaces with `option-grant`: the permissions that the ticked options of a card would sign. |
+| `consent.card_check` | query | Reserved modules on a route of their own: whether everyday cards need "Verify it's you" now. |
 | `consent.await` | query | The owner. Bounded wait, at most 120 s (`lib.rs:626`). |
 | `consent.answers`, `consent.ack` | query, mutate | The owner's cursor feed of settled cards. |
 | `consent.report_execution` | mutate | The owner, after a granted card was acted on. |
@@ -73,6 +75,7 @@ The module `cingulate` (binary `ck-cingulate`, `crates/ck-cingulate`) declares
 | `consent.watch_pending` | query/watch | Stamped operator routes, subject to each card kind's route and renderer requirements. |
 | `consent.answer` | mutate | Stamped operator routes, subject to each card kind's answer requirements. |
 | `consent.list_pending` | query | Stamped operator routes, with the same card visibility rules as the watch. |
+| `fleet.record_publish` | mutate | Operator surfaces and `reserved:entorhinal`: queue permissions that were signed without a card. |
 | `consent.outcomes` | query | `reserved:prefrontal` only; preserves `requester_ref`, includes `single_use` and `late` only when true. Readers use `consent-outcomes-late/v1` to interpret absent `late` (`lib.rs:588-592`). |
 
 Identity comes only from the daemon's route stamp (`Stamp`, `lib.rs:73-123`);
