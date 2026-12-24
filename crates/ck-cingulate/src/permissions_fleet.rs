@@ -10,6 +10,7 @@ use crate::permissions::{inventory_grants_mut, PermissionsRuntime, PROVIDER_TIME
 
 pub(super) const CAPABILITY: &str = "grant-revoke-fleet/v1";
 const STATUS_BATCH: usize = 64;
+pub(super) const CONNECTED_DEVICES: &str = "callosum";
 /// Served in place of a guard's own code when a guard confirmed a removal on
 /// all computers without a removal record and without saying why.
 const NO_REMOVAL_RECORD: &str = "no_removal_record";
@@ -202,21 +203,35 @@ struct StatusRecord {
 
 type Statuses = BTreeMap<FleetRecordRef, Vec<FleetStatusTarget>>;
 
-async fn read_statuses(
+/// Read what every computer reports about these records. All batches share one
+/// deadline and the first failure ends the read, so a page waits for Connected
+/// Devices once, however many permissions are shared. Rows without an answer
+/// say that their status is unavailable.
+async fn read_statuses(runtime: &dyn PermissionsRuntime, records: &[FleetRecordRef]) -> Statuses {
+    let deadline = tokio::time::Instant::now() + PROVIDER_TIMEOUT;
+    let mut statuses = BTreeMap::new();
+    for batch in records.chunks(STATUS_BATCH) {
+        let read = tokio::time::timeout_at(deadline, read_status_batch(runtime, batch));
+        let Ok(Some(reply)) = read.await else {
+            break;
+        };
+        statuses.extend(reply);
+    }
+    statuses
+}
+
+async fn read_status_batch(
     runtime: &dyn PermissionsRuntime,
     records: &[FleetRecordRef],
 ) -> Option<Statuses> {
-    let reply = tokio::time::timeout(
-        PROVIDER_TIMEOUT,
-        runtime.call(
-            "callosum",
+    let reply = runtime
+        .call(
+            CONNECTED_DEVICES,
             "callosum.fleet_record_status",
             json!({"records":records}),
-        ),
-    )
-    .await
-    .ok()?
-    .ok()?;
+        )
+        .await
+        .ok()?;
     let reply: StatusReply = serde_json::from_value(reply).ok()?;
     let mut statuses = BTreeMap::new();
     for status in reply.records {
@@ -302,27 +317,34 @@ fn settled(
     })
 }
 
+/// What a page read already knows when shared permissions are joined to it.
+pub(super) struct PageRead<'a> {
+    pub kept: Vec<FleetRevokeRow>,
+    pub agent_id: Option<&'a str>,
+    /// Whether Connected Devices can answer, as far as the module list says.
+    pub devices_ready: bool,
+}
+
 impl Handler {
     pub(super) async fn join_fleet_permissions(
         &self,
         runtime: &dyn PermissionsRuntime,
         modules: &mut [Value],
-        kept: Vec<FleetRevokeRow>,
-        agent_id: Option<&str>,
+        page: PageRead<'_>,
     ) -> Result<Option<i64>, Refusal> {
         let mut records = BTreeSet::new();
         let mut machines = BTreeSet::new();
         let mut kept_by_module = BTreeMap::<_, Vec<_>>::new();
         let now = self.inner.options.clock.now_ms();
         let mut finished = Vec::new();
-        for snapshot in kept {
+        for snapshot in page.kept {
             if snapshot
                 .completion
                 .as_ref()
                 .is_some_and(|completion| now.saturating_sub(completion.at_ms) >= RETENTION_MS)
             {
                 finished.push(snapshot);
-            } else if agent_id.is_none_or(|id| snapshot.row["agent_id"] == id) {
+            } else if (page.agent_id).is_none_or(|id| snapshot.row["agent_id"] == id) {
                 kept_by_module
                     .entry(snapshot.module.clone())
                     .or_default()
@@ -382,13 +404,11 @@ impl Handler {
         let records = records.into_iter().collect::<Vec<_>>();
         let (statuses, (names, named_local)) = tokio::join!(
             async {
-                let mut statuses = BTreeMap::new();
-                for batch in records.chunks(STATUS_BATCH) {
-                    if let Some(reply) = read_statuses(runtime, batch).await {
-                        statuses.extend(reply);
-                    }
+                if page.devices_ready {
+                    read_statuses(runtime, &records).await
+                } else {
+                    Statuses::new()
                 }
-                statuses
             },
             self.lookup_grant_computers(machines),
         );

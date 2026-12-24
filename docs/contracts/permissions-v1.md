@@ -916,7 +916,10 @@ and fall back to `Unknown computer ‹short id›` (`"unknown"`).
   A still-listed grant can show `applied` on this computer based on the guard's
   inventory. A failed read does not infer a new `applied` or `removed` state for
   any other computer. `result_at_ms` is the answer's signed time, not the last
-  read time.
+  read time. **(0.75.0)** All batches of one page share a limit of five seconds. After
+  the first failure Approvals asks for no further batch, and it doesn't ask at all while
+  the module list says that Connected Devices isn't ready, so rows of one page can differ
+  in whether they carry the member.
 - When available, `fleet_status_read_at_ms` records the last successful status
   read. `version` hashes the joined modules, including their status and name
   fields but excluding the last-read time. An unchanged response has no

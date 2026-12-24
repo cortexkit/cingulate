@@ -42,6 +42,8 @@
   and with it another `version`.
 - Data about shared permissions that Approvals can't read, for example from a newer module, is logged once
   per module instead of once per permission on every read of the page.
+- The Permissions page waits at most five seconds for Connected Devices. With many shared permissions it
+  waited five seconds for every 64 of them while Connected Devices hung or restarted.
 - Newer shared libraries. When the message bus loses a change while a computer's own bus restarts, it is
   noticed within five seconds instead of minutes later.
 

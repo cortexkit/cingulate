@@ -880,6 +880,8 @@ impl Handler {
             );
         }
         let catalog = catalog.list;
+        let devices_ready = !(catalog.modules.iter())
+            .any(|entry| entry.module_id == permissions_fleet::CONNECTED_DEVICES && !entry.ready);
         let mut providers = BTreeMap::new();
         let mut display_names = BTreeMap::new();
         for entry in catalog.modules {
@@ -1134,7 +1136,15 @@ impl Handler {
             }
         }
         let read_at = self
-            .join_fleet_permissions(runtime.as_ref(), &mut modules, kept, agent_id)
+            .join_fleet_permissions(
+                runtime.as_ref(),
+                &mut modules,
+                permissions_fleet::PageRead {
+                    kept,
+                    agent_id,
+                    devices_ready,
+                },
+            )
             .await?;
         if !no_bus && !bus_list_incomplete {
             for module in &mut modules {
