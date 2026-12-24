@@ -924,11 +924,14 @@ that sends them is deployed.
 - `escalated.fields` contains `card_kind`, `subject`, optional `expires_at_ms`,
   `phone_only`, and optional `via_worker`, in that order. Readers must ignore
   members they do not know. `via_worker` is present only when true, indicating
-  that a worker asked for the card. `card_kind` is `consent` for consent, package
-  and flow-decision cards, `secret_use` for secret use, `manifest_binding` for
-  repository bindings, `sandbox_escape` for one command outside a sandbox,
-  `config_plan` for configuration plans, and `flow_install` for installs
-  (including those carrying secrets). Cards with no expiry omit `expires_at_ms`.
+  that a worker asked for the card. `card_kind` is `secret_use` for secret use,
+  `manifest_binding` for repository bindings, `sandbox_escape` for one command
+  outside a sandbox, `config_plan` for configuration plans, `flow_install` for
+  installs (including those carrying secrets), and `consent` for every other kind:
+  consent, package, flow-decision, permission (`grant`), vault access and recovery
+  passkey cards. Every kind queues these notices; before 0.75.0 the last three
+  queued none, and a start queues the missing ones for cards that still wait.
+  Cards with no expiry omit `expires_at_ms`.
 - `settled.fields` contains only `outcome`: `answered` or `expired`. Withdrawal
   has no `fields` key. No notice contains requester titles, prompts, scope text,
   statements, vault bytes or choice details.

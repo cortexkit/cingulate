@@ -50,13 +50,12 @@ impl ElicitationRecord {
         asker: Option<&ScopeIdentity>,
     ) -> Option<PersonNotice<'a>> {
         let card_kind = match self.request.kind.as_str() {
-            "consent" | "package" | "flow_decision" => "consent",
-            "secret_use" => "secret_use",
-            "manifest_binding" => "manifest_binding",
-            "sandbox_escape" => "sandbox_escape",
-            "config_plan" => "config_plan",
-            "flow_install" => "flow_install",
-            _ => return None,
+            kind @ ("secret_use" | "manifest_binding" | "sandbox_escape" | "config_plan"
+            | "flow_install") => kind,
+            // Core pushes these notices to the phone and has a wording of its own
+            // for the kinds above. Every other card goes out as a general one: a
+            // kind without a notice would wait without anybody knowing.
+            _ => "consent",
         };
         let fields = match purpose {
             "escalated" => {
@@ -383,6 +382,154 @@ mod tests {
             request,
             r#"{"card_kind":"flow_install","subject":"ALF","phone_only":false}"#,
         );
+    }
+
+    /// A filing of `kind` and a time at which it can be filed.
+    fn filing(kind: &str) -> (Value, i64) {
+        fn sample(text: &str, pointer: &str) -> Value {
+            let file: Value = serde_json::from_str(text).unwrap();
+            file.pointer(pointer).unwrap().clone()
+        }
+        match kind {
+            "consent" => (
+                sample(
+                    include_str!(
+                        "../../../test-vectors/elicitation-request-v1/valid/app-grant-once.json"
+                    ),
+                    "",
+                ),
+                100,
+            ),
+            "package" => (
+                sample(
+                    include_str!("../../../test-vectors/consent-package-card-v1/request.json"),
+                    "/params",
+                ),
+                100,
+            ),
+            "flow_decision" => (
+                sample(
+                    include_str!("../../../test-vectors/consent-requester-v1/reenable-body.json"),
+                    "",
+                ),
+                100,
+            ),
+            "flow_install" => (flow_install_request(), 100),
+            "secret_use" => (
+                sample(
+                    include_str!(
+                        "../../../test-vectors/secret-use-approval-v2/filer-request.json"
+                    ),
+                    "/params",
+                ),
+                100,
+            ),
+            "manifest_binding" => {
+                let statement = sample(
+                    include_str!("../../../test-vectors/manifest-binding-v1/vault-samples.json"),
+                    "/samples/statement/statement_b64url",
+                );
+                (
+                    serde_json::json!({"kind":kind, "manifest_binding":{"statement_b64url":statement}}),
+                    100,
+                )
+            }
+            "sandbox_escape" => (
+                serde_json::json!({"kind":kind, "sandbox_escape":{
+                    "call_key":"example", "command":"printf example", "cwd":"/example",
+                    "shell":"/bin/sh", "escapes_level":"standard", "background":true,
+                    "reason":"Show the example.", "expires_in_ms":600000
+                }}),
+                100,
+            ),
+            "config_plan" => (
+                serde_json::json!({"kind":kind, "expires_in_ms":300000, "binding":{}, "config_plan":{
+                    "plan_digest":"example", "base_revision":"42",
+                    "apply":{"operation":"change","rollback_to":null,"modules":[],"review":null},
+                    "changes":[{
+                        "module_id":"example", "path":"settings.enabled", "old":false, "new":true,
+                        "old_source":"default", "new_source":"user", "apply":"live"
+                    }]
+                }}),
+                100,
+            ),
+            "vault_access" => (
+                sample(
+                    include_str!("../../../test-vectors/vault-access-cards-served-v1/enroll-zero-grants-filing-request.json"),
+                    "/params",
+                ),
+                4_000_000_000_000,
+            ),
+            "vault_recovery_passkey" => (
+                sample(
+                    include_str!("../../../test-vectors/vault-recovery-passkey-served-v1.1/recovery-passkey-filing-request.json"),
+                    "/params",
+                ),
+                1_800_000_000_000,
+            ),
+            "grant" => (
+                sample(
+                    include_str!("../../../test-vectors/bot-grants-served-v1/named-cards.json"),
+                    "/cases/0/file/params",
+                ),
+                1_794_355_300_123,
+            ),
+            other => panic!("no sample filing for the kind {other}"),
+        }
+    }
+
+    #[test]
+    fn a_card_of_every_kind_tells_the_person_and_takes_it_back() {
+        for kind in cingulate_decode::CARD_KINDS {
+            let (request, now) = filing(kind);
+            let scratch = Scratch(scratch_root("cingulate-every-kind-notice"));
+            let descriptor = crate::storage_descriptor(None, scratch.0.to_str().unwrap());
+            let store = ConsentStore::open(&descriptor, now).unwrap().0;
+            let request = ConsentRequest::decode(request).unwrap();
+            assert_eq!(request.kind, kind);
+            let phone_only = request.notice_phone_only();
+            let id = store
+                .create(&identity(), request, now)
+                .unwrap()
+                .record
+                .elicitation_id;
+
+            let check = |stage: &str| {
+                let notices = store.access_notices(now).unwrap();
+                let [notice] = notices.as_slice() else {
+                    panic!("{kind}, {stage}: {} notices", notices.len());
+                };
+                assert_eq!(notice.purpose, "escalated", "{kind}, {stage}");
+                let fields = &notice.body["fields"];
+                let card_kind = match kind {
+                    "secret_use" | "manifest_binding" | "sandbox_escape" | "config_plan"
+                    | "flow_install" => kind,
+                    _ => "consent",
+                };
+                assert_eq!(fields["card_kind"], card_kind, "{kind}, {stage}");
+                assert_eq!(fields["phone_only"], phone_only, "{kind}, {stage}");
+                assert_eq!(fields["subject"], "ALF", "{kind}, {stage}");
+            };
+            check("filed");
+            // A store of a version that queued none gets it at the next start.
+            store
+                .transaction(|tx| {
+                    tx.execute("DELETE FROM access_notices", [])?;
+                    Ok(())
+                })
+                .unwrap();
+            store.backfill_person_notices().unwrap();
+            check("after a start");
+
+            store.withdraw("attested-owner", &id, now).unwrap();
+            let purposes: Vec<_> = store
+                .access_notices(now)
+                .unwrap()
+                .into_iter()
+                .map(|notice| notice.purpose)
+                .collect();
+            assert_eq!(purposes, ["withdrawn"], "{kind}");
+        }
     }
 
     #[test]

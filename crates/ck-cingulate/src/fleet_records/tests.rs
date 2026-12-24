@@ -429,6 +429,15 @@ async fn containers_with_a_full_signed_list_are_published_after_a_restart() {
         .unwrap();
     assert_eq!(answered["ok"], true, "{answered}");
     handler.inner.stopping.send_replace(true);
+    // The answer started the delivery of the card's notices, which holds the store
+    // open until it ends.
+    tokio::time::timeout(Duration::from_secs(1), async {
+        while Arc::strong_count(&handler.inner) > 1 {
+            tokio::task::yield_now().await;
+        }
+    })
+    .await
+    .expect("nothing else keeps the store open");
     drop(handler);
 
     let restarted = open(&dir, clock).await;

@@ -52,6 +52,22 @@ pub use vault_recovery_passkey::VaultRecoveryPasskey;
 pub const MAX_EXPIRES_IN_MS: i64 = 86_400_000;
 pub const FLOW_DECISION_EFFECT: &str = "choose";
 
+/// Every kind of card that a `ConsentRequest` can be. The two permission asks
+/// have their own type, `AccessRequest`.
+pub const CARD_KINDS: [&str; 11] = [
+    "consent",
+    "flow_install",
+    "flow_decision",
+    "package",
+    "secret_use",
+    "manifest_binding",
+    "sandbox_escape",
+    "vault_access",
+    "vault_recovery_passkey",
+    "config_plan",
+    "grant",
+];
+
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum OptionGroup {
@@ -805,20 +821,7 @@ impl ConsentRequest {
                 }));
             }
         }
-        if !matches!(
-            self.kind.as_str(),
-            "consent"
-                | "flow_install"
-                | "flow_decision"
-                | "package"
-                | "secret_use"
-                | "manifest_binding"
-                | "sandbox_escape"
-                | "vault_access"
-                | "vault_recovery_passkey"
-                | "config_plan"
-                | "grant"
-        ) {
+        if !CARD_KINDS.contains(&self.kind.as_str()) {
             return Err(Refusal::new(
                 "elicitation_unknown_kind",
                 "only consent is supported",
