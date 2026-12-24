@@ -1151,6 +1151,16 @@ fn feature_declared(params: &Value, feature: &str) -> bool {
         .is_some_and(|features| features.iter().any(|value| value == feature))
 }
 
+/// Whether an app may send this member with an answer to any card. Settings cards
+/// alone have rounds, but an app that sends `expectedRound` with every answer has
+/// to be able to answer the others, too: they ignore it.
+fn answers_every_card(member: &str) -> bool {
+    matches!(
+        member,
+        "elicitationId" | "choiceId" | "clientFeatures" | "expectedRound"
+    )
+}
+
 const FLOW_ENTRY_STATEMENTS: &str = "flow-install-entry-statements";
 const FLOW_INSTALL_FLEET_STATEMENTS: &str = "flow-install-fleet-statements";
 
@@ -2731,12 +2741,10 @@ impl Handler {
                     && choice_only
                     && params.as_object().is_some_and(|fields| {
                         fields.keys().any(|key| {
-                            !(matches!(
-                                key.as_str(),
-                                "elicitationId" | "choiceId" | "clientFeatures"
-                            ) || (key == "userPresence"
-                                && record.request.require_presence == Some(true)
-                                && !stamp.is_alfonso_desktop())
+                            !(answers_every_card(key)
+                                || (key == "userPresence"
+                                    && record.request.require_presence == Some(true)
+                                    && !stamp.is_alfonso_desktop())
                                 || (matches!(
                                     key.as_str(),
                                     "grantSignatures" | "grantListSignature"

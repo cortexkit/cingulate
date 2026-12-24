@@ -68,6 +68,37 @@ async fn grant_card_secrets_served_vectors_match_live_handler() {
     }
 }
 
+/// Settings cards alone have rounds, and an app may send the round with every
+/// answer.
+#[tokio::test]
+async fn a_permission_card_ignores_the_expected_round() {
+    for choice in ["decline", "approve"] {
+        let f = grant_card::fixture().await;
+        let id = f
+            .request(
+                &grant_card::filer("plexus"),
+                grant_card::filing("plexus", grant_card::DELIVERY),
+            )
+            .await;
+        let mut answer = if choice == "approve" {
+            grant_card::approval(&id, &"56".repeat(32), &grant_card::p256_shape())
+        } else {
+            grant_card::answer(&id, choice)
+        };
+        answer["expectedRound"] = json!(0);
+        let reply = f
+            .ok(&grant_card::phone(), "consent.answer", answer.clone())
+            .await;
+        assert_eq!(reply["ok"], true, "{choice}: {reply}");
+        answer["extra"] = json!(0);
+        let error = f
+            .call(&grant_card::phone(), "consent.answer", answer)
+            .await
+            .unwrap_err();
+        assert_eq!(error["code"], "elicitation_invalid_answer", "{choice}");
+    }
+}
+
 #[tokio::test]
 async fn grouped_automation_grants_require_all_three_features() {
     use grant_card::{filer, fixture, phone, FEATURE};

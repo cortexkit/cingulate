@@ -117,3 +117,22 @@ async fn a_second_answer_must_repeat_the_first_one() {
         assert_eq!(outbox(&f), stored);
     }
 }
+
+/// Settings cards alone have rounds, and an app may send the round with every
+/// answer.
+#[tokio::test]
+async fn a_card_with_several_records_ignores_the_expected_round() {
+    let device = Device::p256(7);
+    for choice in ["decline", "approve"] {
+        let card = Card::two();
+        let (f, id) = card.file().await;
+        let mut answer = card.approve(&id, &device, &card.digests());
+        if choice == "decline" {
+            answer["choiceId"] = json!(choice);
+            answer.as_object_mut().unwrap().remove("grantListSignature");
+        }
+        answer["expectedRound"] = json!(0);
+        let reply = f.ok(&grant_card::phone(), "consent.answer", answer).await;
+        assert_eq!(reply["ok"], true, "{choice}: {reply}");
+    }
+}

@@ -72,7 +72,8 @@ under the same id:
   `elicitation_card_changed`
 - a settings card that asks again: see `round` and `expectedRound` under
   [Config-plan approvals](#config-plan-approvals-0210). Other kinds have no
-  rounds and ignore `expectedRound`.
+  rounds and ignore `expectedRound`. Before 0.75.0 permission cards and vault
+  cards refused an answer that carried it, so leave it out for those.
 
 The [phone samples](../../test-vectors/phone-ordinary-cards-v1/README.md) show
 every answer to the cards that a phone doesn't sign.
@@ -964,7 +965,8 @@ Cingulate, with `choiceId: "decline"`. If the card has `requirePresence: true`,
 follow the ["Verify it's you" rule for the answering route](#card-picks-and-verify-its-you-0340).
 That step governs Cingulate's answer record; it does not change the vault's
 authorization flow.
-No envelope, signature or other answer fields are accepted. Answers at or after expiry refuse `elicitation_expired`;
+No envelope, signature or other answer fields are accepted; `expectedRound` is
+ignored. Answers at or after expiry refuse `elicitation_expired`;
 an unanswered expired card is not an allow. See the
 [served app records](../../test-vectors/vault-access-cards-served-v1/README.md).
 

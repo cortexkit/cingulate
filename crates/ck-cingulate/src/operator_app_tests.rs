@@ -816,6 +816,76 @@ async fn paired_app_statement_vault_recovery_passkey_requires_its_feature() {
     .await;
 }
 
+/// Settings cards alone have rounds, and an app may send the round with every
+/// answer.
+#[tokio::test]
+async fn vault_cards_ignore_the_expected_round() {
+    let sample = |text: &str| serde_json::from_str::<Value>(text).unwrap()["params"].clone();
+    let secret = sample(include_str!(
+        "../../../test-vectors/secret-use-approval-v1/filer-request.json"
+    ));
+    let access = sample(include_str!(
+        "../../../test-vectors/vault-access-cards-served-v1/grant-without-computer-filing-request.json"
+    ));
+    let passkey = sample(include_str!(
+        "../../../test-vectors/vault-recovery-passkey-served-v1/recovery-passkey-filing-request.json"
+    ));
+    for (filer, body, feature, answering) in [
+        (
+            requester("aft", "agent-A"),
+            &secret,
+            "secret-use-approval",
+            desktop(),
+        ),
+        (
+            requester("claustrum", ""),
+            &access,
+            "vault-access-approval",
+            desktop(),
+        ),
+        (
+            requester("claustrum", ""),
+            &access,
+            "vault-access-approval",
+            paired_app(),
+        ),
+        (
+            requester("claustrum", ""),
+            &passkey,
+            "vault-recovery-passkey",
+            desktop(),
+        ),
+        (
+            requester("claustrum", ""),
+            &passkey,
+            "vault-recovery-passkey",
+            paired_app(),
+        ),
+    ] {
+        for choice in ["decline", "allow"] {
+            let (handler, _dir) = handler().await;
+            let id = file_card(&handler, &filer, body.clone()).await;
+            let mut answer = json!({
+                "elicitationId":id, "choiceId":choice, "clientFeatures":[feature],
+                "expectedRound":0
+            });
+            let reply = handler
+                .dispatch(&answering, "consent.answer", answer.clone())
+                .await
+                .unwrap();
+            assert_eq!(reply["ok"], true, "{feature}, {choice}: {reply}");
+            assert_eq!(reply["elicitation"]["answeredChoiceId"], choice);
+
+            answer["statement"] = json!("e30");
+            let error = handler
+                .dispatch(&answering, "consent.answer", answer)
+                .await
+                .unwrap_err();
+            assert_eq!(error.code, "invalid_params", "{feature}, {choice}");
+        }
+    }
+}
+
 #[tokio::test]
 async fn desktop_access_answer_audits_provenance_without_changing_user_leg() {
     let (handler, _dir) = handler().await;

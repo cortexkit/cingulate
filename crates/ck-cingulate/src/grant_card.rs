@@ -391,12 +391,9 @@ pub(super) fn check_extended_answer<'a>(
         &[]
     };
     if params.as_object().is_some_and(|fields| {
-        fields.keys().any(|key| {
-            !matches!(
-                key.as_str(),
-                "elicitationId" | "choiceId" | "clientFeatures"
-            ) && !allowed.contains(&key.as_str())
-        })
+        fields
+            .keys()
+            .any(|key| !crate::answers_every_card(key) && !allowed.contains(&key.as_str()))
     }) {
         return Err(invalid(
             "answer carries members not permitted for this grant choice",
@@ -421,12 +418,9 @@ pub(super) fn check_answer(
         return Err(invalid("decline must not carry grantSignature"));
     }
     if params.as_object().is_some_and(|fields| {
-        fields.keys().any(|key| {
-            !(matches!(
-                key.as_str(),
-                "elicitationId" | "choiceId" | "clientFeatures"
-            ) || (approve && key == "grantSignature"))
-        })
+        fields
+            .keys()
+            .any(|key| !(crate::answers_every_card(key) || (approve && key == "grantSignature")))
     }) {
         return Err(invalid(if approve {
             "grant approval takes only an id, a choice, clientFeatures and grantSignature"
