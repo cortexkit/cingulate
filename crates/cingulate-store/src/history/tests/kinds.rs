@@ -303,6 +303,11 @@ fn a_settings_card_with_texts_names_its_settings_without_their_values() {
             change("other-module", "/mode")
         ]),
     );
+    plan.insert(
+        "policy_changes".into(),
+        json!([{"kind":"declaration","module_id":"example-module","old":null,
+            "new":{"read":true},"reason":"Allow project reads"}]),
+    );
     let plain = filing.clone();
     let mut threads = text("example-module", "Example Tools", "/threads", "Threads");
     threads["project_id"] = json!("garden");
@@ -324,6 +329,7 @@ fn a_settings_card_with_texts_names_its_settings_without_their_values() {
                 ("Setting", "Example Tools: Waiting time"),
                 ("Setting", "Example Tools: Threads (project garden)"),
                 ("Setting", "Other Tools: Mode"),
+                ("Setting", "Example Tools: what the module declares"),
                 FILE,
             ]),
         ),
@@ -334,6 +340,7 @@ fn a_settings_card_with_texts_names_its_settings_without_their_values() {
                 ("Setting", "example-module: /wait"),
                 ("Setting", "example-module: /threads (project garden)"),
                 ("Setting", "other-module: /mode"),
+                ("Setting", "example-module: what the module declares"),
                 FILE,
             ]),
         ),

@@ -461,6 +461,8 @@ async fn a_device_kind_is_given_only_when_it_is_known() {
     for (class, kind) in [
         (json!("phone"), json!("phone")),
         (json!("computer"), json!("computer")),
+        (json!("app"), json!("computer")),
+        (json!("unknown"), Value::Null),
         (json!("watch"), Value::Null),
         (json!(7), Value::Null),
         (Value::Null, Value::Null),

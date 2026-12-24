@@ -217,20 +217,26 @@ fn paths(paths: &[String]) -> String {
 
 /// The names of the changed settings, never their values.
 fn config_plan(plan: &ConfigPlan, texts: &[ConfigFieldText], details: &mut Vec<Pair>) {
+    // The texts of the changed settings name their modules. Other rows of the same
+    // module use that name too, so that one entry doesn't call it by two names.
+    let module_name = |id: &str| {
+        let text = texts.iter().find(|text| text.module_id == id);
+        line(text.map_or(id, |text| &text.module_name))
+    };
     let mut setting = |name: String| details.push(pair("Setting", name));
     if plan.safety_level.is_some() {
         setting("Safety level".into());
     }
     if let Some(settings) = &plan.replaces_unreadable_settings {
-        setting(format!("{}: all settings", line(&settings.module_id)));
+        setting(format!(
+            "{}: all settings",
+            module_name(&settings.module_id)
+        ));
     }
     for (index, change) in plan.changes.iter().enumerate() {
         // Filing checked that a text stands at the place of its change.
-        let (module, name) = match texts.get(index) {
-            Some(text) => (&text.module_name, &text.title),
-            None => (&change.module_id, &change.path),
-        };
-        let name = format!("{}: {}", line(module), line(name));
+        let name = texts.get(index).map_or(&change.path, |text| &text.title);
+        let name = format!("{}: {}", module_name(&change.module_id), line(name));
         setting(match &change.project_id {
             Some(project) => format!("{name} (project {})", line(project)),
             None => name,
@@ -244,12 +250,12 @@ fn config_plan(plan: &ConfigPlan, texts: &[ConfigFieldText], details: &mut Vec<P
             ConfigPolicyKind::LayerFile => "settings file changed; no setting changed",
         };
         setting(match &change.module_id {
-            Some(module) => format!("{}: {what}", line(module)),
+            Some(module) => format!("{}: {what}", module_name(module)),
             None => what.into(),
         });
     }
     for manifest in plan.launch_manifests.iter().flatten() {
-        let module = line(&manifest.module_id);
+        let module = module_name(&manifest.module_id);
         if manifest.programs.is_empty() {
             setting(format!("{module}: its program changed"));
         }

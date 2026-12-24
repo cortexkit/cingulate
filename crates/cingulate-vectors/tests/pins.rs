@@ -651,7 +651,7 @@ fn card_check_setting_manifest_covers_exact_bytes() {
     let name = "card-check-setting-v1";
     pin(
         name,
-        "fe32ea82f8c18ff0a94faaeb9aab800f8b616aa4c93f6c78c087236543249524",
+        "eec3447f7011224497c55d3703b55b02d48f03abc57800d7076e066c36e39c7e",
     );
     coverage(name, 9);
 }
@@ -679,7 +679,10 @@ fn consent_sign_in_v2_manifest_covers_exact_bytes() {
 #[test]
 fn consent_sign_in_asked_by_manifest_covers_exact_bytes() {
     let name = "consent-sign-in-asked-by-v1";
-    pin(name, "PIN_ASKED_BY");
+    pin(
+        name,
+        "efb167046d203aa1bea6ae2405920b4dbacf73fc3d1e7fd56b939f110629ed51",
+    );
     coverage(name, 5);
 }
 
@@ -1070,6 +1073,19 @@ fn deny_payload_v1_manifest_is_pinned_and_covers_exact_bytes() {
 #[test]
 fn vault_late_answers_v1_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "vault-late-answers-v1";
-    pin(name, "PIN");
-    coverage(name, 3);
+    pin(
+        name,
+        "fdb65375895d945412c3a3a711ab3624bc5d0c9831aeca17e33d18addf004ead",
+    );
+    coverage(name, 2);
+}
+
+#[test]
+fn config_plan_texts_manifest_covers_exact_bytes() {
+    let name = "config-plan-texts-v1";
+    pin(
+        name,
+        "852f2c0b66622fe06ce43fcbc9a98fec6c93571b4360ca9ed1e8d9cae8ad8558",
+    );
+    coverage(name, 6);
 }

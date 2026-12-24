@@ -1,0 +1,899 @@
+[
+  {
+    "case": "rows_in_another_order",
+    "method": "consent.request",
+    "params": {
+      "binding": {
+        "correlation": "fake-correlation"
+      },
+      "config_plan": {
+        "apply": {
+          "modules": [],
+          "operation": "change",
+          "review": null,
+          "rollback_to": null
+        },
+        "base_revision": "42",
+        "changes": [
+          {
+            "apply": "live",
+            "module_id": "example-tools",
+            "new": false,
+            "new_source": "user",
+            "old": true,
+            "old_source": "default",
+            "path": "/ask_before_sending"
+          },
+          {
+            "apply": "live",
+            "module_id": "example-tools",
+            "new": 8100000,
+            "new_source": "user",
+            "old": 1800000,
+            "old_source": "default",
+            "path": "/wait"
+          }
+        ],
+        "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+      },
+      "dedup_key": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+      "field_directions": [
+        {
+          "direction": "loosens",
+          "module_id": "example-tools",
+          "path": "/ask_before_sending"
+        },
+        {
+          "direction": "unknown",
+          "module_id": "example-tools",
+          "path": "/wait"
+        }
+      ],
+      "field_texts": [
+        {
+          "from": "30 min",
+          "module_id": "example-tools",
+          "module_name": "Example Tools",
+          "path": "/wait",
+          "title": "Waiting time",
+          "to": "2 h 15 min"
+        },
+        {
+          "from": "On",
+          "module_id": "example-tools",
+          "module_name": "Example Tools",
+          "path": "/ask_before_sending",
+          "title": "Ask before sending",
+          "to": "Off"
+        }
+      ],
+      "kind": "config_plan"
+    },
+    "reply": {
+      "error": {
+        "code": "elicitation_invalid_request",
+        "message": "field_texts[0] must have the module_id, path and project_id of config_plan.changes[0]"
+      }
+    }
+  },
+  {
+    "case": "a_row_missing",
+    "method": "consent.request",
+    "params": {
+      "binding": {
+        "correlation": "fake-correlation"
+      },
+      "config_plan": {
+        "apply": {
+          "modules": [],
+          "operation": "change",
+          "review": null,
+          "rollback_to": null
+        },
+        "base_revision": "42",
+        "changes": [
+          {
+            "apply": "live",
+            "module_id": "example-tools",
+            "new": false,
+            "new_source": "user",
+            "old": true,
+            "old_source": "default",
+            "path": "/ask_before_sending"
+          },
+          {
+            "apply": "live",
+            "module_id": "example-tools",
+            "new": 8100000,
+            "new_source": "user",
+            "old": 1800000,
+            "old_source": "default",
+            "path": "/wait"
+          }
+        ],
+        "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+      },
+      "dedup_key": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+      "field_directions": [
+        {
+          "direction": "loosens",
+          "module_id": "example-tools",
+          "path": "/ask_before_sending"
+        }
+      ],
+      "field_texts": [
+        {
+          "from": "On",
+          "module_id": "example-tools",
+          "module_name": "Example Tools",
+          "path": "/ask_before_sending",
+          "title": "Ask before sending",
+          "to": "Off"
+        },
+        {
+          "from": "30 min",
+          "module_id": "example-tools",
+          "module_name": "Example Tools",
+          "path": "/wait",
+          "title": "Waiting time",
+          "to": "2 h 15 min"
+        }
+      ],
+      "kind": "config_plan"
+    },
+    "reply": {
+      "error": {
+        "code": "elicitation_invalid_request",
+        "message": "field_directions[1] is missing: every row of config_plan.changes needs one"
+      }
+    }
+  },
+  {
+    "case": "a_row_too_many",
+    "method": "consent.request",
+    "params": {
+      "binding": {
+        "correlation": "fake-correlation"
+      },
+      "config_plan": {
+        "apply": {
+          "modules": [],
+          "operation": "change",
+          "review": null,
+          "rollback_to": null
+        },
+        "base_revision": "42",
+        "changes": [
+          {
+            "apply": "live",
+            "module_id": "example-tools",
+            "new": false,
+            "new_source": "user",
+            "old": true,
+            "old_source": "default",
+            "path": "/ask_before_sending"
+          },
+          {
+            "apply": "live",
+            "module_id": "example-tools",
+            "new": 8100000,
+            "new_source": "user",
+            "old": 1800000,
+            "old_source": "default",
+            "path": "/wait"
+          }
+        ],
+        "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+      },
+      "dedup_key": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+      "field_directions": [
+        {
+          "direction": "loosens",
+          "module_id": "example-tools",
+          "path": "/ask_before_sending"
+        },
+        {
+          "direction": "unknown",
+          "module_id": "example-tools",
+          "path": "/wait"
+        }
+      ],
+      "field_texts": [
+        {
+          "from": "On",
+          "module_id": "example-tools",
+          "module_name": "Example Tools",
+          "path": "/ask_before_sending",
+          "title": "Ask before sending",
+          "to": "Off"
+        },
+        {
+          "from": "30 min",
+          "module_id": "example-tools",
+          "module_name": "Example Tools",
+          "path": "/wait",
+          "title": "Waiting time",
+          "to": "2 h 15 min"
+        },
+        {
+          "from": "30 min",
+          "module_id": "example-tools",
+          "module_name": "Example Tools",
+          "path": "/wait",
+          "title": "Waiting time",
+          "to": "2 h 15 min"
+        }
+      ],
+      "kind": "config_plan"
+    },
+    "reply": {
+      "error": {
+        "code": "elicitation_invalid_request",
+        "message": "field_texts[2] has no row in config_plan.changes"
+      }
+    }
+  },
+  {
+    "case": "a_row_without_its_project",
+    "method": "consent.request",
+    "params": {
+      "binding": {
+        "correlation": "fake-correlation"
+      },
+      "config_plan": {
+        "affected_projects": [
+          "garden"
+        ],
+        "apply": {
+          "modules": [],
+          "operation": "change",
+          "review": null,
+          "rollback_to": null
+        },
+        "base_revision": "42",
+        "changes": [
+          {
+            "apply": "live",
+            "module_id": "example-tools",
+            "new": false,
+            "new_source": "user",
+            "old": true,
+            "old_source": "default",
+            "path": "/ask_before_sending"
+          },
+          {
+            "apply": "live",
+            "module_id": "example-tools",
+            "new": 8100000,
+            "new_source": "project",
+            "old": 1800000,
+            "old_source": "default",
+            "path": "/wait",
+            "project_id": "garden"
+          }
+        ],
+        "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+      },
+      "dedup_key": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+      "field_directions": [
+        {
+          "direction": "loosens",
+          "module_id": "example-tools",
+          "path": "/ask_before_sending"
+        },
+        {
+          "direction": "unknown",
+          "module_id": "example-tools",
+          "path": "/wait",
+          "project_id": "garden"
+        }
+      ],
+      "field_texts": [
+        {
+          "from": "On",
+          "module_id": "example-tools",
+          "module_name": "Example Tools",
+          "path": "/ask_before_sending",
+          "title": "Ask before sending",
+          "to": "Off"
+        },
+        {
+          "from": "30 min",
+          "module_id": "example-tools",
+          "module_name": "Example Tools",
+          "path": "/wait",
+          "title": "Waiting time",
+          "to": "2 h 15 min"
+        }
+      ],
+      "kind": "config_plan"
+    },
+    "reply": {
+      "error": {
+        "code": "elicitation_invalid_request",
+        "message": "field_texts[1] must have the module_id, path and project_id of config_plan.changes[1]"
+      }
+    }
+  },
+  {
+    "case": "an_unknown_member",
+    "method": "consent.request",
+    "params": {
+      "binding": {
+        "correlation": "fake-correlation"
+      },
+      "config_plan": {
+        "apply": {
+          "modules": [],
+          "operation": "change",
+          "review": null,
+          "rollback_to": null
+        },
+        "base_revision": "42",
+        "changes": [
+          {
+            "apply": "live",
+            "module_id": "example-tools",
+            "new": false,
+            "new_source": "user",
+            "old": true,
+            "old_source": "default",
+            "path": "/ask_before_sending"
+          },
+          {
+            "apply": "live",
+            "module_id": "example-tools",
+            "new": 8100000,
+            "new_source": "user",
+            "old": 1800000,
+            "old_source": "default",
+            "path": "/wait"
+          }
+        ],
+        "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+      },
+      "dedup_key": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+      "field_directions": [
+        {
+          "direction": "loosens",
+          "module_id": "example-tools",
+          "path": "/ask_before_sending"
+        },
+        {
+          "direction": "unknown",
+          "module_id": "example-tools",
+          "path": "/wait"
+        }
+      ],
+      "field_texts": [
+        {
+          "from": "On",
+          "module_id": "example-tools",
+          "module_name": "Example Tools",
+          "path": "/ask_before_sending",
+          "title": "Ask before sending",
+          "to": "Off"
+        },
+        {
+          "description": "How long a call may take.",
+          "from": "30 min",
+          "module_id": "example-tools",
+          "module_name": "Example Tools",
+          "path": "/wait",
+          "title": "Waiting time",
+          "to": "2 h 15 min"
+        }
+      ],
+      "kind": "config_plan"
+    },
+    "reply": {
+      "error": {
+        "code": "elicitation_invalid_request",
+        "message": "field_texts[1] must have the strings module_id, module_name, path, title, from, to and optionally project_id, and nothing else"
+      }
+    }
+  },
+  {
+    "case": "a_null_list",
+    "method": "consent.request",
+    "params": {
+      "binding": {
+        "correlation": "fake-correlation"
+      },
+      "config_plan": {
+        "apply": {
+          "modules": [],
+          "operation": "change",
+          "review": null,
+          "rollback_to": null
+        },
+        "base_revision": "42",
+        "changes": [
+          {
+            "apply": "live",
+            "module_id": "example-tools",
+            "new": false,
+            "new_source": "user",
+            "old": true,
+            "old_source": "default",
+            "path": "/ask_before_sending"
+          },
+          {
+            "apply": "live",
+            "module_id": "example-tools",
+            "new": 8100000,
+            "new_source": "user",
+            "old": 1800000,
+            "old_source": "default",
+            "path": "/wait"
+          }
+        ],
+        "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+      },
+      "dedup_key": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+      "field_directions": [
+        {
+          "direction": "loosens",
+          "module_id": "example-tools",
+          "path": "/ask_before_sending"
+        },
+        {
+          "direction": "unknown",
+          "module_id": "example-tools",
+          "path": "/wait"
+        }
+      ],
+      "field_texts": null,
+      "kind": "config_plan"
+    },
+    "reply": {
+      "error": {
+        "code": "elicitation_invalid_request",
+        "message": "field_texts must be an array"
+      }
+    }
+  },
+  {
+    "case": "a_blank_title",
+    "method": "consent.request",
+    "params": {
+      "binding": {
+        "correlation": "fake-correlation"
+      },
+      "config_plan": {
+        "apply": {
+          "modules": [],
+          "operation": "change",
+          "review": null,
+          "rollback_to": null
+        },
+        "base_revision": "42",
+        "changes": [
+          {
+            "apply": "live",
+            "module_id": "example-tools",
+            "new": false,
+            "new_source": "user",
+            "old": true,
+            "old_source": "default",
+            "path": "/ask_before_sending"
+          },
+          {
+            "apply": "live",
+            "module_id": "example-tools",
+            "new": 8100000,
+            "new_source": "user",
+            "old": 1800000,
+            "old_source": "default",
+            "path": "/wait"
+          }
+        ],
+        "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+      },
+      "dedup_key": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+      "field_directions": [
+        {
+          "direction": "loosens",
+          "module_id": "example-tools",
+          "path": "/ask_before_sending"
+        },
+        {
+          "direction": "unknown",
+          "module_id": "example-tools",
+          "path": "/wait"
+        }
+      ],
+      "field_texts": [
+        {
+          "from": "On",
+          "module_id": "example-tools",
+          "module_name": "Example Tools",
+          "path": "/ask_before_sending",
+          "title": " ",
+          "to": "Off"
+        },
+        {
+          "from": "30 min",
+          "module_id": "example-tools",
+          "module_name": "Example Tools",
+          "path": "/wait",
+          "title": "Waiting time",
+          "to": "2 h 15 min"
+        }
+      ],
+      "kind": "config_plan"
+    },
+    "reply": {
+      "error": {
+        "code": "elicitation_invalid_request",
+        "message": "field_texts[0].title must be 1 to 120 characters, not blank, without control characters or line breaks"
+      }
+    }
+  },
+  {
+    "case": "a_text_of_two_lines",
+    "method": "consent.request",
+    "params": {
+      "binding": {
+        "correlation": "fake-correlation"
+      },
+      "config_plan": {
+        "apply": {
+          "modules": [],
+          "operation": "change",
+          "review": null,
+          "rollback_to": null
+        },
+        "base_revision": "42",
+        "changes": [
+          {
+            "apply": "live",
+            "module_id": "example-tools",
+            "new": false,
+            "new_source": "user",
+            "old": true,
+            "old_source": "default",
+            "path": "/ask_before_sending"
+          },
+          {
+            "apply": "live",
+            "module_id": "example-tools",
+            "new": 8100000,
+            "new_source": "user",
+            "old": 1800000,
+            "old_source": "default",
+            "path": "/wait"
+          }
+        ],
+        "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+      },
+      "dedup_key": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+      "field_directions": [
+        {
+          "direction": "loosens",
+          "module_id": "example-tools",
+          "path": "/ask_before_sending"
+        },
+        {
+          "direction": "unknown",
+          "module_id": "example-tools",
+          "path": "/wait"
+        }
+      ],
+      "field_texts": [
+        {
+          "from": "On",
+          "module_id": "example-tools",
+          "module_name": "Example Tools",
+          "path": "/ask_before_sending",
+          "title": "Ask before sending",
+          "to": "Off"
+        },
+        {
+          "from": "30 min",
+          "module_id": "example-tools",
+          "module_name": "Example Tools",
+          "path": "/wait",
+          "title": "Waiting time",
+          "to": "2 h\n15 min"
+        }
+      ],
+      "kind": "config_plan"
+    },
+    "reply": {
+      "error": {
+        "code": "elicitation_invalid_request",
+        "message": "field_texts[1].to must be at most 120 characters, without control characters or line breaks"
+      }
+    }
+  },
+  {
+    "case": "a_text_that_is_too_long",
+    "method": "consent.request",
+    "params": {
+      "binding": {
+        "correlation": "fake-correlation"
+      },
+      "config_plan": {
+        "apply": {
+          "modules": [],
+          "operation": "change",
+          "review": null,
+          "rollback_to": null
+        },
+        "base_revision": "42",
+        "changes": [
+          {
+            "apply": "live",
+            "module_id": "example-tools",
+            "new": false,
+            "new_source": "user",
+            "old": true,
+            "old_source": "default",
+            "path": "/ask_before_sending"
+          },
+          {
+            "apply": "live",
+            "module_id": "example-tools",
+            "new": 8100000,
+            "new_source": "user",
+            "old": 1800000,
+            "old_source": "default",
+            "path": "/wait"
+          }
+        ],
+        "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+      },
+      "dedup_key": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+      "field_directions": [
+        {
+          "direction": "loosens",
+          "module_id": "example-tools",
+          "path": "/ask_before_sending"
+        },
+        {
+          "direction": "unknown",
+          "module_id": "example-tools",
+          "path": "/wait"
+        }
+      ],
+      "field_texts": [
+        {
+          "from": "On",
+          "module_id": "example-tools",
+          "module_name": "Example Tools",
+          "path": "/ask_before_sending",
+          "title": "Ask before sending",
+          "to": "Off"
+        },
+        {
+          "from": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "module_id": "example-tools",
+          "module_name": "Example Tools",
+          "path": "/wait",
+          "title": "Waiting time",
+          "to": "2 h 15 min"
+        }
+      ],
+      "kind": "config_plan"
+    },
+    "reply": {
+      "error": {
+        "code": "elicitation_invalid_request",
+        "message": "field_texts[1].from must be at most 120 characters, without control characters or line breaks"
+      }
+    }
+  },
+  {
+    "case": "a_direction_of_two_words",
+    "method": "consent.request",
+    "params": {
+      "binding": {
+        "correlation": "fake-correlation"
+      },
+      "config_plan": {
+        "apply": {
+          "modules": [],
+          "operation": "change",
+          "review": null,
+          "rollback_to": null
+        },
+        "base_revision": "42",
+        "changes": [
+          {
+            "apply": "live",
+            "module_id": "example-tools",
+            "new": false,
+            "new_source": "user",
+            "old": true,
+            "old_source": "default",
+            "path": "/ask_before_sending"
+          },
+          {
+            "apply": "live",
+            "module_id": "example-tools",
+            "new": 8100000,
+            "new_source": "user",
+            "old": 1800000,
+            "old_source": "default",
+            "path": "/wait"
+          }
+        ],
+        "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+      },
+      "dedup_key": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+      "field_directions": [
+        {
+          "direction": "much looser",
+          "module_id": "example-tools",
+          "path": "/ask_before_sending"
+        },
+        {
+          "direction": "unknown",
+          "module_id": "example-tools",
+          "path": "/wait"
+        }
+      ],
+      "field_texts": [
+        {
+          "from": "On",
+          "module_id": "example-tools",
+          "module_name": "Example Tools",
+          "path": "/ask_before_sending",
+          "title": "Ask before sending",
+          "to": "Off"
+        },
+        {
+          "from": "30 min",
+          "module_id": "example-tools",
+          "module_name": "Example Tools",
+          "path": "/wait",
+          "title": "Waiting time",
+          "to": "2 h 15 min"
+        }
+      ],
+      "kind": "config_plan"
+    },
+    "reply": {
+      "error": {
+        "code": "elicitation_invalid_request",
+        "message": "field_directions[0].direction must be 1 to 32 lowercase letters or _"
+      }
+    }
+  },
+  {
+    "case": "a_list_inside_the_plan",
+    "method": "consent.request",
+    "params": {
+      "binding": {
+        "correlation": "fake-correlation"
+      },
+      "config_plan": {
+        "apply": {
+          "modules": [],
+          "operation": "change",
+          "review": null,
+          "rollback_to": null
+        },
+        "base_revision": "42",
+        "changes": [
+          {
+            "apply": "live",
+            "module_id": "example-tools",
+            "new": false,
+            "new_source": "user",
+            "old": true,
+            "old_source": "default",
+            "path": "/ask_before_sending"
+          },
+          {
+            "apply": "live",
+            "module_id": "example-tools",
+            "new": 8100000,
+            "new_source": "user",
+            "old": 1800000,
+            "old_source": "default",
+            "path": "/wait"
+          }
+        ],
+        "field_texts": [
+          {
+            "from": "On",
+            "module_id": "example-tools",
+            "module_name": "Example Tools",
+            "path": "/ask_before_sending",
+            "title": "Ask before sending",
+            "to": "Off"
+          },
+          {
+            "from": "30 min",
+            "module_id": "example-tools",
+            "module_name": "Example Tools",
+            "path": "/wait",
+            "title": "Waiting time",
+            "to": "2 h 15 min"
+          }
+        ],
+        "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+      },
+      "dedup_key": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+      "field_directions": [
+        {
+          "direction": "loosens",
+          "module_id": "example-tools",
+          "path": "/ask_before_sending"
+        },
+        {
+          "direction": "unknown",
+          "module_id": "example-tools",
+          "path": "/wait"
+        }
+      ],
+      "kind": "config_plan"
+    },
+    "reply": {
+      "error": {
+        "code": "elicitation_invalid_request",
+        "message": "config_plan filing has invalid fields"
+      }
+    }
+  },
+  {
+    "case": "another_kind_of_card",
+    "method": "consent.request",
+    "params": {
+      "default": "deny",
+      "expires_in_ms": 60000,
+      "field_texts": [
+        {
+          "from": "On",
+          "module_id": "example-tools",
+          "module_name": "Example Tools",
+          "path": "/ask_before_sending",
+          "title": "Ask before sending",
+          "to": "Off"
+        },
+        {
+          "from": "30 min",
+          "module_id": "example-tools",
+          "module_name": "Example Tools",
+          "path": "/wait",
+          "title": "Waiting time",
+          "to": "2 h 15 min"
+        }
+      ],
+      "kind": "consent",
+      "late_execution": "execute",
+      "material_damage": true,
+      "on_expiry": "deny",
+      "options": [
+        {
+          "effect": "grant",
+          "id": "allow_once",
+          "label": "Allow once"
+        },
+        {
+          "effect": "decline",
+          "id": "deny",
+          "label": "Not now"
+        }
+      ],
+      "prompt": "Allow interaction with this app?",
+      "scope": {
+        "app": "com.apple.TextEdit"
+      },
+      "target": {
+        "kind": "app",
+        "label": "TextEdit"
+      },
+      "title": "Allow app access",
+      "urgency": "normal"
+    },
+    "reply": {
+      "error": {
+        "code": "elicitation_invalid_request",
+        "message": "field_texts is only valid for config_plan cards"
+      }
+    }
+  }
+]

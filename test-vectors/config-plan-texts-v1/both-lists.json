@@ -1,0 +1,1105 @@
+{
+  "filing": {
+    "method": "consent.request",
+    "params": {
+      "binding": {
+        "correlation": "fake-correlation"
+      },
+      "config_plan": {
+        "apply": {
+          "modules": [],
+          "operation": "change",
+          "review": null,
+          "rollback_to": null
+        },
+        "base_revision": "42",
+        "changes": [
+          {
+            "apply": "live",
+            "module_id": "example-tools",
+            "new": false,
+            "new_source": "user",
+            "old": true,
+            "old_source": "default",
+            "path": "/ask_before_sending"
+          },
+          {
+            "apply": "live",
+            "module_id": "example-tools",
+            "new": 8100000,
+            "new_source": "user",
+            "old": 1800000,
+            "old_source": "default",
+            "path": "/wait"
+          }
+        ],
+        "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+      },
+      "dedup_key": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+      "field_directions": [
+        {
+          "direction": "loosens",
+          "module_id": "example-tools",
+          "path": "/ask_before_sending"
+        },
+        {
+          "direction": "unknown",
+          "module_id": "example-tools",
+          "path": "/wait"
+        }
+      ],
+      "field_texts": [
+        {
+          "from": "On",
+          "module_id": "example-tools",
+          "module_name": "Example Tools",
+          "path": "/ask_before_sending",
+          "title": "Ask before sending",
+          "to": "Off"
+        },
+        {
+          "from": "30 min",
+          "module_id": "example-tools",
+          "module_name": "Example Tools",
+          "path": "/wait",
+          "title": "Waiting time",
+          "to": "2 h 15 min"
+        }
+      ],
+      "kind": "config_plan"
+    },
+    "reply": {
+      "result": {
+        "elicitation_id": "el_1"
+      }
+    }
+  },
+  "operator_reads": [
+    {
+      "method": "consent.list_pending",
+      "params": {
+        "clientFeatures": [
+          "config-plan"
+        ]
+      },
+      "reply": {
+        "result": {
+          "records": [
+            {
+              "answerSeq": 0,
+              "configPlan": {
+                "apply": {
+                  "modules": [],
+                  "operation": "change",
+                  "review": null,
+                  "rollback_to": null
+                },
+                "base_revision": "42",
+                "changes": [
+                  {
+                    "apply": "live",
+                    "module_id": "example-tools",
+                    "new": false,
+                    "new_source": "user",
+                    "old": true,
+                    "old_source": "default",
+                    "path": "/ask_before_sending"
+                  },
+                  {
+                    "apply": "live",
+                    "module_id": "example-tools",
+                    "new": 8100000,
+                    "new_source": "user",
+                    "old": 1800000,
+                    "old_source": "default",
+                    "path": "/wait"
+                  }
+                ],
+                "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+              },
+              "createdAtMs": 10000,
+              "dedupKey": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+              "default": "decline",
+              "elicitationId": "el_1",
+              "facts": [],
+              "fieldDirections": [
+                {
+                  "direction": "loosens",
+                  "module_id": "example-tools",
+                  "path": "/ask_before_sending"
+                },
+                {
+                  "direction": "unknown",
+                  "module_id": "example-tools",
+                  "path": "/wait"
+                }
+              ],
+              "fieldTexts": [
+                {
+                  "from": "On",
+                  "module_id": "example-tools",
+                  "module_name": "Example Tools",
+                  "path": "/ask_before_sending",
+                  "title": "Ask before sending",
+                  "to": "Off"
+                },
+                {
+                  "from": "30 min",
+                  "module_id": "example-tools",
+                  "module_name": "Example Tools",
+                  "path": "/wait",
+                  "title": "Waiting time",
+                  "to": "2 h 15 min"
+                }
+              ],
+              "kind": "config_plan",
+              "lateExecution": "notify_only",
+              "materialDamage": false,
+              "onExpiry": "deny",
+              "options": [
+                {
+                  "effect": "choose",
+                  "id": "approve",
+                  "label": "Approve"
+                },
+                {
+                  "effect": "decline",
+                  "id": "decline",
+                  "label": "Decline"
+                }
+              ],
+              "prompt": "Review this computer's settings changes.",
+              "requesterLabel": "reserved:callosum",
+              "requesterName": "This computer's settings",
+              "scope": {},
+              "state": "pending",
+              "subject": {
+                "label": "This computer's settings"
+              },
+              "target": {
+                "kind": "config_plan",
+                "label": "This computer's settings"
+              },
+              "title": "Settings change approval",
+              "urgency": "normal"
+            }
+          ],
+          "revision": "pending-v1:1:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a:config-plan"
+        }
+      },
+      "route": "phone"
+    },
+    {
+      "method": "consent.get",
+      "params": {
+        "clientFeatures": [
+          "config-plan"
+        ],
+        "elicitationId": "el_1"
+      },
+      "reply": {
+        "result": {
+          "answerSeq": 0,
+          "configPlan": {
+            "apply": {
+              "modules": [],
+              "operation": "change",
+              "review": null,
+              "rollback_to": null
+            },
+            "base_revision": "42",
+            "changes": [
+              {
+                "apply": "live",
+                "module_id": "example-tools",
+                "new": false,
+                "new_source": "user",
+                "old": true,
+                "old_source": "default",
+                "path": "/ask_before_sending"
+              },
+              {
+                "apply": "live",
+                "module_id": "example-tools",
+                "new": 8100000,
+                "new_source": "user",
+                "old": 1800000,
+                "old_source": "default",
+                "path": "/wait"
+              }
+            ],
+            "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+          },
+          "createdAtMs": 10000,
+          "dedupKey": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+          "default": "decline",
+          "elicitationId": "el_1",
+          "facts": [],
+          "fieldDirections": [
+            {
+              "direction": "loosens",
+              "module_id": "example-tools",
+              "path": "/ask_before_sending"
+            },
+            {
+              "direction": "unknown",
+              "module_id": "example-tools",
+              "path": "/wait"
+            }
+          ],
+          "fieldTexts": [
+            {
+              "from": "On",
+              "module_id": "example-tools",
+              "module_name": "Example Tools",
+              "path": "/ask_before_sending",
+              "title": "Ask before sending",
+              "to": "Off"
+            },
+            {
+              "from": "30 min",
+              "module_id": "example-tools",
+              "module_name": "Example Tools",
+              "path": "/wait",
+              "title": "Waiting time",
+              "to": "2 h 15 min"
+            }
+          ],
+          "kind": "config_plan",
+          "lateExecution": "notify_only",
+          "materialDamage": false,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "choose",
+              "id": "approve",
+              "label": "Approve"
+            },
+            {
+              "effect": "decline",
+              "id": "decline",
+              "label": "Decline"
+            }
+          ],
+          "prompt": "Review this computer's settings changes.",
+          "requesterLabel": "reserved:callosum",
+          "requesterName": "This computer's settings",
+          "scope": {},
+          "state": "pending",
+          "subject": {
+            "label": "This computer's settings"
+          },
+          "target": {
+            "kind": "config_plan",
+            "label": "This computer's settings"
+          },
+          "title": "Settings change approval",
+          "urgency": "normal"
+        }
+      },
+      "route": "phone"
+    },
+    {
+      "item": {
+        "card": {
+          "answerSeq": 0,
+          "configPlan": {
+            "apply": {
+              "modules": [],
+              "operation": "change",
+              "review": null,
+              "rollback_to": null
+            },
+            "base_revision": "42",
+            "changes": [
+              {
+                "apply": "live",
+                "module_id": "example-tools",
+                "new": false,
+                "new_source": "user",
+                "old": true,
+                "old_source": "default",
+                "path": "/ask_before_sending"
+              },
+              {
+                "apply": "live",
+                "module_id": "example-tools",
+                "new": 8100000,
+                "new_source": "user",
+                "old": 1800000,
+                "old_source": "default",
+                "path": "/wait"
+              }
+            ],
+            "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+          },
+          "createdAtMs": 10000,
+          "dedupKey": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+          "default": "decline",
+          "elicitationId": "el_1",
+          "facts": [],
+          "fieldDirections": [
+            {
+              "direction": "loosens",
+              "module_id": "example-tools",
+              "path": "/ask_before_sending"
+            },
+            {
+              "direction": "unknown",
+              "module_id": "example-tools",
+              "path": "/wait"
+            }
+          ],
+          "fieldTexts": [
+            {
+              "from": "On",
+              "module_id": "example-tools",
+              "module_name": "Example Tools",
+              "path": "/ask_before_sending",
+              "title": "Ask before sending",
+              "to": "Off"
+            },
+            {
+              "from": "30 min",
+              "module_id": "example-tools",
+              "module_name": "Example Tools",
+              "path": "/wait",
+              "title": "Waiting time",
+              "to": "2 h 15 min"
+            }
+          ],
+          "kind": "config_plan",
+          "lateExecution": "notify_only",
+          "materialDamage": false,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "choose",
+              "id": "approve",
+              "label": "Approve"
+            },
+            {
+              "effect": "decline",
+              "id": "decline",
+              "label": "Decline"
+            }
+          ],
+          "prompt": "Review this computer's settings changes.",
+          "requesterLabel": "reserved:callosum",
+          "requesterName": "This computer's settings",
+          "scope": {},
+          "state": "pending",
+          "subject": {
+            "label": "This computer's settings"
+          },
+          "target": {
+            "kind": "config_plan",
+            "label": "This computer's settings"
+          },
+          "title": "Settings change approval",
+          "urgency": "normal"
+        },
+        "cursor": {
+          "instance": "0123456789abcdef0123456789abcdef",
+          "version": 1
+        },
+        "type": "changed"
+      },
+      "method": "consent.watch_pending",
+      "params": {
+        "clientFeatures": [
+          "config-plan"
+        ],
+        "cursor": {
+          "instance": "0123456789abcdef0123456789abcdef",
+          "version": 0
+        }
+      },
+      "route": "phone"
+    },
+    {
+      "method": "consent.list_pending",
+      "params": {
+        "clientFeatures": [
+          "config-plan"
+        ]
+      },
+      "reply": {
+        "result": {
+          "records": [
+            {
+              "answerSeq": 0,
+              "configPlan": {
+                "apply": {
+                  "modules": [],
+                  "operation": "change",
+                  "review": null,
+                  "rollback_to": null
+                },
+                "base_revision": "42",
+                "changes": [
+                  {
+                    "apply": "live",
+                    "module_id": "example-tools",
+                    "new": false,
+                    "new_source": "user",
+                    "old": true,
+                    "old_source": "default",
+                    "path": "/ask_before_sending"
+                  },
+                  {
+                    "apply": "live",
+                    "module_id": "example-tools",
+                    "new": 8100000,
+                    "new_source": "user",
+                    "old": 1800000,
+                    "old_source": "default",
+                    "path": "/wait"
+                  }
+                ],
+                "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+              },
+              "createdAtMs": 10000,
+              "dedupKey": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+              "default": "decline",
+              "elicitationId": "el_1",
+              "facts": [],
+              "fieldDirections": [
+                {
+                  "direction": "loosens",
+                  "module_id": "example-tools",
+                  "path": "/ask_before_sending"
+                },
+                {
+                  "direction": "unknown",
+                  "module_id": "example-tools",
+                  "path": "/wait"
+                }
+              ],
+              "fieldTexts": [
+                {
+                  "from": "On",
+                  "module_id": "example-tools",
+                  "module_name": "Example Tools",
+                  "path": "/ask_before_sending",
+                  "title": "Ask before sending",
+                  "to": "Off"
+                },
+                {
+                  "from": "30 min",
+                  "module_id": "example-tools",
+                  "module_name": "Example Tools",
+                  "path": "/wait",
+                  "title": "Waiting time",
+                  "to": "2 h 15 min"
+                }
+              ],
+              "kind": "config_plan",
+              "lateExecution": "notify_only",
+              "materialDamage": false,
+              "onExpiry": "deny",
+              "options": [
+                {
+                  "effect": "choose",
+                  "id": "approve",
+                  "label": "Approve"
+                },
+                {
+                  "effect": "decline",
+                  "id": "decline",
+                  "label": "Decline"
+                }
+              ],
+              "prompt": "Review this computer's settings changes.",
+              "requesterLabel": "reserved:callosum",
+              "requesterName": "This computer's settings",
+              "scope": {},
+              "state": "pending",
+              "subject": {
+                "label": "This computer's settings"
+              },
+              "target": {
+                "kind": "config_plan",
+                "label": "This computer's settings"
+              },
+              "title": "Settings change approval",
+              "urgency": "normal"
+            }
+          ],
+          "revision": "pending-v1:1:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a:config-plan"
+        }
+      },
+      "route": "paired_desktop"
+    },
+    {
+      "method": "consent.get",
+      "params": {
+        "clientFeatures": [
+          "config-plan"
+        ],
+        "elicitationId": "el_1"
+      },
+      "reply": {
+        "result": {
+          "answerSeq": 0,
+          "configPlan": {
+            "apply": {
+              "modules": [],
+              "operation": "change",
+              "review": null,
+              "rollback_to": null
+            },
+            "base_revision": "42",
+            "changes": [
+              {
+                "apply": "live",
+                "module_id": "example-tools",
+                "new": false,
+                "new_source": "user",
+                "old": true,
+                "old_source": "default",
+                "path": "/ask_before_sending"
+              },
+              {
+                "apply": "live",
+                "module_id": "example-tools",
+                "new": 8100000,
+                "new_source": "user",
+                "old": 1800000,
+                "old_source": "default",
+                "path": "/wait"
+              }
+            ],
+            "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+          },
+          "createdAtMs": 10000,
+          "dedupKey": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+          "default": "decline",
+          "elicitationId": "el_1",
+          "facts": [],
+          "fieldDirections": [
+            {
+              "direction": "loosens",
+              "module_id": "example-tools",
+              "path": "/ask_before_sending"
+            },
+            {
+              "direction": "unknown",
+              "module_id": "example-tools",
+              "path": "/wait"
+            }
+          ],
+          "fieldTexts": [
+            {
+              "from": "On",
+              "module_id": "example-tools",
+              "module_name": "Example Tools",
+              "path": "/ask_before_sending",
+              "title": "Ask before sending",
+              "to": "Off"
+            },
+            {
+              "from": "30 min",
+              "module_id": "example-tools",
+              "module_name": "Example Tools",
+              "path": "/wait",
+              "title": "Waiting time",
+              "to": "2 h 15 min"
+            }
+          ],
+          "kind": "config_plan",
+          "lateExecution": "notify_only",
+          "materialDamage": false,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "choose",
+              "id": "approve",
+              "label": "Approve"
+            },
+            {
+              "effect": "decline",
+              "id": "decline",
+              "label": "Decline"
+            }
+          ],
+          "prompt": "Review this computer's settings changes.",
+          "requesterLabel": "reserved:callosum",
+          "requesterName": "This computer's settings",
+          "scope": {},
+          "state": "pending",
+          "subject": {
+            "label": "This computer's settings"
+          },
+          "target": {
+            "kind": "config_plan",
+            "label": "This computer's settings"
+          },
+          "title": "Settings change approval",
+          "urgency": "normal"
+        }
+      },
+      "route": "paired_desktop"
+    },
+    {
+      "item": {
+        "card": {
+          "answerSeq": 0,
+          "configPlan": {
+            "apply": {
+              "modules": [],
+              "operation": "change",
+              "review": null,
+              "rollback_to": null
+            },
+            "base_revision": "42",
+            "changes": [
+              {
+                "apply": "live",
+                "module_id": "example-tools",
+                "new": false,
+                "new_source": "user",
+                "old": true,
+                "old_source": "default",
+                "path": "/ask_before_sending"
+              },
+              {
+                "apply": "live",
+                "module_id": "example-tools",
+                "new": 8100000,
+                "new_source": "user",
+                "old": 1800000,
+                "old_source": "default",
+                "path": "/wait"
+              }
+            ],
+            "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+          },
+          "createdAtMs": 10000,
+          "dedupKey": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+          "default": "decline",
+          "elicitationId": "el_1",
+          "facts": [],
+          "fieldDirections": [
+            {
+              "direction": "loosens",
+              "module_id": "example-tools",
+              "path": "/ask_before_sending"
+            },
+            {
+              "direction": "unknown",
+              "module_id": "example-tools",
+              "path": "/wait"
+            }
+          ],
+          "fieldTexts": [
+            {
+              "from": "On",
+              "module_id": "example-tools",
+              "module_name": "Example Tools",
+              "path": "/ask_before_sending",
+              "title": "Ask before sending",
+              "to": "Off"
+            },
+            {
+              "from": "30 min",
+              "module_id": "example-tools",
+              "module_name": "Example Tools",
+              "path": "/wait",
+              "title": "Waiting time",
+              "to": "2 h 15 min"
+            }
+          ],
+          "kind": "config_plan",
+          "lateExecution": "notify_only",
+          "materialDamage": false,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "choose",
+              "id": "approve",
+              "label": "Approve"
+            },
+            {
+              "effect": "decline",
+              "id": "decline",
+              "label": "Decline"
+            }
+          ],
+          "prompt": "Review this computer's settings changes.",
+          "requesterLabel": "reserved:callosum",
+          "requesterName": "This computer's settings",
+          "scope": {},
+          "state": "pending",
+          "subject": {
+            "label": "This computer's settings"
+          },
+          "target": {
+            "kind": "config_plan",
+            "label": "This computer's settings"
+          },
+          "title": "Settings change approval",
+          "urgency": "normal"
+        },
+        "cursor": {
+          "instance": "0123456789abcdef0123456789abcdef",
+          "version": 1
+        },
+        "type": "changed"
+      },
+      "method": "consent.watch_pending",
+      "params": {
+        "clientFeatures": [
+          "config-plan"
+        ],
+        "cursor": {
+          "instance": "0123456789abcdef0123456789abcdef",
+          "version": 0
+        }
+      },
+      "route": "paired_desktop"
+    },
+    {
+      "method": "consent.list_pending",
+      "params": {
+        "clientFeatures": [
+          "config-plan"
+        ]
+      },
+      "reply": {
+        "result": {
+          "records": [
+            {
+              "answerSeq": 0,
+              "configPlan": {
+                "apply": {
+                  "modules": [],
+                  "operation": "change",
+                  "review": null,
+                  "rollback_to": null
+                },
+                "base_revision": "42",
+                "changes": [
+                  {
+                    "apply": "live",
+                    "module_id": "example-tools",
+                    "new": false,
+                    "new_source": "user",
+                    "old": true,
+                    "old_source": "default",
+                    "path": "/ask_before_sending"
+                  },
+                  {
+                    "apply": "live",
+                    "module_id": "example-tools",
+                    "new": 8100000,
+                    "new_source": "user",
+                    "old": 1800000,
+                    "old_source": "default",
+                    "path": "/wait"
+                  }
+                ],
+                "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+              },
+              "createdAtMs": 10000,
+              "dedupKey": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+              "default": "decline",
+              "elicitationId": "el_1",
+              "facts": [],
+              "fieldDirections": [
+                {
+                  "direction": "loosens",
+                  "module_id": "example-tools",
+                  "path": "/ask_before_sending"
+                },
+                {
+                  "direction": "unknown",
+                  "module_id": "example-tools",
+                  "path": "/wait"
+                }
+              ],
+              "fieldTexts": [
+                {
+                  "from": "On",
+                  "module_id": "example-tools",
+                  "module_name": "Example Tools",
+                  "path": "/ask_before_sending",
+                  "title": "Ask before sending",
+                  "to": "Off"
+                },
+                {
+                  "from": "30 min",
+                  "module_id": "example-tools",
+                  "module_name": "Example Tools",
+                  "path": "/wait",
+                  "title": "Waiting time",
+                  "to": "2 h 15 min"
+                }
+              ],
+              "kind": "config_plan",
+              "lateExecution": "notify_only",
+              "materialDamage": false,
+              "onExpiry": "deny",
+              "options": [
+                {
+                  "effect": "choose",
+                  "id": "approve",
+                  "label": "Approve"
+                },
+                {
+                  "effect": "decline",
+                  "id": "decline",
+                  "label": "Decline"
+                }
+              ],
+              "prompt": "Review this computer's settings changes.",
+              "requesterLabel": "reserved:callosum",
+              "requesterName": "This computer's settings",
+              "scope": {},
+              "state": "pending",
+              "subject": {
+                "label": "This computer's settings"
+              },
+              "target": {
+                "kind": "config_plan",
+                "label": "This computer's settings"
+              },
+              "title": "Settings change approval",
+              "urgency": "normal"
+            }
+          ],
+          "revision": "pending-v1:1:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a:config-plan"
+        }
+      },
+      "route": "local_desktop"
+    },
+    {
+      "method": "consent.get",
+      "params": {
+        "clientFeatures": [
+          "config-plan"
+        ],
+        "elicitationId": "el_1"
+      },
+      "reply": {
+        "result": {
+          "answerSeq": 0,
+          "configPlan": {
+            "apply": {
+              "modules": [],
+              "operation": "change",
+              "review": null,
+              "rollback_to": null
+            },
+            "base_revision": "42",
+            "changes": [
+              {
+                "apply": "live",
+                "module_id": "example-tools",
+                "new": false,
+                "new_source": "user",
+                "old": true,
+                "old_source": "default",
+                "path": "/ask_before_sending"
+              },
+              {
+                "apply": "live",
+                "module_id": "example-tools",
+                "new": 8100000,
+                "new_source": "user",
+                "old": 1800000,
+                "old_source": "default",
+                "path": "/wait"
+              }
+            ],
+            "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+          },
+          "createdAtMs": 10000,
+          "dedupKey": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+          "default": "decline",
+          "elicitationId": "el_1",
+          "facts": [],
+          "fieldDirections": [
+            {
+              "direction": "loosens",
+              "module_id": "example-tools",
+              "path": "/ask_before_sending"
+            },
+            {
+              "direction": "unknown",
+              "module_id": "example-tools",
+              "path": "/wait"
+            }
+          ],
+          "fieldTexts": [
+            {
+              "from": "On",
+              "module_id": "example-tools",
+              "module_name": "Example Tools",
+              "path": "/ask_before_sending",
+              "title": "Ask before sending",
+              "to": "Off"
+            },
+            {
+              "from": "30 min",
+              "module_id": "example-tools",
+              "module_name": "Example Tools",
+              "path": "/wait",
+              "title": "Waiting time",
+              "to": "2 h 15 min"
+            }
+          ],
+          "kind": "config_plan",
+          "lateExecution": "notify_only",
+          "materialDamage": false,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "choose",
+              "id": "approve",
+              "label": "Approve"
+            },
+            {
+              "effect": "decline",
+              "id": "decline",
+              "label": "Decline"
+            }
+          ],
+          "prompt": "Review this computer's settings changes.",
+          "requesterLabel": "reserved:callosum",
+          "requesterName": "This computer's settings",
+          "scope": {},
+          "state": "pending",
+          "subject": {
+            "label": "This computer's settings"
+          },
+          "target": {
+            "kind": "config_plan",
+            "label": "This computer's settings"
+          },
+          "title": "Settings change approval",
+          "urgency": "normal"
+        }
+      },
+      "route": "local_desktop"
+    },
+    {
+      "item": {
+        "card": {
+          "answerSeq": 0,
+          "configPlan": {
+            "apply": {
+              "modules": [],
+              "operation": "change",
+              "review": null,
+              "rollback_to": null
+            },
+            "base_revision": "42",
+            "changes": [
+              {
+                "apply": "live",
+                "module_id": "example-tools",
+                "new": false,
+                "new_source": "user",
+                "old": true,
+                "old_source": "default",
+                "path": "/ask_before_sending"
+              },
+              {
+                "apply": "live",
+                "module_id": "example-tools",
+                "new": 8100000,
+                "new_source": "user",
+                "old": 1800000,
+                "old_source": "default",
+                "path": "/wait"
+              }
+            ],
+            "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+          },
+          "createdAtMs": 10000,
+          "dedupKey": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+          "default": "decline",
+          "elicitationId": "el_1",
+          "facts": [],
+          "fieldDirections": [
+            {
+              "direction": "loosens",
+              "module_id": "example-tools",
+              "path": "/ask_before_sending"
+            },
+            {
+              "direction": "unknown",
+              "module_id": "example-tools",
+              "path": "/wait"
+            }
+          ],
+          "fieldTexts": [
+            {
+              "from": "On",
+              "module_id": "example-tools",
+              "module_name": "Example Tools",
+              "path": "/ask_before_sending",
+              "title": "Ask before sending",
+              "to": "Off"
+            },
+            {
+              "from": "30 min",
+              "module_id": "example-tools",
+              "module_name": "Example Tools",
+              "path": "/wait",
+              "title": "Waiting time",
+              "to": "2 h 15 min"
+            }
+          ],
+          "kind": "config_plan",
+          "lateExecution": "notify_only",
+          "materialDamage": false,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "choose",
+              "id": "approve",
+              "label": "Approve"
+            },
+            {
+              "effect": "decline",
+              "id": "decline",
+              "label": "Decline"
+            }
+          ],
+          "prompt": "Review this computer's settings changes.",
+          "requesterLabel": "reserved:callosum",
+          "requesterName": "This computer's settings",
+          "scope": {},
+          "state": "pending",
+          "subject": {
+            "label": "This computer's settings"
+          },
+          "target": {
+            "kind": "config_plan",
+            "label": "This computer's settings"
+          },
+          "title": "Settings change approval",
+          "urgency": "normal"
+        },
+        "cursor": {
+          "instance": "0123456789abcdef0123456789abcdef",
+          "version": 1
+        },
+        "type": "changed"
+      },
+      "method": "consent.watch_pending",
+      "params": {
+        "clientFeatures": [
+          "config-plan"
+        ],
+        "cursor": {
+          "instance": "0123456789abcdef0123456789abcdef",
+          "version": 0
+        }
+      },
+      "route": "local_desktop"
+    }
+  ]
+}

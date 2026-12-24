@@ -331,7 +331,13 @@ impl HistoryEntry {
             if let Some(name) = &device.name {
                 by["deviceName"] = json!(name);
             }
-            if let Some(kind @ ("computer" | "phone")) = device.class.as_deref() {
+            // Alfonso on a paired computer is paired by itself, as `app`.
+            let kind = match device.class.as_deref() {
+                Some("computer" | "app") => Some("computer"),
+                Some("phone") => Some("phone"),
+                _ => None,
+            };
+            if let Some(kind) = kind {
                 by["deviceKind"] = json!(kind);
             }
             if device.removed {
