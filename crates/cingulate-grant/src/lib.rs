@@ -7,6 +7,9 @@
 //! or migration policy. It does check the labels of the resource kinds `email` and
 //! `website`: [`resource_label`] gives the only one it accepts.
 //!
+//! The [`paths`] module reads the absolute path forms of macOS, Linux and
+//! Windows without changing their spelling.
+//!
 //! Before a guard uses a permission, it asks [`covers`] whether a refusal stands
 //! against the request.
 //!
@@ -34,6 +37,7 @@
 mod decode;
 mod deny;
 mod lines;
+pub mod paths;
 mod picked;
 mod place;
 mod render;

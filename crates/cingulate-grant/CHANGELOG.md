@@ -10,6 +10,21 @@
   provider's other domains (icloud.com, me.com and mac.com; proton.me, protonmail.com
   and pm.me), as it does at Gmail. At Proton, dots, hyphens and underscores before the
   `@` make no other mailbox.
+- **0.6.1:** Permissions and refusals can name a project on a Windows computer:
+  - `holder.project_root` (and `valid_row_key`) also takes `C:\…` with a capital
+    drive letter, including a whole drive `C:\`, and `\\server\share\…`, still at
+    most 1,024 UTF-8 bytes and without NUL. `/` paths keep their exact rule. Other
+    spellings (`C:/demo`, `c:\demo`, `C:demo`, `C:\demo\`, `C:\a\..\b`, `\\?\C:\demo`,
+    `\\server`, a colon inside a part) are refused with `invalid_field` at
+    `rows[i].holder.project_root`.
+  - The holder part of a row key is `project:<escaped project_root>` with the same
+    escaping as before: `\` and `:` are not escaped. Two spellings of one Windows
+    folder in different cases keep different row keys.
+  - `covers` compares two Windows project folders ignoring case (`C:\Src\App`
+    covers `c:\src\app`), `/` project folders byte for byte, and answers
+    `cannot_tell` when the request's folder is not one plain absolute folder.
+  - New public module `paths` (`is_absolute`, `same_place`, `is_plain_part` and
+    `WindowsPath`), shared with `cingulate-decode`.
 - **0.6.0:** Permissions for emails and websites, and refusals.
   - The resource kinds `email` (`exact:`, `domain:`, `anyone`) and `website`
     (`site:`, `domain:`, `public`) in both payload versions. Their `label` has to be

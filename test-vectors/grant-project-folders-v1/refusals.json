@@ -1,0 +1,581 @@
+{
+  "cases": [
+    {
+      "case": "forward-slashes-grant",
+      "payload_kind": "grant-payload/v1",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"dededededededededededededededededededededededededededededededede\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"kind\":\"project\",\"project_root\":\"C:/demo\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "7caa2abb85f38a015488f164776ffd7adcd76caf150a8a0d5060721c7d0d8180"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].holder.project_root"
+      }
+    },
+    {
+      "case": "forward-slashes-deny",
+      "payload_kind": "deny-payload/v1",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"holder\":{\"kind\":\"project\",\"project_root\":\"C:/demo\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "1c7fe6f243a92fe1c5d8c6bf0c97b39bf6f7e9235429e1574ff6d4eacfa7f083"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].holder.project_root"
+      }
+    },
+    {
+      "case": "small-drive-letter-grant",
+      "payload_kind": "grant-payload/v1",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"dededededededededededededededededededededededededededededededede\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"kind\":\"project\",\"project_root\":\"c:\\\\demo\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "7f94e7a0dc08d614259028757261d9346eb045c9ab5ea78984f955ac071283b7"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].holder.project_root"
+      }
+    },
+    {
+      "case": "small-drive-letter-deny",
+      "payload_kind": "deny-payload/v1",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"holder\":{\"kind\":\"project\",\"project_root\":\"c:\\\\demo\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "93860f5367bfac6ed579a72cca584ae2a33f7eb82459bb2ed23c3e85b2c968d3"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].holder.project_root"
+      }
+    },
+    {
+      "case": "drive-relative-grant",
+      "payload_kind": "grant-payload/v1",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"dededededededededededededededededededededededededededededededede\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"kind\":\"project\",\"project_root\":\"C:demo\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "5d86e7acb2609632b2d08eb8a77ce9c759025ab0377a0926a07b2f3d6530a50c"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].holder.project_root"
+      }
+    },
+    {
+      "case": "drive-relative-deny",
+      "payload_kind": "deny-payload/v1",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"holder\":{\"kind\":\"project\",\"project_root\":\"C:demo\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "580e3b844a4ad02b97e4302005cf5b80c0b5f913d4ff929c2fd507c5eeccbe92"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].holder.project_root"
+      }
+    },
+    {
+      "case": "drive-letter-only-grant",
+      "payload_kind": "grant-payload/v1",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"dededededededededededededededededededededededededededededededede\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"kind\":\"project\",\"project_root\":\"C:\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "60d064f6db5d69bc734b15e6b1388f1859a8c8388f6f9f8dc521fe512d139572"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].holder.project_root"
+      }
+    },
+    {
+      "case": "drive-letter-only-deny",
+      "payload_kind": "deny-payload/v1",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"holder\":{\"kind\":\"project\",\"project_root\":\"C:\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "27fe54cda2243ef12df102a1aa760eaa87f9f917a9afcb79f3e352b9e5d811e1"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].holder.project_root"
+      }
+    },
+    {
+      "case": "trailing-backslash-grant",
+      "payload_kind": "grant-payload/v1",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"dededededededededededededededededededededededededededededededede\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"kind\":\"project\",\"project_root\":\"C:\\\\demo\\\\\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "caa94573af60e168a24b5f31c2678e734dc490971d919b52c7e5bbd61e6e4e2b"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].holder.project_root"
+      }
+    },
+    {
+      "case": "trailing-backslash-deny",
+      "payload_kind": "deny-payload/v1",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"holder\":{\"kind\":\"project\",\"project_root\":\"C:\\\\demo\\\\\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "11442d8a80ca6c15fe403a74c297170c6a15bf857bc7b8b0903a6d21405fff85"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].holder.project_root"
+      }
+    },
+    {
+      "case": "dot-dot-part-grant",
+      "payload_kind": "grant-payload/v1",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"dededededededededededededededededededededededededededededededede\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"kind\":\"project\",\"project_root\":\"C:\\\\a\\\\..\\\\b\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "642f066afb64a71da1a8f634d07b953cb0cab457dcdeaaefbef316aac6d47328"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].holder.project_root"
+      }
+    },
+    {
+      "case": "dot-dot-part-deny",
+      "payload_kind": "deny-payload/v1",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"holder\":{\"kind\":\"project\",\"project_root\":\"C:\\\\a\\\\..\\\\b\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "9f754e38692384fd1ce806bd587c3d93ebb3461c5151b2a816e4ddda3faef89a"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].holder.project_root"
+      }
+    },
+    {
+      "case": "dot-part-grant",
+      "payload_kind": "grant-payload/v1",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"dededededededededededededededededededededededededededededededede\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"kind\":\"project\",\"project_root\":\"C:\\\\a\\\\.\\\\b\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "a07ae3b72061145da7a2097b2ac67a23da964d17c3b462bf6addb0a2e20eefc7"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].holder.project_root"
+      }
+    },
+    {
+      "case": "dot-part-deny",
+      "payload_kind": "deny-payload/v1",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"holder\":{\"kind\":\"project\",\"project_root\":\"C:\\\\a\\\\.\\\\b\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "691d04478c69c1d9d95fefc33eec629384b49a10daffde6cb9e8cb330a5e8248"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].holder.project_root"
+      }
+    },
+    {
+      "case": "device-namespace-grant",
+      "payload_kind": "grant-payload/v1",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"dededededededededededededededededededededededededededededededede\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"kind\":\"project\",\"project_root\":\"\\\\\\\\?\\\\C:\\\\demo\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "ff8f74cc2485a6338ae7547ddf52c4b374bda98c0ae1a55d457dab9444101c05"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].holder.project_root"
+      }
+    },
+    {
+      "case": "device-namespace-deny",
+      "payload_kind": "deny-payload/v1",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"holder\":{\"kind\":\"project\",\"project_root\":\"\\\\\\\\?\\\\C:\\\\demo\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "cce36836cefa5c215006cc2d99084479e286b6aa38d53b2e5effd0bac106f259"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].holder.project_root"
+      }
+    },
+    {
+      "case": "device-drive-grant",
+      "payload_kind": "grant-payload/v1",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"dededededededededededededededededededededededededededededededede\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"kind\":\"project\",\"project_root\":\"\\\\\\\\.\\\\PhysicalDrive0\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "3993c2d531a5149c2f738e6476e03a062263cb3870108750d8861adfcb119131"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].holder.project_root"
+      }
+    },
+    {
+      "case": "device-drive-deny",
+      "payload_kind": "deny-payload/v1",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"holder\":{\"kind\":\"project\",\"project_root\":\"\\\\\\\\.\\\\PhysicalDrive0\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "4a8e86775256acd7ed3b9e257e90219c890b54c872de395fd823310ce69195fc"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].holder.project_root"
+      }
+    },
+    {
+      "case": "share-missing-grant",
+      "payload_kind": "grant-payload/v1",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"dededededededededededededededededededededededededededededededede\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"kind\":\"project\",\"project_root\":\"\\\\\\\\server\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "59455241ae4d7012a2f42affa1e30bf8e04d6338df9a9d48071c72fc2ccde5ec"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].holder.project_root"
+      }
+    },
+    {
+      "case": "share-missing-deny",
+      "payload_kind": "deny-payload/v1",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"holder\":{\"kind\":\"project\",\"project_root\":\"\\\\\\\\server\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "b1fcebbe2ac7515765fa747ba494f16d32af26351432e2d49b58fc4eeec27c51"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].holder.project_root"
+      }
+    },
+    {
+      "case": "share-trailing-backslash-grant",
+      "payload_kind": "grant-payload/v1",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"dededededededededededededededededededededededededededededededede\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"kind\":\"project\",\"project_root\":\"\\\\\\\\server\\\\share\\\\\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "024060cfee265fb4e3e5ec25cd10efefe4e3a7f7d418893d16d1e776c7dbd759"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].holder.project_root"
+      }
+    },
+    {
+      "case": "share-trailing-backslash-deny",
+      "payload_kind": "deny-payload/v1",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"holder\":{\"kind\":\"project\",\"project_root\":\"\\\\\\\\server\\\\share\\\\\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "41d76b329c1e720bc853cd983054e4b6a599de3839d5e6a9c35768f86d2d0132"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].holder.project_root"
+      }
+    },
+    {
+      "case": "colon-in-part-grant",
+      "payload_kind": "grant-payload/v1",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"dededededededededededededededededededededededededededededededede\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"kind\":\"project\",\"project_root\":\"C:\\\\demo\\\\a:b\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "60336929bbc89d33c1beda0555c66cfe080846aaca644c0582e8a455c77ac94e"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].holder.project_root"
+      }
+    },
+    {
+      "case": "colon-in-part-deny",
+      "payload_kind": "deny-payload/v1",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"holder\":{\"kind\":\"project\",\"project_root\":\"C:\\\\demo\\\\a:b\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "90dd7aef0cccfbec8ba526803fb239e62eeb9835c2fc3f5aa755d06c752bea94"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].holder.project_root"
+      }
+    },
+    {
+      "case": "colon-in-share-grant",
+      "payload_kind": "grant-payload/v1",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"dededededededededededededededededededededededededededededededede\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"kind\":\"project\",\"project_root\":\"\\\\\\\\server\\\\share\\\\a:b\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "c27a7d5210f580eb171f04ef6031d46dc939db5e0278e21cb425f140b170eca3"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].holder.project_root"
+      }
+    },
+    {
+      "case": "colon-in-share-deny",
+      "payload_kind": "deny-payload/v1",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"holder\":{\"kind\":\"project\",\"project_root\":\"\\\\\\\\server\\\\share\\\\a:b\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "b17b950be557ec4e4ffb162e5a6b88a3f59fe4266b88296be58abca0ccfceeea"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].holder.project_root"
+      }
+    },
+    {
+      "case": "relative-windows-path-grant",
+      "payload_kind": "grant-payload/v1",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"dededededededededededededededededededededededededededededededede\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"kind\":\"project\",\"project_root\":\"Users\\\\zoe\\\\demo\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "90d3a258cbac85a84013be363cda5e7b8a07925f1a93e8a13967a6e27d3a0712"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].holder.project_root"
+      }
+    },
+    {
+      "case": "relative-windows-path-deny",
+      "payload_kind": "deny-payload/v1",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"holder\":{\"kind\":\"project\",\"project_root\":\"Users\\\\zoe\\\\demo\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "6e97932b108d4325e525f4327f9aabeb44367259eb56b0df0c60b13ab8fd43c4"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].holder.project_root"
+      }
+    },
+    {
+      "case": "empty-folder-grant",
+      "payload_kind": "grant-payload/v1",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"dededededededededededededededededededededededededededededededede\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"kind\":\"project\",\"project_root\":\"\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "b9230d4cc9533f324cadc94d67f81a0092e9521d7903834d5321740a8880d6de"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].holder.project_root"
+      }
+    },
+    {
+      "case": "empty-folder-deny",
+      "payload_kind": "deny-payload/v1",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"holder\":{\"kind\":\"project\",\"project_root\":\"\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "59e492320da8bb4e7c41111690cf4149518272b104da150f5ee830cacf904987"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].holder.project_root"
+      }
+    },
+    {
+      "case": "nul-in-folder-grant",
+      "payload_kind": "grant-payload/v1",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"dededededededededededededededededededededededededededededededede\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"kind\":\"project\",\"project_root\":\"C:\\\\Users\\\\zoe\\u0000demo\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "9d4a5ce22dee367a48d9817d720c62d0aa239e7055c55cfc71313595c9854878"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].holder.project_root"
+      }
+    },
+    {
+      "case": "nul-in-folder-deny",
+      "payload_kind": "deny-payload/v1",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"holder\":{\"kind\":\"project\",\"project_root\":\"C:\\\\Users\\\\zoe\\u0000demo\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "718b219350459fbf48a90617e8bec5120d2ce9466c16f894a435d37f855060c5"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].holder.project_root"
+      }
+    },
+    {
+      "case": "windows-folder-over-1024-bytes-grant",
+      "payload_kind": "grant-payload/v1",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"dededededededededededededededededededededededededededededededede\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"kind\":\"project\",\"project_root\":\"C:\\\\aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "2ede8fbc5bb28ff272c9130bfd7b78bc36b9f02cb5e68e7162482ba65ae86be5"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].holder.project_root"
+      }
+    },
+    {
+      "case": "windows-folder-over-1024-bytes-deny",
+      "payload_kind": "deny-payload/v1",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"holder\":{\"kind\":\"project\",\"project_root\":\"C:\\\\aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "206945b2223e64e255f3460b2d69dad9440e623b7840584ba5f2bcccc9353c87"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].holder.project_root"
+      }
+    },
+    {
+      "case": "slash-folder-over-1024-bytes-grant",
+      "payload_kind": "grant-payload/v1",
+      "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"dededededededededededededededededededededededededededededededede\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"kind\":\"project\",\"project_root\":\"/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": [
+          "10000000000000000000000000000000"
+        ],
+        "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "issued_at_ms": 1800000000000,
+        "payload_digest": "94695b127b8b9f47d2c695a75a6b09324cb9bfd766263605a8e952eb46b360b2"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].holder.project_root"
+      }
+    },
+    {
+      "case": "slash-folder-over-1024-bytes-deny",
+      "payload_kind": "deny-payload/v1",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"holder\":{\"kind\":\"project\",\"project_root\":\"/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "record": {
+        "computers": "fleet",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "issuer": "example-guard",
+        "payload_digest": "af9e8822844951cf9e7689b809b4db863981e473dfd0636fa5dff1a4253b67fd"
+      },
+      "refusal": {
+        "code": "invalid_field",
+        "field": "rows[0].holder.project_root"
+      }
+    }
+  ],
+  "kind": "grant-project-folders-v1"
+}

@@ -1,8 +1,9 @@
 # grant-payload/v1: signed grant facts and the grant card
 
-Vectors: [`grant-payload-v1`](../../test-vectors/grant-payload-v1/), and
+Vectors: [`grant-payload-v1`](../../test-vectors/grant-payload-v1/),
 [`grant-places-v1`](../../test-vectors/grant-places-v1/) for emails, websites and
-the sentences.
+the sentences, and [`grant-project-folders-v1`](../../test-vectors/grant-project-folders-v1/)
+for project folders on Windows.
 The key words MUST, MUST NOT and MAY are normative.
 
 For action groups, see [grant-payload/v2 (0.47.0)](grant-payload-v2.md). For what a
@@ -76,7 +77,7 @@ substitute for absence.
 
 | Member | Required value |
 | --- | --- |
-| `holder` | One of `{kind: "agent", agent_id}`, `{kind: "project", project_root}`, `{kind: "package", name}` or `{kind: "computer"}`. `agent_id` and `name` are stable strings as defined below. `project_root` starts with `/`, is at most 1,024 UTF-8 bytes and contains no NUL. |
+| `holder` | One of `{kind: "agent", agent_id}`, `{kind: "project", project_root}`, `{kind: "package", name}` or `{kind: "computer"}`. `agent_id` and `name` are stable strings as defined below. `project_root` is at most 1,024 UTF-8 bytes and contains no NUL. It starts with `/` or, since `cingulate-grant` 0.6.1, is a Windows path in one spelling ([Project folders](#project-folders)). |
 | `subject` | `{kind, id}`. Kind is `bot`, `connection`, `package`, `ability` or `credential`. `id` is the guard's stable string. A bot ID MUST match `github_app:[1-9][0-9]{0,19}`, not a slug; a credential ID MUST have prefix `credential:` or `category:` with a nonempty suffix. |
 | `resource` | `{kind, key, label}`. Kind is `repository`, `account`, `mail_domain`, `host`, `folder` or `target`, and since `cingulate-grant` 0.6.0 [`email` or `website`](#emails-and-websites). `key` is a stable string, except for these two. A repository key MUST match `github:[a-z0-9][a-z0-9-]{0,38}(_[a-z0-9]{3,8})?/[a-z0-9._-]{1,100}` with the whole owner at most 39 characters, not a numeric repository ID. Renaming or transferring the repository requires a new card. |
 | `actions` | 1–32 `{id, definition_digest, label, effect}` entries. `id` is 1–128 UTF-8 bytes; entries are sorted by ID and distinct by ID. `definition_digest` is exactly 64 lowercase hexadecimal digits. `effect` is `read`, `change` or `send`. |
@@ -142,6 +143,24 @@ a card with one only when `catalog.list` advertises `grant-places/v1` for Cingul
 (0.78.0). An app with an older decoder can't read such a card; the person then answers
 on another device.
 
+### Project folders
+
+`project_root` is at most 1,024 UTF-8 bytes and contains no NUL. A path with `/`
+follows the rule it always had. Since `cingulate-grant` 0.6.1 a project on a Windows
+computer can be named too. The decoder looks only at the text, never at the system
+it runs on, and stores the folder unchanged.
+
+| Form | Accepted | Refused |
+| --- | --- | --- |
+| macOS, Linux | Everything that starts with `/`, for example `/work/demo`. | |
+| Windows drive | One capital letter, `:\` and parts separated by `\`, for example `C:\Users\zoe\demo`; also a whole drive, `C:\`. | A lowercase letter (`c:\demo`); `C:`; `C:demo`; `C:/demo`; a second colon inside a part. |
+| Windows network share | `\\server\share` and parts after it, for example `\\server\share\demo`. | An empty or missing server or share (`\\server`); a colon in server or share; device paths (`\\.\…`, `\\?\C:\demo`). |
+| Both Windows forms | | `/` in a part; a part that is empty, `.` or `..` (`C:\a\..\b`); a `\` at the end, except in `C:\` (`C:\demo\`). |
+
+A signed folder has one spelling, and the decoder repairs nothing. Every form in
+the refused columns, and a folder over 1,024 bytes, is refused with `invalid_field`
+at `rows[i].holder.project_root`.
+
 ### Row key
 
 The row key is derived, never sent in the payload:
@@ -160,6 +179,16 @@ the same key. A removal uses this same derived key. For example:
 
 ```text
 agent:agent-cedar|ability:browser|website:domain:example.com
+```
+
+For a Windows `project_root` (since `cingulate-grant` 0.6.1), `\` and `:` are among
+the other characters: neither is escaped, and `valid_row_key` accepts them. Two
+spellings of one Windows folder that differ only in case still have different row
+keys. A guard always writes the folder as Agents and Projects gives it, so that
+one project has one key. For example:
+
+```text
+project:C:\Users\zoe\demo|ability:browser|website:domain:example.com
 ```
 
 ## Rendering

@@ -1,0 +1,1196 @@
+{
+  "cases": [
+    {
+      "case": "posix-folder",
+      "permission": {
+        "payload_digest": "08e57e128a99711de176217d7f4b814211db36457524774480a616640ac286ee",
+        "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"dededededededededededededededededededededededededededededededede\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"kind\":\"project\",\"project_root\":\"/Users/zoe/demo\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+        "record": {
+          "computers": [
+            "10000000000000000000000000000000"
+          ],
+          "id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "issued_at_ms": 1800000000000,
+          "payload_digest": "08e57e128a99711de176217d7f4b814211db36457524774480a616640ac286ee"
+        },
+        "renders": [
+          {
+            "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Study computer\",\"name_source\":\"paired\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"rows\":[{\"actions\":[{\"definition_digest\":\"dededededededededededededededededededededededededededededededede\",\"id\":\"browser.browse\"}],\"row_key\":\"project:/Users/zoe/demo|ability:browser|website:domain:example.com\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[\"Browse\"],\"holder\":{\"id\":\"/Users/zoe/demo\",\"name\":\"Demo\",\"name_source\":\"directory\"},\"reads\":[],\"resource\":{\"key\":\"domain:example.com\",\"label\":\"example.com and everything below it\"},\"row_key\":\"project:/Users/zoe/demo|ability:browser|website:domain:example.com\",\"sends\":[],\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}}],\"title\":\"Allow this access?\"}",
+            "line": [
+              "Everybody in Demo may browse on example.com and everything below it."
+            ],
+            "mode": "full",
+            "names": {
+              "agents": {},
+              "computers": {
+                "10000000000000000000000000000000": {
+                  "name": "Study computer",
+                  "source": "paired"
+                }
+              },
+              "packages": {},
+              "projects": {
+                "/Users/zoe/demo": {
+                  "name": "Demo",
+                  "source": "directory"
+                }
+              },
+              "subjects": {}
+            }
+          },
+          {
+            "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Unknown computer ‹10000000›\",\"name_source\":\"unknown\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"issuer\":\"example-guard\",\"rows\":[{\"actions\":[{\"definition_digest\":\"dededededededededededededededededededededededededededededededede\",\"id\":\"browser.browse\"}],\"row_key\":\"project:/Users/zoe/demo|ability:browser|website:domain:example.com\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[\"Browse\"],\"holder\":{\"id\":\"/Users/zoe/demo\",\"name\":\"/Users/zoe/demo\",\"name_source\":\"unknown\"},\"reads\":[],\"resource\":{\"key\":\"domain:example.com\",\"label\":\"example.com and everything below it\"},\"row_key\":\"project:/Users/zoe/demo|ability:browser|website:domain:example.com\",\"sends\":[],\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}}],\"title\":\"Allow this access?\"}",
+            "line": [
+              "Everybody in /Users/zoe/demo may browse on example.com and everything below it."
+            ],
+            "mode": "empty",
+            "names": {
+              "agents": {},
+              "computers": {},
+              "packages": {},
+              "projects": {},
+              "subjects": {}
+            }
+          }
+        ],
+        "row_key": "project:/Users/zoe/demo|ability:browser|website:domain:example.com"
+      },
+      "project_root": "/Users/zoe/demo",
+      "refusal": {
+        "payload_digest": "4a1b431445cc3c7d73f3977d81d6cf72b38b77855e0fcd5fc7b5d002bd72d52a",
+        "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"holder\":{\"kind\":\"project\",\"project_root\":\"/Users/zoe/demo\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+        "record": {
+          "computers": "fleet",
+          "id": "d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+          "issuer": "example-guard",
+          "payload_digest": "4a1b431445cc3c7d73f3977d81d6cf72b38b77855e0fcd5fc7b5d002bd72d52a"
+        },
+        "renders": [
+          {
+            "card_jcs": "{\"computers\":\"fleet\",\"rows\":[{\"actions\":null,\"holder\":{\"id\":\"/Users/zoe/demo\",\"name\":\"Demo\",\"name_source\":\"directory\"},\"line\":\"No Fonso in Demo may open example.com and everything below it.\",\"resource\":{\"key\":\"domain:example.com\",\"label\":\"example.com and everything below it\"},\"row_key\":\"project:/Users/zoe/demo|ability:browser|website:domain:example.com\",\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}}]}",
+            "line": [
+              "No Fonso in Demo may open example.com and everything below it."
+            ],
+            "mode": "full",
+            "names": {
+              "agents": {},
+              "computers": {
+                "10000000000000000000000000000000": {
+                  "name": "Study computer",
+                  "source": "paired"
+                }
+              },
+              "packages": {},
+              "projects": {
+                "/Users/zoe/demo": {
+                  "name": "Demo",
+                  "source": "directory"
+                }
+              },
+              "subjects": {}
+            }
+          },
+          {
+            "card_jcs": "{\"computers\":\"fleet\",\"rows\":[{\"actions\":null,\"holder\":{\"id\":\"/Users/zoe/demo\",\"name\":\"/Users/zoe/demo\",\"name_source\":\"unknown\"},\"line\":\"No Fonso in /Users/zoe/demo may open example.com and everything below it.\",\"resource\":{\"key\":\"domain:example.com\",\"label\":\"example.com and everything below it\"},\"row_key\":\"project:/Users/zoe/demo|ability:browser|website:domain:example.com\",\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}}]}",
+            "line": [
+              "No Fonso in /Users/zoe/demo may open example.com and everything below it."
+            ],
+            "mode": "empty",
+            "names": {
+              "agents": {},
+              "computers": {},
+              "packages": {},
+              "projects": {},
+              "subjects": {}
+            }
+          }
+        ],
+        "row_key": "project:/Users/zoe/demo|ability:browser|website:domain:example.com"
+      }
+    },
+    {
+      "case": "drive-folder",
+      "permission": {
+        "payload_digest": "114919cf324722991aa3ddb7d380c36c6787c16c8822560ae6a1db3f8f9e5263",
+        "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"dededededededededededededededededededededededededededededededede\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"kind\":\"project\",\"project_root\":\"C:\\\\Users\\\\zoe\\\\demo\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+        "record": {
+          "computers": [
+            "10000000000000000000000000000000"
+          ],
+          "id": "a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+          "issued_at_ms": 1800000000000,
+          "payload_digest": "114919cf324722991aa3ddb7d380c36c6787c16c8822560ae6a1db3f8f9e5263"
+        },
+        "renders": [
+          {
+            "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Study computer\",\"name_source\":\"paired\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2\",\"issuer\":\"example-guard\",\"rows\":[{\"actions\":[{\"definition_digest\":\"dededededededededededededededededededededededededededededededede\",\"id\":\"browser.browse\"}],\"row_key\":\"project:C:\\\\Users\\\\zoe\\\\demo|ability:browser|website:domain:example.com\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[\"Browse\"],\"holder\":{\"id\":\"C:\\\\Users\\\\zoe\\\\demo\",\"name\":\"Demo\",\"name_source\":\"directory\"},\"reads\":[],\"resource\":{\"key\":\"domain:example.com\",\"label\":\"example.com and everything below it\"},\"row_key\":\"project:C:\\\\Users\\\\zoe\\\\demo|ability:browser|website:domain:example.com\",\"sends\":[],\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}}],\"title\":\"Allow this access?\"}",
+            "line": [
+              "Everybody in Demo may browse on example.com and everything below it."
+            ],
+            "mode": "full",
+            "names": {
+              "agents": {},
+              "computers": {
+                "10000000000000000000000000000000": {
+                  "name": "Study computer",
+                  "source": "paired"
+                }
+              },
+              "packages": {},
+              "projects": {
+                "C:\\Users\\zoe\\demo": {
+                  "name": "Demo",
+                  "source": "directory"
+                }
+              },
+              "subjects": {}
+            }
+          },
+          {
+            "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Unknown computer ‹10000000›\",\"name_source\":\"unknown\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2\",\"issuer\":\"example-guard\",\"rows\":[{\"actions\":[{\"definition_digest\":\"dededededededededededededededededededededededededededededededede\",\"id\":\"browser.browse\"}],\"row_key\":\"project:C:\\\\Users\\\\zoe\\\\demo|ability:browser|website:domain:example.com\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[\"Browse\"],\"holder\":{\"id\":\"C:\\\\Users\\\\zoe\\\\demo\",\"name\":\"C:\\\\Users\\\\zoe\\\\demo\",\"name_source\":\"unknown\"},\"reads\":[],\"resource\":{\"key\":\"domain:example.com\",\"label\":\"example.com and everything below it\"},\"row_key\":\"project:C:\\\\Users\\\\zoe\\\\demo|ability:browser|website:domain:example.com\",\"sends\":[],\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}}],\"title\":\"Allow this access?\"}",
+            "line": [
+              "Everybody in C:\\Users\\zoe\\demo may browse on example.com and everything below it."
+            ],
+            "mode": "empty",
+            "names": {
+              "agents": {},
+              "computers": {},
+              "packages": {},
+              "projects": {},
+              "subjects": {}
+            }
+          }
+        ],
+        "row_key": "project:C:\\Users\\zoe\\demo|ability:browser|website:domain:example.com"
+      },
+      "project_root": "C:\\Users\\zoe\\demo",
+      "refusal": {
+        "payload_digest": "72893300cf9030072f8a8b77b095c0a2e66f3f5a1c2310b577f3fd24e9bd8b4d",
+        "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"holder\":{\"kind\":\"project\",\"project_root\":\"C:\\\\Users\\\\zoe\\\\demo\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+        "record": {
+          "computers": "fleet",
+          "id": "d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2",
+          "issuer": "example-guard",
+          "payload_digest": "72893300cf9030072f8a8b77b095c0a2e66f3f5a1c2310b577f3fd24e9bd8b4d"
+        },
+        "renders": [
+          {
+            "card_jcs": "{\"computers\":\"fleet\",\"rows\":[{\"actions\":null,\"holder\":{\"id\":\"C:\\\\Users\\\\zoe\\\\demo\",\"name\":\"Demo\",\"name_source\":\"directory\"},\"line\":\"No Fonso in Demo may open example.com and everything below it.\",\"resource\":{\"key\":\"domain:example.com\",\"label\":\"example.com and everything below it\"},\"row_key\":\"project:C:\\\\Users\\\\zoe\\\\demo|ability:browser|website:domain:example.com\",\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}}]}",
+            "line": [
+              "No Fonso in Demo may open example.com and everything below it."
+            ],
+            "mode": "full",
+            "names": {
+              "agents": {},
+              "computers": {
+                "10000000000000000000000000000000": {
+                  "name": "Study computer",
+                  "source": "paired"
+                }
+              },
+              "packages": {},
+              "projects": {
+                "C:\\Users\\zoe\\demo": {
+                  "name": "Demo",
+                  "source": "directory"
+                }
+              },
+              "subjects": {}
+            }
+          },
+          {
+            "card_jcs": "{\"computers\":\"fleet\",\"rows\":[{\"actions\":null,\"holder\":{\"id\":\"C:\\\\Users\\\\zoe\\\\demo\",\"name\":\"C:\\\\Users\\\\zoe\\\\demo\",\"name_source\":\"unknown\"},\"line\":\"No Fonso in C:\\\\Users\\\\zoe\\\\demo may open example.com and everything below it.\",\"resource\":{\"key\":\"domain:example.com\",\"label\":\"example.com and everything below it\"},\"row_key\":\"project:C:\\\\Users\\\\zoe\\\\demo|ability:browser|website:domain:example.com\",\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}}]}",
+            "line": [
+              "No Fonso in C:\\Users\\zoe\\demo may open example.com and everything below it."
+            ],
+            "mode": "empty",
+            "names": {
+              "agents": {},
+              "computers": {},
+              "packages": {},
+              "projects": {},
+              "subjects": {}
+            }
+          }
+        ],
+        "row_key": "project:C:\\Users\\zoe\\demo|ability:browser|website:domain:example.com"
+      }
+    },
+    {
+      "case": "whole-drive",
+      "permission": {
+        "payload_digest": "6d232dc12a21dbba64ed12167a0e16a00d48c299509c15fb76173bef05d2d695",
+        "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"dededededededededededededededededededededededededededededededede\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"kind\":\"project\",\"project_root\":\"C:\\\\\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+        "record": {
+          "computers": [
+            "10000000000000000000000000000000"
+          ],
+          "id": "a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3",
+          "issued_at_ms": 1800000000000,
+          "payload_digest": "6d232dc12a21dbba64ed12167a0e16a00d48c299509c15fb76173bef05d2d695"
+        },
+        "renders": [
+          {
+            "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Study computer\",\"name_source\":\"paired\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3\",\"issuer\":\"example-guard\",\"rows\":[{\"actions\":[{\"definition_digest\":\"dededededededededededededededededededededededededededededededede\",\"id\":\"browser.browse\"}],\"row_key\":\"project:C:\\\\|ability:browser|website:domain:example.com\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[\"Browse\"],\"holder\":{\"id\":\"C:\\\\\",\"name\":\"Demo\",\"name_source\":\"directory\"},\"reads\":[],\"resource\":{\"key\":\"domain:example.com\",\"label\":\"example.com and everything below it\"},\"row_key\":\"project:C:\\\\|ability:browser|website:domain:example.com\",\"sends\":[],\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}}],\"title\":\"Allow this access?\"}",
+            "line": [
+              "Everybody in Demo may browse on example.com and everything below it."
+            ],
+            "mode": "full",
+            "names": {
+              "agents": {},
+              "computers": {
+                "10000000000000000000000000000000": {
+                  "name": "Study computer",
+                  "source": "paired"
+                }
+              },
+              "packages": {},
+              "projects": {
+                "C:\\": {
+                  "name": "Demo",
+                  "source": "directory"
+                }
+              },
+              "subjects": {}
+            }
+          },
+          {
+            "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Unknown computer ‹10000000›\",\"name_source\":\"unknown\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3\",\"issuer\":\"example-guard\",\"rows\":[{\"actions\":[{\"definition_digest\":\"dededededededededededededededededededededededededededededededede\",\"id\":\"browser.browse\"}],\"row_key\":\"project:C:\\\\|ability:browser|website:domain:example.com\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[\"Browse\"],\"holder\":{\"id\":\"C:\\\\\",\"name\":\"C:\\\\\",\"name_source\":\"unknown\"},\"reads\":[],\"resource\":{\"key\":\"domain:example.com\",\"label\":\"example.com and everything below it\"},\"row_key\":\"project:C:\\\\|ability:browser|website:domain:example.com\",\"sends\":[],\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}}],\"title\":\"Allow this access?\"}",
+            "line": [
+              "Everybody in C:\\ may browse on example.com and everything below it."
+            ],
+            "mode": "empty",
+            "names": {
+              "agents": {},
+              "computers": {},
+              "packages": {},
+              "projects": {},
+              "subjects": {}
+            }
+          }
+        ],
+        "row_key": "project:C:\\|ability:browser|website:domain:example.com"
+      },
+      "project_root": "C:\\",
+      "refusal": {
+        "payload_digest": "90889ca095ef11bbb2d22fca8df347fe15d907ec66503debecfd860076a4de24",
+        "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"holder\":{\"kind\":\"project\",\"project_root\":\"C:\\\\\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+        "record": {
+          "computers": "fleet",
+          "id": "d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3",
+          "issuer": "example-guard",
+          "payload_digest": "90889ca095ef11bbb2d22fca8df347fe15d907ec66503debecfd860076a4de24"
+        },
+        "renders": [
+          {
+            "card_jcs": "{\"computers\":\"fleet\",\"rows\":[{\"actions\":null,\"holder\":{\"id\":\"C:\\\\\",\"name\":\"Demo\",\"name_source\":\"directory\"},\"line\":\"No Fonso in Demo may open example.com and everything below it.\",\"resource\":{\"key\":\"domain:example.com\",\"label\":\"example.com and everything below it\"},\"row_key\":\"project:C:\\\\|ability:browser|website:domain:example.com\",\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}}]}",
+            "line": [
+              "No Fonso in Demo may open example.com and everything below it."
+            ],
+            "mode": "full",
+            "names": {
+              "agents": {},
+              "computers": {
+                "10000000000000000000000000000000": {
+                  "name": "Study computer",
+                  "source": "paired"
+                }
+              },
+              "packages": {},
+              "projects": {
+                "C:\\": {
+                  "name": "Demo",
+                  "source": "directory"
+                }
+              },
+              "subjects": {}
+            }
+          },
+          {
+            "card_jcs": "{\"computers\":\"fleet\",\"rows\":[{\"actions\":null,\"holder\":{\"id\":\"C:\\\\\",\"name\":\"C:\\\\\",\"name_source\":\"unknown\"},\"line\":\"No Fonso in C:\\\\ may open example.com and everything below it.\",\"resource\":{\"key\":\"domain:example.com\",\"label\":\"example.com and everything below it\"},\"row_key\":\"project:C:\\\\|ability:browser|website:domain:example.com\",\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}}]}",
+            "line": [
+              "No Fonso in C:\\ may open example.com and everything below it."
+            ],
+            "mode": "empty",
+            "names": {
+              "agents": {},
+              "computers": {},
+              "packages": {},
+              "projects": {},
+              "subjects": {}
+            }
+          }
+        ],
+        "row_key": "project:C:\\|ability:browser|website:domain:example.com"
+      }
+    },
+    {
+      "case": "network-folder",
+      "permission": {
+        "payload_digest": "9e7e3c3a1e3efdb8c0c7c414d9e4a2cf0e7ca5156197e48ee405584ca87e1919",
+        "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"dededededededededededededededededededededededededededededededede\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"kind\":\"project\",\"project_root\":\"\\\\\\\\server\\\\share\\\\demo\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+        "record": {
+          "computers": [
+            "10000000000000000000000000000000"
+          ],
+          "id": "a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4",
+          "issued_at_ms": 1800000000000,
+          "payload_digest": "9e7e3c3a1e3efdb8c0c7c414d9e4a2cf0e7ca5156197e48ee405584ca87e1919"
+        },
+        "renders": [
+          {
+            "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Study computer\",\"name_source\":\"paired\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4\",\"issuer\":\"example-guard\",\"rows\":[{\"actions\":[{\"definition_digest\":\"dededededededededededededededededededededededededededededededede\",\"id\":\"browser.browse\"}],\"row_key\":\"project:\\\\\\\\server\\\\share\\\\demo|ability:browser|website:domain:example.com\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[\"Browse\"],\"holder\":{\"id\":\"\\\\\\\\server\\\\share\\\\demo\",\"name\":\"Demo\",\"name_source\":\"directory\"},\"reads\":[],\"resource\":{\"key\":\"domain:example.com\",\"label\":\"example.com and everything below it\"},\"row_key\":\"project:\\\\\\\\server\\\\share\\\\demo|ability:browser|website:domain:example.com\",\"sends\":[],\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}}],\"title\":\"Allow this access?\"}",
+            "line": [
+              "Everybody in Demo may browse on example.com and everything below it."
+            ],
+            "mode": "full",
+            "names": {
+              "agents": {},
+              "computers": {
+                "10000000000000000000000000000000": {
+                  "name": "Study computer",
+                  "source": "paired"
+                }
+              },
+              "packages": {},
+              "projects": {
+                "\\\\server\\share\\demo": {
+                  "name": "Demo",
+                  "source": "directory"
+                }
+              },
+              "subjects": {}
+            }
+          },
+          {
+            "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Unknown computer ‹10000000›\",\"name_source\":\"unknown\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4\",\"issuer\":\"example-guard\",\"rows\":[{\"actions\":[{\"definition_digest\":\"dededededededededededededededededededededededededededededededede\",\"id\":\"browser.browse\"}],\"row_key\":\"project:\\\\\\\\server\\\\share\\\\demo|ability:browser|website:domain:example.com\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[\"Browse\"],\"holder\":{\"id\":\"\\\\\\\\server\\\\share\\\\demo\",\"name\":\"\\\\\\\\server\\\\share\\\\demo\",\"name_source\":\"unknown\"},\"reads\":[],\"resource\":{\"key\":\"domain:example.com\",\"label\":\"example.com and everything below it\"},\"row_key\":\"project:\\\\\\\\server\\\\share\\\\demo|ability:browser|website:domain:example.com\",\"sends\":[],\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}}],\"title\":\"Allow this access?\"}",
+            "line": [
+              "Everybody in \\\\server\\share\\demo may browse on example.com and everything below it."
+            ],
+            "mode": "empty",
+            "names": {
+              "agents": {},
+              "computers": {},
+              "packages": {},
+              "projects": {},
+              "subjects": {}
+            }
+          }
+        ],
+        "row_key": "project:\\\\server\\share\\demo|ability:browser|website:domain:example.com"
+      },
+      "project_root": "\\\\server\\share\\demo",
+      "refusal": {
+        "payload_digest": "946cb5db0f6a07d54ee9eca274865ee3727bd29eacf9a649fe3f80860fbb820a",
+        "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"holder\":{\"kind\":\"project\",\"project_root\":\"\\\\\\\\server\\\\share\\\\demo\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+        "record": {
+          "computers": "fleet",
+          "id": "d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4",
+          "issuer": "example-guard",
+          "payload_digest": "946cb5db0f6a07d54ee9eca274865ee3727bd29eacf9a649fe3f80860fbb820a"
+        },
+        "renders": [
+          {
+            "card_jcs": "{\"computers\":\"fleet\",\"rows\":[{\"actions\":null,\"holder\":{\"id\":\"\\\\\\\\server\\\\share\\\\demo\",\"name\":\"Demo\",\"name_source\":\"directory\"},\"line\":\"No Fonso in Demo may open example.com and everything below it.\",\"resource\":{\"key\":\"domain:example.com\",\"label\":\"example.com and everything below it\"},\"row_key\":\"project:\\\\\\\\server\\\\share\\\\demo|ability:browser|website:domain:example.com\",\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}}]}",
+            "line": [
+              "No Fonso in Demo may open example.com and everything below it."
+            ],
+            "mode": "full",
+            "names": {
+              "agents": {},
+              "computers": {
+                "10000000000000000000000000000000": {
+                  "name": "Study computer",
+                  "source": "paired"
+                }
+              },
+              "packages": {},
+              "projects": {
+                "\\\\server\\share\\demo": {
+                  "name": "Demo",
+                  "source": "directory"
+                }
+              },
+              "subjects": {}
+            }
+          },
+          {
+            "card_jcs": "{\"computers\":\"fleet\",\"rows\":[{\"actions\":null,\"holder\":{\"id\":\"\\\\\\\\server\\\\share\\\\demo\",\"name\":\"\\\\\\\\server\\\\share\\\\demo\",\"name_source\":\"unknown\"},\"line\":\"No Fonso in \\\\\\\\server\\\\share\\\\demo may open example.com and everything below it.\",\"resource\":{\"key\":\"domain:example.com\",\"label\":\"example.com and everything below it\"},\"row_key\":\"project:\\\\\\\\server\\\\share\\\\demo|ability:browser|website:domain:example.com\",\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}}]}",
+            "line": [
+              "No Fonso in \\\\server\\share\\demo may open example.com and everything below it."
+            ],
+            "mode": "empty",
+            "names": {
+              "agents": {},
+              "computers": {},
+              "packages": {},
+              "projects": {},
+              "subjects": {}
+            }
+          }
+        ],
+        "row_key": "project:\\\\server\\share\\demo|ability:browser|website:domain:example.com"
+      }
+    },
+    {
+      "case": "space-and-umlaut",
+      "permission": {
+        "payload_digest": "d1d815e7c67389c28edf800054bd9dc5559e13039ef5af537f2393ad595c61f7",
+        "payload_utf8": "{\"computers\":[\"10000000000000000000000000000000\"],\"decision\":\"use\",\"expires_at_ms\":null,\"grant_id\":\"a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5\",\"issuer\":\"example-guard\",\"kind\":\"grant-payload/v1\",\"replaces\":[],\"rows\":[{\"actions\":[{\"definition_digest\":\"dededededededededededededededededededededededededededededededede\",\"effect\":\"change\",\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"kind\":\"project\",\"project_root\":\"C:\\\\Users\\\\zoe\\\\Größe demo\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+        "record": {
+          "computers": [
+            "10000000000000000000000000000000"
+          ],
+          "id": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+          "issued_at_ms": 1800000000000,
+          "payload_digest": "d1d815e7c67389c28edf800054bd9dc5559e13039ef5af537f2393ad595c61f7"
+        },
+        "renders": [
+          {
+            "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Study computer\",\"name_source\":\"paired\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5\",\"issuer\":\"example-guard\",\"rows\":[{\"actions\":[{\"definition_digest\":\"dededededededededededededededededededededededededededededededede\",\"id\":\"browser.browse\"}],\"row_key\":\"project:C:\\\\Users\\\\zoe\\\\Größe demo|ability:browser|website:domain:example.com\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[\"Browse\"],\"holder\":{\"id\":\"C:\\\\Users\\\\zoe\\\\Größe demo\",\"name\":\"Demo\",\"name_source\":\"directory\"},\"reads\":[],\"resource\":{\"key\":\"domain:example.com\",\"label\":\"example.com and everything below it\"},\"row_key\":\"project:C:\\\\Users\\\\zoe\\\\Größe demo|ability:browser|website:domain:example.com\",\"sends\":[],\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}}],\"title\":\"Allow this access?\"}",
+            "line": [
+              "Everybody in Demo may browse on example.com and everything below it."
+            ],
+            "mode": "full",
+            "names": {
+              "agents": {},
+              "computers": {
+                "10000000000000000000000000000000": {
+                  "name": "Study computer",
+                  "source": "paired"
+                }
+              },
+              "packages": {},
+              "projects": {
+                "C:\\Users\\zoe\\Größe demo": {
+                  "name": "Demo",
+                  "source": "directory"
+                }
+              },
+              "subjects": {}
+            }
+          },
+          {
+            "card_jcs": "{\"computers\":[{\"clash\":false,\"machine_id\":\"10000000000000000000000000000000\",\"name\":\"Unknown computer ‹10000000›\",\"name_source\":\"unknown\",\"short_id\":\"10000000\"}],\"decision\":\"use\",\"expert\":{\"grant_id\":\"a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5\",\"issuer\":\"example-guard\",\"rows\":[{\"actions\":[{\"definition_digest\":\"dededededededededededededededededededededededededededededededede\",\"id\":\"browser.browse\"}],\"row_key\":\"project:C:\\\\Users\\\\zoe\\\\Größe demo|ability:browser|website:domain:example.com\"}]},\"expires_at_ms\":null,\"replaces\":[],\"rows\":[{\"changes\":[\"Browse\"],\"holder\":{\"id\":\"C:\\\\Users\\\\zoe\\\\Größe demo\",\"name\":\"C:\\\\Users\\\\zoe\\\\Größe demo\",\"name_source\":\"unknown\"},\"reads\":[],\"resource\":{\"key\":\"domain:example.com\",\"label\":\"example.com and everything below it\"},\"row_key\":\"project:C:\\\\Users\\\\zoe\\\\Größe demo|ability:browser|website:domain:example.com\",\"sends\":[],\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}}],\"title\":\"Allow this access?\"}",
+            "line": [
+              "Everybody in C:\\Users\\zoe\\Größe demo may browse on example.com and everything below it."
+            ],
+            "mode": "empty",
+            "names": {
+              "agents": {},
+              "computers": {},
+              "packages": {},
+              "projects": {},
+              "subjects": {}
+            }
+          }
+        ],
+        "row_key": "project:C:\\Users\\zoe\\Größe demo|ability:browser|website:domain:example.com"
+      },
+      "project_root": "C:\\Users\\zoe\\Größe demo",
+      "refusal": {
+        "payload_digest": "7583d142066d05b264e20da6d40457c4f04791ab2202b0edde7ded191e03fd00",
+        "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"holder\":{\"kind\":\"project\",\"project_root\":\"C:\\\\Users\\\\zoe\\\\Größe demo\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+        "record": {
+          "computers": "fleet",
+          "id": "d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5",
+          "issuer": "example-guard",
+          "payload_digest": "7583d142066d05b264e20da6d40457c4f04791ab2202b0edde7ded191e03fd00"
+        },
+        "renders": [
+          {
+            "card_jcs": "{\"computers\":\"fleet\",\"rows\":[{\"actions\":null,\"holder\":{\"id\":\"C:\\\\Users\\\\zoe\\\\Größe demo\",\"name\":\"Demo\",\"name_source\":\"directory\"},\"line\":\"No Fonso in Demo may open example.com and everything below it.\",\"resource\":{\"key\":\"domain:example.com\",\"label\":\"example.com and everything below it\"},\"row_key\":\"project:C:\\\\Users\\\\zoe\\\\Größe demo|ability:browser|website:domain:example.com\",\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}}]}",
+            "line": [
+              "No Fonso in Demo may open example.com and everything below it."
+            ],
+            "mode": "full",
+            "names": {
+              "agents": {},
+              "computers": {
+                "10000000000000000000000000000000": {
+                  "name": "Study computer",
+                  "source": "paired"
+                }
+              },
+              "packages": {},
+              "projects": {
+                "C:\\Users\\zoe\\Größe demo": {
+                  "name": "Demo",
+                  "source": "directory"
+                }
+              },
+              "subjects": {}
+            }
+          },
+          {
+            "card_jcs": "{\"computers\":\"fleet\",\"rows\":[{\"actions\":null,\"holder\":{\"id\":\"C:\\\\Users\\\\zoe\\\\Größe demo\",\"name\":\"C:\\\\Users\\\\zoe\\\\Größe demo\",\"name_source\":\"unknown\"},\"line\":\"No Fonso in C:\\\\Users\\\\zoe\\\\Größe demo may open example.com and everything below it.\",\"resource\":{\"key\":\"domain:example.com\",\"label\":\"example.com and everything below it\"},\"row_key\":\"project:C:\\\\Users\\\\zoe\\\\Größe demo|ability:browser|website:domain:example.com\",\"subject\":{\"id\":\"browser\",\"name\":\"Browser\",\"name_source\":\"fixed\"}}]}",
+            "line": [
+              "No Fonso in C:\\Users\\zoe\\Größe demo may open example.com and everything below it."
+            ],
+            "mode": "empty",
+            "names": {
+              "agents": {},
+              "computers": {},
+              "packages": {},
+              "projects": {},
+              "subjects": {}
+            }
+          }
+        ],
+        "row_key": "project:C:\\Users\\zoe\\Größe demo|ability:browser|website:domain:example.com"
+      }
+    }
+  ],
+  "covers": [
+    {
+      "case": "windows-same-folder",
+      "covers": "yes",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "project_root": "C:\\Src\\App",
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "project",
+            "project_root": "C:\\Src\\App"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "windows-small-drive-letter-and-other-case",
+      "covers": "yes",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "project_root": "c:\\src\\app",
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "project",
+            "project_root": "C:\\Src\\App"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "windows-request-in-upper-case",
+      "covers": "yes",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "project_root": "C:\\SRC\\APP",
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "project",
+            "project_root": "C:\\Src\\App"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "windows-share-in-other-case",
+      "covers": "yes",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "project_root": "\\\\server\\SHARE\\demo",
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "project",
+            "project_root": "\\\\Server\\share\\Demo"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "windows-whole-drive-with-small-letter",
+      "covers": "yes",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "project_root": "c:\\",
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "project",
+            "project_root": "C:\\"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "windows-other-folder",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "project_root": "C:\\Src\\Other",
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "project",
+            "project_root": "C:\\Src\\App"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "windows-other-folder-small-letter",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "project_root": "c:\\src\\other",
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "project",
+            "project_root": "C:\\Src\\App"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "windows-other-drive",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "project_root": "D:\\src\\app",
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "project",
+            "project_root": "C:\\Src\\App"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "windows-folder-below-the-project",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "project_root": "C:\\Src\\App\\sub",
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "project",
+            "project_root": "C:\\Src\\App"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "windows-folder-below-small-letter",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "project_root": "c:\\src\\app\\sub",
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "project",
+            "project_root": "C:\\Src\\App"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "whole-drive-does-not-cover-subfolders",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "project_root": "C:\\demo",
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "project",
+            "project_root": "C:\\"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "slash-same-folder",
+      "covers": "yes",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "project_root": "/work/demo",
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "project",
+            "project_root": "/work/demo"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "slash-other-case",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "project_root": "/work/Demo",
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "project",
+            "project_root": "/work/demo"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "slash-capital-letter-differs",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "project_root": "/src/App",
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "project",
+            "project_root": "/Src/App"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "slash-trailing-slash-differs",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "project_root": "/work/demo/",
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "project",
+            "project_root": "/work/demo"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "slash-dot-dot-is-not-repaired",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "project_root": "/work/x/../demo",
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "project",
+            "project_root": "/work/demo"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "windows-refusal-with-slash-request",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "project_root": "/work/demo",
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "project",
+            "project_root": "C:\\work\\demo"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "slash-refusal-with-windows-request",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "project_root": "c:\\work\\demo",
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "project",
+            "project_root": "/work/demo"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "windows-request-without-folder",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "project",
+            "project_root": "C:\\Src\\App"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "request-small-drive-with-dot-dot",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "project_root": "c:\\src\\..\\app",
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "project",
+            "project_root": "C:\\Src\\App"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "request-trailing-backslash",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "project_root": "C:\\Src\\App\\",
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "project",
+            "project_root": "C:\\Src\\App"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "request-forward-slashes",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "project_root": "C:/src/app",
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "project",
+            "project_root": "C:\\Src\\App"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "request-device-prefix",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "project_root": "\\\\?\\C:\\Src\\App",
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "project",
+            "project_root": "C:\\Src\\App"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "request-colon-in-part",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "project_root": "C:\\Src\\App:notes",
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "project",
+            "project_root": "C:\\Src\\App"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "request-relative-folder",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "project_root": "src\\app",
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "project",
+            "project_root": "C:\\Src\\App"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "request-empty-folder",
+      "covers": "cannot_tell",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "project_root": "",
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "project",
+            "project_root": "/work/demo"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    }
+  ],
+  "kind": "grant-project-folders-v1"
+}

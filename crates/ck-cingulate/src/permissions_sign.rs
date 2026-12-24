@@ -249,4 +249,26 @@ mod tests {
         assert!(!readable(&allows));
         assert!(!readable(&permission()));
     }
+
+    #[test]
+    fn a_shared_denial_accepts_a_windows_project_row_key_with_colon_and_backslashes() {
+        for key in [
+            r"project:C:\Users\zoe\demo|connection:mail|*",
+            r"project:C:\|connection:mail|*",
+            r"project:\\server\share\demo|connection:mail|*",
+        ] {
+            let mut row = deny();
+            row["fleet"]["row_key"] = json!(key);
+            assert!(readable(&row), "{key}");
+        }
+        for key in [
+            r"project:c:\Users\zoe\demo|connection:mail|*",
+            "project:C:/Users/zoe/demo|connection:mail|*",
+            r"project:C:\a\..\b|connection:mail|*",
+        ] {
+            let mut row = deny();
+            row["fleet"]["row_key"] = json!(key);
+            assert!(!readable(&row), "{key}");
+        }
+    }
 }

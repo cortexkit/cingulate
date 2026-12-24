@@ -188,6 +188,16 @@ fn grant_payload_v2_1_manifest_is_pinned_and_covers_exact_bytes() {
 }
 
 #[test]
+fn grant_project_folders_v1_manifest_is_pinned_and_covers_exact_bytes() {
+    let name = "grant-project-folders-v1";
+    pin(
+        name,
+        "8bcd099feeaf5b26b99088c18bc85010042f5a7027bc8db40df5337c02b770cc",
+    );
+    coverage(name, 3);
+}
+
+#[test]
 fn grant_repository_owners_v1_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "grant-repository-owners-v1";
     pin(

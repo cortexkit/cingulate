@@ -1,26 +1,13 @@
 //! Absolute paths as the computer that files them writes them.
 //!
-//! Only the text decides, never the system this code runs on: a card filed on a
-//! Windows computer is read on a phone or another computer, and has to pass and
-//! look the same there. No path is changed, so a person reads what was filed.
+//! Reading one path (`is_absolute`) and comparing two (`same_place`) live in
+//! [`cingulate_grant::paths`], so signed permissions and refusals read the same
+//! forms. Finding a common folder and reading a permission's folder pattern
+//! stay here.
 
-/// Whether `path` starts at `/`, a drive or a network share, without NUL.
-///
-/// A Windows path must also be free of everything that makes Windows open
-/// another place than the one the card shows: `.` and `..`, device names
-/// (`\\?\`, `\\.\`) and a colon that names a stream inside the file.
-pub fn is_absolute(path: &str) -> bool {
-    !path.contains('\0') && (path.starts_with('/') || WindowsPath::parse(path).is_some())
-}
-
-/// Whether two absolute paths name one place. Windows ignores case.
-pub fn same_place(a: &str, b: &str) -> bool {
-    if WindowsPath::parse(a).is_some() && WindowsPath::parse(b).is_some() {
-        same_part(a, b)
-    } else {
-        a == b
-    }
-}
+pub(crate) use cingulate_grant::paths::is_plain_part;
+use cingulate_grant::paths::WindowsPath;
+pub use cingulate_grant::paths::{is_absolute, same_place};
 
 /// The deepest folder that holds every one of these Windows paths, spelled as in
 /// the first one. `None` if there is none, or if one isn't a Windows path.
@@ -31,19 +18,19 @@ pub fn common_windows_folder(paths: &[String]) -> Option<String> {
         .collect::<Option<_>>()?;
     let (first, others) = paths.split_first()?;
     // The first path's own last part is a file or folder, not what holds it.
-    let mut depth = first.parts.len().checked_sub(1)?;
+    let mut depth = first.parts().len().checked_sub(1)?;
     for other in others {
-        if !same_part(first.root, other.root) {
+        if !same_part(first.root(), other.root()) {
             return None;
         }
-        depth = first.parts[..depth]
+        depth = first.parts()[..depth]
             .iter()
-            .zip(&other.parts)
+            .zip(other.parts())
             .take_while(|(a, b)| same_part(a, b))
             .count();
     }
-    let mut folder = first.root.to_owned();
-    for part in &first.parts[..depth] {
+    let mut folder = first.root().to_owned();
+    for part in &first.parts()[..depth] {
         if !folder.ends_with('\\') {
             folder.push('\\');
         }
@@ -73,53 +60,8 @@ pub fn covered_folder(pattern: &str) -> Option<&str> {
         .find(|folder| WindowsPath::parse(folder).is_some())
 }
 
-/// Whether one part of a path names something in the folder before it.
-pub(crate) fn is_plain_part(part: &str) -> bool {
-    !matches!(part, "" | "." | "..")
-}
-
 fn same_part(a: &str, b: &str) -> bool {
     a.to_lowercase() == b.to_lowercase()
-}
-
-struct WindowsPath<'a> {
-    /// `C:\` or `\\server\share`.
-    root: &'a str,
-    parts: Vec<&'a str>,
-}
-
-impl<'a> WindowsPath<'a> {
-    fn parse(path: &'a str) -> Option<Self> {
-        let (root, rest) = match path.as_bytes() {
-            [b'A'..=b'Z', b':', b'\\', ..] => {
-                let (root, rest) = path.split_at(3);
-                // A drive is the one path that may end in a backslash.
-                (root, (!rest.is_empty()).then_some(rest))
-            }
-            [b'\\', b'\\', ..] => {
-                let mut parts = path[2..].splitn(3, '\\');
-                let (server, share) = (parts.next()?, parts.next()?);
-                // `\\?\` turns off Windows' own checks of the rest. `\\.\`, the
-                // other device form, is no plain part.
-                if server == "?" || !is_plain_part(server) || !is_plain_part(share) {
-                    return None;
-                }
-                (&path[..2 + server.len() + 1 + share.len()], parts.next())
-            }
-            _ => return None,
-        };
-        let parts: Vec<_> = rest.map_or_else(Vec::new, |rest| rest.split('\\').collect());
-        let drive = root.ends_with(":\\");
-        let foreign = |text: &str| text.contains(['/', ':', '\0']);
-        if (!drive && foreign(root))
-            || parts
-                .iter()
-                .any(|part| !is_plain_part(part) || foreign(part))
-        {
-            return None;
-        }
-        Some(Self { root, parts })
-    }
 }
 
 #[cfg(test)]
@@ -182,14 +124,5 @@ mod tests {
         ] {
             assert_eq!(covered_folder(pattern), folder, "{pattern}");
         }
-    }
-
-    #[test]
-    fn only_windows_paths_ignore_case() {
-        assert!(same_place(r"C:\Src\App", r"C:\src\app"));
-        assert!(same_place(r"\\Server\share\a", r"\\server\SHARE\a"));
-        assert!(!same_place(r"C:\src\app", r"D:\src\app"));
-        assert!(!same_place("/src/App", "/src/app"));
-        assert!(same_place("/src/app", "/src/app"));
     }
 }

@@ -5,6 +5,10 @@
 - The Permissions page can show the full sentence for a shared “Don't allow”, also
   when it explains why a permission has stopped. Declares `permissions-sign-line/v1`;
   samples in `permissions-sign-v1`.
+- A permission or a "Don't allow" can count for a project on a Windows computer, named
+  by its folder such as `C:\Users\zoe\demo` or `\\server\share\demo` (`cingulate-grant`
+  0.6.1). A refusal for a Windows project folder also counts when letters differ in
+  upper and lower case. Samples in `grant-project-folders-v1`.
 
 ## 0.78.0 (ck-cingulate), 0.19.49 (cingulate-vectors)
 

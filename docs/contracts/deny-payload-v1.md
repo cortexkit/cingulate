@@ -46,7 +46,7 @@ neither is taken for "everything".
 
 | Member | Required value |
 | --- | --- |
-| `holder` | `{kind: "agent", agent_id}`: the agent and its workers. `{kind: "project", project_root}`: every agent and worker in the project. `{kind: "every_agent"}`: every agent and its workers, also those that don't exist yet. A permission can't have this last one. |
+| `holder` | `{kind: "agent", agent_id}`: the agent and its workers. `{kind: "project", project_root}`: every agent and worker in the project; `project_root` follows the [project folder rule](grant-payload-v1.md#project-folders) (Windows folders since `cingulate-grant` 0.6.1). `{kind: "every_agent"}`: every agent and its workers, also those that don't exist yet. A permission can't have this last one. |
 | `subject` | `{kind, id}` as in a permission. The kind `secret` is accepted too, with its name as `id` and without `destination`: the refusal has to go on counting when the destination changes. |
 | `resource` | `{kind, key, label}` as in a permission. Absent: everything of the subject. Forbidden for a secret. |
 | `actions` | 1–32 `{id, label}` entries, sorted by `id` and distinct by it. Absent: every action. There is no definition digest: the refusal has to go on counting when the action's definition changes. |
@@ -104,9 +104,14 @@ A row covers the request if all four parts match. If one part is a certain `no`,
 row's answer is `no`. Otherwise, if one part can't be settled, it is `cannot_tell`.
 Among several rows, `yes` counts more than `cannot_tell`, and that more than `no`.
 
+Since `cingulate-grant` 0.6.1 a project folder on Windows is compared as Windows
+compares folders: `C:\Src\App` and `c:\src\app` are one place, while `/Src/App` and
+`/src/app` are two. A folder in the request that can't be read gives `cannot_tell`,
+never `no`. Samples: [`grant-project-folders-v1`](../../test-vectors/grant-project-folders-v1/).
+
 | Part | Match |
 | --- | --- |
-| Holder | `every_agent` matches always. An agent matches by its ID; for a worker, the request names the agent it works for. A project matches by its folder, byte for byte. A request without `project_root` gives `cannot_tell` for a project. |
+| Holder | `every_agent` matches always. An agent matches by its ID; for a worker, the request names the agent it works for. A project matches by its folder: for a folder with `/`, byte for byte; for two Windows folders, since `cingulate-grant` 0.6.1, ignoring case, also in a small drive letter of the request (`C:\Src\App` covers `c:\src\app`, never `c:\src\app\sub`). A request without `project_root`, or whose `project_root` is not one plain absolute folder (such as `C:/demo` or `C:\a\..\b`), gives `cannot_tell` for a project. |
 | Subject | The same kind and ID. |
 | Action | Its ID is listed, or the row has no `actions`. |
 | Resource | See below. |

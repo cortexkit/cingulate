@@ -11,7 +11,7 @@ use super::{
     },
     digest, escape, join_row_key,
     lines::refusal_line,
-    place,
+    paths, place,
     render::{fixed, named, render_computers, subject_name},
     CardComputer, CardResource, NamedId, Names, Refusal, Resource, ResourceKind, SubjectKind,
 };
@@ -323,8 +323,10 @@ fn action(node: Node<'_>) -> Result<DenyAction, Refusal> {
 pub struct AccessRequest<'a> {
     /// The agent. For a worker, the agent it works for.
     pub agent_id: &'a str,
-    /// The folder of the project that the agent works in, written as in a
-    /// permission. Without it, a refusal for a project gives
+    /// The folder of the project that the agent works in. A refusal for a `/`
+    /// project compares it byte for byte; a refusal for a Windows project
+    /// ignores case, also in a small drive letter. Without it, or when it is
+    /// not a plain absolute folder, a refusal for a project gives
     /// [`Covers::CannotTell`] instead of [`Covers::No`].
     #[serde(skip_serializing_if = "Option::is_none")]
     pub project_root: Option<&'a str>,
@@ -401,6 +403,10 @@ impl Covers {
 ///   look at [`DenyPayload::computers`].
 /// - Compare a refusal with the request, never with a permission. After "always
 ///   allow example.com" and a no to mail.example.com, www.example.com is allowed.
+/// - Compare a project's folder with the request's folder byte for byte when
+///   they use `/`, and ignoring case when both are plain Windows folders
+///   (`C:\Src\App` covers `c:\src\app`, never `c:\src\app\sub`). When the
+///   request's folder can't be read as one plain folder, answer `CannotTell`.
 /// - Ask once for each target of a request. One `Yes` or `CannotTell` refuses the
 ///   whole request.
 ///
@@ -418,7 +424,13 @@ fn row_covers(row: &DenyRow, request: &AccessRequest<'_>) -> Covers {
         DenyHolder::Agent { agent_id } => Covers::certain(agent_id == request.agent_id),
         DenyHolder::Project { project_root } => {
             request.project_root.map_or(Covers::CannotTell, |root| {
-                Covers::certain(project_root == root)
+                if paths::is_request_folder(root) {
+                    Covers::certain(paths::same_place(project_root, root))
+                } else {
+                    // A folder that no payload could carry may still be another
+                    // spelling of the refused one. Never say `No` on a guess.
+                    Covers::CannotTell
+                }
             })
         }
     };

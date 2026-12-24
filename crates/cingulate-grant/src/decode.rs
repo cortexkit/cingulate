@@ -674,8 +674,14 @@ pub(super) fn resource_key(kind: ResourceKind, key: &str) -> bool {
     }
 }
 
+/// A project folder in a signed payload, at most 1,024 UTF-8 bytes.
+///
+/// A path with `/` keeps the rule it always had: it starts with `/` and has no
+/// NUL. A Windows path must already have its one spelling (`paths::is_absolute`):
+/// a small drive letter, `/` separators or `..` are refused rather than
+/// repaired, because the text is signed.
 fn project_root(path: &str) -> bool {
-    path.starts_with('/') && path.len() <= 1024 && !path.contains('\0')
+    path.len() <= 1024 && crate::paths::is_absolute(path)
 }
 
 /// Check the syntax of a derived row key without needing the grant payload.

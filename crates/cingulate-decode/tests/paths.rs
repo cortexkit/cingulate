@@ -157,3 +157,31 @@ fn a_worktree_is_not_the_project_root_in_other_letters_on_windows() {
     assert_eq!(with("/src/app", "/src/app"), refused);
     assert_eq!(with("/src/app", "/src/App"), Ok(()));
 }
+
+#[test]
+fn decode_still_refuses_noncanonical_windows_spellings_a_request_may_report() {
+    // `covers` in `cingulate-grant` reads a running program's `c:\…` folder, but
+    // paths decoded here keep the one canonical spelling and `/` rule they had.
+    use cingulate_decode::paths::{is_absolute, same_place};
+    assert!(same_place(r"C:\src\app", r"c:\src\app"));
+    assert!(!is_absolute(r"c:\src\app"));
+    assert!(!is_absolute(r"C:\src\..\app"));
+    assert!(is_absolute(r"/src/a\b:c/../"));
+
+    for root in [r"c:\src\app", r"C:\src\..\app", r"C:\src\app\"] {
+        assert_eq!(
+            decode(sandbox(json!({
+                "project_root": root, "programs": ["/bin/make"]
+            }))),
+            Err("invalid sandbox_escape always_programs.project_root".to_owned()),
+            "{root}"
+        );
+        assert_eq!(
+            decode(sandbox(json!({
+                "project_root": r"C:\other", "programs": ["/bin/make"], "worktrees": [root]
+            }))),
+            Err("invalid sandbox_escape always_programs.worktrees".to_owned()),
+            "worktree {root}"
+        );
+    }
+}
