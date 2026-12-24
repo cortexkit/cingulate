@@ -127,6 +127,7 @@ fn declares_a_valid_empty_settings_schema() {
 
 #[tokio::test]
 async fn settings_hooks_accept_only_empty_configuration() {
+    let message = "Approvals has no settings. Remove everything from its settings file.";
     let fixture = Fixture::unopened();
     for (bytes, accepted) in [
         (None, true),
@@ -151,6 +152,9 @@ async fn settings_hooks_accept_only_empty_configuration() {
             accepted,
             "layer bytes: {bytes:?}"
         );
+        for refusal in &reply.refusals {
+            assert_eq!(refusal.reasons, [message]);
+        }
     }
     for (effective, accepted) in [(json!({}), true), (json!({"unexpected": true}), false)] {
         let view = ConfigView::new(
@@ -160,7 +164,12 @@ async fn settings_hooks_accept_only_empty_configuration() {
             vec![],
             ConfigStatus::Active,
         );
-        assert_eq!(fixture.handler.config_apply(view).await.is_ok(), accepted);
+        let expected = if accepted {
+            Ok(())
+        } else {
+            Err(vec![message.into()])
+        };
+        assert_eq!(fixture.handler.config_apply(view).await, expected);
     }
 }
 

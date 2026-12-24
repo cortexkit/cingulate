@@ -76,7 +76,8 @@ pub use transient_preview::ChallengeSource;
 /// id, so Engram backs up the store of the module that actually wrote it.
 pub const MODULE_ID: &str = "cingulate";
 const DISPLAY_NAME: &str = "Approvals";
-const EMPTY_SETTINGS_REQUIRED: &str = "Cingulate accepts only an empty settings object";
+const EMPTY_SETTINGS_REQUIRED: &str =
+    "Approvals has no settings. Remove everything from its settings file.";
 
 pub const OPERATIONS: [(&str, ManagementOperationKind); 21] = [
     ("presence.report", ManagementOperationKind::Mutate),
