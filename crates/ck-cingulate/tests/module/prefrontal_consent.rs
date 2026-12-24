@@ -370,3 +370,57 @@ async fn other_requesters_keep_their_existing_consent_rules() {
         assert_eq!(card["subject"]["agent_id"], "agent-alf");
     }
 }
+
+async fn phone_get(f: &Fixture, id: &str) -> Value {
+    let params = json!({"elicitationId": id});
+    ok(&f.handler, &production_phone(), "consent.get", params).await
+}
+
+/// The filer's own recorded requests. It doesn't acknowledge answers, so the first card
+/// is still kept, answered, when the module wants more under the same key.
+#[tokio::test]
+async fn recorded_requests_ask_again_when_a_module_wants_more() {
+    let f = Fixture::open(None).await;
+    let requester = own_route("prefrontal");
+    let [first, more] = [
+        include_str!("../fixtures/installed-module-cards-v1/filing-masking.json"),
+        include_str!("../fixtures/installed-module-cards-v1/filing-more.json"),
+    ]
+    .map(|text| serde_json::from_str::<Value>(text).unwrap()["params"].clone());
+    assert_eq!(first["dedup_key"], more["dedup_key"]);
+
+    let allowed = f.request(&requester, first.clone()).await;
+    let card = phone_get(&f, &allowed).await;
+    for (served, filed) in [
+        ("title", "title"),
+        ("prompt", "prompt"),
+        ("facts", "facts"),
+        ("noAnswer", "no_answer"),
+        ("requirePresence", "require_presence"),
+    ] {
+        assert_eq!(card[served], first[filed], "{served}");
+    }
+    assert!(card["prompt"].as_str().unwrap().contains('\n'));
+    let answer = ok(
+        &f.handler,
+        &production_phone(),
+        "consent.answer",
+        json!({"elicitationId": allowed, "choiceId": "allow", "userPresence": "verified"}),
+    )
+    .await;
+    assert_eq!(answer["ok"], true, "{answer}");
+
+    let asked_again = f.request(&requester, more.clone()).await;
+    assert_ne!(asked_again, allowed);
+    let card = phone_get(&f, &asked_again).await;
+    assert_eq!(
+        (&card["state"], &card["prompt"]),
+        (&json!("pending"), &more["prompt"])
+    );
+
+    // While a card is open, the newest request takes its place.
+    let newest = f.request(&requester, first).await;
+    assert_ne!(newest, asked_again);
+    let replaced = phone_get(&f, &asked_again).await;
+    assert_eq!(replaced["state"], "withdrawn");
+}
