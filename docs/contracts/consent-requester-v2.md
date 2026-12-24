@@ -1156,6 +1156,8 @@ On `sandbox_escape` (0.76.0), apps get `reason`, `cwd`, `shell` and the paths in
 `always_programs` with U+FFFD for the same set and also for `\n`, `\t` and the
 direction marks U+061C/U+200E/U+200F, because a path is one line in one order.
 Requester reads return them as filed.
+On `config_plan` (0.78.0), the texts in `field_texts` (`module_name`, `title`, `from`
+and `to`) are replaced like those of an ordinary filing.
 Requesters should still clean names from outside sources themselves: U+FFFD
 only marks that something was odd, it does not restore the intended name.
 
@@ -2566,7 +2568,8 @@ settled and withdrawn notices still drive phone pushes/retractions, as on other
 cards. Notification metadata never includes change values or signed bytes.
 
 `consent.request` params are closed, including the typed plan and every nested
-section object and row. Unknown keys refuse `elicitation_invalid_request`. Example:
+section object and row, and the rows of the two
+[lists beside the plan](#what-changes-in-words-0780). Unknown keys refuse `elicitation_invalid_request`. Example:
 
 ```json
 {"kind":"config_plan","expires_in_ms":300000,"binding":{"correlation":"fake-correlation"},"config_plan":{"plan_digest":"fake-plan-digest","base_revision":"42","apply":{"operation":"change","rollback_to":null,"modules":[],"review":null},"changes":[{"module_id":"example-module","project_id":"example-project","path":"settings.enabled","old":false,"new":true,"old_source":"default","new_source":"project","apply":"live"}],"other_sections":{"policy_changes":[{"example":true}]}}}
@@ -2743,6 +2746,49 @@ filed. The signed statement has no new claims, and `plan_digest` remains the
 requester's own value. Repeating a filing with the same `dedup_key` compares
 these members like the rest of the plan. See the
 [served samples](../../test-vectors/config-plan-files-v1/README.md).
+
+### What changes, in words (0.78.0)
+
+An app sees only ids, paths and raw values in a plan. The service that writes the
+plan knows the names of the settings and how the settings page writes their values.
+`config-plan-texts/v1` in the serving module's `capabilities.provides` means that a
+`config_plan` filing may carry both in words, **beside** `config_plan` and never
+inside it. An older service refuses such a filing.
+
+```json
+{"kind":"config_plan","binding":{},"config_plan":{"…":"…"},
+ "field_texts":[{"module_id":"example-tools","module_name":"Example Tools","path":"/wait","title":"Waiting time","from":"30 min","to":"2 h 15 min"}],
+ "field_directions":[{"module_id":"example-tools","path":"/wait","direction":"unknown"}]}
+```
+
+| Field | Rule |
+|---|---|
+| `field_texts` | Optional array of closed rows `{module_id, module_name, path, project_id?, title, from, to}`. |
+| `field_directions` | Optional array of closed rows `{module_id, path, project_id?, direction}`. |
+| the rows of a list | Exactly one for each row of `config_plan.changes`, in the same order, with the same `module_id`, `path` and `project_id`. A change without a `project_id` has a row without one. |
+| `module_name`, `title` | Strings of 1–120 characters, not blank, without control characters or line breaks (U+2028 and U+2029 included). |
+| `from`, `to` | Strings of at most 120 characters, without control characters or line breaks. They may be empty. |
+| `direction` | 1–32 lowercase letters or `_`, such as `loosens`. The words are open; an app treats one that it doesn't know as `unknown`. |
+
+- **Each list may come without the other.** A null in place of a list is refused.
+- **One wrong row refuses the whole filing** with `elicitation_invalid_request`, and so
+  does either list on another kind of card. The person reads the text and signs the
+  plan, so a text that belongs to another change must never be shown. The message
+  names the row by its index, for example `field_texts[1]`, and never quotes its text.
+- **Hidden characters** in `module_name`, `title`, `from` and `to` are replaced after
+  these checks, with the set of [other card text](#hidden-characters-in-card-text-0700).
+- **They are only for showing.** They aren't part of the statement that the person
+  signs, of `plan_digest` or of the answer. `consent.get` and `consent.await` return
+  them beside `config_plan`, as stored.
+- **Other words don't replace the card.** The same plan filed again under the same
+  `dedup_key` keeps its card and its id, with the lists of the last filing, or
+  without them if that one had none. A changed plan gets a new card, as before.
+- The [history of answers](consent-phone-v2.md#history-of-answers-0780) names the
+  changed settings and their modules from `field_texts`. It never holds a value.
+
+Apps read them as `fieldTexts` and `fieldDirections`; see the
+[reader contract](consent-phone-v2.md#what-changes-in-words-0780) and the
+[served samples](../../test-vectors/config-plan-texts-v1/README.md).
 
 ### Local Alfonso Desktop config-plan answers (0.52.0)
 

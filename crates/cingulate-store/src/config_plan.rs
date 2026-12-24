@@ -474,6 +474,56 @@ mod tests {
         );
     }
 
+    /// The texts aren't signed. New words for the same plan must not close the card
+    /// that somebody is reading, whichever list was there before.
+    #[test]
+    fn the_same_plan_with_other_texts_stays_the_same_card() {
+        let mut f = Scratch::new();
+        f.open();
+        let lists = |title: Option<&str>, direction: Option<&str>| {
+            f.file_keyed(Some("plan"), |params| {
+                let change = params["config_plan"]["changes"][0].clone();
+                let row = |more: Value| {
+                    let mut row = json!({"module_id":change["module_id"],
+                        "project_id":change["project_id"],"path":change["path"]});
+                    row.as_object_mut()
+                        .unwrap()
+                        .extend(more.as_object().unwrap().clone());
+                    json!([row])
+                };
+                if let Some(title) = title {
+                    params["field_texts"] = row(json!({"module_name":"Example Tools",
+                        "title":title,"from":"Off","to":"On"}));
+                }
+                if let Some(direction) = direction {
+                    params["field_directions"] = row(json!({"direction":direction}));
+                }
+            })
+        };
+        let id = lists(None, None);
+        for (title, direction) in [
+            (Some("Search"), None),
+            (Some("Find"), Some("loosens")),
+            (Some("Find"), Some("tightens")),
+            (None, Some("tightens")),
+            (None, None),
+        ] {
+            assert_eq!(lists(title, direction), id, "{title:?} {direction:?}");
+            let card = f.db().get_phone(&id, 100).unwrap().unwrap().phone(None);
+            let shown =
+                |list: &str, member: &str| card[list][0][member].as_str().map(str::to_owned);
+            assert_eq!(shown("fieldTexts", "title").as_deref(), title);
+            assert_eq!(shown("fieldDirections", "direction").as_deref(), direction);
+            assert_eq!(card.get("replaces"), None);
+        }
+
+        // Another plan is another question.
+        let other = f.file_keyed(Some("plan"), |params| {
+            params["config_plan"]["base_revision"] = json!("43");
+        });
+        assert_ne!(other, id);
+    }
+
     #[test]
     fn unverified_answer_gives_way_to_the_card_filed_since() {
         for same_plan in [true, false] {

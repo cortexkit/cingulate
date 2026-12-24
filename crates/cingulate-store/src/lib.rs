@@ -812,8 +812,8 @@ impl ConsentStore {
     }
 
     /// Insert or refresh one already-accepted request. A due dedup match is
-    /// expired, and changed content withdraws the old card (a card with a
-    /// sign-in button takes a changed text in place, see `same_content`);
+    /// expired, and changed content withdraws the old card (some
+    /// texts change in place, see `same_content`);
     /// replacement and id minting share that settlement's transaction and roll
     /// back together.
     pub fn create(
@@ -2483,6 +2483,12 @@ fn same_content(old: &ElicitationRecord, request: &ConsentRequest, subject: &Sub
     next.expires_in_ms = None;
     previous.requested_schema = None;
     next.requested_schema = None;
+    // The person signs the plan of a settings card, not the words for its changes.
+    // The same plan can come back with other words, or with some for the first time.
+    previous.field_texts = None;
+    next.field_texts = None;
+    previous.field_directions = None;
+    next.field_directions = None;
     // The names on a permission card aren't signed and can be looked up anew for
     // a repeated filing. What the person allows are the ids, and those count.
     for grant in [&mut previous.grant, &mut next.grant].into_iter().flatten() {

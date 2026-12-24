@@ -5,7 +5,10 @@ use regex::Regex;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 
-use crate::Refusal;
+use crate::{
+    config_field_texts::{self, FIELD_DIRECTIONS, FIELD_TEXTS},
+    Refusal,
+};
 
 static CONTEXT_CONTROL: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]").expect("Unicode category regex"));
@@ -602,7 +605,7 @@ fn bounded(value: &str, max: usize, field: &str) -> Result<(), Refusal> {
     Ok(())
 }
 
-pub(super) fn normalize(body: Value) -> Result<Value, Refusal> {
+pub(super) fn normalize(mut body: Value) -> Result<Value, Refusal> {
     #[derive(Deserialize)]
     #[serde(deny_unknown_fields)]
     struct Filing {
@@ -615,6 +618,9 @@ pub(super) fn normalize(body: Value) -> Result<Value, Refusal> {
         dedup_key: Option<String>,
         config_plan: ConfigPlan,
     }
+    // Checked against the plan's changes once those are known to be valid.
+    let mut take = |list: &str| body.as_object_mut().and_then(|body| body.remove(list));
+    let (field_texts, field_directions) = (take(FIELD_TEXTS), take(FIELD_DIRECTIONS));
     let plan = &body["config_plan"];
     if !plan.get("apply").is_some_and(Value::is_object) {
         return Err(Refusal::invalid("config_plan.apply must be an object"));
@@ -788,14 +794,28 @@ pub(super) fn normalize(body: Value) -> Result<Value, Refusal> {
             "config_plan.other_sections exceeds 16384 bytes",
         ));
     }
-    Ok(json!({
+    let field_texts = field_texts
+        .map(|list| config_field_texts::texts(list, &plan.changes))
+        .transpose()?;
+    let field_directions = field_directions
+        .map(|list| config_field_texts::directions(list, &plan.changes))
+        .transpose()?;
+    let mut request = json!({
         "kind":filing.kind, "config_plan":plan, "binding":filing.binding,
         "expires_in_ms":filing.expires_in_ms, "dedup_key":filing.dedup_key,
         "title":"Settings change approval", "prompt":"Review this computer's settings changes.",
         "options":[{"id":"approve","label":"Approve","effect":"choose"},{"id":"decline","label":"Decline","effect":"decline"}],
         "default":"decline", "on_expiry":"deny", "urgency":"normal", "material_damage":false,
         "late_execution":"notify_only", "scope":{}, "target":{"kind":"config_plan","label":"This computer's settings"}
-    }))
+    });
+    // A card without a list has no such member, not a null.
+    if let Some(rows) = field_texts {
+        request[FIELD_TEXTS] = json!(rows);
+    }
+    if let Some(rows) = field_directions {
+        request[FIELD_DIRECTIONS] = json!(rows);
+    }
+    Ok(request)
 }
 
 /// Decode only the transport encoding and bound its size. The answer route

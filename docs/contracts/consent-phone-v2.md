@@ -53,7 +53,9 @@ offer every choice it was served:
 - **An app offers only Decline** for an unknown `kind` and for a card with an
   option whose `effect` it doesn't know.
 - **What an app signs, it must read in full.** In a grant record, a vault
-  statement or a settings plan, an unknown member leaves only Decline.
+  statement or a settings plan, an unknown member leaves only Decline. A member
+  beside the plan, such as [`fieldTexts`](#what-changes-in-words-0780), isn't signed,
+  and an app that doesn't know it may ignore it.
 
 Four members predate this rule and go to every app. An app must know them:
 
@@ -79,6 +81,8 @@ under the same id:
   [Config-plan approvals](#config-plan-approvals-0210). Other kinds have no
   rounds and ignore `expectedRound`. Before 0.76.0 permission cards and vault
   cards refused an answer that carried it, so leave it out for those.
+- `fieldTexts` and `fieldDirections` on a settings card (0.78.0): other words for the
+  same plan, which is what the person signs
 - `unverified` on a settings card, when an earlier approval of the same plan
   couldn't be verified (0.76.0); `round` stays as it is
 
@@ -613,6 +617,11 @@ it.
 `deviceName` is the name that Connected Devices gives out now, or the last one that
 it gave out. `deviceKind` is `computer` or `phone`, and is left out when that isn't
 known. `deviceRemoved: true` says that the device isn't paired any more.
+
+For a settings card, `details` names the changed settings and never their values:
+"Example Tools: Waiting time" when the card had
+[`fieldTexts`](#what-changes-in-words-0780), otherwise the module id and the path.
+`summary` names the modules in the same way.
 
 An entry never holds what the person typed, the text of a temporary preview,
 scripts, signed statements or signatures. See the
@@ -2115,6 +2124,42 @@ Without it the answer is refused with `elicitation_invalid_choice` before any
 presence check, nothing is recorded and the card stays open. Decline needs only
 `config-plan`. The signed statement is the same as for any other plan. See the
 [handler-generated samples](../../test-vectors/config-plan-files-v1/README.md).
+
+### What changes, in words (0.78.0)
+
+When the requester sends them, a settings card has two members **beside**
+`configPlan`, never inside it. The service lists `config-plan-texts/v1` in
+`capabilities.provides` when it can serve them. They need no client feature: every
+app that may read the card gets them in list, get and watch and in answer replies.
+
+| Card member | Rows |
+|---|---|
+| `fieldTexts` | `{module_id, module_name, path, project_id?, title, from, to}`: the names of the module and the setting, and the old and the new value as the settings page writes them. |
+| `fieldDirections` | `{module_id, path, project_id?, direction}`: whether the change loosens or tightens something, such as `loosens`. Treat a word that you don't know as `unknown`. |
+
+```json
+{"fieldTexts":[{"module_id":"example-tools","module_name":"Example Tools","path":"/wait","title":"Waiting time","from":"30 min","to":"2 h 15 min"}]}
+```
+
+- **Show** "Example Tools · Waiting time · 30 min → 2 h 15 min" instead of the id, the
+  path and the raw values, which can move behind a detail view.
+- **Each list has exactly one row for each row of `configPlan.changes`, in the same
+  order.** Approvals refuses any other filing. If `module_id`, `path` or `project_id`
+  of a row still differs from its change, don't use the list and show the plan.
+- **Either list can be missing.** Then show that part from the plan, as before.
+- `from` and `to` can be empty. Every text is one line of literal text, in which
+  [hidden characters](consent-requester-v2.md#hidden-characters-in-card-text-0700) are
+  replaced.
+- **They are only for showing.** An app that signs a plan refuses one with a member
+  that it doesn't know. It may ignore these two, because they stand beside the plan,
+  and the plan still says everything that it allows. Never add them to a statement or
+  a digest.
+- **They can change while the card is open.** The same plan filed again with other
+  words sends a `changed` item for the same `elicitationId`; draw the new words in
+  place. A changed plan always comes as a new card.
+
+See the [requester contract](consent-requester-v2.md#what-changes-in-words-0780) and
+the [samples](../../test-vectors/config-plan-texts-v1/README.md).
 
 ### Local Alfonso Desktop config-plan answers (0.52.0)
 

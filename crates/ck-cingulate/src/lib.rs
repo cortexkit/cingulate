@@ -461,6 +461,7 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 "config-plan-local/v1".into(),
                 "config-plan-files/v1".into(),
                 "config-plan-no-expiry/v1".into(),
+                "config-plan-texts/v1".into(),
                 "consent-get-by-key/v1".into(),
                 "sandbox-escape-approval/v1".into(),
                 "sandbox-escape-always/v1".into(),

@@ -11,6 +11,7 @@ use serde_json::{Map, Value};
 
 mod access;
 mod card_picks;
+mod config_field_texts;
 mod config_plan;
 mod flow_card_structure;
 mod flow_secrets;
@@ -28,6 +29,7 @@ pub mod transient_preview;
 mod vault_access;
 mod vault_recovery_passkey;
 pub use access::{validate_note, AccessRequest};
+pub use config_field_texts::{ConfigFieldDirection, ConfigFieldText};
 pub use config_plan::{
     config_answer_bytes, ConfigApply, ConfigChange, ConfigFile, ConfigFileOperation,
     ConfigFileScope, ConfigLaunchManifest, ConfigModuleApply, ConfigOperation, ConfigPlan,
@@ -223,6 +225,20 @@ pub struct ConsentRequest {
     pub inputs: Option<Vec<SealedText>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub config_plan: Option<ConfigPlan>,
+    /// The plan's changes in words, one row for each in their order. Only for
+    /// showing: neither list is part of what the person signs or answers.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "flow_card_structure::present"
+    )]
+    pub field_texts: Option<Vec<ConfigFieldText>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "flow_card_structure::present"
+    )]
+    pub field_directions: Option<Vec<ConfigFieldDirection>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub manifest_binding: Option<ManifestBinding>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -551,6 +567,7 @@ impl ConsentRequest {
     }
 
     fn decode_body(mut body: Value) -> Result<Self, Refusal> {
+        config_field_texts::refuse_on_other_kinds(&body)?;
         // Check the closed grant filing shape before extracting any generic fields.
         if body.get("kind").and_then(Value::as_str) == Some("grant") {
             body = grant::normalize(body)?;

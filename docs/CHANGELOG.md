@@ -42,6 +42,10 @@
   for this computer. Declares `option-grant/v1`; the new query `consent.picked_grants` says what the ticked
   entries sign. The new operation `fleet.record_publish` takes permissions that were signed without a card.
   Samples in `option-grant-v1`; `picked` in `cingulate-grant` builds the records.
+- A settings card can say in words what changes: "Example Tools · Waiting time · 30 min → 2 h 15 min". Until now an
+  app got only ids, paths and raw values. `config_plan` filings take `field_texts` and `field_directions` beside
+  the plan, and apps read them as `fieldTexts` and `fieldDirections`. The person still signs only the plan. The
+  history of answers uses the names, too. Declares `config-plan-texts/v1`; samples in `config-plan-texts-v1`.
 - The first start after the update prepares the database once more (schema 43). An older version then refuses to
   open it, and its `ck doctor` says to run `ck upgrade`.
 

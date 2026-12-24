@@ -3,8 +3,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use cingulate_decode::{
-    ConfigFileOperation, ConfigOperation, ConfigPlan, ConfigPolicyKind, ConsentRequest,
-    GrantDuration, GrantRequest, OptionGrant, Refusal, SandboxEscape, SecretUse, SecretUseAnswer,
+    ConfigFieldText, ConfigFileOperation, ConfigOperation, ConfigPlan, ConfigPolicyKind,
+    ConsentRequest, GrantDuration, GrantRequest, OptionGrant, Refusal, SandboxEscape, SecretUse,
+    SecretUseAnswer,
 };
 use cingulate_grant::{render, CardRow, GrantPayload, Holder, Name, Names};
 use cingulate_statements::{
@@ -76,7 +77,8 @@ pub(super) fn of_card(record: &ElicitationRecord, choice: &str) -> Result<Asked>
         details.push(pair("Repository", line(&body.repo)));
     }
     if let Some(plan) = &request.config_plan {
-        config_plan(plan, details);
+        let texts = request.field_texts.as_deref().unwrap_or_default();
+        config_plan(plan, texts, details);
     }
     if let Some(body) = &request.vault_access {
         match statement(&body.statement_b64url)?.body() {
@@ -214,7 +216,7 @@ fn paths(paths: &[String]) -> String {
 }
 
 /// The names of the changed settings, never their values.
-fn config_plan(plan: &ConfigPlan, details: &mut Vec<Pair>) {
+fn config_plan(plan: &ConfigPlan, texts: &[ConfigFieldText], details: &mut Vec<Pair>) {
     let mut setting = |name: String| details.push(pair("Setting", name));
     if plan.safety_level.is_some() {
         setting("Safety level".into());
@@ -222,8 +224,13 @@ fn config_plan(plan: &ConfigPlan, details: &mut Vec<Pair>) {
     if let Some(settings) = &plan.replaces_unreadable_settings {
         setting(format!("{}: all settings", line(&settings.module_id)));
     }
-    for change in &plan.changes {
-        let name = format!("{}: {}", line(&change.module_id), line(&change.path));
+    for (index, change) in plan.changes.iter().enumerate() {
+        // Filing checked that a text stands at the place of its change.
+        let (module, name) = match texts.get(index) {
+            Some(text) => (&text.module_name, &text.title),
+            None => (&change.module_id, &change.path),
+        };
+        let name = format!("{}: {}", line(module), line(name));
         setting(match &change.project_id {
             Some(project) => format!("{name} (project {})", line(project)),
             None => name,

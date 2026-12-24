@@ -892,6 +892,11 @@ fn a_new_card_member_needs_a_decision_about_old_apps() {
             picks_digest: _,
             // The kind needs a client feature.
             config_plan: _,
+            // Beside `config_plan` and only for showing. An app that signs a plan
+            // refuses one with a member that it doesn't know, but may ignore a
+            // member beside it: the plan still says everything that it allows.
+            field_texts: _,
+            field_directions: _,
             manifest_binding: _,
             grant: _,
             sandbox_escape: _,

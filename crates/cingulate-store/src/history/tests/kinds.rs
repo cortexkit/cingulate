@@ -275,6 +275,82 @@ fn every_kind_of_card_says_what_it_asked_for() {
     });
 }
 
+/// The history outlives the card, so it names what was changed and keeps no value,
+/// neither the plan's nor the one in words.
+#[test]
+fn a_settings_card_with_texts_names_its_settings_without_their_values() {
+    let change = |module: &str, path: &str| {
+        json!({"module_id":module,"path":path,"old":"plan-old","new":"plan-new",
+            "old_source":"user","new_source":"user","apply":"live"})
+    };
+    let text = |module: &str, name: &str, path: &str, title: &str| {
+        json!({"module_id":module,"module_name":name,"path":path,"title":title,
+            "from":"text-from","to":"text-to"})
+    };
+    let mut filing = sample("config-plan-files-v1/phone-approve.json", "/filing/params");
+    let plan = filing["config_plan"].as_object_mut().unwrap();
+    plan.retain(|member, _| {
+        ["plan_digest", "base_revision", "apply", "files"].contains(&member.as_str())
+    });
+    plan["files"].as_array_mut().unwrap().drain(1..);
+    let mut threads = change("example-module", "/threads");
+    threads["project_id"] = json!("garden");
+    plan.insert(
+        "changes".into(),
+        json!([
+            change("example-module", "/wait"),
+            threads,
+            change("other-module", "/mode")
+        ]),
+    );
+    let plain = filing.clone();
+    let mut threads = text("example-module", "Example Tools", "/threads", "Threads");
+    threads["project_id"] = json!("garden");
+    filing["field_texts"] = json!([
+        text("example-module", "Example Tools", "/wait", "Waiting time"),
+        threads,
+        text("other-module", "Other Tools", "/mode", "Mode"),
+    ]);
+
+    const FILE: (&str, &str) = (
+        "Settings file",
+        "Changes .cortexkit/example-module.jsonc in /home/example/repos/project",
+    );
+    for (params, summary, details) in [
+        (
+            filing,
+            "Change settings of Example Tools, Other Tools",
+            pairs([
+                ("Setting", "Example Tools: Waiting time"),
+                ("Setting", "Example Tools: Threads (project garden)"),
+                ("Setting", "Other Tools: Mode"),
+                FILE,
+            ]),
+        ),
+        (
+            plain,
+            "Change settings of example-module, other-module",
+            pairs([
+                ("Setting", "example-module: /wait"),
+                ("Setting", "example-module: /threads (project garden)"),
+                ("Setting", "other-module: /mode"),
+                FILE,
+            ]),
+        ),
+    ] {
+        let f = Scratch::new();
+        let id = f.file(params.clone());
+        answer(&f, &id, &params, "approve");
+        let entry = f.entry(&id);
+        assert_eq!(entry["summary"], summary);
+        assert_eq!(entry["details"], details);
+        let kept = format!("{entry}{}", json!(f.shown()));
+        for value in ["plan-old", "plan-new", "text-from", "text-to"] {
+            assert!(!kept.contains(value), "{value} in {kept}");
+        }
+    }
+}
+
 /// The recorded statement of one secret, with changed members.
 fn secret(change: impl FnOnce(&mut Value)) -> Value {
     let filing = sample("secret-use-approval-v1/filer-request.json", "/params");

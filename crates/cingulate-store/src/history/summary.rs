@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use cingulate_decode::{
     grant_prompt,
     hidden_characters::{is_sentence_hidden, is_strict_name_hidden},
-    option_grant_payloads, AccessRequest, ConfigPlan, SecretUse,
+    option_grant_payloads, AccessRequest, ConfigFieldText, ConfigPlan, SecretUse,
 };
 use cingulate_grant::{render, rule_text, GrantPayload, Holder};
 use cingulate_statements::{AccessChange, Body, Destination, LocalProgram, Statement};
@@ -60,7 +60,7 @@ pub(super) fn of_card(record: &ElicitationRecord, choice: &str) -> Result<String
         }
         permissions(payloads, grant.subject_names(), grant.alternatives())
     } else if let Some(plan) = &request.config_plan {
-        config_plan(plan)
+        config_plan(plan, request.field_texts.as_deref().unwrap_or_default())
     } else if let Some(package) = &request.package {
         format!("Install {} v{}", package.package, package.version)
     } else if request.kind == "flow_install" && request.target.kind == "flow" {
@@ -181,7 +181,10 @@ fn one_secret(statement: &Statement) -> String {
     }
 }
 
-fn config_plan(plan: &ConfigPlan) -> String {
+fn config_plan(plan: &ConfigPlan, texts: &[ConfigFieldText]) -> String {
+    let names: BTreeMap<&str, &str> = (texts.iter())
+        .map(|text| (text.module_id.as_str(), text.module_name.as_str()))
+        .collect();
     let modules: Vec<_> = (plan.changes.iter().map(|row| &row.module_id))
         .chain(plan.files.iter().flatten().map(|row| &row.module_id))
         .chain(
@@ -189,7 +192,7 @@ fn config_plan(plan: &ConfigPlan) -> String {
         )
         .chain((plan.launch_manifests.iter().flatten()).map(|row| &row.module_id))
         .chain((plan.replaces_unreadable_settings.iter()).map(|settings| &settings.module_id))
-        .map(String::as_str)
+        .map(|id| names.get(id.as_str()).copied().unwrap_or(id))
         .collect();
     if modules.is_empty() {
         // Only the CortexKit service's own settings belong to no module.
