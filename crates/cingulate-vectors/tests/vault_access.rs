@@ -211,6 +211,9 @@ async fn replay_claustrum_vault_access_calls() {
     statement["issued_at_ms"] = json!(at - LIFETIME);
     statement["expires_at_ms"] = json!(at);
     let expired = f.request(&owner, filing(&encode(&statement))).await;
+    // Recorded at its deadline, so that its content is gone a day after that.
+    f.clock.set(at);
+    f.ok(&phone, "consent.list_pending", json!({})).await;
     f.clock.set(NOW + 60_000);
 
     let first = replay(&f, &owner, outgoing, "consent_answers_first_poll").await;

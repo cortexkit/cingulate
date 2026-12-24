@@ -581,8 +581,11 @@ fn assert_settlement(scratch: &Scratch, record: &ElicitationRecord, count: i64) 
         )
         .unwrap();
     assert_eq!(state, record.state.as_str());
-    assert_eq!(Some(record_at), record.answered_at_ms);
-    assert_eq!(Some(answer_at), record.answered_at_ms);
+    // The columns hold when the outcome was recorded. For an expiry that can be
+    // after the deadline, which is what the record itself shows.
+    let settled_at = record.answered_at_ms.unwrap();
+    assert_eq!(record_at, answer_at);
+    assert!(record_at == settled_at || record.state == State::Expired && record_at > settled_at);
     assert_eq!(
         serde_json::from_str::<ElicitationRecord>(&raw).unwrap(),
         *record

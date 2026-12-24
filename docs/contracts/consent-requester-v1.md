@@ -297,9 +297,13 @@ Success: `{records: RequesterRecord[], cursor: integer, continuation?: integer}`
   high-water position, even for an empty feed. Persist it after processing the
   whole page, then poll with it as `since`.
 * Reading does not acknowledge anything. Full retained records include private
-  binding and package bodies. At or after 24 hours since settlement, an
+  binding and package bodies. The 24 hours of retention count from the moment
+  Cingulate records the settlement. That is also the deadline of an expired card,
+  except when the computer slept or Cingulate was stopped: the expiry is then
+  recorded afterwards, while `answered_at_ms` stays the deadline. At or after 24
+  hours since that moment, an
   unacknowledged row is a tombstone: `{elicitation_id: string, state: "expired",
-  settled_at: integer}`. That tombstone's `state` is a retention marker, not
+  settled_at: integer}`, with the time of recording. That tombstone's `state` is a retention marker, not
   evidence of the original choice or terminal state. It is removed 30 days after
   the settlement, acknowledged or not, so a requester that stays away longer
   finds nothing about that card in its feed.

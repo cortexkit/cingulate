@@ -431,3 +431,36 @@ fn the_change_log_keeps_a_number_of_changes_not_a_range_of_versions() {
     assert!(page.known, "the boundary itself can be continued from");
     assert_eq!(page.changes, before[2..]);
 }
+
+#[test]
+fn a_card_that_expired_during_a_long_sleep_can_still_be_read_for_a_day() {
+    let scratch = Scratch::new();
+    let (store, _) = scratch.open(0);
+    let owner = identity("direct", "s");
+    let id = store
+        .create(&owner, request(), 0)
+        .unwrap()
+        .record
+        .elicitation_id;
+    // The computer sleeps from Friday, before the deadline, to Monday.
+    let awake = 3 * RETENTION_MS;
+    let expired = store.sweep(awake).unwrap();
+    assert_eq!(expired[0].answered_at_ms, Some(60_000));
+    let last = awake + RETENTION_MS - 1;
+    for now in [awake, last] {
+        store.sweep(now).unwrap();
+        for record in [
+            store.get_owned(&owner.owner, &id, now).unwrap(),
+            store.get_phone(&id, now).unwrap().unwrap(),
+        ] {
+            assert_eq!(record.state, State::Expired);
+            assert_eq!(record.answered_at_ms, Some(60_000), "still its deadline");
+        }
+        let feed = store.answers(&owner.owner, 0, now).unwrap();
+        assert_eq!(feed.records[0]["answered_at_ms"], 60_000);
+    }
+    store.sweep(last + 1).unwrap();
+    assert!(store.get_phone(&id, last + 1).unwrap().is_none());
+    let tombstone = store.answers(&owner.owner, 0, last + 1).unwrap();
+    assert_eq!(tombstone.records[0]["settled_at"], awake);
+}

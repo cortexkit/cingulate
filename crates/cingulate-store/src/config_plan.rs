@@ -65,7 +65,7 @@ impl ConsentStore {
         now_ms: i64,
     ) -> Result<Mutation<AnswerOutcome>> {
         self.transaction(|tx| {
-            let Some(record) = load(tx, id)?.filter(|r| retained(r, now_ms)) else {
+            let Some(record) = load_retained(tx, id, now_ms)? else {
                 return Ok(Mutation {
                     value: AnswerOutcome::NotFound,
                     settlements: vec![],
@@ -87,7 +87,7 @@ impl ConsentStore {
         now_ms: i64,
     ) -> Result<Mutation<AnswerOutcome>> {
         self.transaction(|tx| {
-            let Some(record) = load(tx, id)?.filter(|r| retained(r, now_ms)) else {
+            let Some(record) = load_retained(tx, id, now_ms)? else {
                 return Ok(Mutation {
                     value: AnswerOutcome::NotFound,
                     settlements: vec![],
@@ -279,7 +279,7 @@ impl ConsentStore {
             }
             tx.execute("UPDATE config_plan_audit SET unverified_code=?3,reported_at_ms=?4 WHERE elicitation_id=?1 AND answer_seq=?2", params![id,seq,code,now_ms])?;
             tx.execute("DELETE FROM elicitation_answers WHERE elicitation_id=?1", [id])?;
-            tx.execute("UPDATE elicitation_records SET acknowledged=0,notice_delivered=0 WHERE elicitation_id=?1", [id])?;
+            tx.execute("UPDATE elicitation_records SET acknowledged=0,notice_delivered=0,settled_at_ms=NULL WHERE elicitation_id=?1", [id])?;
             let unverified = json!({"code":code,"reported_at_ms":now_ms});
             record.answered_choice_id = None;
             record.answered_at_ms = None;
@@ -297,7 +297,7 @@ impl ConsentStore {
                     open.unverified = Some(unverified);
                     save(tx, &open)?;
                 }
-                terminal(tx, &mut record, State::Withdrawn, None, now_ms)?;
+                terminal(tx, &mut record, State::Withdrawn, None, now_ms, now_ms)?;
                 return Ok(record);
             }
             record.notice_round += 1;

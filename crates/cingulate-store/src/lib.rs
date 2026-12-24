@@ -988,7 +988,7 @@ impl ConsentStore {
     /// Read a retained phone card even after the requester acknowledges it.
     /// Requester `get` and `get_owned` reads still hide acknowledged records.
     pub fn get_phone(&self, id: &str, now_ms: i64) -> Result<Option<ElicitationRecord>> {
-        self.read(|conn| Ok(load(conn, id)?.filter(|record| retained(record, now_ms))))
+        self.read(|conn| load_retained(conn, id, now_ms))
     }
 
     pub fn get_owned(&self, owner: &str, id: &str, now_ms: i64) -> Result<ElicitationRecord> {
@@ -1324,18 +1324,12 @@ impl ConsentStore {
     ) -> Result<Mutation<AnswerOutcome>> {
         let AnswerProvenance { device, surface } = provenance;
         self.transaction(|tx| {
-            let Some(mut record) = load(tx, id)? else {
+            let Some(mut record) = load_retained(tx, id, now_ms)? else {
                 return Ok(Mutation {
                     value: AnswerOutcome::NotFound,
                     settlements: vec![],
                 });
             };
-            if !retained(&record, now_ms) {
-                return Ok(Mutation {
-                    value: AnswerOutcome::NotFound,
-                    settlements: vec![],
-                });
-            }
             if let Some(shown) = card_answer.presence.confirmed_card() {
                 // Bind the computer's confirmation to the card shown before the prompt.
                 let current = match record.state {
@@ -1708,9 +1702,8 @@ impl ConsentStore {
             let ids = ids(conn, ANSWERED_WITH_CONTENT, params![after, limit as i64])?;
             let mut records = Vec::new();
             for id in &ids {
-                if let Some(record) = load(conn, id)?.filter(|record| {
-                    retained(record, now_ms)
-                        && record.request.kind == "consent"
+                if let Some(record) = load_retained(conn, id, now_ms)?.filter(|record| {
+                    record.request.kind == "consent"
                         && record.state == State::Answered
                         && record.asker.is_some()
                         && record.execution.is_none()
@@ -1728,7 +1721,7 @@ impl ConsentStore {
     /// Recheck eligibility and install the backstop atomically with requester reports.
     pub fn execution_session_ended(&self, id: &str, now_ms: i64) -> Result<()> {
         self.transaction(|tx| {
-            let Some(mut record) = load(tx, id)?.filter(|record| retained(record, now_ms)) else {
+            let Some(mut record) = load_retained(tx, id, now_ms)? else {
                 return Ok(());
             };
             if record.request.kind == "consent"
@@ -2053,10 +2046,23 @@ fn load_grant_container(conn: &Connection, record: &ElicitationRecord) -> Result
     }
 }
 
-fn retained(record: &ElicitationRecord, now_ms: i64) -> bool {
-    record
-        .answered_at_ms
-        .is_none_or(|at| now_ms.saturating_sub(at) < RETENTION_MS)
+/// An open card, or a settled one within `RETENTION_MS`. That time counts from
+/// when the outcome was recorded (`settled_at_ms`) and not from `answered_at_ms`,
+/// which is the deadline for an expired card: after a weekend of sleep the
+/// requester still has a day to read that its card expired.
+fn load_retained(conn: &Connection, id: &str, now_ms: i64) -> Result<Option<ElicitationRecord>> {
+    let settled_at_ms: Option<i64> = conn
+        .query_row(
+            "SELECT settled_at_ms FROM elicitation_records WHERE elicitation_id=?1",
+            [id],
+            |row| row.get(0),
+        )
+        .optional()?
+        .flatten();
+    if settled_at_ms.is_some_and(|at| now_ms.saturating_sub(at) >= RETENTION_MS) {
+        return Ok(None);
+    }
+    load(conn, id)
 }
 
 fn visible(conn: &Connection, id: &str, now_ms: i64) -> Result<Option<ElicitationRecord>> {
@@ -2070,7 +2076,7 @@ fn visible(conn: &Connection, id: &str, now_ms: i64) -> Result<Option<Elicitatio
     if acknowledged == Some(true) {
         return Ok(None);
     }
-    Ok(load(conn, id)?.filter(|record| retained(record, now_ms)))
+    load_retained(conn, id, now_ms)
 }
 
 fn owned(conn: &Connection, owner: &str, id: &str, now_ms: i64) -> Result<ElicitationRecord> {
@@ -2086,8 +2092,7 @@ fn owned_retained(
     now_ms: i64,
 ) -> Result<ElicitationRecord> {
     check_owner(conn, owner, id)?;
-    load(conn, id)?
-        .filter(|record| retained(record, now_ms))
+    load_retained(conn, id, now_ms)?
         .ok_or_else(|| refuse("elicitation_not_found", "elicitation is no longer retained"))
 }
 
@@ -2200,14 +2205,13 @@ fn same_content(old: &ElicitationRecord, request: &ConsentRequest, subject: &Sub
 
 fn save(conn: &Connection, record: &ElicitationRecord) -> Result<()> {
     conn.execute(
-        "UPDATE elicitation_records SET record_json=?2,state=?3,expires_at_ms=?4,settled_at_ms=?5 \
+        "UPDATE elicitation_records SET record_json=?2,state=?3,expires_at_ms=?4 \
          WHERE elicitation_id=?1",
         params![
             record.elicitation_id,
             serde_json::to_string(record)?,
             record.state.as_str(),
-            record.expires_at_ms,
-            record.answered_at_ms
+            record.expires_at_ms
         ],
     )?;
     Ok(())
@@ -2245,6 +2249,10 @@ fn terminal(
         },
     )?;
     save(conn, record)?;
+    conn.execute(
+        "UPDATE elicitation_records SET settled_at_ms=?2 WHERE elicitation_id=?1",
+        params![record.elicitation_id, now_ms],
+    )?;
     conn.execute(
         "INSERT INTO elicitation_answers(cursor,elicitation_id,owner,settled_at_ms) \
          SELECT max(cingulate_number_floor(),COALESCE((SELECT seq FROM sqlite_sequence \
