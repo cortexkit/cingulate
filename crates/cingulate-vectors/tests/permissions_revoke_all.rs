@@ -474,7 +474,7 @@ async fn kept_all_computers_fixture(state: &str) -> DurableFixture {
         "outcome":"revoked","applied_at_ms":NOW_MS
     });
     match state {
-        "pending" => {}
+        "pending" | "unrecorded" => {}
         "failed" => {
             confirmation["fleet_error"] = json!({"code":"signer_removed"});
         }
@@ -511,7 +511,7 @@ async fn kept_all_computers_fixture(state: &str) -> DurableFixture {
 
 #[tokio::test]
 async fn marker_missing_on_kept_all_computers_rows_pending_failed_complete() {
-    for state in ["pending", "failed", "complete"] {
+    for state in ["pending", "failed", "unrecorded", "complete"] {
         let fixture = kept_all_computers_fixture(state).await;
         let reply = list(&fixture.handler, json!({})).await;
         let grants = &module_entry(&reply, MODULE)["grants"];
@@ -526,6 +526,9 @@ async fn marker_missing_on_kept_all_computers_rows_pending_failed_complete() {
                 assert!(row["revoke"].get("failed").is_none());
             }
             "failed" => assert_eq!(row["revoke"]["failed"], json!({"code":"signer_removed"})),
+            "unrecorded" => {
+                assert_eq!(row["revoke"]["failed"], json!({"code":"no_removal_record"}))
+            }
             "complete" => assert_eq!(row["revoke"]["complete"], true),
             _ => unreachable!(),
         }
@@ -534,6 +537,20 @@ async fn marker_missing_on_kept_all_computers_rows_pending_failed_complete() {
         // scope_unsupported refusal: the row already has nothing left to offer.
         let repeated = revoke_all_of_row(&fixture, row, true).await;
         assert_accepted_as_pending(&repeated);
+        // Only a removal that nobody can account for is sent again.
+        let sent = fixture.publisher.calls.lock().unwrap().clone();
+        assert_eq!(
+            sent.len(),
+            if state == "unrecorded" { 2 } else { 1 },
+            "{state}"
+        );
+        if let [first, second] = &sent[..] {
+            assert_ne!(first.revoke_id, second.revoke_id);
+            assert_eq!(first.fleet, second.fleet);
+            let waiting = list(&fixture.handler, json!({})).await;
+            let row = find_row(&module_entry(&waiting, MODULE)["grants"], "shared-kept-all");
+            assert!(row["revoke"].get("failed").is_none());
+        }
     }
 }
 
@@ -845,5 +862,29 @@ async fn a_single_removal_keeps_the_permission_it_just_read() {
         let kept = find_row(&module_entry(&listed, MODULE)["grants"], "shared");
         assert_eq!(kept["fleet"]["grant_id"], format!("{:032x}", 61));
         assert_eq!(kept["revoke"]["scope"], "this_computer");
+    }
+}
+
+#[tokio::test]
+async fn a_listed_permission_that_a_guard_kept_can_be_removed_everywhere_again() {
+    let statuses = new_statuses();
+    let kept = vec![fleet_row("shared", "shared", 70)];
+    let fixture = open_fixture(runtime(kept, true, true, true, Bus::Listed, &statuses)).await;
+    for sent in 1..=2 {
+        let listed = list(&fixture.handler, json!({})).await;
+        let row = find_row(&module_entry(&listed, MODULE)["grants"], "shared");
+        assert!(marker_present(row) && row.get("revoke_pending").is_none());
+        assert_accepted_as_pending(&revoke_all_of_row(&fixture, row, true).await);
+
+        let events = fixture.publisher.calls.lock().unwrap().clone();
+        assert_eq!(events.len(), sent);
+        let confirmation = json!({"revoke_id":events[sent - 1].revoke_id,"grant_id":"shared",
+            "outcome":"kept_regranted","applied_at_ms":NOW_MS});
+        let confirmation = serde_json::to_vec(&confirmation).unwrap();
+        fixture
+            .handler
+            .ingest_grant_revoke_confirmation(MODULE, &confirmation)
+            .await
+            .unwrap();
     }
 }

@@ -248,6 +248,16 @@ present, Cingulate drops both members and keeps the plain confirmation. It drops
 So a stored failure always means the guard's own computer no longer has the
 reviewed grant. A stored removal reference always takes precedence, regardless
 of which confirmation arrived first.
+
+**(0.75.0)** A guard can also confirm with neither member that Approvals keeps, for
+example `not_found` when it had nothing to sign. Then nobody knows whether the other
+computers heard of the removal. The Permissions page says so with the failure code
+`no_removal_record`, which is Approvals' own. Unlike a guard's `fleet_error` it isn't
+terminal: if the person asks again, Approvals queues a new revoke with a new
+`revoke_id` for the same fleet grant, also while the guard still lists the row.
+Before, it answered `pending` and sent nothing. A guard applies the new revoke like
+any other.
+
 An old reader ignores the optional member and would perform only a local
 revoke. Guards MUST advertise `grant-revoke-fleet/v1` alongside `grant-revoke/v1`
 only after they understand the new fields and can request fleet signing.
@@ -324,8 +334,8 @@ declares `deny-revoke-check/v1` in `capabilities.provides` when it sends the mem
   only; the signed fleet records are unchanged. If the row's removal on all computers is still kept
   under an earlier revoke without the check, a removal that passes the check either adds the check
   to that revoke, while it is unconfirmed, and sends it again, or, when the guard confirmed it
-  `check_required`, queues a new checked revoke for the row. A removal the guard applied is not
-  sent again.
+  `check_required`, queues a new checked revoke for the row. A removal that has its removal record is
+  not sent again.
 
 Guards:
 

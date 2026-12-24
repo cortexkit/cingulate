@@ -275,27 +275,29 @@ impl Handler {
         Ok(())
     }
 
-    /// Send an all-computers removal again with the device check when the
-    /// guard may have kept the denial because the earlier revoke lacked it.
-    /// See `ConsentStore::recheck_fleet_revoke`.
-    pub(super) async fn recheck_fleet_revoke(
+    /// The person asked again to remove a permission on all computers. Send
+    /// the removal again where the earlier one may not have removed it: see
+    /// `ConsentStore::repeat_fleet_revoke`.
+    pub(super) async fn repeat_fleet_revoke(
         &self,
         snapshot: &FleetRevokeRow,
         kept_revoke_id: &str,
+        checked: bool,
     ) -> Result<(), Refusal> {
         let granted_at_ms = snapshot.row["granted_at_ms"].as_i64();
         let row = self
             .with_store(|store| {
-                store.recheck_fleet_revoke(
+                store.repeat_fleet_revoke(
                     snapshot,
                     kept_revoke_id,
                     granted_at_ms,
                     self.inner.options.clock.now_ms(),
+                    checked.then_some(RevokeCheck::Device),
                 )
             })
             .await
             .map_err(|error| {
-                tracing::warn!(%error, "could not queue checked grant revoke");
+                tracing::warn!(%error, "could not queue repeated grant revoke");
                 Refusal::new(
                     "permissions_unavailable",
                     "grant revoke could not be stored",

@@ -730,7 +730,10 @@ impl Handler {
             let checked = reviewed.check.is_some();
             let outcome = if scoped.all {
                 match (&prepared.queued, row) {
-                    (None, _) => {
+                    (Some(queued), Some(row)) => {
+                        self.repeat_fleet_revoke(row, queued, checked).await?
+                    }
+                    _ => {
                         self.queue_grant_revoke(
                             target.module,
                             target.id,
@@ -739,13 +742,6 @@ impl Handler {
                         )
                         .await?
                     }
-                    // A removal queued without the device check may be kept
-                    // by the guard. After a passed check it is sent again
-                    // with the check, so the person can remove the denial.
-                    (Some(queued), Some(row)) if checked => {
-                        self.recheck_fleet_revoke(row, queued).await?
-                    }
-                    (Some(_), _) => {}
                 }
                 json!({"outcome":"pending"})
             } else {

@@ -262,6 +262,7 @@ async fn fleet_confirmation_binds_signed_removal_to_its_snapshot() {
         row_key: "computer|connection:example|*".into(),
         row: json!({"id":"provider-row","granted_at_ms":50}),
         revoke_id: None,
+        confirmed: false,
         record: None,
         completion: None,
         fleet_error_code: None,

@@ -75,7 +75,10 @@ pub struct FleetRevokeRow {
     pub grant_id: String,
     pub row_key: String,
     pub row: Value,
+    /// Present once the person asked to remove the permission on all computers.
     pub revoke_id: Option<String>,
+    /// Whether the guard has answered that removal, with or without a record.
+    pub confirmed: bool,
     pub record: Option<FleetRecordRef>,
     pub completion: Option<FleetRevokeCompletion>,
     pub fleet_error_code: Option<String>,
@@ -260,24 +263,29 @@ impl ConsentStore {
         })
     }
 
-    /// An all-computers removal that passed the device check, for a kept row
-    /// that still names `kept_revoke_id`. A guard keeps a denial when the
-    /// revoke carries no check and confirms it `check_required`. So:
+    /// The person asked again to remove a permission on all computers, for a
+    /// kept row that still names `kept_revoke_id`. `check` says whether this
+    /// request passed the device check. A guard keeps a denial when the revoke
+    /// carries no check and confirms it `check_required`. So:
     ///
-    /// - if that revoke is still unconfirmed and unchecked, it gains the check
-    ///   and is due to be sent again under the same id;
-    /// - if the guard confirmed it `check_required`, the kept row is released
-    ///   from it and a new checked revoke is queued for the row;
+    /// - if that revoke is still unconfirmed and unchecked, a checked request
+    ///   adds the check and it is due to be sent again under the same id;
+    /// - if the guard confirmed it `check_required`, or confirmed it without a
+    ///   removal record and without an error, no other computer may ever hear of
+    ///   the removal: the kept row is released from it and a new revoke is
+    ///   queued for the row;
     /// - otherwise nothing changes and `None` is returned: the earlier removal
-    ///   already carries the check or the guard applied it.
-    pub fn recheck_fleet_revoke(
+    ///   is on its way, or the guard said how it ended.
+    pub fn repeat_fleet_revoke(
         &self,
         snapshot: &FleetRevokeRow,
         kept_revoke_id: &str,
         granted_at_ms: Option<i64>,
         requested_at_ms: i64,
+        check: Option<RevokeCheck>,
     ) -> Result<Option<PendingRevoke>> {
         self.transaction(|tx| {
+            // A confirmed revoke's own row is deleted after 30 days.
             let earlier = tx
                 .query_row(
                     "SELECT confirmed_at_ms IS NOT NULL,confirmed_outcome,device_check FROM grant_revokes \
@@ -293,21 +301,28 @@ impl ConsentStore {
                 )
                 .optional()?;
             match earlier {
-                Some((false, _, false)) => {}
-                Some((true, Some(outcome), _)) if outcome == CHECK_REQUIRED => {
-                    tx.execute(
+                Some((false, _, false)) if check.is_some() => {}
+                Some((false, ..)) => return Ok(None),
+                _ => {
+                    let check_required = earlier
+                        .is_some_and(|(_, outcome, _)| outcome.as_deref() == Some(CHECK_REQUIRED));
+                    let released = tx.execute(
                         "UPDATE fleet_revoke_rows SET revoke_id=NULL,record_id=NULL,record_digest=NULL \
-                         WHERE module=?1 AND row_id=?2 AND grant_id=?3 AND row_key=?4 AND revoke_id=?5",
+                         WHERE module=?1 AND row_id=?2 AND grant_id=?3 AND row_key=?4 AND revoke_id=?5 \
+                         AND (?6 OR (record_id IS NULL AND fleet_error_code IS NULL))",
                         params![
                             snapshot.module,
                             snapshot.row_id,
                             snapshot.grant_id,
                             snapshot.row_key,
-                            kept_revoke_id
+                            kept_revoke_id,
+                            check_required
                         ],
                     )?;
+                    if released == 0 && !check_required {
+                        return Ok(None);
+                    }
                 }
-                _ => return Ok(None),
             }
             enqueue(
                 tx,
@@ -317,7 +332,7 @@ impl ConsentStore {
                 granted_at_ms,
                 requested_at_ms,
                 Some((snapshot, true)),
-                Some(RevokeCheck::Device),
+                check,
             )
             .map(Some)
         })
@@ -469,7 +484,9 @@ impl ConsentStore {
         self.read(|conn| {
             let mut stmt = conn.prepare(
                 "SELECT module,row_id,grant_id,row_key,row_json,revoke_id,record_id,record_digest, \
-                        completed_at_ms,completed_targets_json,fleet_error_code \
+                        completed_at_ms,completed_targets_json,fleet_error_code, \
+                        revoke_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM grant_revokes \
+                            WHERE revoke_id=fleet_revoke_rows.revoke_id AND confirmed_at_ms IS NULL) \
                  FROM fleet_revoke_rows ORDER BY module,row_id,grant_id,row_key",
             )?;
             let rows = stmt.query_map([], |row| {
@@ -494,6 +511,7 @@ impl ConsentStore {
                         .map(|_| read_fleet_completion(row, 8))
                         .transpose()?,
                     fleet_error_code: row.get(10)?,
+                    confirmed: row.get(11)?,
                 })
             })?;
             Ok(rows.collect::<rusqlite::Result<_>>()?)

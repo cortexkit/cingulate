@@ -736,7 +736,7 @@ async fn kept_removal_cases() -> Vec<(&'static str, Value)> {
     enum Kept {
         Unconfirmed,
         Complete,
-        Failed,
+        Failed(&'static str),
     }
 
     macro_rules! names {
@@ -768,19 +768,29 @@ async fn kept_removal_cases() -> Vec<(&'static str, Value)> {
     let scenarios = [
         (names!("pending"), vec![], false, Kept::Unconfirmed),
         (names!("complete"), vec![&recorded], false, Kept::Complete),
-        (names!("failed"), vec![&failed], false, Kept::Failed),
+        (
+            names!("failed"),
+            vec![&failed],
+            false,
+            Kept::Failed("signer_removed"),
+        ),
         (
             names!("failed-not-found"),
             vec![&failed_not_found],
             false,
-            Kept::Failed,
+            Kept::Failed("signer_removed"),
         ),
-        (names!("failed-mixed"), vec![&failed], true, Kept::Failed),
+        (
+            names!("failed-mixed"),
+            vec![&failed],
+            true,
+            Kept::Failed("signer_removed"),
+        ),
         (
             names!("malformed-confirmation"),
             vec![&both],
             false,
-            Kept::Unconfirmed,
+            Kept::Failed("no_removal_record"),
         ),
         (
             names!("error-then-record"),
@@ -873,8 +883,8 @@ async fn kept_removal_cases() -> Vec<(&'static str, Value)> {
                     "{name}"
                 );
             }
-            if expected == Kept::Failed {
-                assert_eq!(revoke["failed"], json!({"code":"signer_removed"}), "{name}");
+            if let Kept::Failed(code) = expected {
+                assert_eq!(revoke["failed"], json!({"code":code}), "{name}");
             } else {
                 assert!(revoke.get("failed").is_none(), "{name}");
             }

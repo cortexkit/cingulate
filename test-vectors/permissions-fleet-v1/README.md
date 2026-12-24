@@ -45,7 +45,8 @@ Each sample includes the durable event and the guard confirmations in arrival
 order. In the pending samples the guard hasn't confirmed yet. The failure
 samples cover `revoked`, `not_found`, and mixed grant states in `fleet.computers`
 while `revoke.computers` stays `unconfirmed`. The malformed confirmation leaves
-neither a record nor a failure. The completed and precedence samples show
+no record, so since 0.75.0 it shows `failed` with Approvals' own code
+`no_removal_record`. The completed and precedence samples show
 `record` and `complete` without `failed`, including both arrival orders.
 
 Regenerate with `cargo run -p cingulate-vectors --example generate_vectors --locked`.

@@ -10,6 +10,9 @@ use crate::permissions::{inventory_grants_mut, PermissionsRuntime, PROVIDER_TIME
 
 pub(super) const CAPABILITY: &str = "grant-revoke-fleet/v1";
 const STATUS_BATCH: usize = 64;
+/// Served in place of a guard's own code when a guard confirmed a removal on
+/// all computers without a removal record and without saying why.
+const NO_REMOVAL_RECORD: &str = "no_removal_record";
 
 #[derive(Default)]
 pub(super) struct ModuleWarnings(Mutex<HashSet<String>>);
@@ -127,6 +130,7 @@ impl Fleet {
             row_key: self.row_key.clone(),
             row,
             revoke_id: None,
+            confirmed: false,
             record: None,
             completion: None,
             fleet_error_code: None,
@@ -465,8 +469,11 @@ impl Handler {
                         if removal.is_none() {
                             row["fleet_status_unavailable"] = json!(true);
                         }
-                    } else if let (None, Some(code)) = (saved, snapshot.fleet_error_code) {
-                        row["revoke"]["failed"] = json!({"code": code});
+                    } else if saved.is_none() {
+                        let unrecorded = snapshot.confirmed.then_some(NO_REMOVAL_RECORD);
+                        if let Some(code) = snapshot.fleet_error_code.as_deref().or(unrecorded) {
+                            row["revoke"]["failed"] = json!({"code": code});
+                        }
                     }
                 } else {
                     row["revoke"] = json!({"scope":"this_computer"});

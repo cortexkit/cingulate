@@ -90,6 +90,9 @@
                   "state": "unconfirmed"
                 }
               ],
+              "failed": {
+                "code": "no_removal_record"
+              },
               "scope": "all_computers"
             },
             "scope": "agent_hires",
@@ -101,7 +104,7 @@
         "status": "ok"
       }
     ],
-    "version": "eb2b5e56e44c1f9350080f5e980ada37cafcb3a31e757f92ba1baab9f411f7a4"
+    "version": "941c5a607cf19a263ebe33a9f4d93ca8426400bad77adb3773ee81ac92b9071d"
   },
   "request": {},
   "route": {

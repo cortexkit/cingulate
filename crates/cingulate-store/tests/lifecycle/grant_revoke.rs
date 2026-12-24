@@ -152,6 +152,7 @@ fn checked_all_computers_removal_upgrades_or_replaces_an_unchecked_revoke() {
         row_key: "computer|connection:example|*".into(),
         row: serde_json::json!({"id":"deny","effect":"deny"}),
         revoke_id: None,
+        confirmed: false,
         record: None,
         completion: None,
         fleet_error_code: None,
@@ -179,7 +180,13 @@ fn checked_all_computers_removal_upgrades_or_replaces_an_unchecked_revoke() {
 
     // Still pending without the check: the same revoke gains it and is due again.
     let upgraded = store
-        .recheck_fleet_revoke(&snapshot, &unchecked.event.revoke_id, Some(80), 102)
+        .repeat_fleet_revoke(
+            &snapshot,
+            &unchecked.event.revoke_id,
+            Some(80),
+            102,
+            Some(RevokeCheck::Device),
+        )
         .unwrap()
         .unwrap();
     assert_eq!(upgraded.event.revoke_id, unchecked.event.revoke_id);
@@ -188,7 +195,13 @@ fn checked_all_computers_removal_upgrades_or_replaces_an_unchecked_revoke() {
     assert_eq!(upgraded.last_published_at_ms, None);
     // Already checked: nothing more to do.
     assert!(store
-        .recheck_fleet_revoke(&snapshot, &unchecked.event.revoke_id, Some(80), 103)
+        .repeat_fleet_revoke(
+            &snapshot,
+            &unchecked.event.revoke_id,
+            Some(80),
+            103,
+            Some(RevokeCheck::Device)
+        )
         .unwrap()
         .is_none());
 
@@ -224,7 +237,13 @@ fn checked_all_computers_removal_upgrades_or_replaces_an_unchecked_revoke() {
     };
     confirm(&unchecked.event.revoke_id, "check_required");
     let fresh = store
-        .recheck_fleet_revoke(&snapshot, &unchecked.event.revoke_id, Some(80), 105)
+        .repeat_fleet_revoke(
+            &snapshot,
+            &unchecked.event.revoke_id,
+            Some(80),
+            105,
+            Some(RevokeCheck::Device),
+        )
         .unwrap()
         .unwrap();
     assert_ne!(fresh.event.revoke_id, unchecked.event.revoke_id);
@@ -238,13 +257,86 @@ fn checked_all_computers_removal_upgrades_or_replaces_an_unchecked_revoke() {
         Some(fresh.event.revoke_id.as_str())
     );
 
-    // A removal the guard applied is never queued again.
-    confirm(&fresh.event.revoke_id, "revoked");
+    // A removal that has its signed record is never queued again.
+    let recorded: RevokeConfirmation = serde_json::from_value(json!({
+        "revoke_id":fresh.event.revoke_id, "grant_id":"deny", "outcome":"revoked",
+        "applied_at_ms":106,
+        "fleet_revoke":{"id":"b".repeat(32),"digest":"c".repeat(64)},
+    }))
+    .unwrap();
+    store
+        .confirm_grant_revoke("plexus", &recorded, 106)
+        .unwrap();
     assert!(store
-        .recheck_fleet_revoke(&snapshot, &fresh.event.revoke_id, Some(80), 106)
+        .repeat_fleet_revoke(
+            &snapshot,
+            &fresh.event.revoke_id,
+            Some(80),
+            107,
+            Some(RevokeCheck::Device)
+        )
         .unwrap()
         .is_none());
     assert!(store.pending_permission_revokes().unwrap().is_empty());
+}
+
+#[test]
+fn an_all_computers_removal_confirmed_without_a_record_is_queued_again_on_request() {
+    // `None` stands for a revoke whose own row was deleted 30 days after its confirmation.
+    for outcome in [
+        Some("not_found"),
+        Some("kept_regranted"),
+        Some("future"),
+        None,
+    ] {
+        let scratch = Scratch::new();
+        let (store, _) = scratch.open(100);
+        let first = enqueue_fleet_removal(&store, true);
+        let kept = || store.fleet_revoke_rows().unwrap().pop().unwrap();
+        let repeat = |revoke_id: &str| {
+            store
+                .repeat_fleet_revoke(&kept(), revoke_id, Some(80), 200, None)
+                .unwrap()
+        };
+        assert!(!kept().confirmed);
+        assert!(repeat(&first).is_none(), "the first removal is on its way");
+
+        let fields = json!({"outcome":outcome.unwrap_or("not_found")});
+        confirm_fleet_removal(&store, &first, fields);
+        if outcome.is_none() {
+            scratch
+                .sql()
+                .execute("DELETE FROM grant_revokes", [])
+                .unwrap();
+        }
+        assert!(kept().confirmed && kept().record.is_none());
+        let fresh = repeat(&first).unwrap().event;
+        assert_ne!(fresh.revoke_id, first);
+        assert_eq!((fresh.requested_at_ms, fresh.check), (200, None));
+        assert_eq!(fresh.fleet.unwrap().grant_id, "a".repeat(32));
+        assert_eq!(kept().revoke_id.as_deref(), Some(fresh.revoke_id.as_str()));
+        assert!(!kept().confirmed);
+        // A second request made from the same old page adds nothing.
+        assert!(repeat(&first).is_none());
+        assert_eq!(store.pending_permission_revokes().unwrap().len(), 1);
+    }
+}
+
+#[test]
+fn an_all_computers_removal_with_the_guards_own_error_is_not_queued_again() {
+    let scratch = Scratch::new();
+    let (store, _) = scratch.open(100);
+    let first = enqueue_fleet_removal(&store, true);
+    confirm_fleet_removal(
+        &store,
+        &first,
+        json!({"fleet_error":{"code":"signer_removed"}}),
+    );
+    let kept = store.fleet_revoke_rows().unwrap().pop().unwrap();
+    assert!(store
+        .repeat_fleet_revoke(&kept, &first, Some(80), 200, None)
+        .unwrap()
+        .is_none());
 }
 
 #[test]
@@ -504,6 +596,7 @@ fn enqueue_fleet_removal(store: &ConsentStore, all_computers: bool) -> String {
         row_key: "computer|connection:example|*".into(),
         row: json!({"id":"provider-row"}),
         revoke_id: None,
+        confirmed: false,
         record: None,
         completion: None,
         fleet_error_code: None,
@@ -782,6 +875,7 @@ fn renewed_fleet_revoke_is_confirmed_without_a_replacement() {
         row_key: "computer|connection:example|*".into(),
         row: json!({"id":"provider-row"}),
         revoke_id: None,
+        confirmed: false,
         record: None,
         completion: None,
         fleet_error_code: None,

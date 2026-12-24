@@ -35,6 +35,11 @@
   it, also when nobody had opened the page since Approvals started. In
   `permissions-secret-fleet-served-v1` the sample `non-home-revoke-legacy.json` gains
   `fleet_status_read_at_ms` in `list_after`.
+- When a module can't show that a removal on all computers reached the others, the page says that it couldn't
+  be confirmed there, and removing the permission again asks the module again. Before, the page waited for
+  ever and a second removal did nothing (`revoke.failed` with `no_removal_record`). In
+  `permissions-fleet-v1` the three samples `served-list-kept-malformed-confirmation-*` gain that member,
+  and with it another `version`.
 - Newer shared libraries. When the message bus loses a change while a computer's own bus restarts, it is
   noticed within five seconds instead of minutes later.
 

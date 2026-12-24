@@ -979,6 +979,11 @@ show the known per-computer grant states from `fleet.computers`;
 `revoke.computers` remains `unconfirmed` without a removal record. Neither app
 shows the raw code. This field is not gated on a client feature.
 
+**(0.75.0)** The code `no_removal_record` is Approvals' own: the guard confirmed the
+removal on all computers without a removal record and without a reason. Show it to the
+person like a guard's own code, with the text below. It isn't terminal: another request
+for the row is sent to the guard again.
+
 Name the source computer from the route that served the row: the local computer
 for the local Desktop, and the computer the route reads from for the paired
 Desktop and phone. `this_computer: true` still marks the source when it is listed,
