@@ -13,7 +13,8 @@
 - `ck doctor` now checks Approvals' store after Approvals stopped or crashed, with
   its newest saved changes, instead of skipping it whenever files were left beside
   the database. It still skips the store while Approvals or another program is using
-  it, and says so when the store can't be read without changing its files.
+  it, and says so when the store can't be read without changing its files. A store
+  that is too damaged to read is reported without `--full`, too.
 
 ## 0.79.0 (ck-cingulate), 0.19.50 (cingulate-vectors)
 

@@ -77,20 +77,17 @@ fn read_store(
 ) -> Result<Vec<Finding>, CheckError> {
     let mut store_findings = Vec::new();
     if !has_sqlite_header(path)? {
-        if mode == Mode::Full {
-            store_findings.push(store_corrupt());
-        }
-        return Ok(store_findings);
+        return Ok(vec![store_corrupt()]);
     }
     match inspect_store(uri, mode, started, now_ms, &mut store_findings) {
         Ok(()) => {}
         Err(error) if locked(&error) => {
             store_findings = vec![NotRead::InUse.finding()];
         }
+        // Approvals can't start on it either. Damage that these reads don't meet is
+        // found by the full check only.
         Err(error) if cortexkit_store::sqlite_error_is_damaged(&error) => {
-            if mode == Mode::Full {
-                store_findings.push(store_corrupt());
-            }
+            store_findings.push(store_corrupt());
         }
         Err(_) => return Err(CheckError),
     }

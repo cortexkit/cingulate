@@ -430,9 +430,28 @@ fn a_lone_shm_file_does_not_mean_the_store_is_in_use() {
 
     // The header check still applies when the store is not in use.
     fs::write(&path, b"not a SQLite header").unwrap();
-    let findings = checked(home.path(), Mode::Full);
-    assert_eq!(findings.len(), 1);
-    one(&findings, "store.corrupt", Severity::Error);
+    for mode in [Mode::Quick, Mode::Full] {
+        let findings = checked(home.path(), mode);
+        assert_eq!(findings.len(), 1, "{mode:?}: {findings:?}");
+        one(&findings, "store.corrupt", Severity::Error);
+    }
+}
+
+#[test]
+fn a_store_that_sqlite_cannot_read_is_reported_by_both_checks() {
+    let home = tempfile::tempdir().unwrap();
+    let (store, path) = seed(home.path());
+    drop(store);
+    // The file's header is right, but the list of tables behind it isn't.
+    let mut file = OpenOptions::new().write(true).open(&path).unwrap();
+    file.seek(SeekFrom::Start(100)).unwrap();
+    file.write_all(&[0xff; 64]).unwrap();
+    drop(file);
+    for mode in [Mode::Quick, Mode::Full] {
+        let findings = checked(home.path(), mode);
+        assert_eq!(findings.len(), 1, "{mode:?}: {findings:?}");
+        one(&findings, "store.corrupt", Severity::Error);
+    }
 }
 
 #[test]
