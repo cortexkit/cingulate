@@ -800,6 +800,9 @@ impl ConsentStore {
                     settlements.push(old);
                 }
             }
+            // A repeated filing returned its open card above, also when one of
+            // that card's permissions has ended since.
+            grant_cards::refuse_ended_filing(&request, flow_secrets.as_ref(), now_ms)?;
             let seq: i64 = tx.query_row(
                 "UPDATE cingulate_id_seq SET value=value+1 \
                  WHERE singleton=1 AND value<9223372036854775807 RETURNING value",
@@ -1443,6 +1446,12 @@ impl ConsentStore {
                         "choice must name an option",
                     ));
                 }
+                grant_cards::refuse_ended_approval(
+                    &record.request,
+                    flow_secrets.as_ref(),
+                    choice,
+                    now_ms,
+                )?;
                 let presence = match card_answer.check(&record.request, choice)
                     .and_then(|required| card_answer.verified(required)) {
                     Ok(verified) => verified,

@@ -1328,3 +1328,39 @@ async fn an_install_card_says_when_a_permission_ends_and_what_it_replaces() {
     members.sort();
     assert_eq!(members, ["payload_b64url", "record_b64url", "rows"]);
 }
+
+#[cfg(test)]
+#[tokio::test]
+async fn an_install_is_refused_once_one_of_its_permissions_has_ended() {
+    let f = fixture(true).await;
+    let phone = grant_card::phone();
+    let grants = limited_install();
+    let id = f.request(&basal(), filing(&grants)).await;
+    f.clock.set(NOW as i64 + 1_000);
+    let signatures = json!(grants
+        .iter()
+        .map(|grant| grant.sign(7).0)
+        .collect::<Vec<_>>());
+    let approval = answer(&id, "install", Some(signatures));
+    let refused = f
+        .call(&phone, "consent.answer", approval)
+        .await
+        .unwrap_err();
+    refusal(
+        &json!({"reply":{"error":refused}}),
+        "elicitation_expired",
+        "has ended",
+    );
+    assert!(outbox(&f).is_empty());
+
+    let refused = f.call(&basal(), "consent.request", filing(&grants)).await;
+    refusal(
+        &json!({"reply":{"error":refused.unwrap_err()}}),
+        "elicitation_invalid_request",
+        "flow_install.secrets[1].grant.payload_b64url.expires_at_ms: has passed",
+    );
+    let declined = f
+        .ok(&phone, "consent.answer", answer(&id, "decline", None))
+        .await;
+    assert_eq!(declined["ok"], true, "{declined}");
+}

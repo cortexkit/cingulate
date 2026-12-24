@@ -12,7 +12,7 @@ use super::*;
 use crate::watch_pending::Watch;
 
 pub const CORPUS: &str = "grant-card-alternatives-v1";
-const FEATURE: &str = "grant-card-alternatives";
+pub const FEATURE: &str = "grant-card-alternatives";
 const REQUEST: &str = "01HF7YAT000000000000000001";
 const LOCAL_EXPIRY: u64 = NOW + 300_000;
 
@@ -30,6 +30,14 @@ fn alternatives() -> [GrantInput; 3] {
         workers: Some(true),
     };
     [hour, lasting, workers]
+}
+
+/// The same access for an hour and until revoked, on a card without a local
+/// statement, so that it stays open until `delivery`.
+#[allow(dead_code)]
+pub fn hour_or_lasting(delivery: u64) -> [Value; 2] {
+    let [hour, lasting, _] = alternatives();
+    [entry(hour, delivery), entry(lasting, delivery)]
 }
 
 fn destination_use(host: &str) -> Value {

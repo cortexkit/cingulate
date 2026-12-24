@@ -1,16 +1,77 @@
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
-use cingulate_decode::{GrantLocalAnswer, GrantRequest};
+use cingulate_decode::{
+    ConsentRequest, FlowInstallSecrets, GrantCardBody, GrantLocalAnswer, GrantRequest,
+};
 use rusqlite::{params, Connection};
 
 use crate::{
-    record::BatchGrantContainer, refuse, AnswerProvenance, ElicitationRecord, Error, GrantApproval,
-    Result, State,
+    chooses_grant, record::BatchGrantContainer, refuse, AnswerProvenance, ElicitationRecord, Error,
+    GrantApproval, Result, State,
 };
 
 type Container = (String, Vec<u8>);
 
 fn invalid(message: &str) -> Error {
     refuse("elicitation_invalid_answer", message)
+}
+
+/// Refuse a new card for a permission that has already ended: nobody could use
+/// what the person approves on it.
+pub(super) fn refuse_ended_filing(
+    request: &ConsentRequest,
+    install: Option<&FlowInstallSecrets>,
+    now_ms: i64,
+) -> Result<()> {
+    let records = request.grant.iter().flat_map(|grant| {
+        let entries = grant.entries().iter().enumerate();
+        entries.map(|(index, entry)| (grant.entry_path(index), entry))
+    });
+    let install_grants = install.iter().flat_map(|install| {
+        install.grants.iter().map(|grant| {
+            let path = format!("flow_install.secrets[{}].grant", grant.index);
+            (path, &grant.body)
+        })
+    });
+    for (path, entry) in records.chain(install_grants) {
+        if entry.ended(now_ms).map_err(Error::Refused)? {
+            return Err(refuse(
+                "elicitation_invalid_request",
+                &format!("{path}.payload_b64url.expires_at_ms: has passed"),
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Refuse to sign a permission that ended while its card was open. The card
+/// stays open, because its other choices can still be right.
+pub(super) fn refuse_ended_approval(
+    request: &ConsentRequest,
+    install: Option<&FlowInstallSecrets>,
+    choice: &str,
+    now_ms: i64,
+) -> Result<()> {
+    let approved: Vec<&GrantCardBody> = match &request.grant {
+        Some(GrantRequest::Single(entry)) if choice == "approve" => vec![entry],
+        Some(grant) => {
+            let signed = grant.signed_things(choice).map_err(Error::Refused)?;
+            signed.records.into_iter().map(|(_, entry)| entry).collect()
+        }
+        None if chooses_grant(request, choice) => install
+            .iter()
+            .flat_map(|install| install.grants.iter().map(|grant| &grant.body))
+            .collect(),
+        None => vec![],
+    };
+    for entry in approved {
+        if entry.ended(now_ms).map_err(Error::Refused)? {
+            return Err(refuse(
+                "elicitation_expired",
+                "this choice's permission has ended; the card stays open for its other choices",
+            ));
+        }
+    }
+    Ok(())
 }
 
 pub(super) fn containers(

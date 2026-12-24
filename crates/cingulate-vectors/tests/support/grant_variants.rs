@@ -19,13 +19,13 @@ use grant_card::{capture, refused, DELIVERY, NOW};
 
 const LOCAL: &str = "10000000000000000000000000000000";
 const PAIRED: &str = "20000000000000000000000000000000";
-const ISSUED: u64 = NOW - 1_000;
+pub const ISSUED: u64 = NOW - 1_000;
 
-fn guards() -> Stamp {
+pub fn guards() -> Stamp {
     grant_card::filer("claustrum")
 }
 
-async fn fixture() -> Fixture {
+pub async fn fixture() -> Fixture {
     let f = grant_card::fixture().await;
     f.pin_store_instance(watch_pending::INSTANCE);
     f
@@ -54,7 +54,7 @@ fn record(entry: &Value) -> Record {
     .unwrap()
 }
 
-fn signature(entry: &Value, scalar: [u8; 32]) -> Value {
+pub fn signature(entry: &Value, scalar: [u8; 32]) -> Value {
     p256_signature(entry, scalar).0
 }
 
@@ -80,7 +80,7 @@ fn assert_container(container: &Value, entry: &Value, signature: &Value) {
     );
 }
 
-fn outbox(f: &Fixture) -> Vec<String> {
+pub fn outbox(f: &Fixture) -> Vec<String> {
     f.sql()
         .prepare("SELECT grant_id FROM grant_card_outbox ORDER BY grant_id")
         .unwrap()
@@ -96,7 +96,7 @@ fn id(file: &Value) -> &str {
         .unwrap_or_else(|| panic!("filing failed: {file}"))
 }
 
-fn features(variant: &str) -> Value {
+pub fn features(variant: &str) -> Value {
     json!([
         "grant-card",
         "grant-card-groups",

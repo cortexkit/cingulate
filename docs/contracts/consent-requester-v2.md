@@ -1472,7 +1472,11 @@ is available.
 
 The card defaults to Decline. Omit `expires_in_ms` to use the record's
 `deliver_until_ms`. A passed delivery deadline or a requested card expiry after
-that deadline refuses `elicitation_invalid_request`. On decline, the owner sees
+that deadline refuses `elicitation_invalid_request`. Since 0.75.0 so does a payload whose
+own `expires_at_ms` has passed, on every card that carries permissions: nobody could use
+what the card approves. A repeated filing still returns its open card. If the permission
+ends while the card is open, approving it refuses `elicitation_expired` and the card stays
+open. On decline, the owner sees
 the ordinary `answered` record with `answered_choice_id: "decline"`; `consent.get`,
 `consent.await`, and `consent.answers` return no `grant_container_b64url`.
 

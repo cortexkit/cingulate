@@ -177,6 +177,15 @@ impl GrantCardBody {
         })
     }
 
+    /// Whether the permission itself has ended. Its time runs from the record's
+    /// issue, so it can end while the card can still be answered.
+    pub fn ended(&self, now_ms: i64) -> Result<bool, Refusal> {
+        Ok(self
+            .payload()?
+            .expires_at_ms()
+            .is_some_and(|at| at <= now_ms))
+    }
+
     /// The issuer on the unsigned record. Grant cards check only the payload's
     /// issuer; a grant carried on an automation install card checks both.
     pub fn record_issuer(&self) -> Result<String, Refusal> {

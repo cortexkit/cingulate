@@ -1090,6 +1090,13 @@ asks the person to "Verify it's you" (for example with biometrics or a password)
 signing; Cingulate does not call `operator.confirm`. A malformed `grantSignature`
 returns `elicitation_invalid_answer` and leaves the card pending. Cingulate checks
 only the shape; the enforcing guard verifies the container.
+
+A permission's time runs from the filing, so it can end while its card is still open.
+Since 0.75.0 approving it then refuses `elicitation_expired`, and nothing is signed or
+sent. This holds for every card that approves permissions, an automation's install card
+included. **On a card that is still open, this refusal is about the choice and not about
+the card: keep the card and its other choices.**
+
 See the [requester contract](consent-requester-v2.md#grant-cards-0450) and
 the [served examples](../../test-vectors/grant-card-v1/README.md), including the
 [automation and secret card samples](../../test-vectors/grant-card-secrets-v1/README.md).
