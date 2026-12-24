@@ -57,6 +57,12 @@ offer every choice it was served:
   statement or a settings plan, an unknown member leaves only Decline. A member
   beside the plan, such as [`fieldTexts`](#what-changes-in-words-0780), isn't signed,
   and an app that doesn't know it may ignore it.
+- **Compare data, never wording.** Beside signed content, a card repeats it for
+  people: `title`, `prompt`, `facts`, `lines`, a permission's `card` and the rows of an
+  automation's install card. Another version may word or order these differently, so
+  don't refuse a card because they differ from the text that the app makes itself.
+  Draw your own reading of the signed content. Data with one form, such as a
+  digest, an ID or `expiresAtMs`, still has to agree with it where this contract says so.
 
 Four members predate this rule and go to every app. An app must know them:
 
@@ -76,6 +82,8 @@ under the same id:
 - `expiresAtMs`, `blockUntilMs`, `servedAtMs`, `noAnswer`, displayed names and
   [`target.id`](#the-picture-of-a-service-0780) (0.78.0)
 - `requirePresence`: without the check, the approval is refused
+- `signing` of a permission (0.80.0): a tap that is no longer enough is refused, see
+  [Signing with a tap](#signing-with-a-tap-0800)
 - `cardPicks`: an answer with the old `picksDigest` is refused with
   `elicitation_card_changed`
 - a settings card that asks again: see `round` and `expectedRound` under
@@ -1441,10 +1449,9 @@ automation holder or secret subject requires `grant-card-secrets`, plus
 `grant-card-groups` if it contains action groups. Declare these features in
 addition to `grant-card`. Readers without a required feature see the same
 list, watch, get and answer behavior as readers without `grant-card`.
-Don't compare `card` with a rendering of your own, and never refuse a card because the
-two differ: the app and the computer can have different versions of
-`cingulate-grant`, which may word or order the same permission differently. The
-signed payload is what counts, so show your own reading of it.
+Show your own reading of the signed payload, and don't refuse a card because `card`
+differs from it: the app and the computer can have different versions of
+`cingulate-grant`.
 Display every row, listed computer and duration. Cingulate asks Connected Devices
 for computer names; missing names, unavailable reads, and timeouts never hide a
 computer. Since 0.70.0 a Fonso's row carries its name from Agents and Projects
