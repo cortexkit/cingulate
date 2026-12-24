@@ -408,6 +408,7 @@ async fn reopen(fixture: &mut Fixture) {
     use subc_protocol::ModuleHelloAckBody;
     let path = fixture.sql().path().unwrap().to_owned();
     fixture.handler = Handler::new(Options {
+        number_floor: Some(std::sync::Arc::new(|| 0)),
         clock: fixture.clock.clone(),
         sweep_timer: false,
         data_home: Path::new(&path).parent().unwrap().to_str().unwrap().into(),

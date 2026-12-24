@@ -623,10 +623,10 @@ impl ConsentStore {
             crate::open_cards::check_room(
                 tx,
                 "SELECT COUNT(*) FROM access_asks \
-                 WHERE state IN ('pending:head','pending:user') AND principal=?1 AND owner=?2",
+                 WHERE state>='pending:' AND state<'pending;' AND principal=?1 AND owner=?2",
                 params![identity.principal, serde_json::to_string(&identity.asker)?],
             )?;
-            let seq: i64 = tx.query_row("UPDATE cingulate_id_seq SET value=value+1 WHERE singleton=1 AND value<9223372036854775807 RETURNING value", [], |r| r.get(0))?;
+            let seq = crate::numbers::next_id(tx)?;
             let mut record = AccessRecord { elicitation_id: format!("acc_{seq}"), state: if identity.scope_kind == "worker" && !request.informational() { "pending:head" } else { "pending:user" }.into(), request, identity, created_at_ms: now, surfaces: vec![], attempts: vec![], attempts_dropped: 0, escalation_note: None, outcome: None, note: None, answered_by: None, presence: None, withdrawn_by: None, settled_at_ms: None, answered_uptime_ms: None, unclaimed: false };
             record.surfaces.push(json!({"surface":if record.state == "pending:head" { "head" } else { "user" },"at_ms":now,"answers":record.answers()}));
             crate::card_size::check([record.phone_wire(None, None), record.requester_read_wire(None)])?;

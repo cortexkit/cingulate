@@ -222,6 +222,7 @@ pub fn phone_bind() -> RouteBindRequest {
 }
 pub fn handler(runtime: Arc<Runtime>) -> Handler {
     let handler = Handler::new(Options {
+        number_floor: Some(std::sync::Arc::new(|| 0)),
         sweep_timer: false,
         ..Default::default()
     });
@@ -366,6 +367,7 @@ impl DurableFixture {
         let clock = Arc::new(FixtureClock(AtomicI64::new(NOW_MS)));
         let revoke_suffixes = Mutex::new(ChaCha20Rng::seed_from_u64(0));
         let handler = Handler::new(Options {
+            number_floor: Some(std::sync::Arc::new(|| 0)),
             data_home: data_home.into(),
             clock: clock.clone(),
             revoke_id_source: Some(Arc::new(move || {

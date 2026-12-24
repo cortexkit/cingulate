@@ -406,6 +406,7 @@ impl Fixture {
         data_home: &str,
     ) -> Handler {
         Handler::new(Options {
+            number_floor: Some(Arc::new(|| 0)),
             clock: clock.clone(),
             resolver: resolver.clone(),
             notifier: recorder.clone(),

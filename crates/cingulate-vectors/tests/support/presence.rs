@@ -90,6 +90,7 @@ impl WatchSink for Sink {
 pub async fn generate() -> BTreeMap<String, Vec<u8>> {
     let clock = Arc::new(FixedClock(watch::channel(NOW).0));
     let h = Handler::new(Options {
+        number_floor: Some(std::sync::Arc::new(|| 0)),
         clock: clock.clone(),
         ..Options::default()
     });

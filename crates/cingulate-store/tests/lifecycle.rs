@@ -64,8 +64,9 @@ impl Scratch {
         Connection::open(path).unwrap()
     }
 
+    /// With small numbers, so that tests can name ids and positions.
     fn open(&self, now: i64) -> (ConsentStore, Vec<ElicitationRecord>) {
-        ConsentStore::open(&self.descriptor, now).unwrap()
+        ConsentStore::open_with_number_floor(&self.descriptor, now, Arc::new(|| 0)).unwrap()
     }
 }
 

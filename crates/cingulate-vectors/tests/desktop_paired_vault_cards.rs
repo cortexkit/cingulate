@@ -186,6 +186,7 @@ async fn record(files: &mut BTreeMap<String, Vec<u8>>, sample: Sample) {
     let scratch = tempfile::tempdir().unwrap();
     let data_home = scratch.path().to_str().unwrap();
     let handler = Handler::new(Options {
+        number_floor: Some(std::sync::Arc::new(|| 0)),
         data_home: data_home.into(),
         sweep_timer: false,
         clock: Arc::new(TestClock::new(now)),

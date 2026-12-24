@@ -27,8 +27,12 @@ fn normalized_phone(record: &ElicitationRecord, fixture_id: &str) -> Value {
 #[tokio::test]
 async fn stored_phone_projections_match_all_record_vectors() {
     let dir = tempfile::tempdir().unwrap();
-    let (store, settlements) =
-        ConsentStore::open(&descriptor(&dir.path().join("records.sqlite")), NOW).unwrap();
+    let (store, settlements) = ConsentStore::open_with_number_floor(
+        &descriptor(&dir.path().join("records.sqlite")),
+        NOW,
+        std::sync::Arc::new(|| 0),
+    )
+    .unwrap();
     assert!(settlements.is_empty());
     let identity = RequestIdentity {
         quick_session: false,

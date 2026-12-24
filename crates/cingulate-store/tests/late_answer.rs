@@ -57,7 +57,9 @@ impl Scratch {
     }
 
     fn open(&self, now: i64) -> ConsentStore {
-        ConsentStore::open(&self.descriptor, now).unwrap().0
+        ConsentStore::open_with_number_floor(&self.descriptor, now, std::sync::Arc::new(|| 0))
+            .unwrap()
+            .0
     }
 
     /// Every outbox row as (elicitation_id, purpose, body_json, status).

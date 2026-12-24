@@ -111,7 +111,8 @@ fn migrated_pending_prefrontal_pointer_uses_new_bus_subject_and_message_id() {
     )
     .unwrap();
     drop(conn);
-    let (store, _) = ConsentStore::open(&descriptor, 100).unwrap();
+    let (store, _) =
+        ConsentStore::open_with_number_floor(&descriptor, 100, std::sync::Arc::new(|| 0)).unwrap();
     let pending = store
         .card_settled_pending_for_reader("prefrontal", 64)
         .unwrap();

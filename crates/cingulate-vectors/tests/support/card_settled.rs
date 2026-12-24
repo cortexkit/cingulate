@@ -12,7 +12,8 @@ pub fn corpus() -> PathBuf {
 pub fn generate() -> BTreeMap<String, Vec<u8>> {
     let dir = tempfile::tempdir().unwrap();
     let descriptor = storage_descriptor(None, dir.path().to_str().unwrap());
-    let (store, _) = ConsentStore::open(&descriptor, 100).unwrap();
+    let (store, _) =
+        ConsentStore::open_with_number_floor(&descriptor, 100, std::sync::Arc::new(|| 0)).unwrap();
     let mut files = BTreeMap::new();
     for filer in ["aft", "plexus", "basal", "broca"] {
         let principal = format!("reserved:{filer}");

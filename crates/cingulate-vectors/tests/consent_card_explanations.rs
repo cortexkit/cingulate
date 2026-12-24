@@ -85,6 +85,7 @@ fn explanation_checksums_cover_exactly_the_served_corpus() {
 async fn reopen(fixture: &mut Fixture) {
     let path = fixture.sql().path().unwrap().to_owned();
     fixture.handler = Handler::new(Options {
+        number_floor: Some(std::sync::Arc::new(|| 0)),
         clock: fixture.clock.clone(),
         sweep_timer: false,
         data_home: Path::new(&path).parent().unwrap().to_str().unwrap().into(),

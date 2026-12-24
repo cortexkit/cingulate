@@ -420,8 +420,23 @@ async fn missing_or_unusable_cursors_start_with_a_reread() {
     let id = fixture.request(&stamp("direct"), app_body()).await;
     let mut watch = live(&fixture).await;
     answer(&fixture, &id).await;
-    let head = version(&watch.next_value().await);
+    let lost = version(&watch.next_value().await);
     close(watch).await;
+    let head = lost + 1000;
+    fixture
+        .sql()
+        .execute(
+            "UPDATE cingulate_changes SET version=?2 WHERE version=?1",
+            [lost, head],
+        )
+        .unwrap();
+    fixture
+        .sql()
+        .execute(
+            "UPDATE sqlite_sequence SET seq=?1 WHERE name='cingulate_changes'",
+            [head],
+        )
+        .unwrap();
     for params in [
         json!({}),
         json!({"cursor":null}),
@@ -434,6 +449,9 @@ async fn missing_or_unusable_cursors_start_with_a_reread() {
         // Another store instance, and a version this store never reached.
         json!({"cursor":{"instance":"another-store","version":head}}),
         json!({"cursor":{"instance":INSTANCE,"version":head + 1}}),
+        // Below the newest version, but not in the log: a restored store has
+        // lost it, and has gone on counting since.
+        json!({"cursor":{"instance":INSTANCE,"version":lost}}),
     ] {
         let mut watch = Watch::open(&fixture.handler, &phone::phone_stamp(), params.clone());
         assert!(is_reread(&watch.next_value().await), "{params}");

@@ -34,6 +34,8 @@ mod open_cards;
 pub use card_settled::{
     CardSettled, CardSettledCounts, CARD_SETTLED_PENDING_CAP, CARD_SETTLED_READERS,
 };
+mod numbers;
+pub use numbers::NumberFloor;
 mod person_notice;
 mod principal;
 pub use principal::{
@@ -427,11 +429,16 @@ pub struct Change {
 pub struct ChangePage {
     /// Names this store file, so a cursor from another store is recognized.
     pub instance: String,
-    /// The newest version written; a cursor beyond it is unknown.
+    /// The newest version written. Versions rise but have gaps, so the
+    /// distance between two of them says nothing about the number of changes.
     pub head: i64,
     /// Versions at or below this were compacted away. A cursor below it cannot
     /// be replayed in full.
     pub pruned_through: i64,
+    /// Whether the requested version is in the log, or is `pruned_through`. The
+    /// log of a restored store lacks the versions from after its backup, and a
+    /// reader that has seen one of them must not continue from it.
+    pub known: bool,
     /// How many distinct cards changed after the requested version.
     pub backlog: i64,
     /// Up to the requested number of those cards, oldest latest change first.
@@ -475,6 +482,16 @@ impl ConsentStore {
         descriptor: &StorageDescriptor,
         now_ms: i64,
     ) -> Result<(Self, Vec<ElicitationRecord>)> {
+        Self::open_with_number_floor(descriptor, now_ms, numbers::wall_clock())
+    }
+
+    /// Open with a floor other than the wall clock. Tests and sample generators
+    /// use 0 to get small, reproducible ids and positions.
+    pub fn open_with_number_floor(
+        descriptor: &StorageDescriptor,
+        now_ms: i64,
+        number_floor: NumberFloor,
+    ) -> Result<(Self, Vec<ElicitationRecord>)> {
         let db = open_sqlite(descriptor)?;
         let rewritten = Arc::new(AtomicU64::new(0));
         let count = rewritten.clone();
@@ -509,6 +526,7 @@ impl ConsentStore {
                 outcome.recorded, outcome.chain_max
             ))));
         }
+        db.with_conn(|conn| numbers::register(conn, number_floor))?;
         let store = Self {
             db,
             change_log_rows: CHANGE_LOG_ROWS,
@@ -583,6 +601,12 @@ impl ConsentStore {
                 [],
                 |row| row.get(0),
             )?;
+            let known = version == pruned_through
+                || tx.query_row(
+                    "SELECT EXISTS(SELECT 1 FROM cingulate_changes WHERE version=?1)",
+                    [version],
+                    |row| row.get(0),
+                )?;
             let backlog: i64 = tx.query_row(
                 "SELECT COUNT(DISTINCT elicitation_id) FROM cingulate_changes WHERE version>?1",
                 [version],
@@ -622,6 +646,7 @@ impl ConsentStore {
                 instance,
                 head,
                 pruned_through,
+                known,
                 backlog,
                 changes,
             })
@@ -635,7 +660,9 @@ impl ConsentStore {
     fn transaction<T>(&self, f: impl FnOnce(&Transaction<'_>) -> Result<T>) -> Result<T> {
         self.read(|conn| {
             let tx = Transaction::new_unchecked(conn, TransactionBehavior::Immediate)?;
+            let versions = numbers::Versions::read(&tx)?;
             let value = f(&tx)?;
+            versions.raise(&tx)?;
             tx.commit()?;
             Ok(value)
         })
@@ -841,12 +868,7 @@ impl ConsentStore {
                  WHERE owner=?1 AND state='pending' AND (expires_at_ms IS NULL OR expires_at_ms>?2)",
                 params![identity.owner, now_ms],
             )?;
-            let seq: i64 = tx.query_row(
-                "UPDATE cingulate_id_seq SET value=value+1 \
-                 WHERE singleton=1 AND value<9223372036854775807 RETURNING value",
-                [],
-                |row| row.get(0),
-            )?;
+            let seq = numbers::next_id(tx)?;
             let mut subject = identity.subject.clone();
             if let Some(name) = &identity.resolved_name {
                 subject.label = name.clone();
@@ -2224,8 +2246,10 @@ fn terminal(
     )?;
     save(conn, record)?;
     conn.execute(
-        "INSERT INTO elicitation_answers(elicitation_id,owner,settled_at_ms) \
-         SELECT elicitation_id,owner,settled_at_ms FROM elicitation_records WHERE elicitation_id=?1",
+        "INSERT INTO elicitation_answers(cursor,elicitation_id,owner,settled_at_ms) \
+         SELECT max(cingulate_number_floor(),COALESCE((SELECT seq FROM sqlite_sequence \
+                WHERE name='elicitation_answers'),0)+1),elicitation_id,owner,settled_at_ms \
+         FROM elicitation_records WHERE elicitation_id=?1",
         [&record.elicitation_id],
     )?;
     card_settled::enqueue(conn, record)?;
@@ -2330,20 +2354,23 @@ fn prune(conn: &Connection, now_ms: i64, change_log_rows: i64) -> Result<()> {
     )?;
     // Keep the newest change-log rows. Record the compaction boundary before
     // deleting, so a watch cursor inside the deleted range is detected as
-    // stale and answered with a reread rather than a replay with gaps. Both
-    // statements touch no row when nothing is due, so a routine sweep writes
-    // nothing and does not wake open watches.
-    conn.execute(
-        "UPDATE cingulate_change_log SET pruned_through=MAX(pruned_through, \
-         COALESCE((SELECT seq FROM sqlite_sequence WHERE name='cingulate_changes'),0)-?1) \
-         WHERE singleton=1 AND pruned_through< \
-         COALESCE((SELECT seq FROM sqlite_sequence WHERE name='cingulate_changes'),0)-?1",
-        [change_log_rows],
-    )?;
-    conn.execute(
-        "DELETE FROM cingulate_changes WHERE version<=\
-         (SELECT pruned_through FROM cingulate_change_log WHERE singleton=1)",
-        [],
-    )?;
+    // stale and answered with a reread rather than a replay with gaps. Nothing
+    // is written when nothing is due, so a routine sweep does not wake open
+    // watches. Rows are counted, because versions have gaps.
+    let newest_to_delete: Option<i64> = conn
+        .query_row(
+            "SELECT version FROM cingulate_changes ORDER BY version DESC LIMIT 1 OFFSET ?1",
+            [change_log_rows],
+            |row| row.get(0),
+        )
+        .optional()?;
+    if let Some(version) = newest_to_delete {
+        conn.execute(
+            "UPDATE cingulate_change_log SET pruned_through=?1 \
+             WHERE singleton=1 AND pruned_through<?1",
+            [version],
+        )?;
+        conn.execute("DELETE FROM cingulate_changes WHERE version<=?1", [version])?;
+    }
     Ok(())
 }

@@ -851,6 +851,9 @@ pub struct Options {
     pub clock: Arc<dyn Clock>,
     /// Override revoke ID randomness for tests and sample generators.
     pub revoke_id_source: Option<cingulate_store::RevokeIdSource>,
+    /// The smallest id or position to give out next; the wall clock if unset.
+    /// Sample generators use 0 to get small, reproducible numbers.
+    pub number_floor: Option<cingulate_store::NumberFloor>,
     /// Override this computer's suspend-inclusive uptime source.
     pub uptime_clock: Option<cingulate_store::UptimeClock>,
     pub resolver: Arc<dyn Resolver>,
@@ -869,6 +872,7 @@ impl Default for Options {
         Self {
             clock: Arc::new(SystemClock),
             revoke_id_source: None,
+            number_floor: None,
             uptime_clock: None,
             resolver: Arc::new(UnavailableResolver),
             notifier: Arc::new(NoopNotifier),
@@ -1429,8 +1433,11 @@ impl Handler {
     }
 
     async fn try_open(&self, descriptor: &StorageDescriptor) -> Result<(), cingulate_store::Error> {
-        let (mut store, mut settlements) =
-            ConsentStore::open(descriptor, self.inner.options.clock.now_ms())?;
+        let now = self.inner.options.clock.now_ms();
+        let (mut store, mut settlements) = match &self.inner.options.number_floor {
+            Some(floor) => ConsentStore::open_with_number_floor(descriptor, now, floor.clone())?,
+            None => ConsentStore::open(descriptor, now)?,
+        };
         if let Some(clock) = &self.inner.options.uptime_clock {
             store.set_uptime_clock(clock.clone());
         }

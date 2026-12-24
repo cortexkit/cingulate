@@ -444,15 +444,17 @@ same meaning as on `consent.list_pending` and `consent.get`.
 | `{"type":"changed","cursor":C,"card":Card}` | A phone-visible card was created, answered, withdrawn, expired or settled (an execution report), or a permission ask changed. `card` is byte for byte the phone `consent.get` projection of that card with the watch's `clientFeatures`, package bodies included; only `servedAtMs` has its own time. |
 | `{"type":"removed","cursor":C,"elicitation_id":Id}` | The card is no longer readable by phone `consent.get`: retention pruned it, or it is a permission ask that never reached the user. |
 
-There is no snapshot message. A usable cursor is one this store minted, not
-older than its retained change log and not ahead of it. A missing, malformed,
-foreign, future or too-old cursor gets `reread` as the first item and is not an
-error.
+There is no snapshot message. A usable cursor is one that this store's change log
+still contains, or the newest one it has removed. Any other cursor gets `reread` as
+the first item and is not an error: a missing, malformed, foreign or too old one,
+and one from after a backup that was restored since, whose change the store no longer
+knows.
 
 **Cursor** `C` is an object `{"instance": String, "version": Integer}`. The
 phone stores the cursor of the last item it applied and echoes it back
 unchanged; it must not construct or interpret it. `instance` names the store
-file, and `version` increases with every item, so applying an item twice is
+file, and `version` increases with every item, with gaps of any size, so applying
+an item twice is
 harmless: keep, per card, the item with the highest version. A watch opened
 with a usable cursor replays every card that changed after it, one item per
 card at that card's latest change, in version order, and then continues live.

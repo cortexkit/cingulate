@@ -226,6 +226,7 @@ impl Scene {
         let scratch = tempdir().unwrap();
         let clock = Arc::new(TestClock::new(NOW));
         let handler = Handler::new(Options {
+            number_floor: Some(std::sync::Arc::new(|| 0)),
             data_home: scratch.path().to_str().unwrap().to_owned(),
             sweep_timer: false,
             clock: clock.clone(),

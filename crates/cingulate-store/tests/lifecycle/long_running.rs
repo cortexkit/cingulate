@@ -274,3 +274,160 @@ fn a_kept_fleet_removal_remembers_when_the_person_asked() {
         .unwrap();
     assert_eq!(requested(), Some(300));
 }
+
+/// Everything the store has given out: ids, positions and versions.
+#[derive(Debug, Default)]
+struct GivenOut {
+    ids: Vec<String>,
+    positions: Vec<i64>,
+    versions: Vec<i64>,
+    lists: Vec<i64>,
+}
+
+impl GivenOut {
+    /// File and answer one card and one permission request, and note all numbers.
+    fn note(&mut self, store: &ConsentStore, now: i64) {
+        let owner = identity("direct", "s");
+        let known = store.changes_after(0, 1000).unwrap().head;
+        let card = store.create(&owner, request(), now).unwrap().record;
+        let id = card.elicitation_id;
+        self.lists.push(store.pending_revision().unwrap());
+        store.answer(&id, "allow_once", now).unwrap();
+        self.lists.push(store.pending_revision().unwrap());
+        self.positions
+            .push(store.answers(&owner.owner, 0, now).unwrap().cursor);
+        let revoke = store
+            .enqueue_grant_revoke("plexus", &id, None, now)
+            .unwrap();
+        let number = revoke.event.revoke_id.split('_').nth(1).unwrap().to_owned();
+        self.ids.extend([id, format!("rvk_{number}")]);
+        let changes = store.changes_after(known, 1000).unwrap().changes;
+        self.versions
+            .extend(changes.iter().map(|change| change.version));
+    }
+}
+
+#[test]
+fn a_restored_store_gives_out_no_number_twice() {
+    let scratch = Scratch::new();
+    let clock = Arc::new(std::sync::atomic::AtomicI64::new(1_000_000));
+    let open = || {
+        let clock = clock.clone();
+        let floor = Arc::new(move || clock.load(Ordering::Relaxed));
+        ConsentStore::open_with_number_floor(&scratch.descriptor, 100, floor)
+            .unwrap()
+            .0
+    };
+    let StorageBackend::Sqlite { path } = &scratch.descriptor.backend else {
+        unreachable!()
+    };
+    let backup = scratch.root.join("backup.db");
+    let mut given = GivenOut::default();
+
+    let store = open();
+    given.note(&store, 100);
+    let kept = *given.versions.last().unwrap();
+    drop(store);
+    fs::copy(path, &backup).unwrap();
+
+    // What modules and apps have seen after the backup.
+    let store = open();
+    for _ in 0..5 {
+        clock.fetch_add(1000, Ordering::Relaxed);
+        given.note(&store, 100);
+    }
+    let lost = *given.versions.last().unwrap();
+    assert!(store.changes_after(lost, 64).unwrap().known);
+    drop(store);
+
+    fs::copy(&backup, path).unwrap();
+    clock.fetch_add(1000, Ordering::Relaxed);
+    let store = open();
+    assert!(!store.changes_after(lost, 64).unwrap().known);
+    assert!(store.changes_after(kept, 64).unwrap().known);
+    for _ in 0..5 {
+        given.note(&store, 100);
+    }
+    let page = store.changes_after(lost, 64).unwrap();
+    assert!(!page.known && page.head > lost, "{page:?}");
+    assert!(store.changes_after(kept, 64).unwrap().known);
+
+    let unique: HashSet<_> = given.ids.iter().collect();
+    assert_eq!(unique.len(), given.ids.len(), "{:?}", given.ids);
+    for numbers in [&given.positions, &given.versions, &given.lists] {
+        assert!(
+            numbers.windows(2).all(|pair| pair[0] < pair[1]),
+            "{given:?}"
+        );
+    }
+}
+
+#[test]
+fn numbers_keep_rising_when_the_clock_goes_back() {
+    let scratch = Scratch::new();
+    let open = |floor: i64| {
+        ConsentStore::open_with_number_floor(&scratch.descriptor, 100, Arc::new(move || floor))
+            .unwrap()
+            .0
+    };
+    let mut given = GivenOut::default();
+    for floor in [5000, 1000, 1000, 6000] {
+        given.note(&open(floor), 100);
+    }
+    for numbers in [&given.positions, &given.versions, &given.lists] {
+        assert!(
+            numbers.windows(2).all(|pair| pair[0] < pair[1]),
+            "{given:?}"
+        );
+    }
+    assert_eq!(given.positions, [5000, 5001, 5002, 6000]);
+}
+
+#[test]
+fn changes_of_one_transaction_keep_their_own_versions() {
+    let scratch = Scratch::new();
+    let clock = Arc::new(std::sync::atomic::AtomicI64::new(5));
+    let floor = clock.clone();
+    let floor = Arc::new(move || floor.load(Ordering::Relaxed));
+    let (store, _) = ConsentStore::open_with_number_floor(&scratch.descriptor, 0, floor).unwrap();
+    let owner = identity("direct", "s");
+    for _ in 0..4 {
+        store.create(&owner, request(), 0).unwrap();
+    }
+    let head = store.changes_after(0, 64).unwrap().head;
+    assert_eq!(head, 8, "four cards from 5 on");
+    // Four cards expire together while the clock has hardly moved on, so that
+    // the new versions overlap with the ones they had a moment before.
+    clock.store(10, Ordering::Relaxed);
+    assert_eq!(store.sweep(60_000).unwrap().len(), 4);
+    let page = store.changes_after(head, 64).unwrap();
+    assert_eq!((page.backlog, page.changes.len()), (4, 4));
+    let versions: Vec<_> = page.changes.iter().map(|change| change.version).collect();
+    assert!(
+        versions.windows(2).all(|pair| pair[0] < pair[1]),
+        "{versions:?}"
+    );
+    assert!(versions[0] >= 10);
+    assert_eq!(page.head, *versions.last().unwrap());
+}
+
+#[test]
+fn the_change_log_keeps_a_number_of_changes_not_a_range_of_versions() {
+    let scratch = Scratch::new();
+    let clock = Arc::new(std::sync::atomic::AtomicI64::new(0));
+    let floor = clock.clone();
+    let floor = Arc::new(move || floor.fetch_add(1_000_000, Ordering::Relaxed));
+    let (mut store, _) =
+        ConsentStore::open_with_number_floor(&scratch.descriptor, 0, floor).unwrap();
+    store.set_change_log_rows(3);
+    let owner = identity("direct", "s");
+    for _ in 0..5 {
+        store.create(&owner, request(), 0).unwrap();
+    }
+    let before: Vec<_> = store.changes_after(0, 64).unwrap().changes;
+    store.sweep(0).unwrap();
+    let page = store.changes_after(before[1].version, 64).unwrap();
+    assert_eq!(page.pruned_through, before[1].version);
+    assert!(page.known, "the boundary itself can be continued from");
+    assert_eq!(page.changes, before[2..]);
+}

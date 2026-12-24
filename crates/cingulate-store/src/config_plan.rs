@@ -350,7 +350,9 @@ mod tests {
             storage_descriptor(None, self.root.to_str().unwrap())
         }
         fn open(&mut self) {
-            self.store = Some(ConsentStore::open(&self.descriptor(), 100).unwrap().0);
+            let descriptor = self.descriptor();
+            let opened = ConsentStore::open_with_number_floor(&descriptor, 100, Arc::new(|| 0));
+            self.store = Some(opened.unwrap().0);
         }
         fn db(&self) -> &ConsentStore {
             self.store.as_ref().unwrap()

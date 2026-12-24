@@ -287,6 +287,9 @@ Success: `{records: RequesterRecord[], cursor: integer, continuation?: integer}`
 * Cursor is a durable store-global answer-log position, not a count of this
   owner's records, not a card id and not a timestamp. Other owners and
   withdrawals also consume positions. Individual records carry no row cursor.
+  Positions only grow, and there are gaps of any size between them. A position is
+  never given out twice, also not after the store was restored from a backup, so a
+  saved cursor stays usable.
 * Each serialized page is below 3 MiB. On a partial page, `cursor` and
   `continuation` are the last returned row's position. Pass `continuation` as
   the next `since`; acknowledging that page cursor cannot discard unread rows.

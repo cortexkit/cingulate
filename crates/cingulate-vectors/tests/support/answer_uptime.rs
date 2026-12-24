@@ -125,6 +125,7 @@ async fn generate() -> Files {
     let wall = Arc::new(TestClock::new(NOW));
     let uptime_us = Arc::new(AtomicU64::new(0));
     let handler = Handler::new(Options {
+        number_floor: Some(std::sync::Arc::new(|| 0)),
         data_home: data_home.into(),
         sweep_timer: false,
         clock: wall.clone(),

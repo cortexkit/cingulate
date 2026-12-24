@@ -149,6 +149,7 @@ async fn record_case(files: &mut BTreeMap<String, Vec<u8>>, corpus: &str, name: 
     let scratch = tempfile::tempdir().unwrap();
     let data_home = scratch.path().to_str().unwrap().to_owned();
     let handler = ck_cingulate::Handler::new(ck_cingulate::Options {
+        number_floor: Some(std::sync::Arc::new(|| 0)),
         data_home: data_home.clone(),
         sweep_timer: false,
         clock: std::sync::Arc::new(support::TestClock::new(support::NOW)),
@@ -423,6 +424,7 @@ async fn record_phone_case(files: &mut BTreeMap<String, Vec<u8>>, corpus: &str, 
     let scratch = tempfile::tempdir().unwrap();
     let data_home = scratch.path().to_str().unwrap().to_owned();
     let handler = ck_cingulate::Handler::new(ck_cingulate::Options {
+        number_floor: Some(std::sync::Arc::new(|| 0)),
         data_home: data_home.clone(),
         sweep_timer: false,
         clock: std::sync::Arc::new(support::TestClock::new(support::NOW)),
@@ -730,6 +732,7 @@ async fn record_option_group_answer(
     let scratch = tempfile::tempdir().unwrap();
     let data_home = scratch.path().to_str().unwrap().to_owned();
     let handler = ck_cingulate::Handler::new(ck_cingulate::Options {
+        number_floor: Some(std::sync::Arc::new(|| 0)),
         data_home: data_home.clone(),
         sweep_timer: false,
         clock: std::sync::Arc::new(support::TestClock::new(support::NOW)),
@@ -1075,6 +1078,7 @@ async fn withdraw_case_store(case: &str) -> WithdrawCase {
     let scratch = tempfile::tempdir().unwrap();
     let data_home = scratch.path().to_str().unwrap().to_owned();
     let handler = ck_cingulate::Handler::new(ck_cingulate::Options {
+        number_floor: Some(std::sync::Arc::new(|| 0)),
         data_home: data_home.clone(),
         sweep_timer: false,
         clock: std::sync::Arc::new(support::TestClock::new(support::NOW)),
@@ -1381,6 +1385,7 @@ async fn astrocyte_card_wait_search_cards_match_real_handler() {
         let scratch = tempfile::tempdir().unwrap();
         let data_home = scratch.path().to_str().unwrap().to_owned();
         let handler = ck_cingulate::Handler::new(ck_cingulate::Options {
+            number_floor: Some(std::sync::Arc::new(|| 0)),
             data_home: data_home.clone(),
             sweep_timer: false,
             clock: std::sync::Arc::new(support::TestClock::new(support::NOW)),
@@ -1556,6 +1561,7 @@ async fn astrocyte_card_wait_search_cards_match_real_handler() {
         let scratch = tempfile::tempdir().unwrap();
         let data_home = scratch.path().to_str().unwrap().to_owned();
         let handler = ck_cingulate::Handler::new(ck_cingulate::Options {
+            number_floor: Some(std::sync::Arc::new(|| 0)),
             data_home: data_home.clone(),
             sweep_timer: false,
             clock: std::sync::Arc::new(support::TestClock::new(support::NOW)),
@@ -1995,6 +2001,7 @@ async fn record_awaited_work_media(
     let scratch = tempfile::tempdir().unwrap();
     let data_home = scratch.path().to_str().unwrap().to_owned();
     let handler = ck_cingulate::Handler::new(ck_cingulate::Options {
+        number_floor: Some(std::sync::Arc::new(|| 0)),
         data_home: data_home.clone(),
         sweep_timer: false,
         clock: std::sync::Arc::new(support::TestClock::new(support::NOW)),

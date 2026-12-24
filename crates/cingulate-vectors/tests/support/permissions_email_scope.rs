@@ -209,6 +209,7 @@ pub(super) fn handler(rows: BTreeMap<&'static str, Vec<Value>>) -> Handler {
             .collect(),
     );
     let handler = Handler::new(Options {
+        number_floor: Some(std::sync::Arc::new(|| 0)),
         sweep_timer: false,
         ..Default::default()
     });

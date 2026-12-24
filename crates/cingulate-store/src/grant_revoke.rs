@@ -667,14 +667,9 @@ fn enqueue(
         }
         return Ok(row);
     }
-    let seq: i64 = tx.query_row(
-        "UPDATE cingulate_id_seq SET value=value+1 \
-         WHERE singleton=1 AND value<9223372036854775807 RETURNING value",
-        [],
-        |row| row.get(0),
-    )?;
-    // A restored store can allocate the same sequence again. The suffix is
-    // sampled outside the database so a late confirmation cannot match on it.
+    let seq = crate::numbers::next_id(tx)?;
+    // The suffix is sampled outside the database, so that a late confirmation
+    // can't match another removal even if the clock and the store both go back.
     let suffix = id_source()?;
     let revoke_id = format!("rvk_{seq}_{suffix:016x}");
     let row = tx.query_row(

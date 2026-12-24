@@ -112,6 +112,7 @@ async fn cases() -> Value {
     ];
     let scratch = tempfile::tempdir().unwrap();
     let handler = Handler::new(Options {
+        number_floor: Some(std::sync::Arc::new(|| 0)),
         data_home: scratch.path().to_str().unwrap().into(),
         sweep_timer: false,
         clock: Arc::new(TestClock::new(NOW)),

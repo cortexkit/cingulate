@@ -101,8 +101,10 @@ projections and pinned corpus bytes are unchanged.
 
 `crates/cingulate-store` holds cards in SQLite through `cortexkit-store`
 (connection, WAL, single-writer lease). Migration 1 creates the card and answer
-tables; migration 2 seeds a persistent `el_` id counter, so card ids are never
-reused (`crates/cingulate-store/migrations/`). Settled cards are retained for 24
+tables; migration 2 seeds a persistent `el_` id counter. Card ids, positions in the
+answer feeds and versions of the change log are never given out twice, also not
+after a backup was restored: each new number is at least the current time in
+milliseconds (`crates/cingulate-store/src/numbers.rs`). They only grow, with gaps. Settled cards are retained for 24
 hours (`RETENTION_MS` in `crates/cingulate-store/src/lib.rs`) and then read as
 tombstones: an acknowledged one goes at once, any other 30 days after the
 settlement. Statements that run every second or for every list use partial indexes,

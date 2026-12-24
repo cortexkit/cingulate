@@ -115,6 +115,7 @@ async fn record_phone_case(files: &mut BTreeMap<String, Vec<u8>>) {
     let scratch = tempfile::tempdir().unwrap();
     let data_home = scratch.path().to_str().unwrap().to_owned();
     let handler = ck_cingulate::Handler::new(ck_cingulate::Options {
+        number_floor: Some(std::sync::Arc::new(|| 0)),
         data_home: data_home.clone(),
         sweep_timer: false,
         clock: std::sync::Arc::new(support::TestClock::new(support::NOW)),
@@ -194,6 +195,7 @@ async fn record_paired_case(files: &mut BTreeMap<String, Vec<u8>>) {
     let scratch = tempfile::tempdir().unwrap();
     let data_home = scratch.path().to_str().unwrap().to_owned();
     let handler = ck_cingulate::Handler::new(ck_cingulate::Options {
+        number_floor: Some(std::sync::Arc::new(|| 0)),
         data_home: data_home.clone(),
         sweep_timer: false,
         clock: std::sync::Arc::new(support::TestClock::new(support::NOW)),
@@ -291,6 +293,7 @@ async fn record_desktop_case(files: &mut BTreeMap<String, Vec<u8>>) {
     let scratch = tempfile::tempdir().unwrap();
     let data_home = scratch.path().to_str().unwrap().to_owned();
     let handler = ck_cingulate::Handler::new(ck_cingulate::Options {
+        number_floor: Some(std::sync::Arc::new(|| 0)),
         data_home: data_home.clone(),
         sweep_timer: false,
         clock: std::sync::Arc::new(support::TestClock::new(support::NOW)),
@@ -391,6 +394,7 @@ async fn ordinary_cards_are_answerable_from_any_device() {
         let scratch = tempfile::tempdir().unwrap();
         let data_home = scratch.path().to_str().unwrap().to_owned();
         let handler = ck_cingulate::Handler::new(ck_cingulate::Options {
+            number_floor: Some(std::sync::Arc::new(|| 0)),
             data_home: data_home.clone(),
             sweep_timer: false,
             clock: std::sync::Arc::new(support::TestClock::new(support::NOW)),

@@ -254,10 +254,7 @@ impl Handler {
             .changes_after(cursor.as_ref().map_or(i64::MAX, |cursor| cursor.version))
             .await?;
         let replayable = cursor.as_ref().is_some_and(|cursor| {
-            cursor.instance == first.instance
-                && cursor.version >= first.pruned_through
-                && cursor.version <= first.head
-                && first.backlog <= MAX_BACKLOG
+            cursor.instance == first.instance && first.known && first.backlog <= MAX_BACKLOG
         });
         let instance = first.instance.clone();
         let (mut position, mut page) = match cursor {

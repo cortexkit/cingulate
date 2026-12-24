@@ -125,6 +125,7 @@ pub async fn generate_with_resolver(resolver: Arc<dyn Resolver>) -> BTreeMap<Str
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("cards.sqlite");
     let handler = Handler::new(Options {
+        number_floor: Some(std::sync::Arc::new(|| 0)),
         clock: Arc::new(FixedClock),
         resolver,
         sweep_timer: false,
