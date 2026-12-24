@@ -220,8 +220,11 @@ A guard MUST match the fleet grant id and row key together when applying
 the revoke. A replacement with the same provider row id is not a match.
 The guard removes the reviewed local grant and submits the corresponding
 unsigned `fleet-revoke/v1` to `callosum.fleet_revoke_sign`. It can do so for a
-reviewed row already removed locally; no other grant may be removed. Cingulate
-does not sign fleet records or send the legacy direct revoke for this scope.
+reviewed row already removed locally. Besides the reviewed grant, it removes only
+earlier grants of the same row key, issued before `requested_at_ms` (0.78.0): the
+person removed the row, and such a grant would bring it back. The removal record
+then names every grant that was removed. Cingulate does not sign fleet records or
+send the legacy direct revoke for this scope.
 
 The guard's `grant_revoke_applied` confirmation may include
 `"fleet_revoke":{"id":"<32 lowercase hex>","digest":"<64 lowercase hex>"}`.
