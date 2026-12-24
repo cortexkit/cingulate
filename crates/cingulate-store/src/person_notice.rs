@@ -138,6 +138,19 @@ pub(crate) fn enqueue_person_notice(
     Ok(())
 }
 
+/// Bring the notice about an open card up to date while it still waits to be
+/// sent: it carries the card's deadline and name, and a refresh changes both.
+pub(crate) fn refresh_person_notice(conn: &Connection, record: &ElicitationRecord) -> Result<()> {
+    if let Some(body) = person_notice_body(conn, record, "escalated")? {
+        conn.execute(
+            "UPDATE access_notices SET body_json=?3 WHERE elicitation_id=?1 \
+             AND purpose='escalated' AND round=?2 AND status='pending'",
+            params![record.elicitation_id, record.notice_round, body],
+        )?;
+    }
+    Ok(())
+}
+
 fn person_notice_body(
     conn: &Connection,
     record: &ElicitationRecord,

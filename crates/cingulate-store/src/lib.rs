@@ -64,7 +64,7 @@ pub use grant_revoke::{
     UnconfirmedRevoke,
 };
 pub use open_cards::{OpenCard, MAX_OPEN_CARDS};
-use person_notice::enqueue_person_notice;
+use person_notice::{enqueue_person_notice, refresh_person_notice};
 pub use record::{
     ElicitationRecord, FlowGrantContainer, State, Subject, ACCESS_ADDED, LATE_ANSWER_PURPOSE,
     OPERATOR_DECISION,
@@ -861,6 +861,7 @@ impl ConsentStore {
                     old.detached = false;
                     card_size::check([old.phone(None), old.requester_read_wire(None)])?;
                     save(tx, &old)?;
+                    refresh_person_notice(tx, &old)?;
                     return Ok(CreateResult {
                         record: old,
                         created: false,

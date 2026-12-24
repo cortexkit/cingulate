@@ -602,3 +602,27 @@ fn a_permission_request_from_a_newer_version_leaves_the_others_usable() {
     store.access_notice_result(&notices[0], "ok", 1).unwrap();
     assert_eq!(store.access_notices(1).unwrap().len(), 1);
 }
+
+#[test]
+fn a_waiting_notice_follows_its_card_when_it_is_refreshed() {
+    let scratch = Scratch::new();
+    let (store, _) = scratch.open(0);
+    let owner = identity("direct", "s");
+    let mut keyed = request();
+    keyed.dedup_key = Some("again".into());
+    let filed = store.create(&owner, keyed.clone(), 0).unwrap().record;
+    let deadline = |store: &ConsentStore, now: i64| {
+        store.access_notices(now).unwrap()[0].body["fields"]["expires_at_ms"].clone()
+    };
+    assert_eq!(deadline(&store, 0), json!(60_000));
+    let refreshed = store.create(&owner, keyed.clone(), 50_000).unwrap();
+    assert_eq!(refreshed.record.elicitation_id, filed.elicitation_id);
+    assert_eq!(deadline(&store, 50_000), json!(110_000));
+
+    // Once sent, a refresh neither sends it again nor brings its text back.
+    let notice = store.access_notices(50_000).unwrap().remove(0);
+    store.access_notice_result(&notice, "ok", 50_000).unwrap();
+    store.create(&owner, keyed, 60_000).unwrap();
+    assert!(store.access_notices(60_000).unwrap().is_empty());
+    assert_eq!(notices(&scratch.sql())[0].2, "");
+}
