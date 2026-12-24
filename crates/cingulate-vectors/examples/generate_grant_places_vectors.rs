@@ -383,7 +383,7 @@ fn cases() -> Vec<(&'static str, PayloadKind, GrantInput, Vec<String>)> {
             "older-automation-with-groups",
             PayloadKind::V2,
             secret_inputs::grouped(),
-            lines(&["The automation daily-fetch may list apps and use App Store Connect key with App Store Connect key, sent only to api.appstoreconnect.apple.com/v1."]),
+            lines(&["The automation daily-fetch may list apps, and use App Store Connect key, with App Store Connect key, sent only to api.appstoreconnect.apple.com/v1."]),
         ),
         (
             "line-leaves-out-labels",
