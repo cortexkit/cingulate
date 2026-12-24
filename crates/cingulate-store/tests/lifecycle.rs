@@ -2631,6 +2631,14 @@ fn change_log_records_every_card_change_and_compacts_with_a_stale_boundary() {
         .collect();
     assert_eq!(listed, [(4, first), (5, second)]);
     assert_eq!(page.instance, start.instance);
+
+    // A card whose content is already gone isn't written again, so later
+    // sweeps still wake no watch.
+    store.sweep(1 + RETENTION_MS).unwrap();
+    let writes = store.write_count();
+    store.sweep(2 + RETENTION_MS).unwrap();
+    store.sweep(3 + RETENTION_MS).unwrap();
+    assert_eq!(store.write_count(), writes);
 }
 
 #[test]

@@ -2234,8 +2234,11 @@ fn prune(conn: &Connection, now_ms: i64, change_log_rows: i64) -> Result<()> {
          (settled_at_ms<=?1 OR elicitation_id IN (SELECT elicitation_id FROM elicitation_records WHERE expires_at_ms<=?2 OR state='withdrawn'))",
         params![now_ms.saturating_sub(600_000), now_ms],
     )?;
+    // Only cards that still have their content. SQLite counts a row as written
+    // even when the value stays the same, and that count wakes every open watch.
     conn.execute(
-        "UPDATE elicitation_records SET record_json=NULL WHERE settled_at_ms<=?1",
+        "UPDATE elicitation_records SET record_json=NULL \
+         WHERE settled_at_ms<=?1 AND record_json IS NOT NULL",
         [now_ms.saturating_sub(RETENTION_MS)],
     )?;
     // Delete answers explicitly: do not rely on foreign key enforcement, which
