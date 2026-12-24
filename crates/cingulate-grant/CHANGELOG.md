@@ -13,6 +13,12 @@
     Treat its `CannotTell` like `Yes`.
   - `permission_lines` gives one sentence for each row of a permission. `render` and
     its cards don't contain them.
+  - `picked` and `PickedGrant` build the unsigned `fleet-grant/v1` records for what a
+    person ticked in a list, such as which agents may use a service. Whoever has the
+    same offer and the same ticks gets the same bytes. New dependency:
+    `cortexkit-fleet-records` 0.2.
+  - `allowed_on_ordinary_cards` says whether a row may stand behind an option of an
+    ordinary card. Saved secrets and bots have a card of their own.
   - The ability `browser` is always named "Browser" on a card, with
     `name_source: "fixed"`.
   - Breaking: `ResourceKind` has two new variants. Every payload that was valid before

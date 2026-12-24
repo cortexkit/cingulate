@@ -71,6 +71,8 @@ makes `rule_text` public: the text that a card shows for one rule, such as
 Version 0.6.0 adds the resource kinds `email` and `website`, refusals
 (`DenyPayload`, `covers`, `render_deny`), and `permission_lines`, one plain sentence
 for each row of a permission, such as "Cedar may send email with Gmail to
-anna@example.com."
+anna@example.com." `picked` builds the records to sign for what a person ticked in a
+list, so that the program that shows them and the one that files them get the same
+bytes.
 
 See the [changelog](CHANGELOG.md) for other version changes.
