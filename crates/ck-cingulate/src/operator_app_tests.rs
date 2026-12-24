@@ -347,7 +347,10 @@ async fn paired_app_can_decline_a_sandbox_escape_without_confirmation() {
     }
 }
 
-async fn refuses_changed_card_during_confirmation(field: &str, value: &str, replaced: bool) {
+/// Answer a card on the desktop, file it again with `changes` while the person's
+/// check is open, and then pass the check. Returns the first card's id, the id
+/// that the second filing got, the reply and the outcomes before and after it.
+async fn refile_during_confirmation(changes: Value) -> (Value, Value, Value, [Value; 2]) {
     let (handler, _dir) = handler().await;
     let owner = requester("entorhinal", "agent-A");
     let core = requester("prefrontal-core", "agent-A");
@@ -362,11 +365,9 @@ async fn refuses_changed_card_during_confirmation(field: &str, value: &str, repl
     request["picks_digest"] = json!("unchanged-digest");
     request["card_picks"] = json!({"sections":[{"key":"calendars", "kind":"calendar", "label":"Calendars",
         "min":1, "max":1, "options":[{"id":"club", "label":"Book club"}]}]});
-    let filed = handler
-        .dispatch(&owner, "consent.request", request.clone())
-        .await
-        .unwrap();
-    let id = &filed["elicitation_id"];
+    let file = |request: Value| handler.dispatch(&owner, "consent.request", request);
+    let first = file(request.clone()).await.unwrap()["elicitation_id"].clone();
+    let outcomes = || handler.dispatch(&core, "consent.outcomes", json!({"since":0}));
 
     let confirms = AtomicU64::new(0);
     let (prompt_open, opened) = tokio::sync::oneshot::channel();
@@ -379,68 +380,80 @@ async fn refuses_changed_card_during_confirmation(field: &str, value: &str, repl
     let answer = Box::pin(handler.dispatch_with_context(
         &desktop,
         "consent.answer",
-        json!({"elicitationId":id, "choiceId":"allow_once", "picksDigest":"unchanged-digest",
+        json!({"elicitationId":first, "choiceId":"allow_once", "picksDigest":"unchanged-digest",
             "selections":{"calendars":["club"]}}),
         None,
         confirm,
     ));
-    request[field] = json!(value);
-    let refresh = async {
+    let refile = async {
         opened.await.unwrap();
-        let current = handler
-            .dispatch(&owner, "consent.request", request.clone())
-            .await
-            .unwrap();
-        assert_eq!(current["elicitation_id"] != *id, replaced);
-        let before = handler
-            .dispatch(&core, "consent.outcomes", json!({"since":0}))
-            .await
-            .unwrap();
+        for (key, value) in changes.as_object().unwrap() {
+            request[key] = value.clone();
+        }
+        let second = file(request).await.unwrap()["elicitation_id"].clone();
+        let before = outcomes().await.unwrap();
         allow.send(true).unwrap();
-        (current, before)
+        (second, before)
     };
-    let (reply, (current, before)) = tokio::time::timeout(Duration::from_secs(5), async {
-        tokio::join!(answer, refresh)
+    let (reply, (second, before)) = tokio::time::timeout(Duration::from_secs(5), async {
+        tokio::join!(answer, refile)
     })
     .await
     .expect("desktop confirmation and refresh complete");
     assert_eq!(confirms.load(Ordering::SeqCst), 1);
-    let reply = reply.unwrap();
-    assert_eq!(reply["ok"], false);
-    assert_eq!(reply["code"], "elicitation_card_changed");
-    let card = &reply["elicitation"];
-    assert_eq!(card["elicitationId"], current["elicitation_id"]);
-    assert_eq!(card["state"], "pending");
-    assert_eq!(card["prompt"], request["prompt"]);
-    assert_eq!(card["picksDigest"], "unchanged-digest");
-    for key in ["selections", "presence", "answeredChoiceId"] {
-        assert!(card.get(key).is_none(), "{key} must not be recorded");
-    }
-    let read = handler
-        .dispatch(&owner, "consent.get", current)
-        .await
-        .unwrap();
-    assert_eq!(read[field], value);
-    let after = handler
-        .dispatch(&core, "consent.outcomes", json!({"since":0}))
-        .await
-        .unwrap();
-    assert_eq!(after, before, "the answer must not record a settlement");
+    let after = outcomes().await.unwrap();
+    (first, second, reply.unwrap(), [before, after])
 }
 
+/// A new `requester_ref` used to void the passed check. But an agent that
+/// repeats its call files the same card again, with a new reference each time:
+/// one card stands for the repeated call too, and a phone's answer was accepted
+/// in the same case.
 #[tokio::test]
-async fn desktop_confirmation_refuses_in_place_requester_ref_change() {
-    refuses_changed_card_during_confirmation("requester_ref", "second-call", false).await;
-}
-
-#[tokio::test]
-async fn desktop_confirmation_refuses_prompt_only_replacement() {
-    refuses_changed_card_during_confirmation(
-        "prompt",
-        "Let Garden Planner read another calendar?",
-        true,
-    )
+async fn desktop_confirmation_holds_when_the_same_card_is_filed_again() {
+    let (first, second, reply, [_, outcomes]) = refile_during_confirmation(json!({
+        "requester_ref":"second-call", "expires_in_ms":1_200_000, "no_answer":"Nothing is read."
+    }))
     .await;
+    assert_eq!(first, second);
+    assert_eq!(reply["ok"], true, "{reply}");
+    assert_eq!(reply["elicitation"]["presence"], "verified");
+    assert_eq!(reply["elicitation"]["noAnswer"], "Nothing is read.");
+    let outcome = &outcomes["records"][0];
+    assert_eq!(outcome["elicitation_id"], first);
+    assert_eq!(outcome["answered_choice_id"], "allow_once");
+    assert_eq!(outcome["requester_ref"], "second-call");
+}
+
+#[tokio::test]
+async fn desktop_confirmation_refuses_a_card_that_changed_meanwhile() {
+    let changed_picks = json!({"sections":[{"key":"calendars", "kind":"calendar",
+        "label":"Calendars", "min":1, "max":1, "options":[{"id":"club", "label":"Family"}]}]});
+    for (changes, replaced) in [
+        (
+            json!({"prompt":"Let Garden Planner read another calendar?"}),
+            true,
+        ),
+        (json!({"card_picks":changed_picks.clone()}), true),
+        (
+            json!({"card_picks":changed_picks, "picks_digest":"new-digest"}),
+            false,
+        ),
+        (json!({"require_presence":false}), false),
+    ] {
+        let (first, second, reply, [before, after]) =
+            refile_during_confirmation(changes.clone()).await;
+        assert_eq!(first != second, replaced, "{changes}");
+        assert_eq!(reply["ok"], false, "{changes}");
+        assert_eq!(reply["code"], "elicitation_card_changed", "{changes}");
+        let card = &reply["elicitation"];
+        assert_eq!(card["elicitationId"], second);
+        assert_eq!(card["state"], "pending");
+        for key in ["selections", "presence", "answeredChoiceId"] {
+            assert!(card.get(key).is_none(), "{key} must not be recorded");
+        }
+        assert_eq!(after, before, "the answer must not record a settlement");
+    }
 }
 
 #[tokio::test]

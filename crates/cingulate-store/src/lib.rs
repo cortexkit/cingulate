@@ -1283,10 +1283,7 @@ impl ConsentStore {
                 // Bind the computer's confirmation to the card shown before the prompt.
                 let current = match record.state {
                     State::Pending if record.expires_at_ms.is_none_or(|expiry| expiry > now_ms)
-                        && (shown.elicitation_id != record.elicitation_id
-                            || shown.request != record.request
-                            || shown.subject != record.subject
-                            || shown.expires_at_ms != record.expires_at_ms) => Some(record.clone()),
+                        && !confirms(shown, &record) => Some(record.clone()),
                     State::Withdrawn if shown.elicitation_id == record.elicitation_id => {
                         pending_replacement(tx, id, now_ms)?
                     }
@@ -2075,6 +2072,18 @@ fn pending_replacement(
         Some(id) => load(conn, &id),
         None => Ok(None),
     }
+}
+
+/// Whether a check that was passed for the card `shown` holds for what is open
+/// now. A requester that repeats its call files the same card again, with a new
+/// deadline and reference, and one card stands for both calls. That must not
+/// send the person through the check again.
+fn confirms(shown: &ElicitationRecord, now: &ElicitationRecord) -> bool {
+    let needs_check = |card: &ElicitationRecord| card.request.require_presence == Some(true);
+    shown.elicitation_id == now.elicitation_id
+        && same_content(shown, &now.request, &now.subject)
+        && shown.request.picks_digest == now.request.picks_digest
+        && needs_check(shown) == needs_check(now)
 }
 
 fn same_content(old: &ElicitationRecord, request: &ConsentRequest, subject: &Subject) -> bool {
