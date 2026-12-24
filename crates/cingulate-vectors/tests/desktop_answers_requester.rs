@@ -1,8 +1,6 @@
 #[allow(dead_code)]
 #[path = "support/desktop_answers_requester.rs"]
 mod desktop_answers_requester;
-#[path = "support/flow_secrets.rs"]
-mod flow_secrets;
 #[path = "support/manifest_binding.rs"]
 mod manifest_binding;
 #[path = "support/secret_use.rs"]
@@ -136,6 +134,63 @@ fn desktop_vault_answers_carry_no_device_or_envelope_binding_in_requester_reads(
             doc["requester_answers"]["row"],
             "{name}: row is the single consent.answers entry"
         );
+    }
+}
+
+#[test]
+fn flow_install_files_reuse_vault_declared_filing_and_choices() {
+    let source: Value = serde_json::from_slice(include_bytes!(
+        "../../../test-vectors/flow-install-grants-v1/vault-declared.json"
+    ))
+    .unwrap();
+    let routes = &source["routes"]["local-desktop"];
+    let filing_params = &routes["file"]["params"];
+    assert_eq!(source["requester"], "reserved:basal");
+
+    for (file, choice) in [
+        ("flow-install-secrets-allow.json", "approve"),
+        ("flow-install-secrets-decline.json", "decline"),
+    ] {
+        let doc = recorded(file);
+        assert_eq!(&doc["filing"]["request"]["params"], filing_params, "{file}");
+        assert!(doc["filing"]["request"]["params"]["binding"].is_object());
+        assert!(doc["filing"]["request"]["params"]["dedup_key"].is_string());
+        assert_eq!(
+            doc["filing"]["request"]["params"]["flow_install"]["flow_id"],
+            "daily-fetch"
+        );
+        assert_eq!(doc["app_answer"]["request"]["params"]["choiceId"], choice);
+        assert_eq!(doc["app_answer"]["route"], "local_desktop");
+        if choice == "approve" {
+            assert_eq!(
+                doc["app_answer"]["request"]["params"], routes["approve"]["params"],
+                "{file}: desktop approval params come from vault-declared"
+            );
+        } else {
+            assert_eq!(
+                doc["app_answer"]["request"]["params"], routes["decline"]["answer"]["params"],
+                "{file}: desktop decline params come from vault-declared"
+            );
+        }
+
+        for record in three_records(&doc) {
+            assert_eq!(record["state"], "answered", "{file}");
+            assert_eq!(record["answered_choice_id"], choice, "{file}");
+            assert_eq!(record["answered_surface"], "operator_app", "{file}");
+            assert!(record.get("answered_device").is_none(), "{file}");
+            assert!(record.get("secret_use_answer").is_none(), "{file}");
+            assert_eq!(record["binding"], filing_params["binding"], "{file}");
+            assert_eq!(record["dedup_key"], filing_params["dedup_key"], "{file}");
+            if choice == "approve" {
+                assert_eq!(
+                    record["grant_containers"].as_array().map(Vec::len),
+                    Some(1),
+                    "{file}: an approved grant entry returns its container"
+                );
+            } else {
+                assert!(record.get("grant_containers").is_none(), "{file}");
+            }
+        }
     }
 }
 

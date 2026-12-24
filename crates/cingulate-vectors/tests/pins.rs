@@ -621,7 +621,7 @@ fn desktop_answers_requester_manifest_covers_exact_bytes() {
     let name = "desktop-answers-requester-v1";
     pin(
         name,
-        "7e418136e42e503b7362e2f1f73899cea7136c0314c1facc43c7918e794c1d90",
+        "b2f6aefa318462631f0bc57275657748f82b8d3bbb4d122e46dccb30447e5345",
     );
     coverage(name, 15);
 }

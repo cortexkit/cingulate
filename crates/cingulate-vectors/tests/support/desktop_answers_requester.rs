@@ -4,20 +4,24 @@
 //! backup-join card alongside for contrast. Every reply is captured from the
 //! real handler over a temporary store; nothing is synthesized by hand.
 
-use std::{collections::BTreeMap, time::Duration};
+use std::{collections::BTreeMap, sync::Arc, time::Duration};
 
+use async_trait::async_trait;
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
-use ck_cingulate::{Handler, Stamp};
+use ck_cingulate::{Handler, PermissionsCallError, PermissionsCatalog, PermissionsRuntime, Stamp};
 use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
 use subc_client_rs::{
     test_support::{ModuleHarness, OperatorAnswer},
-    HandlerOutcome, RouteHandle,
+    HandlerOutcome, RouteBindRequest, RouteHandle,
 };
-use subc_protocol::FrameType;
+use subc_protocol::{
+    peer::{OperatorApp, RouteBindPeer},
+    BindIdentity, FrameType, Principal, RouteTarget,
+};
 
 use crate::{
-    flow_secrets, manifest_binding, secret_use,
+    manifest_binding, secret_use,
     support::{answer_routes, stamp, Fixture, ANSWERED, NOW},
 };
 
@@ -113,19 +117,6 @@ fn local_program_case() -> VaultCase {
         body,
         filed_at: secret_use::NOW,
         allow_choice: "allow",
-    }
-}
-
-fn flow_install_case() -> VaultCase {
-    // Automation install cards are filed on the automations module's route.
-    VaultCase {
-        slug: "flow-install-secrets",
-        kind: "flow_install",
-        feature: "secret-use-approval",
-        filer: secret_use::filer("basal", None),
-        body: flow_secrets::body(),
-        filed_at: secret_use::NOW,
-        allow_choice: "install",
     }
 }
 
@@ -450,6 +441,171 @@ async fn expired_api_key() -> (String, Value) {
     (format!("expired-{}.json", vault.slug), Value::Object(reads))
 }
 
+const GRANT_NOW: i64 = 1_800_000_000_000;
+const GRANT_SELF_MACHINE: &str = "10000000000000000000000000000000";
+const GRANT_THIS_COMPUTER: &str = "0000000000000000000000000000000b";
+const GRANT_PAIRED_COMPUTER: &str = "20000000000000000000000000000000";
+
+/// Computer-list reply behind `flow-install-grants-v1`: the grant entry's
+/// holder rows resolve computer names through this runtime call, so the
+/// sample fixture must answer it the same way for the reused filing to serve
+/// and verify signatures identically to its source recording.
+struct GrantInstallComputers;
+
+#[async_trait]
+impl PermissionsRuntime for GrantInstallComputers {
+    async fn catalog(&self) -> Result<PermissionsCatalog, String> {
+        Err("no module list".into())
+    }
+
+    async fn call(
+        &self,
+        module: &str,
+        method: &str,
+        _params: Value,
+    ) -> Result<Value, PermissionsCallError> {
+        assert_eq!((module, method), ("callosum", "callosum.computers_read"));
+        Ok(json!({
+            "self": {
+                "machine_id": GRANT_THIS_COMPUTER,
+                "fingerprint": "78".repeat(32),
+                "name": "Study computer",
+            },
+            "computers": [{
+                "machine_id": GRANT_PAIRED_COMPUTER,
+                "fingerprint": "90".repeat(32),
+                "name": "Travel computer",
+            }],
+        }))
+    }
+}
+
+fn basal_grant_filer() -> Stamp {
+    Stamp::from_bind(
+        &RouteBindRequest::new(
+            RouteHandle::detached(1, 1),
+            RouteTarget::ManagementSurface {
+                module_id: "cingulate".into(),
+            },
+            BindIdentity::new("grant-filer", "ignored"),
+        )
+        .with_principal(Principal::Reserved {
+            module_id: "basal".into(),
+        }),
+    )
+}
+
+fn flow_desktop_stamp() -> Stamp {
+    Stamp::from_bind(
+        &RouteBindRequest::new(
+            RouteHandle::detached(1, 1),
+            RouteTarget::ManagementSurface {
+                module_id: "cingulate".into(),
+            },
+            BindIdentity::new("desktop", "ignored"),
+        )
+        .with_principal(Principal::Direct)
+        .with_peer(
+            RouteBindPeer::new().with_operator_app(Some(OperatorApp::new("alfonso-desktop", 1))),
+        ),
+    )
+}
+
+/// Real `reserved:basal` automation install filing from
+/// `flow-install-grants-v1/vault-declared.json`, with `approve`/`decline` options
+/// and one vault-prepared grant entry. Filing params and desktop answer params
+/// (including `grantSignatures` on `approve`) are taken unchanged from that file;
+/// the two output filenames are unchanged.
+async fn vault_grant_flow_desktop(allow: bool) -> (String, Value) {
+    let source: Value = serde_json::from_slice(include_bytes!(
+        "../../../../test-vectors/flow-install-grants-v1/vault-declared.json"
+    ))
+    .unwrap();
+    assert_eq!(source["requester"], "reserved:basal");
+    let local = &source["routes"]["local-desktop"];
+    let body = local["file"]["params"].clone();
+    assert_eq!(local["file"]["method"], "consent.request");
+    assert_eq!(body["kind"], "flow_install");
+    assert_eq!(body["options"][0]["id"], "approve");
+    assert_eq!(body["options"][1]["id"], "decline");
+
+    let f = Fixture::open(Some(GRANT_SELF_MACHINE)).await;
+    f.pin_store_instance(STORE_INSTANCE);
+    f.clock.set(GRANT_NOW);
+    f.handler
+        .set_permissions_runtime(Arc::new(GrantInstallComputers));
+
+    let filer = basal_grant_filer();
+    let filing = in_process_call(
+        &f.handler,
+        &filer,
+        "requester",
+        "consent.request",
+        body.clone(),
+    )
+    .await;
+    let id = result(&filing)["elicitation_id"]
+        .as_str()
+        .expect("elicitation id")
+        .to_owned();
+    assert_eq!(id, "el_1", "fresh store id matches vault-declared params");
+
+    let (choice, params) = if allow {
+        assert_eq!(local["approve"]["method"], "consent.answer");
+        ("approve", local["approve"]["params"].clone())
+    } else {
+        assert_eq!(local["decline"]["answer"]["method"], "consent.answer");
+        ("decline", local["decline"]["answer"]["params"].clone())
+    };
+    let app_answer = in_process_call(
+        &f.handler,
+        &flow_desktop_stamp(),
+        "local_desktop",
+        "consent.answer",
+        params,
+    )
+    .await;
+    assert_app_answer_shape(&app_answer, choice, true);
+    assert!(result(&app_answer)["elicitation"]
+        .get("secretUseAnswer")
+        .is_none());
+
+    let mut reads = read_back(&f, &filer, &id).await;
+    for record in records_of(&reads) {
+        assert_eq!(record["kind"], "flow_install");
+        assert_eq!(record["state"], "answered");
+        assert_eq!(record["answered_choice_id"], choice);
+        assert_eq!(record["answered_surface"], "operator_app");
+        assert!(record.get("answered_device").is_none(), "{record}");
+        assert!(record.get("secret_use_answer").is_none(), "{record}");
+        assert_eq!(record["binding"], body["binding"], "{record}");
+        assert_eq!(record["dedup_key"], body["dedup_key"], "{record}");
+        assert_eq!(
+            record["flow_install"]["flow_id"],
+            body["flow_install"]["flow_id"]
+        );
+        if allow {
+            assert_eq!(
+                record["grant_containers"].as_array().map(Vec::len),
+                Some(1),
+                "{record}"
+            );
+        } else {
+            assert!(record.get("grant_containers").is_none(), "{record}");
+        }
+    }
+
+    reads.insert("filing".into(), filing);
+    reads.insert("app_answer".into(), app_answer);
+    (
+        format!(
+            "flow-install-secrets-{}.json",
+            if allow { "allow" } else { "decline" }
+        ),
+        Value::Object(reads),
+    )
+}
+
 fn backup_join_filing() -> Value {
     let envelope: Value = serde_json::from_slice(include_bytes!(
         "../../../../test-vectors/consent-requester-engram-v1/filing.json"
@@ -565,12 +721,13 @@ pub async fn generate() -> BTreeMap<String, Vec<u8>> {
         api_key_case(),
         site_login_case(),
         local_program_case(),
-        flow_install_case(),
         manifest_binding_case(),
     ] {
         docs.push(vault_desktop(&vault, true).await);
         docs.push(vault_desktop(&vault, false).await);
     }
+    docs.push(vault_grant_flow_desktop(true).await);
+    docs.push(vault_grant_flow_desktop(false).await);
     docs.push(phone_allow_on_api_key().await);
     docs.push(expired_api_key().await);
     docs.push(backup_join(true).await);

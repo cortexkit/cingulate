@@ -1358,12 +1358,12 @@ also calls the vault first for Allow. Cingulate records its choice with
 
 A requester reading `consent.await`, `consent.get` or `consent.answers` must read
 that record as follows (the same choice-only rule applies to `manifest_binding`
-and to secret-bearing `flow_install`, where the desktop's approval choice is the
-card's grant option such as `install`):
+and to `flow_install`, where the desktop's approval choice is the card's grant
+option such as `approve`):
 
 | What the requester record shows | What the requester must do |
 |---|---|
-| `answered_surface: "operator_app"`, no `answered_device`, no `secret_use_answer`, and an approving choice (`allow` on `secret_use` and `manifest_binding`, the grant option on `flow_install`) | Ask the vault now; it holds the approval and decides. This is never "granted" by itself. |
+| `answered_surface: "operator_app"`, no `answered_device`, no `secret_use_answer`, and an approving choice (`allow` on `secret_use` and `manifest_binding`, `approve` on `flow_install`) | Ask the vault now; it holds the approval and decides. This is never "granted" by itself. |
 | `answered_surface: "operator_app"`, no `answered_device`, no `secret_use_answer`, and `decline` | Stop. |
 | `answered_device` and `secret_use_answer` (a phone answer) | Read `secret_use_answer` (`decision` and per-item `decision`); a whole decline records every item declined and means stop. |
 | An answer from any other device without `secret_use_answer` on a secret card | Treat it as a fault, never a yes. |
