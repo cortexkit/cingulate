@@ -569,7 +569,7 @@ no presence. A requester that asked for the check should refuse an approving
 settlement without that mark: it is the record that the check ran. See the
 [handler-generated flow-install samples](../../test-vectors/consent-requester-v2/README.md).
 
-## Everyday cards (0.78.0)
+## Everyday cards (0.77.0)
 
 The person decides once, in the settings of Approvals, whether allowing something
 everyday (such as a website, a file or a command) needs "Verify it's you" or only
@@ -624,7 +624,7 @@ for `tap_and_check`. Only a reserved module (stamped `reserved:<module id>` by t
 daemon) may ask, on a route of its own without a session scope. An agent's session, a local program, an app and a paired device are
 refused with `elicitation_requester_refused`.
 
-See the [phone contract](consent-phone-v2.md#everyday-cards-0780) and the
+See the [phone contract](consent-phone-v2.md#everyday-cards-0770) and the
 [served samples](../../test-vectors/card-check-setting-v1/README.md).
 
 ## No-answer display text (0.40.0)
@@ -871,7 +871,7 @@ filed.
 | Message | Cause |
 |---|---|
 | `sign_in requires consent kind` | Any other `kind`. |
-| `sign_in cannot be combined with <member>` | The filing also has `card_picks`, `picks_digest`, `transient_preview`, `preview_digest`, `require_presence` (on the card or as `options[].require_presence`), `everyday` (0.78.0) or `applies_to`, whatever its value. |
+| `sign_in cannot be combined with <member>` | The filing also has `card_picks`, `picks_digest`, `transient_preview`, `preview_digest`, `require_presence` (on the card or as `options[].require_presence`), `everyday` (0.77.0) or `applies_to`, whatever its value. |
 | `sign_in requires every options[].effect to be decline` | An option could allow something. |
 | `sign_in must be an object with exactly label, provider, id, resource and scopes` | Wrong shape, or a missing or unknown member, when `provider` is `mcp` or anything other than `google-workspace` or `slack` (so this is also the refusal when `resource` is missing on `mcp`). |
 | `sign_in must be an object with exactly label, provider, id and scopes, plus resource for mcp` | Wrong shape, or a missing or unknown member other than `resource`, on a `google-workspace` or `slack` button. |

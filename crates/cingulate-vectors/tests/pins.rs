@@ -641,7 +641,7 @@ fn card_check_setting_manifest_covers_exact_bytes() {
     let name = "card-check-setting-v1";
     pin(
         name,
-        "1ddba0aec1433b850ada9801bbf78f59293571cde45516f6c31832fcbbd68b12",
+        "fe32ea82f8c18ff0a94faaeb9aab800f8b616aa4c93f6c78c087236543249524",
     );
     coverage(name, 9);
 }

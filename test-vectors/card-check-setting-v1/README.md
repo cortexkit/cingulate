@@ -1,10 +1,10 @@
-# Everyday cards and the setting "Verify it's you for approvals" (0.78.0)
+# Everyday cards and the setting "Verify it's you for approvals" (0.77.0)
 
 Recorded from the real consent handler. A module marks a card with
 `everyday: true`, and the person's setting `card_check` decides whether allowing
 it needs "Verify it's you" (`tap_and_check`) or only a tap (`tap`). The
-[filing](../../docs/contracts/consent-requester-v2.md#everyday-cards-0780) and
-[reading](../../docs/contracts/consent-phone-v2.md#everyday-cards-0780) rules are
+[filing](../../docs/contracts/consent-requester-v2.md#everyday-cards-0770) and
+[reading](../../docs/contracts/consent-phone-v2.md#everyday-cards-0770) rules are
 in the contracts.
 
 - `schema.json` is what Approvals declares to the CortexKit service: the setting

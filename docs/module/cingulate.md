@@ -117,7 +117,7 @@ the list of your permissions, but can't change it without asking you.
 
 ## Settings
 
-Approvals has one setting (0.78.0). You find it in the Alfonso app under **Settings**,
+Approvals has one setting (0.77.0). You find it in the Alfonso app under **Settings**,
 **Approvals**. It counts at once, also for cards that are already open.
 
 **Verify it's you for approvals.** Choose what it takes when you allow something
@@ -171,7 +171,7 @@ Run these in a terminal on the computer where CortexKit runs:
   disk is full, free some space. If another program uses the database, close it.
   Approvals tries again by itself every 30 seconds at the latest, so you don't have to
   restart it.
-- **`ck health cingulate` says that Approvals can't read its settings.** (0.78.0)
+- **`ck health cingulate` says that Approvals can't read its settings.** (0.77.0)
   Everyday approvals ask you to verify it's you until it can, whatever you chose.
   Approvals tries again by itself. If it stays that way, run
   `ck module restart cingulate`.

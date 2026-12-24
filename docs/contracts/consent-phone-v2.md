@@ -429,7 +429,7 @@ These refusals record nothing and return the current card, which stays pending:
 A settled card keeps its `picksDigest` and adds the recorded `selections` and
 `presence: "verified"` when they were recorded.
 
-### Everyday cards (0.78.0)
+### Everyday cards (0.77.0)
 
 A module can mark a card as an everyday one, and the person's setting in Approvals
 decides whether allowing it needs "Verify it's you". Cingulate advertises
@@ -447,7 +447,7 @@ was when it was answered.
 
 Apps can't ask Approvals for the setting. They show and change it on the settings
 page, like the settings of every module. See the
-[filer contract](consent-requester-v2.md#everyday-cards-0780) and the
+[filer contract](consent-requester-v2.md#everyday-cards-0770) and the
 [served samples](../../test-vectors/card-check-setting-v1/README.md).
 
 ## consent.watch_pending

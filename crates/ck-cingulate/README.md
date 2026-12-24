@@ -7,8 +7,8 @@
 
 Supervised subc consent module, id `cingulate`, providing `consent/v1` and `presence/v1` without
 requiring an orchestrator, identity, presence or notification provider. Run the
-`ck-cingulate` binary under subc. Its management manifest declares seventeen
-management operations and module-managed concurrency. `health.check` is also handled
+`ck-cingulate` binary under subc. Its management manifest declares the
+operations in `OPERATIONS` (`src/lib.rs`) and module-managed concurrency. `health.check` is also handled
 by the SDK's control plane and reads only an atomic readiness status.
 
 ## Doctor
