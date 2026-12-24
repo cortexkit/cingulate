@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The phone contract describes `flowInstall.author.agent_id`: the Fonso that asked for an automation, for the
+  name and the place of its card only. Approvals passed it on before, too.
+
 ## 0.76.0 (ck-cingulate), 0.19.47 (cingulate-vectors)
 
 - On Windows, permission requests and cards for a command outside the sandbox reach a person. Approvals

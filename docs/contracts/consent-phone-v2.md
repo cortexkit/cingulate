@@ -143,6 +143,20 @@ refreshes it. The [requester contract](consent-requester-v1.md#optional-structur
 and [served samples](../../test-vectors/flow-card-structure-v1/README.md) cover the
 same data on requester, phone and desktop surfaces.
 
+### Who asked for an automation (0.77.0)
+
+`flowInstall.author` is Automations' own word for who asked for the install:
+`{scope, agent_id?}`. `agent_id` is there only when Automations verified that a Fonso
+asked. Use it to show that Fonso's name and picture, and to place the card in its chat.
+
+Approvals passes `author` on as Automations files it and doesn't verify it; what the
+connection proves is in `subject`. So never let `author` decide whether the card can be
+approved, or what the person is asked. Without `agent_id`, show the card in the list of
+approvals alone.
+
+Filers: `author` is part of the card's content. If you repeat a filing whose card was
+filed without `agent_id`, leave it out again; otherwise a new card takes its place.
+
 ## Identity and visibility
 
 Federated generic-consent cards carry `subject.federated` (nested protocol keys
