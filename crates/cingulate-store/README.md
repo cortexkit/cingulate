@@ -8,6 +8,10 @@ and migration 2 seeds the persistent `el_` id counter (see `src/numbers.rs` for 
 new ids and positions are chosen). Later migrations in
 `migrations/` are numbered in order and each runs once.
 
+Migration 38 creates `answer_history`, one short entry for every answer, written in the
+answer's transaction and never pruned. [design.md](../../docs/design.md#answer-history)
+says what is in an entry and what never is.
+
 ## Module integration
 
 - Call `storage_descriptor(hello_ack_descriptor.as_ref(), data_home)`; a supplied

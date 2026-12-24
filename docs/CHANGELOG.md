@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Approvals keeps a short history of every answer: when it was given, for which Fonso, what was asked, what
+  the answer was, and from which device. Until now a card's content was gone 24 hours after it closed. The
+  history can name commands, paths and saved secrets. What a person types, temporary previews, scripts and
+  signatures are never in it. It stays on the computer and in its backups. A page that shows it is coming.
+- The first start after the update prepares the database once (schema 38) and takes over the answers that it
+  still holds. An older version then refuses to open it, and its `ck doctor` says to run `ck upgrade`.
 - The phone contract describes `flowInstall.author.agent_id`: the Fonso that asked for an automation, for the
   name and the place of its card only. Approvals passed it on before, too.
 - New page `test-vectors/README.md`: how to read the recorded samples, and where a live reply differs from them.

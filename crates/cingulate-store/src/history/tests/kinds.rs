@@ -229,7 +229,7 @@ fn every_kind_of_card_says_what_it_asked_for() {
             Value::Null
         };
         assert_eq!(entry["picked"], picked);
-        // All of them together say more about a changed rule than the first one.
+        // Collected, so that a failure lists every kind of card it is about.
         if entry["summary"] != case.summary || entry["details"] != case.details {
             wrong.push(format!("{} {choice}\n{entry:#}", case.file));
         }
@@ -387,7 +387,7 @@ fn what_a_person_typed_and_read_is_never_in_an_entry() {
     }
 }
 
-/// A folder can have a name that draws as another one.
+/// Characters in a folder's name can make it look like another name.
 #[test]
 fn hidden_characters_are_replaced() {
     let f = Scratch::new();

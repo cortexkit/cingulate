@@ -108,7 +108,9 @@ milliseconds (`crates/cingulate-store/src/numbers.rs`). They only grow, with gap
 hours (`RETENTION_MS` in `crates/cingulate-store/src/lib.rs`) and then read as
 tombstones: an acknowledged one goes at once, any other 30 days after the
 settlement. Statements that run every second or for every list use partial indexes,
-so they don't take longer with every closed card. The store's own contract is in
+so they don't take longer with every closed card. Every answer also gets a short
+entry in `answer_history`, which nothing deletes (`crates/cingulate-store/src/history.rs`,
+[design](design.md#answer-history)); no operation reads it yet. The store's own contract is in
 `crates/cingulate-store/README.md`.
 
 ### Lifecycle
@@ -135,6 +137,7 @@ so they don't take longer with every closed card. The store's own contract is in
 |---|---|
 | Request decoding and the refusal order | `crates/cingulate-decode/tests/decoding.rs`; `crates/cingulate-decode/tests/corpus.rs` against `test-vectors/elicitation-request-v1/` |
 | Store: migrations, lease, ids, first-settlement-wins, expiry, dedup, feeds, ack, retention, rollback | `crates/cingulate-store/tests/lifecycle.rs` |
+| Answer history: an entry for every kind of card and request, what is never in one, size limit, takeover of older answers | `crates/cingulate-store/src/history/tests.rs` |
 | Module: manifest, envelope, admission per op, allowlist, answer surfaces, await, timer, notifier ordering, lease retry | `crates/ck-cingulate/tests/module.rs` (for example `owner_principal_and_operator_refusals_write_nothing`, `allowlist_table_identity_and_order`, `at_console_filing_is_refused_as_an_unknown_member`, `ordinary_card_is_answerable_from_every_paired_surface`, `notifier_is_awaited_after_commit_and_errors_do_not_fail_ops`) |
 | Real daemon transport: registration/catalog, unlisted requester refusal, scoped carrier ownership and epoch isolation, direct answer refusal | `crates/ck-cingulate/tests/live_daemon.rs`; daemon and SDK module serve in process over authenticated TCP, with scratch connection files and stores and seeded supervisor nonce records |
 | Exact current SDK/protocol release pins and lockfile resolutions | `crates/ck-cingulate/tests/dependencies.rs::current_subc_releases_are_exactly_pinned_and_locked` |

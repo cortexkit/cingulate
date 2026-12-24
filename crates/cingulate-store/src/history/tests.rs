@@ -19,7 +19,8 @@ mod kinds;
 mod migration;
 
 const PHONE: &str = "0123456789abcdef0123456789abcdef";
-/// Two integers in a DER sequence. Approvals checks only the form of a signature.
+/// The smallest text with the form of a signature, which is all that Approvals
+/// checks: a DER-encoded sequence of two integers.
 const SIGNATURE: &str = "MAYCAQECAQE";
 
 struct Scratch {

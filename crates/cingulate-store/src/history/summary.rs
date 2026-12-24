@@ -99,7 +99,7 @@ pub(super) fn of_request(request: &AccessRequest) -> String {
             command: Some(command),
             ..
         } => {
-            // Nobody can take a cut command for the whole one.
+            // Only the first line is shown, and the "…" says that there are more.
             let command = command.trim();
             match command.split_once('\n') {
                 Some((first, _)) => format!("Run: {}…", first.trim_end()),

@@ -96,6 +96,55 @@ The consent module depends on Entorhinal and the surfaces, never on the orchestr
 4. Surfaces move to the module's answer and list ops; the phone's operator route becomes one of the surface stamps.
 5. **Push leaves core too.** Today core sends APNs itself, holding the APNs key, and reads only device tokens and sealing keys from Callosum's device registry. Waking a device is a federation and surface job, so the APNs sender moves next to Callosum as a notify-a-surface capability. The consent module, asks and anything else that wakes a device request it, instead of each holding an Apple key.
 
+## Answer history
+
+A person should be able to look up who allowed what. A card's content is deleted 24 hours after it
+closes, so every answer also writes a short entry into a table of its own (migration 38,
+`crates/cingulate-store/src/history.rs`). No operation reads it yet.
+
+| Column of `answer_history` | Meaning |
+|---|---|
+| `seq` | Row number. It decides only between two answers of the same millisecond. |
+| `elicitation_id` | The card or the permission request. |
+| `answered_at_ms` | When it was answered. Pages are read in this order, because apps merge the histories of several computers. |
+| `agent_id` | The Fonso the request was for. A worker's request counts for its Fonso. NULL if the card is about none, for example a settings change. |
+| `by_person` | 1 if a person answered, 0 if a Fonso answered for its worker. |
+| `entry_json` | The entry, at most 8 KiB. |
+
+**When.** In the transaction that records the answer, so neither exists without the other. A card that
+expired or was withdrawn, and a request that was taken back or whose session ended, has no entry: nobody
+decided anything. An answer that is sent again changes nothing. If the approval of a settings change can't
+be verified and its card opens again, that answer never counted, and its entry is deleted with it. Nothing
+else removes an entry. Migration 38 takes over the answers that the store still holds.
+
+**What.** An entry has the version `v: 1` and leaves out every member that has nothing to say:
+
+- `kind`, and `summary`: one line of about 120 characters that says what was asked, for a list.
+- `requester`, `subject`, `title`, `prompt`, `target` and `facts` as the card has them, with ids where the
+  card is served with names that were looked up. A fact that is only the digest of an automation's code is left out.
+- `details`, pairs of `label` and `value` like `facts`: what exactly was asked for where the texts above
+  don't say it, such as a command and its folder, where a secret may be sent, the rows of a permission, or
+  the names of changed settings.
+- `refused`, in the same form: what the person left out when allowing only some items of a card. A card
+  that was declined as a whole has everything in `details`.
+- `choice` with `id`, `label` and `effect`; `picked`, the labels selected on a card with lists.
+- `answered_by`: `kind` is `person`, with `surface`, `device` and `verified` ("Verify it's you"), or
+  `fonso` with its `agent_id`.
+- `shortened: true` if something had to be cut: `refused` first, then `details`, `facts` and `prompt`, and
+  in each the longest texts first.
+
+An entry that can't be composed, or that stays too large, still has `kind`, `summary`, `choice` and
+`answered_by`. An answer is never refused because of its entry.
+
+**Ids in sentences.** In `summary`, `details` and `refused`, Approvals writes `{computer:<full id>}` and
+`{agent:<full id>}` where a name belongs. Names can change, and a bare id inside a sentence tells a person
+nothing, so today's names take the place of these two forms when the history is read. The id of a computer
+is its machine id, or a member id that starts with `fed-computer:` where a vault statement names it that way.
+Text that somebody else wrote isn't searched for them.
+
+**Never in an entry:** anything the person typed, sealed inputs, the text of any preview, scripts and
+manifests, statements, envelopes, signatures, digests, notes to a Fonso, and the values of settings.
+
 ## Open questions
 
 1. **Card plane in Callosum or a separate module?** The draft leans separate. Callosum is the federation layer: it connects machines and devices but holds no product state. A card store with its own state and audit is a different job.
