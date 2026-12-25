@@ -203,6 +203,24 @@ impl CardSignatures {
     }
 }
 
+/// The `digests` that one signature covers, in the only order that has one text to
+/// sign. Which records they belong to isn't checked here.
+pub fn signed_digests(digests: Option<&Value>) -> Result<Vec<String>, &'static str> {
+    let digests = digests
+        .and_then(Value::as_array)
+        .filter(|digests| LIST_DIGESTS.contains(&digests.len()))
+        .ok_or("digests must be an array of 2 to 64 digests")?
+        .iter()
+        .map(|digest| digest.as_str().filter(|digest| sha256_hex(digest)))
+        .map(|digest| digest.map(str::to_owned))
+        .collect::<Option<Vec<_>>>()
+        .ok_or("digests must hold lowercase SHA-256 hex")?;
+    if !digests.windows(2).all(|pair| pair[0] < pair[1]) {
+        return Err("digests must be strictly ascending");
+    }
+    Ok(digests)
+}
+
 fn parse_list(list: &Value, things: &SignedThings<'_>) -> Result<CardSignatures, Refusal> {
     let fields = list
         .as_object()
@@ -213,23 +231,8 @@ fn parse_list(list: &Value, things: &SignedThings<'_>) -> Result<CardSignatures,
     let signature =
         GrantSignature::parse_fields(fields.get("signer"), fields.get("signature_b64url"))
             .map_err(|detail| refuse_list(&format!(".{detail}")))?;
-    let digests = fields
-        .get("digests")
-        .and_then(Value::as_array)
-        .filter(|digests| LIST_DIGESTS.contains(&digests.len()))
-        .ok_or_else(|| refuse_list(".digests must be an array of 2 to 64 digests"))?
-        .iter()
-        .map(|digest| {
-            digest
-                .as_str()
-                .filter(|digest| sha256_hex(digest))
-                .map(str::to_owned)
-                .ok_or_else(|| refuse_list(".digests must hold lowercase SHA-256 hex"))
-        })
-        .collect::<Result<Vec<_>, _>>()?;
-    if !digests.windows(2).all(|pair| pair[0] < pair[1]) {
-        return Err(refuse_list(".digests must be strictly ascending"));
-    }
+    let digests = signed_digests(fields.get("digests"))
+        .map_err(|detail| refuse_list(&format!(".{detail}")))?;
     things.check_covered(&digests)?;
     Ok(CardSignatures::List { signature, digests })
 }

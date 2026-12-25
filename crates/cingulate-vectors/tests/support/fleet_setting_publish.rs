@@ -29,7 +29,15 @@ use subc_protocol::{
 };
 
 #[derive(Default)]
-struct Hub(Mutex<State>);
+pub struct Hub(Mutex<State>);
+
+impl Hub {
+    /// The key that holds a setting, and its value.
+    pub fn written(&self) -> Option<(String, Vec<u8>)> {
+        let state = self.0.lock().unwrap();
+        (state.entry.as_ref()).map(|(key, entry)| (key.clone(), entry.value.clone()))
+    }
+}
 
 #[derive(Default)]
 struct State {
@@ -161,7 +169,7 @@ fn request(record: &Record, payload: &[u8], signature: &[u8]) -> Value {
     })
 }
 
-async fn served(handler: &Handler, route: &str, request: &Value) -> Value {
+pub async fn served(handler: &Handler, route: &str, request: &Value) -> Value {
     match handler
         .handle_stamped(&stamp(route), &serde_json::to_vec(request).unwrap())
         .await
@@ -198,9 +206,8 @@ async fn scenario(
             fingerprint: "ab".repeat(32),
         };
         let encoded = encode_container(record, &signer, signature, Some(payload)).unwrap();
-        let state = hub.0.lock().unwrap();
-        let (actual_key, entry) = state.entry.as_ref().unwrap();
-        assert_eq!((actual_key, &entry.value), (&key, &encoded), "{name}");
+        let expected = Some((key.clone(), encoded.clone()));
+        assert_eq!(hub.written(), expected, "{name}");
         case["write"] = json!({"key": key, "value_b64url": URL_SAFE_NO_PAD.encode(encoded)});
     } else {
         assert_eq!(revision(), before, "{name}");
@@ -361,9 +368,8 @@ async fn daemon_scenario(
             fingerprint: signer_id.to_owned(),
         };
         let encoded = encode_container(record, &signer, signature, Some(payload)).unwrap();
-        let state = hub.0.lock().unwrap();
-        let (actual_key, entry) = state.entry.as_ref().unwrap();
-        assert_eq!((actual_key, &entry.value), (&key, &encoded), "{name}");
+        let expected = Some((key.clone(), encoded.clone()));
+        assert_eq!(hub.written(), expected, "{name}");
         case["write"] = json!({"key": key, "value_b64url": URL_SAFE_NO_PAD.encode(encoded)});
     } else {
         assert_eq!(revision(), before, "{name}");

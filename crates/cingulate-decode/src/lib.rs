@@ -39,9 +39,9 @@ pub use config_plan::{
 pub use flow_card_structure::{Capabilities, CapabilityRow, Comparison, ComparisonRow};
 pub use flow_secrets::{FlowGrant, FlowIdentity, FlowInstallSecrets};
 pub use grant::{
-    CardSignatures, GrantAlternatives, GrantBatch, GrantCardBody, GrantDuration, GrantLocalAnswer,
-    GrantRequest, GrantSignature, SignedBy, SignedDeny, SignedGrant, SignedLift, SignedRecord,
-    SignedThings,
+    signed_digests, CardSignatures, GrantAlternatives, GrantBatch, GrantCardBody, GrantDuration,
+    GrantLocalAnswer, GrantRequest, GrantSignature, SignedBy, SignedDeny, SignedGrant, SignedLift,
+    SignedRecord, SignedThings,
 };
 pub use option_grants::{option_grant_payloads, option_signed_things, OptionGrant};
 pub use sandbox_escape::{bound_worker_title, AlwaysPrograms, SandboxEscape, SandboxLevel};

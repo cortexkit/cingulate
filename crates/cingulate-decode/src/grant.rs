@@ -16,7 +16,7 @@ mod container;
 mod signatures;
 pub use choices::{GrantAlternatives, GrantBatch, GrantDuration, GrantLocalAnswer, GrantRequest};
 pub use container::{SignedDeny, SignedGrant, SignedLift, SignedRecord};
-pub use signatures::{CardSignatures, SignedBy, SignedThings};
+pub use signatures::{signed_digests, CardSignatures, SignedBy, SignedThings};
 
 pub(crate) use choices::{joined_names, subject_names, SubjectNames};
 
@@ -85,12 +85,20 @@ impl GrantSignature {
         })
     }
 
+    /// The record with its payload and this signature, as a guard reads it. With
+    /// `digests` the signature is over that whole list, which then stands in the
+    /// container of each of its records.
     pub fn encode_container(
         &self,
         record: &Record,
         payload: &[u8],
+        digests: Option<&[String]>,
     ) -> Result<Vec<u8>, cortexkit_fleet_records::Refusal> {
-        encode_container(record, &self.signer, &self.bytes, Some(payload))
+        let (signer, signature, payload) = (&self.signer, &self.bytes, Some(payload));
+        match digests {
+            None => encode_container(record, signer, signature, payload),
+            Some(digests) => encode_list_container(record, signer, digests, signature, payload),
+        }
     }
 }
 
@@ -217,17 +225,9 @@ impl GrantCardBody {
             .decode(&self.payload_b64url)
             .map_err(|_| invalid("grant.payload_b64url", "expected unpadded base64url"))?;
         let record = Record::Grant(record);
-        let container = match digests {
-            None => signature.encode_container(&record, &payload),
-            Some(digests) => encode_list_container(
-                &record,
-                &signature.signer,
-                digests,
-                &signature.bytes,
-                Some(&payload),
-            ),
-        }
-        .map_err(|error| invalid("grant container", error.code()))?;
+        let container = signature
+            .encode_container(&record, &payload, digests)
+            .map_err(|error| invalid("grant container", error.code()))?;
         Ok((id, container))
     }
 

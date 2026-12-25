@@ -25,6 +25,7 @@ for example in \
   generate_consent_sign_in_vectors \
   generate_deny_payload_vectors \
   generate_desktop_answers_requester_vectors \
+  generate_fleet_setting_list_vectors \
   generate_fleet_setting_publish_vectors \
   generate_flow_entry_statements_vectors \
   generate_flow_install_grants_v2_vectors \

@@ -20,7 +20,8 @@ route or device fingerprint.
 {"method":"fleet.setting_publish","params":{"record_b64url":"<fleet-setting/v1 record>","payload_b64url":"<setting payload>","signer":"<approval-key fingerprint>","signature_b64url":"<signature>"}}
 ```
 
-`params` is closed and all four members are required. The byte strings use
+`params` is closed. All four members are required, and a fifth, `digests`, belongs
+to [one signature for several settings](#one-signature-for-several-settings-0860). The byte strings use
 unpadded base64url. Supply the canonical record from `cortexkit-fleet-records`
 0.2 (at most 16 KiB) and the RFC 8785 canonical JSON payload (at most 64 KiB).
 The payload is exactly `{"set": <value>}` or `{"clear": true}`. Its SHA-256
@@ -33,6 +34,30 @@ Sign `cortexkit_fleet_records::signing_input(record, signer)` with the device's
 approval key, using the crate's `Signer::Device` with that fingerprint.
 Cingulate validates the request's shape and digest, not the signature.
 Guards and daemons must verify the record before applying it.
+
+### One signature for several settings (0.86.0)
+
+When the person confirms several settings at once, the device can sign once for all
+of them. Two things have to be true, otherwise the app signs each setting by itself:
+
+- Approvals advertises `fleet-setting-list/v1` in `catalog.list`: it takes such a list.
+- The CortexKit service of **every** computer of the person reads such a list (from core
+  0.25.42 on). An older one refuses the setting, so that computer would keep the old
+  value. Connected Devices says it in `callosum.fleet_computers_read`: `complete` has to
+  be `true`, and every row of `computers` has to have `fleet-setting-list/v1` in `reads`.
+  If that operation is missing, the answer is no.
+
+1. Take the SHA-256 digest of each canonical record in lowercase hex, 2 to 64 of
+   them, and sort them in ascending order.
+2. Sign `cortexkit_fleet_records::list_signing_input(digests, signer)` once.
+3. Call `fleet.setting_publish` once for each setting. Send its own
+   `record_b64url` and `payload_b64url`, and every time the same `signer`, the same
+   `signature_b64url` and the whole sorted list as `digests`.
+
+Each setting is published and verified by itself: one that is `stale` doesn't stop
+the others. A list that isn't in this form, or that lacks the digest of the
+request's record, refuses `elicitation_invalid_request`. A single setting is signed
+as above, without `digests`.
 
 ## Hub write and replies
 

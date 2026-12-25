@@ -1323,8 +1323,8 @@ all of them or none.
 
 - One permission: its own signature. Several permissions:
   [one signature over the list](consent-phone-v2.md#one-signature-for-a-whole-card-0750).
-- Each lift has its own signature. `cortexkit-fleet-records` refuses a signature list on
-  a lift. "Allow again" therefore belongs to one row, which is one record and one press.
+- Each lift has its own signature. Modules with `cortexkit-fleet-records` older than 0.2.7
+  refuse a signature list on a lift, so Approvals takes none. "Allow again" therefore belongs to one row, which is one record and one press.
   Don't offer it for several rows at once.
 - When another device was faster with the same confirmation, the reply has
   `stays_b64url`: go on with that record.

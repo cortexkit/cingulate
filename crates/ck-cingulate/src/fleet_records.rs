@@ -7,7 +7,7 @@ use std::{
 
 use async_trait::async_trait;
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
-use cingulate_decode::{GrantSignature, Refusal, SignedRecord};
+use cingulate_decode::{signed_digests, GrantSignature, Refusal, SignedRecord};
 use cingulate_store::{GrantOutboxResult, HistoryPerson, PendingGrant};
 use cortexkit_bus_client::{
     BucketPosition, BusClientOptions, CreateOutcome, Error, HubBucket, HubClient,
@@ -25,6 +25,10 @@ use crate::{invalid, operator, DaemonAccessRuntime, Handler, Reply, Stamp, MODUL
 mod tests;
 
 pub(super) const SETTING_PUBLISH: &str = "fleet.setting_publish";
+/// One signature may cover several settings (`digests`). The CortexKit service of every
+/// computer has to verify such a list, which it does with `cortexkit-fleet-records`
+/// 0.2.7.
+pub(super) const SETTING_LIST_CAPABILITY: &str = "fleet-setting-list/v1";
 pub(super) const RECORD_PUBLISH: &str = "fleet.record_publish";
 pub(super) const PUBLISH_NAMES_CAPABILITY: &str = "fleet-record-publish-names/v1";
 /// Agents and Projects takes the signatures of a review that it shows itself.
@@ -427,7 +431,11 @@ impl SettingPublish {
                 fields.keys().all(|key| {
                     matches!(
                         key.as_str(),
-                        "record_b64url" | "payload_b64url" | "signer" | "signature_b64url"
+                        "record_b64url"
+                            | "payload_b64url"
+                            | "signer"
+                            | "signature_b64url"
+                            | "digests"
                     )
                 })
             })
@@ -470,8 +478,14 @@ impl SettingPublish {
         let signature =
             GrantSignature::parse_fields(fields.get("signer"), fields.get("signature_b64url"))
                 .map_err(invalid)?;
+        // One signature can cover several settings that the person confirmed together.
+        let digests = fields
+            .get("digests")
+            .map(|digests| signed_digests(Some(digests)))
+            .transpose()
+            .map_err(invalid)?;
         let container = signature
-            .encode_container(&record, &payload)
+            .encode_container(&record, &payload, digests.as_deref())
             .map_err(|error| invalid(format!("setting container: {}", error.code())))?;
         let value = BucketValue::from_container(container);
         let key = bucket_key(&record).map_err(|error| invalid(error.to_string()))?;

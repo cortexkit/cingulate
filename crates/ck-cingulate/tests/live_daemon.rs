@@ -786,6 +786,7 @@ async fn live_daemon_catalog_contains_consent_manifest() {
             "grant-places/v1",
             "grant-subject-names/v1",
             "fleet-setting-publish/v1",
+            "fleet-setting-list/v1",
             "config-plan-local/v1",
             "config-plan-files/v1",
             "config-plan-no-expiry/v1",

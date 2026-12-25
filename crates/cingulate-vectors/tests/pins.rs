@@ -983,6 +983,16 @@ fn requester_source_sha_table_pins_json_bytes_and_scenario_order() {
 }
 
 #[test]
+fn fleet_setting_list_manifest_covers_exact_bytes() {
+    let name = "fleet-setting-list-v1";
+    pin(
+        name,
+        "bb532f1619f6657c0ec78445d059fb304dd0c856f540d499b45b59b18d15d289",
+    );
+    coverage(name, 2);
+}
+
+#[test]
 fn fleet_setting_publish_v1_1_manifest_covers_exact_bytes() {
     let name = "fleet-setting-publish-v1.1";
     pin(

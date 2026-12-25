@@ -465,6 +465,7 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 "grant-places/v1".into(),
                 "grant-subject-names/v1".into(),
                 "fleet-setting-publish/v1".into(),
+                fleet_records::SETTING_LIST_CAPABILITY.into(),
                 "config-plan-local/v1".into(),
                 "config-plan-files/v1".into(),
                 "config-plan-no-expiry/v1".into(),

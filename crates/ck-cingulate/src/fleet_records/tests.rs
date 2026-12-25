@@ -787,6 +787,96 @@ async fn setting_chain_publishes_set_and_clear_and_refuses_to_overwrite_stale_or
 }
 
 #[tokio::test]
+async fn settings_that_one_signature_covers_are_published_and_verified_one_by_one() {
+    let payload = br#"{"set":true}"#;
+    let settings = ["notes", "alerts", "theme"].map(|key| {
+        let mut record = setting("a", None, payload);
+        let Record::Setting(setting) = &mut record else {
+            unreachable!("a setting")
+        };
+        setting.id = format!("{:0>32}", key.as_bytes()[0]);
+        setting.subject.key = key.into();
+        record
+    });
+    let approval_key = SigningKey::from_slice(&[7; 32]).unwrap();
+    let public = approval_key.verifying_key().to_encoded_point(false);
+    let keys = TestApprovalKey(public.as_bytes().to_vec());
+    let signer = Signer::Device {
+        fingerprint: fingerprint(&keys.0),
+    };
+    let mut digests: Vec<_> = (settings.iter())
+        .map(|record| record.canonical_digest().unwrap())
+        .collect();
+    digests.sort();
+    let signature: Signature = approval_key.sign(&list_signing_input(&digests, &signer).unwrap());
+    let listed = |record: &Record, digests: &[String]| {
+        let mut params = request(record, payload, signature.to_der().as_bytes());
+        params["signer"] = json!(fingerprint(&keys.0));
+        params["digests"] = json!(digests);
+        params
+    };
+
+    let hub = Arc::new(FakeBucket::default());
+    let handler = Handler::new(Options::default());
+    handler.start_records_publisher(hub.clone());
+    for bad in [
+        json!(null),
+        json!([]),
+        json!(digests[..1]),
+        // Another order would be another text to sign.
+        json!([digests[1], digests[0], digests[2]]),
+        json!([digests[0], digests[0], digests[1]]),
+        json!([digests[0], digests[1], "ab"]),
+    ] {
+        let mut params = listed(&settings[0], &digests);
+        params["digests"] = bad;
+        let refused = handler.dispatch(&desktop(), SETTING_PUBLISH, params).await;
+        assert_eq!(refused.unwrap_err().code, "elicitation_invalid_request");
+    }
+    let own = settings[0].canonical_digest().unwrap();
+    let others: Vec<_> = (digests.iter())
+        .filter(|digest| **digest != own)
+        .cloned()
+        .collect();
+    let without_its_own = listed(&settings[0], &others);
+    let refused = handler
+        .dispatch(&desktop(), SETTING_PUBLISH, without_its_own)
+        .await;
+    assert_eq!(refused.unwrap_err().code, "elicitation_invalid_request");
+    assert!(hub.0.lock().unwrap().values.is_empty());
+
+    for record in &settings {
+        let params = listed(record, &digests);
+        // The second time is a retry after a lost reply.
+        for _ in 0..2 {
+            let reply = handler
+                .dispatch(&paired("app"), SETTING_PUBLISH, params.clone())
+                .await
+                .unwrap();
+            assert_eq!(reply["outcome"], "published");
+        }
+        let (revision, published) =
+            hub.0.lock().unwrap().values[&bucket_key(record).unwrap()].clone();
+        assert_eq!(revision, 1);
+        let verified = verify(
+            &published,
+            &Context {
+                expected_kinds: &[Kind::Setting],
+                fleet_id: &"1".repeat(32),
+                machine_id: &"3".repeat(32),
+                now_ms: NOW as u64,
+                keys: &keys,
+                first_apply: true,
+            },
+        )
+        .expect("every setting verifies alone");
+        assert_eq!(verified.record, *record);
+        assert_eq!(verified.digests.as_ref(), Some(&digests));
+        assert_eq!(verified.payload.as_deref(), Some(&payload[..]));
+    }
+}
+
+#[tokio::test]
 async fn setting_cas_rereads_racing_create_or_update() {
     let payload = br#"{"set":null}"#;
     for (predecessor, same_id, same_bytes) in [

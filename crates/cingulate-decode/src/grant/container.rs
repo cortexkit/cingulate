@@ -136,7 +136,8 @@ impl SignedLift {
         if wire.payload.is_some() {
             return Err(invalid("lift.payload", "a lift has none"));
         }
-        // Every reader refuses such a container, so nobody would end the denials.
+        // `cortexkit-fleet-records` reads such a container from 0.2.7 on. Not every module
+        // that enforces denials has that version, and an older one would refuse it.
         if wire.digests.is_some() {
             return Err(invalid(
                 "lift.digests",
