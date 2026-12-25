@@ -6,6 +6,10 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
+# All generators at once, also those that the list below doesn't run: `cargo run` in
+# the loop would build them one after the other, on a single processor core.
+cargo build -q -p cingulate-vectors --examples --locked
+
 for example in \
   generate_vectors \
   generate_answer_history_vectors \
