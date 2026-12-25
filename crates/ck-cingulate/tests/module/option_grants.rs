@@ -982,6 +982,40 @@ async fn a_signature_takes_the_place_of_the_check_only_if_it_verifies() {
     assert_eq!(c.outbox(), queued(&[2, 3]));
 }
 
+/// The person removed the phone and paired it again between the times of two permissions.
+/// Its signature counts for the later one only, so it can't take the place of the check
+/// for the card, whichever of them comes first.
+#[tokio::test]
+async fn a_signature_must_verify_for_every_permission_of_the_answer() {
+    for issued_at in [[NOW - 10, NOW], [NOW, NOW - 10]] {
+        let c = Cards::open().await;
+        let mut card = install_card(vec![
+            section("gmail", 2, "plexus", issued_at[0]),
+            section("chat", 3, "plexus", issued_at[1]),
+        ]);
+        card["require_presence"] = json!(true);
+        let id = c.file(card).await;
+        let ticks = json!({"gmail": ["cedar"], "chat": ["cedar"]});
+        let picked = c.picked(&id, &ticks).await;
+        let grants: Vec<_> = picked["grants"].as_array().unwrap().iter().collect();
+        let params = c.params(&id, "install", Some(&ticks), c.device.sign(&grants));
+
+        let mut paired_again = c.device.known();
+        paired_again["removed_after"] = json!(NOW - 5);
+        paired_again["registered_at_ms"] = json!(NOW - 4);
+        c.service.know(json!([paired_again]));
+        let refused = c.answer(params.clone()).await;
+        assert_eq!(
+            refused["code"], "elicitation_presence_required",
+            "{refused}"
+        );
+        assert!(c.outbox().is_empty());
+
+        c.service.know(json!([c.device.known()]));
+        assert_eq!(c.answer(params).await["ok"], true);
+    }
+}
+
 #[tokio::test]
 async fn a_verified_build_claim_does_not_stand_in_for_a_wrong_signature() {
     let c = Cards::open().await;

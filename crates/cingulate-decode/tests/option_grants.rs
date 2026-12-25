@@ -1,7 +1,8 @@
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
-use cingulate_decode::ConsentRequest;
+use cingulate_decode::{option_signed_things, CardSignatures, ConsentRequest};
 use cingulate_grant::{Decision, Holder, Subject, SubjectKind};
 use serde_json::{json, Value};
+use sha2::{Digest as _, Sha256};
 
 #[allow(dead_code)]
 #[path = "../../cingulate-vectors/tests/support/option_grant_input.rs"]
@@ -459,6 +460,46 @@ fn one_answer_can_sign_at_most_64_permissions() {
         refusal(card(64, true)),
         "card_picks.sections[0].grant.records: one answer could sign more than 64 permissions"
     );
+}
+
+/// The card can be filed anew while an app's signature is on its way or being checked.
+#[test]
+fn a_signed_list_gives_no_containers_for_other_permissions() {
+    let taken = |ids: [u8; 2]| {
+        let sections = vec![
+            section("gmail", ids[0], "plexus", NOW),
+            section("chat", ids[1], "plexus", NOW),
+        ];
+        ConsentRequest::decode(install_card(sections))
+            .unwrap()
+            .taken_option_grants(
+                "install",
+                Some(&json!({"gmail": ["cedar"], "chat": ["cedar"]})),
+            )
+            .unwrap()
+    };
+    let signed = taken([1, 2]);
+    let signed = option_signed_things(&signed);
+    let mut digests: Vec<_> = signed
+        .records
+        .iter()
+        .map(|(_, entry)| {
+            let record = URL_SAFE_NO_PAD.decode(&entry.record_b64url).unwrap();
+            format!("{:x}", Sha256::digest(record))
+        })
+        .collect();
+    digests.sort();
+    let answer = json!({"grantListSignature": {
+        "signer": "ab".repeat(32),
+        "digests": digests,
+        "signature_b64url": URL_SAFE_NO_PAD.encode([0x30, 6, 2, 1, 1, 2, 1, 1]),
+    }});
+    let signatures = CardSignatures::parse(&answer, &signed).unwrap();
+    assert_eq!(signatures.containers(&signed).unwrap().len(), 2);
+    let refused = signatures
+        .containers(&option_signed_things(&taken([1, 3])))
+        .unwrap_err();
+    assert_eq!(refused.code, "elicitation_invalid_answer");
 }
 
 #[test]
