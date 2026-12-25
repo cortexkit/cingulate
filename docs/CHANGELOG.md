@@ -4,6 +4,8 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## Unreleased
 
+## 0.85.0 (ck-cingulate), 0.19.56 (cingulate-vectors)
+
 - "Allow again" for a "Don't allow" from a device whose clock was ahead says from what time it works
   (`dated_ahead`). Before, the app got something to sign that counted only hours later.
 - The card for connecting one repository to a bot (`manifest_binding`) is gone. The vault files
