@@ -133,7 +133,6 @@ async fn sealed_text_is_refused_on_every_nonordinary_card_including_tool_permiss
     let fixture = Fixture::open(None).await;
     for kind in [
         "secret_use",
-        "manifest_binding",
         "config_plan",
         "flow_install",
         "package",

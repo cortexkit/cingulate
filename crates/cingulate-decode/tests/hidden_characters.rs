@@ -549,10 +549,6 @@ const EXCLUDED_SUBTREES: &[(&str, &str)] = &[
         "dedicated config_plan kind body; not an ordinary filing",
     ),
     (
-        "manifest_binding",
-        "vault statement projection; checked against signed statement bytes",
-    ),
-    (
         "grant",
         "signed grant records and payloads; base64url bytes verified against records",
     ),
@@ -789,7 +785,6 @@ fn every_serialized_string_member_is_classified() {
 
     let non_ordinary_only: BTreeSet<&str> = [
         "config_plan",
-        "manifest_binding",
         "grant",
         "sandbox_escape",
         "secret_use",

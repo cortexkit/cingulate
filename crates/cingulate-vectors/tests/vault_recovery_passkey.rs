@@ -162,6 +162,11 @@ fn vault_recovery_passkey_requires_closed_filing_and_canonical_statement() {
     let mut extra = filing(&canonical);
     extra["title"] = json!("Spoofed title");
     assert_refusal("extra filing member", extra, "filing fields");
+    for field in ["expires_in_ms", "expires_at_ms"] {
+        let mut extra = filing(&canonical);
+        extra[field] = json!(30_000);
+        assert_refusal(field, extra, "filing fields");
+    }
     let mut extra = filing(&canonical);
     extra["vault_recovery_passkey"]["source"] = json!("unexpected");
     assert_refusal("extra nested filing member", extra, "filing fields");
@@ -411,7 +416,6 @@ async fn vault_recovery_passkey_trusted_local_desktop_answers_choice_only() {
         assert!(result["elicitation"].get("answeredDevice").is_none());
         let stored = f.stored_record(&id);
         assert!(stored.secret_use_answer.is_none());
-        assert!(stored.manifest_binding_answer.is_none());
     }
 }
 
@@ -478,10 +482,9 @@ async fn vault_recovery_passkey_production_phone_answers_with_full_features() {
     // The filing reuses the served vectors' checked-in vault sample. The
     // answering stamp is a paired phone on a production build, which is the
     // only route that can list, read and answer a vault recovery card.
-    const FULL_FEATURES: [&str; 8] = [
+    const FULL_FEATURES: [&str; 7] = [
         "option-group",
         "secret-use-approval",
-        "manifest-binding-approval",
         "config-plan",
         "sandbox-escape-approval",
         "sandbox-escape-always",

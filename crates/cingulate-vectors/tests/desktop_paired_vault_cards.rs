@@ -4,8 +4,6 @@ mod config_plan;
 mod flow_secrets;
 #[path = "support/frozen_corpus.rs"]
 mod frozen_corpus;
-#[path = "support/manifest_binding.rs"]
-mod manifest_binding;
 #[path = "support/secret_use.rs"]
 mod secret_use;
 mod support;
@@ -50,7 +48,7 @@ struct Sample {
     answer: Value,
 }
 
-fn samples() -> [Sample; 6] {
+fn samples() -> [Sample; 5] {
     let flow = flow_secrets::body();
     let access: Value = serde_json::from_slice(include_bytes!(
         "../../../test-vectors/vault-access-cards-served-v1/grant-without-computer-filing-request.json"
@@ -79,13 +77,6 @@ fn samples() -> [Sample; 6] {
             filer: support::stamp("reserved:claustrum"),
             filing: access["params"].clone(),
             answer: json!({"choiceId":"allow","clientFeatures":["vault-access-approval"]}),
-        },
-        Sample {
-            name: "manifest-binding",
-            now: manifest_binding::NOW,
-            filer: manifest_binding::filer(),
-            filing: manifest_binding::body(),
-            answer: manifest_binding::answer("", "allow"),
         },
         Sample {
             name: "config-plan",

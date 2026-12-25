@@ -21,7 +21,7 @@ use subc_protocol::{
 };
 
 use crate::{
-    manifest_binding, secret_use,
+    secret_use,
     support::{answer_routes, stamp, Fixture, ANSWERED, NOW},
 };
 
@@ -29,14 +29,12 @@ pub const CORPUS: &str = "desktop-answers-requester-v1";
 pub const STORE_INSTANCE: &str = "0123456789abcdef0123456789abcdef";
 
 /// Exact corpus files other than `README.md` and `SHA256SUMS`, in name order.
-pub const JSON_FILES: [&str; 14] = [
+pub const JSON_FILES: [&str; 12] = [
     "backup-join-allow.json",
     "backup-join-decline.json",
     "expired-secret-use-api-key.json",
     "flow-install-secrets-allow.json",
     "flow-install-secrets-decline.json",
-    "manifest-binding-allow.json",
-    "manifest-binding-decline.json",
     "secret-use-api-key-allow.json",
     "secret-use-api-key-decline.json",
     "secret-use-api-key-phone-allow.json",
@@ -116,18 +114,6 @@ fn local_program_case() -> VaultCase {
         filer: secret_use::filer("aft", Some("agent-A")),
         body,
         filed_at: secret_use::NOW,
-        allow_choice: "allow",
-    }
-}
-
-fn manifest_binding_case() -> VaultCase {
-    VaultCase {
-        slug: "manifest-binding",
-        kind: "manifest_binding",
-        feature: "manifest-binding-approval",
-        filer: manifest_binding::filer(),
-        body: manifest_binding::body(),
-        filed_at: manifest_binding::NOW,
         allow_choice: "allow",
     }
 }
@@ -316,9 +302,6 @@ async fn vault_desktop(vault: &VaultCase, allow: bool) -> (String, Value) {
         assert_eq!(record["answered_surface"], "operator_app");
         assert!(record.get("answered_device").is_none(), "{record}");
         assert!(record.get("secret_use_answer").is_none(), "{record}");
-        if vault.kind == "manifest_binding" {
-            assert!(record.get("manifest_binding_answer").is_none(), "{record}");
-        }
     }
 
     reads.insert("filing".into(), filing);
@@ -721,12 +704,7 @@ async fn backup_join(allow: bool) -> (String, Value) {
 
 pub async fn generate() -> BTreeMap<String, Vec<u8>> {
     let mut docs = Vec::new();
-    for vault in [
-        api_key_case(),
-        site_login_case(),
-        local_program_case(),
-        manifest_binding_case(),
-    ] {
+    for vault in [api_key_case(), site_login_case(), local_program_case()] {
         docs.push(vault_desktop(&vault, true).await);
         docs.push(vault_desktop(&vault, false).await);
     }

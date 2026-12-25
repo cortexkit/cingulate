@@ -897,7 +897,6 @@ fn a_new_card_member_needs_a_decision_about_old_apps() {
             // member beside it: the plan still says everything that it allows.
             field_texts: _,
             field_directions: _,
-            manifest_binding: _,
             grant: _,
             sandbox_escape: _,
             secret_use: _,
@@ -987,6 +986,21 @@ fn broker_action_kind_and_member_refuse_as_unknown() {
 
     let mut body = consent();
     body["broker_action"] = json!({"statement_b64url":"AA"});
+    invalid(body, "consent request fields are invalid");
+}
+
+#[test]
+fn manifest_binding_kind_and_member_refuse_as_unknown() {
+    let mut body = consent();
+    body["kind"] = json!("manifest_binding");
+    refusal(
+        body,
+        "elicitation_unknown_kind",
+        "only consent is supported",
+    );
+
+    let mut body = consent();
+    body["manifest_binding"] = json!({"statement_b64url":"AA"});
     invalid(body, "consent request fields are invalid");
 }
 

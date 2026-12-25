@@ -72,10 +72,6 @@ pub(super) fn of_card(record: &ElicitationRecord, choice: &str) -> Result<Asked>
         let worktrees = record.include_worktrees == Some(true);
         sandbox_escape(body, choice, worktrees, details);
     }
-    if let Some(body) = &request.manifest_binding {
-        details.push(pair("Bot", line(&body.app_slug)));
-        details.push(pair("Repository", line(&body.repo)));
-    }
     if let Some(plan) = &request.config_plan {
         let texts = request.field_texts.as_deref().unwrap_or_default();
         config_plan(plan, texts, details);

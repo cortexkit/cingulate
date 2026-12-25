@@ -2,12 +2,12 @@
 
 These samples show what Cingulate serves to the daemon-trusted Alfonso
 desktop. The route is unscoped and not federated. The desktop declares
-`secret-use-approval` and `manifest-binding-approval` to see these cards.
-A plain direct caller declaring the same features does not see either card.
+`secret-use-approval` to see the secret-use card.
+A plain direct caller declaring the same feature does not see the card.
+Both recorded list requests still send `manifest-binding-approval` as installed apps do; Cingulate ignores it.
 
 For Allow, the desktop first calls the vault: `secret.approve` with
-`card_ref` set to the card's elicitation id, or `manifest.approve` with only
-`envelope_b64url` (its envelope binds the proposal; it takes no `card_ref`). The
+`card_ref` set to the card's elicitation id. The
 vault decides whether this is its home computer, whether desktop approval
 is enabled in `confirm` mode, and whether the daemon confirmed the person.
 Only after that succeeds does the desktop send the answer shown here.
@@ -30,4 +30,5 @@ Check every byte (including `SHA256SUMS`, which covers every other file):
 cargo test -p cingulate-vectors --locked --test desktop_vault_cards
 ```
 
-To regenerate, prefix that command with `CK_EMIT_DESKTOP_VAULT_CARDS_VECTORS=1`.
+To regenerate, prefix that command with `CK_EMIT_DESKTOP_VAULT_CARDS_VECTORS=1`,
+then update this corpus's manifest pin in `crates/cingulate-vectors/tests/pins.rs`.

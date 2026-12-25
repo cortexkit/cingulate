@@ -17,7 +17,6 @@ fn malformed_request_shapes_have_fixed_reasons() {
     for refusal in [
         ConsentRequest::decode(json!({})).unwrap_err(),
         ConsentRequest::decode(json!({"kind":"secret_use", "secret_use":{}})).unwrap_err(),
-        ConsentRequest::decode(json!({"kind":"manifest_binding"})).unwrap_err(),
         AccessRequest::decode(json!({})).unwrap_err(),
     ] {
         assert_eq!(refusal.code, "elicitation_invalid_request");

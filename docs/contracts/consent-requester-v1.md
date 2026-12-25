@@ -58,7 +58,7 @@ not trimmed. The existing whole-request size limit still applies.
 
 Invalid content returns `elicitation_invalid_request` with fixed messages
 that never quote caller data. Other card kinds refuse these members by name,
-including `secret_use`, `config_plan` and `manifest_binding` before their
+including `secret_use` and `config_plan` before their
 normalizers run. No member supplies requester or subject identity.
 
 The values are stored verbatim in `record_json` and participate in pending-card
@@ -94,7 +94,7 @@ not the scope reference and epoch. Local ownership is unchanged.
 | `direct` | `consent`; displayed as an unverified local process |
 | Anything else, including absent / unverified / `reserved:callosum` | No requests |
 
-The dedicated `secret_use` and `manifest_binding` filing rules are in
+The dedicated `secret_use` filing rules are in
 [requester v2](consent-requester-v2.md), not the generic-consent admission above.
 
 Since 0.28.4, Basal and Prefrontal can both file `flow_install` and `package`

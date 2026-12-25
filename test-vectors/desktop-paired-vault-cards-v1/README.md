@@ -16,7 +16,6 @@ record an approval:
 | --- | --- | --- | --- |
 | `secret-use` | `secret_use` | `secret-use-approval` | `envelope_b64url` |
 | `vault-access` | `vault_access` | `vault-access-approval` | Choice only |
-| `manifest-binding` | `manifest_binding` (bot binding) | `manifest-binding-approval` | `envelope_b64url` |
 | `config-plan` | `config_plan` (settings plan) | `config-plan` | `statement` and `signature_b64url` |
 | `flow-install-secrets` | `flow_install` with secrets | `secret-use-approval` | `envelope_b64url` |
 | `vault-recovery-passkey` | `vault_recovery_passkey` | `vault-recovery-passkey` | Choice only |

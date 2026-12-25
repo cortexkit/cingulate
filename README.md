@@ -36,8 +36,8 @@ requesters (agents' tools, modules, the orchestrator)
 - **The apps** answer. A phone, and the desktop app on a paired computer, reach Cingulate through
   Callosum, CortexKit's federation module; the desktop app on the same computer connects locally
   and is recognised by the daemon as the operator app. All three can also answer cards bound to a
-  signed statement (secret use, flow installs carrying secrets, manifest bindings, configuration
-  plans), once they can show and sign that kind.
+  signed statement (secret use, flow installs carrying secrets, configuration plans), once they
+  can show and sign that kind.
 - **Presence.** Apps report short-lived activity through `presence/v1`, so the stack can route
   asks to the surface the user is on. Presence stays in memory and never grants consent.
 

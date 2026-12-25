@@ -1,8 +1,8 @@
 # Phone consent contract, v2
 
 Version 2 includes the [v1 interface](consent-phone-v1.md) unchanged for existing
-kinds, plus `tool_permission`, `macos_permission` and the feature-gated vault
-kinds `secret_use` and `manifest_binding` described below. It is a new version rather
+kinds, plus `tool_permission`, `macos_permission` and the feature-gated
+`secret_use` kind described below. It is a new version rather
 than claiming additive compatibility: these kinds have no lifetime
 fields, and late same-choice answers conflict. Clients pinned to v1 must not
 render unknown kinds as ordinary expiring approvals. A *Fonso*, here and in texts for
@@ -10,6 +10,8 @@ people, is the long-lived AI agent that a person works with. The shared
 [served vectors](../../test-vectors/tool-permission-v1.1/README.md) pin both phone
 and requester bytes. The [requester v2 contract](consent-requester-v2.md) specifies
 admission, identity, state machine and core notices.
+
+The `manifest_binding` kind existed through 0.84.0 and is refused as unknown from 0.85.0 on.
 
 Package and flow-install get/list cards also support the optional plain-text
 [`explanation` and `changes` objects](consent-card-explanations-v1.md), including
@@ -146,7 +148,7 @@ newline. `note`, `before`, `after` and capability `value` permit newline but no
 other C0/C1 controls, like author text. Limits are byte counts, not character
 counts. Invalid shapes, nulls, bounds or change rules are refused with fixed
 `elicitation_invalid_request` messages. Other kinds refuse these members;
-`secret_use`, `config_plan` and `manifest_binding` do so before normalization.
+`secret_use` and `config_plan` do so before normalization.
 
 Draw warnings immediately below the question. Comparison rows can show the old
 value struck through followed by the new value; a changed row without `before`
@@ -200,7 +202,6 @@ statement. List, watch, get and answer all enforce the feature:
 | Kind | Feature |
 |---|---|
 | Secret use and secret-bearing flow installs | `secret-use-approval` |
-| Manifest binding | `manifest-binding-approval` |
 | Config plan | `config-plan`, plus `config-plan-files` to receive and approve [settings files, a safety level or replaced settings](#settings-files-safety-level-and-replaced-settings-0700) |
 | Vault access | `vault-access-approval` |
 | Vault recovery passkey | `vault-recovery-passkey` |
@@ -1081,76 +1082,6 @@ An app that doesn't know `signIn` still offers the card's answers. See the
 [Google Workspace and Slack samples](../../test-vectors/consent-sign-in-v2/README.md)
 (0.77.0).
 
-## Manifest-binding approvals (0.18.0)
-
-**Readers first.** Phone and desktop renderers must implement this kind before
-Plexus files a card. Cingulate advertises `manifest-binding-approval/v1`.
-A reader advertises `clientFeatures: ["manifest-binding-approval"]` only once it
-can independently decode the statement and render this kind. The older
-`secret-use-approval` feature is not sufficient. Only a daemon-stamped
-`reserved:callosum` paired phone or desktop route, or the
-[trusted Alfonso desktop](#desktop-vault-approvals-0320) with this feature may
-read or answer.
-List/get/watch hide cards and pruned removal ids from unsupported readers and
-other devices. Unsupported get refuses `elicitation_not_found`; unsupported
-answer refuses `elicitation_manifest_binding_approval_required`.
-
-The flat card has `kind: "manifest_binding"` and the read-only payload:
-
-```text
-manifestBinding: {
-  statement_b64url, statement_sha256, agent_id, app_slug, repo,
-  installation_permissions: {<permission>: "read" | "write" | "admin", ...}
-}
-```
-
-Nested names retain their snake_case spelling. Decode the canonical statement
-yourself, check its SHA-256 against `statement_sha256`, and refuse a card whose
-served facts or `expiresAtMs` disagree with those bytes. Draw and sign only from
-that independent decode. Render the repository exactly (including casing), the
-bot `app_slug`, the full permissions map, and the binding's `agent_id`. Resolve
-the agent's display name from core's agent record, not Cingulate or filer text.
-The statement has exactly the keys and version described in the
-[requester contract](consent-requester-v2.md#manifest-binding-requester-0180).
-The default is decline, `onExpiry` is deny, and expiry is the statement's
-`expires_at_ms` with no extension. All generic labels are fixed by Cingulate.
-
-Decline sends `consent.answer` with `{elicitationId, choiceId:"decline",
- clientFeatures:["manifest-binding-approval"]}` and no envelope. Send nothing to
-  the vault. For Allow on a paired route, sign the exact JSON Canonicalization Scheme
- (JCS) envelope and send `{envelope_b64url, signature_b64url}` straight to the
- vault's `manifest.approve`. After the vault
-accepts, answer Cingulate with `{elicitationId, choiceId:"allow",
-clientFeatures:["manifest-binding-approval"], envelope_b64url}` using those
-same envelope bytes. Cingulate does not call the vault or verify signatures.
-
-The envelope's closed shape is `{v, proposal_id, statement_sha256, decision,
-device_fingerprint, issued_at_ms}`. Cingulate requires unpadded base64url and JCS,
-`v == "ck-manifest-binding-envelope/v1"`, `decision == "allow"`, the stored
-proposal id and exact statement digest, and a lowercase-hex device fingerprint
-equal to the answering route's. Integers must be nonnegative and no larger
-than 2^53 − 1. Malformed or mismatched fields refuse
-`elicitation_invalid_request`. As for secret-use approvals, the vault owns the
-signature and issued-at freshness checks. Cingulate refuses all answers at or
-after card expiry with `elicitation_expired`, including declines and retries.
-
-For answers on paired routes, `manifestBindingAnswer` contains `decision`, `statement_sha256`, and
-for allow only `envelope_sha256`, hashing the exact decoded envelope. The
-route-derived fingerprint is `answeredDevice` beside the answer. Expired cards
-have no answer object. Same-choice retries require the same decision binding;
-they never replace a recorded decision with another envelope. Requester
-get/await use `manifest_binding_answer` instead, as described in requester v2.
-
-The [samples](../../test-vectors/manifest-binding-v1/README.md) pin allow, decline,
-expired and mismatch-refusal cases. `phone-refuse-mismatch.json` deliberately
-mutates a decoded fact on a real card: it is an input the phone MUST refuse,
-not a card Cingulate serves. The vault samples and contract come from claustrum
-tag `manifest-binding-vectors-v1`, commit
-`c2a9ce2eaf99da646160eeb0c73d6b11d9341cbf`.
-
-Escalate, settle and withdraw pushes carry only Cingulate-vouched metadata,
-never repository, statement or permissions; fetch the card on the admitted route.
-
 ## Sandbox-escape approvals (0.28.0)
 
 Declare `clientFeatures: ["sandbox-escape-approval"]` (alongside any other
@@ -1297,8 +1228,8 @@ The library [`cingulate-statements`](../../crates/cingulate-statements/README.md
 reads the statements and builds this envelope and the one for vault access.
 
 Malformed or mismatched bindings refuse `elicitation_invalid_request` without
-recording an answer. Envelope params on kinds other than `secret_use`,
-`manifest_binding` or secret-bearing `flow_install` refuse
+recording an answer. Envelope params on kinds other than `secret_use`
+or secret-bearing `flow_install` refuse
 `invalid_params`.
 Answers at or after expiry refuse `elicitation_expired`, including declines and
 same-choice retries. The vault separately checks its signature, live requests,
@@ -1317,15 +1248,12 @@ are generated through the real phone get path and pinned byte for byte.
 
 The unscoped, non-federated route stamped `operator_app: alfonso-desktop` by
 the daemon can list, watch, get and answer secret-use cards (all statement
-versions, including local use), secret-bearing flow installs, and
-manifest-binding cards. It declares the same renderer features as the phone:
-`secret-use-approval` for the first two and `manifest-binding-approval` for the
-third. Config-plan cards have
+versions, including local use) and secret-bearing flow installs. It declares
+`secret-use-approval`, the same renderer feature as the phone. Config-plan cards have
 [rules of their own](#local-alfonso-desktop-config-plan-answers-0520).
 
 For Allow, the desktop first calls the vault: `secret.approve` with `card_ref`
-set to the elicitation id, or `manifest.approve` with only `envelope_b64url`
-(its envelope binds the proposal, and it takes no `card_ref`). Only the vault
+set to the elicitation id. Only the vault
 can grant the approval. It checks that this computer is the vault's home, that
 `desktop_approval.mode` is `confirm`, and that the daemon confirmed the person
 with "Verify it's you" (Touch ID or the system password). If the desktop cannot get approval from

@@ -14,6 +14,8 @@ and its `SHA256SUMS`; the phone projection is specified in
 retention tombstone, execution report, acknowledgment or settlement-feed entry:
 AFT uses durable request/get/await/withdraw and core receives notices.
 
+The `manifest_binding` kind existed through 0.84.0 and is refused as unknown from 0.85.0 on.
+
 A *Fonso*, here and in texts for people, is the long-lived AI agent that a person works
 with.
 
@@ -154,8 +156,8 @@ To preserve v1 behavior, the generic-consent rule admits `direct` and
 `reserved:engram` for
 `kind: "consent"` only. These requesters use the generic consent body; none can
 request `flow_install`, `flow_decision`, `package`, `tool_permission` or
-`macos_permission`. Separately, Cerebellum may file `secret_use` and Plexus may
-file `manifest_binding` under the dedicated vault-card rules below. A disallowed
+`macos_permission`. Separately, Cerebellum may file `secret_use` under the
+dedicated vault-card rules below. A disallowed
 kind refuses `elicitation_requester_refused`. Voice and Media files as
 `reserved:colliculus` only when the serving Cingulate advertises
 `card-requester-colliculus/v1` in `catalog.list`, the Spending Tracker files
@@ -167,8 +169,7 @@ and Backup and Restore files as `reserved:engram` only when it advertises
 before filing.
 Requester and subject identity come only from the daemon's route stamp, never
 from body fields. A nonblank carried agent id is required for reserved requesters
-except for the worker admission rule below, `manifest_binding` as described
-in its dedicated section, a card with `sign_in` ([its rules](#sign-in-button-0740)
+except for the worker admission rule below, a card with `sign_in` ([its rules](#sign-in-button-0740)
 refuse one; 0.74.0), `reserved:astrocyte` and `reserved:engram`, whose
 cards carry no subject agent, and Agent Coordination's chat-module card (0.77.0),
 whose subject is `Agent Coordination` without agent ids. A `reserved:colliculus` card names the
@@ -541,7 +542,7 @@ change which requesters may file or which surfaces may answer each kind.
 | `flow_install`, `package` | `grant` effect | `decline` effect |
 | `flow_decision` | `choose` effect | `decline` effect |
 | `config_plan` | `approve` (`choose`), when offered | `decline` |
-| `secret_use`, `manifest_binding`, `vault_access` | `allow` (`grant`) | `decline` |
+| `secret_use`, `vault_access` | `allow` (`grant`) | `decline` |
 | `vault_recovery_passkey` | `allow` (`grant`) | `decline` |
 | `sandbox_escape` | `run_once`, `always_programs` when offered (`grant`) | `decline` |
 | `tool_permission` | `allow_once`, `allow_scope` (`grant`) | `deny`; `escalate` only hands the question from the head to the person |
@@ -1377,7 +1378,7 @@ that sends them is deployed.
   `phone_only`, and optional `via_worker`, in that order. Readers must ignore
   members they do not know. `via_worker` is present only when true, indicating
   that a worker asked for the card. `card_kind` is `secret_use` for secret use,
-  `manifest_binding` for repository bindings, `sandbox_escape` for one command
+  `sandbox_escape` for one command
   outside a sandbox, `config_plan` for configuration plans, `flow_install` for
   installs (including those carrying secrets), and `consent` for every other kind:
   consent, package, flow-decision, permission (`grant`), vault access and recovery
@@ -1554,87 +1555,6 @@ The `consent_answered` notice then goes to the `scope` of the statement (`ref` a
 `claustrum`. A card without a statement, such as a permission for a bot, refuses
 `elicitation_requester_refused`.
 See the [recorded samples](../../test-vectors/vault-late-answers-v1/README.md).
-
-## Manifest-binding requester (0.18.0)
-
-**Readers first.** The phone and desktop must render `manifest_binding` before
-Plexus files one. Phones advertise the separate `manifest-binding-approval`
-feature; `secret-use-approval` alone does not opt into this kind.
-
-Only the full daemon-attested principal `reserved:plexus` may file this kind.
-Other principals (including bare `plexus`, enrolled identities and Direct) get
-the ordinary `elicitation_requester_refused`, before statement decoding.
-The filing is a closed object, with exactly one statement:
-
-```json
-{"kind":"manifest_binding","manifest_binding":{"statement_b64url":"<vault propose reply, unchanged>"}}
-```
-
-Apart from optional `require_presence`, no authored title, prompt, facts, display
-name, requested expiry, or other member is accepted. In particular, both
-`expires_at_ms` and `expires_in_ms` are refused
-as unknown filing fields. Cingulate derives the card expiry from the statement's
-`expires_at_ms`; a filing at or after that time refuses `elicitation_expired`.
-There is no expiry override or refresh.
-
-The unpadded base64url statement must decode to RFC 8785 JCS canonical UTF-8 bytes
-with exactly `{v, proposal_id, agent_id, app_slug, repo, installation_permissions,
-manifest_version, manifest_sha256, prior_version, prior_sha256, expires_at_ms}`.
-`v` is `ck-manifest-binding-statement/v1`, `proposal_id` is a ULID, permissions
-are a map with values only `read`, `write` or `admin`, the new version is exactly
-`prior_version + 1`, and both SHA-256 fields are 64 lowercase hex digits. Integers
-are nonnegative and at most 2^53 − 1. Defects refuse
-`elicitation_invalid_request` with a reason naming `manifest_binding.<field>`;
-invalid encoding or noncanonical bytes name `manifest_binding.statement_b64url`.
-Cingulate stores those exact statement bytes (as unchanged base64url) and their
-lowercase-hex SHA-256, plus read-only `agent_id`, `app_slug`, `repo` and the full
-`installation_permissions` map. It stores no target-agent display name; apps
-resolve that name from core's agent record. Generic card text is fixed locally.
-The vault's proposal grammar also applies: `agent_id` is 1–128 ASCII letters,
-digits, `_` or `-`; `app_slug` is 1–100 lowercase ASCII letters, digits or `-`;
-`repo` has exactly two slash-separated parts of 1–100 ASCII letters, digits,
-`.`, `_` or `-`, with neither part `.` or `..`.
-
-Plexus may file without a carried agent: the subject is Service Connections. When either the
-carried agent or scope agent is daemon-stamped, every such agent must equal the
-statement's `agent_id`, or the filing refuses `elicitation_invalid_request` with
-an `agent_id` reason. Subject identity is never taken from the statement.
-
-Identical statement bytes dedup by `statement_sha256`, for the same full owner
-(principal plus session), just as `secret_use` re-requests do. While unexpired,
-a repeat returns the existing card id without refreshing it, including after
-an answer. A new statement is a new card. A repeat from another session gets
-`elicitation_request_conflict`: a card for this statement is already filed under
-another session. Do not refile it. Learn an approval from the vault's
-`manifest.watch`; otherwise the pending card lapses at the statement's expiry.
-Outcome reads do not acquire cross-session authority.
-
-Plexus reads its card through the usual requester `consent.get` with
-`{elicitation_id}` or `consent.await` with `{elicitation_id, timeout_ms}`. The
-snake_case record has `manifest_binding` facts. A phone answer adds
-`manifest_binding_answer`:
-
-- allow: `{decision:"allow", statement_sha256, envelope_sha256}`, with the
-  route-derived `answered_device` alongside it;
-- decline: `{decision:"decline", statement_sha256}`, with `answered_device`
-  and no envelope hash;
-- expired: `state:"expired"`, no selected choice and no
-  `manifest_binding_answer`. Expiry is a denial, never an allow.
-
-The [trusted Alfonso desktop](consent-phone-v2.md#desktop-vault-approvals-0320)
-can also answer. Its record has `answered_surface: "operator_app"` and the
-selected choice, but no `answered_device` or `manifest_binding_answer`.
-Cingulate never calls the vault: the phone or desktop calls `manifest.approve`
-first for Allow. Decline is recorded only in Cingulate.
-Escalate, settle and withdraw push notices contain only Cingulate-vouched
-metadata, never the statement, repository or permissions. Their field shapes
-are the same as secret-use notices.
-
-[Handler-generated samples](../../test-vectors/manifest-binding-v1/README.md)
-include first and repeated filing, phone get and answers, and both requester
-get and await records for allow, decline and expired outcomes. The copied vault
-statement and envelope are pinned to claustrum tag `manifest-binding-vectors-v1`
-at `c2a9ce2eaf99da646160eeb0c73d6b11d9341cbf`.
 
 ## Sandbox-escape requester (0.28.0)
 
@@ -1835,13 +1755,13 @@ also calls the vault first for Allow. Cingulate records its choice with
 `answered_surface: "operator_app"`, no `answered_device` and no `secret_use_answer`.
 
 A requester reading `consent.await`, `consent.get` or `consent.answers` must read
-that record as follows (the same choice-only rule applies to `manifest_binding`
-and to `flow_install`, where the desktop's approval choice is the card's grant
+that record as follows (the same choice-only rule applies to `flow_install`,
+where the desktop's approval choice is the card's grant
 option such as `approve`):
 
 | What the requester record shows | What the requester must do |
 |---|---|
-| `answered_surface: "operator_app"`, no `answered_device`, no `secret_use_answer`, and an approving choice (`allow` on `secret_use` and `manifest_binding`, `approve` on `flow_install`) | Ask the vault now; it holds the approval and decides. This is never "granted" by itself. |
+| `answered_surface: "operator_app"`, no `answered_device`, no `secret_use_answer`, and an approving choice (`allow` on `secret_use`, `approve` on `flow_install`) | Ask the vault now; it holds the approval and decides. This is never "granted" by itself. |
 | `answered_surface: "operator_app"`, no `answered_device`, no `secret_use_answer`, and `decline` | Stop. |
 | `answered_device` and `secret_use_answer` (a phone answer) | Read `secret_use_answer` (`decision` and per-item `decision`); a whole decline records every item declined and means stop. |
 | An answer from any other device without `secret_use_answer` on a secret card | Treat it as a fault, never a yes. |
@@ -2913,7 +2833,7 @@ sequence is in `person-notices-two-rounds.json` in the served samples. Core must
 ship round-aware intake and phone-push handling before reopening is deployed.
 `consent.withdraw` and the expiry sweep retract pending cards normally. No
 execution report, detach, ack or answer-feed operation is admitted to Callosum.
-Payloads are pruned 24 hours after settlement, as for manifest bindings. The audit
+Payloads are pruned 24 hours after settlement. The audit
 retains choice, sequence, answer time, statement SHA-256 and decoded length, and
 unverified code/time, never statement or signature bytes.
 
@@ -2932,8 +2852,8 @@ The suite string must match exactly; the public key must be canonical unpadded
 base64url decoding to exactly 32 bytes. The array and its input/HPKE objects
 have closed shapes. Present null, malformed fields, unknown fields, extra
 inputs, and inputs on any other card kind refuse `elicitation_invalid_request`
-before a card exists. In particular, `secret_use`, `manifest_binding`,
-`sandbox_escape`, `vault_access`, `vault_recovery_passkey`, `config_plan`, flow-install/package and `tool_permission` cards cannot carry
+before a card exists. In particular, `secret_use`, `sandbox_escape`, `vault_access`,
+`vault_recovery_passkey`, `config_plan`, flow-install/package and `tool_permission` cards cannot carry
 inputs: tool permissions can be answered by an agent rather than the person,
 so they cannot collect a person's typed secret.
 AFT is admitted to ordinary consent so it can file the one-time public key, on a

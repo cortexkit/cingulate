@@ -1,8 +1,6 @@
 #[allow(dead_code)]
 #[path = "support/desktop_answers_requester.rs"]
 mod desktop_answers_requester;
-#[path = "support/manifest_binding.rs"]
-mod manifest_binding;
 #[path = "support/secret_use.rs"]
 mod secret_use;
 mod support;
@@ -125,9 +123,6 @@ fn desktop_vault_answers_carry_no_device_or_envelope_binding_in_requester_reads(
                 record.get("secret_use_answer").is_none(),
                 "{name}: {record}"
             );
-            if record["kind"] == "manifest_binding" {
-                assert!(record.get("manifest_binding_answer").is_none(), "{name}");
-            }
         }
         assert_eq!(
             doc["requester_answers"]["reply"]["result"]["records"][0],

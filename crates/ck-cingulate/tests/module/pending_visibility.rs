@@ -3,7 +3,7 @@ use std::collections::BTreeSet;
 use subc_protocol::peer::{OperatorApp, RouteBindPeer};
 
 const PHONE: &str = "fed-phone:11111111111111111111111111111111";
-const SECRET_FEATURES: [&str; 2] = ["secret-use-approval", "manifest-binding-approval"];
+const SECRET_FEATURE: &str = "secret-use-approval";
 const CONFIG_FEATURE: &str = "config-plan";
 
 fn phone() -> Stamp {
@@ -23,7 +23,7 @@ fn params(vector: &str) -> Value {
     serde_json::from_str::<Value>(vector).unwrap()["params"].take()
 }
 
-fn secret_requests() -> [(Stamp, Value); 3] {
+fn secret_requests() -> [(Stamp, Value); 2] {
     let scoped = Stamp {
         scope: Some(
             serde_json::from_value(json!({
@@ -41,12 +41,6 @@ fn secret_requests() -> [(Stamp, Value); 3] {
             scoped.clone(),
             params(include_str!(
                 "../../../../test-vectors/secret-use-approval-v1/filer-request.json"
-            )),
-        ),
-        (
-            stamp("reserved:plexus"),
-            params(include_str!(
-                "../../../../test-vectors/manifest-binding-v1/filer-request.json"
             )),
         ),
         (
@@ -122,8 +116,7 @@ async fn pending_watch_and_list_agree_for_each_card_kind_and_route() {
 
     let routes = [("phone", phone()), ("plain operator", operator())];
     let direct = plain_direct();
-    let direct_params =
-        json!({"clientFeatures":[SECRET_FEATURES[0], SECRET_FEATURES[1], CONFIG_FEATURE]});
+    let direct_params = json!({"clientFeatures":[SECRET_FEATURE, CONFIG_FEATURE]});
     error(
         &f.handler,
         &direct,
@@ -145,10 +138,9 @@ async fn pending_watch_and_list_agree_for_each_card_kind_and_route() {
     for (route, stamp) in &routes {
         for features in [
             &[][..],
-            &[SECRET_FEATURES[0]],
-            &[SECRET_FEATURES[1]],
+            &[SECRET_FEATURE],
             &[CONFIG_FEATURE],
-            &[SECRET_FEATURES[0], SECRET_FEATURES[1], CONFIG_FEATURE],
+            &[SECRET_FEATURE, CONFIG_FEATURE],
         ] {
             let params = json!({"clientFeatures":features});
             let (watch, items) = open_watch(&f, stamp, &params).await;
@@ -168,12 +160,8 @@ async fn pending_watch_and_list_agree_for_each_card_kind_and_route() {
     ]);
     let config_id = f.request(&stamp("reserved:callosum"), config).await;
     let mut secret_ids = Vec::new();
-    for ((filer, request), feature) in secret_requests().into_iter().zip([
-        SECRET_FEATURES[0],
-        SECRET_FEATURES[1],
-        SECRET_FEATURES[0],
-    ]) {
-        secret_ids.push((f.request(&filer, request).await, feature));
+    for (filer, request) in secret_requests() {
+        secret_ids.push(f.request(&filer, request).await);
     }
     let last_id = f.request(&carrier(), body()).await;
 
@@ -193,13 +181,8 @@ async fn pending_watch_and_list_agree_for_each_card_kind_and_route() {
         if route == "phone" && features.contains(&CONFIG_FEATURE) {
             expected.insert(config_id.clone());
         }
-        if route != "plain operator" {
-            expected.extend(
-                secret_ids
-                    .iter()
-                    .filter(|(_, feature)| features.contains(feature))
-                    .map(|(id, _)| id.clone()),
-            );
+        if route != "plain operator" && features.contains(&SECRET_FEATURE) {
+            expected.extend(secret_ids.iter().cloned());
         }
         assert_eq!(listed, expected, "{route}, {features:?}");
         tasks.push(watch);

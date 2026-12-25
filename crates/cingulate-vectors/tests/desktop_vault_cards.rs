@@ -4,8 +4,6 @@ mod config_plan;
 mod flow_secrets;
 #[path = "support/forwarded_secrets.rs"]
 mod forwarded_secrets;
-#[path = "support/manifest_binding.rs"]
-mod manifest_binding;
 #[allow(dead_code)]
 #[path = "support/phone.rs"]
 mod phone;
@@ -30,7 +28,7 @@ use support::Fixture;
 use watch_pending::Watch;
 
 const SECRET: &str = "secret-use-approval";
-const MANIFEST: &str = "manifest-binding-approval";
+const RECORDED_AT: i64 = 1_794_355_300_123;
 
 fn bind(harness: &str, principal: Principal) -> RouteBindRequest {
     RouteBindRequest::new(
@@ -58,7 +56,7 @@ fn direct() -> Stamp {
 async fn file_sample_secret(f: &Fixture, item: usize) -> String {
     let sample = &secret_use::vector("batch-omitted")["statements"][item];
     let mut statement = secret_use::decoded(&sample["statement_b64url"]);
-    statement["request_expires_at_ms"] = json!(manifest_binding::NOW + 600_000);
+    statement["request_expires_at_ms"] = json!(RECORDED_AT + 600_000);
     f.request(
         &secret_use::filer("aft", statement["agent_id"].as_str()),
         secret_body(&statement),
@@ -151,14 +149,6 @@ async fn trusted_desktop_lists_watches_gets_and_answers_vault_cards() {
             SECRET,
             secret_use::NOW,
         ),
-        (
-            "manifest binding",
-            manifest_binding::filer(),
-            manifest_binding::body(),
-            "allow",
-            MANIFEST,
-            manifest_binding::NOW,
-        ),
     ] {
         let f = secret_use::fixture().await;
         f.clock.set(now);
@@ -207,7 +197,6 @@ async fn trusted_desktop_lists_watches_gets_and_answers_vault_cards() {
         assert_desktop_answer(&reply, choice);
         let stored = f.stored_record(&id);
         assert!(stored.secret_use_answer.is_none(), "{name}");
-        assert!(stored.manifest_binding_answer.is_none(), "{name}");
         assert_eq!(watch.next_value().await["card"], reply["elicitation"]);
         watch.unsubscribe();
         watch.outcome().await;
@@ -216,14 +205,12 @@ async fn trusted_desktop_lists_watches_gets_and_answers_vault_cards() {
 
 #[tokio::test]
 async fn protected_vault_cards_require_desktop_trust_and_matching_features() {
-    let f = manifest_binding::fixture().await;
+    let f = secret_use::fixture().await;
+    f.clock.set(RECORDED_AT);
     let secret = file_sample_secret(&f, 0).await;
-    let manifest = f
-        .request(&manifest_binding::filer(), manifest_binding::body())
-        .await;
     let before = f.rows();
     let desktop = desktop();
-    let features = json!([SECRET, MANIFEST]);
+    let features = json!([SECRET]);
     let list = f
         .ok(
             &desktop,
@@ -231,7 +218,7 @@ async fn protected_vault_cards_require_desktop_trust_and_matching_features() {
             json!({"clientFeatures":features}),
         )
         .await;
-    assert_eq!(list["records"].as_array().unwrap().len(), 2);
+    assert_eq!(list["records"].as_array().unwrap().len(), 1);
 
     let scoped = Stamp::from_bind(
         &bind("desktop", Principal::Direct)
@@ -261,28 +248,26 @@ async fn protected_vault_cards_require_desktop_trust_and_matching_features() {
         if let Ok(list) = list {
             assert_eq!(list["records"], json!([]), "{list}");
         }
-        for id in [&secret, &manifest] {
+        assert!(f
+            .call(
+                &caller,
+                "consent.get",
+                json!({"elicitationId":secret,"clientFeatures":declared}),
+            )
+            .await
+            .is_err());
+        for choice in ["allow", "decline"] {
             assert!(f
                 .call(
                     &caller,
-                    "consent.get",
-                    json!({"elicitationId":id,"clientFeatures":declared}),
+                    "consent.answer",
+                    json!({"elicitationId":secret,"choiceId":choice,"clientFeatures":declared}),
                 )
                 .await
                 .is_err());
-            for choice in ["allow", "decline"] {
-                assert!(f
-                    .call(
-                        &caller,
-                        "consent.answer",
-                        json!({"elicitationId":id,"choiceId":choice,"clientFeatures":declared}),
-                    )
-                    .await
-                    .is_err());
-            }
         }
     }
-    assert_eq!(f.rows(), before, "refusals must leave both cards pending");
+    assert_eq!(f.rows(), before, "refusals must leave the card pending");
 }
 
 async fn capture(
@@ -322,15 +307,13 @@ async fn capture(
 #[tokio::test]
 async fn desktop_vault_cards_vectors_match_real_handler() {
     let root = support::corpus("desktop-vault-cards-v1");
-    let f = manifest_binding::fixture().await;
+    let f = secret_use::fixture().await;
+    f.clock.set(RECORDED_AT);
     f.pin_store_instance(watch_pending::INSTANCE);
     let desktop = desktop();
     let secret = file_sample_secret(&f, 0).await;
-    let manifest = f
-        .request(&manifest_binding::filer(), manifest_binding::body())
-        .await;
     let mut files = BTreeMap::new();
-    let features = json!({"clientFeatures":[SECRET, MANIFEST]});
+    let features = json!({"clientFeatures":[SECRET, "manifest-binding-approval"]});
     let list = capture(
         &mut files,
         "desktop-list-pending",
@@ -341,9 +324,18 @@ async fn desktop_vault_cards_vectors_match_real_handler() {
     )
     .await
     .unwrap();
-    assert_eq!(list["records"].as_array().unwrap().len(), 2);
+    assert_eq!(list["records"].as_array().unwrap().len(), 1);
     assert_eq!(list["records"][0]["elicitationId"], secret);
-    assert_eq!(list["records"][1]["elicitationId"], manifest);
+    assert_eq!(
+        list,
+        f.ok(
+            &desktop,
+            "consent.list_pending",
+            json!({"clientFeatures":[SECRET]}),
+        )
+        .await,
+        "the retired feature changes neither records nor revision"
+    );
     let refusal = capture(
         &mut files,
         "direct-list-pending",
@@ -375,7 +367,6 @@ async fn desktop_vault_cards_vectors_match_real_handler() {
     let decline = file_sample_secret(&f, 1).await;
     for (name, id, feature, choice) in [
         ("secret-use-allow", secret, SECRET, "allow"),
-        ("manifest-binding-allow", manifest, MANIFEST, "allow"),
         ("secret-use-decline", decline, SECRET, "decline"),
     ] {
         let reply = capture(
@@ -391,7 +382,7 @@ async fn desktop_vault_cards_vectors_match_real_handler() {
         assert_desktop_answer(&reply, choice);
     }
 
-    // The three cards above are settled, so only the config-plan card is pending.
+    // Both secret-use cards are settled, so only the config-plan card is pending.
     let config = f.request(&config_plan::filer(), config_plan::body()).await;
     let before_config = f.rows();
     let refusal = f

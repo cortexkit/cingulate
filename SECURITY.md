@@ -47,8 +47,8 @@ user's answering surfaces, and records the first answer. Its guarantees:
   that agent may deny or escalate to the person. This does not let requesters answer
   their own ordinary cards.
 - **Vault grants come from the vault.** Secret-use cards (including local use),
-  secret-bearing flow installs, and manifest-binding cards require a paired phone, a paired
-  desktop or the daemon-trusted Alfonso desktop on this computer, and the matching client
+  and secret-bearing flow installs require a paired phone, a paired desktop or the
+  daemon-trusted Alfonso desktop on this computer, and the matching client
   feature. An Allow from a paired device carries the exact envelope it already submitted to
   the vault. The desktop on this computer asks the vault first and
   sends only the choice after the vault approves. The vault requires this to be its home

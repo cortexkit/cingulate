@@ -100,9 +100,8 @@ nested payload keys are not recursively renamed.
 | `executionReason` | Optional open-set lowercase snake_case code reported with `approved_not_executed`; absent when no reason was supplied. See the requester execution-report contract. |
 | `blockUntilMs` | Optional integer, only on pending cards with an active requester wait. The latest wait deadline, capped at card expiry only if one exists; indicates how long a requester is currently waiting, not an approval, a lease or an extension of expiry. Disappears when the last wait is dropped. Conditional polling accounts for it. |
 
-The feature-gated `secret_use` and `manifest_binding` kinds are specified in
-[phone v2](consent-phone-v2.md); a v1 reader must not render them as ordinary
-consent cards.
+The feature-gated `secret_use` kind is specified in [phone v2](consent-phone-v2.md);
+a v1 reader must not render it as an ordinary consent card.
 
 Optional requester-provided fields are omitted when absent: `dedupKey` (string),
 `scope` and `duration` (JSON values), `argsDigest` (string), `sessionRef` and
@@ -299,7 +298,7 @@ on get, pending list and watch (including nested snake_case keys):
 ```
 
 There is at most one input, only on ordinary `consent`, never `secret_use`,
-`manifest_binding`, `config_plan`, flow-install/package or tool-permission cards.
+`config_plan`, flow-install/package or tool-permission cards.
 The id follows existing card option-id rules (nonblank), the label is nonblank,
 `max_bytes` is an integer 1–4,096, the suite must match exactly and the canonical
 unpadded base64url key must decode to 32 bytes. Invalid requests are refused

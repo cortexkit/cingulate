@@ -268,7 +268,6 @@ fn structure_is_refused_on_other_kinds_before_normalization() {
         "flow_decision",
         "secret_use",
         "config_plan",
-        "manifest_binding",
         "unknown",
     ] {
         for field in ["warnings", "comparison", "capabilities"] {
@@ -283,7 +282,7 @@ fn structure_is_refused_on_other_kinds_before_normalization() {
             }
         }
     }
-    for kind in ["secret_use", "config_plan", "manifest_binding"] {
+    for kind in ["secret_use", "config_plan"] {
         for field in ["explanation", "changes"] {
             let mut body = request(kind);
             body[field] = Value::Null;

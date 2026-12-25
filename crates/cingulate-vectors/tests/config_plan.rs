@@ -147,7 +147,6 @@ async fn config_plan_requester_admission_and_scope_independence() {
     }
     for kind in [
         "consent",
-        "manifest_binding",
         "secret_use",
         "flow_install",
         "package",

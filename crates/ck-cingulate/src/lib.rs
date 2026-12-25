@@ -174,7 +174,7 @@ const REQUESTER_ADMISSIONS: &[RequesterAdmission] = &[
     },
     RequesterAdmission {
         principal: "reserved:plexus",
-        kinds: &["consent", "manifest_binding", "grant"],
+        kinds: &["consent", "grant"],
         agent: SubjectAgent::Carried,
     },
     RequesterAdmission {
@@ -465,7 +465,6 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 "grant-places/v1".into(),
                 "grant-subject-names/v1".into(),
                 "fleet-setting-publish/v1".into(),
-                "manifest-binding-approval/v1".into(),
                 "config-plan-local/v1".into(),
                 "config-plan-files/v1".into(),
                 "config-plan-no-expiry/v1".into(),
@@ -744,7 +743,6 @@ impl Stamp {
         }
         self.kind_visible(
             record.request.is_secret_card(),
-            record.request.manifest_binding.is_some(),
             record.request.kind == "config_plan",
             record.request.sandbox_escape.is_some(),
             params,
@@ -802,7 +800,6 @@ impl Stamp {
     fn kind_visible(
         &self,
         secret_card: bool,
-        manifest_binding: bool,
         config_plan: bool,
         sandbox_escape: bool,
         params: &Value,
@@ -815,19 +812,10 @@ impl Stamp {
             return self.config_plan_answer_route().is_some()
                 && feature_declared(params, "config-plan");
         }
-        // The remaining secret cards are secret use (including local use),
-        // secret-bearing flow installs, and manifest binding. The same flags
-        // are available when replaying a watch after a card has been removed.
+        // The same flags are available when replaying a watch after a card has been removed.
         !secret_card
             || (self.is_vault_statement_approver()
-                && feature_declared(
-                    params,
-                    if manifest_binding {
-                        "manifest-binding-approval"
-                    } else {
-                        "secret-use-approval"
-                    },
-                ))
+                && feature_declared(params, "secret-use-approval"))
     }
 
     fn can_answer_card(&self, record: &ElicitationRecord, params: &Value) -> bool {
@@ -2106,11 +2094,6 @@ impl Handler {
             {
                 return Err(stamp.refuse());
             }
-            if params.get("kind").and_then(Value::as_str) == Some("manifest_binding")
-                && !stamp.admits_kind("manifest_binding")
-            {
-                return Err(stamp.refuse());
-            }
             // The issuing vault files fleet `secret_use` cards from its own
             // route, which carries no agent scope; every other filer needs one.
             if params.get("kind").and_then(Value::as_str) == Some("secret_use")
@@ -2473,8 +2456,6 @@ impl Handler {
                                 "elicitation_flow_install_grants_required"
                             } else if record.request.kind == "config_plan" {
                                 "elicitation_config_plan_required"
-                            } else if record.request.kind == "manifest_binding" {
-                                "elicitation_manifest_binding_approval_required"
                             } else if record.request.kind == "sandbox_escape" {
                                 "elicitation_sandbox_escape_approval_required"
                             } else if record.request.kind == "vault_access" {
@@ -2519,9 +2500,7 @@ impl Handler {
                         } else if method == "consent.answer" && paired_app {
                             "paired desktop must declare the card's approval feature in clientFeatures"
                         } else if method == "consent.answer" {
-                            if record.request.kind == "manifest_binding" {
-                                "manifest binding requires a phone with clientFeatures manifest-binding-approval"
-                            } else if record.request.kind == "sandbox_escape" {
+                            if record.request.kind == "sandbox_escape" {
                                 "sandbox escape requires an approving device with clientFeatures sandbox-escape-approval"
                             } else if record.request.kind == "vault_access" {
                                 "vault access requires the verified desktop or a production phone with clientFeatures vault-access-approval"
@@ -3044,11 +3023,6 @@ impl Handler {
                                 )
                             ));
                         }
-                    }
-                    if feature_declared(&params, "manifest-binding-approval")
-                        && stamp.is_vault_statement_approver()
-                    {
-                        revision.push_str(":manifest-binding");
                     }
                     if feature_declared(&params, "sandbox-escape-approval") {
                         revision.push_str(":sandbox-escape");
@@ -4077,7 +4051,7 @@ mod tests {
                 (
                     "reserved:plexus",
                     Some("Service Connections"),
-                    vec!["consent", "manifest_binding", "grant"]
+                    vec!["consent", "grant"]
                 ),
                 ("reserved:broca", Some("Model Runner"), vec!["consent"]),
                 (
@@ -4179,7 +4153,7 @@ mod tests {
             let expected: &[&str] = if name == "reserved:cerebellum" {
                 &["consent", "secret_use", "grant"]
             } else if name == "reserved:plexus" {
-                &["consent", "manifest_binding", "grant"]
+                &["consent", "grant"]
             } else if name == "reserved:prefrontal" {
                 &["flow_install", "package", "consent"]
             } else if name == "reserved:aft" {

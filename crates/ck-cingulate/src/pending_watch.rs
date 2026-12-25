@@ -330,7 +330,6 @@ impl Handler {
                 } else {
                     stamp.kind_visible(
                         change.secret_use,
-                        change.manifest_binding,
                         change.config_plan,
                         change.sandbox_escape,
                         params,

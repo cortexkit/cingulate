@@ -5,21 +5,20 @@ someone answers a card on the trusted local desktop app, next to a paired phone
 answer, an expired card and Backup and Restore's "Verify it's you" card answered
 on the desktop. The [desktop vault answer rule](../../docs/contracts/consent-requester-v2.md#vault-secret-use-requester-0120),
 [app flow](../../docs/contracts/consent-phone-v2.md#desktop-vault-approvals-0320),
-[manifest binding rule](../../docs/contracts/consent-requester-v2.md#manifest-binding-requester-0180),
 [automation install grant rule](../../docs/contracts/consent-requester-v2.md#automation-install-grant-entries-0510)
 and [presence rule](../../docs/contracts/consent-requester-v2.md#the-persons-check-on-any-card-0350)
 are the contracts; these files pin what the handler actually returns on each route.
 
 ## How a requester reads an answer
 
-For `secret_use` and `manifest_binding`, the desktop calls the vault itself
-first on Allow (`secret.approve` or `manifest.approve`) and only then tells
+For `secret_use`, the desktop calls the vault itself
+first on Allow (`secret.approve`) and only then tells
 Approvals its choice; for Decline it tells Approvals only. Approvals never calls
 the vault and never grants a secret by itself. So, in `consent.await`, `consent.get`
 and the row in `consent.answers`:
 
 - With `answered_surface: "operator_app"`, no `answered_device` and no
-  `secret_use_answer` (and no `manifest_binding_answer` on `manifest_binding`),
+  `secret_use_answer`,
   `allow` means **"ask the vault now; it holds the approval and decides"**, never
   "granted" by itself; `decline` means stop. On the `flow_install` card here the
   approving choice is `approve` (`effect: "grant"`): with `answered_surface:
@@ -92,7 +91,7 @@ stamp, never a claim from the body:
 
 Each file is named for its card and outcome: `allow` and `decline` label the two
 outcomes, while the `choiceId` comes from the filing's own options (`allow` on
-`secret_use` and `manifest_binding`, `approve` on `flow_install`, and `deny` for
+`secret_use`, `approve` on `flow_install`, and `deny` for
 the backup-join decline). The two `flow-install-secrets-*.json` filenames are kept
 unchanged even though their card is now the real automation install filing. All
 filings reuse existing corpus bodies unchanged:
@@ -103,7 +102,6 @@ filings reuse existing corpus bodies unchanged:
 | `secret-use-site-login-allow.json`, `secret-use-site-login-decline.json` | `secret_use` website sign-in `use-v1-login` from `vault-statements-v1` (`site_login` for `https://x.test`) | `reserved:cerebellum` (head scope `H`, agent `agent-A`), which files website sign-ins | `local_desktop` `allow` / `decline` |
 | `secret-use-local-program-allow.json`, `secret-use-local-program-decline.json` | `secret_use` local program: `local-secret-cards-served-v1.3/sudo-vault-request.json` verbatim (`sudo` `sudo_password`) | `reserved:aft` (head scope `H`, agent `agent-A`) | `local_desktop` `allow` / `decline` |
 | `flow-install-secrets-allow.json`, `flow-install-secrets-decline.json` | `flow_install` automation install card: `flow-install-grants-v1/vault-declared.json` `routes.local-desktop.file.params` verbatim (`binding`, `dedup_key`, `flow_id`, `flow_install` with one grant entry, options `approve`/`decline`) | `reserved:basal` (the `vault-declared` filer stamp, unscoped) | `local_desktop` `approve` (with `grantSignatures`) / `decline` |
-| `manifest-binding-allow.json`, `manifest-binding-decline.json` | `manifest_binding` (`manifest-binding-v1` statement, as in `desktop-vault-cards-v1`) | `reserved:plexus` | `local_desktop` `allow` / `decline` |
 | `secret-use-api-key-phone-allow.json` | Same API key `secret_use` filing as `secret-use-api-key-allow.json` | `reserved:aft` | Paired `phone` `allow` with `envelope_b64url` |
 | `expired-secret-use-api-key.json` | Same API key `secret_use` filing, read at its statement expiry | `reserved:aft` | `local_desktop` `allow` at expiry (refused `elicitation_expired`), then expiry reads |
 | `backup-join-allow.json`, `backup-join-decline.json` | `consent-requester-engram-v1/filing.json` params verbatim (`kind: "consent"`, `require_presence: true`) | `reserved:engram` | `local_desktop` `allow` / `deny` (only the allow triggers `operator.confirm`) |
@@ -127,8 +125,6 @@ Clocks are fixed per step:
   `20000000000000000000000000000000`) and handler machine id
   `10000000000000000000000000000000` so holder names and signature checks match
   that corpus.
-- The `manifest_binding` card is filed at `1794355300123`, answered at
-  `1794355305123` and expires at `1794441700123` (its statement's expiry).
 - The expired card is filed at `1700000000000` and read at `1700000600000`.
 - The backup-join cards are filed at `10000` and answered at `11000` (deadline
   `86410000`).

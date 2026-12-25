@@ -487,13 +487,23 @@ fn vault_recovery_passkey_served_v1_1_manifest_is_pinned_and_covers_exact_bytes(
 }
 
 #[test]
+fn desktop_vault_cards_manifest_covers_exact_bytes() {
+    let name = "desktop-vault-cards-v1";
+    pin(
+        name,
+        "502e2a9d859d8933ccb79c09a1ee3f469ad45cef756562f9fcc96a5b0a993c98",
+    );
+    coverage(name, 11);
+}
+
+#[test]
 fn desktop_paired_vault_cards_manifest_covers_exact_bytes() {
     let name = "desktop-paired-vault-cards-v1";
     pin(
         name,
-        "458300f35dc244e1a0e4fe4cbb57fe8e106717c3ad2d823df614c2e252d7e9c1",
+        "bbcc4473876fb78c439195b1168875e5258d5be5656f432d2900b540710deb71",
     );
-    coverage(name, 79);
+    coverage(name, 66);
 }
 
 #[test]
@@ -711,9 +721,9 @@ fn desktop_answers_requester_manifest_covers_exact_bytes() {
     let name = "desktop-answers-requester-v1";
     pin(
         name,
-        "b2f6aefa318462631f0bc57275657748f82b8d3bbb4d122e46dccb30447e5345",
+        "180762871df6d32a4b75f08c76575f11eae9a21471569d2acc05e648f994bea6",
     );
-    coverage(name, 15);
+    coverage(name, 13);
 }
 
 #[test]

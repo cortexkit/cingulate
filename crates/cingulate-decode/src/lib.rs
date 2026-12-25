@@ -18,7 +18,6 @@ mod flow_secrets;
 mod grant;
 pub mod grant_prompt;
 pub mod hidden_characters;
-mod manifest_binding;
 mod option_grants;
 pub mod paths;
 mod sandbox_escape;
@@ -44,7 +43,6 @@ pub use grant::{
     GrantRequest, GrantSignature, SignedBy, SignedDeny, SignedGrant, SignedLift, SignedRecord,
     SignedThings,
 };
-pub use manifest_binding::{ManifestBinding, ManifestBindingAnswer, ManifestBindingStatement};
 pub use option_grants::{option_grant_payloads, option_signed_things, OptionGrant};
 pub use sandbox_escape::{bound_worker_title, AlwaysPrograms, SandboxEscape, SandboxLevel};
 pub use sealed_text::{
@@ -62,13 +60,12 @@ pub const FLOW_DECISION_EFFECT: &str = "choose";
 
 /// Every kind of card that a `ConsentRequest` can be. The two permission asks
 /// have their own type, `AccessRequest`.
-pub const CARD_KINDS: [&str; 11] = [
+pub const CARD_KINDS: [&str; 10] = [
     "consent",
     "flow_install",
     "flow_decision",
     "package",
     "secret_use",
-    "manifest_binding",
     "sandbox_escape",
     "vault_access",
     "vault_recovery_passkey",
@@ -240,8 +237,6 @@ pub struct ConsentRequest {
         deserialize_with = "flow_card_structure::present"
     )]
     pub field_directions: Option<Vec<ConfigFieldDirection>>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub manifest_binding: Option<ManifestBinding>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub grant: Option<GrantRequest>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -636,8 +631,6 @@ impl ConsentRequest {
             secret_use::normalize(body)?
         } else if body.get("kind").and_then(Value::as_str) == Some("config_plan") {
             config_plan::normalize(body)?
-        } else if body.get("kind").and_then(Value::as_str) == Some("manifest_binding") {
-            manifest_binding::normalize(body)?
         } else {
             body
         };
@@ -711,16 +704,6 @@ impl ConsentRequest {
                 ))
             }
             (None, _) => {}
-        }
-        if self.kind == "manifest_binding" {
-            self.manifest_binding
-                .as_ref()
-                .ok_or_else(|| Refusal::invalid("missing manifest_binding"))?
-                .statement()?;
-        } else if self.manifest_binding.is_some() {
-            return Err(Refusal::invalid(
-                "manifest_binding body requires manifest_binding kind",
-            ));
         }
         if self.kind == "secret_use" {
             self.secret_use
@@ -854,12 +837,7 @@ impl ConsentRequest {
         }
         if matches!(
             self.kind.as_str(),
-            "flow_install"
-                | "package"
-                | "secret_use"
-                | "manifest_binding"
-                | "vault_access"
-                | "vault_recovery_passkey"
+            "flow_install" | "package" | "secret_use" | "vault_access" | "vault_recovery_passkey"
         ) {
             if self.kind == "flow_install" && self.flow_install.is_none() {
                 return Err(Refusal::invalid("missing flow_install"));
@@ -1050,8 +1028,7 @@ impl ConsentRequest {
     /// The vault can confirm these approvals on its home computer. The desktop
     /// records only its choice here, after the vault approves an Allow.
     pub fn allows_trusted_desktop_vault_answer(&self) -> bool {
-        self.manifest_binding.is_some()
-            || self.secret_use.is_some()
+        self.secret_use.is_some()
             || self.vault_recovery_passkey.is_some()
             || (self.kind == "flow_install"
                 && self

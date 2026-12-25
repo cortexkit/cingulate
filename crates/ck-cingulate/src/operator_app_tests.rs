@@ -553,7 +553,6 @@ async fn assert_signed_card_refused(
         "secret-use-approval",
         "vault-access-approval",
         "vault-recovery-passkey",
-        "manifest-binding-approval",
         "config-plan"
     ]);
     let pending = handler
@@ -742,37 +741,6 @@ async fn paired_app_statement_flow_install_secrets_requires_its_feature() {
         request["params"].clone(),
         "secret-use-approval",
         "elicitation_secret_use_approval_required",
-        json!({"choiceId":"decline"}),
-    )
-    .await;
-}
-
-#[tokio::test]
-async fn paired_app_statement_manifest_binding_requires_its_feature() {
-    let samples: Value = serde_json::from_str(include_str!(
-        "../../../test-vectors/manifest-binding-v1/vault-samples.json"
-    ))
-    .unwrap();
-    let body = json!({
-        "kind":"manifest_binding","manifest_binding":{
-            "statement_b64url": samples["samples"]["statement"]["statement_b64url"]
-        }
-    });
-    assert_signed_card_refused(
-        other_desktop_app(),
-        "plexus",
-        "agent_4444444444444444",
-        body.clone(),
-        "allow",
-        "elicitation_manifest_binding_approval_required",
-    )
-    .await;
-    assert_paired_app_statement(
-        "plexus",
-        "agent_4444444444444444",
-        body,
-        "manifest-binding-approval",
-        "elicitation_manifest_binding_approval_required",
         json!({"choiceId":"decline"}),
     )
     .await;

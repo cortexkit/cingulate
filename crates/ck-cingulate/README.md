@@ -73,7 +73,7 @@ and a bind identity `harness` beginning with the literal prefix `fed-phone:` (ph
 When Callosum opens a route for a paired device's
 call, it sets that harness to `fed-<class>:<device fingerprint>`, where the class
 (`phone`, `app`, `sim`, `computer` or `unknown`) is fixed by the operator at pairing and the
-device cannot choose it. `secret_use`, `manifest_binding`, `config_plan`, and
+device cannot choose it. `secret_use`, `config_plan`, and
 `flow_install` cards carrying secrets can be answered by a paired phone, a paired
 desktop and the Alfonso desktop on the same computer, each with the client feature for
 that kind. Being recognised as an app is not a signed approval: the module that enforces

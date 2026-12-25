@@ -47,7 +47,6 @@ fn every_kind_that_may_ask_for_the_check_takes_the_mark() {
             "desktop-answers-requester-v1/secret-use-api-key-allow.json",
             "/filing/request/params",
         ),
-        sample("manifest-binding-v1/filer-request.json", "/params"),
         sample(
             "vault-access-cards-served-v1/enroll-four-grants-filing-request.json",
             "/params",

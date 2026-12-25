@@ -1,8 +1,6 @@
 #[allow(dead_code)]
 #[path = "../tests/support/desktop_answers_requester.rs"]
 mod desktop_answers_requester;
-#[path = "../tests/support/manifest_binding.rs"]
-mod manifest_binding;
 #[path = "../tests/support/secret_use.rs"]
 mod secret_use;
 #[path = "../tests/support/mod.rs"]

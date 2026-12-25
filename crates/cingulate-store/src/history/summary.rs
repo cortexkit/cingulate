@@ -66,8 +66,6 @@ pub(super) fn of_card(record: &ElicitationRecord, choice: &str) -> Result<String
     } else if request.kind == "flow_install" && request.target.kind == "flow" {
         // The version is part of the label, and an update has the same card.
         format!("Install the automation \"{}\"", request.target.label)
-    } else if let Some(binding) = &request.manifest_binding {
-        format!("Connect the bot {} to {}", binding.app_slug, binding.repo)
     } else if let Some(body) = &request.vault_access {
         match statement(&body.statement_b64url)?.body() {
             Body::VaultAccess(access) => match &access.change {

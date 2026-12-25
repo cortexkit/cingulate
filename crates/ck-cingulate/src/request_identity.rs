@@ -129,26 +129,6 @@ impl Handler {
                 );
             }
         }
-        if let Some(body) = &request.manifest_binding {
-            let scope_agent = stamp
-                .scope
-                .as_ref()
-                .and_then(|scope| scope.attributes.agent_id.as_deref());
-            for agent in [
-                scope_agent,
-                (!stamp.carried_agent_id.is_empty()).then_some(stamp.carried_agent_id.as_str()),
-            ]
-            .into_iter()
-            .flatten()
-            {
-                if agent != body.agent_id {
-                    return Err(invalid(
-                        "manifest_binding.agent_id must match the daemon-stamped agent_id",
-                    )
-                    .reason("agent_id_mismatch"));
-                }
-            }
-        }
         let sandbox_escape = request.sandbox_escape.is_some();
         let sandbox_agent = sandbox_escape
             .then(|| stamp.sandbox_escape_agent())
@@ -157,7 +137,7 @@ impl Handler {
             stamp.scope.as_ref().ok_or_else(|| stamp.refuse())?;
             SubjectAgent::Carried
         } else if sandbox_escape
-            || matches!(request.kind.as_str(), "manifest_binding" | "secret_use")
+            || request.kind == "secret_use"
             || (stamp.label() == "reserved:basal"
                 && matches!(request.kind.as_str(), "flow_install" | "package"))
         {
@@ -175,7 +155,7 @@ impl Handler {
         let worker_head = if sandbox_escape && sandbox_agent.is_none()
             || (!sandbox_escape
                 && !unverified
-                && !matches!(request.kind.as_str(), "secret_use" | "manifest_binding")
+                && request.kind != "secret_use"
                 && (request.kind == "consent" || from_scope)
                 && stamp.carried_agent_id.trim().is_empty())
         {
@@ -221,11 +201,6 @@ impl Handler {
             (None, _) if sandbox_escape && stamp.quick_session() => "",
             (None, _) if sandbox_escape => return Err(stamp.refuse()),
             (None, _) if request.kind == "secret_use" => stamped_agent.unwrap_or_default(),
-            (None, _)
-                if request.kind == "manifest_binding" && stamp.carried_agent_id.is_empty() =>
-            {
-                stamped_agent.unwrap_or_default()
-            }
             (None, _) => &stamp.carried_agent_id,
         };
         if carrier && agent_id.trim().is_empty() {
@@ -301,12 +276,6 @@ impl Handler {
                 .into(),
             }
         };
-        if request.kind == "manifest_binding" {
-            // The binding's target is shown from its statement. Subject identity
-            // and any attribution still come only from the daemon's route stamp.
-            subject.label = "Service Connections".into();
-            resolved_name = None;
-        }
         if let Some((project_named, project)) = project {
             let named = project_named && (!has_agent || resolved_name.is_some());
             // An app shows the module's name in place of a bare caller id. With a

@@ -79,8 +79,7 @@ impl ElicitationRecord {
         asker: Option<&ScopeIdentity>,
     ) -> Option<PersonNotice<'a>> {
         let card_kind = match self.request.kind.as_str() {
-            kind @ ("secret_use" | "manifest_binding" | "sandbox_escape" | "config_plan"
-            | "flow_install") => kind,
+            kind @ ("secret_use" | "sandbox_escape" | "config_plan" | "flow_install") => kind,
             // Core pushes these notices to the phone and has a wording of its own
             // for the kinds above. Every other card goes out as a general one: a
             // kind without a notice would wait without anybody knowing.
@@ -348,20 +347,6 @@ mod tests {
     }
 
     #[test]
-    fn escalated_phone_delivery_manifest_binding() {
-        let samples: Value = serde_json::from_str(include_str!(
-            "../../../test-vectors/manifest-binding-v1/vault-samples.json"
-        ))
-        .unwrap();
-        assert_escalated_body(
-            serde_json::json!({"kind":"manifest_binding","manifest_binding":{
-                "statement_b64url":samples["samples"]["statement"]["statement_b64url"]
-            }}),
-            r#"{"card_kind":"manifest_binding","subject":"ALF","expires_at_ms":1794441700123,"phone_only":true}"#,
-        );
-    }
-
-    #[test]
     fn escalated_phone_delivery_config_plan() {
         assert_escalated_body(
             serde_json::json!({"kind":"config_plan","expires_in_ms":300000,"binding":{"correlation":"fake-correlation"},"config_plan":{
@@ -475,16 +460,6 @@ mod tests {
                 ),
                 100,
             ),
-            "manifest_binding" => {
-                let statement = sample(
-                    include_str!("../../../test-vectors/manifest-binding-v1/vault-samples.json"),
-                    "/samples/statement/statement_b64url",
-                );
-                (
-                    serde_json::json!({"kind":kind, "manifest_binding":{"statement_b64url":statement}}),
-                    100,
-                )
-            }
             "sandbox_escape" => (
                 serde_json::json!({"kind":kind, "sandbox_escape":{
                     "call_key":"example", "command":"printf example", "cwd":"/example",
@@ -553,8 +528,7 @@ mod tests {
                 assert_eq!(notice.purpose, "escalated", "{kind}, {stage}");
                 let fields = &notice.body["fields"];
                 let card_kind = match kind {
-                    "secret_use" | "manifest_binding" | "sandbox_escape" | "config_plan"
-                    | "flow_install" => kind,
+                    "secret_use" | "sandbox_escape" | "config_plan" | "flow_install" => kind,
                     _ => "consent",
                 };
                 assert_eq!(fields["card_kind"], card_kind, "{kind}, {stage}");

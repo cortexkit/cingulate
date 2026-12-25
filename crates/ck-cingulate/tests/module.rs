@@ -685,7 +685,6 @@ async fn manifest_envelope_health_and_unknown_ops() {
             "grant-places/v1",
             "grant-subject-names/v1",
             "fleet-setting-publish/v1",
-            "manifest-binding-approval/v1",
             "config-plan-local/v1",
             "config-plan-files/v1",
             "config-plan-no-expiry/v1",
@@ -937,7 +936,6 @@ fn route_bind_decodes_flow_attribute_without_declaring_flow_capability() {
             "grant-places/v1",
             "grant-subject-names/v1",
             "fleet-setting-publish/v1",
-            "manifest-binding-approval/v1",
             "config-plan-local/v1",
             "config-plan-files/v1",
             "config-plan-no-expiry/v1",
@@ -1351,6 +1349,23 @@ async fn retired_rich_ui_approval_is_refused_like_any_unknown_kind_without_write
             );
         }
     }
+}
+
+#[tokio::test]
+async fn plexus_cannot_file_a_manifest_binding_or_store_anything() {
+    let f = Fixture::open(None).await;
+    let mut request = body();
+    request["kind"] = json!("manifest_binding");
+    assert_eq!(
+        f.unchanged_error(
+            &stamp("reserved:plexus"),
+            "consent.request",
+            request,
+            "elicitation_unknown_kind",
+        )
+        .await,
+        "only consent is supported"
+    );
 }
 
 fn flow_card_requester(module: &str, scoped: bool) -> Stamp {

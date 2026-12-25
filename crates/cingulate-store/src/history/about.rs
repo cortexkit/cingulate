@@ -46,7 +46,6 @@ pub(super) fn of_card(record: &ElicitationRecord) -> Vec<String> {
             });
         }
     }
-    ids.extend((request.manifest_binding.iter()).map(|body| body.agent_id.clone()));
     ids.extend((request.asked_by.iter()).map(|asked_by| asked_by.agent_id.clone()));
     // `scope` is the module's own note. On a card that the module filed for itself it
     // says whose spending the card is about. On any other card the route has said

@@ -1986,7 +1986,6 @@ fn access_migration_applies_to_version_three_without_changing_existing_cards() {
         selections: None,
         presence: None,
         secret_use_answer: None,
-        manifest_binding_answer: None,
         include_worktrees: None,
         input_supplied: false,
         sealed_inputs: None,

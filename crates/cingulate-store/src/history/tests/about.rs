@@ -150,11 +150,6 @@ fn a_card_that_a_module_filed_names_the_fonsos_it_is_for() {
             sample("local-secret-cards-served-v1.3/sudo-vault-request.json", ""),
             vec!["agent-A"],
         ),
-        (
-            "a bot's repository",
-            sample("manifest-binding-v1/filer-request.json", "/params"),
-            vec!["agent_4444444444444444"],
-        ),
         ("a sign-in", sign_in(), vec!["agent-marble"]),
         ("nobody", consent(), vec![]),
     ] {
