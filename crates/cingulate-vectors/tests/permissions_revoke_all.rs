@@ -477,7 +477,7 @@ async fn kept_all_computers_fixture(state: &str) -> DurableFixture {
     match state {
         "pending" | "unrecorded" => {}
         "failed" => {
-            confirmation["fleet_error"] = json!({"code":"signer_removed"});
+            confirmation["fleet_error"] = json!({"code":"signer_refused"});
         }
         "complete" => {
             confirmation["fleet_revoke"] = json!({"id":removal_id,"digest":removal_digest});
@@ -526,7 +526,7 @@ async fn marker_missing_on_kept_all_computers_rows_pending_failed_complete() {
                 assert!(row["revoke"].get("complete").is_none());
                 assert!(row["revoke"].get("failed").is_none());
             }
-            "failed" => assert_eq!(row["revoke"]["failed"], json!({"code":"signer_removed"})),
+            "failed" => assert_eq!(row["revoke"]["failed"], json!({"code":"signer_refused"})),
             "unrecorded" => {
                 assert_eq!(row["revoke"]["failed"], json!({"code":"no_removal_record"}))
             }

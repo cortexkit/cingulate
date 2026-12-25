@@ -331,7 +331,7 @@ fn an_all_computers_removal_with_the_guards_own_error_is_not_queued_again() {
     confirm_fleet_removal(
         &store,
         &first,
-        json!({"fleet_error":{"code":"signer_removed"}}),
+        json!({"fleet_error":{"code":"signer_refused"}}),
     );
     let kept = store.fleet_revoke_rows().unwrap().pop().unwrap();
     assert!(store
@@ -479,7 +479,7 @@ fn fleet_record_wins_over_a_later_fleet_error() {
         confirm_fleet_removal(
             &store,
             &revoke_id,
-            json!({"fleet_error":{"code":"signer_removed"}}),
+            json!({"fleet_error":{"code":"signer_refused"}}),
         ),
         Confirmation::AlreadyConfirmed
     );
@@ -519,12 +519,12 @@ fn fleet_record_replaces_an_earlier_fleet_error() {
 #[test]
 fn fleet_confirmation_with_both_members_confirms_without_either() {
     for fields in [
-        json!({"fleet_error":{"code":"signer_removed"},
+        json!({"fleet_error":{"code":"signer_refused"},
                "fleet_revoke":{"id":"b".repeat(32),"digest":"c".repeat(64)}}),
-        json!({"fleet_error":{"code":"signer_removed"}, "fleet_revoke":null}),
+        json!({"fleet_error":{"code":"signer_refused"}, "fleet_revoke":null}),
         json!({"fleet_error":null,
                "fleet_revoke":{"id":"b".repeat(32),"digest":"c".repeat(64)}}),
-        json!({"fleet_error":{"code":"signer_removed"}, "fleet_revoke":false}),
+        json!({"fleet_error":{"code":"signer_refused"}, "fleet_revoke":false}),
     ] {
         assert_plain_fleet_confirmation(true, fields);
     }
@@ -534,8 +534,8 @@ fn fleet_confirmation_with_both_members_confirms_without_either() {
 fn fleet_confirmation_with_malformed_error_keeps_plain_confirmation() {
     for error in [
         json!(null),
-        json!("signer_removed"),
-        json!(["signer_removed"]),
+        json!("signer_refused"),
+        json!(["signer_refused"]),
         json!({}),
         json!({"code":42}),
         json!({"code":""}),
@@ -550,7 +550,7 @@ fn fleet_confirmation_with_malformed_error_keeps_plain_confirmation() {
 
 #[test]
 fn fleet_error_is_ignored_on_a_this_computer_revoke() {
-    assert_plain_fleet_confirmation(false, json!({"fleet_error":{"code":"signer_removed"}}));
+    assert_plain_fleet_confirmation(false, json!({"fleet_error":{"code":"signer_refused"}}));
 }
 
 #[test]
@@ -558,7 +558,7 @@ fn fleet_error_is_kept_only_after_a_local_removal() {
     for outcome in ["kept_regranted", "check_required", "some_future_outcome"] {
         assert_plain_fleet_confirmation(
             true,
-            json!({"outcome":outcome,"fleet_error":{"code":"signer_removed"}}),
+            json!({"outcome":outcome,"fleet_error":{"code":"signer_refused"}}),
         );
     }
     let scratch = Scratch::new();
@@ -568,12 +568,12 @@ fn fleet_error_is_kept_only_after_a_local_removal() {
         confirm_fleet_removal(
             &store,
             &revoke_id,
-            json!({"outcome":"not_found","fleet_error":{"code":"signer_removed"}}),
+            json!({"outcome":"not_found","fleet_error":{"code":"signer_refused"}}),
         ),
         Confirmation::Recorded
     );
     let row = store.fleet_revoke_rows().unwrap().pop().unwrap();
-    assert_eq!(row.fleet_error_code.as_deref(), Some("signer_removed"));
+    assert_eq!(row.fleet_error_code.as_deref(), Some("signer_refused"));
 }
 
 fn assert_plain_fleet_confirmation(all_computers: bool, fields: Value) {

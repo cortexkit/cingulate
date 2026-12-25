@@ -3,7 +3,7 @@
     {
       "applied_at_ms": 1060000,
       "fleet_error": {
-        "code": "signer_removed"
+        "code": "signer_refused"
       },
       "grant_id": "provider-row",
       "outcome": "not_found",
@@ -87,7 +87,7 @@
                 }
               ],
               "failed": {
-                "code": "signer_removed"
+                "code": "signer_refused"
               },
               "scope": "all_computers"
             },
@@ -100,7 +100,7 @@
         "status": "ok"
       }
     ],
-    "version": "2138a33a3e6758f894e23e3e138d19a9c692c0a97fa04d51074211c469306f49"
+    "version": "fad68e26ca332e813469719f00c3eebe342c7c9e10c6fc7cd7aeaf1ebdd9ced7"
   },
   "request": {},
   "route": {

@@ -234,7 +234,7 @@ not establish what happened on another computer. An identical delivery of
 the revoke should confirm with the same removal reference, if one was issued.
 
 **(0.65.0)** For an event with `fleet.scope: "all_computers"`, the guard may
-confirm with `"fleet_error":{"code":"signer_removed"}`. The guard defines the
+confirm with `"fleet_error":{"code":"signer_refused"}`. The guard defines the
 code; it must match `[a-z0-9_]{1,64}`, and Cingulate passes it through unchanged.
 It means the local removal was applied (`outcome: "revoked"`, or `"not_found"`
 when the row was already gone), no confirmed removal reference is available,

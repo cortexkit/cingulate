@@ -3,7 +3,7 @@
     {
       "applied_at_ms": 1060000,
       "fleet_error": {
-        "code": "signer_removed"
+        "code": "signer_refused"
       },
       "fleet_revoke": {
         "digest": "b469c04c23f4bf502bc7d772a1ea2e2ce98f70937ed1ff25c3cb78705ac6c942",

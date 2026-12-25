@@ -3,7 +3,7 @@
     {
       "applied_at_ms": 1060000,
       "fleet_error": {
-        "code": "signer_removed"
+        "code": "signer_refused"
       },
       "grant_id": "provider-row",
       "outcome": "revoked",

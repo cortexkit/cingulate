@@ -759,7 +759,7 @@ async fn kept_removal_cases() -> Vec<(&'static str, Value)> {
     let carrier = fixture();
     let mut removal = carrier["queued_revoke"].clone();
     apply_removal(&mut removal);
-    let error = json!({"code":"signer_removed"});
+    let error = json!({"code":"signer_refused"});
     let record = json!({"id":removal["id"],"digest":removal["digest"]});
     let failed = json!({"fleet_error":error});
     let failed_not_found = json!({"outcome":"not_found","fleet_error":error});
@@ -772,19 +772,19 @@ async fn kept_removal_cases() -> Vec<(&'static str, Value)> {
             names!("failed"),
             vec![&failed],
             false,
-            Kept::Failed("signer_removed"),
+            Kept::Failed("signer_refused"),
         ),
         (
             names!("failed-not-found"),
             vec![&failed_not_found],
             false,
-            Kept::Failed("signer_removed"),
+            Kept::Failed("signer_refused"),
         ),
         (
             names!("failed-mixed"),
             vec![&failed],
             true,
-            Kept::Failed("signer_removed"),
+            Kept::Failed("signer_refused"),
         ),
         (
             names!("malformed-confirmation"),

@@ -4,6 +4,10 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## Unreleased
 
+- The samples of a removal that couldn't be confirmed on other computers (`permissions-fleet-v1`)
+  use the code `signer_refused`. The old one, `signer_removed`, can't end a removal: a removal
+  counts even if the device that signed it was removed later.
+
 ## 0.82.0 (ck-cingulate), 0.19.53 (cingulate-vectors)
 
 - One "Verify it's you" can cover up to 64 permissions instead of 32, for example when you allow a
