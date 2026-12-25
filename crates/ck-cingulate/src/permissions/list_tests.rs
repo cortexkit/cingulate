@@ -1159,8 +1159,10 @@ async fn installed_module_rows_keep_their_own_label_and_stay_unfiltered_and_in_l
     let (_dir, fixture) = Fixture::durable().await;
     let bare = json!({"id":"chat-allow","holder":{"kind":"installed_module","module_id":"indexer"},
         "module":MODULE,"subject_label":"Your chats","scope":"chat_module",
-        "scope_label":"Can change your messages and stop tool calls","granted_at_ms":1});
+        "scope_label":"Can change your messages and stop tool calls","granted_at_ms":1,
+        "problem":{"reason":"answer_unusable","text":"The module runs, but it isn't in your chats."}});
     let mut named = bare.clone();
+    named.as_object_mut().unwrap().remove("problem");
     named["id"] = json!("chat-deny");
     named["effect"] = json!("deny");
     named["holder"] = json!({"kind":"installed_module","module_id":"indexer","label":"Key Guard"});
@@ -1178,6 +1180,8 @@ async fn installed_module_rows_keep_their_own_label_and_stay_unfiltered_and_in_l
     // label; `installed_module` labels stay absent or exactly as claimed.
     assert_eq!(grants[0]["holder"], bare["holder"]);
     assert!(grants[0]["holder"].get("label").is_none());
+    // The module's own warning about the permission reaches the app as it is.
+    assert_eq!(grants[0]["problem"], bare["problem"]);
     assert_eq!(grants[1]["holder"], named["holder"]);
     assert_eq!(grants[2]["holder"]["label"], "Indexer");
     assert!(grants.iter().all(|row| row.get("agent_id").is_none()));
