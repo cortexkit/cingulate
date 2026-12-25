@@ -389,6 +389,98 @@ async fn an_app_without_the_feature_gets_the_local_label_and_no_permission() {
     assert_ne!(new_list["revision"], old_list["revision"]);
 }
 
+/// The real cards of Service Connections for a call of a tool and for an email, from
+/// the filing to the signed permission that it reads back.
+#[tokio::test]
+async fn a_lasting_choice_of_service_connections_is_signed_and_read_back() {
+    let recorded: Value = serde_json::from_str(include_str!(
+        "../fixtures/service-shared-always-allow-v1/answer-signed.json"
+    ))
+    .unwrap();
+    for (filing, choice, subject, on_computer) in [
+        (
+            include_str!("../fixtures/service-shared-always-allow-v1/card-tool.json"),
+            "always_action",
+            "Mail",
+            "Always allow Cedar to do this on this computer",
+        ),
+        (
+            include_str!("../fixtures/service-shared-always-allow-v1/card-email.json"),
+            "always_exact",
+            "Mail (me@example.com)",
+            "Always allow emails to anna@example.com on this computer",
+        ),
+    ] {
+        let filing: Value = serde_json::from_str(filing).unwrap();
+        let filed = &filing["request"]["params"];
+        let c = Cards::open().await;
+        c.f.clock.set(1_800_000_000_000);
+        c.service.know(json!([c.device.known()]));
+        let id = c.file(filed.clone()).await;
+
+        let features = json!([
+            "option-grant",
+            "option-presence",
+            "transient-preview",
+            "transient-preview-once"
+        ]);
+        let card = c.card(&id, features.clone()).await;
+        let option = |card: &Value| {
+            let options = card["options"].as_array().unwrap();
+            options.iter().find(|o| o["id"] == choice).unwrap().clone()
+        };
+        let grant = &option(&card)["grant"];
+        assert_eq!(
+            grant["card"]["rows"][0]["subject"]["name"], subject,
+            "{grant}"
+        );
+        assert_eq!(
+            option(&card)["label"],
+            option(filed)["label"],
+            "an app that signs promises every computer"
+        );
+        let old = json!([
+            "option-presence",
+            "transient-preview",
+            "transient-preview-once"
+        ]);
+        assert_eq!(option(&c.card(&id, old).await)["label"], on_computer);
+
+        let open = json!({"elicitationId": id, "clientFeatures": features});
+        let preview = ok(&c.f.handler, &c.phone, "consent.preview_open", open).await;
+        assert_eq!(preview["text"], filed["transient_preview"]["text"]);
+        let mut answer = c.params(&id, choice, None, c.device.sign(&[grant]));
+        answer["clientFeatures"] = features;
+        answer["previewChallenge"] = preview["challenge"].clone();
+        let answered = c.answer(answer).await;
+        assert_eq!(answered["ok"], true, "{answered}");
+
+        // Everything that the module reads from the answer is there, and the container
+        // counts on a computer that it names.
+        let back = c.read_back(&id).await;
+        for member in recorded["answer"].as_object().unwrap().keys() {
+            assert!(back.get(member).is_some(), "{member}: {back}");
+        }
+        assert_eq!(back["answered_choice_id"], choice);
+        let [container] = &back["grant_containers"].as_array().unwrap()[..] else {
+            panic!("one permission")
+        };
+        let bytes = URL_SAFE_NO_PAD
+            .decode(container["container_b64url"].as_str().unwrap())
+            .unwrap();
+        let context = Context {
+            expected_kinds: &[Kind::Grant],
+            fleet_id: "fleet-example",
+            machine_id: "0000000000000000000000000000000b",
+            now_ms: 1_800_000_000_000,
+            keys: &c.device,
+            first_apply: true,
+        };
+        assert_eq!(verify(&bytes, &context).unwrap().record, record(grant));
+        assert_eq!(c.outbox().len(), 1);
+    }
+}
+
 #[tokio::test]
 async fn a_watch_shows_each_app_its_own_view() {
     let c = Cards::open().await;

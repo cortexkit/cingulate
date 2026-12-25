@@ -1822,6 +1822,30 @@ async fn a_shared_denial_of_service_connections_is_shown_and_lifted() {
     assert_eq!(revoked["code"], "lift_required");
 }
 
+/// While Service Connections catches up with the other computers, its shared permissions
+/// stay on the page, and each says why it doesn't count.
+#[tokio::test]
+async fn permissions_that_do_not_count_yet_say_so_to_every_app() {
+    let list: Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/service-shared-always-allow-v1/permissions-list-catching-up.json"
+    ))
+    .unwrap();
+    let rows = list["reply"]["result"]["grants"].as_array().unwrap();
+    let page = Page::new();
+    for row in rows {
+        page.list("plexus", row.clone());
+    }
+    for features in [&[][..], &[sign::FEATURE][..]] {
+        let shown = rows_of(&page.page(features).await);
+        assert_eq!(shown.len(), rows.len());
+        for row in rows {
+            let shown = shown.iter().find(|shown| shown["id"] == row["id"]).unwrap();
+            assert_eq!(shown.get("problem"), row.get("problem"), "{shown}");
+            assert_eq!(shown["scope_label"], row["scope_label"]);
+        }
+    }
+}
+
 #[tokio::test]
 async fn denials_of_other_computers_or_modules_get_a_lift_of_their_own() {
     let page = Page::new();
