@@ -76,7 +76,8 @@ Applying the same `revoke_id` again after confirming it is harmless. A holder MA
 again and confirm the current result, or repeat its first confirmation unchanged. The exception is
 a stored `check_required`: a holder MUST NOT repeat it when the event now carries `check: "device"`;
 it applies the rule again instead. A holder MUST ack the bus message only after its confirmation is
-published.
+published. The one exception is a [removal on all computers](#fleet-removal-0450) that the holder
+can't sign yet.
 
 ## Confirmation event
 
@@ -246,6 +247,28 @@ can lead to this confirmation if the guard can no longer prove whether a record
 was issued. An ordinary lost reply that the guard can still retry does not use
 `fleet_error`; the guard keeps retrying. It acknowledges the revoke only after
 publishing the confirmation, as before.
+
+**While the guard can't sign yet**, for example because its computer is signed out of the
+person's account, it removes the permission on its own computer at once and does not
+confirm. The row then says that the revoke is pending, which is true for the other
+computers, and Approvals sends the revoke again every 24 hours with the same
+`revoke_id`.
+
+Only in this case the guard acknowledges the delivery without a confirmation.
+Otherwise the bus would deliver it over and over and hold up the revokes behind it.
+Before it acknowledges, it has durably removed the permission on its own computer and,
+if it wants to confirm by itself later, stored the request with its `revoke_id`. A
+repeated delivery then changes nothing. A guard that doesn't store the request signs
+and confirms when the next repeat comes. A guard that gives up confirms with
+`fleet_error`.
+
+A guard that stores the finished removal record at once and hands it over later can
+also confirm at once, with `fleet_revoke`. While Connected Devices doesn't know the
+record, the row shows every computer as `unconfirmed`.
+
+A guard that confirmed too early, with neither member, can confirm again with the
+same `revoke_id` and `fleet_revoke`. Approvals takes the reference then, unless the
+person has asked again meanwhile.
 
 The guard MUST NOT send `fleet_error` together with `fleet_revoke`. If both are
 present, Cingulate drops both members and keeps the plain confirmation. It drops
