@@ -4,7 +4,6 @@
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
-    sync::OnceLock,
 };
 
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
@@ -14,11 +13,10 @@ use cortexkit_fleet_records::{
     Record, Refusal, Signer,
 };
 use p256::ecdsa::{Signature, SigningKey};
-use rand_chacha::{rand_core::SeedableRng, ChaCha20Rng};
 use rsa::{
     pkcs8::EncodePublicKey,
     signature::{SignatureEncoding, Signer as _},
-    RsaPrivateKey, RsaPublicKey,
+    BigUint, RsaPrivateKey, RsaPublicKey,
 };
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -44,6 +42,22 @@ pub fn record_digest(entry: &Value) -> String {
     digest(&decode(&entry["record_b64url"]))
 }
 
+/// Public test data: the primes of the one RSA test key.
+const RSA_PRIMES: [&str; 2] = [
+    "\
+     fa4135a317a2cd5dd6a33ec81ab34302400a8b0f8974febb39cf75109ab6a92c\
+     1686a15619b636696ad4ec6863997e62528bbb3577b92f1c71ae25227e194b9c\
+     09361529a676fe341c0b10fb8c87807e062635bae42454062b51559b477aac98\
+     b285ae6133b4979e55f308feac9023695925965e95c71d0aa35978d41c700cc7\
+     ",
+    "\
+     fec463dce6a013df49e30f377f86d3391dfbdd5e81c273117586c76868e69540\
+     effa4088b95f5e1e9fee6110539c66d9d98c53d765f5308be5679cdf7e9e64a9\
+     6f724dab33efbf398702f0ed5a0b6115817ca7de761ecbdc6c1fe449ed45ba9e\
+     fd08ff626a87c797b281a4205c2b98b02343710872a1e73d722234de86590339\
+     ",
+];
+
 pub enum Key {
     P256(SigningKey),
     Rsa(Box<rsa::pkcs1v15::SigningKey<Sha256>>, Vec<u8>),
@@ -60,14 +74,18 @@ impl Device {
         Self::new(Key::P256(SigningKey::from_slice(&[scalar; 32]).unwrap()))
     }
 
-    /// A fixed seed makes the synthetic key the same on every run.
+    /// The invented key that `RsaPrivateKey::new` makes with 2048 bits from a
+    /// `ChaCha20Rng` with the seed `[42; 32]`. Its two primes stand here because
+    /// finding them takes seconds in every test program. The recorded signatures
+    /// fail if another key stands here.
     pub fn rsa() -> Self {
-        static PRIVATE: OnceLock<RsaPrivateKey> = OnceLock::new();
-        let private = PRIVATE
-            .get_or_init(|| {
-                RsaPrivateKey::new(&mut ChaCha20Rng::from_seed([42; 32]), 2048).unwrap()
-            })
-            .clone();
+        let prime = |hex: &str| BigUint::parse_bytes(hex.as_bytes(), 16).unwrap();
+        let private = RsaPrivateKey::from_p_q(
+            prime(RSA_PRIMES[0]),
+            prime(RSA_PRIMES[1]),
+            BigUint::from(65_537_u32),
+        )
+        .unwrap();
         let public = RsaPublicKey::from(&private).to_public_key_der().unwrap();
         Self::new(Key::Rsa(
             Box::new(rsa::pkcs1v15::SigningKey::new(private)),
