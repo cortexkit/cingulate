@@ -26,7 +26,7 @@ use crate::{
 };
 
 #[path = "connect_flow_samples.rs"]
-mod connect_flow_samples;
+pub mod connect_flow_samples;
 #[allow(dead_code)]
 #[path = "flow_install_grants_v2.rs"]
 pub mod v2;
@@ -34,12 +34,12 @@ pub mod v2;
 pub const CORPUS: &str = "flow-install-grants-v1";
 /// Automations' served flow install filing, whose shape the `vault-*` cases follow.
 const AUTOMATIONS_CORPUS: &str = "basal-flow-install-cards-served-v1.2";
-const LOCAL: &str = "10000000000000000000000000000000";
+pub const LOCAL: &str = "10000000000000000000000000000000";
 const PAIRED: &str = "20000000000000000000000000000000";
 const CODE_HASH: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 const SECRET: &str = "secret-use-approval";
 const GRANTS: &str = "flow-install-grants";
-const FEATURES: [&str; 2] = [SECRET, GRANTS];
+pub const FEATURES: [&str; 2] = [SECRET, GRANTS];
 // A card with statement entries next to grant entries also needs this feature.
 const ENTRIES: &str = "flow-install-entry-statements";
 const FLEET: &str = "flow-install-fleet-statements";
@@ -126,7 +126,7 @@ fn secret_row(id: &str, kind: SecretKind, r#use: Value) -> RowInput {
     }
 }
 
-fn api_key() -> RowInput {
+pub fn api_key() -> RowInput {
     secret_row(
         "github-token",
         SecretKind::AgentApiKey,
@@ -134,7 +134,7 @@ fn api_key() -> RowInput {
     )
 }
 
-fn site_login() -> RowInput {
+pub fn site_login() -> RowInput {
     secret_row(
         "site-password",
         SecretKind::SiteLogin,
@@ -188,7 +188,7 @@ fn connection() -> RowInput {
 
 /// One grant entry: the vault's prepared record and its one-row payload, as
 /// the exact bytes the filing carries.
-struct Prepared {
+pub struct Prepared {
     request_id: String,
     record: Grant,
     record_bytes: Vec<u8>,
@@ -196,7 +196,7 @@ struct Prepared {
 }
 
 impl Prepared {
-    fn new(n: u8, row: RowInput) -> Self {
+    pub fn new(n: u8, row: RowInput) -> Self {
         Self::with(n, n, vec![row], "claustrum")
     }
 
@@ -215,7 +215,7 @@ impl Prepared {
         )
     }
 
-    fn from_input(n: u8, input: GrantInput) -> Self {
+    pub fn from_input(n: u8, input: GrantInput) -> Self {
         let issued_at_ms = NOW - 1_000;
         let payload = GrantPayload::encode(input, issued_at_ms as i64).unwrap();
         let record = Grant {
@@ -260,7 +260,7 @@ impl Prepared {
         }
     }
 
-    fn entry(&self) -> Value {
+    pub fn entry(&self) -> Value {
         json!({"request_id":self.request_id,"grant":{
             "record_b64url":URL_SAFE_NO_PAD.encode(&self.record_bytes),
             "payload_b64url":URL_SAFE_NO_PAD.encode(&self.payload_bytes),
@@ -292,7 +292,7 @@ fn card(entries: &[Value]) -> Value {
     })
 }
 
-fn filing(grants: &[Prepared]) -> Value {
+pub fn filing(grants: &[Prepared]) -> Value {
     card(&grants.iter().map(Prepared::entry).collect::<Vec<_>>())
 }
 
@@ -539,7 +539,7 @@ fn sample_manifest(sample: &Value) -> Value {
 
 /// A fleet install with no statement entry, using the saved-key grant from
 /// the mixed case.
-fn vault_declared(source: &Value, machine: &'static str) -> Card {
+pub fn vault_declared(source: &Value, machine: &'static str) -> Card {
     let call = connect_flow_samples::requests(source, "mixed-flow-and-connection-batch")[0];
     let grant = Prepared::from_vault(&call["reply"]);
     assert_eq!(grant.entry()["grant"], call["reply"]["grant"]);
@@ -563,7 +563,10 @@ fn fleet_statement(reply: &Value) -> Value {
     json!({"request_id":reply["request_id"],"statement_b64url":reply["statement_b64url"]})
 }
 
-fn fleet_cases(source: &Value, machine: &'static str) -> [(&'static str, &'static str, Card); 3] {
+pub fn fleet_cases(
+    source: &Value,
+    machine: &'static str,
+) -> [(&'static str, &'static str, Card); 3] {
     [
         ("fleet-connect-only", "connection-item"),
         (
@@ -620,11 +623,11 @@ fn fleet_cases(source: &Value, machine: &'static str) -> [(&'static str, &'stati
     })
 }
 
-fn basal() -> Stamp {
+pub fn basal() -> Stamp {
     grant_card::filer("basal")
 }
 
-async fn fixture(available: bool) -> Fixture {
+pub async fn fixture(available: bool) -> Fixture {
     fixture_on(available, LOCAL).await
 }
 
@@ -639,11 +642,11 @@ async fn fixture_on(available: bool, this_computer: &'static str) -> Fixture {
     f
 }
 
-fn features(list: &[&str]) -> Value {
+pub fn features(list: &[&str]) -> Value {
     json!({"clientFeatures":list})
 }
 
-fn answer(id: &str, choice: &str, signatures: Option<Value>) -> Value {
+pub fn answer(id: &str, choice: &str, signatures: Option<Value>) -> Value {
     answer_with(id, choice, signatures, &FEATURES)
 }
 
@@ -655,7 +658,7 @@ fn answer_with(id: &str, choice: &str, signatures: Option<Value>, list: &[&str])
     params
 }
 
-fn outbox(f: &Fixture) -> Vec<(String, Vec<u8>, String)> {
+pub fn outbox(f: &Fixture) -> Vec<(String, Vec<u8>, String)> {
     let sql = f.sql();
     let mut statement = sql
         .prepare("SELECT grant_id, container, state FROM grant_card_outbox ORDER BY grant_id")
@@ -899,7 +902,7 @@ async fn requester_reads(grants: &[Prepared]) -> Value {
     json!({"consent.get":get,"consent.await":awaited,"consent.answers":answers})
 }
 
-fn refusal(reply: &Value, code: &str, message: &str) {
+pub fn refusal(reply: &Value, code: &str, message: &str) {
     assert_eq!(reply["reply"]["error"]["code"], code, "{reply}");
     assert!(
         reply["reply"]["error"]["message"]
@@ -1066,7 +1069,7 @@ fn operator_routes() -> [(&'static str, Stamp, u8, Option<&'static str>); 3] {
 }
 
 /// Every card on the paired phone, the paired Desktop and the local Desktop.
-async fn routes(card: &Card) -> serde_json::Map<String, Value> {
+pub async fn routes(card: &Card) -> serde_json::Map<String, Value> {
     let mut routes = serde_json::Map::new();
     for (route, operator, scalar, device) in operator_routes() {
         routes.insert(route.into(), served(card, &operator, scalar, device).await);
@@ -1074,7 +1077,7 @@ async fn routes(card: &Card) -> serde_json::Map<String, Value> {
     routes
 }
 
-async fn fleet_refusals(connect: &Card, mixed: &Card, source: &Value) -> Value {
+pub async fn fleet_refusals(connect: &Card, mixed: &Card, source: &Value) -> Value {
     let f = fixture_on(true, connect.this_computer).await;
     let phone = grant_card::phone();
     let old = [SECRET, GRANTS, ENTRIES];
@@ -1295,93 +1298,4 @@ pub fn check(files: &BTreeMap<String, Vec<u8>>) {
             "{CORPUS}/{name} differs from the handler's output"
         );
     }
-}
-
-#[cfg(test)]
-#[tokio::test]
-async fn pretag_connect_flow_still_replays_through_approvals() {
-    const MACHINE: &str = "0000000000000000000000000000000a";
-    let source = connect_flow_samples::source(false);
-    routes(&vault_declared(&source, MACHINE)).await;
-    let fleet = fleet_cases(&source, MACHINE);
-    for (_, _, card) in &fleet {
-        routes(card).await;
-    }
-    fleet_refusals(&fleet[0].2, &fleet[2].2, &source).await;
-}
-
-/// A key without a time limit next to one that ends early and takes the place
-/// of another permission.
-#[cfg(test)]
-fn limited_install() -> [Prepared; 2] {
-    let limited = GrantInput {
-        grant_id: "0c".repeat(16),
-        issuer: "claustrum".into(),
-        decision: Decision::Use,
-        rows: vec![site_login()],
-        computers: vec![LOCAL.into()],
-        expires_at_ms: Some(NOW as i64 + 1_000),
-        replaces: vec!["0d".repeat(16)],
-    };
-    [
-        Prepared::new(11, api_key()),
-        Prepared::from_input(12, limited),
-    ]
-}
-
-#[cfg(test)]
-#[tokio::test]
-async fn an_install_card_says_when_a_permission_ends_and_what_it_replaces() {
-    let f = fixture(true).await;
-    let id = f.request(&basal(), filing(&limited_install())).await;
-    let mut params = features(&FEATURES);
-    params["elicitationId"] = json!(id);
-    let card = f.ok(&grant_card::phone(), "consent.get", params).await;
-    let secrets = &card["flowInstall"]["secrets"];
-    assert_eq!(secrets[1]["grant"]["expires_at_ms"], NOW + 1_000);
-    assert_eq!(secrets[1]["grant"]["replaces"], json!(["0d".repeat(16)]));
-    // A permission that lasts and replaces nothing keeps the shape it had.
-    let mut members: Vec<_> = secrets[0]["grant"].as_object().unwrap().keys().collect();
-    members.sort();
-    assert_eq!(members, ["payload_b64url", "record_b64url", "rows"]);
-}
-
-#[cfg(test)]
-#[tokio::test]
-async fn an_install_is_refused_once_one_of_its_permissions_has_ended() {
-    let f = fixture(true).await;
-    let phone = grant_card::phone();
-    let grants = limited_install();
-    let id = f.request(&basal(), filing(&grants)).await;
-    f.clock.set(NOW as i64 + 1_000);
-    let device = v2::list_signature::Device::p256(7);
-    let digests: Vec<String> = grants
-        .iter()
-        .map(|grant| v2::list_signature::record_digest(&grant.entry()["grant"]))
-        .collect();
-    let mut approval = answer(&id, "install", None);
-    approval["grantListSignature"] = device.sign_list(&digests);
-    let refused = f
-        .call(&phone, "consent.answer", approval)
-        .await
-        .unwrap_err();
-    refusal(
-        &json!({"reply":{"error":refused}}),
-        "elicitation_expired",
-        "has ended",
-    );
-    assert!(outbox(&f).is_empty());
-
-    // The filer still finds its open card, and gets no new one once it is closed.
-    assert_eq!(f.request(&basal(), filing(&grants)).await, id);
-    let declined = f
-        .ok(&phone, "consent.answer", answer(&id, "decline", None))
-        .await;
-    assert_eq!(declined["ok"], true, "{declined}");
-    let refused = f.call(&basal(), "consent.request", filing(&grants)).await;
-    refusal(
-        &json!({"reply":{"error":refused.unwrap_err()}}),
-        "elicitation_invalid_request",
-        "flow_install.secrets[1].grant.payload_b64url.expires_at_ms: has passed",
-    );
 }

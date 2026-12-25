@@ -2,9 +2,15 @@ use crate::flow_install_grants;
 use crate::grant_card;
 use crate::support;
 
-use flow_install_grants::v2::{
-    self,
-    list_signature::{digest, outbox, refused, Device},
+use cingulate_grant::{Decision, GrantInput};
+use flow_install_grants::{
+    answer, api_key, basal, connect_flow_samples, features, filing, fixture, fleet_cases,
+    fleet_refusals, refusal, routes, site_login,
+    v2::{
+        self,
+        list_signature::{digest, outbox, refused, Device},
+    },
+    vault_declared, Prepared, FEATURES, LOCAL,
 };
 use serde_json::json;
 
@@ -322,4 +328,92 @@ fn real_install_list_signatures_verify_over_rebuilt_list_text() {
             .get("grant_containers")
             .is_none());
     }
+}
+
+#[tokio::test]
+async fn pretag_connect_flow_still_replays_through_approvals() {
+    const MACHINE: &str = "0000000000000000000000000000000a";
+    let source = connect_flow_samples::source(false);
+    routes(&vault_declared(&source, MACHINE)).await;
+    let fleet = fleet_cases(&source, MACHINE);
+    for (_, _, card) in &fleet {
+        routes(card).await;
+    }
+    fleet_refusals(&fleet[0].2, &fleet[2].2, &source).await;
+}
+
+/// A key without a time limit next to one that ends early and takes the place
+/// of another permission.
+fn limited_install() -> [Prepared; 2] {
+    let limited = GrantInput {
+        grant_id: "0c".repeat(16),
+        issuer: "claustrum".into(),
+        decision: Decision::Use,
+        rows: vec![site_login()],
+        computers: vec![LOCAL.into()],
+        expires_at_ms: Some(grant_card::NOW as i64 + 1_000),
+        replaces: vec!["0d".repeat(16)],
+    };
+    [
+        Prepared::new(11, api_key()),
+        Prepared::from_input(12, limited),
+    ]
+}
+
+#[tokio::test]
+async fn an_install_card_says_when_a_permission_ends_and_what_it_replaces() {
+    let f = fixture(true).await;
+    let id = f.request(&basal(), filing(&limited_install())).await;
+    let mut params = features(&FEATURES);
+    params["elicitationId"] = json!(id);
+    let card = f.ok(&grant_card::phone(), "consent.get", params).await;
+    let secrets = &card["flowInstall"]["secrets"];
+    assert_eq!(
+        secrets[1]["grant"]["expires_at_ms"],
+        grant_card::NOW + 1_000
+    );
+    assert_eq!(secrets[1]["grant"]["replaces"], json!(["0d".repeat(16)]));
+    // A permission that lasts and replaces nothing keeps the shape it had.
+    let mut members: Vec<_> = secrets[0]["grant"].as_object().unwrap().keys().collect();
+    members.sort();
+    assert_eq!(members, ["payload_b64url", "record_b64url", "rows"]);
+}
+
+#[tokio::test]
+async fn an_install_is_refused_once_one_of_its_permissions_has_ended() {
+    let f = fixture(true).await;
+    let phone = grant_card::phone();
+    let grants = limited_install();
+    let id = f.request(&basal(), filing(&grants)).await;
+    f.clock.set(grant_card::NOW as i64 + 1_000);
+    let device = v2::list_signature::Device::p256(7);
+    let digests: Vec<String> = grants
+        .iter()
+        .map(|grant| v2::list_signature::record_digest(&grant.entry()["grant"]))
+        .collect();
+    let mut approval = answer(&id, "install", None);
+    approval["grantListSignature"] = device.sign_list(&digests);
+    let refused = f
+        .call(&phone, "consent.answer", approval)
+        .await
+        .unwrap_err();
+    refusal(
+        &json!({"reply":{"error":refused}}),
+        "elicitation_expired",
+        "has ended",
+    );
+    assert!(flow_install_grants::outbox(&f).is_empty());
+
+    // The filer still finds its open card, and gets no new one once it is closed.
+    assert_eq!(f.request(&basal(), filing(&grants)).await, id);
+    let declined = f
+        .ok(&phone, "consent.answer", answer(&id, "decline", None))
+        .await;
+    assert_eq!(declined["ok"], true, "{declined}");
+    let refused = f.call(&basal(), "consent.request", filing(&grants)).await;
+    refusal(
+        &json!({"reply":{"error":refused.unwrap_err()}}),
+        "elicitation_invalid_request",
+        "flow_install.secrets[1].grant.payload_b64url.expires_at_ms: has passed",
+    );
 }
