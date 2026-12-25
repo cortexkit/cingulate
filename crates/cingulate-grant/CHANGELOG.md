@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **0.6.3:** A section of a card can give up to 64 permissions instead of 32, as many as
+  one signature covers from `cortexkit-fleet-records` 0.2.5 on.
 - **0.6.2:** `everyday` says whether a permission may be given with a tap, signed by a
   key that doesn't check the person: plugins, accounts connected through them, and
   single websites or domains in the browser. Everything else answers no.

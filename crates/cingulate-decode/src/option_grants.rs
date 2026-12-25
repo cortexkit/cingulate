@@ -9,6 +9,7 @@ use std::collections::BTreeSet;
 
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
 use cingulate_grant::{allowed_on_ordinary_cards, Decision, GrantPayload, PickedGrant};
+use cortexkit_fleet_records::MAX_DIGESTS;
 use serde_json::{Map, Value};
 
 use crate::{
@@ -18,8 +19,6 @@ use crate::{
 
 const MAX_OPTIONS: usize = 3;
 const MAX_OPTION_ROWS: usize = 16;
-/// How many records one answer can sign.
-const MAX_RECORDS: usize = 32;
 
 /// One permission of an ordinary card, with the record that a device signs.
 #[derive(Debug, Clone)]
@@ -165,10 +164,10 @@ pub(crate) fn validate_fields(body: &Value) -> Result<(), Refusal> {
                 ));
             }
         }
-        if records > MAX_RECORDS {
+        if records > MAX_DIGESTS {
             return Err(invalid(
                 &format!("{path}.records"),
-                "one answer could sign more than 32 permissions",
+                "one answer could sign more than 64 permissions",
             ));
         }
     }

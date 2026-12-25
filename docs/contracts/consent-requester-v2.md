@@ -933,7 +933,7 @@ card. Its answer is the choice for this computer.
 | Member | Rule |
 |---|---|
 | `access` | 1–16 payload rows without their holder. |
-| `records` | 1–32 entries. Each becomes one record at most. |
+| `records` | 1–64 entries (32 before 0.82.0). Each becomes one record at most. |
 | `holders` | Option ids of this section, each with its holder and the grant ids that its permission replaces. An option stands in one entry at most. An option in no entry can be ticked and gives no signed permission. |
 
 For each entry of `records`, in order, Approvals takes the ticked options. If there
@@ -956,7 +956,7 @@ permissions, 65,536 bytes of payload.
   `connection` or `ability`. Secrets, saved keys, bots and automations have cards of
   their own and are refused. Payload versions 1 and 2 are both fine.
 - **Names.** `subject_names` has the rules that it has on a grant card.
-- **At most 32 permissions in one answer:** one if any option has a `grant`, plus all
+- **At most 64 permissions in one answer** (32 before 0.82.0)**:** one if any option has a `grant`, plus all
   entries of `records`.
 - **Other members.** A card with [`sign_in`](#sign-in-button-0740) can't have
   permissions. `applies_to` and `transient_preview` are fine. `applies_to` says where
@@ -2114,10 +2114,12 @@ the Catalog page, or on the Permissions page. This operation takes the container
 
 The callers are the operator apps, as for `consent.answer`, and
 `reserved:entorhinal`. Everybody else gets `elicitation_operator_required`. The
-params are closed. They hold 1–32 signed containers of different ids: `fleet-grant/v1`
+params are closed. They hold 1–64 signed containers (32 before 0.82.0) of different ids: `fleet-grant/v1`
 with their payloads, and `fleet-deny-lift/v1`, also mixed. Approvals checks their form as on a card and queues all
 of them in one transaction, or none. A refusal names the container by its index, for
-example `containers_b64url[1]`. The replies are in the order of the request.
+example `containers_b64url[1]`. The replies are in the order of the request. Each
+container repeats the whole signed list, so many large permissions make a large call:
+keep it under 1 MiB, and tell the person before they sign if it would be larger.
 
 (0.79.0) The optional `subject_names` is a map of subject IDs to display names
 for [history](consent-phone-v2.md#permissions-given-and-denials-lifted-without-a-card-0790)

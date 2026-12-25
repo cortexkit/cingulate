@@ -8,7 +8,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use cortexkit_fleet_records::{Computers, Grant, Record};
+use cortexkit_fleet_records::{Computers, Grant, Record, MAX_DIGESTS};
 use serde_json::Value;
 
 use crate::{
@@ -18,7 +18,6 @@ use crate::{
 };
 
 const MAX_ACCESS: usize = 16;
-const MAX_RECORDS: usize = 32;
 const MAX_ROWS: usize = 64;
 const MAX_REPLACED: usize = 16;
 
@@ -191,7 +190,7 @@ impl PickedGrant {
     }
 
     fn offered(root: &Object<'_>) -> Result<Vec<Offered>, Refusal> {
-        let records = root.member("records")?.list(1, MAX_RECORDS, |node| {
+        let records = root.member("records")?.list(1, MAX_DIGESTS, |node| {
             let entry = node.object()?;
             entry.closed(&["grant_id", "holders"])?;
             let grant_id = id(&entry.member("grant_id")?)?;

@@ -9,7 +9,7 @@
 use std::collections::BTreeSet;
 
 use cortexkit_fleet_records::{
-    verify, verify_tapped, KeyBook, Record, Refusal as Unverified, Signer,
+    verify, verify_tapped, KeyBook, Record, Refusal as Unverified, Signer, MAX_DIGESTS,
 };
 use serde_json::{Map, Value};
 
@@ -17,8 +17,7 @@ use super::{invalid_answer, sha256_hex, GrantCardBody, GrantSignature};
 use crate::{flow_secrets::VAULT_ISSUER, Refusal};
 
 const LIST: &str = "grantListSignature";
-/// How many digests one signature can cover, as in the signed format.
-const LIST_DIGESTS: std::ops::RangeInclusive<usize> = 2..=32;
+const LIST_DIGESTS: std::ops::RangeInclusive<usize> = 2..=MAX_DIGESTS;
 
 /// Everything that one choice on a card approves with a device's signature.
 #[derive(Default)]
@@ -59,7 +58,7 @@ impl SignedThings<'_> {
     pub fn check_list_member(&self, params: &Value) -> Result<(), Refusal> {
         if params.get(LIST).is_some() && !self.takes_list() {
             return Err(refuse_list(
-                " requires a choice that approves permissions and signs 2 to 32 things",
+                " requires a choice that approves permissions and signs 2 to 64 things",
             ));
         }
         Ok(())
@@ -238,7 +237,7 @@ fn parse_list(list: &Value, things: &SignedThings<'_>) -> Result<CardSignatures,
         .get("digests")
         .and_then(Value::as_array)
         .filter(|digests| LIST_DIGESTS.contains(&digests.len()))
-        .ok_or_else(|| refuse_list(".digests must be an array of 2 to 32 digests"))?
+        .ok_or_else(|| refuse_list(".digests must be an array of 2 to 64 digests"))?
         .iter()
         .map(|digest| {
             digest

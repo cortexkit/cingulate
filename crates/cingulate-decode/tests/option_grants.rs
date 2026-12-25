@@ -434,7 +434,7 @@ fn a_section_is_checked_with_all_its_options_ticked() {
 }
 
 #[test]
-fn one_answer_can_sign_at_most_32_permissions() {
+fn one_answer_can_sign_at_most_64_permissions() {
     let card = |records: u8, option: bool| {
         let mut section = section("gmail", 1, "plexus", NOW);
         section["max"] = json!(records);
@@ -453,11 +453,11 @@ fn one_answer_can_sign_at_most_32_permissions() {
             install_card(vec![section])
         }
     };
-    ConsentRequest::decode(card(32, false)).unwrap();
-    ConsentRequest::decode(card(31, true)).unwrap();
+    ConsentRequest::decode(card(64, false)).unwrap();
+    ConsentRequest::decode(card(63, true)).unwrap();
     assert_eq!(
-        refusal(card(32, true)),
-        "card_picks.sections[0].grant.records: one answer could sign more than 32 permissions"
+        refusal(card(64, true)),
+        "card_picks.sections[0].grant.records: one answer could sign more than 64 permissions"
     );
 }
 

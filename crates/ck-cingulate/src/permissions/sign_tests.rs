@@ -1825,7 +1825,7 @@ async fn a_request_that_cannot_be_read_asks_no_module() {
     digest["record_digest"] = json!("A".repeat(64));
     for (what, params) in [
         ("no targets", with("targets", json!([]))),
-        ("33 targets", with("targets", targets(33))),
+        ("65 targets", with("targets", targets(65))),
         ("a repeated row", with("targets", json!([target, target]))),
         (
             "more than ids and a digest",
@@ -1847,12 +1847,12 @@ async fn a_request_that_cannot_be_read_asks_no_module() {
         assert_eq!(refusal.code, "elicitation_invalid_request", "{what}");
     }
     assert!(page.take_calls().is_empty());
-    // 32 are fine: these rows just aren't there.
+    // 64 are fine: these rows just aren't there.
     let reply = page
-        .call(sign::PREPARE, with("targets", targets(32)))
+        .call(sign::PREPARE, with("targets", targets(64)))
         .await
         .unwrap();
-    assert_eq!(reply["targets"].as_array().unwrap().len(), 32);
+    assert_eq!(reply["targets"].as_array().unwrap().len(), 64);
 }
 
 #[tokio::test]

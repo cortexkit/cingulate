@@ -958,7 +958,7 @@ The device signs the record of the chosen option, then the records from
 |---|---|
 | none | no signature |
 | one | `grantSignatures` with one entry `{grant_id, signer, signature_b64url}` |
-| 2 to 32 | one [`grantListSignature`](#one-signature-for-a-whole-card-0750) over their digests |
+| 2 to 64 | one [`grantListSignature`](#one-signature-for-a-whole-card-0750) over their digests |
 
 - An answer that declares the feature and takes something with a permission must carry
   the signature. Otherwise it refuses `elicitation_invalid_answer`, and the card stays
@@ -1586,7 +1586,7 @@ No `grantSignatures` are allowed on a local choice. See the
 A person who sees all permissions of a card in one place checks once, and the
 device signs once. This holds for a batch card and for an
 [automation's install card](#one-signature-for-an-install-card-0750) when
-approving it signs 2 to 32 things.
+approving it signs 2 to 64 things (32 before 0.82.0).
 
 **Send `grantListSignature` only when the card says `signatureList: true`.** Every
 pending card with a choice that takes one signature for 2 or more things carries
@@ -1649,7 +1649,7 @@ signature; the guard that enforces the permission does.
 Each of these refuses `elicitation_invalid_answer`, names the member and leaves the
 card pending:
 
-- fewer than 2 or more than 32 digests, one that isn't lowercase SHA-256 hex, or
+- fewer than 2 or more than 64 digests, one that isn't lowercase SHA-256 hex, or
   a list that isn't strictly ascending (so also a digest that is there twice)
 - a record's digest that is missing, or a digest too many
 - an unknown member, or a malformed `signer` or `signature_b64url`

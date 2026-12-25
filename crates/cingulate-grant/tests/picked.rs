@@ -201,6 +201,25 @@ fn the_whole_offer_is_checked_also_what_nobody_ticked() {
     }
 }
 
+/// One record for each Fonso, so that a removal never touches another one.
+#[test]
+fn an_offer_has_at_most_64_records() {
+    let with_records = |count: usize| {
+        let mut offer = offer();
+        offer["records"] = (0..count)
+            .map(|index| {
+                json!({"grant_id": format!("{index:032x}"),
+                    "holders": {format!("o{index}"): holder(&format!("agent-{index}"))}})
+            })
+            .collect();
+        offer
+    };
+    let options: Vec<_> = (0..64).map(|index| format!("o{index}")).collect();
+    let ticked: Vec<_> = options.iter().map(String::as_str).collect();
+    assert_eq!(picked(&with_records(64), &ticked).unwrap().len(), 64);
+    assert_eq!(refusal(&with_records(65)).1, "records");
+}
+
 #[test]
 fn an_offer_whose_largest_choice_breaks_a_limit_is_refused() {
     let limit = ("limit_exceeded", "records[0].holders".to_owned());

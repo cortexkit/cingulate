@@ -5,8 +5,9 @@ use cingulate_grant::{
     SecretKind, Subject, SubjectKind,
 };
 use cortexkit_fleet_records::{
-    encode_container, fingerprint, list_signing_input, signing_input, verify, Computers, Context,
-    DenyLift, DeviceKey, Grant, KeyBook, Kind, LiftedDeny, SettingSubject, Signer,
+    encode_container, encode_list_container, fingerprint, list_signing_input, signing_input,
+    verify, Computers, Context, DenyLift, DeviceKey, Grant, KeyBook, Kind, LiftedDeny,
+    SettingSubject, Signer,
 };
 use p256::ecdsa::{signature::Signer as _, Signature, SigningKey};
 use subc_client_rs::{RouteBindRequest, RouteHandle};
@@ -1289,7 +1290,7 @@ async fn a_refused_publish_leaves_no_outbox_or_history_entries() {
     for params in [
         json!({}),
         json!({"containers_b64url": []}),
-        json!({"containers_b64url": vec!["AA"; 33]}),
+        json!({"containers_b64url": vec!["AA"; 65]}),
         json!({"containers_b64url": ["AA"], "extra": 1}),
     ] {
         let refusal = handler
@@ -1298,6 +1299,87 @@ async fn a_refused_publish_leaves_no_outbox_or_history_entries() {
             .unwrap_err();
         assert_eq!(refusal.code, "elicitation_invalid_request");
     }
+}
+
+/// A plugin that somebody allows for many Fonsos at once.
+#[tokio::test]
+async fn one_signature_publishes_as_many_permissions_as_it_can_cover() {
+    let key = SigningKey::from_slice(&[7; 32]).unwrap();
+    let keys = TestApprovalKey(
+        key.verifying_key()
+            .to_encoded_point(false)
+            .as_bytes()
+            .to_vec(),
+    );
+    let signer = Signer::Device {
+        fingerprint: fingerprint(&keys.0),
+    };
+    let grants: Vec<_> = (1..=MAX_DIGESTS)
+        .map(|n| {
+            let mut input = grant_input(&format!("{n:032x}"), "list");
+            input.rows[0].holder = Holder::Agent {
+                agent_id: format!("agent-{n}"),
+                workers: None,
+            };
+            let payload = GrantPayload::encode(input, NOW).unwrap();
+            let record = Record::Grant(Grant {
+                id: payload.grant_id().into(),
+                fleet_id: "12".repeat(16),
+                issuer: "plexus".into(),
+                computers: Computers::Listed(payload.computers().to_vec()),
+                payload_digest: payload.payload_digest(),
+                issued_at_ms: NOW as u64,
+                deliver_until_ms: NOW as u64 + 60_000,
+            });
+            (record, payload)
+        })
+        .collect();
+    let mut digests: Vec<_> = grants
+        .iter()
+        .map(|(record, _)| record.canonical_digest().unwrap())
+        .collect();
+    digests.sort();
+    let signature: Signature = key.sign(&list_signing_input(&digests, &signer).unwrap());
+    let der = signature.to_der();
+    let containers: Vec<_> = grants
+        .iter()
+        .map(|(record, payload)| {
+            encode_list_container(
+                record,
+                &signer,
+                &digests,
+                der.as_bytes(),
+                Some(payload.canonical_bytes()),
+            )
+            .unwrap()
+        })
+        .collect();
+
+    let (dir, handler) = publisher().await;
+    let params = publish_params(&containers.iter().collect::<Vec<_>>());
+    let reply = handler
+        .dispatch(&desktop(), RECORD_PUBLISH, params)
+        .await
+        .unwrap();
+    let records = reply["records"].as_array().unwrap();
+    assert_eq!(records.len(), 64);
+    assert!(records.iter().all(|record| record["state"] == "queued"));
+    // Each one counts by itself at the computer that gets it.
+    for (_, _, container) in outbox_rows(&dir) {
+        verify(
+            &container,
+            &Context {
+                expected_kinds: &[Kind::Grant],
+                fleet_id: &"12".repeat(16),
+                machine_id: "10000000000000000000000000000000",
+                now_ms: NOW as u64,
+                keys: &keys,
+                first_apply: true,
+            },
+        )
+        .unwrap();
+    }
+    assert_eq!(history(&handler, json!({})).await.len(), 1);
 }
 
 #[tokio::test]

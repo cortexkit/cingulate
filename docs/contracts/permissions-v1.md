@@ -1220,7 +1220,7 @@ shared row, with one more member:
  "targets":[{"module":"plexus","id":"…","record_digest":"…"}]}
 ```
 
-`action` is `confirm` or `lift`. A call has 1–32 targets, each row once; the
+`action` is `confirm` or `lift`. A call has 1–64 targets (32 before 0.82.0), each row once; the
 `record_digest` is the one that the person saw. The callers are those of
 `permissions.revoke`. It is a query: nothing is stored, and a person who cancels has
 changed nothing.
@@ -1282,8 +1282,8 @@ containers. It never takes more from the caller than ids and digests.
 - (0.79.0) `publish_accepts: ["subject_names"]` says the app can pass those subject
   names to [`fleet.record_publish`](consent-requester-v2.md#fleetrecord_publish-0780)
   for the history. It is present for both actions when the reply has records.
-- Show every line and the computers' names before the person presses. With more than 32
-  rows, "Confirm all" takes the first 32 and says how many are left.
+- Show every line and the computers' names before the person presses. With more than 64
+  rows, "Confirm all" takes the first 64 and says how many are left.
 
 A target that can't be prepared refuses the whole call, and nothing is prepared:
 
@@ -1301,7 +1301,7 @@ table:
 | `module_unreachable` | The module's list or its `permissions.record` can't be read now. |
 | `row_changed` | The row is gone, has another record, or isn't one that this action fits: for `confirm` one that waits, for `lift` a shared denial. Also when the permission has ended, and when the module's container can't be read, doesn't hold the row or is another module's. Read the list again. |
 
-A request of another shape, with more than 32 targets or without the client feature,
+A request of another shape, with more than 64 targets or without the client feature,
 refuses with the error `elicitation_invalid_request`. Permissions that are too long for
 one `fleet.record_publish` call once they are signed refuse with
 `elicitation_request_too_large`: prepare fewer at once.

@@ -19,7 +19,7 @@ cingulate-grant-old = { package = "cingulate-grant", version = "=0.2.0" }
 cingulate-statements = { version = "0.2", path = "../cingulate-statements" }
 cingulate-store = { path = "../cingulate-store" }
 cortexkit-bus-client = "=0.7.3"
-cortexkit-fleet-records = "0.2.4"
+cortexkit-fleet-records = "0.2.5"
 cortexkit-store = { version = "=0.5.8", features = ["sqlite"] }
 ck-cingulate = { path = "../ck-cingulate", features = ["test-seams"] }
 cortexkit-presence = "0.1.0"

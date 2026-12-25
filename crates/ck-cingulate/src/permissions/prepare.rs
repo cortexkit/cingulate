@@ -17,7 +17,7 @@ use cingulate_grant::{
     Holder, Name, Names, RowInput, SubjectKind,
 };
 use cingulate_store::HistoryDenial;
-use cortexkit_fleet_records::{Computers, DenyLift, Grant, LiftedDeny, Record};
+use cortexkit_fleet_records::{Computers, DenyLift, Grant, LiftedDeny, Record, MAX_DIGESTS};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use tokio::task::JoinSet;
@@ -35,7 +35,6 @@ use crate::{
 
 /// The module operation that returns the signed container of a listed row.
 const RECORD: &str = "permissions.record";
-const MAX_TARGETS: usize = 32;
 /// The longest time that a permission may be under way to the other computers.
 const DELIVERY_MS: u64 = 7 * 24 * 60 * 60 * 1000;
 /// What is prepared here has to fit into one `fleet.record_publish` call once it
@@ -77,8 +76,8 @@ fn parse(params: &Value) -> Result<(Action, Vec<Target<'_>>), Refusal> {
     };
     let targets = params["targets"]
         .as_array()
-        .filter(|targets| (1..=MAX_TARGETS).contains(&targets.len()))
-        .ok_or_else(|| invalid("targets must hold 1 to 32 entries"))?;
+        .filter(|targets| (1..=MAX_DIGESTS).contains(&targets.len()))
+        .ok_or_else(|| invalid("targets must hold 1 to 64 entries"))?;
     let mut parsed: Vec<Target<'_>> = Vec::new();
     for target in targets {
         if !closed(target, &["module", "id", "record_digest"]) {

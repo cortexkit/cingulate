@@ -13,7 +13,7 @@ use cortexkit_bus_client::{
     BucketPosition, BusClientOptions, CreateOutcome, Error, HubBucket, HubClient,
 };
 use cortexkit_bus_naming::federation::FLEET_RECORDS_BUCKET;
-use cortexkit_fleet_records::{bucket_key, Record, Setting};
+use cortexkit_fleet_records::{bucket_key, Record, Setting, MAX_DIGESTS};
 use serde::Deserialize;
 use serde_json::{json, value::RawValue, Value};
 use sha2::{Digest, Sha256};
@@ -27,8 +27,6 @@ mod tests;
 pub(super) const SETTING_PUBLISH: &str = "fleet.setting_publish";
 pub(super) const RECORD_PUBLISH: &str = "fleet.record_publish";
 pub(super) const PUBLISH_NAMES_CAPABILITY: &str = "fleet-record-publish-names/v1";
-/// How many containers one call can hold: as many as one signature can cover.
-const MAX_RECORDS: usize = 32;
 /// Agents and Projects takes the signatures of a review that it shows itself.
 const REVIEWS: &str = "reserved:entorhinal";
 const HUB_TIMEOUT: Duration = Duration::from_secs(5);
@@ -269,8 +267,8 @@ impl Handler {
         let containers = fields
             .get(FIELD)
             .and_then(Value::as_array)
-            .filter(|containers| (1..=MAX_RECORDS).contains(&containers.len()))
-            .ok_or_else(|| invalid("containers_b64url must have 1 to 32 containers"))?;
+            .filter(|containers| (1..=MAX_DIGESTS).contains(&containers.len()))
+            .ok_or_else(|| invalid("containers_b64url must have 1 to 64 containers"))?;
         let names = fields
             .get(NAMES)
             .map(|value| {

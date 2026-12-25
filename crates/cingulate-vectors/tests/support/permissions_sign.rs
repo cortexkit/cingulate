@@ -716,14 +716,14 @@ async fn refusals() -> Value {
         params[member] = value;
         params
     };
-    let many: Vec<_> = (0..33)
+    let many: Vec<_> = (0..65)
         .map(|index| json!({"module":"plexus","id":format!("mail-{index}"),"record_digest":"0".repeat(64)}))
         .collect();
     let target = &valid["targets"][0];
     for (name, params) in [
         ("without_the_feature", with("clientFeatures", json!([]))),
         ("no_targets", with("targets", json!([]))),
-        ("more_than_32_targets", with("targets", json!(many))),
+        ("more_than_64_targets", with("targets", json!(many))),
         ("a_repeated_row", with("targets", json!([target, target]))),
         ("another_action", with("action", json!("allow"))),
         ("another_member", with("rows", json!([]))),

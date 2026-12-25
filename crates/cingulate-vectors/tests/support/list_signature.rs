@@ -240,7 +240,7 @@ pub fn malformed_answers(valid: &Value) -> Vec<(&'static str, Value, &'static st
     repeated[1] = repeated[0].clone();
     let mut uppercase = digests.clone();
     uppercase[0] = json!("A".repeat(64));
-    let many: Vec<_> = (0..33).map(|n| format!("{n:064x}")).collect();
+    let many: Vec<_> = (0..65).map(|n| format!("{n:064x}")).collect();
     let mut not_an_object = valid.clone();
     not_an_object["grantListSignature"] = json!([]);
     let mut without_digests = valid.clone();
@@ -274,17 +274,17 @@ pub fn malformed_answers(valid: &Value) -> Vec<(&'static str, Value, &'static st
         (
             "digests-missing",
             without_digests,
-            "grantListSignature.digests must be an array of 2 to 32 digests",
+            "grantListSignature.digests must be an array of 2 to 64 digests",
         ),
         (
             "one-digest",
             with("digests", json!(digests[..1])),
-            "grantListSignature.digests must be an array of 2 to 32 digests",
+            "grantListSignature.digests must be an array of 2 to 64 digests",
         ),
         (
-            "33-digests",
+            "65-digests",
             with("digests", json!(many)),
-            "grantListSignature.digests must be an array of 2 to 32 digests",
+            "grantListSignature.digests must be an array of 2 to 64 digests",
         ),
         (
             "uppercase-digest",

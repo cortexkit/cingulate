@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- One "Verify it's you" can cover up to 64 permissions instead of 32, for example when you allow a
+  plugin for all your Fonsos at once. Every computer needs `cortexkit-fleet-records` 0.2.5 for it.
+
 ## 0.81.0 (ck-cingulate), 0.19.52 (cingulate-vectors)
 
 - On macOS, permission windows and privacy settings now call the module "Approvals" instead of
