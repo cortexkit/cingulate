@@ -65,6 +65,9 @@ covers the files (usually the README too). Tests pin the digest of each `SHA256S
 
 - Never edit vector bytes by hand. Regenerate them with the corpus's generator, and only for an
   intended change to what the module returns.
+- Every generator's samples are compared once: by a test named in
+  `scripts/samples-compared-by-tests.txt`, or by `scripts/check-vectors.sh`. Add a new
+  generator to one of the two.
 - A change to a tagged corpus's bytes is a new corpus version: a new directory or a new tag,
   announced in the changelog, so readers can move deliberately.
 - Editing a README inside a summed corpus changes its `SHA256SUMS` line and that manifest's
