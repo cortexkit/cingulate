@@ -1463,6 +1463,35 @@ async fn a_denial_without_its_signed_record_can_be_lifted_later() {
     assert_eq!(reply["records"].as_array().unwrap().len(), 1);
 }
 
+/// A lift may not be older than its denial. Signed now, it would count only hours later,
+/// and an app would take its date for a wrong clock of its own.
+#[tokio::test]
+async fn a_denial_that_is_dated_ahead_can_be_lifted_from_its_date_on() {
+    let page = Page::new();
+    let denied = |id: u8, ahead: i64| {
+        let mut refusal = Refused::new(id);
+        refusal.issued_at_ms = NOW + ahead;
+        page.denied("plexus", &refusal)
+    };
+    let hour = 3_600_000;
+    let rows = [denied(1, 2 * hour), denied(2, 60_000), denied(3, 3 * hour)];
+    let refused = |from_ms: i64, rows: &[&Value]| json!({"outcome":"refused","code":"dated_ahead","targets":named(rows),"from_ms":from_ms});
+    assert_eq!(
+        page.prepare("lift", &rows).await.unwrap(),
+        refused(NOW + 3 * hour, &[&rows[0], &rows[2]]),
+        "the time from which all of them can be lifted"
+    );
+    assert_eq!(
+        page.prepare("lift", &rows[..1]).await.unwrap(),
+        refused(NOW + 2 * hour, &[&rows[0]])
+    );
+    let reply = page.prepare("lift", &rows[1..2]).await.unwrap();
+    assert_eq!(reply["records"].as_array().unwrap().len(), 1, "{reply}");
+    page.clock.0.store(NOW + 3 * hour, Ordering::SeqCst);
+    let reply = page.prepare("lift", &rows).await.unwrap();
+    assert!(reply["records"].is_array(), "{reply}");
+}
+
 /// A module can only list what it enforces itself: its rows must not make a person
 /// sign a permission of another module.
 #[tokio::test]

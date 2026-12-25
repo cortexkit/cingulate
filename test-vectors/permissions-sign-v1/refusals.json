@@ -26,6 +26,48 @@
       ]
     }
   },
+  "prepare_a_lift_of_a_denial_dated_ahead": {
+    "method": "permissions.prepare",
+    "module_records": [
+      {
+        "method": "permissions.record",
+        "module": "plexus",
+        "params": {
+          "id": "no-4"
+        },
+        "reply": {
+          "container_b64url": "eyJyZWNvcmQiOnsiY29tcHV0ZXJzIjoiZmxlZXQiLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiIwNDA0MDQwNDA0MDQwNDA0MDQwNDA0MDQwNDA0MDQwNCIsImlzc3VlZF9hdF9tcyI6NzIxMDAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWRlbnkvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjMyMjBlNjUyZmJiZjYwZWIyZjcxMmZmODkzMjAwMzQ5YWMzZTcwZTUzZmE2ZWFkZTBjNWI5ZDBhNzg3YjMxMjYifSwic2lnbmVyIjp7ImtleSI6ImRldmljZSIsImZpbmdlcnByaW50IjoiMTZhZTg4Yjg0MDNkZTJiNDIzNjk4NTc0MjFlN2FkNDM0OTE2NTc2NTFmYzFhZjMwMWM4Y2M5YTViNzRhMjdkNiJ9LCJzaWduYXR1cmUiOiJNRVVDSVFEQTlOTVFNRE92N3BOUTczWnV2anhUclQ2UVVrWXVwYS1TRTFYQkpsTXZ2Z0lnTjMwX2dvVEw5cE5rMFRxQUdMaFZoeEFTQ2FXNDMwZ3JfUkZUUTJfSk0yMCIsInBheWxvYWQiOiJleUpqYjIxd2RYUmxjbk1pT2lKbWJHVmxkQ0lzSW1SbGJubGZhV1FpT2lJd05EQTBNRFF3TkRBME1EUXdOREEwTURRd05EQTBNRFF3TkRBME1EUXdOQ0lzSW1semMzVmxjaUk2SW5Cc1pYaDFjeUlzSW10cGJtUWlPaUprWlc1NUxYQmhlV3h2WVdRdmRqRWlMQ0p5YjNkeklqcGJleUpoWTNScGIyNXpJanBiZXlKcFpDSTZJbTFoYVd3dWMyVnVaQ0lzSW14aFltVnNJam9pVTJWdVpDQmxiV0ZwYkNKOVhTd2lhRzlzWkdWeUlqcDdJbXRwYm1RaU9pSmxkbVZ5ZVY5aFoyVnVkQ0o5TENKeVpYTnZkWEpqWlNJNmV5SnJaWGtpT2lKbGVHRmpkRHB1WlhkelFHVjRZVzF3YkdVdVkyOXRJaXdpYTJsdVpDSTZJbVZ0WVdsc0lpd2liR0ZpWld3aU9pSnVaWGR6UUdWNFlXMXdiR1V1WTI5dEluMHNJbk4xWW1wbFkzUWlPbnNpYVdRaU9pSmpiMjV1WldOMGFXOXVPbWR0WVdsc0xURWlMQ0pyYVc1a0lqb2lZMjl1Ym1WamRHbHZiaUo5ZlYxOSJ9",
+          "subject_names": {
+            "connection:gmail-1": "Gmail"
+          }
+        }
+      }
+    ],
+    "params": {
+      "action": "lift",
+      "clientFeatures": [
+        "permissions-sign"
+      ],
+      "targets": [
+        {
+          "id": "no-4",
+          "module": "plexus",
+          "record_digest": "45197d916ce453b57e0ed364e75c9bff5cfa431fa5a1373502ef37c98c851b20"
+        }
+      ]
+    },
+    "reply": {
+      "code": "dated_ahead",
+      "from_ms": 7210000,
+      "outcome": "refused",
+      "targets": [
+        {
+          "id": "no-4",
+          "module": "plexus"
+        }
+      ]
+    }
+  },
   "prepare_a_repeated_row": {
     "error": {
       "code": "elicitation_invalid_request",

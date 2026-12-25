@@ -10,7 +10,7 @@ description = "Closed wire decoding and fail-closed validation for consent reque
 base64 = "0.22"
 cingulate-grant = { version = "0.6.3", path = "../cingulate-grant" }
 cingulate-statements = { version = "0.2", path = "../cingulate-statements" }
-cortexkit-fleet-records = "0.2.5"
+cortexkit-fleet-records = "0.2.6"
 regex = { version = "1", default-features = false, features = ["std", "unicode-gencat"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["raw_value"] }

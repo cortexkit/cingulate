@@ -772,6 +772,13 @@ async fn refusals() -> Value {
     assert_eq!(case["reply"]["code"], "record_not_ready");
     cases.insert("prepare_a_lift_before_the_denial_is_signed".into(), case);
 
+    let mut wrong_clock = Refusal::new(4, &["news@example.com"]);
+    wrong_clock.issued_at_ms = NOW + 2 * 60 * 60 * 1000;
+    let case = scene.prepare("lift", &[scene.denied(&wrong_clock)]).await;
+    assert_eq!(case["reply"]["code"], "dated_ahead");
+    assert_eq!(case["reply"]["from_ms"], wrong_clock.issued_at_ms);
+    cases.insert("prepare_a_lift_of_a_denial_dated_ahead".into(), case);
+
     let phone = Device::p256(7);
     let prepared = scene.prepare("lift", &[deny]).await;
     let record =

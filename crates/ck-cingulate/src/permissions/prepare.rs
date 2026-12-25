@@ -102,6 +102,10 @@ fn parse(params: &Value) -> Result<(Action, Vec<Target<'_>>), Refusal> {
     Ok((action, parsed))
 }
 
+/// The clocks of a person's computers are rarely further apart than this. A lift that is
+/// dated ahead by less counts at once everywhere.
+const CLOCKS_DIFFER_MS: u64 = 60_000;
+
 /// Why a target can't be prepared. A reply names one reason, the first of these
 /// that applies, with every target that has it.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -112,6 +116,9 @@ pub(super) enum Problem {
     Changed,
     /// The module lists a denial whose signed record it doesn't have yet.
     NotReady,
+    /// The device that wrote the denial had a clock that was ahead. The denial counts
+    /// at once, but its lift may not be older and so would count only from this time.
+    DatedAhead(u64),
 }
 
 impl Problem {
@@ -121,6 +128,7 @@ impl Problem {
             Self::Unreachable => "module_unreachable",
             Self::Changed => "row_changed",
             Self::NotReady => "record_not_ready",
+            Self::DatedAhead(_) => "dated_ahead",
         }
     }
 }
@@ -211,6 +219,13 @@ impl Held {
     fn ended(&self, now_ms: i64) -> bool {
         matches!(self, Self::Grant(_, payload)
             if payload.expires_at_ms().is_some_and(|at| at <= now_ms))
+    }
+
+    /// The date of a denial that can't be lifted yet.
+    fn dated_ahead(&self, now_ms: i64) -> Option<u64> {
+        let Self::Deny(deny) = self else { return None };
+        let issued_at_ms = deny.record.issued_at_ms;
+        (issued_at_ms > now_ms.max(0) as u64 + CLOCKS_DIFFER_MS).then_some(issued_at_ms)
     }
 
     fn agent_ids(&self, ids: &mut BTreeSet<String>) {
@@ -525,7 +540,11 @@ impl Handler {
                     .into_iter()
                     .map(|index| json!({"module":targets[index].module,"id":targets[index].id}))
                     .collect();
-                return Ok(json!({"outcome":"refused","code":problem.code(),"targets":named}));
+                let mut reply = json!({"outcome":"refused","code":problem.code(),"targets":named});
+                if let Problem::DatedAhead(from_ms) = problem {
+                    reply["from_ms"] = json!(from_ms);
+                }
+                return Ok(reply);
             }
         };
         let names = self.record_names(&read).await;
@@ -704,7 +723,10 @@ impl Handler {
                                 "module listed a row that isn't in its shared record"
                             );
                         }
-                        (!holds || read.held.ended(now)).then_some(Problem::Changed)
+                        if !holds || read.held.ended(now) {
+                            return Some(Problem::Changed);
+                        }
+                        read.held.dated_ahead(now).map(Problem::DatedAhead)
                     }
                     Some(Err(problem)) => Some(*problem),
                     None => Some(Problem::Unreachable),
@@ -715,10 +737,16 @@ impl Handler {
             let named = problems
                 .iter()
                 .enumerate()
-                .filter(|(_, problem)| **problem == Some(first))
+                .filter(|(_, problem)| problem.is_some_and(|it| it.code() == first.code()))
                 .map(|(index, _)| index)
                 .collect();
-            return Ok(Err((first, named)));
+            // From the latest of their dates on, all of them can be lifted.
+            let problem = (problems.iter().flatten())
+                .filter(|it| it.code() == first.code())
+                .max()
+                .copied()
+                .unwrap_or(first);
+            return Ok(Err((problem, named)));
         }
         let records = targets
             .iter()
