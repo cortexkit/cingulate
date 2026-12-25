@@ -1,9 +1,9 @@
 use cingulate_grant::{
-    covers, permission_lines, render, render_deny, resource_label, valid_row_key, AccessRequest,
-    Action, Covers, Decision, DenyAction, DenyComputers, DenyHolder, DenyInput, DenyPayload,
-    DenyRecordFacts, DenyRowInput, DenySubject, Effect, GrantInput, GrantPayload, Holder, Name,
-    Names, RequestedResource, RequestedSubject, Resource, ResourceKind, RowInput, Subject,
-    SubjectKind,
+    covers, permission_lines, render, render_deny, resource_covers, resource_label, valid_row_key,
+    AccessRequest, Action, Covers, Decision, DenyAction, DenyComputers, DenyHolder, DenyInput,
+    DenyPayload, DenyRecordFacts, DenyRowInput, DenySubject, Effect, GrantInput, GrantPayload,
+    Holder, Name, Names, RequestedResource, RequestedSubject, Resource, ResourceKind, RowInput,
+    Subject, SubjectKind,
 };
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -400,6 +400,130 @@ fn a_longer_name_is_not_below_a_domain() {
         );
         let address = format!("exact:anna@{name}");
         assert_eq!(ask(&email, ResourceKind::Email, &address), answer, "{name}");
+    }
+}
+
+#[test]
+fn letters_of_other_scripts_leave_the_domain_certain() {
+    for (refused, requested, answer) in [
+        ("exact:boss@example.org", "jörg@example.com", Covers::No),
+        (
+            "exact:boss@example.org",
+            "jörg@example.org",
+            Covers::CannotTell,
+        ),
+        (
+            "exact:boss@gmail.com",
+            "jörg@googlemail.com",
+            Covers::CannotTell,
+        ),
+        ("domain:example.org", "jörg@mail.example.org", Covers::Yes),
+        ("domain:example.org", "jörg@example.com", Covers::No),
+        ("anyone", "田中@example.org", Covers::Yes),
+        // Something that a mail program could read as a separator, and a domain
+        // that could be another spelling of the refused one.
+        (
+            "exact:boss@example.org",
+            "jörg＠example.org@example.com",
+            Covers::CannotTell,
+        ),
+        (
+            "exact:boss@example.org",
+            "jörg,anna@example.com",
+            Covers::CannotTell,
+        ),
+        (
+            "exact:boss@example.org",
+            "jo\u{200b}rg@example.com",
+            Covers::CannotTell,
+        ),
+        (
+            "exact:boss@example.org",
+            "anna@exämple.com",
+            Covers::CannotTell,
+        ),
+    ] {
+        let deny = place_deny(ResourceKind::Email, refused);
+        let requested = format!("exact:{requested}");
+        assert_eq!(
+            ask(&deny, ResourceKind::Email, &requested),
+            answer,
+            "{refused} / {requested}"
+        );
+    }
+}
+
+/// The keys of two kinds say nothing about each other, however they look.
+#[test]
+fn a_resource_of_another_kind_is_never_a_certain_no() {
+    use ResourceKind::{Account, Folder, Host, MailDomain, Repository};
+    for (refused, key, requested, other) in [
+        (Account, "work", Repository, "github:example-org/a"),
+        (Repository, "github:example-org/a", Account, "work"),
+        (MailDomain, "example.org", Host, "example.org"),
+        (Folder, "reports", Account, "reports"),
+    ] {
+        let answer = ask(&place_deny(refused, key), requested, other);
+        assert_eq!(answer, Covers::CannotTell, "{key} / {other}");
+    }
+}
+
+/// A guard's own refusals are read like the shared ones.
+#[test]
+fn one_resource_alone_is_covered_as_in_a_refusal() {
+    use ResourceKind::{Email, Folder, Repository, Website};
+    for (kind, refused, requested, answer) in [
+        (
+            Email,
+            "exact:boss@gmail.com",
+            "exact:b.oss+x@googlemail.com",
+            Covers::Yes,
+        ),
+        (
+            Email,
+            "domain:example.org",
+            "exact:anna@mail.example.org",
+            Covers::Yes,
+        ),
+        (
+            Email,
+            "domain:example.org",
+            "domain:example.com",
+            Covers::CannotTell,
+        ),
+        (
+            Website,
+            "domain:example.com",
+            "site:https://www.example.com",
+            Covers::Yes,
+        ),
+        (
+            Website,
+            "domain:example.com",
+            "site:https://example.net",
+            Covers::No,
+        ),
+        (
+            Repository,
+            "github:example-org/a",
+            "github:example-org/b",
+            Covers::No,
+        ),
+        (Folder, "reports", "reports", Covers::Yes),
+        (Folder, "reports", "other", Covers::CannotTell),
+        // No payload could hold this refused key.
+        (
+            Email,
+            "exact:jörg@example.org",
+            "exact:anna@example.com",
+            Covers::CannotTell,
+        ),
+    ] {
+        assert_eq!(
+            resource_covers(kind, refused, requested),
+            answer,
+            "{refused} / {requested}"
+        );
     }
 }
 

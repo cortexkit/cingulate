@@ -1832,6 +1832,102 @@
       ]
     },
     {
+      "case": "email exact:boss@example.org / email exact:böss@example.com",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "exact:böss@example.com",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "exact:boss@example.org",
+            "kind": "email",
+            "label": "boss@example.org"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "email domain:example.org / email exact:böss@example.org",
+      "covers": "yes",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "exact:böss@example.org",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:example.org",
+            "kind": "email",
+            "label": "anyone at example.org"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "email anyone / email exact:böss@example.org",
+      "covers": "yes",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "exact:böss@example.org",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "anyone",
+            "kind": "email",
+            "label": "anyone"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
       "case": "email exact:boss@example.org / email exact:Boss <boss@example.org>",
       "covers": "cannot_tell",
       "request": {

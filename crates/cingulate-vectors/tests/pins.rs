@@ -1085,7 +1085,7 @@ fn deny_payload_v1_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "deny-payload-v1";
     pin(
         name,
-        "c218552da381b21437b979da96d6bdd35338eb5a017b9c31e9205a423ad7fc01",
+        "e1d123e1761fe4640d2fc46bf107183bc704c883c46d0f543c1fb8bc49397e60",
     );
     coverage(name, 4);
 }

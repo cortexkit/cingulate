@@ -133,6 +133,12 @@ The request names one address: `exact:‹address›`. Upper case in it is fine. 
 names more than one address, or that isn't a valid key once its domain is in lower
 case, gives `cannot_tell`, also against `anyone`.
 
+There is one exception (`cingulate-grant` 0.6.2). A permission can't name an address with
+letters outside ASCII before the `@`, such as `jörg@example.org`, but its domain is
+certain. So `anyone` and `domain:` answer it like any other address, and a refused
+address at another domain answers `no`. At the same domain the answer is
+`cannot_tell`, because a mail server may read such a letter like a plain one.
+
 - `anyone` covers every address.
 - `domain:` covers the addresses of the domain and of everything below it. These are
   one domain each: gmail.com and googlemail.com; since `cingulate-grant` 0.6.1 also

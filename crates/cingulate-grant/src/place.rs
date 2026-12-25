@@ -91,10 +91,20 @@ pub(crate) fn refused_website(key: &str) -> Option<String> {
 /// Splits an address with an acceptable part before the `@`. The domain is left
 /// for the caller to check.
 fn split_address(address: &str) -> Option<(&str, &str)> {
-    let printable = address
-        .bytes()
-        .all(|b| b.is_ascii_graphic() && !matches!(b, b'"' | b',' | b';' | b'<' | b'>'));
-    if !printable || !(3..=MAX_ADDRESS_BYTES).contains(&address.len()) {
+    split_any_address(address).filter(|_| address.is_ascii())
+}
+
+/// The same, but the part before the `@` may also have letters of other scripts.
+/// They separate nothing, so what follows the `@` is certain.
+fn split_any_address(address: &str) -> Option<(&str, &str)> {
+    let readable = address.chars().all(|c| {
+        if c.is_ascii() {
+            c.is_ascii_graphic() && !matches!(c, '"' | ',' | ';' | '<' | '>')
+        } else {
+            c.is_alphabetic()
+        }
+    });
+    if !readable || !(3..=MAX_ADDRESS_BYTES).contains(&address.len()) {
         return None;
     }
     address
@@ -277,7 +287,7 @@ pub(crate) fn covers(refused: Place<'_>, requested: &str) -> Covers {
 }
 
 fn covers_email(refused: Place<'_>, requested: &str) -> Covers {
-    let Some((local, name)) = requested.strip_prefix("exact:").and_then(split_address) else {
+    let Some((local, name)) = requested.strip_prefix("exact:").and_then(split_any_address) else {
         return Covers::CannotTell;
     };
     let name = name.to_ascii_lowercase();
@@ -285,8 +295,17 @@ fn covers_email(refused: Place<'_>, requested: &str) -> Covers {
         return Covers::CannotTell;
     }
     Covers::certain(match refused {
-        Place::Address(address) => split_address(address)
-            .is_some_and(|(refused, domain)| mailbox(refused, domain) == mailbox(local, &name)),
+        Place::Address(address) => {
+            let Some((refused, domain)) = split_address(address) else {
+                return Covers::CannotTell;
+            };
+            // A mail server may read a letter of another script like a plain one,
+            // but another domain is another mailbox in any case.
+            if !local.is_ascii() && mail_domain(domain) == mail_domain(&name) {
+                return Covers::CannotTell;
+            }
+            mailbox(refused, domain) == mailbox(local, &name)
+        }
         Place::EmailDomain(parent) => {
             within(&name, parent) || within(mail_domain(&name), mail_domain(parent))
         }

@@ -1056,6 +1056,10 @@ fn covers_cases() -> Vec<Value> {
             "exact:böss@example.org",
             CannotTell,
         ),
+        // Its domain is certain, though.
+        ("exact:boss@example.org", "exact:böss@example.com", No),
+        ("domain:example.org", "exact:böss@example.org", Yes),
+        ("anyone", "exact:böss@example.org", Yes),
         (
             "exact:boss@example.org",
             "exact:Boss <boss@example.org>",

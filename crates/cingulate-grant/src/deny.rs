@@ -443,27 +443,32 @@ fn row_covers(row: &DenyRow, request: &AccessRequest<'_>) -> Covers {
     );
     let resource = match (row.resource(), request.resource) {
         (None, _) => Covers::Yes,
-        (Some(refused), Some(requested)) => resource_covers(refused, requested),
+        (Some(refused), Some(requested)) if refused.kind == requested.kind => {
+            resource_covers(refused.kind, &refused.key, requested.key)
+        }
+        (Some(_), Some(_)) => Covers::CannotTell,
         (Some(_), None) => Covers::CannotTell,
     };
     holder.and(subject).and(action).and(resource)
 }
 
-fn resource_covers(refused: &Resource, requested: RequestedResource<'_>) -> Covers {
-    if refused.kind != requested.kind {
-        return Covers::CannotTell;
-    }
-    match refused.kind {
-        ResourceKind::Email | ResourceKind::Website => place::parse(refused.kind, &refused.key)
+/// What [`covers`] says about the resource alone: whether the refused `refused_key`
+/// contains the requested `requested_key`, both of the same `kind`. A guard can use it
+/// to read refusals that it keeps for itself exactly like shared ones.
+///
+/// [`Covers::CannotTell`] is a no to the request here, too. An `email` or `website`
+/// key that no payload could hold gives it for every request, so check a refused key
+/// with [`resource_label`](crate::resource_label) before you keep it.
+pub fn resource_covers(kind: ResourceKind, refused_key: &str, requested_key: &str) -> Covers {
+    match kind {
+        ResourceKind::Email | ResourceKind::Website => place::parse(kind, refused_key)
             .map_or(Covers::CannotTell, |place| {
-                place::covers(place, requested.key)
+                place::covers(place, requested_key)
             }),
-        _ if refused.key == requested.key => Covers::Yes,
+        _ if refused_key == requested_key => Covers::Yes,
         // Two keys that are written correctly name two things. A key that no
         // permission could have may be another spelling of the refused one.
-        ResourceKind::Repository | ResourceKind::Account
-            if resource_key(requested.kind, requested.key) =>
-        {
+        ResourceKind::Repository | ResourceKind::Account if resource_key(kind, requested_key) => {
             Covers::No
         }
         _ => Covers::CannotTell,

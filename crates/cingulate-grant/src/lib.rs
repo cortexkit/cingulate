@@ -47,9 +47,10 @@ use std::{collections::BTreeSet, fmt};
 
 pub use decode::valid_row_key;
 pub use deny::{
-    covers, render_deny, AccessRequest, Covers, DenyAction, DenyCard, DenyCardComputers,
-    DenyCardRow, DenyComputers, DenyHolder, DenyInput, DenyPayload, DenyRecordFacts, DenyRow,
-    DenyRowInput, DenySubject, RequestedResource, RequestedSubject, DENY_PAYLOAD_KIND,
+    covers, render_deny, resource_covers, AccessRequest, Covers, DenyAction, DenyCard,
+    DenyCardComputers, DenyCardRow, DenyComputers, DenyHolder, DenyInput, DenyPayload,
+    DenyRecordFacts, DenyRow, DenyRowInput, DenySubject, RequestedResource, RequestedSubject,
+    DENY_PAYLOAD_KIND,
 };
 pub use everyday::everyday;
 pub use lines::permission_lines;
