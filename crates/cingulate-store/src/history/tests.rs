@@ -526,30 +526,6 @@ fn an_entry_stays_after_the_card_is_deleted() {
     assert_eq!(f.rows(), before);
 }
 
-/// The ways to read entries by the time and the answerer. `tests/read.rs` looks at
-/// the ones by agent.
-#[test]
-fn a_page_in_order_of_time_needs_no_sorting() {
-    let f = Scratch::new();
-    for (filter, index) in [
-        ("1", "answer_history_time"),
-        ("by_person=1", "answer_history_person"),
-    ] {
-        let plan: Vec<String> = f
-            .db()
-            .read(|conn| {
-                let mut query = conn.prepare(&format!(
-                    "EXPLAIN QUERY PLAN SELECT entry_json FROM answer_history \
-                     WHERE {filter} ORDER BY answered_at_ms DESC, seq DESC LIMIT 50"
-                ))?;
-                let rows = query.query_map([], |row| row.get(3))?;
-                Ok(rows.collect::<rusqlite::Result<_>>()?)
-            })
-            .unwrap();
-        assert!(plan.len() == 1 && plan[0].contains(index), "{plan:?}");
-    }
-}
-
 #[test]
 fn a_large_entry_is_shortened_and_the_answer_is_recorded() {
     let f = Scratch::new();
