@@ -1400,6 +1400,25 @@ async fn informational_phone_card_stays_readable_after_withdrawal() {
     assert!(card.get("answeredChoiceId").is_none());
     assert!(card.get("expiresAtMs").is_none());
 }
+#[tokio::test]
+async fn a_card_that_only_informs_takes_no_answer() {
+    let f = Fixture::new(true).await;
+    let id = f
+        .ask(&stamp("aft", ScopeKind::Worker), json!({"kind":"macos_permission","folder":"/protected","program":"Terminal","steps":"Open System Settings"}))
+        .await;
+    let before = f.get(&id).await;
+    for answer in ["allow_once", "allow_scope", "deny"] {
+        let by_person = json!({"elicitationId":id,"choiceId":answer});
+        for reply in [
+            f.ok(&phone(), "consent.answer", by_person).await,
+            f.relay(&id, answer).await,
+        ] {
+            assert_eq!(reply["ok"], false, "{answer}: {reply}");
+            assert_eq!(reply["code"], "elicitation_invalid_choice", "{answer}");
+        }
+    }
+    assert_eq!(f.get(&id).await, before);
+}
 
 #[tokio::test]
 async fn escalated_head_deny_settles_wakes_worker_and_removes_phone_card() {

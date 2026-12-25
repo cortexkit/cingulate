@@ -413,11 +413,15 @@ fn batch_entry(index: usize, size: Option<usize>) -> Value {
     if let Some(size) = size {
         assert_eq!(payload.canonical_bytes().len(), size);
     }
+    unsigned_entry(&payload)
+}
+
+fn unsigned_entry(payload: &GrantPayload) -> Value {
     let record = Record::Grant(Grant {
         id: payload.grant_id().into(),
         fleet_id: "2".repeat(32),
         issuer: "plexus".into(),
-        computers: Computers::Listed(vec!["1".repeat(32)]),
+        computers: Computers::Listed(payload.computers().to_vec()),
         payload_digest: payload.payload_digest(),
         issued_at_ms: NOW as u64,
         deliver_until_ms: NOW as u64 + 600_000,
@@ -426,6 +430,75 @@ fn batch_entry(index: usize, size: Option<usize>) -> Value {
         "record_b64url": URL_SAFE_NO_PAD.encode(record.canonical_bytes().unwrap()),
         "payload_b64url": URL_SAFE_NO_PAD.encode(payload.canonical_bytes()),
     })
+}
+
+/// Each limit of a card with several records: what just fits, and one more.
+#[tokio::test]
+async fn a_batch_card_holds_64_rows_64_computers_and_256_kib_of_payloads() {
+    const LARGEST_PAYLOAD: usize = 64 * 1024;
+    let entry = |index: usize, rows: usize, computers: std::ops::RangeInclusive<usize>| {
+        let mut input = grant_input(&format!("{index:032x}"), "list");
+        input.decision = Decision::KeepExisting;
+        input.rows = (0..rows)
+            .map(|row| {
+                let mut one = input.rows[0].clone();
+                one.subject.id = format!("notes-{row:02}");
+                one
+            })
+            .collect();
+        input.computers = computers.map(|id| format!("{id:032x}")).collect();
+        unsigned_entry(&GrantPayload::encode(input, NOW).unwrap())
+    };
+    let sized = |sizes: &[usize]| -> Vec<Value> {
+        let sizes = sizes.iter().enumerate();
+        sizes.map(|(i, size)| batch_entry(i, Some(*size))).collect()
+    };
+    let small = batch_entry(9, None);
+    let small_size = URL_SAFE_NO_PAD
+        .decode(small["payload_b64url"].as_str().unwrap())
+        .unwrap()
+        .len();
+    let mut one_byte_more = sized(&[
+        LARGEST_PAYLOAD,
+        LARGEST_PAYLOAD,
+        LARGEST_PAYLOAD,
+        LARGEST_PAYLOAD + 1 - small_size,
+    ]);
+    one_byte_more.push(small);
+
+    let guard = stamp("filer", Some("plexus"), None);
+    for (records, refused) in [
+        (vec![entry(1, 32, 1..=1), entry(2, 32, 1..=1)], None),
+        (
+            vec![entry(1, 32, 1..=1), entry(2, 33, 1..=1)],
+            Some("batch exceeds 64 rows"),
+        ),
+        (vec![entry(1, 1, 1..=32), entry(2, 1, 33..=64)], None),
+        // A computer that several records name counts once.
+        (vec![entry(1, 1, 1..=64), entry(2, 1, 1..=64)], None),
+        (
+            vec![entry(1, 1, 1..=32), entry(2, 1, 33..=65)],
+            Some("batch exceeds 64 distinct computers"),
+        ),
+        (sized(&[LARGEST_PAYLOAD; 4]), None),
+        (
+            one_byte_more,
+            Some("batch exceeds 262144 decoded payload bytes"),
+        ),
+    ] {
+        // A waiting card keeps its ids for itself, so each one gets its own store.
+        let (_dir, handler) = publisher().await;
+        let filing = json!({"kind":"grant","grant":{"records":records}});
+        let filed = handler.dispatch(&guard, "consent.request", filing).await;
+        match (filed, refused) {
+            (Ok(_), None) => {}
+            (Err(refusal), Some(message)) => {
+                assert_eq!(refusal.code, "elicitation_invalid_request");
+                assert!(refusal.message.ends_with(message), "{refusal}");
+            }
+            (filed, _) => panic!("expected {refused:?}, got {filed:?}"),
+        }
+    }
 }
 
 /// The largest containers there can be, approved before a restart and
@@ -1352,12 +1425,22 @@ async fn a_refused_publish_leaves_no_outbox_or_history_entries() {
     altered["record"]["id"] = json!(OTHER_ID);
     let altered = serde_json::to_vec(&altered).unwrap();
     let late = signed(OTHER_ID, "list", NOW - 60_000, 1);
+    // It could still be delivered, but it allows nothing any more.
+    let ended = signed_for(
+        OTHER_ID,
+        "list",
+        NOW - 1_000,
+        1,
+        Holder::Computer,
+        Some(NOW),
+    );
     let mut unsigned: Value = serde_json::from_slice(&signed(OTHER_ID, "list", NOW, 1)).unwrap();
     unsigned["signature"] = json!("AAAA");
     let unsigned = serde_json::to_vec(&unsigned).unwrap();
     for (second, message) in [
         (&altered, "grant_id"),
         (&late, "deliver_until_ms: has passed"),
+        (&ended, "payload_b64url.expires_at_ms: has passed"),
         (&unsigned, "signature_b64url must decode"),
         (&good, "repeats the id of an earlier container"),
         (

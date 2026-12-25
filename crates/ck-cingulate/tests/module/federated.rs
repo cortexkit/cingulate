@@ -817,3 +817,129 @@ async fn federated_computer_cannot_borrow_harness_operator_authority() {
     )
     .await;
 }
+
+const PEER_CLASSES: [FederatedPeerClass; 5] = [
+    FederatedPeerClass::Computer,
+    FederatedPeerClass::Phone,
+    FederatedPeerClass::App,
+    FederatedPeerClass::Sim,
+    FederatedPeerClass::Unknown,
+];
+
+fn facts_of(class: FederatedPeerClass, claim: Option<RemoteClaim>) -> FederatedAttributes {
+    let mut facts = facts(claim);
+    facts.peer_class = class;
+    facts
+}
+
+/// Only a paired phone shows that a person is there. What the route calls itself
+/// ("fed-phone:") doesn't count beside the stamped class.
+#[tokio::test]
+async fn only_a_stamped_phone_reports_that_a_person_is_present() {
+    let f = Fixture::open(None).await;
+    let report = json!({"state":"active", "ttl_ms":1_000});
+    for class in PEER_CLASSES {
+        let device = Stamp::from_bind(&bind(facts_of(class, None), "callosum", "peer", 1));
+        if class == FederatedPeerClass::Phone {
+            let reply = ok(&f.handler, &device, "presence.report", report.clone()).await;
+            assert_eq!(reply["device_id"], format!("phone:{}", "a".repeat(32)));
+        } else {
+            error(
+                &f.handler,
+                &device,
+                "presence.report",
+                report.clone(),
+                "presence_device_not_allowed",
+            )
+            .await;
+        }
+    }
+}
+
+#[tokio::test]
+async fn only_a_computer_may_name_a_remote_requester() {
+    let f = Fixture::open(None).await;
+    let claim = || Some(RemoteClaim::agent("agent-invented"));
+    for class in PEER_CLASSES {
+        f.request(&subject(facts_of(class, None)), request()).await;
+        let claiming = subject(facts_of(class, claim()));
+        if class == FederatedPeerClass::Computer {
+            f.request(&claiming, request()).await;
+        } else {
+            f.unchanged_error(
+                &claiming,
+                "consent.request",
+                request(),
+                "elicitation_requester_refused",
+            )
+            .await;
+        }
+    }
+    // Nor does a phone with a claim read what waits for an answer.
+    let phone = |claim| {
+        let facts = facts_of(FederatedPeerClass::Phone, claim);
+        Stamp::from_bind(&bind(facts, "callosum", "peer", 1))
+    };
+    ok(&f.handler, &phone(None), "consent.list_pending", json!({})).await;
+    error(
+        &f.handler,
+        &phone(claim()),
+        "consent.list_pending",
+        json!({}),
+        "elicitation_requester_refused",
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn a_local_scope_with_facts_of_another_computer_is_refused() {
+    let f = Fixture::open(None).await;
+    for kind in [ScopeKind::Head, ScopeKind::Ephemeral] {
+        let filer = |facts| {
+            let mut bind = bind(self::facts(None), "plexus", "local-invented", 1);
+            let owner = Principal::Reserved {
+                module_id: "prefrontal-core".into(),
+            };
+            let attributes = ScopeAttributes::new()
+                .with_agent_id(Some("agent-invented".into()))
+                .with_federated(facts);
+            bind = bind.with_scope(
+                ScopeStamp::new(owner, "local-invented", 1, kind).with_attributes(attributes),
+            );
+            Stamp::from_bind(&bind)
+        };
+        f.request(&filer(None), request()).await;
+        f.unchanged_error(
+            &filer(Some(facts(None))),
+            "consent.request",
+            request(),
+            "elicitation_requester_refused",
+        )
+        .await;
+    }
+}
+
+/// The module may file these cards for this computer, but not for another one.
+#[tokio::test]
+async fn another_computer_raises_only_consent_cards() {
+    let f = Fixture::open(None).await;
+    for kind in ["flow_install", "flow_decision", "package"] {
+        let card = || match kind {
+            "package" => package_body(),
+            _ => kind_body(kind),
+        };
+        f.request(&super::stamp("reserved:basal"), card()).await;
+        let message = f
+            .unchanged_error(
+                &Stamp::from_bind(&bind(facts(None), "basal", "claim-invented-1", 1)),
+                "consent.request",
+                card(),
+                "elicitation_invalid_request",
+            )
+            .await;
+        assert_eq!(
+            message, "federated requesters may raise only consent cards",
+            "{kind}"
+        );
+    }
+}
