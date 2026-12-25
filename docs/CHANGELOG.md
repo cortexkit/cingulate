@@ -9,6 +9,8 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 - When an answer reaches a Fonso after its call has ended, the message can say what was asked, such as
   `Use "github-token" for api.github.com` (`asked` in the `consent_answered` notice). A Fonso with two
   open cards couldn't tell which one was meant.
+- The history now says "to" before an email address and "on" before a website
+  ("Mail to anyone at example.org"). It said "in" before every place.
 - The samples of cards with several permissions (`grant-card-batch-v2`) have the card of Service
   Connections that asks whether plugin permissions of one computer count on the others, too.
 

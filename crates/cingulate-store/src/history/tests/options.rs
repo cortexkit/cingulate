@@ -4,6 +4,7 @@ use super::*;
 #[allow(dead_code)]
 #[path = "../../../../cingulate-vectors/tests/support/option_grant_input.rs"]
 pub(super) mod input;
+use cingulate_grant::{resource_label, Resource, ResourceKind};
 use input::{email_card, install_card, section, Permission, PACKAGE};
 
 fn sign(f: &Scratch, id: &str, choice: &str, selections: Option<&Value>) -> CardSignatures {
@@ -59,6 +60,64 @@ fn a_signed_choice_is_told_by_its_permission() {
             {"label":"Computers","value":
                 "{computer:10000000000000000000000000000000}, {computer:20000000000000000000000000000000}"},
         ])
+    );
+}
+
+#[test]
+fn a_place_has_the_word_that_fits_it() {
+    let f = Scratch::new();
+    let mut permission = Permission::new(1, "plexus", 1000);
+    let row = permission.rows.remove(0);
+    for (kind, key, label) in [
+        (ResourceKind::Email, "domain:example.org", None),
+        (ResourceKind::Website, "domain:example.com", None),
+        (
+            ResourceKind::Repository,
+            "github:example-org/garden",
+            Some("example-org/garden"),
+        ),
+    ] {
+        let mut row = row.clone();
+        let label = label
+            .map(str::to_owned)
+            .or_else(|| resource_label(kind, key));
+        row.resource = Some(Resource {
+            kind,
+            key: key.into(),
+            label: label.unwrap(),
+        });
+        permission.rows.push(row);
+    }
+    let mut grant = permission.filed();
+    grant["subject_names"] = json!({PACKAGE: "Gmail"});
+    let id = f.file(email_card(grant));
+    let signatures = sign(&f, &id, "always_exact", None);
+    let answer = CardPicksAnswer::default();
+    f.db()
+        .answer_signed_options(
+            &id,
+            "always_exact",
+            phone(),
+            None,
+            None,
+            answer,
+            &signatures,
+            1001,
+        )
+        .unwrap();
+    let entry = f.entry(&id);
+    let mut places: Vec<_> = (entry["details"].as_array().unwrap().iter())
+        .filter_map(|row| row["value"].as_str().unwrap().split_once(" · "))
+        .map(|(place, _)| place)
+        .collect();
+    places.sort_unstable();
+    assert_eq!(
+        places,
+        [
+            "Gmail in example-org/garden",
+            "Gmail on example.com and everything below it",
+            "Gmail to anyone at example.org",
+        ]
     );
 }
 

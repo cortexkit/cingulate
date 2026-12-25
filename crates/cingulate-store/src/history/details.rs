@@ -7,7 +7,7 @@ use cingulate_decode::{
     ConsentRequest, GrantDuration, GrantRequest, OptionGrant, Refusal, SandboxEscape, SecretUse,
     SecretUseAnswer,
 };
-use cingulate_grant::{render, CardRow, GrantPayload, Holder, Name, Names};
+use cingulate_grant::{render, CardRow, GrantPayload, Holder, Name, Names, ResourceKind};
 use cingulate_statements::{
     AccessChange, AccessGrant, Body, Destination, LocalProgram, Operation, Selector, Statement,
     VaultAccess,
@@ -92,7 +92,7 @@ pub(super) fn of_card(record: &ElicitationRecord, choice: &str) -> Result<Asked>
         for grant in &flow.grants {
             let payload = grant.body.payload()?;
             let card = render(&payload, &placeholders([&payload], None));
-            details.extend(card.rows.iter().map(|row| permission(row, None)));
+            details.extend(rows(&payload, &card.rows, None));
         }
     }
     if let Some(body) = &request.secret_use {
@@ -442,8 +442,8 @@ pub(super) fn permissions<'a>(
     let names = placeholders(payloads.iter().copied(), filed);
     let mut computers = BTreeSet::new();
     for payload in payloads {
-        let rows = render(payload, &names).rows;
-        details.extend(rows.iter().map(|row| permission(row, coverage)));
+        let card = render(payload, &names);
+        details.extend(rows(payload, &card.rows, coverage));
         computers.extend(payload.computers().iter().map(|id| computer(id)));
     }
     // The card's prompt only counts them.
@@ -496,10 +496,27 @@ pub(super) fn placeholders<'a, 'b>(
     names
 }
 
-/// One row of a permission card: who holds it, and what it's for.
-fn permission(row: &CardRow, coverage: Option<Coverage>) -> Pair {
+/// The rows of a permission card, which are in the order of the payload's.
+fn rows<'a>(
+    payload: &'a GrantPayload,
+    rows: &'a [CardRow],
+    coverage: Option<Coverage>,
+) -> impl Iterator<Item = Pair> + 'a {
+    (payload.rows().iter().zip(rows)).map(move |(signed, row)| {
+        let place = match signed.resource().map(|resource| resource.kind) {
+            Some(ResourceKind::Email) => "to",
+            Some(ResourceKind::Website) => "on",
+            _ => "in",
+        };
+        permission(row, place, coverage)
+    })
+}
+
+/// One row of a permission card: who holds it, and what it's for. `place` is the word
+/// before the place where it counts.
+fn permission(row: &CardRow, place: &str, coverage: Option<Coverage>) -> Pair {
     let mut parts = vec![match &row.resource {
-        Some(resource) => format!("{} in {}", row.subject.name, resource.label),
+        Some(resource) => format!("{} {place} {}", row.subject.name, resource.label),
         None => row.subject.name.clone(),
     }];
     for (what, labels) in [
