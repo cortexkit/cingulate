@@ -532,11 +532,11 @@ async fn each_shared_denial_row_gets_only_its_own_sentence() {
     let rows = rows_of(&page.page(&[sign::FEATURE]).await);
     assert_eq!(
         rows[0]["line"],
-        "No Fonso may use Gmail for press@example.com."
+        "No Fonso may email press@example.com with Gmail."
     );
     assert_eq!(
         rows[1]["line"],
-        "No Fonso may use Gmail for news@example.com."
+        "No Fonso may email news@example.com with Gmail."
     );
     assert_eq!(page.take_record_reads(), 1);
     let lift = page.prepare("lift", &[second]).await.unwrap();
@@ -633,7 +633,7 @@ async fn a_failed_record_read_keeps_the_row_and_backs_off_for_a_minute() {
     assert_ne!(found["version"], first["version"]);
     assert_eq!(
         rows_of(&found)[0]["line"],
-        "No Fonso may use Gmail for press@example.com."
+        "No Fonso may email press@example.com with Gmail."
     );
     assert_eq!(page.take_record_reads(), 1);
 }
@@ -744,7 +744,7 @@ async fn a_denial_for_a_project_names_it_in_the_list_and_before_it_is_lifted() {
     };
     let row = page.denied("plexus", &refusal);
     page.named_denial(&row, &refusal);
-    let sentence = "No Fonso in Garden may use Gmail for press@example.com.";
+    let sentence = "No Fonso in Garden may email press@example.com with Gmail.";
     assert_eq!(
         rows_of(&page.page(&[sign::FEATURE]).await)[0]["line"],
         sentence
@@ -1575,10 +1575,10 @@ async fn one_lift_ends_denials_of_the_same_computers_and_is_never_older_than_the
     assert_eq!(lift.issued_at_ms, NOW as u64 + 60_000);
     assert!(denies_in_force(&[early.deny(), ahead.deny()], &[lift]).is_empty());
 
-    let press = "No Fonso may use connection:mail for press@example.com.";
+    let press = "No Fonso may email press@example.com with connection:mail.";
     let both = [
-        "No Fonso may use connection:mail for a@example.com.",
-        "No Fonso may use connection:mail for b@example.com.",
+        "No Fonso may email a@example.com with connection:mail.",
+        "No Fonso may email b@example.com with connection:mail.",
     ];
     assert_eq!(record["lines"], json!([press, both[0], both[1]]));
     assert_eq!(record["denies"][0]["lines"], json!([press]));
@@ -1675,7 +1675,7 @@ async fn a_name_from_the_denials_own_record_comes_before_the_callers() {
     let result = page.call("consent.history", json!({})).await.unwrap();
     assert_eq!(
         result["entries"][0]["summary"],
-        "Took back: \"No Fonso may use Gmail for press@example.com.\""
+        "Took back: \"No Fonso may email press@example.com with Gmail.\""
     );
 }
 
@@ -1707,7 +1707,7 @@ async fn a_lift_stores_the_agent_placeholder_and_reads_todays_name() {
     let prepared = page.prepare("lift", &[row]).await.unwrap();
     assert_eq!(
         prepared["records"][0]["lines"][0],
-        "Cedar may not use connection:mail for press@example.com."
+        "Cedar may not email press@example.com with connection:mail."
     );
     page.take_calls();
     page.call(
