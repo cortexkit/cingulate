@@ -12,8 +12,8 @@ use std::{
 use async_trait::async_trait;
 use cingulate_store::ScopeIdentity;
 use ck_cingulate::{
-    AccessRuntime, DaemonAccessRuntime, Handler, Options, PermissionsCallError, PermissionsRuntime,
-    ScopeLife,
+    AccessRuntime, DaemonAccessRuntime, Handler, Options, PermissionsCallError, PermissionsCatalog,
+    PermissionsRuntime, ScopeLife,
 };
 use cortexkit_test_support::ScratchDir;
 use serde_json::{json, Value};
@@ -62,6 +62,7 @@ impl Drop for Task {
 // the owner's reserved nonce. Authentication, HELLO, scope.sync, route.open,
 // route.bind and consent requests still cross authenticated loopback TCP.
 struct Fixture {
+    handler: Handler,
     module: ModuleHandle,
     runtime: Arc<DaemonAccessRuntime>,
     tasks: Vec<Task>,
@@ -271,6 +272,7 @@ impl Fixture {
         assert_eq!(ack.header.ty, FrameType::HelloAck, "owner HELLO: {ack:?}");
 
         Self {
+            handler,
             module,
             runtime,
             tasks,
@@ -452,6 +454,29 @@ impl PermissionsProvider {
     }
 }
 
+/// The daemon's module list, marked as complete. Only a daemon that read its
+/// settings file does that itself, and the one in these tests has none. Without
+/// the mark, every page read waits three seconds for modules that never come.
+struct CompleteModuleList(Arc<DaemonAccessRuntime>);
+
+#[async_trait]
+impl PermissionsRuntime for CompleteModuleList {
+    async fn catalog(&self) -> Result<PermissionsCatalog, String> {
+        let mut catalog = self.0.catalog().await?;
+        catalog.complete = Some(true);
+        Ok(catalog)
+    }
+
+    async fn call(
+        &self,
+        module: &str,
+        method: &str,
+        params: Value,
+    ) -> Result<Value, PermissionsCallError> {
+        self.0.call(module, method, params).await
+    }
+}
+
 struct PermissionsProviderHandle(Arc<PermissionsProvider>);
 
 impl std::ops::Deref for PermissionsProviderHandle {
@@ -501,6 +526,8 @@ impl ModuleHandler for PermissionsProviderHandle {
 
 impl Fixture {
     async fn permissions_provider(&mut self) -> Arc<PermissionsProvider> {
+        self.handler
+            .set_permissions_runtime(Arc::new(CompleteModuleList(self.runtime.clone())));
         let provider = Arc::new(PermissionsProvider::new());
         let manifest = ModuleManifest::builder("permission-store", "0.1.0")
             .capabilities(Some(CapabilityDeclarations {
