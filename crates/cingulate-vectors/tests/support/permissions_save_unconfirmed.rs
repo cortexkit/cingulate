@@ -117,6 +117,13 @@ async fn sequence(bind: RouteBindRequest) -> Value {
 }
 
 pub async fn cases() -> BTreeMap<String, Value> {
+    // Every test of a program reads the same samples, so they are recorded once.
+    static ONCE: tokio::sync::OnceCell<BTreeMap<String, Value>> =
+        tokio::sync::OnceCell::const_new();
+    ONCE.get_or_init(record_cases).await.clone()
+}
+
+async fn record_cases() -> BTreeMap<String, Value> {
     let mut cases = BTreeMap::new();
     for (route, bind) in routes().into_iter().filter(|(route, _)| *route != "ck") {
         cases.insert(

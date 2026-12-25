@@ -782,6 +782,13 @@ async fn vault_filed_samples(files: &mut std::collections::BTreeMap<String, Vec<
 }
 
 pub async fn generate_fleet() -> std::collections::BTreeMap<String, Vec<u8>> {
+    // Every test of a program reads the same samples, so they are recorded once.
+    static ONCE: tokio::sync::OnceCell<std::collections::BTreeMap<String, Vec<u8>>> =
+        tokio::sync::OnceCell::const_new();
+    ONCE.get_or_init(record_fleet).await.clone()
+}
+
+async fn record_fleet() -> std::collections::BTreeMap<String, Vec<u8>> {
     let mut files = std::collections::BTreeMap::new();
     for (prefix, statement) in [
         ("v4", fleet_statement()),

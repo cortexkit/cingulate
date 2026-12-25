@@ -119,6 +119,13 @@ impl Resolver for VectorNames {
 }
 
 pub async fn generate() -> BTreeMap<String, Vec<u8>> {
+    // Every test of a program reads the same samples, so they are recorded once.
+    static ONCE: tokio::sync::OnceCell<BTreeMap<String, Vec<u8>>> =
+        tokio::sync::OnceCell::const_new();
+    ONCE.get_or_init(record).await.clone()
+}
+
+async fn record() -> BTreeMap<String, Vec<u8>> {
     generate_with_resolver(Arc::new(VectorNames)).await
 }
 pub async fn generate_with_resolver(resolver: Arc<dyn Resolver>) -> BTreeMap<String, Vec<u8>> {
