@@ -1038,9 +1038,17 @@ pub async fn assert_replacement_drops_completed_removal() {
     assert_eq!(grant(&completed)["revoke"]["complete"], true);
     assert_eq!(kept_count(&fixture), 1);
 
-    // The derived row key still identifies a replacement with a new provider id.
-    let mut replacement = provider_row(new, &[LOCAL, PEER]);
-    replacement["id"] = json!("replacement-row");
+    // Another permission can have the same row key, for example for one tool.
+    let replacement = provider_row(new, &[LOCAL, PEER]);
+    let mut another = replacement.clone();
+    another["id"] = json!("another-row");
+    *runtime.rows.lock().unwrap() = vec![another];
+    let beside = list(&fixture.handler, json!({})).await;
+    let rows = beside["modules"][0]["grants"].as_array().unwrap();
+    assert_eq!(rows.len(), 2);
+    assert!(rows.iter().any(|row| row["revoke"]["complete"] == true));
+    assert_eq!(kept_count(&fixture), 1);
+
     *runtime.rows.lock().unwrap() = vec![replacement];
     let replaced = list(&fixture.handler, json!({})).await;
     assert_eq!(

@@ -629,7 +629,7 @@ async fn preflight(
         if matching.is_some_and(sign::is_shared_deny) {
             return Err(refused(LIFT_REQUIRED));
         }
-        let Some(rows) = rows.as_ref().filter(|_| !remembered || matching.is_some()) else {
+        if rows.is_none() || (*remembered && matching.is_none()) {
             if !before_check {
                 return Err(json!({"outcome":"module_unreachable"}));
             }
@@ -641,7 +641,7 @@ async fn preflight(
                 row: None,
             });
             continue;
-        };
+        }
         let kept_row = kept.iter().find(|row| {
             row.module == target.module
                 && row.row_id == target.id
@@ -655,12 +655,7 @@ async fn preflight(
             let Some(grant_id) = target.grant_id else {
                 return Err(refused("grant_id_required"));
             };
-            if fleet.grant_id != grant_id
-                || target.row_key.is_some_and(|key| key != fleet.row_key)
-                || (matching.is_none()
-                    && rows.iter().any(|row| {
-                        Fleet::from_row(row).is_some_and(|live| live.row_key == fleet.row_key)
-                    }))
+            if fleet.grant_id != grant_id || target.row_key.is_some_and(|key| key != fleet.row_key)
             {
                 return Err(refused("row_changed"));
             }

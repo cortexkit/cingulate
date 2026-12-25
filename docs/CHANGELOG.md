@@ -4,6 +4,8 @@
 
 - One "Verify it's you" can cover up to 64 permissions instead of 32, for example when you allow a
   plugin for all your Fonsos at once. Every computer needs `cortexkit-fleet-records` 0.2.5 for it.
+- A removed permission stays on the Permissions page as "removed" for its time, and can still be
+  removed on all computers, when another permission for the same Fonso and plugin exists.
 
 ## 0.81.0 (ck-cingulate), 0.19.52 (cingulate-vectors)
 

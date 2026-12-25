@@ -1009,7 +1009,10 @@ provider may add:
 
 `computers` contains 1–64 distinct machine ids, sorted lexicographically.
 Cingulate warns and discards malformed `fleet` metadata but keeps the local row.
-A replacement can keep the provider `id` and `row_key`, but has a new `grant_id`.
+A replacement keeps the provider `id` and has a new `grant_id`. (0.82.0) A row under
+another `id` is another permission, even with the same `row_key`: the key names no
+action, so the permission to use a plugin and the one to use a single tool of it
+without asking share it. Before, such a row counted as the replacement of a removed one.
 
 **List.** On `permissions.list_all`, Cingulate joins Connected Devices' statuses
 by record id and digest, in batches of no more than 64 records. It preserves
@@ -1089,8 +1092,8 @@ the guard's confirmation carries the record. **(0.45.1)** Once Cingulate first v
 the removal record reports `applied` for every listed computer, it keeps the row
 for 24 hours from that observation. The row carries `revoke.complete: true` and
 the recorded `applied` states and signed `result_at_ms` values, even if a later
-status read fails. It drops sooner if the provider lists a replacement for the
-same row. `revoke.complete` is omitted otherwise.
+status read fails. It drops sooner if the provider lists a replacement, a row with
+the same `id`. `revoke.complete` is omitted otherwise.
 
 If the removal is not complete but every listed computer either reports the
 grant `removed`, `expired`, or `superseded` or reports the removal `applied`,

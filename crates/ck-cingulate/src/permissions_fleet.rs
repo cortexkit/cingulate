@@ -336,11 +336,12 @@ fn live_row_matches(row: &Value, snapshot: &FleetRevokeRow) -> bool {
         && row["fleet"]["row_key"] == snapshot.row_key
 }
 
+/// Whether the module lists a newer grant in place of the removed one. The row key
+/// doesn't tell, because it names no action: the permission to use a plugin and the one
+/// to use a single tool of it without asking have the same key.
 fn is_replacement(row: &Value, snapshot: &FleetRevokeRow) -> bool {
-    // A denial can have the key of a permission that was removed, and doesn't
-    // give it back.
     !sign::is_shared_deny(row)
-        && (row["id"] == snapshot.row_id || row["fleet"]["row_key"] == snapshot.row_key)
+        && row["id"] == snapshot.row_id
         && row["fleet"]["grant_id"] != snapshot.grant_id
 }
 
@@ -657,13 +658,11 @@ pub(super) fn offer_all_computers(module: &mut Value) {
     let Some(rows) = inventory_grants_mut(module) else {
         return;
     };
-    // Only kept rows have `revoke`. A listed row with the id or the key of a
-    // kept one is always its replacement: the same grant would not be kept.
+    // Only kept rows have `revoke`. A listed row with the id of a kept one is always
+    // its replacement: the same grant would not be kept.
     let replaced = |kept: &Value| {
         rows.iter().any(|row| {
-            row.get("revoke").is_none()
-                && !sign::is_shared_deny(row)
-                && (row["id"] == kept["id"] || row["fleet"]["row_key"] == kept["fleet"]["row_key"])
+            row.get("revoke").is_none() && !sign::is_shared_deny(row) && row["id"] == kept["id"]
         })
     };
     let offered: Vec<_> = rows

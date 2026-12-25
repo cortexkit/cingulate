@@ -892,8 +892,9 @@ async fn a_listed_permission_that_a_guard_kept_can_be_removed_everywhere_again()
 
 #[tokio::test(start_paused = true)]
 async fn a_kept_row_with_a_replacement_does_not_offer_removal_everywhere() {
-    // The new grant has the same id, or only the same row key.
-    for replacement_id in ["shared", "another-id"] {
+    // A grant under another id is no replacement, although it has the same row key: the
+    // key names no action, so a plugin and a single tool of it can share one.
+    for (listed_id, replaced) in [("shared", true), ("another-id", false)] {
         let statuses = new_statuses();
         let old = fleet_row("shared", "shared", 80);
         let old = runtime(vec![old], true, true, true, Bus::Listed, &statuses);
@@ -902,7 +903,7 @@ async fn a_kept_row_with_a_replacement_does_not_offer_removal_everywhere() {
         confirmed_phone_revoke(&fixture.handler, request)
             .await
             .unwrap();
-        let new = fleet_row(replacement_id, "shared", 81);
+        let new = fleet_row(listed_id, "shared", 81);
         let new = runtime(vec![new], true, true, true, Bus::Listed, &statuses);
         fixture.handler.set_permissions_runtime(new);
 
@@ -911,9 +912,10 @@ async fn a_kept_row_with_a_replacement_does_not_offer_removal_everywhere() {
         assert_eq!(rows.len(), 2, "{listed}");
         for row in rows {
             let kept = row.get("revoke").is_some();
-            assert_eq!(marker_present(row), !kept, "{row}");
-            let reply = revoke_all_of_row(&fixture, row, !kept).await.unwrap();
-            let expected = if kept { "refused" } else { "pending" };
+            let offered = !(kept && replaced);
+            assert_eq!(marker_present(row), offered, "{row}");
+            let reply = revoke_all_of_row(&fixture, row, offered).await.unwrap();
+            let expected = if offered { "pending" } else { "refused" };
             assert_eq!(reply["results"][0]["outcome"], expected, "{reply}");
         }
     }
