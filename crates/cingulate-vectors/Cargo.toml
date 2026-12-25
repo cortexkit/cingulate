@@ -1,6 +1,6 @@
 [package]
 name = "cingulate-vectors"
-version = "0.19.54"
+version = "0.19.55"
 edition = "2021"
 license = "MIT"
 repository = "https://github.com/cortexkit/cingulate"
