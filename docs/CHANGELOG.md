@@ -6,6 +6,8 @@
   plugin for all your Fonsos at once. Every computer needs `cortexkit-fleet-records` 0.2.5 for it.
 - A removed permission stays on the Permissions page as "removed" for its time, and can still be
   removed on all computers, when another permission for the same Fonso and plugin exists.
+- Windows shows the program as "Approvals", with its version and an icon, for example in the
+  Task Manager and in the firewall's question.
 - The release requires subc-core 0.25.37: 0.25.36 doesn't recognize a macOS app of a module as
   CortexKit's own.
 

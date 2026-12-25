@@ -1,5 +1,6 @@
 //! Record the git commit this binary is built from, so `--version` and the
-//! module manifest's provenance can name it.
+//! module manifest's provenance can name it. On Windows, also put the name, the
+//! version and the icon into the program that the system shows to people.
 //!
 //! Two variables reach the crate through `cargo:rustc-env`:
 //!
@@ -24,7 +25,14 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use cortexkit_windows_program_info::{embed, module_name, Program};
+
 fn main() {
+    embed(&Program {
+        file: "ck-cingulate",
+        description: module_name("cingulate"),
+        version: env!("CARGO_PKG_VERSION"),
+    });
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-env-changed=GITHUB_SHA");
 

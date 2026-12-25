@@ -8,8 +8,8 @@ repository = "https://github.com/cortexkit/cingulate"
 [dependencies]
 async-trait = "0.1"
 cortexkit-bus-client = "=0.7.3"
-cortexkit-bus-naming = "=0.5.31"
-cortexkit-doctor = "=0.7.1"
+cortexkit-bus-naming = "=0.5.33"
+cortexkit-doctor = "=0.7.2"
 cortexkit-fleet-records = "0.2.5"
 base64 = "0.22"
 async-nats = { version = "0.50", default-features = false, features = ["jetstream", "kv", "nkeys", "nuid", "ring", "server_2_10"] }
@@ -30,7 +30,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["raw_value"] }
 serde_jcs = "0.2"
 sha2 = "0.10"
-subc-client-rs = "=0.52.25"
+subc-client-rs = "=0.52.27"
 subc-protocol = "=0.40.13"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync", "time"] }
 tracing = "0.1"
@@ -44,12 +44,18 @@ libc = "0.2"
 # Release builds never enable it.
 test-seams = []
 
+[build-dependencies]
+cortexkit-windows-program-info = "=0.1.0"
+
+[target.'cfg(windows)'.dev-dependencies]
+cortexkit-windows-program-info = "=0.1.0"
+
 [dev-dependencies]
 tokio = { version = "1", features = ["test-util"] }
-cortexkit-doctor-conformance = "=0.7.1"
-cortexkit-test-support = "=0.1.18"
+cortexkit-doctor-conformance = "=0.7.2"
+cortexkit-test-support = "=0.1.19"
 p256 = { version = "0.13", default-features = false, features = ["ecdsa", "std"] }
-subc-client-rs = { version = "=0.52.25", features = ["test-support"] }
+subc-client-rs = { version = "=0.52.27", features = ["test-support"] }
 # Exercise registration against the oldest daemon Cingulate supports: the one in the
 # minimum core (`requires_core` in the workspace manifest), so nothing the minimum
 # lacks can pass here.
