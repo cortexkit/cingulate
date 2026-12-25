@@ -2,8 +2,12 @@
 #[path = "support/permissions.rs"]
 mod permissions;
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
+use async_trait::async_trait;
+use ck_cingulate::{
+    GrantRevokePublisher, PermissionsCallError, PermissionsCatalog, PermissionsRuntime,
+};
 use permissions::{bind, bound, routed_revoke, row, Answer, DurableFixture, Provider, Runtime};
 use serde_json::{json, Value};
 use subc_client_rs::{
@@ -209,6 +213,76 @@ async fn the_outcome_decides_whether_there_is_an_entry() {
                 "{outcome} targets={targets}"
             );
         }
+    }
+}
+
+/// A module that removes a permission the moment it hears of it, by a call or over the
+/// message bus.
+struct Prompt {
+    module: Runtime,
+    heard: Mutex<Vec<&'static str>>,
+}
+
+#[async_trait]
+impl PermissionsRuntime for Prompt {
+    async fn catalog(&self) -> Result<PermissionsCatalog, String> {
+        self.module.catalog().await
+    }
+
+    async fn call(
+        &self,
+        module: &str,
+        method: &str,
+        params: Value,
+    ) -> Result<Value, PermissionsCallError> {
+        if method != "permissions.revoke" {
+            return self.module.call(module, method, params).await;
+        }
+        let mut heard = self.heard.lock().unwrap();
+        heard.push("call");
+        Ok(match heard.len() {
+            1 => json!({"outcome":"revoked","message":"Turned off Calendar too."}),
+            _ => json!({"outcome":"not_found"}),
+        })
+    }
+}
+
+#[async_trait]
+impl GrantRevokePublisher for Prompt {
+    async fn publish(&self, _: &cingulate_store::GrantRevoke) -> Result<(), String> {
+        self.heard.lock().unwrap().push("bus");
+        Ok(())
+    }
+}
+
+/// If the event came first, the call would find nothing to remove: the person would
+/// read that the permission had been gone before, without the module's message, and the
+/// history would miss the removal.
+#[tokio::test]
+async fn the_module_is_called_before_it_hears_of_the_removal_over_the_bus() {
+    let target = json!({"module":"plexus","id":"mail"});
+    for targets in [false, true] {
+        let module = Arc::new(Prompt {
+            module: Runtime::new(vec![mail_module(json!([mail("mail")]))]),
+            heard: Mutex::default(),
+        });
+        let f = DurableFixture::open(module.clone(), false).await;
+        f.handler.set_grant_revoke_publisher(module.clone());
+        let params = if targets {
+            json!({"scope":"this_computer","targets":[target]})
+        } else {
+            target.clone()
+        };
+        let reply = revoke(&f, params).await;
+        let result = if targets {
+            &reply["results"][0]
+        } else {
+            &reply
+        };
+        assert_eq!(result["outcome"], "revoked", "{reply}");
+        assert_eq!(result["message"], "Turned off Calendar too.");
+        assert_eq!(*module.heard.lock().unwrap(), ["call", "bus"]);
+        assert_eq!(entries(&f).await.len(), 1);
     }
 }
 

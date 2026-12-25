@@ -4,6 +4,9 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## Unreleased
 
+- Removing a permission no longer says that it was gone before, when the module had just removed it.
+  Approvals now calls the module first and sends the stored removal over the message bus after that.
+  Such a removal is in the history now, and the module's own message about it isn't lost.
 - The permissions of one Fonso say so when a "Don't allow" for every Fonso stops one of them. Before,
   such a permission looked as if it counted, because the rule that stops it isn't in that list.
 - A "Don't allow" for somebody at Yandex also counts for their address at ya.ru, yandex.com and

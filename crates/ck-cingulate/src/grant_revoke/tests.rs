@@ -63,6 +63,19 @@ async fn setup() -> (tempfile::TempDir, Handler, Arc<TestClock>, Arc<Publisher>)
     (dir, handler, clock, publisher)
 }
 
+#[tokio::test(start_paused = true)]
+async fn a_stored_removal_goes_out_when_its_request_ends_early() {
+    let (_dir, handler, _, publisher) = setup().await;
+    let stored = handler
+        .store_grant_revoke("aft", "grt", None, false)
+        .await
+        .unwrap();
+    tokio::time::sleep(Duration::from_secs(60)).await;
+    assert!(publisher.calls.lock().unwrap().is_empty());
+    drop(stored);
+    publisher.wait_for_calls(1).await;
+}
+
 #[tokio::test]
 async fn wrong_module_confirmation_is_dropped_and_unknown_outcome_confirms() {
     let (_dir, handler, _, publisher) = setup().await;

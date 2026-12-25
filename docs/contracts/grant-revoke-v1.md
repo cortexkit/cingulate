@@ -100,13 +100,16 @@ confirmation. `save_unconfirmed` is a direct reply, not a confirmation outcome.
 
 1. Store a pending revoke. A second revoke of the same row while one is pending reuses it. If the
    store fails, refuse `permissions_unavailable`: nothing was accepted, so retrying is safe.
-2. Publish it. Once stored, the revoke is accepted: a publish error, including a lost
-   acknowledgement, leaves it for the outbox to retry with the same `revoke_id`.
-3. If the daemon reports the holder ready, call `permissions.revoke {id}` directly and answer as
+2. If the daemon reports the holder ready, call `permissions.revoke {id}` directly and answer as
    `permissions/v1` does, except that a failed, refused or lost call answers `pending`. If the holder
    is not ready, answer `pending` at once. **(0.76.0)** Before, a holder's Error frame answered
    `refused` with its code, although the stored revoke still reached the holder. Approvals now logs
    the code.
+3. Publish it, also if the request ended early. Once stored, the revoke is accepted: a publish
+   error, including a lost acknowledgement, leaves it for the outbox to retry with the same
+   `revoke_id`. **(0.83.0)** Before, Approvals published first. A holder could then have removed the
+   row before the direct call arrived, which answered `not_found`, so the person read
+   `already_gone` and the holder's `message` was lost.
 
 | outcome | When |
 |---|---|

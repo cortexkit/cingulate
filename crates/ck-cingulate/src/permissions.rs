@@ -840,21 +840,24 @@ impl Handler {
                 }
                 json!({"outcome":"pending"})
             } else {
+                let mut stored = None;
                 if provider.durable && !no_bus {
-                    self.queue_grant_revoke(
-                        target.module,
-                        target.id,
-                        row.map(|row| (row, false)),
-                        checked,
-                    )
-                    .await?;
+                    stored = Some(
+                        self.store_grant_revoke(
+                            target.module,
+                            target.id,
+                            row.map(|row| (row, false)),
+                            checked,
+                        )
+                        .await?,
+                    );
                 } else if let Some(row) = row {
                     self.with_store(|store| {
                         store.save_local_fleet_revoke(row, self.inner.options.clock.now_ms())
                     })
                     .await?;
                 }
-                revoke_here(
+                let outcome = revoke_here(
                     runtime,
                     &self.inner,
                     provider,
@@ -863,7 +866,11 @@ impl Handler {
                     no_bus,
                     prepared.remembered,
                 )
-                .await
+                .await;
+                if let Some(stored) = stored {
+                    stored.send().await;
+                }
+                outcome
             };
             if !repeated {
                 let name = names
@@ -1138,14 +1145,17 @@ impl Handler {
             // computers may still have it.
             let fleet = read_row
                 .and_then(|row| Some(Fleet::from_row(row)?.snapshot(module, id, row.clone())));
+            let mut stored = None;
             if provider.durable && !no_bus {
-                self.queue_grant_revoke(
-                    module,
-                    id,
-                    fleet.as_ref().map(|row| (row, false)),
-                    check.is_some(),
-                )
-                .await?;
+                stored = Some(
+                    self.store_grant_revoke(
+                        module,
+                        id,
+                        fleet.as_ref().map(|row| (row, false)),
+                        check.is_some(),
+                    )
+                    .await?,
+                );
             } else if let Some(row) = &fleet {
                 // Legacy callers still get the direct call even if no consent store is open.
                 if let Err(error) = self
@@ -1167,6 +1177,9 @@ impl Handler {
                 remembered_row.is_some(),
             )
             .await;
+            if let Some(stored) = stored {
+                stored.send().await;
+            }
             if !repeated {
                 self.record_removal(
                     stamp,

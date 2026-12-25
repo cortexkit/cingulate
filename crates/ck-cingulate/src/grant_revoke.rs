@@ -226,6 +226,26 @@ impl Inventory {
     }
 }
 
+/// A removal that is stored and not yet sent over the message bus. It goes out when this
+/// value is sent or dropped. If the program ends before, the outbox sends it later.
+#[must_use]
+pub(super) struct StoredRevoke(
+    Option<(
+        tokio::sync::oneshot::Sender<()>,
+        tokio::task::JoinHandle<()>,
+    )>,
+);
+
+impl StoredRevoke {
+    /// Send it and wait until the bus has it or the attempt has failed.
+    pub(super) async fn send(self) {
+        if let Some((release, sending)) = self.0 {
+            drop(release);
+            let _ = sending.await;
+        }
+    }
+}
+
 impl Handler {
     pub fn set_grant_revoke_publisher(&self, publisher: Arc<dyn GrantRevokePublisher>) {
         *self
@@ -245,6 +265,24 @@ impl Handler {
         fleet: Option<(&FleetRevokeRow, bool)>,
         checked: bool,
     ) -> Result<(), Refusal> {
+        self.store_grant_revoke(module, id, fleet, checked)
+            .await?
+            .send()
+            .await;
+        Ok(())
+    }
+
+    /// Like `queue_grant_revoke`, but the removal goes out only when the result is sent
+    /// or dropped. A caller that also asks the holder directly does that first:
+    /// otherwise the event can win, and the holder answers that there is nothing to
+    /// remove.
+    pub(super) async fn store_grant_revoke(
+        &self,
+        module: &str,
+        id: &str,
+        fleet: Option<(&FleetRevokeRow, bool)>,
+        checked: bool,
+    ) -> Result<StoredRevoke, Refusal> {
         let granted_at_ms = fleet
             .map(|(row, _)| row.row["granted_at_ms"].as_i64())
             .unwrap_or_else(|| self.inner.grant_revokes.granted_at_ms(module, id));
@@ -267,12 +305,18 @@ impl Handler {
                     "grant revoke could not be stored",
                 )
             })?;
-        if row.last_published_at_ms.is_none() {
-            if let Some(publisher) = self.inner.grant_revokes.publisher() {
-                self.publish_grant_revoke(publisher.as_ref(), &row).await;
-            }
-        }
-        Ok(())
+        let publisher =
+            (self.inner.grant_revokes.publisher()).filter(|_| row.last_published_at_ms.is_none());
+        Ok(StoredRevoke(publisher.map(|publisher| {
+            let handler = self.clone();
+            let (release, released) = tokio::sync::oneshot::channel::<()>();
+            let sending = tokio::spawn(async move {
+                // Dropping the sender releases it, also when the request is cancelled.
+                let _ = released.await;
+                handler.publish_grant_revoke(publisher.as_ref(), &row).await;
+            });
+            (release, sending)
+        })))
     }
 
     /// The person asked again to remove a permission on all computers. Send
