@@ -6,6 +6,8 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 - "Always allow on eligible public sites" can count on all your computers with a tap, like the permission for
   one website, if your setting for everyday approvals is a tap (`everyday` in `cingulate-grant` 0.6.5).
+- The contract says when an app may announce "Verify it's you" for a removal: for a "Don't allow", not for
+  an ordinary permission. Alfonso showed the hint for both, although nobody was asked.
 
 ## 0.86.0 (ck-cingulate), 0.19.57 (cingulate-vectors)
 

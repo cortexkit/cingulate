@@ -987,6 +987,11 @@ Readers:
 - Apps show a denial as "Not allowed". Where they offer Remove, they show the
   "Verify it's you" hint for a denial or an unknown effect. An app may keep Remove
   unavailable for rows it can't read.
+- For an allow, an app shows no such hint on the trusted Desktop or the paired phone,
+  whether the row is removed on one computer or on all: nobody is asked there. The
+  exception is a person who has set routine actions to "Always ask", as the safety level
+  Locked does. The daemon then asks by itself. A paired Desktop that removes a row of
+  another computer is always asked.
 - Apps clear their own pending state from a fresh read of the row, never from
   a version change, and read once without `since_version` after a revoke
   reply. The listing `version` hashes the listing's content, so after a guard
