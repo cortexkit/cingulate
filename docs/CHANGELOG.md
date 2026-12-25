@@ -4,6 +4,8 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## Unreleased
 
+- The permissions of one Fonso say so when a "Don't allow" for every Fonso stops one of them. Before,
+  such a permission looked as if it counted, because the rule that stops it isn't in that list.
 - A "Don't allow" for somebody at Yandex also counts for their address at ya.ru, yandex.com and
   the provider's other domains, and for a hyphen in place of a dot; one for somebody at Proton
   also counts at protonmail.ch.

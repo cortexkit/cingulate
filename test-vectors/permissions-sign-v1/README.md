@@ -11,7 +11,7 @@ and, for the last step, in
   and for one that doesn't, each with its own `version`.
   `connected_devices_does_not_answer` shows how a page says that it couldn't ask.
   Of two permissions with `stopped_by`, one names a row that isn't there and is
-  served without `stopped_by`. That one also has a `removal_note`, the sentence for the
+  served with a `problem` in place of `stopped_by`. That one also has a `removal_note`, the sentence for the
   question before a removal. The other points to the shared denial, whose `line`
   gives its whole sentence to apps with the feature (0.79.0).
 - `confirm.json`: one permission, two rows of one record, and two records under one

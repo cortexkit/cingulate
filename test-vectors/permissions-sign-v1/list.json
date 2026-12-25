@@ -34,6 +34,10 @@
               },
               "id": "mail-local-2",
               "module": "plexus",
+              "problem": {
+                "reason": "stopped",
+                "text": "Has no effect now: a \"Don't allow\" stops it."
+              },
               "removal_note": "From now on, your Fonsos ask before each email to press@example.com.",
               "scope": "target_rule",
               "scope_label": "Sending email to press@example.com",
@@ -150,7 +154,7 @@
           "status": "ok"
         }
       ],
-      "version": "c369c5665eec7a6440231d7431aebaa0e539e30b3c9133356e91d00be3da63df"
+      "version": "92116b0107d5601db72301db887c654923a33445434f6fb9a032d30a496d2519"
     }
   },
   "listed_by_the_module": [
@@ -256,7 +260,7 @@
       "clientFeatures": [
         "permissions-sign"
       ],
-      "since_version": "f4c1796114175db9384ff300dd5697f23b05356b759a3fcb09422f2e052a11e2"
+      "since_version": "00c2679bb2765e36f6d45255796e803ebdb394a63df91b8eda6e4d767ee3d4f4"
     },
     "reply": {
       "fleet_status_read_at_ms": 10000,
@@ -286,6 +290,10 @@
               },
               "id": "mail-local-2",
               "module": "plexus",
+              "problem": {
+                "reason": "stopped",
+                "text": "Has no effect now: a \"Don't allow\" stops it."
+              },
               "removal_note": "From now on, your Fonsos ask before each email to press@example.com.",
               "scope": "target_rule",
               "scope_label": "Sending email to press@example.com",
@@ -429,7 +437,7 @@
           "status": "ok"
         }
       ],
-      "version": "db64393ac195554ae9bd66eea7887a0d24328234c95baa705c7cd58f3ab5ef5a"
+      "version": "c6bee7a2b996bd73574deec5c1b20aa78fe752c6ca5f33c563163ddc92149ca5"
     }
   },
   "with_the_feature": {
@@ -467,6 +475,10 @@
               },
               "id": "mail-local-2",
               "module": "plexus",
+              "problem": {
+                "reason": "stopped",
+                "text": "Has no effect now: a \"Don't allow\" stops it."
+              },
               "removal_note": "From now on, your Fonsos ask before each email to press@example.com.",
               "scope": "target_rule",
               "scope_label": "Sending email to press@example.com",
@@ -610,7 +622,7 @@
           "status": "ok"
         }
       ],
-      "version": "db64393ac195554ae9bd66eea7887a0d24328234c95baa705c7cd58f3ab5ef5a"
+      "version": "c6bee7a2b996bd73574deec5c1b20aa78fe752c6ca5f33c563163ddc92149ca5"
     }
   },
   "without_the_feature": {
@@ -646,6 +658,10 @@
               },
               "id": "mail-local-2",
               "module": "plexus",
+              "problem": {
+                "reason": "stopped",
+                "text": "Has no effect now: a \"Don't allow\" stops it."
+              },
               "removal_note": "From now on, your Fonsos ask before each email to press@example.com.",
               "scope": "target_rule",
               "scope_label": "Sending email to press@example.com",
@@ -682,7 +698,7 @@
           "status": "ok"
         }
       ],
-      "version": "f4c1796114175db9384ff300dd5697f23b05356b759a3fcb09422f2e052a11e2"
+      "version": "00c2679bb2765e36f6d45255796e803ebdb394a63df91b8eda6e4d767ee3d4f4"
     }
   }
 }

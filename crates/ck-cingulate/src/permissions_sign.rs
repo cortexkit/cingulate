@@ -138,9 +138,18 @@ pub(super) fn project(rows: &mut Vec<Value>, signs: bool) {
     for fields in rows.iter_mut().filter_map(Value::as_object_mut) {
         // An app leads from here to the row that stops the permission.
         if !fields.get("stopped_by").is_none_or(|id| named(id, &ids)) {
-            fields.remove("stopped_by");
+            let denial = fields.remove("stopped_by");
+            // The denial can count without being in this list. The permission must not
+            // look as if it counted then.
+            if denial.is_some_and(|id| id.is_string()) && !fields.contains_key("problem") {
+                fields.insert("problem".into(), stopped());
+            }
         }
     }
+}
+
+fn stopped() -> Value {
+    json!({"reason":"stopped","text":"Has no effect now: a \"Don't allow\" stops it."})
 }
 
 fn named(id: &Value, ids: &BTreeSet<String>) -> bool {

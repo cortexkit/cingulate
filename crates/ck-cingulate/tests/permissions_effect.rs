@@ -151,7 +151,11 @@ async fn permissions_list_all_relays_what_stops_a_grant() {
     assert_eq!(*row, grant(Some("plxr_2")));
     assert_ne!(stopped["version"], free["version"]);
 
-    // An app would lead nowhere from a name that isn't in the list.
+    // An app would lead nowhere from a name that isn't in the list, so the row says in
+    // words that something stops it.
     let alone = listing(grant(Some("plxr_2")), json!({})).await;
-    assert_eq!(alone["modules"][0]["grants"], json!([grant(None)]));
+    let mut expected = grant(None);
+    expected["problem"] = json!({"reason":"stopped",
+        "text":"Has no effect now: a \"Don't allow\" stops it."});
+    assert_eq!(alone["modules"][0]["grants"], json!([expected]));
 }

@@ -521,7 +521,11 @@ provider names the most specific one.
   list that the same reader gets, and drops it otherwise. So an app can always lead
   to that row. In a list that was filtered with `agent_id`, or that is
   [incomplete](#incomplete-permissions-0710), the row can be missing although the
-  denial counts.
+  denial counts. So a provider sends the member whenever a denial stops the grant,
+  also without the denial's row.
+- **(0.83.0)** Where Approvals drops the member, it puts a `problem` in its place unless
+  the row has one: `{"reason":"stopped","text":"Has no effect now: a \"Don't allow\"
+  stops it."}`. An app shows it like any other `problem`.
 - A reader that doesn't know the member shows an ordinary
   grant, so a provider sends it when the apps have said that they read it.
 

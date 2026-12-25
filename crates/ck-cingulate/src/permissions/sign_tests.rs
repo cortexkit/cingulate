@@ -924,6 +924,35 @@ async fn an_unreadable_shared_denial_stays_as_a_denial_without_its_record() {
     assert!(rows[0].get("fleet").is_none());
 }
 
+/// A list for one agent leaves out the denial for every agent, and a module can leave
+/// one out that this Approvals or app can't handle.
+#[tokio::test]
+async fn a_permission_says_that_it_is_stopped_when_the_denial_is_not_in_the_list() {
+    let page = Page::new();
+    let deny = Refused::new(1).row();
+    let catching_up = json!({"reason":"catching_up","text":"Doesn't count yet."});
+    page.list("plexus", json!({"id":"a","stopped_by":deny["id"]}));
+    page.list("plexus", json!({"id":"b","stopped_by":"elsewhere"}));
+    page.list("plexus", json!({"id":"c","stopped_by":7}));
+    page.list(
+        "plexus",
+        json!({"id":"d","stopped_by":"elsewhere","problem":catching_up}),
+    );
+    page.list("plexus", deny);
+    let rows = rows_of(&page.page(&[]).await);
+    let problem = |id: &str| {
+        let row = rows.iter().find(|row| row["id"] == id).unwrap();
+        row.get("problem").cloned().unwrap_or_default()
+    };
+    assert_eq!(problem("a"), Value::Null, "the app shows the denial itself");
+    assert_eq!(
+        problem("b"),
+        json!({"reason":"stopped","text":"Has no effect now: a \"Don't allow\" stops it."})
+    );
+    assert_eq!(problem("c"), Value::Null);
+    assert_eq!(problem("d"), catching_up);
+}
+
 #[tokio::test]
 async fn stopped_by_names_only_a_row_that_the_same_app_gets() {
     let page = Page::new();
