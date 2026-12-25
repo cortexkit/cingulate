@@ -120,7 +120,7 @@ the program and `THIRD-PARTY-NOTICES.md` at the top level. On macOS always copy 
 
 The macOS release requires **macOS 15 or newer**, the Linux release **glibc 2.28 or newer**.
 
-Approvals requires **subc-core 0.25.36 or newer** to install. `ck setup` checks the
+Approvals requires **subc-core 0.25.37 or newer** to install. `ck setup` checks the
 release manifest and refuses a Core version below that minimum.
 
 Each release's notes and `release-manifest.json` name the minimum core. `ck-cingulate` is not

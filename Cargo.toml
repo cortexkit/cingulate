@@ -4,5 +4,5 @@ resolver = "2"
 
 [workspace.metadata.release]
 # The oldest core that every module of the first public release names.
-requires_core = "0.25.36"
+requires_core = "0.25.37"
 
