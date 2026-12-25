@@ -1,9 +1,8 @@
 # cingulate
 
 > [!WARNING]
-> **Alpha.** Cingulate is in early development and is not yet released for general use.
-> Breaking changes will happen between versions, including changes to its settings,
-> stored data and interfaces. Pin an exact version if you depend on it.
+> **Alpha.** Approvals is part of the CortexKit alpha, which is open to everybody. It works,
+> but expect rough edges and changes between versions.
 
 Cingulate is the permission-card module of the [CortexKit](https://github.com/cortexkit) stack.
 When an agent or a module wants to do something that needs a person's approval, it files a
@@ -126,9 +125,10 @@ release manifest and refuses a Core version below that minimum.
 Each release's notes and `release-manifest.json` name the minimum core. `ck-cingulate` is not
 published to crates.io, so `cargo install` does not install it.
 
-To build the five release packages from `main` for testing without a tag or GitHub release, run
-`gh workflow run release.yml --ref main -f rehearsal=true`. Download the zips and their SHA-256
-sidecars from that workflow run's artifacts; they are retained for seven days.
+A version is built once. `gh workflow run release.yml --ref main` builds the packages of all five
+systems, tests the same commit and publishes nothing; the files are in the run's artifact
+`release-files`. After they have been installed and tested, the tag `v<version>` on that commit
+publishes exactly these files, without building again.
 
 ## Contributing and security
 

@@ -16,6 +16,8 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 - Several shared settings can be confirmed with one signature (`digests` in
   `fleet.setting_publish`, `fleet-setting-list/v1`), so Windows asks only once. The CortexKit service
   has to read such a list first.
+- A release publishes exactly the files that people have installed and tested. Before, the tag built
+  them again.
 - The samples of cards with several permissions (`grant-card-batch-v2`) have the card of Service
   Connections that asks whether plugin permissions of one computer count on the others, too.
 
