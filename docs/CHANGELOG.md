@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.80.0 (ck-cingulate), 0.19.51 (cingulate-vectors)
+
 - When a card offers to always allow something everyday, such as a plugin or one website, on all your
   computers, a tap can now be enough. Until now your device always asked you to verify it's you for that. It
   still does if you chose so in the settings of Approvals, if the card itself asks for it, or if one answer
