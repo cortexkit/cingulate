@@ -17,7 +17,8 @@ and, for the last step, in
 - `confirm.json`: one permission, two rows of one record, and two records under one
   signature. The confirmation of `a_permission_that_replaced_another` replaces both.
   `confirmed_on_a_second_device` shows the same record confirmed again,
-  three seconds later: the first container stays.
+  three seconds later: the first container stays. Each record's `confirms` (0.81.0)
+  holds the permission that it confirms, for the app to compare.
 - `lift.json`: two denials of the same computers in one lift, which is dated like the
   later one of them, and denials of other computers in a lift of their own.
 - `refusals.json`: every refusal except the one for permissions that are too long for

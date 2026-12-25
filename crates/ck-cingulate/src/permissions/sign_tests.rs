@@ -1160,6 +1160,19 @@ async fn a_confirmation_is_the_same_permission_with_an_id_made_from_the_old_reco
     );
     assert_eq!(reply["records"][0]["card"]["title"], "Allow this access?");
     assert!(reply["records"][0].get("denies").is_none());
+    // The app compares the new record with the one that the person pressed.
+    let confirms = &reply["records"][0]["confirms"];
+    let bytes = |member: &str| {
+        URL_SAFE_NO_PAD
+            .decode(confirms[member].as_str().unwrap())
+            .unwrap()
+    };
+    assert_eq!(confirms["grant_id"], old.grant_id());
+    assert_eq!(
+        format!("{:x}", Sha256::digest(bytes("record_b64url"))),
+        digest
+    );
+    assert_eq!(bytes("payload_b64url"), old.canonical_bytes());
     assert_eq!(
         reply["computers"],
         json!({STUDIO:{"name":"Studio","name_source":"paired"},

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- When you confirm a permission, your app can check that the new one allows exactly what the old
+  one did: `permissions.prepare` also returns the old record (`confirms`); samples in
+  `confirm.json` of `permissions-sign-v1`.
+
 ## 0.80.0 (ck-cingulate), 0.19.51 (cingulate-vectors)
 
 - When a card offers to always allow something everyday, such as a plugin or one website, on all your

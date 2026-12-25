@@ -1248,6 +1248,14 @@ containers. It never takes more from the caller than ids and digests.
   permission takes 16 ids in `replaces`; with more, the call refuses with
   `elicitation_request_too_large`. Its id is the first 32 hex digits of `SHA-256("ck-confirm/v1:" + <old record digest>)`.
   So two devices that confirm at the same time make one permission, not two.
+- **`confirms`** stands in each record of a confirmation (0.81.0) and holds the old one:
+  `{"grant_id":"…","record_b64url":"…","payload_b64url":"…"}`. Check the new record against
+  it before the person signs, because a computer in the wrong hands could add to it: the
+  SHA-256 of the old record is the `record_digest` that the person pressed, the old
+  payload fits the old record, the new payload has the same decision, rows with their
+  actions, computers and end, and its `replaces` holds the old id, the ids that the old
+  payload replaced, and no other. Refuse to sign if anything differs. An older Approvals
+  leaves the member out.
 - **`lift`** gives a `fleet-deny-lift/v1` for each issuer and each set of `computers`,
   because a lift addresses exactly the computers of its denials. It is never dated
   before one of them. `denies` stands in the place of `payload_b64url` and `card`, in

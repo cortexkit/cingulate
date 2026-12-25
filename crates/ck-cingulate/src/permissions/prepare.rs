@@ -522,9 +522,9 @@ impl Handler {
         let mut denies = Vec::new();
         for (digest, read) in &read {
             match &read.held {
-                Held::Grant(record, payload) => {
+                Held::Grant(old, old_payload) => {
                     let (record, payload) =
-                        confirmed(record, payload, digest, now).map_err(|error| {
+                        confirmed(old, old_payload, digest, now).map_err(|error| {
                             Refusal::new(
                                 "elicitation_request_too_large",
                                 format!("this permission can't be confirmed: {error}"),
@@ -535,6 +535,13 @@ impl Handler {
                         "payload_b64url":URL_SAFE_NO_PAD.encode(payload.canonical_bytes()),
                         "card":render(&payload, &names),
                         "lines":permission_lines(&payload, &names),
+                        // With it an app can check that the new record allows the same.
+                        "confirms": {
+                            "grant_id":old.id,
+                            "record_b64url":URL_SAFE_NO_PAD
+                                .encode(canonical(&Record::Grant(old.clone()))),
+                            "payload_b64url":URL_SAFE_NO_PAD.encode(old_payload.canonical_bytes()),
+                        },
                     }));
                 }
                 Held::Deny(deny) => denies.push(deny),
