@@ -35,7 +35,8 @@ fn the_answers_show_each_case() {
     let desktop = json!({"kind": "desktop", "lacks": []});
     let laptop = json!({"kind": "other_computer", "lacks": []});
     let updated = json!({"kind": "phone", "lacks": []});
-    let phone = json!({"kind": "phone", "lacks": ["grant-card-alternatives"]});
+    let phone =
+        json!({"kind": "phone", "lacks": ["grant-card-alternatives"], "name": "Zoe's device"});
     for (file, story, apps) in [
         ("nobody-yet.json", "nobody yet", json!([])),
         ("desktop-alone.json", "Alfonso alone", json!([desktop])),
