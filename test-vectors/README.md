@@ -13,3 +13,30 @@ its name.
 
 **Versions.** A git tag such as `served-time-v1.1` fixes the exact bytes of one folder.
 On `main` a folder can move on after its tag, so pin the tag and not the folder.
+
+**Commands in a folder's `README.md`.** They are as of the folder's tag. Since then the tests
+of `cingulate-vectors` moved into a few programs, one for each area, so on `main` a command
+with `--test <old name>` ends with "no test target named". The old name is now a module:
+look for `<old name>.rs` below `crates/cingulate-vectors/tests/`. Its folder is the
+program, and also the first part of each test's name. For `--test requester_contract`:
+
+```sh
+cargo test --locked -p cingulate-vectors --test wire wire::requester_contract::
+```
+
+A few folders are rewritten by a test, with a variable `CK_EMIT_…=1` in front. Their test
+needs its full new name, as in this command for `session-cards-v1`:
+
+```sh
+CK_EMIT_SESSION_CARD_VECTORS=1 cargo test --locked -p cingulate-vectors --test cards \
+  cards::session_cards::quick_session_cards_offer_only_one_time_choices -- --exact
+```
+
+The other tests of this kind are in `cards::answer_any_device`, `secrets::vault_access` and
+`wire::consent_requester_astrocyte`. Check that the output says `1 passed`: with a wrong name
+nothing is written, and the command still succeeds.
+
+The commands with `--example` work unchanged, with one exception: the three folders
+`basal-flow-install-cards-served-*` name a feature `ck-cingulate/dev-local-operator` that no
+longer exists. Leave out `--features ck-cingulate/dev-local-operator`. That works for v1.1
+and v1.2; v1 holds a request that Approvals refuses by now, so only its tag can rebuild it.

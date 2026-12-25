@@ -10,6 +10,8 @@ mod grant_card_v2;
 #[allow(dead_code)]
 #[path = "../tests/support/phone.rs"]
 mod phone;
+#[path = "../tests/support/permissions.rs"]
+mod served_permissions;
 #[path = "../tests/support/mod.rs"]
 mod support;
 #[allow(dead_code)]

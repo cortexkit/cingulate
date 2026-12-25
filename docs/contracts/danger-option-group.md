@@ -113,7 +113,7 @@ and [`list-pending-undeclared`](../../test-vectors/danger-option-group-v1/list-p
 [`get-declared`](../../test-vectors/danger-option-group-v1/get-declared.json)
 and [`get-undeclared`](../../test-vectors/danger-option-group-v1/get-undeclared.json).
 The undeclared replies equal today's projection of the same card filed without
-its danger options (`crates/cingulate-vectors/tests/contracts.rs`).
+its danger options (`crates/cingulate-vectors/tests/wire/contracts.rs`).
 
 Requester reads (`consent.get` on the owner route, `consent.await`,
 `consent.withdraw`, `consent.report_execution`, `consent.answers`) return the

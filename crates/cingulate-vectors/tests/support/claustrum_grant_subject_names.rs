@@ -1,8 +1,6 @@
 //! Cards the vault files with display names beside the signed records.
 
-#[allow(dead_code)]
-#[path = "list_signature.rs"]
-mod list_signature;
+use crate::list_signature;
 
 use std::{
     collections::BTreeMap,

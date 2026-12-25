@@ -8,6 +8,9 @@ mod grant_card;
 #[path = "../tests/support/grant_card_v2.rs"]
 mod grant_card_v2;
 #[allow(dead_code)]
+#[path = "../tests/support/list_signature.rs"]
+mod list_signature;
+#[allow(dead_code)]
 #[path = "../tests/support/phone.rs"]
 mod phone;
 #[path = "../tests/support/mod.rs"]

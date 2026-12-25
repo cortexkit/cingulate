@@ -9,8 +9,7 @@ use list_signature::{
     verify_container, verify_envelope, Device, Modules, MEMBER_CASES,
 };
 
-#[path = "list_signature.rs"]
-pub mod list_signature;
+pub(crate) use crate::list_signature;
 
 pub const CORPUS: &str = "flow-install-grants-v2";
 const NOT_ALLOWED: &str = "grantListSignature requires a choice that approves permissions";

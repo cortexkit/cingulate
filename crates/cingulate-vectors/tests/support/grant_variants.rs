@@ -2,9 +2,7 @@
 pub mod alternatives;
 #[path = "grant_variants_batch.rs"]
 pub mod batch;
-#[allow(dead_code)]
-#[path = "grant_secrets_input.rs"]
-mod inputs;
+use crate::grant_secrets_input as inputs;
 
 use std::{collections::BTreeMap, fs};
 

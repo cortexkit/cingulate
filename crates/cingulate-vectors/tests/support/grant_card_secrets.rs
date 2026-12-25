@@ -1,6 +1,4 @@
-#[allow(dead_code)]
-#[path = "grant_secrets_input.rs"]
-mod inputs;
+use crate::grant_secrets_input as inputs;
 
 use std::{collections::BTreeMap, sync::Arc};
 

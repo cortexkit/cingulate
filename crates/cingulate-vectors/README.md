@@ -6,18 +6,29 @@ in `test-vectors/`. Every value in those vectors is invented test data.
 All stores are scratch SQLite stores; the injected clock is fixed unless the
 scenario advances it, and the sweep timer is disabled.
 
-- `records.rs` covers every phone projection, including the verbatim worker
+The tests form one program for each area (`tests/cards.rs`, `tests/wire.rs`,
+`tests/config_and_sandbox.rs`, `tests/grants.rs`, `tests/permissions_page.rs` and
+`tests/secrets.rs`), with a module for each subject in the folder of the same name.
+Every test program links all of Approvals, so a new subject gets a module and not a
+program of its own. `tests/sealed_text.rs` stands alone, because it records everything
+that its process logs. Run one subject with its module's name:
+
+```sh
+cargo test -p cingulate-vectors --test grants --locked grants::grant_card::
+```
+
+- `wire/records.rs` covers every phone projection, including the verbatim worker
   subject, and delivery/retraction pointers with and without a machine id.
-- `requester.rs` follows the `elicitation-requester-v1` README scenario and its refusal-table order.
+- `wire/requester.rs` follows the `elicitation-requester-v1` README scenario and its refusal-table order.
   It adapts transport route fields to an internal stamp, maps `elicitation.*` to
   `consent.*`, and excludes `elicitation_unavailable`, which cingulate never emits.
-- `consent.rs` pins cingulate's additive fields and the console refusal without
+- `cards/consent.rs` pins cingulate's additive fields and the console refusal without
   removing anything from the parsed reply or pointer.
-- `consent_outcomes_refs.rs` regenerates core outcome vectors through the real
+- `cards/consent_outcomes_refs.rs` regenerates core outcome vectors through the real
   handler, including requester correlation, single-use grants, and settlement-time
   detach status.
-- `pins.rs` pins each SHA256SUMS and verifies complete file coverage and bytes.
-- `contracts.rs` checks the two contract corpora, `danger-option-group-v1` and
+- `wire/pins.rs` pins each SHA256SUMS and verifies complete file coverage and bytes.
+- `wire/contracts.rs` checks the two contract corpora, `danger-option-group-v1` and
   `permissions-v1`, which are written from `docs/contracts/` before any
   implementation exists: each `.jcs` against an independent RFC 8785
   canonicalizer, each `.sha256`, and the contracts' cross-case rules.
@@ -26,7 +37,7 @@ scenario advances it, and the sweep timer is disabled.
 workspace root with
 `cargo run -p cingulate-vectors --example generate_vectors --locked -- --check`;
 run it without `--check` to rewrite them after a deliberate contract change,
-then update the manifest pins in `pins.rs`.
+then update the manifest pins in `wire/pins.rs`.
 The core outcomes vectors use
 `cargo run -p cingulate-vectors --example generate_consent_outcomes_refs_vectors --locked -- --check`.
 

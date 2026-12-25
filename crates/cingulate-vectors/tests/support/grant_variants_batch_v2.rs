@@ -14,8 +14,7 @@ use list_signature::{
     verify_container, Device, Modules, MEMBER_CASES,
 };
 
-#[path = "list_signature.rs"]
-pub mod list_signature;
+pub(crate) use crate::list_signature;
 
 pub const CORPUS: &str = "grant-card-batch-v2";
 /// When the vault filed the card with six records.

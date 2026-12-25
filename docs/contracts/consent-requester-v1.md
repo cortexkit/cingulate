@@ -465,7 +465,7 @@ hides that owner's existing settlements through the cursor, including
 withdrawals, without hiding pending cards or another owner's answers. Withdrawal
 records consume cursor positions but do not appear in `consent.answers`. The
 vector bytes, original copied input hashes and complete corpus hash coverage are
-checked independently (`crates/cingulate-vectors/tests/requester_contract.rs`).
+checked independently (`crates/cingulate-vectors/tests/wire/requester_contract.rs`).
 
 A wait that times out may return a pending card and never implies approval;
 cancelling a wait removes its registration. Execution reporting records the

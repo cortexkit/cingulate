@@ -15,8 +15,7 @@ use crate::{
     watch_pending::{Watch, INSTANCE},
 };
 
-#[path = "secret_use.rs"]
-mod secret_use;
+use crate::secret_use;
 
 pub const CORPUS: &str = "local-secret-cards-served-v1";
 pub const CORPUS_V1_1: &str = "local-secret-cards-served-v1.1";

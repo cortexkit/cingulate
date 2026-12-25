@@ -30,7 +30,7 @@ card. Desktop declines do not prompt, and phone approvals are unchanged.
 Version 0.13.1 accepts [forwarded v2 vault statements](contracts/consent-requester-v2.md#forwarded-secret-statements-v2-0131)
 on `secret_use` and flow-install cards: the v1 statement plus `asking_member_id`,
 naming the paired computer that asked. v1 is unchanged. Tests live in
-`crates/cingulate-vectors/tests/forwarded_secrets.rs`; vectors in
+`crates/cingulate-vectors/tests/secrets/forwarded_secrets.rs`; vectors in
 `secret-use-approval-v2` and `flow-install-secrets-v2`.
 
 Version 0.13.0 adds [flow-install secret approvals](contracts/consent-requester-v2.md#flow-install-secret-approvals-0130)
@@ -44,7 +44,7 @@ statement deadline bounds even a no-expiry filing; an earlier filed expiry wins,
 and timeout always denies. No migration is needed: existing JSON records,
 answer bindings and retained secret-card visibility flags suffice. Generated
 vectors and focused tests live in `flow-install-secrets-v1` and
-`crates/cingulate-vectors/tests/flow_install_secrets.rs`.
+`crates/cingulate-vectors/tests/grants/flow_install_secrets.rs`.
 
 Version 0.12.0 introduced [vault `secret_use` approvals](contracts/consent-requester-v2.md#vault-secret-use-requester-0120).
 Scoped AFT/Cerebellum routes file closed canonical statements; feature-enabled
@@ -148,9 +148,9 @@ entry in `answer_history`, which nothing deletes (`crates/cingulate-store/src/hi
 | Module: manifest, envelope, admission per op, allowlist, answer surfaces, await, timer, notifier ordering, lease retry | `crates/ck-cingulate/tests/module.rs` (for example `owner_principal_and_operator_refusals_write_nothing`, `allowlist_table_identity_and_order`, `at_console_filing_is_refused_as_an_unknown_member`, `ordinary_card_is_answerable_from_every_paired_surface`, `notifier_is_awaited_after_commit_and_errors_do_not_fail_ops`) |
 | Real daemon transport: registration/catalog, unlisted requester refusal, scoped carrier ownership and epoch isolation, direct answer refusal | `crates/ck-cingulate/tests/live_daemon.rs`; daemon and SDK module serve in process over authenticated TCP, with scratch connection files and stores and seeded supervisor nonce records |
 | Exact current SDK/protocol release pins and lockfile resolutions | `crates/ck-cingulate/tests/dependencies.rs::current_subc_releases_are_exactly_pinned_and_locked` |
-| Wire compatibility with core's shapes | `crates/cingulate-vectors/tests/records.rs`, `requester.rs`, `consent.rs`, against `test-vectors/elicitation-records-v1/`, `elicitation-requester-v1/`, `consent-records-v1/` |
-| Corpus integrity | `crates/cingulate-vectors/tests/pins.rs` |
-| Danger option group and permissions/v1 contracts (vectors only) | `crates/cingulate-vectors/tests/contracts.rs`; `cargo run -p cingulate-vectors --example generate_vectors --locked -- --check` |
+| Wire compatibility with core's shapes | `crates/cingulate-vectors/tests/wire/records.rs`, `wire/requester.rs`, `cards/consent.rs`, against `test-vectors/elicitation-records-v1/`, `elicitation-requester-v1/`, `consent-records-v1/` |
+| Corpus integrity | `crates/cingulate-vectors/tests/wire/pins.rs` |
+| Danger option group and permissions/v1 contracts (vectors only) | `crates/cingulate-vectors/tests/wire/contracts.rs`; `cargo run -p cingulate-vectors --example generate_vectors --locked -- --check` |
 
 The gates are in [CONTRIBUTING.md](../CONTRIBUTING.md). All tests use scratch stores under the
 system temp directory.

@@ -280,7 +280,7 @@ their own Callosum codes, which this contract does not invent.
 
 ## Executable checks
 
-`crates/cingulate-vectors/tests/phone.rs` checks the served examples, hashes,
+`crates/cingulate-vectors/tests/cards/phone.rs` checks the served examples, hashes,
 param spellings, identity-key behavior, answer outcomes and get retention.
 `crates/ck-cingulate/tests/module.rs` checks conditional polling, all durable
 pending events, read-triggered expiry, reopen, continuation and waiter deadlines.

@@ -1,5 +1,4 @@
-#[path = "permissions.rs"]
-mod permissions;
+use crate::served_permissions as permissions;
 
 use std::{
     fs,
