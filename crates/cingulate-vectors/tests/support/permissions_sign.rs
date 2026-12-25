@@ -765,6 +765,13 @@ async fn refusals() -> Value {
         cases.insert(format!("remove_a_shared_denial_{name}"), case);
     }
 
+    let unsigned = scene.denied(&Refusal::new(3, &["news@example.com"]));
+    let id = unsigned["id"].as_str().unwrap();
+    scene.modules.records.lock().unwrap().remove(id);
+    let case = scene.prepare("lift", &[unsigned]).await;
+    assert_eq!(case["reply"]["code"], "record_not_ready");
+    cases.insert("prepare_a_lift_before_the_denial_is_signed".into(), case);
+
     let phone = Device::p256(7);
     let prepared = scene.prepare("lift", &[deny]).await;
     let record =

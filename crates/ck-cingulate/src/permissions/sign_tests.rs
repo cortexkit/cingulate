@@ -1414,6 +1414,26 @@ async fn every_changed_row_is_named_at_once() {
     );
 }
 
+/// A new denial is listed at once, but can only be lifted when its signed record is there.
+#[tokio::test]
+async fn a_denial_without_its_signed_record_can_be_lifted_later() {
+    let page = Page::new();
+    let refusal = Refused::new(1);
+    let row = page.denied("plexus", &refusal);
+    let gone = PermissionsCallError::Refused("not_found".into());
+    for answer in [Ok(json!({"outcome":"not_found"})), Err(gone)] {
+        page.answers("plexus", &row["id"], answer);
+        let reply = page.prepare("lift", std::slice::from_ref(&row)).await;
+        assert_eq!(
+            reply.unwrap(),
+            json!({"outcome":"refused","code":"record_not_ready","targets":named(&[&row])})
+        );
+    }
+    page.holds("plexus", &row["id"], &refusal.container());
+    let reply = page.prepare("lift", &[row]).await.unwrap();
+    assert_eq!(reply["records"].as_array().unwrap().len(), 1);
+}
+
 /// A module can only list what it enforces itself: its rows must not make a person
 /// sign a permission of another module.
 #[tokio::test]

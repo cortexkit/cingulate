@@ -110,6 +110,8 @@ pub(super) enum Problem {
     Unreachable,
     /// The row is gone, or it isn't any more what the person saw.
     Changed,
+    /// The module lists a denial whose signed record it doesn't have yet.
+    NotReady,
 }
 
 impl Problem {
@@ -118,6 +120,7 @@ impl Problem {
             Self::NotAProvider => "not_a_provider",
             Self::Unreachable => "module_unreachable",
             Self::Changed => "row_changed",
+            Self::NotReady => "record_not_ready",
         }
     }
 }
@@ -329,15 +332,25 @@ pub(super) async fn read_record(
     match reply {
         Ok(Ok(reply)) => read_reply(action, module, digest, &reply),
         Ok(Err(PermissionsCallError::Refused(code))) if code == "not_found" => {
-            Err(Problem::Changed)
+            Err(not_found(action))
         }
         _ => Err(Problem::Unreachable),
     }
 }
 
+/// What it means that a module lists a row but has no record for it. A denial counts on
+/// its own computer from the moment that somebody says it, and its signed record comes
+/// back a little later. A permission is listed because of its record.
+fn not_found(action: Action) -> Problem {
+    match action {
+        Action::Confirm => Problem::Changed,
+        Action::Lift => Problem::NotReady,
+    }
+}
+
 fn read_reply(action: Action, module: &str, digest: &str, reply: &Value) -> Result<Read, Problem> {
     if reply["outcome"] == "not_found" {
-        return Err(Problem::Changed);
+        return Err(not_found(action));
     }
     let held = reply["container_b64url"]
         .as_str()

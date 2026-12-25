@@ -108,7 +108,8 @@ for byte as the module holds it:
   id, as in [a filing](consent-requester-v2.md#grant-cards-0450). They aren't signed and change nothing.
   Approvals ignores a name that isn't fit to show, one for a subject that isn't in
   the record, and one for a secret. Without a name, a sentence shows the id.
-- An unknown id, and a row without a shared record, refuse `not_found`.
+- An unknown id, and a row without a shared record, refuse `not_found`. So does a
+  denial whose signed record hasn't come back yet.
 
 ### `permissions.revoke {id}`
 
@@ -1303,6 +1304,7 @@ table:
 | `not_a_provider` | The module holds no permissions. |
 | `module_unreachable` | The module's list or its `permissions.record` can't be read now. |
 | `row_changed` | The row is gone, has another record, or isn't one that this action fits: for `confirm` one that waits, for `lift` a shared denial. Also when the permission has ended, and when the module's container can't be read, doesn't hold the row or is another module's. Read the list again. |
+| `record_not_ready` | (0.82.0) Only for `lift`: the module lists the denial, but doesn't have its signed record yet. A denial counts on its own computer at once and gets its signature a little later, normally within seconds. Say that it can be lifted in a moment. |
 
 A request of another shape, with more than 64 targets or without the client feature,
 refuses with the error `elicitation_invalid_request`. Permissions that are too long for
