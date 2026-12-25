@@ -59,7 +59,10 @@ jobs:
           toolchain: "1.100.1"
           components: clippy, rustfmt
 
-      - uses: Swatinem/rust-cache@bc2d2e71bd35c5549942babaa51a89c586b981d1 # v2.8.1
+      # Older versions of this action kept almost none of the built dependencies: they
+      # didn't know the folder layout of Cargo's newer versions, and on macOS they
+      # couldn't start Cargo while saving.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
       - name: Format check
         run: cargo fmt --all -- --check
@@ -87,7 +90,7 @@ jobs:
         with:
           toolchain: "1.100.1"
 
-      - uses: Swatinem/rust-cache@bc2d2e71bd35c5549942babaa51a89c586b981d1 # v2.8.1
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
       - name: Vector corpora match their generators
         run: bash scripts/check-vectors.sh
