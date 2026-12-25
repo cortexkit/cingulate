@@ -72,24 +72,9 @@ async fn a_list_holds_exactly_the_records_of_a_large_card() {
     .await;
     let replaced = [&digests[1..], std::slice::from_ref(&foreign)].concat();
     refused(&f, &phone, full.approve(&id, &device, &replaced), message).await;
-    let mut over = full.approve(&id, &device, &digests);
-    let mut list = [&digests[..], std::slice::from_ref(&foreign)].concat();
-    list.sort();
-    over["grantListSignature"]["digests"] = json!(list);
-    let message = "grantListSignature.digests must be an array of 2 to 32 digests";
-    refused(&f, &phone, over, message).await;
-
-    let nearly_full = Card::many(31);
-    let (f, id) = nearly_full.file().await;
-    let extra = [&nearly_full.digests()[..], &[foreign]].concat();
+    let extra = [&digests[..], &[foreign]].concat();
     let message = "grantListSignature.digests holds a digest that is not of a record";
-    refused(
-        &f,
-        &phone,
-        nearly_full.approve(&id, &device, &extra),
-        message,
-    )
-    .await;
+    refused(&f, &phone, full.approve(&id, &device, &extra), message).await;
 }
 
 /// Every approving route may send either form while the apps change over, and

@@ -651,7 +651,7 @@ fn permissions_sign_manifest_covers_exact_bytes() {
     let name = "permissions-sign-v1";
     pin(
         name,
-        "25d4c42068f79db0ba41cfc8191fcafb6ff3475c9801e358db8aa06f5af3329b",
+        "12a28f034a048429de65cf7ef692fbbc56b8867faa5f43815e749e4b13cd16d4",
     );
     coverage(name, 5);
 }
@@ -1055,7 +1055,7 @@ fn grant_card_batch_v2_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "grant-card-batch-v2";
     pin(
         name,
-        "3accae6b2dc099a356a1849cac961c966ad13c1770d12db1107a66fc849a1bca",
+        "67b34f0fe75df359a105216cd2182f4ce3222a373eeaa3866eee06c29b04b3d2",
     );
     coverage(name, 8);
 }
@@ -1065,7 +1065,7 @@ fn flow_install_grants_v2_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "flow-install-grants-v2";
     pin(
         name,
-        "6a1fab41c2d7c2c6adf5f0260290f918e45cdcd39b288d2d5f9ae181cd23782c",
+        "142f54af71b162c531e6bf10b9c81da5538248931333aa84da3cde39ebaf83f5",
     );
     coverage(name, 12);
 }
@@ -1085,7 +1085,7 @@ fn deny_payload_v1_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "deny-payload-v1";
     pin(
         name,
-        "e1d123e1761fe4640d2fc46bf107183bc704c883c46d0f543c1fb8bc49397e60",
+        "68f62121d64a6bf03ed62e6223644fd7787b003e2a755119d748b4015e194382",
     );
     coverage(name, 4);
 }

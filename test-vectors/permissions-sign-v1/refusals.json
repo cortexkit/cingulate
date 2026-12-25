@@ -1,4 +1,31 @@
 {
+  "prepare_a_lift_before_the_denial_is_signed": {
+    "method": "permissions.prepare",
+    "module_records": [],
+    "params": {
+      "action": "lift",
+      "clientFeatures": [
+        "permissions-sign"
+      ],
+      "targets": [
+        {
+          "id": "no-3",
+          "module": "plexus",
+          "record_digest": "cda4e5c6eb68c45f28f04dd263cf32627975cafb8aed8999f50d7f38a0279382"
+        }
+      ]
+    },
+    "reply": {
+      "code": "record_not_ready",
+      "outcome": "refused",
+      "targets": [
+        {
+          "id": "no-3",
+          "module": "plexus"
+        }
+      ]
+    }
+  },
   "prepare_a_repeated_row": {
     "error": {
       "code": "elicitation_invalid_request",
@@ -131,10 +158,10 @@
       ]
     }
   },
-  "prepare_more_than_32_targets": {
+  "prepare_more_than_64_targets": {
     "error": {
       "code": "elicitation_invalid_request",
-      "message": "targets must hold 1 to 32 entries"
+      "message": "targets must hold 1 to 64 entries"
     },
     "method": "permissions.prepare",
     "params": {
@@ -307,6 +334,166 @@
           "id": "mail-32",
           "module": "plexus",
           "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-33",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-34",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-35",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-36",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-37",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-38",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-39",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-40",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-41",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-42",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-43",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-44",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-45",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-46",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-47",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-48",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-49",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-50",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-51",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-52",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-53",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-54",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-55",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-56",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-57",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-58",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-59",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-60",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-61",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-62",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-63",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "id": "mail-64",
+          "module": "plexus",
+          "record_digest": "0000000000000000000000000000000000000000000000000000000000000000"
         }
       ]
     }
@@ -314,7 +501,7 @@
   "prepare_no_targets": {
     "error": {
       "code": "elicitation_invalid_request",
-      "message": "targets must hold 1 to 32 entries"
+      "message": "targets must hold 1 to 64 entries"
     },
     "method": "permissions.prepare",
     "params": {
