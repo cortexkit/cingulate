@@ -32,9 +32,11 @@ CK_EMIT_SESSION_CARD_VECTORS=1 cargo test --locked -p cingulate-vectors --test c
   cards::session_cards::quick_session_cards_offer_only_one_time_choices -- --exact
 ```
 
-The other tests of this kind are in `cards::answer_any_device`, `secrets::vault_access` and
-`wire::consent_requester_astrocyte`. Check that the output says `1 passed`: with a wrong name
-nothing is written, and the command still succeeds.
+More tests of this kind are in `cards::answer_any_device`, `wire::consent_requester_astrocyte`,
+`permissions_page::permissions_secret_fleet` and `secrets::`, there in `vault_access` and the
+three modules whose names start with `desktop_` and that read a `CK_EMIT_…` variable. Check
+that the output says `1 passed`: if you mistype the test's name, no test runs and nothing is
+written, and the command still succeeds.
 
 The commands with `--example` work unchanged, with one exception: the three folders
 `basal-flow-install-cards-served-*` name a feature `ck-cingulate/dev-local-operator` that no
