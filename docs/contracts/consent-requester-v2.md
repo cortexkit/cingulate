@@ -908,6 +908,13 @@ card. Its answer is the choice for this computer.
   `subject_names` is optional. `local_label` follows the rule for `label`. It says
   what an answer without a signature allows, and is all that an app without the
   feature shows.
+- `detail`, `prompt` and `facts` are the same for every app, so they must not say that
+  the choice counts on several computers. An app that can sign names the computers from
+  the record.
+- If the choice always needs the check, put
+  [`require_presence: true`](#a-choice-with-its-own-check-0700) on the option. Without
+  it, an answer without a signature follows the card and, with `everyday`, the
+  person's setting.
 - At most 3 options of a card can have a `grant`, each with `effect: "grant"` and
   without `once: true`.
 - The record and payload are checked as on a [grant card](#grant-cards-0450). Also,
