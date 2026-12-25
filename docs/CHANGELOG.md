@@ -4,6 +4,8 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## Unreleased
 
+## 0.86.0 (ck-cingulate), 0.19.57 (cingulate-vectors)
+
 - A module that waits for an app to be updated can say on which paired device
   (`name` in `consent.app_features`), for example an old phone in a drawer.
 - When an answer reaches a Fonso after its call has ended, the message can say what was asked, such as
