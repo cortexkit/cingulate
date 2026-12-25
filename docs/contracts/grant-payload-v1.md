@@ -20,9 +20,12 @@ The enforcing guard MUST check each action's definition digest, label and
 effect against its own vocabulary and recompute each resource label from its
 key. (The decoder itself checks the labels of `email` and `website`.) Before it
 applies a permission, the guard MUST ask whether a
-[refusal covers the request](deny-payload-v1.md#does-a-refusal-cover-a-request). `keep_existing` is only for the credential vault's one-time migration:
-the vault MUST refuse it as `keep_existing_not_covered` unless migration is in
-progress and every row is covered by the frozen policy for that batch. These
+[refusal covers the request](deny-payload-v1.md#does-a-refusal-cover-a-request). `keep_existing`
+asks the person to keep, as signed permissions, what they had allowed before. Two
+modules use it: the credential vault once, when it changes over to signed permissions,
+and Service Connections when a computer joins the person's other ones. The guard MUST
+refuse a row for anything that wasn't allowed before. The vault refuses such a record as
+`keep_existing_not_covered`, also while no change-over is in progress. These
 are guard checks, not payload decoder checks.
 
 ## Canonical bytes and record checks

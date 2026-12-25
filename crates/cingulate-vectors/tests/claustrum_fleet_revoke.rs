@@ -300,3 +300,101 @@ async fn vault_revoke_replays_first_removal_and_distinguishes_the_scoped_and_dir
     }
     assert!(fixture.publisher.calls.lock().unwrap().is_empty());
 }
+
+/// The vault with a bot that has two rows: its main one, and one for starting test
+/// runs, whose id is the main one's with a suffix.
+struct VaultWithABot {
+    catalog: Runtime,
+    cases: BTreeMap<String, Value>,
+    list: Mutex<&'static str>,
+    calls: Mutex<Vec<Value>>,
+}
+
+impl VaultWithABot {
+    fn new() -> Arc<Self> {
+        let cases: Vec<Value> = serde_json::from_str(include_str!(
+            "../../ck-cingulate/tests/fixtures/claustrum-start-row-v1/cases.json"
+        ))
+        .unwrap();
+        let named = cases
+            .into_iter()
+            .map(|case| (case["case"].as_str().unwrap().to_owned(), case));
+        Arc::new(Self {
+            catalog: Runtime::new(vec![Provider::new(MODULE, json!([]))]),
+            cases: named.collect(),
+            list: Mutex::new("list-before"),
+            calls: Mutex::default(),
+        })
+    }
+    fn rows(&self, list: &str) -> Vec<Value> {
+        let rows = self.cases[list]["reply"]["result"]["grants"].as_array();
+        rows.unwrap().clone()
+    }
+}
+
+#[async_trait]
+impl PermissionsRuntime for VaultWithABot {
+    async fn catalog(&self) -> Result<PermissionsCatalog, String> {
+        self.catalog.catalog().await
+    }
+    async fn call(
+        &self,
+        module: &str,
+        method: &str,
+        params: Value,
+    ) -> Result<Value, PermissionsCallError> {
+        Ok(match (module, method) {
+            (MODULE, LIST) => json!({"grants": self.rows(*self.list.lock().unwrap())}),
+            (MODULE, REVOKE) => {
+                // The recorded removal that was asked with exactly these parameters.
+                let (case, next) = [
+                    ("remove-start-row", "list-after-removing-the-start-row"),
+                    ("remove-main-row", "list-after-removing-the-main-row"),
+                ]
+                .into_iter()
+                .find(|(case, _)| self.cases[*case]["request"]["params"] == params)
+                .unwrap_or_else(|| panic!("not recorded: {params}"));
+                *self.list.lock().unwrap() = next;
+                self.calls.lock().unwrap().push(json!(case));
+                self.cases[case]["reply"]["result"].clone()
+            }
+            _ => return Err(PermissionsCallError::Refused("unknown_method".into())),
+        })
+    }
+}
+
+#[tokio::test]
+async fn starting_test_runs_is_removed_without_the_bots_other_rights_and_with_them() {
+    for (row, removed, left) in [(1, "remove-start-row", 1), (0, "remove-main-row", 0)] {
+        let vault = VaultWithABot::new();
+        let fixture = DurableFixture::open_with_machine(vault.clone(), false, Some(LOCAL)).await;
+        let list = || async {
+            let reply =
+                permissions::call(&fixture.handler, &permissions::phone(), LIST_ALL, json!({}))
+                    .await
+                    .unwrap();
+            assert_eq!(reply["modules"][0]["status"], "ok");
+            reply["modules"][0]["grants"].as_array().unwrap().clone()
+        };
+        let shown = |rows: &[Value]| -> Vec<Value> {
+            let texts = ["id", "scope_label", "subject_label"];
+            rows.iter()
+                .map(|row| texts.iter().map(|text| row[*text].clone()).collect())
+                .collect()
+        };
+        let before = list().await;
+        assert_eq!(shown(&before), shown(&vault.rows("list-before")));
+
+        let target = json!({"module": MODULE, "id": before[row]["id"]});
+        let outcome = permissions::confirmed_phone_revoke(&fixture.handler, target)
+            .await
+            .unwrap();
+        assert_eq!(outcome, json!({"outcome": "revoked"}), "{removed}");
+        assert_eq!(*vault.calls.lock().unwrap(), [json!(removed)]);
+
+        // Removing the main row ends both, although only one id was sent.
+        let after = list().await;
+        assert_eq!(after.len(), left, "{removed}: {after:?}");
+        assert_eq!(shown(&after), shown(&before[..left]), "{removed}");
+    }
+}

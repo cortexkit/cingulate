@@ -216,6 +216,75 @@ async fn vault_recorded_requests_and_confirmations_settle_each_removal() {
     }
 }
 
+/// The vault lists a bot's permission to start test runs as a row of its own. That
+/// row's id is the id of the bot's main row with a suffix.
+#[tokio::test]
+async fn a_bots_main_row_and_its_row_for_starting_test_runs_are_removed_by_their_exact_ids() {
+    let cases: Vec<Value> = serde_json::from_str(include_str!(
+        "../../tests/fixtures/claustrum-start-row-v1/cases.json"
+    ))
+    .unwrap();
+    assert_eq!(cases[0]["case"], "list-before");
+    let listed = cases[0]["reply"]["result"]["grants"].as_array().unwrap();
+    let events: Vec<_> = cases
+        .iter()
+        .filter(|case| case.get("event").is_some())
+        .collect();
+    assert_eq!(events.len(), 5);
+    for case in events {
+        let name = &case["case"];
+        let (_dir, handler, clock, publisher) = setup().await;
+        let mut expected = case["event"].clone();
+        let id = expected["grant_id"].as_str().unwrap().to_owned();
+        let at = expected["requested_at_ms"].as_i64().unwrap();
+        clock.0.store(at, Ordering::Relaxed);
+        let mut rows = listed.clone();
+        let row = rows.iter_mut().find(|row| row["id"] == id).unwrap();
+        // Every recorded scenario has its own grants.
+        if let Some(fleet) = expected.get("fleet") {
+            row["fleet"]["grant_id"] = fleet["grant_id"].clone();
+        }
+        let row = row.clone();
+        let fleet = permissions_fleet::Fleet::from_row(&row)
+            .map(|fleet| fleet.snapshot("claustrum", &id, row.clone()));
+        handler
+            .inner
+            .grant_revokes
+            .observe_page("claustrum", 0, &rows, false);
+        handler
+            .queue_grant_revoke(
+                "claustrum",
+                &id,
+                fleet
+                    .as_ref()
+                    .map(|row| (row, expected.get("fleet").is_some())),
+                false,
+            )
+            .await
+            .unwrap();
+        let sent = serde_json::to_value(&publisher.calls.lock().unwrap()[0]).unwrap();
+        // For information only, so the recorded events leave it out.
+        expected["granted_at_ms"] = row["granted_at_ms"].clone();
+        expected["revoke_id"] = sent["revoke_id"].clone();
+        assert_eq!(sent, expected, "{name}");
+
+        let waiting = || handler.with_store(ConsentStore::pending_grant_revokes);
+        // The other row of the bot isn't marked as waiting for its removal.
+        let only = BTreeMap::from([("claustrum".to_owned(), [(id.clone(), at)].into())]);
+        assert_eq!(waiting().await.unwrap(), only, "{name}");
+        let mut confirmation = case["confirmation"].clone();
+        confirmation["revoke_id"] = sent["revoke_id"].clone();
+        handler
+            .record_confirmation_from_holder(
+                "claustrum",
+                &serde_json::to_vec(&confirmation).unwrap(),
+            )
+            .await
+            .unwrap();
+        assert!(waiting().await.unwrap().is_empty(), "{name}");
+    }
+}
+
 #[tokio::test]
 async fn unlisted_holder_confirmation_is_dropped() {
     let (_dir, handler, _, publisher) = setup().await;
