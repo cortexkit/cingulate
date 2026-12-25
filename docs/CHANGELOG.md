@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.81.0 (ck-cingulate), 0.19.52 (cingulate-vectors)
+
 - On macOS, permission windows and privacy settings now call the module "Approvals" instead of
   "ck-cingulate": the macOS release ZIP holds the program inside `Approvals.app`. The release now
   requires subc-core 0.25.36 on every system, and on macOS version 15 or newer.
