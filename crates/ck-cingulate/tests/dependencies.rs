@@ -23,15 +23,15 @@ fn current_subc_releases_are_exactly_pinned_and_locked() {
     for (manifest, client_pin) in [
         (
             include_str!("../Cargo.toml"),
-            "subc-client-rs = \"=0.52.27\"",
+            "subc-client-rs = \"=0.52.28\"",
         ),
         // The vectors crate records served samples through the SDK's fake daemon.
         (
             include_str!("../../cingulate-vectors/Cargo.toml"),
-            "subc-client-rs = { version = \"=0.52.27\", features = [\"test-support\"] }",
+            "subc-client-rs = { version = \"=0.52.28\", features = [\"test-support\"] }",
         ),
     ] {
-        for pin in [client_pin, "subc-protocol = \"=0.40.13\""] {
+        for pin in [client_pin, "subc-protocol = \"=0.40.14\""] {
             assert!(
                 manifest.lines().any(|line| line == pin),
                 "missing exact pin {pin}"
@@ -40,8 +40,8 @@ fn current_subc_releases_are_exactly_pinned_and_locked() {
     }
     let manifest = include_str!("../Cargo.toml");
     for pin in [
-        "subc-client-rs = { version = \"=0.52.27\", features = [\"test-support\"] }",
-        "subc-daemon = { version = \"=0.72.1\", features = [\"test-support\"] }",
+        "subc-client-rs = { version = \"=0.52.28\", features = [\"test-support\"] }",
+        "subc-daemon = { version = \"=0.73.0\", features = [\"test-support\"] }",
         "subc-transport = \"=0.20.3\"",
         "cortexkit-test-support = \"=0.1.19\"",
     ] {
@@ -50,12 +50,12 @@ fn current_subc_releases_are_exactly_pinned_and_locked() {
             "missing exact pin {pin}"
         );
     }
-    assert_eq!(locked_versions("subc-client-rs"), ["0.52.27"]);
+    assert_eq!(locked_versions("subc-client-rs"), ["0.52.28"]);
     // One version of each wire crate: the test daemon speaks the same release
     // lines as the client in the shipped program.
-    assert_eq!(locked_versions("subc-protocol"), ["0.40.13"]);
-    assert_eq!(locked_versions("subc-control"), ["0.52.20"]);
-    assert_eq!(locked_versions("subc-daemon"), ["0.72.1"]);
+    assert_eq!(locked_versions("subc-protocol"), ["0.40.14"]);
+    assert_eq!(locked_versions("subc-control"), ["0.52.21"]);
+    assert_eq!(locked_versions("subc-daemon"), ["0.73.0"]);
     assert_eq!(locked_versions("subc-transport"), ["0.20.3"]);
     assert_eq!(locked_versions("cortexkit-test-support"), ["0.1.19"]);
 }

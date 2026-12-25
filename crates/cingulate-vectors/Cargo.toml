@@ -29,7 +29,7 @@ rusqlite = { version = "0.43", features = ["bundled", "fallible_uint"] }
 serde_json = "1"
 serde_jcs = "0.2"
 sha2 = { version = "0.10", features = ["oid"] }
-subc-client-rs = { version = "=0.52.27", features = ["test-support"] }
-subc-protocol = "=0.40.13"
+subc-client-rs = { version = "=0.52.28", features = ["test-support"] }
+subc-protocol = "=0.40.14"
 tempfile = "3"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync", "time", "test-util"] }
