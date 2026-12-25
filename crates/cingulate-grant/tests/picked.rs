@@ -201,7 +201,7 @@ fn the_whole_offer_is_checked_also_what_nobody_ticked() {
     }
 }
 
-/// One record for each Fonso, so that a removal never touches another one.
+/// One record for each agent, so that a removal never touches another one.
 #[test]
 fn an_offer_has_at_most_64_records() {
     let with_records = |count: usize| {

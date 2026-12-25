@@ -1301,7 +1301,7 @@ async fn a_refused_publish_leaves_no_outbox_or_history_entries() {
     }
 }
 
-/// A plugin that somebody allows for many Fonsos at once.
+/// A plugin that somebody allows for many agents at once.
 #[tokio::test]
 async fn one_signature_publishes_as_many_permissions_as_it_can_cover() {
     let key = SigningKey::from_slice(&[7; 32]).unwrap();

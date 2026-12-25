@@ -1,5 +1,7 @@
 # Changelog
 
+A Fonso is what the CortexKit apps call an AI agent with a name and a memory of its own.
+
 ## Unreleased
 
 - One "Verify it's you" can cover up to 64 permissions instead of 32, for example when you allow a
