@@ -321,6 +321,13 @@ consent and informational macOS cards are unchanged.
 | Unknown id | `{ok:false, code:"not_found"}`. |
 | Non-phone caller | Transport refusal `elicitation_operator_required` (except `reserved:prefrontal` relays, whose parent identity and leg are checked separately). |
 
+**An app hears of its own answer twice, in either order.** As soon as an answer is
+stored, the card leaves `consent.list_pending` and `consent.watch_pending` sends its
+`changed` item. That can arrive before the reply to `consent.answer`. While its own
+answer is under way, an app therefore waits for the reply and doesn't say that the card
+was answered elsewhere. `answeredDevice` and `answeredSurface` of the settled card, also
+in `consent.get`, tell whose answer it was.
+
 A terminal phone projection keeps `outcome`, `answeredBy: "user" | "head"` when
 answered, `answeredAtMs`, and optional `note`. Explicit denial adds
 `code: "access_declined"`; refused records retain their named `access_*` outcome
