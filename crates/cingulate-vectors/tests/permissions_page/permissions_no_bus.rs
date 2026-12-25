@@ -1,7 +1,8 @@
 use crate::no_bus;
 use crate::served_permissions;
+use crate::whole_corpus;
 
-use std::{fs, sync::Arc, time::Duration};
+use std::{sync::Arc, time::Duration};
 
 use no_bus::{cases, DENY_ID, ID, MESSAGE, MODULE};
 use serde_json::{json, Value};
@@ -9,10 +10,7 @@ use served_permissions::{call, catalog_module, phone, DurableFixture, Runtime, N
 
 #[tokio::test]
 async fn no_bus_vectors_match_the_real_handler() {
-    let root = no_bus::corpus();
-    for (name, generated) in no_bus::generate().await {
-        assert_eq!(fs::read(root.join(name)).unwrap(), generated, "{name}");
-    }
+    whole_corpus::check(&no_bus::corpus(), no_bus::generate().await);
 }
 
 fn assert_nothing_stored_or_published(case: &Value) {

@@ -3,6 +3,7 @@ use crate::grant_card_secrets;
 use crate::grant_card_v2;
 use crate::support;
 use crate::watch_pending;
+use crate::whole_corpus;
 
 use std::fs;
 
@@ -10,50 +11,50 @@ use serde_json::json;
 
 #[tokio::test]
 async fn grant_card_served_vectors_match_live_handler() {
-    let root = support::corpus(grant_card::CORPUS);
-    for (name, bytes) in grant_card::generate().await {
-        assert_eq!(fs::read(root.join(name)).unwrap(), bytes, "{name}");
-    }
+    whole_corpus::check(
+        &support::corpus(grant_card::CORPUS),
+        grant_card::generate().await,
+    );
 }
 
 #[tokio::test]
 async fn grant_card_v2_served_vectors_match_live_handler() {
-    let root = support::corpus(grant_card_v2::CORPUS);
-    for (name, bytes) in grant_card_v2::generate().await {
-        assert_eq!(fs::read(root.join(name)).unwrap(), bytes, "{name}");
-    }
+    whole_corpus::check(
+        &support::corpus(grant_card_v2::CORPUS),
+        grant_card_v2::generate().await,
+    );
 }
 
 #[tokio::test]
 async fn grant_card_v2_1_served_vectors_match_live_handler() {
-    let root = support::corpus(grant_card_v2::CORPUS_VAULT);
-    for (name, bytes) in grant_card_v2::generate_vault().await {
-        assert_eq!(fs::read(root.join(name)).unwrap(), bytes, "{name}");
-    }
+    whole_corpus::check(
+        &support::corpus(grant_card_v2::CORPUS_VAULT),
+        grant_card_v2::generate_vault().await,
+    );
 }
 
 #[tokio::test]
 async fn grant_card_v2_2_served_vectors_match_live_handler() {
-    let root = support::corpus(grant_card_v2::CORPUS_V22);
-    for (name, bytes) in grant_card_v2::generate_v22().await {
-        assert_eq!(fs::read(root.join(name)).unwrap(), bytes, "{name}");
-    }
+    whole_corpus::check(
+        &support::corpus(grant_card_v2::CORPUS_V22),
+        grant_card_v2::generate_v22().await,
+    );
 }
 
 #[tokio::test]
 async fn grant_card_v2_3_served_vectors_match_live_handler() {
-    let root = support::corpus(grant_card_v2::CORPUS_V23);
-    for (name, bytes) in grant_card_v2::generate_v23().await {
-        assert_eq!(fs::read(root.join(name)).unwrap(), bytes, "{name}");
-    }
+    whole_corpus::check(
+        &support::corpus(grant_card_v2::CORPUS_V23),
+        grant_card_v2::generate_v23().await,
+    );
 }
 
 #[tokio::test]
 async fn grant_card_secrets_served_vectors_match_live_handler() {
-    let root = support::corpus(grant_card_secrets::CORPUS);
-    for (name, bytes) in grant_card_secrets::generate().await {
-        assert_eq!(fs::read(root.join(name)).unwrap(), bytes, "{name}");
-    }
+    whole_corpus::check(
+        &support::corpus(grant_card_secrets::CORPUS),
+        grant_card_secrets::generate().await,
+    );
 }
 
 /// Settings cards alone have rounds, and an app may send the round with every

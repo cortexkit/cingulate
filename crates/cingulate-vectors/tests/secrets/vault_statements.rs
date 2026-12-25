@@ -3,6 +3,7 @@
 
 use crate::support;
 use crate::vault_statements;
+use crate::whole_corpus;
 
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -448,8 +449,8 @@ fn recorded_envelopes_are_built_again_byte_for_byte() {
 
 #[test]
 fn published_samples_match_the_generator() {
-    let root = support::corpus(vault_statements::CORPUS);
-    for (name, bytes) in vault_statements::generate() {
-        assert_eq!(fs::read(root.join(&name)).unwrap(), bytes, "{name}");
-    }
+    whole_corpus::check(
+        &support::corpus(vault_statements::CORPUS),
+        vault_statements::generate(),
+    );
 }

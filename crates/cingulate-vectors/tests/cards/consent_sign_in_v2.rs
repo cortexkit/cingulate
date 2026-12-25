@@ -1,5 +1,6 @@
 use crate::consent_sign_in_v2;
 use crate::support;
+use crate::whole_corpus;
 
 #[tokio::test]
 async fn consent_sign_in_v2_samples_match_the_live_handler() {
@@ -13,14 +14,6 @@ async fn consent_sign_in_v2_samples_match_the_live_handler() {
             consent_sign_in_v2::generate_asked_by().await,
         ),
     ] {
-        let root = support::corpus(corpus);
-        for (name, bytes) in files {
-            let recorded = std::fs::read(root.join(&name))
-                .unwrap_or_else(|error| panic!("{corpus}/{name}: {error}"));
-            assert!(
-                recorded == bytes,
-                "{corpus}/{name} differs from the live handler"
-            );
-        }
+        whole_corpus::check(&support::corpus(corpus), files);
     }
 }

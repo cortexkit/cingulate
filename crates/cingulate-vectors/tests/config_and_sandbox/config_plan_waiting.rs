@@ -2,15 +2,14 @@ use crate::config_plan;
 use crate::config_plan_local;
 use crate::config_plan_waiting;
 use crate::support;
+use crate::whole_corpus;
 
 use serde_json::{json, Value};
 
 #[tokio::test]
 async fn config_plan_waiting_served_vectors_and_checksums() {
     let root = support::corpus(config_plan_waiting::CORPUS);
-    for (name, bytes) in config_plan_waiting::generate(&root).await {
-        assert_eq!(std::fs::read(root.join(&name)).unwrap(), bytes, "{name}");
-    }
+    whole_corpus::check(&root, config_plan_waiting::generate(&root).await);
 }
 
 /// An app that finds no deadline shows no countdown. A null or a made-up time

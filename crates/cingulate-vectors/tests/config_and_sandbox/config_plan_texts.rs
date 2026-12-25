@@ -2,6 +2,7 @@ use crate::config_plan;
 use crate::config_plan_local;
 use crate::config_plan_texts;
 use crate::support;
+use crate::whole_corpus;
 
 use config_plan_texts::{changed_in_place, directions_only_filing, filing, project_filing};
 use serde_json::{json, Value};
@@ -9,9 +10,7 @@ use serde_json::{json, Value};
 #[tokio::test]
 async fn config_plan_texts_served_vectors_and_checksums() {
     let root = support::corpus(config_plan_texts::CORPUS);
-    for (name, bytes) in config_plan_texts::generate(&root).await {
-        assert_eq!(std::fs::read(root.join(&name)).unwrap(), bytes, "{name}");
-    }
+    whole_corpus::check(&root, config_plan_texts::generate(&root).await);
 }
 
 /// The card members and the filing members that they come from.

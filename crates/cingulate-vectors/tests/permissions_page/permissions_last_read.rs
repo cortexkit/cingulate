@@ -1,11 +1,9 @@
 use crate::last_read;
+use crate::whole_corpus;
 
 #[tokio::test]
 async fn last_read_samples_replay_byte_for_byte() {
-    let root = last_read::corpus();
-    for (name, bytes) in last_read::generate().await {
-        assert_eq!(std::fs::read(root.join(name)).unwrap(), bytes, "{name}");
-    }
+    whole_corpus::check(&last_read::corpus(), last_read::generate().await);
 }
 
 #[tokio::test]

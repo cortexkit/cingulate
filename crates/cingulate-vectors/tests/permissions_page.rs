@@ -32,6 +32,8 @@ mod save_unconfirmed;
 #[path = "support/permissions.rs"]
 mod served_permissions;
 mod support;
+#[path = "support/whole_corpus.rs"]
+mod whole_corpus;
 
 mod permissions_page {
     mod claustrum_fleet_revoke;

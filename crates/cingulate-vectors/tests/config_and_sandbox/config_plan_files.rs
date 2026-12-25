@@ -3,6 +3,7 @@ use crate::config_plan_desktop;
 use crate::config_plan_files;
 use crate::config_plan_local;
 use crate::support;
+use crate::whole_corpus;
 
 use config_plan_files::{answer, card, filing, open, operator_reads, routes, PREDATES, SHOWS};
 use serde_json::{json, Value};
@@ -10,9 +11,7 @@ use serde_json::{json, Value};
 #[tokio::test]
 async fn config_plan_files_served_vectors_and_checksums() {
     let root = support::corpus(config_plan_files::CORPUS);
-    for (name, bytes) in config_plan_files::generate(&root).await {
-        assert_eq!(std::fs::read(root.join(&name)).unwrap(), bytes, "{name}");
-    }
+    whole_corpus::check(&root, config_plan_files::generate(&root).await);
 }
 
 /// An app that doesn't declare the feature must learn that something is

@@ -55,6 +55,8 @@ mod transient_preview_once;
 #[allow(dead_code)]
 #[path = "support/watch_pending.rs"]
 mod watch_pending;
+#[path = "support/whole_corpus.rs"]
+mod whole_corpus;
 #[path = "support/windows_paths.rs"]
 mod windows_paths;
 

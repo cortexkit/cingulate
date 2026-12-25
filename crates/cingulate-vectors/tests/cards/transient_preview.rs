@@ -1,5 +1,6 @@
 use crate::support;
 use crate::transient_preview;
+use crate::whole_corpus;
 
 use std::fs;
 
@@ -7,11 +8,10 @@ use serde_json::Value;
 
 #[tokio::test]
 async fn transient_preview_samples_match_the_live_handler() {
-    let root = support::corpus(transient_preview::CORPUS);
-    for (name, bytes) in transient_preview::generate().await {
-        let recorded = fs::read(root.join(&name)).unwrap_or_else(|error| panic!("{name}: {error}"));
-        assert!(recorded == bytes, "{name} differs from the live handler");
-    }
+    whole_corpus::check(
+        &support::corpus(transient_preview::CORPUS),
+        transient_preview::generate().await,
+    );
 }
 
 #[test]

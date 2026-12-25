@@ -51,6 +51,8 @@ mod vault_statements;
 #[allow(dead_code)]
 #[path = "support/watch_pending.rs"]
 mod watch_pending;
+#[path = "support/whole_corpus.rs"]
+mod whole_corpus;
 
 mod secrets {
     mod desktop_answers_requester;

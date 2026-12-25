@@ -1,12 +1,11 @@
 use crate::consent_sign_in;
 use crate::support;
+use crate::whole_corpus;
 
 #[tokio::test]
 async fn consent_sign_in_samples_match_the_live_handler() {
-    let root = support::corpus(consent_sign_in::CORPUS);
-    for (name, bytes) in consent_sign_in::generate().await {
-        let recorded =
-            std::fs::read(root.join(&name)).unwrap_or_else(|error| panic!("{name}: {error}"));
-        assert!(recorded == bytes, "{name} differs from the live handler");
-    }
+    whole_corpus::check(
+        &support::corpus(consent_sign_in::CORPUS),
+        consent_sign_in::generate().await,
+    );
 }

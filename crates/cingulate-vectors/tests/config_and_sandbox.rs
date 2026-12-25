@@ -17,6 +17,8 @@ mod config_plan_local;
 mod config_plan_texts;
 #[path = "support/config_plan_waiting.rs"]
 mod config_plan_waiting;
+#[path = "support/frozen_corpus.rs"]
+mod frozen_corpus;
 #[allow(dead_code)]
 #[path = "support/phone.rs"]
 mod phone;
@@ -28,6 +30,8 @@ mod support;
 #[allow(dead_code)]
 #[path = "support/watch_pending.rs"]
 mod watch_pending;
+#[path = "support/whole_corpus.rs"]
+mod whole_corpus;
 
 mod config_and_sandbox {
     mod config_plan;

@@ -1,18 +1,18 @@
 use crate::deny_revoke;
 use crate::save_unconfirmed;
 use crate::served_permissions;
+use crate::whole_corpus;
 
 use save_unconfirmed::{cases, record, single_params, ID, MESSAGE, MODULE, ROW_KEY};
 use serde_json::{json, Value};
 use served_permissions::NOW_MS;
-use std::fs;
 
 #[tokio::test]
 async fn save_unconfirmed_vectors_match_the_real_handler() {
-    let root = save_unconfirmed::corpus();
-    for (name, generated) in save_unconfirmed::generate().await {
-        assert_eq!(fs::read(root.join(name)).unwrap(), generated, "{name}");
-    }
+    whole_corpus::check(
+        &save_unconfirmed::corpus(),
+        save_unconfirmed::generate().await,
+    );
 }
 
 #[tokio::test]

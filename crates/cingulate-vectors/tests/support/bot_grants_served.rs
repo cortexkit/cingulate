@@ -450,7 +450,7 @@ pub async fn permissions_cases() -> Vec<(&'static str, Value)> {
     cases
 }
 
-pub async fn served_permissions_files() -> std::collections::BTreeMap<String, Vec<u8>> {
+async fn served_permissions_files() -> std::collections::BTreeMap<String, Vec<u8>> {
     let mut files = std::collections::BTreeMap::new();
     for (name, case) in permissions_cases().await {
         let canonical = serde_json::to_vec(&case).unwrap();
@@ -463,6 +463,20 @@ pub async fn served_permissions_files() -> std::collections::BTreeMap<String, Ve
             format!("{name}.json"),
             (serde_json::to_string_pretty(&case).unwrap() + "\n").into_bytes(),
         );
+    }
+    files
+}
+
+/// Every file of the folder but its README and its list of checksums.
+pub async fn generate() -> std::collections::BTreeMap<String, Vec<u8>> {
+    let mut files = served_permissions_files().await;
+    for (name, cases) in [
+        ("cases.json", generate_cases().await),
+        ("named-cards.json", named_cards().await),
+    ] {
+        let mut bytes = serde_json::to_vec_pretty(&cases).unwrap();
+        bytes.push(b'\n');
+        files.insert(name.to_owned(), bytes);
     }
     files
 }

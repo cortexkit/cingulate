@@ -1,6 +1,7 @@
 use crate::sandbox_escape;
 use crate::support;
 use crate::watch_pending;
+use crate::whole_corpus;
 
 use std::{sync::Arc, time::Duration};
 
@@ -1056,16 +1057,13 @@ async fn capability_and_served_vector_bytes_are_pinned() {
         .as_array()
         .unwrap()
         .contains(&json!("sandbox-escape-always/v1")));
-    let root = support::corpus(CORPUS);
-    for (name, bytes) in generate().await {
-        assert_eq!(std::fs::read(root.join(name)).unwrap(), bytes, "{name}");
-    }
+    whole_corpus::check(&support::corpus(CORPUS), generate().await);
 }
 
 #[tokio::test]
 async fn worker_title_served_vector_bytes_are_pinned() {
-    let root = support::corpus(WORKER_TITLE_CORPUS);
-    for (name, bytes) in generate_worker_title().await {
-        assert_eq!(std::fs::read(root.join(name)).unwrap(), bytes, "{name}");
-    }
+    whole_corpus::check(
+        &support::corpus(WORKER_TITLE_CORPUS),
+        generate_worker_title().await,
+    );
 }

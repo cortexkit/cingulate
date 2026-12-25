@@ -1,7 +1,7 @@
 use crate::email;
 use crate::gmail_send_card;
-
 use crate::support;
+use crate::whole_corpus;
 
 use std::{collections::BTreeMap, fs};
 
@@ -82,16 +82,7 @@ fn versions() -> [gmail_send_card::Version; 2] {
 #[tokio::test]
 async fn gmail_send_card_samples_match_the_live_handler() {
     for version in versions() {
-        let root = support::corpus(version.corpus);
-        for (name, bytes) in version.generate().await {
-            let recorded = fs::read(root.join(&name))
-                .unwrap_or_else(|error| panic!("{}: {name}: {error}", version.corpus));
-            assert_eq!(
-                recorded, bytes,
-                "{}/{} differs from the live handler",
-                version.corpus, name
-            );
-        }
+        whole_corpus::check(&support::corpus(version.corpus), version.generate().await);
     }
 }
 

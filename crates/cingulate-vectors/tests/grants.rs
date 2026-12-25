@@ -70,6 +70,8 @@ mod transient_preview;
 #[allow(dead_code)]
 #[path = "support/watch_pending.rs"]
 mod watch_pending;
+#[path = "support/whole_corpus.rs"]
+mod whole_corpus;
 
 mod grants {
     mod apple_mail_send_card;

@@ -34,17 +34,7 @@ async fn main() {
     let corpus = bot_grants_served::CORPUS;
     let root = support::corpus(corpus);
 
-    let cases = bot_grants_served::generate_cases().await;
-    let mut cases_bytes = serde_json::to_vec_pretty(&cases).unwrap();
-    cases_bytes.push(b'\n');
-    let mut files = std::collections::BTreeMap::new();
-    files.insert("cases.json".to_owned(), cases_bytes);
-    let mut named = serde_json::to_vec_pretty(&bot_grants_served::named_cards().await).unwrap();
-    named.push(b'\n');
-    files.insert("named-cards.json".to_owned(), named);
-    for (name, bytes) in bot_grants_served::served_permissions_files().await {
-        files.insert(name, bytes);
-    }
+    let mut files = bot_grants_served::generate().await;
     let readme = fs::read(root.join("README.md")).unwrap();
     let mut sums = String::new();
     let mut listed: Vec<(&String, &Vec<u8>)> = files.iter().collect();

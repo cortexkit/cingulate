@@ -3,6 +3,7 @@ use crate::grant_card;
 use crate::secret_rule_port;
 use crate::secret_use;
 use crate::support;
+use crate::whole_corpus;
 
 use secret_rule_port::{
     call, install_filing, install_uses, payload_with, permission_filing, permission_fixture, routes,
@@ -11,12 +12,10 @@ use serde_json::json;
 
 #[tokio::test]
 async fn secret_rule_port_samples_match_the_live_handler() {
-    let root = support::corpus(secret_rule_port::CORPUS);
-    for (name, bytes) in secret_rule_port::generate().await {
-        let recorded =
-            std::fs::read(root.join(&name)).unwrap_or_else(|error| panic!("{name}: {error}"));
-        assert!(recorded == bytes, "{name} differs from the live handler");
-    }
+    whole_corpus::check(
+        &support::corpus(secret_rule_port::CORPUS),
+        secret_rule_port::generate().await,
+    );
 }
 
 #[tokio::test]

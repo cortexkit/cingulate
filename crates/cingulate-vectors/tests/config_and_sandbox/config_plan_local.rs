@@ -3,6 +3,7 @@ use crate::config_plan_desktop;
 use crate::config_plan_local;
 use crate::support;
 use crate::watch_pending;
+use crate::whole_corpus;
 
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
 use serde_json::{json, Value};
@@ -10,9 +11,7 @@ use serde_json::{json, Value};
 #[tokio::test]
 async fn config_plan_local_served_vectors_and_checksums() {
     let root = support::corpus(config_plan_local::CORPUS);
-    for (name, bytes) in config_plan_local::generate(&root).await {
-        assert_eq!(std::fs::read(root.join(&name)).unwrap(), bytes, "{name}");
-    }
+    whole_corpus::check(&root, config_plan_local::generate(&root).await);
 }
 
 fn operator_card(read: &Value) -> Value {

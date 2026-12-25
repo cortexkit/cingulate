@@ -1,12 +1,11 @@
 use crate::sandbox_escape_desktop;
 use crate::support;
-
-use std::fs;
+use crate::whole_corpus;
 
 #[tokio::test]
 async fn desktop_sandbox_escape_vectors_match_trusted_handler() {
-    let root = support::corpus(sandbox_escape_desktop::CORPUS);
-    for (name, generated) in sandbox_escape_desktop::generate().await {
-        assert_eq!(fs::read(root.join(name)).unwrap(), generated, "{name}");
-    }
+    whole_corpus::check(
+        &support::corpus(sandbox_escape_desktop::CORPUS),
+        sandbox_escape_desktop::generate().await,
+    );
 }

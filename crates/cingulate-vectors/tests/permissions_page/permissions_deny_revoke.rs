@@ -1,14 +1,11 @@
 use crate::deny_revoke;
+use crate::whole_corpus;
 
 use serde_json::{json, Value};
-use std::fs;
 
 #[tokio::test]
 async fn deny_revoke_vectors_match_the_real_handler() {
-    let root = deny_revoke::corpus();
-    for (name, generated) in deny_revoke::generate().await {
-        assert_eq!(fs::read(root.join(name)).unwrap(), generated, "{name}");
-    }
+    whole_corpus::check(&deny_revoke::corpus(), deny_revoke::generate().await);
 }
 
 fn operation(case: &Value) -> &str {

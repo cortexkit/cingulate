@@ -1,5 +1,6 @@
 use crate::permissions_incomplete;
 use crate::served_permissions;
+use crate::whole_corpus;
 
 use std::{collections::BTreeMap, fs};
 
@@ -48,10 +49,7 @@ fn load_samples() -> BTreeMap<String, Value> {
 
 #[tokio::test]
 async fn incomplete_samples_replay_byte_for_byte() {
-    let root = corpus();
-    for (name, bytes) in permissions_incomplete::generate().await {
-        assert_eq!(fs::read(root.join(name)).unwrap(), bytes, "{name}");
-    }
+    whole_corpus::check(&corpus(), permissions_incomplete::generate().await);
 }
 
 #[test]

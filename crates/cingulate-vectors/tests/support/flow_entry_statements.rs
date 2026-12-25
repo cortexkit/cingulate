@@ -428,12 +428,19 @@ pub async fn generate() -> BTreeMap<String, Vec<u8>> {
     files
 }
 
+/// Compare the generated files with the folder, byte for byte, and the folder's
+/// list of files with the generated names, so a stray file also fails.
 pub fn check(files: BTreeMap<String, Vec<u8>>) {
     let root = corpus(CORPUS);
+    let listed: std::collections::BTreeSet<String> = fs::read_dir(&root)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect();
+    assert_eq!(listed, files.keys().cloned().collect());
     for (name, bytes) in files {
         assert!(
             fs::read(root.join(&name)).is_ok_and(|actual| actual == bytes),
-            "unpinned {name}"
+            "{CORPUS}/{name} differs from the handler's output"
         );
     }
 }
