@@ -6,6 +6,10 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
+# As in CI: tests don't wait for the disk after each commit of their throwaway stores.
+# A `cargo` command without this variable builds SQLite again, and what depends on it.
+export LIBSQLITE3_FLAGS="-DSQLITE_DEFAULT_SYNCHRONOUS=0 -DSQLITE_DEFAULT_WAL_SYNCHRONOUS=0"
+
 step() { printf '\n== %s\n' "$*"; }
 
 step "format"

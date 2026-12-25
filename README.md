@@ -92,6 +92,14 @@ cargo test --workspace --all-targets --locked
 ./scripts/gate.sh        # everything CI checks: format, clippy, tests, vectors, independence
 ```
 
+Nearly every test opens a store, and SQLite waits for the disk after each commit. On Windows
+that makes the tests about three times slower. CI and `gate.sh` build SQLite without the wait;
+for your own test runs, set this variable (never for a build that you want to use):
+
+```sh
+export LIBSQLITE3_FLAGS="-DSQLITE_DEFAULT_SYNCHRONOUS=0 -DSQLITE_DEFAULT_WAL_SYNCHRONOUS=0"
+```
+
 The tests run the module in process, and the live-daemon tests start a real subc daemon in
 process over loopback, all with scratch stores under a temporary directory. Nothing touches a
 real CortexKit installation.

@@ -29,6 +29,11 @@ env:
   # Enough for the file and line in a backtrace. The rest of the debug information is
   # for a debugger, and writing it took most of the time that linking needs.
   CARGO_PROFILE_DEV_DEBUG: line-tables-only
+  # SQLite doesn't wait for the disk after each commit. Nearly every test opens a store
+  # that it deletes at the end, and on Windows most of the test time was this wait. It
+  # is a default built into SQLite, so it must never be set where a release is built;
+  # scripts/tests/test_release_flush.py checks that.
+  LIBSQLITE3_FLAGS: "-DSQLITE_DEFAULT_SYNCHRONOUS=0 -DSQLITE_DEFAULT_WAL_SYNCHRONOUS=0"
 
 jobs:
   # Runners are GitHub-hosted. Fork pull requests need no secrets: every Rust
@@ -69,6 +74,9 @@ jobs:
       # didn't know the folder layout of Cargo's newer versions, and on macOS they
       # couldn't start Cargo while saving.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          # The cache holds a built SQLite, so other flags need another cache.
+          env-vars: LIBSQLITE3_FLAGS
 
       - name: Format check
         run: cargo fmt --all -- --check
@@ -101,6 +109,9 @@ jobs:
           toolchain: "1.100.1"
 
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          # The cache holds a built SQLite, so other flags need another cache.
+          env-vars: LIBSQLITE3_FLAGS
 
       - name: Vector corpora match their generators
         run: bash scripts/check-vectors.sh
