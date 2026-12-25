@@ -394,7 +394,7 @@ jobs:
           rm -f "$CERTIFICATE_PATH"
 
       - name: Generate third-party notices
-        uses: cortexkit/commons/.github/actions/third-party-notices@43dd56f680310f2eef22b11b272d2497ef17caf0
+        uses: cortexkit/commons/.github/actions/third-party-notices@2cbfa6462aa620d61fbe8f6c3e7e9f77fc807f6c
         with:
           manifest-paths: crates/ck-cingulate/Cargo.toml
           target: ${{ matrix.notices_target || matrix.target }}
@@ -495,7 +495,7 @@ jobs:
           fi
 
       - name: Check third-party notices in the release ZIP
-        uses: cortexkit/commons/.github/actions/third-party-notices@43dd56f680310f2eef22b11b272d2497ef17caf0
+        uses: cortexkit/commons/.github/actions/third-party-notices@2cbfa6462aa620d61fbe8f6c3e7e9f77fc807f6c
         with:
           mode: check
           manifest-paths: crates/ck-cingulate/Cargo.toml
