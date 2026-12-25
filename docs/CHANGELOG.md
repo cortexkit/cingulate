@@ -4,6 +4,8 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## Unreleased
 
+## 0.82.0 (ck-cingulate), 0.19.53 (cingulate-vectors)
+
 - One "Verify it's you" can cover up to 64 permissions instead of 32, for example when you allow a
   plugin for all your Fonsos at once. Every computer needs `cortexkit-fleet-records` 0.2.5 for it.
 - A removed permission stays on the Permissions page as "removed" for its time, and can still be
