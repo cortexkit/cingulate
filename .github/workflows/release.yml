@@ -593,17 +593,54 @@ jobs:
           TAG: ${{ inputs.tag || github.ref_name }}
         run: gh release upload "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --clobber
 
-      - name: Upload rehearsal artifacts
-        if: github.event_name == 'workflow_dispatch' && inputs.rehearsal
+      # A rehearsal publishes nothing, so its packages are kept here. The macOS
+      # package is always needed by the job that starts it on the oldest macOS.
+      - name: Keep the package as an artifact
+        if: matrix.asset_os == 'darwin' || (github.event_name == 'workflow_dispatch' && inputs.rehearsal)
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: ck-cingulate-rehearsal-${{ matrix.asset_os }}-${{ matrix.asset_arch }}
+          name: ck-cingulate-${{ matrix.asset_os }}-${{ matrix.asset_arch }}
           path: |
             dist/ck-cingulate-${{ matrix.asset_os }}-${{ matrix.asset_arch }}.zip
             dist/ck-cingulate-${{ matrix.asset_os }}-${{ matrix.asset_arch }}.zip.sha256
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
+
+  # The finished app has to start on the oldest macOS that CortexKit supports, as a
+  # download from the web does: with the quarantine mark, for which macOS checks the
+  # notarization first.
+  oldest-macos:
+    name: Start the macOS app on macOS 15
+    needs: [prepare, assets]
+    runs-on: macos-15
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ck-cingulate-darwin-arm64
+      - name: Start the program inside the app
+        env:
+          EXPECTED: ck-cingulate ${{ needs.prepare.outputs.version }} (commit ${{ needs.prepare.outputs.checked_sha }})
+          XDG_DATA_HOME: ${{ runner.temp }}/data
+        run: |
+          set -euo pipefail
+          sw_vers
+          shasum -a 256 --check ck-cingulate-darwin-arm64.zip.sha256
+          ditto -x -k ck-cingulate-darwin-arm64.zip .
+          xattr -rw com.apple.quarantine "0081;$(printf %x "$(date +%s)");Safari;" Approvals.app
+          codesign --verify --strict --verbose=2 Approvals.app
+          xcrun stapler validate Approvals.app
+          spctl --assess --type execute --verbose=2 Approvals.app
+          program=Approvals.app/Contents/MacOS/ck-cingulate
+          version=$("$program" --version)
+          echo "$version"
+          [ "$version" = "$EXPECTED" ] || { echo "REFUSING: expected $EXPECTED" >&2; exit 1; }
+          "$program" --manifest | python3 -c 'import json, sys; json.load(sys.stdin)'
+          mkdir -p "$XDG_DATA_HOME"
+          "$program" doctor check --json
 
   # Publish last, and only when CI passed on the tagged commit and every platform
   # uploaded. A skipped or failed dependency leaves the release in draft, which is
@@ -612,7 +649,7 @@ jobs:
     permissions:
       contents: write
     name: Publish once every asset is verified
-    needs: [prepare, ci, assets]
+    needs: [prepare, ci, assets, oldest-macos]
     if: github.event_name != 'workflow_dispatch' || !inputs.rehearsal
     runs-on: ubuntu-latest
     steps:
