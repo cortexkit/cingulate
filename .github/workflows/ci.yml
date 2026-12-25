@@ -26,6 +26,9 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
+  # Enough for the file and line in a backtrace. The rest of the debug information is
+  # for a debugger, and writing it took most of the time that linking needs.
+  CARGO_PROFILE_DEV_DEBUG: line-tables-only
 
 jobs:
   # Runners are GitHub-hosted. Fork pull requests need no secrets: every Rust
