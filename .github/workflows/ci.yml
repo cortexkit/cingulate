@@ -44,11 +44,14 @@ jobs:
         include:
           - os: ubuntu
             runner: ubuntu-latest
+            targets: --all-targets
           - os: macos
             # The oldest macOS that CortexKit supports.
             runner: macos-15
+            targets: --lib --bins --tests
           - os: windows
             runner: windows-latest
+            targets: --lib --bins --tests
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -73,10 +76,14 @@ jobs:
       - name: Clippy
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
+      # The examples are left out on macOS and Windows. Nearly all of them are the
+      # generators of our samples, tools that nobody runs there. Clippy still checks on
+      # every system that they compile, the job "Vectors and independence" builds all
+      # generators, and the few tests inside them run as part of the test programs too.
       - name: Test
-        run: cargo test --workspace --all-targets --locked
+        run: cargo test --workspace ${{ matrix.targets }} --locked
 
-      # `--all-targets` leaves out the examples in READMEs and doc comments.
+      # Not part of the step above: the examples in READMEs and doc comments.
       - name: Test the documentation's examples
         run: cargo test --workspace --doc --locked
 
