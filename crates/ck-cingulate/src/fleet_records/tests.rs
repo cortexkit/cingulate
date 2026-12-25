@@ -177,7 +177,7 @@ impl Clock for TestClock {
     }
 }
 
-async fn open(dir: &tempfile::TempDir, clock: Arc<TestClock>) -> Handler {
+async fn open(dir: &tempfile::TempDir, clock: Arc<dyn Clock>) -> Handler {
     let handler = Handler::new(Options {
         clock,
         sweep_timer: false,
@@ -1198,6 +1198,59 @@ async fn only_agents_and_projects_and_operator_apps_may_publish_records() {
         assert_eq!(reply["records"][0]["state"], "queued");
         assert!(reply["records"][0].get("stays_b64url").is_none());
     }
+}
+
+/// The clock of the recorded samples.
+struct At100Ms;
+
+#[async_trait]
+impl Clock for At100Ms {
+    fn now_ms(&self) -> i64 {
+        100
+    }
+    async fn sleep_until(&self, _: i64) {
+        panic!("sweep timer is disabled")
+    }
+}
+
+/// Agents and Projects passes on what an app signed during an install.
+#[tokio::test]
+async fn permissions_signed_during_an_install_are_published_and_recorded() {
+    let calls: Vec<Value> = serde_json::from_str(include_str!(
+        "../../tests/fixtures/catalog-option-grants-v1/apply.json"
+    ))
+    .unwrap();
+    let mut published = vec![];
+    for call in calls.iter().filter(|call| call["outcome"] == "response") {
+        let request: Value = serde_json::from_str(call["request_bytes"].as_str().unwrap()).unwrap();
+        let containers: Vec<_> = request["params"]["grant_containers"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|signed| signed["container_b64url"].clone())
+            .collect();
+        let dir = tempfile::tempdir().unwrap();
+        let handler = open(&dir, Arc::new(At100Ms)).await;
+        let caller = stamp("module", Some("entorhinal"), None);
+        let reply = handler
+            .dispatch(
+                &caller,
+                RECORD_PUBLISH,
+                json!({"containers_b64url": containers}),
+            )
+            .await
+            .unwrap();
+        for record in reply["records"].as_array().unwrap() {
+            assert_eq!(record["state"], "queued", "{}", call["case"]);
+        }
+        assert_eq!(outbox_rows(&dir).len(), containers.len());
+        let entries = history(&handler, json!({})).await;
+        assert_eq!(entries.len(), 1, "one press, whatever it allowed");
+        assert_eq!(entries[0]["kind"], "permission_given");
+        assert_eq!(entries[0]["choice"]["answer"], "Always allowed");
+        published.push(containers.len());
+    }
+    assert_eq!(published, [1, 1, 3]);
 }
 
 #[tokio::test]
