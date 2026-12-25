@@ -785,7 +785,7 @@ async fn renaming_an_agent_changes_the_sentence_and_the_list_version() {
     };
     assert_eq!(
         rows_of(&first)[0]["line"],
-        "Cedar may not use Gmail for press@example.com."
+        "Cedar may not email press@example.com with Gmail."
     );
     let old_client = page.page(&[]).await;
     assert_eq!(page.take_record_reads(), 1);
@@ -794,7 +794,7 @@ async fn renaming_an_agent_changes_the_sentence_and_the_list_version() {
     let second = unchanged(&first["version"]).await.unwrap();
     assert_eq!(
         rows_of(&second)[0]["line"],
-        "Juniper may not use Gmail for press@example.com."
+        "Juniper may not email press@example.com with Gmail."
     );
     assert_ne!(first["version"], second["version"]);
     assert_eq!(
@@ -1707,7 +1707,7 @@ async fn a_lift_stores_the_agent_placeholder_and_reads_todays_name() {
         })
         .unwrap();
     let stored: Value = serde_json::from_str(&stored).unwrap();
-    let sentence = "{agent:agent-cedar} may not use Gmail for press@example.com.";
+    let sentence = "{agent:agent-cedar} may not email press@example.com with Gmail.";
     assert_eq!(
         stored["details"][0],
         json!({"label":"No longer counts","value":sentence})
@@ -1724,7 +1724,7 @@ async fn a_lift_stores_the_agent_placeholder_and_reads_todays_name() {
     assert_eq!(entries[0]["about"], json!(["agent-cedar"]));
     assert_eq!(
         entries[0]["details"][0]["value"],
-        "Juniper may not use Gmail for press@example.com."
+        "Juniper may not email press@example.com with Gmail."
     );
 }
 

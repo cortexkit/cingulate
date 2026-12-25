@@ -359,15 +359,15 @@ pub(super) fn refusal_line(row: &DenyRow, holder: &NamedId, subject: &NamedId) -
             line.text(format!("open {text}"));
             with_subject(&mut line);
         }
+        (None, Some((resource, text))) if resource.kind == ResourceKind::Email => {
+            line.text(format!("email {text}"));
+            with_subject(&mut line);
+        }
         (None, resource) => {
             line.text("use ");
             line.name(&subject.name);
             if let Some((resource, text)) = resource {
-                let word = match resource.kind {
-                    ResourceKind::Email => "for",
-                    _ => "on",
-                };
-                line.text(format!(" {word} {text}"));
+                line.text(format!("{}{text}", preposition(resource)));
             }
         }
     }

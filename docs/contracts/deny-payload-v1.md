@@ -198,16 +198,16 @@ already read, it takes the origin from there.
 - "No Fonso in Garden may close issues with Example bot on example-org/demo."
 - "Cedar may not browse on www.example.com."
 - "Cedar may not use Example Notes."
-- "Cedar may not use Gmail for anyone at example.com."
+- "Cedar may not email anyone at example.com with Gmail."
 - "No Fonso may open example.com and everything below it."
 
 It has the parts of a [permission's sentence](grant-payload-v1.md#one-sentence-for-each-row),
 with these differences:
 
 - The labels are joined with commas and "or".
-- Without `actions` the verb is "use ‹subject›", then "for" and an email or "on" and
-  another resource. For a website it is "open ‹website›", and "with ‹subject›" unless
-  that is the ability `browser`.
+- Without `actions` the verb is "use ‹subject›", then "on" and the resource. For an
+  email it is "email ‹address› with ‹subject›", and for a website "open ‹website›",
+  with "with ‹subject›" unless that is the ability `browser`.
 - A site is named by its host, because the refusal counts for every scheme and port,
   and `public` is "any public website". The labels "www.example.com only" and "all
   public websites" could be read as if other websites were the refused ones.

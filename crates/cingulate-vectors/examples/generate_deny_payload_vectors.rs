@@ -218,7 +218,7 @@ fn cases() -> Vec<(&'static str, DenyInput, Vec<String>)> {
             lines(&[
                 "Cedar may not forward email, reply or send email with Gmail to anyone.",
                 "Cedar may not send email with Gmail to anyone at example.com.",
-                "Cedar may not use Gmail for anyone at example.org.",
+                "Cedar may not email anyone at example.org with Gmail.",
             ]),
         ),
         (
