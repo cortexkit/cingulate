@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **0.6.5:** `everyday` also says yes to all public websites in the agent's browser. It is the
+  widest permission for websites, but it follows the person's setting like the others. A guard
+  with an older version keeps such a permission waiting until it is updated.
 - **0.6.4:** A refusal for an address at Yandex also covers its spelling with a hyphen for a dot
   and the provider's other domains, such as ya.ru and yandex.com, and one at Proton also covers
   protonmail.ch. `may_be_one_mailbox` answers this for two addresses alone.

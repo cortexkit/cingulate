@@ -17,11 +17,12 @@ use crate::{
 ///
 /// - a plugin;
 /// - an account that is connected through a plugin, or a place in it;
-/// - one website, or a domain with everything below it, in the agent's browser.
+/// - websites in the agent's browser: one of them, a domain with everything below
+///   it, or all public ones.
 ///
-/// Everything else needs the check: secrets, saved keys, bots, emails, all public
-/// websites, folders, other abilities, automations, and the card that keeps
-/// permissions as they are. If in doubt, the answer is no.
+/// Everything else needs the check: secrets, saved keys, bots, emails, folders, other
+/// abilities, automations, and the card that keeps permissions as they are. If in
+/// doubt, the answer is no.
 ///
 /// The payload doesn't say what an action does beyond its label. So a guard, the
 /// program that enforces permissions, must refuse one for an action that sends email
@@ -44,9 +45,7 @@ fn everyday_row(row: &Row) -> bool {
         && match row.subject().kind {
             SubjectKind::Package => resource.is_none(),
             SubjectKind::Connection => resource.is_none_or(place_in_an_account),
-            SubjectKind::Ability => {
-                row.subject().id == "browser" && resource.is_some_and(one_website)
-            }
+            SubjectKind::Ability => row.subject().id == "browser" && resource.is_some_and(websites),
             SubjectKind::Bot | SubjectKind::Credential | SubjectKind::Secret => false,
         }
 }
@@ -63,11 +62,9 @@ fn place_in_an_account(resource: &Resource) -> bool {
     }
 }
 
-fn one_website(resource: &Resource) -> bool {
+fn websites(resource: &Resource) -> bool {
     match place::parse(resource.kind, &resource.key) {
-        Some(Place::Site { .. } | Place::WebsiteDomain(_)) => true,
-        Some(Place::Public | Place::Address(_) | Place::EmailDomain(_) | Place::Anyone) | None => {
-            false
-        }
+        Some(Place::Site { .. } | Place::WebsiteDomain(_) | Place::Public) => true,
+        Some(Place::Address(_) | Place::EmailDomain(_) | Place::Anyone) | None => false,
     }
 }

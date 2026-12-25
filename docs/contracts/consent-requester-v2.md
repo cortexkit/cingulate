@@ -982,8 +982,9 @@ permissions, 65,536 bytes of payload.
   difference in a permission replaces the card.
 
 **An everyday permission can be given with a tap (0.80.0).** If the answer signs only
-one permission, for a plugin, an account connected through it or a single website, the
-person's device may sign it without "Verify it's you". Such a container is signed with
+one permission, for a plugin, an account connected through it or websites in the agent's
+browser, the person's device may sign it without "Verify it's you". For all public websites
+at once that needs a device with `cingulate-grant` 0.6.5; an older one asks for the check. Such a container is signed with
 the device's second key, which `verify` in `cortexkit-fleet-records` doesn't know and
 `verify_tapped` (0.2.4) does. File `require_presence: true` on the card or on the option
 if your permission always needs the check. Approvals follows the person's setting on the

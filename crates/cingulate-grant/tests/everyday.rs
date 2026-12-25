@@ -78,6 +78,7 @@ fn everyday_rows() -> Vec<RowInput> {
                     Some((Website, "site:https://www.example.com")),
                 ),
                 (Ability, "browser", Some((Website, "domain:example.com"))),
+                (Ability, "browser", Some((Website, "public"))),
             ]
             .map(|(kind, id, place)| row(holder.clone(), kind, id, place))
         })
@@ -132,9 +133,9 @@ fn rows_with_a_check() -> Vec<(&'static str, RowInput)> {
             Some((Website, "domain:example.com")),
         ),
         (
-            "all websites",
+            "all public websites outside the browser",
             Ability,
-            "browser",
+            "screen",
             Some((Website, "public")),
         ),
         ("the browser without a place", Ability, "browser", None),
