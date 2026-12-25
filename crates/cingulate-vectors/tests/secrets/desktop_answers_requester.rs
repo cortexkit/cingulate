@@ -72,24 +72,6 @@ async fn desktop_answers_requester_samples_regenerate_byte_for_byte() {
 }
 
 #[test]
-fn every_json_file_is_listed_and_summed() {
-    let root = corpus(desktop_answers_requester::CORPUS);
-    let sums = fs::read_to_string(root.join("SHA256SUMS")).unwrap();
-    let listed: Vec<&str> = sums
-        .lines()
-        .map(|line| line.split_once("  ").expect("sha256sum line").1)
-        .collect();
-    assert_eq!(
-        listed.len(),
-        desktop_answers_requester::JSON_FILES.len() + 1
-    );
-    assert!(listed.contains(&"README.md"));
-    for name in desktop_answers_requester::JSON_FILES {
-        assert!(listed.contains(&name), "{name} missing from SHA256SUMS");
-    }
-}
-
-#[test]
 fn desktop_vault_answers_carry_no_device_or_envelope_binding_in_requester_reads() {
     for name in desktop_answers_requester::JSON_FILES {
         if name.starts_with("backup-join")

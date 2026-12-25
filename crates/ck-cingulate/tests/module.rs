@@ -1737,6 +1737,10 @@ async fn allowlist_table_identity_and_order() {
     );
 }
 
+// The tagged `consent-records-v1` console vectors (`phone-pending-at-console.json`
+// and `answer-not-at-console.json`) pin the removed `at_console` behavior and are
+// intentionally left untouched. A filing that still carries the field is refused
+// as an unknown member, exactly like any other unknown key.
 #[tokio::test]
 async fn at_console_filing_is_refused_as_an_unknown_member() {
     let f = Fixture::open(Some("m1")).await;

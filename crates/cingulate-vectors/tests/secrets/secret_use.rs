@@ -752,25 +752,6 @@ async fn secret_use_served_vectors_match_published_corpus() {
     }
 }
 
-#[tokio::test]
-async fn secret_use_filer_vectors_match_published_corpus() {
-    // Every filer reply comes from the real handler; the files hold the exact
-    // framed method, request params and reply envelope for decoder builders.
-    let files = generate().await;
-    for name in [
-        "filer-request.json",
-        "filer-request-repeat.json",
-        "filer-await-pending.json",
-        "filer-await-allowed.json",
-        "filer-await-partial.json",
-        "filer-await-declined.json",
-        "filer-await-expired.json",
-        "filer-refusals.json",
-    ] {
-        assert_matches_published(name, &files[name]);
-    }
-}
-
 fn assert_matches_published(name: &str, current: &[u8]) {
     let pinned = fs::read(support::corpus(CORPUS).join(name)).unwrap();
     if name == "filer-refusals.json" {

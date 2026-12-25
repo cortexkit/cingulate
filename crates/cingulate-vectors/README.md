@@ -22,8 +22,8 @@ cargo test -p cingulate-vectors --test grants --locked grants::grant_card::
 - `wire/requester.rs` follows the `elicitation-requester-v1` README scenario and its refusal-table order.
   It adapts transport route fields to an internal stamp, maps `elicitation.*` to
   `consent.*`, and excludes `elicitation_unavailable`, which cingulate never emits.
-- `cards/consent.rs` pins cingulate's additive fields and the console refusal without
-  removing anything from the parsed reply or pointer.
+- `cards/consent.rs` pins cingulate's additive fields without removing anything from the
+  parsed reply or pointer.
 - `cards/consent_outcomes_refs.rs` regenerates core outcome vectors through the real
   handler, including requester correlation, single-use grants, and settlement-time
   detach status.

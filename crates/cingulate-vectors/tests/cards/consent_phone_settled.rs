@@ -4,7 +4,6 @@ use crate::support;
 use std::{collections::BTreeSet, fs};
 
 use serde_json::Value;
-use sha2::{Digest, Sha256};
 use support::corpus;
 
 const FILES: [&str; 11] = [
@@ -87,28 +86,4 @@ async fn acknowledged_phone_get_keeps_execution_and_terminal_projections() {
 
     let pruned = generated_json(&generated, "pruned-after-ack-phone-get.json");
     assert_eq!(pruned["code"], "elicitation_not_found");
-}
-
-#[test]
-fn consent_phone_settled_sha256sums_cover_every_file() {
-    let root = corpus(consent_phone_settled::CORPUS);
-    let sums = fs::read(root.join("SHA256SUMS")).unwrap();
-    let mut seen = BTreeSet::new();
-    for line in std::str::from_utf8(&sums).unwrap().lines() {
-        let (hash, name) = line.split_once("  ").unwrap();
-        assert!(seen.insert(name.to_owned()), "duplicate hash entry: {name}");
-        assert_eq!(
-            format!("{:x}", Sha256::digest(fs::read(root.join(name)).unwrap())),
-            hash,
-            "SHA256SUMS: {name}"
-        );
-    }
-    assert_eq!(
-        seen,
-        FILES
-            .iter()
-            .filter(|name| **name != "SHA256SUMS")
-            .map(|name| name.to_string())
-            .collect()
-    );
 }

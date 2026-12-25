@@ -35,33 +35,6 @@ async fn consent_requester_record_matches_unfiltered_answered_owner_reply() {
     assert_eq!(support::historical_reply(reply), vector["reply"]);
 }
 
-// The tagged `consent-records-v1` console vectors (`phone-pending-at-console.json`
-// and `answer-not-at-console.json`) pin the removed `at_console` behavior and are
-// intentionally left untouched. A filing that still carries the field is refused
-// as an unknown member, exactly like any other unknown key.
-#[tokio::test]
-async fn at_console_filing_is_refused_as_an_unknown_member() {
-    let fixture = Fixture::open(Some("m1")).await;
-    let direct = stamp("direct");
-    let mut body = app_body();
-    body["at_console"] = json!("m1");
-    let rows = fixture.rows();
-    let payloads = fixture.payloads();
-    let error = fixture
-        .call(&direct, "consent.request", body)
-        .await
-        .unwrap_err();
-    assert_eq!(
-        error,
-        json!({
-            "code": "elicitation_invalid_request",
-            "message": "consent request fields are invalid"
-        })
-    );
-    assert_eq!(fixture.rows(), rows);
-    assert_eq!(fixture.payloads(), payloads);
-}
-
 #[tokio::test]
 async fn tagged_package_vector_hash_is_pinned_and_card_is_stored_end_to_end() {
     use sha2::{Digest, Sha256};

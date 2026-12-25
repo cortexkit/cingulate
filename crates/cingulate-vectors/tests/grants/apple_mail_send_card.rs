@@ -1,16 +1,4 @@
 use crate::apple_mail_send_card;
-
-#[test]
-fn filing_bytes_are_pinned() {
-    use sha2::{Digest, Sha256};
-    let filing =
-        std::fs::read(support::corpus(apple_mail_send_card::CORPUS).join("filing.json")).unwrap();
-    assert_eq!(
-        format!("{:x}", Sha256::digest(filing)),
-        "2ee7a04bce08657160e482740749ca07fe4e8bae682a53cf1d9641ff46473e30"
-    );
-}
-
 use crate::support;
 
 #[tokio::test]

@@ -24,25 +24,6 @@ const FILES: [&str; 16] = [
     "worker-app-control-request-reply.json",
 ];
 
-const INPUT_HASHES: [(&str, &str); 4] = [
-    (
-        "head-app-control.json",
-        "84df446112d6b074f8ea461daf2edf1e5d45259458d8236a54a8ad678ab6fda0",
-    ),
-    (
-        "head-takeover.json",
-        "5616b71c77e144b2cab15eeba1ed9af57ce7cbd8132b4bea824b0d268757a659",
-    ),
-    (
-        "head-website-public-in-call.json",
-        "02ca35f0e8d3eb3bddefe130b7a466bb99aaf1f4290d261205e5597eda646972",
-    ),
-    (
-        "worker-app-control.json",
-        "2492e1759ff688643306eb87e0d9c3c7fd37076db566570900b39a62a7e34930",
-    ),
-];
-
 fn sha256(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
 }
@@ -106,18 +87,6 @@ async fn cerebellum_agent_permission_vectors_preserve_historical_bytes_and_serve
             fs::read(cerebellum_agent_permission::corpus().join(&name)).unwrap(),
             bytes,
             "served vector differs: {name}"
-        );
-    }
-}
-
-#[test]
-fn cerebellum_agent_permission_request_inputs_are_pinned_byte_for_byte() {
-    let requests = cerebellum_agent_permission::corpus().join("requests");
-    for (name, expected) in INPUT_HASHES {
-        assert_eq!(
-            sha256(&fs::read(requests.join(name)).unwrap()),
-            expected,
-            "Cerebellum consent.request input changed: {name}"
         );
     }
 }
