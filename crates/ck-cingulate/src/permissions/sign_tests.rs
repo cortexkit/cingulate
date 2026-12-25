@@ -1728,6 +1728,80 @@ async fn a_lift_stores_the_agent_placeholder_and_reads_todays_name() {
     );
 }
 
+/// What Service Connections really answers, from its page to the prepared lift.
+#[tokio::test]
+async fn a_shared_denial_of_service_connections_is_shown_and_lifted() {
+    let recorded =
+        |text: &str| serde_json::from_str::<Value>(text).unwrap()["reply"]["result"].clone();
+    let list = recorded(include_str!(
+        "../../tests/fixtures/service-shared-denials-v1/permissions-list.json"
+    ));
+    let denial = recorded(include_str!(
+        "../../tests/fixtures/service-shared-denials-v1/permissions-record-deny.json"
+    ));
+    let permission = recorded(include_str!(
+        "../../tests/fixtures/service-shared-denials-v1/permissions-record-permission.json"
+    ));
+    let not_found = recorded(include_str!(
+        "../../tests/fixtures/service-shared-denials-v1/permissions-record-not-found.json"
+    ));
+    let (_dir, page) = Page::with_store().await;
+    let rows = list["grants"].as_array().unwrap();
+    let [birch, stopped, everybody, cedar] = &rows[..] else {
+        panic!("four rows")
+    };
+    for row in rows {
+        page.list("plexus", row.clone());
+    }
+    page.answers("plexus", &birch["id"], Ok(permission));
+    page.answers("plexus", &stopped["id"], Ok(not_found.clone()));
+    page.answers("plexus", &everybody["id"], Ok(denial));
+    page.answers("plexus", &cedar["id"], Ok(not_found));
+
+    let shown = rows_of(&page.page(&[sign::FEATURE]).await);
+    let row = |id: &Value| shown.iter().find(|row| row["id"] == *id).unwrap();
+    assert_eq!(shown.len(), 4);
+    assert_eq!(
+        row(&everybody["id"])["line"],
+        "No Fonso may send email with Mail to press@example.com."
+    );
+    // Its record isn't among the samples, so the module's own sentence stays.
+    assert!(row(&cedar["id"]).get("line").is_none());
+    assert_eq!(row(&cedar["id"])["scope_label"], cedar["scope_label"]);
+    assert_eq!(row(&stopped["id"])["stopped_by"], cedar["id"]);
+
+    let reply = page
+        .prepare("lift", std::slice::from_ref(everybody))
+        .await
+        .unwrap();
+    let lift = prepared_lift(&reply["records"][0]);
+    assert_eq!(lift.computers, Computers::Fleet);
+    assert_eq!(lift.lifts.len(), 1);
+    assert_eq!(lift.lifts[0].deny_id, everybody["fleet"]["deny_id"]);
+    assert_eq!(
+        lift.lifts[0].deny_digest,
+        everybody["fleet"]["record_digest"]
+    );
+    assert_eq!(
+        reply["records"][0]["lines"],
+        json!(["No Fonso may send email with Mail to press@example.com."])
+    );
+
+    // Neither a permission that counts nor a rule of this computer can be lifted.
+    for row in [birch, stopped] {
+        let reply = page.prepare("lift", std::slice::from_ref(row)).await;
+        assert!(reply.is_err() || reply.unwrap()["outcome"] == "refused");
+    }
+    let revoked = page
+        .call(
+            "permissions.revoke",
+            json!({"module":"plexus","id":everybody["id"]}),
+        )
+        .await
+        .unwrap();
+    assert_eq!(revoked["code"], "lift_required");
+}
+
 #[tokio::test]
 async fn denials_of_other_computers_or_modules_get_a_lift_of_their_own() {
     let page = Page::new();
