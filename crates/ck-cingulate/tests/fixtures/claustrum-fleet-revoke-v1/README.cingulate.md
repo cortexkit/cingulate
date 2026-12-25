@@ -1,7 +1,7 @@
 # Credential Vault fleet revoke reader fixture
 
 `README.md`, `cases.json`, and `SHA256SUMS` are copied byte for byte from
-Claustrum's `fleet-revoke-v1` tag (commit `d5ac28eadec6fe7be781bb79f466b161543b2070`),
+Claustrum's `fleet-revoke-v1.2` tag (commit `75fa06f22e0ac2cb72e98f4f093673332fbd04f1`),
 under `crates/credentials-module/tests/fixtures/fleet-revoke-v1/`.
 
 Cingulate's reader test replays the Vault's `permissions.list` and

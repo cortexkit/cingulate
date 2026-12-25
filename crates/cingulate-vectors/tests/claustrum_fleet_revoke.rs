@@ -194,6 +194,7 @@ async fn vault_list_samples_join_without_dropping_fleet_metadata() {
                     "{name}: fleet.{key}"
                 );
             }
+            assert_eq!(joined.get("problem"), raw.get("problem"), "{name}");
             assert!(joined.get("fleet_status_unavailable").is_none(), "{name}");
             let computers = joined["fleet"]["computers"].as_array().unwrap();
             let machines = computers
