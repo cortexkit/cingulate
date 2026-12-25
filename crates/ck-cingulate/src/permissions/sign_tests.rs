@@ -1904,6 +1904,61 @@ async fn permissions_that_do_not_count_yet_say_so_to_every_app() {
     }
 }
 
+/// A plugin and one of its tools that the person allowed with a tap on another computer,
+/// as Service Connections serves them, from the waiting rows to the confirmed ones.
+#[tokio::test]
+async fn tapped_permissions_of_service_connections_are_confirmed() {
+    let recorded =
+        |text: &str| serde_json::from_str::<Value>(text).unwrap()["reply"]["result"].clone();
+    let waiting = recorded(include_str!(
+        "../../tests/fixtures/service-permissions-by-tap-v1/permissions-list-waiting.json"
+    ));
+    let confirmed = recorded(include_str!(
+        "../../tests/fixtures/service-permissions-by-tap-v1/permissions-list-confirmed.json"
+    ));
+    let records = [
+        recorded(include_str!(
+            "../../tests/fixtures/service-permissions-by-tap-v1/permissions-record-plugin.json"
+        )),
+        recorded(include_str!(
+            "../../tests/fixtures/service-permissions-by-tap-v1/permissions-record-tool.json"
+        )),
+    ];
+    let page = Page::new();
+    page.clock.0.store(1_800_000_000_000, Ordering::SeqCst);
+    let rows = waiting["grants"].as_array().unwrap();
+    assert_eq!(rows.len(), records.len());
+    for (row, record) in rows.iter().zip(records) {
+        page.list("plexus", row.clone());
+        page.answers("plexus", &row["id"], Ok(record));
+    }
+    let shown = rows_of(&page.page(&[sign::FEATURE]).await);
+    assert_eq!(shown.len(), 2);
+    for (shown, row) in shown.iter().zip(rows) {
+        assert_eq!(shown["id"], row["id"]);
+        assert_eq!(shown["waiting"], json!({"reason":"needs_check"}));
+        assert_eq!(shown["scope_label"], row["scope_label"]);
+    }
+
+    // Both rows have the same key, but each is a permission of its own.
+    let reply = page.prepare("confirm", rows).await.unwrap();
+    let prepared = reply["records"].as_array().unwrap();
+    assert_eq!(prepared.len(), 2, "{reply}");
+    for (waiting, confirmed) in rows.iter().zip(confirmed["grants"].as_array().unwrap()) {
+        let old = &waiting["fleet"]["grant_id"];
+        let record = prepared
+            .iter()
+            .find(|record| record["confirms"]["grant_id"] == *old)
+            .unwrap();
+        let (grant, payload) = prepared_grant(record);
+        // The module lists the permission under the id that this Approvals gives it.
+        assert_eq!(confirmed["fleet"]["grant_id"], grant.id);
+        assert_eq!(confirmed["fleet"]["row_key"], waiting["fleet"]["row_key"]);
+        assert_eq!(json!(payload.replaces()), json!([old]));
+        assert_eq!(record["lines"].as_array().unwrap().len(), 1);
+    }
+}
+
 #[tokio::test]
 async fn denials_of_other_computers_or_modules_get_a_lift_of_their_own() {
     let page = Page::new();
