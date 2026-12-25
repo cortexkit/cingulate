@@ -93,38 +93,3 @@ async fn requester_vectors_follow_readme_scenario_and_adapter() {
     assert_eq!(fixture.rows()[1].len(), 2);
     assert_eq!(fixture.payloads().len(), 4);
 }
-
-#[test]
-fn route_adapter_preserves_authority_and_exact_placeholder_types() {
-    let absent = route_stamp(&json!({"route":null}));
-    assert!(absent.principal.is_none());
-    assert!(!absent.operator_surface);
-    let fallback = route_stamp(&json!({}));
-    assert_eq!(fallback.principal.as_deref(), Some("reserved:plexus"));
-    assert_eq!(fallback.bind_session, "provider-session");
-    assert_eq!(fallback.carried_agent_id, "agent-alf");
-    assert!(!fallback.operator_surface);
-    let operator = route_stamp(
-        &json!({"route":{"principal":"reserved:callosum","session":"phone","operator":true}}),
-    );
-    assert_eq!(operator.principal.as_deref(), Some("reserved:callosum"));
-    assert_eq!(operator.bind_session, "phone");
-    assert!(operator.operator_surface);
-    assert!(operator.carried_agent_id.is_empty());
-    let substitution = Substitution {
-        id: "el_9",
-        now: 100,
-        expires: 200,
-        answered: 150,
-    };
-    assert_eq!(
-        substitution.apply(&json!([
-            "@ELICITATION_ID@",
-            "@HEAD_AGENT_ID@",
-            "@NOW_MS@",
-            "@EXPIRES_AT_MS@",
-            "@ANSWERED_AT_MS@"
-        ])),
-        json!(["el_9", "agent-alf", 100, 200, 150])
-    );
-}

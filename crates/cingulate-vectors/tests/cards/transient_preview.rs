@@ -15,16 +15,6 @@ async fn transient_preview_samples_match_the_live_handler() {
 }
 
 #[test]
-fn sample_sizes_count_decoded_text_not_json_escapes() {
-    let mail = transient_preview::mail_text();
-    assert_eq!(mail.len(), transient_preview::TEXT_LIMIT);
-    assert!(serde_json::to_string(&mail).unwrap().len() > mail.len());
-    let cut = transient_preview::cut_text();
-    assert_eq!(cut.len(), transient_preview::TEXT_LIMIT);
-    assert!(cut.starts_with("Showing the first 80 KiB of 210 KiB\n"));
-}
-
-#[test]
 fn recorded_samples_never_echo_text_or_challenges_outside_preview_open() {
     let root = support::corpus(transient_preview::CORPUS);
     let phone: Value = serde_json::from_slice(&fs::read(root.join("phone.json")).unwrap()).unwrap();

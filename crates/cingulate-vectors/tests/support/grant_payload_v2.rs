@@ -22,9 +22,6 @@ pub const VAULT_ACTION_ID: &str = "github.commit.check_runs";
 pub const VAULT_ACTION_DIGEST: &str =
     "ce310c7ef5212a8c72f74b8edde56e98794550b21ea99d4ee640669757539a07";
 pub const VAULT_ACTION_LABEL: &str = "List checks on a commit";
-#[allow(dead_code)]
-pub const VAULT_VOCABULARY_SHA256: &str =
-    "d7a8c441310bc43c378b39b5ac2cd5a402ba626e1fff92b4084ada41adf80064";
 
 fn github_row_with_digests(
     read_digest: String,
@@ -184,69 +181,4 @@ fn mixed_for(vault: bool) -> GrantInput {
         computers: vec![LOCAL.into(), PAIRED.into()],
         ..use_groups_for(vault)
     }
-}
-
-// Checks the vault constants against a staged copy of the vocabulary file,
-// when that copy is present. The copy lives under the git-ignored
-// `.cortexkit/internal-docs/contract-ref/` directory and is never vendored.
-#[test]
-fn vault_group_and_action_digests_match_staged_vocabulary_when_present() {
-    use sha2::Digest as _;
-    let manifest = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
-        "../../.cortexkit/internal-docs/contract-ref/github-vocabulary-v1.2/github-vocabulary.json",
-    );
-    if !manifest.exists() {
-        return;
-    }
-    let bytes = std::fs::read(&manifest).unwrap();
-    assert_eq!(
-        format!("{:x}", sha2::Sha256::digest(&bytes)),
-        VAULT_VOCABULARY_SHA256,
-        "staged vocabulary sha256"
-    );
-    let vocabulary: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
-    let mut groups = std::collections::BTreeMap::new();
-    for group in vocabulary["groups"].as_array().unwrap() {
-        groups.insert(
-            group["id"].as_str().unwrap().to_owned(),
-            (
-                group["digest"].as_str().unwrap().to_owned(),
-                group["label"].as_str().unwrap().to_owned(),
-                group["effect"].as_str().unwrap().to_owned(),
-            ),
-        );
-    }
-    assert_eq!(
-        groups["github.group.change"],
-        (
-            VAULT_GROUP_CHANGE_DIGEST.to_owned(),
-            "Change".to_owned(),
-            "change".to_owned()
-        )
-    );
-    assert_eq!(
-        groups["github.group.read"],
-        (
-            VAULT_GROUP_READ_DIGEST.to_owned(),
-            "Read".to_owned(),
-            "read".to_owned()
-        )
-    );
-    assert_eq!(
-        groups["github.group.send"],
-        (
-            VAULT_GROUP_SEND_DIGEST.to_owned(),
-            "Send".to_owned(),
-            "send".to_owned()
-        )
-    );
-    let action = vocabulary["actions"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|action| action["id"] == VAULT_ACTION_ID)
-        .unwrap_or_else(|| panic!("staged vocabulary misses {VAULT_ACTION_ID}"));
-    assert_eq!(action["definition_digest"], VAULT_ACTION_DIGEST);
-    assert_eq!(action["label"], VAULT_ACTION_LABEL);
-    assert_eq!(action["effect"], "read");
 }

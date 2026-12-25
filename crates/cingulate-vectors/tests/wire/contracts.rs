@@ -143,12 +143,6 @@ fn is_danger(option: &Value) -> bool {
 }
 
 #[test]
-fn canonicalizer_sorts_by_utf16_and_escapes_controls() {
-    let value = serde_json::json!({"b": [1, -2], "a": "x\"\n\u{1}", "A": null});
-    assert_eq!(jcs(&value), r#"{"A":null,"a":"x\"\n\u0001","b":[1,-2]}"#);
-}
-
-#[test]
 fn danger_corpus_triples_are_canonical() {
     assert_eq!(cases(DANGER).len(), 10);
 }

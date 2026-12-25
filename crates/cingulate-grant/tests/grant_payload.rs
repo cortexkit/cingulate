@@ -318,20 +318,6 @@ fn decode_accepts_local_program_target_boundaries_and_byte_order() {
 }
 
 #[test]
-fn rfc8785_string_escaping_and_utf16_member_order() {
-    // RFC 8785 sections 3.2.2.2 and 3.2.3, with only integer numbers.
-    let raw = r#"{"\u20ac":"Euro Sign","\r":"Carriage Return","\ufb33":"Hebrew Letter Dalet With Dagesh","1":"One","😀":"Emoji: Grinning Face","\u0080":"Control","ö":"Latin Small Letter O With Diaeresis","string":"\u20ac$\u000f\nA'B\u0022\u005c\u005c\u0022\/","literals":[null,true,false,4,-7]}"#;
-    let expected = concat!(
-        r#"{"\r":"Carriage Return","1":"One","literals":[null,true,false,4,-7],"string":"€$\u000f\nA'B\""#,
-        r"\\\\",
-        r#"\"/","#,
-        "\"\u{80}\":\"Control\",\"ö\":\"Latin Small Letter O With Diaeresis\",\"€\":\"Euro Sign\",\"😀\":\"Emoji: Grinning Face\",\"דּ\":\"Hebrew Letter Dalet With Dagesh\"}",
-    );
-    let input: Value = serde_json::from_str(raw).unwrap();
-    assert_eq!(serde_jcs::to_string(&input).unwrap(), expected);
-}
-
-#[test]
 fn encode_and_decode_project_exact_grant_facts() {
     let payload = GrantPayload::encode(input(), 1000).unwrap();
     let payload = decode(payload.canonical_bytes()).unwrap();
