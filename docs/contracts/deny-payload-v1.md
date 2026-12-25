@@ -142,11 +142,13 @@ address at another domain answers `no`. At the same domain the answer is
 - `anyone` covers every address.
 - `domain:` covers the addresses of the domain and of everything below it. These are
   one domain each: gmail.com and googlemail.com; since `cingulate-grant` 0.6.1 also
-  icloud.com, me.com and mac.com, and proton.me, protonmail.com and pm.me.
+  icloud.com, me.com and mac.com, and proton.me, protonmail.com and pm.me; since 0.6.4
+  also protonmail.ch, and ya.ru with all domains of Yandex, such as yandex.com and
+  yandex.com.tr.
 - `exact:` covers what may be the same mailbox, at any of these domains. Case doesn't
   matter, and of the part before the `@` only what stands before its first `+` counts.
   At Gmail the dots in it don't count either, and at Proton neither dots, hyphens nor
-  underscores.
+  underscores. At Yandex a dot and a hyphen are the same.
 
 Only a refusal is read this widely. A permission for an address counts for exactly
 that address.
@@ -162,6 +164,7 @@ that address.
 | boss@icloud.com | boss@me.com | yes |
 | b.oss@icloud.com | boss@me.com | no |
 | bo.ss@proton.me | b-o_ss@protonmail.com | yes |
+| the.boss@yandex.ru | the-boss@ya.ru | yes |
 
 ### Websites
 

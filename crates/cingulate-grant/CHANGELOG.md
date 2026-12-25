@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **0.6.4:** A refusal for an address at Yandex also covers its spelling with a hyphen for a dot
+  and the provider's other domains, such as ya.ru and yandex.com, and one at Proton also covers
+  protonmail.ch. `may_be_one_mailbox` answers this for two addresses alone.
 - **0.6.3:** A section of a card can give up to 64 permissions instead of 32, as many as
   one signature covers from `cortexkit-fleet-records` 0.2.5 on.
 - **0.6.3:** The sentence of a refusal for an address without named actions reads "Cedar may

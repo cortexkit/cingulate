@@ -55,7 +55,7 @@ pub use deny::{
 pub use everyday::everyday;
 pub use lines::permission_lines;
 pub use picked::{allowed_on_ordinary_cards, picked, PickedGrant, PickedRecord};
-pub use place::resource_label;
+pub use place::{may_be_one_mailbox, resource_label};
 pub use render::{
     render, render_computers, rule_text, short_id, CardComputer, CardComputerName, CardExpert,
     CardFlow, CardGroup, CardResource, CardRow, ExpertAction, ExpertGroup, ExpertRow, GrantCard,

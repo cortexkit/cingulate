@@ -1019,6 +1019,9 @@ fn covers_cases() -> Vec<Value> {
         ("exact:boss@mail.example.org", "exact:boss@example.org", No),
         ("exact:b.oss@gmail.com", "exact:bo.ss@gmail.com", Yes),
         ("exact:b.oss@gmail.com", "exact:boss+x@googlemail.com", Yes),
+        ("exact:boss@proton.me", "exact:b-oss@protonmail.ch", Yes),
+        ("exact:the.boss@yandex.ru", "exact:the-boss@ya.ru", Yes),
+        ("exact:the.boss@yandex.ru", "exact:theboss@yandex.ru", No),
         (
             "exact:boss@googlemail.com",
             "exact:B.O.S.S+x@Gmail.com",
@@ -1038,6 +1041,7 @@ fn covers_cases() -> Vec<Value> {
         ),
         ("domain:example.org", "exact:example.org@example.com", No),
         ("domain:gmail.com", "exact:boss@googlemail.com", Yes),
+        ("domain:yandex.com", "exact:boss@ya.ru", Yes),
         ("domain:googlemail.com", "exact:boss@gmail.com", Yes),
         (
             "domain:googlemail.com",

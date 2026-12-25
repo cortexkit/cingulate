@@ -242,13 +242,22 @@ fn within(name: &str, parent: &str) -> bool {
         .is_some_and(|rest| rest.is_empty() || rest.ends_with('.'))
 }
 
-/// Gmail, iCloud and Proton deliver mail for several domains to the same mailboxes.
-/// Each of these is read as the provider's first domain here.
+#[rustfmt::skip]
+const YANDEX_DOMAINS: &[&str] = &[
+    "ya.ru", "yandex.az", "yandex.by", "yandex.co.il", "yandex.com", "yandex.com.am",
+    "yandex.com.ge", "yandex.com.tr", "yandex.ee", "yandex.fr", "yandex.kg", "yandex.kz",
+    "yandex.lt", "yandex.lv", "yandex.md", "yandex.pl", "yandex.ru", "yandex.tj",
+    "yandex.tm", "yandex.ua", "yandex.uz",
+];
+
+/// Gmail, iCloud, Proton and Yandex deliver mail for several domains to the same
+/// mailboxes. Each of these is read as one domain of the provider here.
 fn mail_domain(domain: &str) -> &str {
     match domain {
         "googlemail.com" => "gmail.com",
         "me.com" | "mac.com" => "icloud.com",
-        "protonmail.com" | "pm.me" => "proton.me",
+        "protonmail.com" | "protonmail.ch" | "pm.me" => "proton.me",
+        _ if YANDEX_DOMAINS.contains(&domain) => "yandex.ru",
         _ => domain,
     }
 }
@@ -262,14 +271,33 @@ fn mailbox<'a>(local: &str, domain: &'a str) -> (String, &'a str) {
         .next()
         .unwrap_or(local)
         .to_ascii_lowercase();
-    // Characters that the provider passes over when it looks for the mailbox.
-    let ignored = match domain {
-        "gmail.com" => ".",
-        "proton.me" => ".-_",
-        _ => "",
-    };
-    name.retain(|c| !ignored.contains(c));
+    match domain {
+        // These characters are passed over when the provider looks for the mailbox.
+        "gmail.com" => name.retain(|c| c != '.'),
+        "proton.me" => name.retain(|c| !".-_".contains(c)),
+        // Yandex takes a dot and a hyphen for the same.
+        "yandex.ru" => name = name.replace('.', "-"),
+        _ => {}
+    }
     (name, domain)
+}
+
+/// Whether mail to both addresses may arrive in the same mailbox, as far as the way in
+/// which common providers read an address tells. It is the rule by which a refusal
+/// for one address also covers its other spellings; a permission counts for exactly its
+/// own address. At another provider, both can be two people.
+///
+/// Letters outside ASCII are compared as they are. A guard that reads its own refusals
+/// like shared ones uses [`resource_covers`](crate::resource_covers) instead, which also
+/// says when it can't tell.
+pub fn may_be_one_mailbox(first: &str, second: &str) -> bool {
+    let [Some(first), Some(second)] = [first, second].map(|address| {
+        let (local, domain) = address.rsplit_once('@')?;
+        Some((local, domain.to_ascii_lowercase()))
+    }) else {
+        return false;
+    };
+    mailbox(first.0, &first.1) == mailbox(second.0, &second.1)
 }
 
 /// Whether the refused place contains the place that the request names. The

@@ -4,6 +4,9 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## Unreleased
 
+- A "Don't allow" for somebody at Yandex also counts for their address at ya.ru, yandex.com and
+  the provider's other domains, and for a hyphen in place of a dot; one for somebody at Proton
+  also counts at protonmail.ch.
 - The samples of a removal that couldn't be confirmed on other computers (`permissions-fleet-v1`)
   use the code `signer_refused`. The old one, `signer_removed`, can't end a removal: a removal
   counts even if the device that signed it was removed later.

@@ -1256,6 +1256,102 @@
       ]
     },
     {
+      "case": "email exact:boss@proton.me / email exact:b-oss@protonmail.ch",
+      "covers": "yes",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "exact:b-oss@protonmail.ch",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "exact:boss@proton.me",
+            "kind": "email",
+            "label": "boss@proton.me"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "email exact:the.boss@yandex.ru / email exact:the-boss@ya.ru",
+      "covers": "yes",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "exact:the-boss@ya.ru",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "exact:the.boss@yandex.ru",
+            "kind": "email",
+            "label": "the.boss@yandex.ru"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "email exact:the.boss@yandex.ru / email exact:theboss@yandex.ru",
+      "covers": "no",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "exact:theboss@yandex.ru",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "exact:the.boss@yandex.ru",
+            "kind": "email",
+            "label": "the.boss@yandex.ru"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
       "case": "email exact:boss@googlemail.com / email exact:B.O.S.S+x@Gmail.com",
       "covers": "yes",
       "request": {
@@ -1567,6 +1663,38 @@
             "key": "domain:gmail.com",
             "kind": "email",
             "label": "anyone at gmail.com"
+          },
+          "subject": {
+            "id": "browser",
+            "kind": "ability"
+          }
+        }
+      ]
+    },
+    {
+      "case": "email domain:yandex.com / email exact:boss@ya.ru",
+      "covers": "yes",
+      "request": {
+        "action_id": "browser.browse",
+        "agent_id": "agent-cedar",
+        "resource": {
+          "key": "exact:boss@ya.ru",
+          "kind": "email"
+        },
+        "subject": {
+          "id": "browser",
+          "kind": "ability"
+        }
+      },
+      "rows": [
+        {
+          "holder": {
+            "kind": "every_agent"
+          },
+          "resource": {
+            "key": "domain:yandex.com",
+            "kind": "email",
+            "label": "anyone at yandex.com"
           },
           "subject": {
             "id": "browser",

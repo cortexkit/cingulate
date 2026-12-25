@@ -1,9 +1,9 @@
 use cingulate_grant::{
-    covers, permission_lines, render, render_deny, resource_covers, resource_label, valid_row_key,
-    AccessRequest, Action, Covers, Decision, DenyAction, DenyComputers, DenyHolder, DenyInput,
-    DenyPayload, DenyRecordFacts, DenyRowInput, DenySubject, Effect, GrantInput, GrantPayload,
-    Holder, Name, Names, RequestedResource, RequestedSubject, Resource, ResourceKind, RowInput,
-    Subject, SubjectKind,
+    covers, may_be_one_mailbox, permission_lines, render, render_deny, resource_covers,
+    resource_label, valid_row_key, AccessRequest, Action, Covers, Decision, DenyAction,
+    DenyComputers, DenyHolder, DenyInput, DenyPayload, DenyRecordFacts, DenyRowInput, DenySubject,
+    Effect, GrantInput, GrantPayload, Holder, Name, Names, RequestedResource, RequestedSubject,
+    Resource, ResourceKind, RowInput, Subject, SubjectKind,
 };
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -253,14 +253,39 @@ fn a_deny_covers_what_may_be_the_same_mailbox() {
         ("bo.ss@proton.me", "B-o_ss+x@ProtonMail.com", Covers::Yes),
         ("boss@pm.me", "boss@proton.me", Covers::Yes),
         ("boss@pm.me", "boss@icloud.com", Covers::No),
+        ("boss@proton.me", "boss@protonmail.ch", Covers::Yes),
+        ("boss@yandex.ru", "Boss+x@ya.ru", Covers::Yes),
+        ("boss@yandex.com", "boss@yandex.com.tr", Covers::Yes),
+        ("the.boss@yandex.ru", "the-boss@yandex.kz", Covers::Yes),
+        ("the.boss@yandex.ru", "theboss@yandex.ru", Covers::No),
+        ("the.boss@yandex.ru", "the_boss@yandex.ru", Covers::No),
+        ("boss@yandex.ru", "boss@yandex.example.org", Covers::No),
+        ("boss@yandex.ru", "boss@mail.yandex.ru", Covers::No),
         ("bo-ss@example.org", "boss@example.org", Covers::No),
     ] {
-        let deny = place_deny(ResourceKind::Email, &format!("exact:{refused}"));
-        assert_eq!(
-            ask(&deny, ResourceKind::Email, &format!("exact:{requested}")),
-            expected,
-            "{refused} / {requested}"
-        );
+        // A payload holds its domain in lower case.
+        let other_way = requested.to_ascii_lowercase();
+        for (refused, requested) in [(refused, requested), (&*other_way, refused)] {
+            let deny = place_deny(ResourceKind::Email, &format!("exact:{refused}"));
+            assert_eq!(
+                ask(&deny, ResourceKind::Email, &format!("exact:{requested}")),
+                expected,
+                "{refused} / {requested}"
+            );
+            assert_eq!(
+                may_be_one_mailbox(refused, requested),
+                expected == Covers::Yes,
+                "{refused} / {requested}"
+            );
+        }
+    }
+    // Senders that no payload could name, as a mail program can list them.
+    assert!(may_be_one_mailbox(
+        "o&neil@example.org",
+        "O&Neil+x@Example.org"
+    ));
+    for (first, second) in [("boss", "boss"), ("", ""), ("a@b.org", "a")] {
+        assert!(!may_be_one_mailbox(first, second), "{first} / {second}");
     }
 }
 
@@ -269,7 +294,8 @@ fn a_deny_for_a_mail_provider_covers_all_its_domains() {
     let families = [
         &["gmail.com", "googlemail.com"][..],
         &["icloud.com", "me.com", "mac.com"],
-        &["proton.me", "protonmail.com", "pm.me"],
+        &["proton.me", "protonmail.com", "protonmail.ch", "pm.me"],
+        &["yandex.ru", "yandex.com", "ya.ru", "yandex.co.il"],
         &["example.org"],
     ];
     for (index, family) in families.iter().enumerate() {
@@ -316,6 +342,7 @@ impl Random {
             "googlemail.com",
             "me.com",
             "pm.me",
+            "ya.ru",
         ]);
         match self.below(3) {
             0 => format!("{}.{base}", self.pick(&["mail", "www", "a-1", "ample"])),
@@ -531,7 +558,7 @@ fn one_resource_alone_is_covered_as_in_a_refusal() {
 fn another_spelling_of_a_covered_request_stays_covered() {
     let mut random = Random(1);
     let (mut addresses, mut sites, mut others) = (0, 0, 0);
-    for _ in 0..20_000 {
+    for _ in 0..30_000 {
         let refused = match random.below(5) {
             0 => format!("domain:{}", random.domain()),
             _ => format!("exact:{}@{}", random.local(), random.domain()),
