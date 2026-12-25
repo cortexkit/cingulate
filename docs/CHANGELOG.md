@@ -4,7 +4,8 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## Unreleased
 
-- The repository-binding card (`manifest_binding`) is gone. The vault now files `grant` cards for repository access.
+- The card for connecting one repository to a bot (`manifest_binding`) is gone. The vault files
+  `grant` cards for that, and nothing filed the old one any more.
 
 ## 0.84.0 (ck-cingulate), 0.19.55 (cingulate-vectors)
 

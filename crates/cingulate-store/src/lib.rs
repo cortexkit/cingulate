@@ -753,29 +753,45 @@ impl ConsentStore {
                 |row| row.get(0),
             )?;
             let mut stmt = tx.prepare(
-                "SELECT MAX(version),elicitation_id,MAX(secret_use),MAX(config_plan),MAX(sandbox_escape),MAX(vault_access),MAX(vault_recovery_passkey),MAX(grant_card),MAX(grant_card_groups),MAX(flow_entry_statements),MAX(transient_preview),MAX(grant_card_secrets),MAX(flow_install_grants),MAX(secret_use_envelope),MAX(grant_card_alternatives),MAX(grant_card_batch),MAX(flow_install_fleet_statements) FROM cingulate_changes WHERE version>?1 \
+                "SELECT MAX(version) AS version,elicitation_id,\
+                 MAX(secret_use) AS secret_use,\
+                 MAX(config_plan) AS config_plan,\
+                 MAX(sandbox_escape) AS sandbox_escape,\
+                 MAX(vault_access) AS vault_access,\
+                 MAX(vault_recovery_passkey) AS vault_recovery_passkey,\
+                 MAX(grant_card) AS grant_card,\
+                 MAX(grant_card_groups) AS grant_card_groups,\
+                 MAX(grant_card_secrets) AS grant_card_secrets,\
+                 MAX(grant_card_alternatives) AS grant_card_alternatives,\
+                 MAX(grant_card_batch) AS grant_card_batch,\
+                 MAX(flow_entry_statements) AS flow_entry_statements,\
+                 MAX(flow_install_fleet_statements) AS flow_install_fleet_statements,\
+                 MAX(flow_install_grants) AS flow_install_grants,\
+                 MAX(secret_use_envelope) AS secret_use_envelope,\
+                 MAX(transient_preview) AS transient_preview \
+                 FROM cingulate_changes WHERE version>?1 \
                  GROUP BY elicitation_id ORDER BY 1 LIMIT ?2",
             )?;
             let changes = stmt
                 .query_map(params![version, limit as i64], |row| {
                     Ok(Change {
-                        secret_use: row.get(2)?,
-                        config_plan: row.get(3)?,
-                        sandbox_escape: row.get(4)?,
-                        vault_access: row.get(5)?,
-                        vault_recovery_passkey: row.get(6)?,
-                        grant_card: row.get(7)?,
-                        grant_card_groups: row.get(8)?,
-                        grant_card_secrets: row.get(11)?,
-                        grant_card_alternatives: row.get(14)?,
-                        grant_card_batch: row.get(15)?,
-                        flow_entry_statements: row.get(9)?,
-                        flow_install_fleet_statements: row.get(16)?,
-                        transient_preview: row.get(10)?,
-                        flow_install_grants: row.get(12)?,
-                        secret_use_envelope: row.get(13)?,
-                        version: row.get(0)?,
-                        elicitation_id: row.get(1)?,
+                        version: row.get("version")?,
+                        elicitation_id: row.get("elicitation_id")?,
+                        secret_use: row.get("secret_use")?,
+                        config_plan: row.get("config_plan")?,
+                        sandbox_escape: row.get("sandbox_escape")?,
+                        vault_access: row.get("vault_access")?,
+                        vault_recovery_passkey: row.get("vault_recovery_passkey")?,
+                        grant_card: row.get("grant_card")?,
+                        grant_card_groups: row.get("grant_card_groups")?,
+                        grant_card_secrets: row.get("grant_card_secrets")?,
+                        grant_card_alternatives: row.get("grant_card_alternatives")?,
+                        grant_card_batch: row.get("grant_card_batch")?,
+                        flow_entry_statements: row.get("flow_entry_statements")?,
+                        flow_install_fleet_statements: row.get("flow_install_fleet_statements")?,
+                        flow_install_grants: row.get("flow_install_grants")?,
+                        secret_use_envelope: row.get("secret_use_envelope")?,
+                        transient_preview: row.get("transient_preview")?,
                     })
                 })?
                 .collect::<std::result::Result<Vec<_>, _>>()?;
