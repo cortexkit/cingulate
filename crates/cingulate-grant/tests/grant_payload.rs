@@ -719,6 +719,8 @@ fn decode_checks_size_canonical_form_and_digest_before_field_grammar() {
     };
     let oversized = GrantPayload::decode(&vec![b' '; 65537], wrong).unwrap_err();
     assert_eq!(oversized.code, "payload_too_large");
+    let largest = GrantPayload::decode(&vec![b' '; 65536], wrong).unwrap_err();
+    assert_eq!(largest.code, "invalid_json");
     let noncanonical = GrantPayload::decode(b"{ }", wrong).unwrap_err();
     assert_eq!(noncanonical.code, "payload_not_canonical");
     let invalid = GrantPayload::decode(b"{}", wrong).unwrap_err();
@@ -828,5 +830,212 @@ fn repository_owners_accept_one_company_code_suffix() {
         let key =
             format!("agent:agent-example|bot:github_app:20418|repository:github:{owner}/tools");
         assert!(!valid_row_key(&key), "{key}");
+    }
+}
+
+/// The names in a permission, as every program that keeps permissions checks them.
+#[test]
+fn row_keys_hold_only_well_formed_ids() {
+    let hex = "ab".repeat(16);
+    let hash = "cd".repeat(32);
+    let flow = |machine: &str, flow: &str, install: &str, version: &str, hash: &str| {
+        format!("flow:{machine}:{flow}:{install}:{version}:{hash}|ability:browser|*")
+    };
+    let subject = |id: &str| format!("computer|{id}|*");
+    let long = |length: usize| "i".repeat(length);
+    let accepted = [
+        subject("bot:github_app:1"),
+        subject(&format!("bot:github_app:{}", "9".repeat(20))),
+        subject("credential:credential:c"),
+        subject("credential:category:c"),
+        subject("secret:0"),
+        subject(&format!("secret:a._-{}", long(60))),
+        subject(&format!("connection:{}", long(256))),
+        subject("connection:Bücher 🛰"),
+        flow(&hex, "daily%3Afetch", "install A~", "1", &hash),
+        flow(&hex, &long(256), &long(256), "9007199254740991", &hash),
+    ];
+    for key in &accepted {
+        assert!(valid_row_key(key), "refused {key}");
+    }
+    let refused = [
+        subject("bot:github_app:"),
+        subject("bot:github_app:0"),
+        subject("bot:github_app:012"),
+        subject("bot:github_app:12a"),
+        subject(&format!("bot:github_app:{}", "9".repeat(21))),
+        subject("bot:gitlab_app:12"),
+        subject("credential:credential:"),
+        subject("credential:c"),
+        subject("secret:"),
+        subject("secret:.hidden"),
+        subject("secret:a b"),
+        subject("secret:ä"),
+        subject(&format!("secret:{}", long(65))),
+        subject("connection:"),
+        subject(&format!("connection:{}", long(257))),
+        subject("connection:a%3Ab"),
+        flow(&hex[1..], "f", "i", "1", &hash),
+        flow(&hex.to_uppercase(), "f", "i", "1", &hash),
+        flow(&hex, "", "i", "1", &hash),
+        flow(&hex, &long(257), "i", "1", &hash),
+        flow(&hex, "ä", "i", "1", &hash),
+        flow(&hex, "f", "", "1", &hash),
+        flow(&hex, "f", "a\u{7f}", "1", &hash),
+        flow(&hex, "f", "i", "0", &hash),
+        flow(&hex, "f", "i", "01", &hash),
+        flow(&hex, "f", "i", "+1", &hash),
+        flow(&hex, "f", "i", "9007199254740992", &hash),
+        flow(&hex, "f", "i", "1", &hash[1..]),
+    ];
+    for key in &refused {
+        assert!(!valid_row_key(key), "accepted {key}");
+    }
+}
+
+/// Text that could look like something else, or that isn't one line, is refused in
+/// every place that a person reads.
+#[test]
+fn hidden_and_overlong_text_is_refused_where_it_stands() {
+    let label = |text: String| {
+        let mut body = input();
+        body.rows[0].actions[0].label = text;
+        GrantPayload::encode(body, 1000)
+    };
+    for text in [
+        "ä".repeat(120),
+        "Read 👩\u{200d}🔬 mail".into(),
+        "\u{2010}\u{2065}".into(),
+    ] {
+        label(text).unwrap();
+    }
+    let hidden = [
+        '\0', '\n', '\t', '\u{7f}', '\u{85}', '\u{61c}', '\u{200e}', '\u{200f}', '\u{2028}',
+        '\u{2029}', '\u{202a}', '\u{202e}', '\u{2066}', '\u{2069}',
+    ];
+    let hidden = hidden.map(|c| format!("Read{c}mail"));
+    for text in hidden
+        .iter()
+        .cloned()
+        .chain([String::new(), "a".repeat(121)])
+    {
+        let refusal = label(text.clone()).unwrap_err();
+        assert_eq!(refusal.field, "rows[0].actions[0].label", "{text:?}");
+    }
+    for id in hidden {
+        assert!(
+            !valid_row_key(&format!("agent:{id}|ability:browser|*")),
+            "{id:?}"
+        );
+    }
+}
+
+/// Which members a row has depends on who may use what.
+#[test]
+fn a_row_has_only_the_members_and_ids_that_it_needs() {
+    let group = |id: &str| Group {
+        id: id.into(),
+        digest: "cd".repeat(32),
+        label: "List apps".into(),
+        effect: Effect::Read,
+    };
+    let field = |body: GrantInput| match GrantPayload::encode(body, 1000) {
+        Ok(_) => String::new(),
+        Err(refusal) => refusal.field,
+    };
+    type Change = Box<dyn Fn(&mut GrantInput)>;
+    let methods = |methods: Option<&[&str]>| -> Change {
+        let methods: Option<Vec<String>> =
+            methods.map(|list| list.iter().map(|&method| method.into()).collect());
+        Box::new(move |body| body.rows[0].methods.clone_from(&methods))
+    };
+    let groups =
+        |id: String| -> Change { Box::new(move |body| body.rows[0].groups = vec![group(&id)]) };
+    let issuer = |id: String| -> Change { Box::new(move |body| body.issuer = id.clone()) };
+
+    // An automation that uses a saved key says how; nobody else does.
+    let mut flow_secret = secret_input();
+    flow_secret.rows[0].holder = credential_input(None).rows[0].holder.clone();
+    let mut flow_key = flow_secret.clone();
+    flow_key.rows[0].subject.destination = app_store_destination();
+    let resource: Change =
+        Box::new(|body| body.rows[0].resource = input().rows[0].resource.clone());
+    let credential = credential_input(app_store_destination());
+    for (name, body, change, refused) in [
+        (
+            "credential",
+            &credential,
+            methods(Some(&["GET", "PUT"])),
+            "",
+        ),
+        ("credential", &credential, methods(None), "rows[0].methods"),
+        (
+            "credential",
+            &credential,
+            methods(Some(&["get"])),
+            "rows[0].methods[0]",
+        ),
+        ("key", &flow_key, methods(Some(&["GET"])), ""),
+        ("key", &flow_key, methods(None), "rows[0].methods"),
+        ("program", &flow_secret, methods(None), ""),
+        (
+            "program",
+            &flow_secret,
+            methods(Some(&["GET"])),
+            "rows[0].methods",
+        ),
+        (
+            "agent",
+            &input(),
+            methods(Some(&["GET"])),
+            "rows[0].methods",
+        ),
+        ("secret", &secret_input(), resource, "rows[0].resource"),
+        (
+            "secret",
+            &secret_input(),
+            groups("list".into()),
+            "rows[0].groups",
+        ),
+        ("group", &input(), groups("g".repeat(128)), ""),
+        (
+            "group",
+            &input(),
+            groups("g".repeat(129)),
+            "rows[0].groups[0].id",
+        ),
+        (
+            "group",
+            &input(),
+            groups("a\nb".into()),
+            "rows[0].groups[0].id",
+        ),
+        (
+            "issuer",
+            &input(),
+            issuer(format!("a-{}", "1".repeat(62))),
+            "",
+        ),
+        ("issuer", &input(), issuer("a".repeat(65)), "issuer"),
+        ("issuer", &input(), issuer("1a".into()), "issuer"),
+        ("issuer", &input(), issuer("a_b".into()), "issuer"),
+    ] {
+        let mut body = body.clone();
+        change(&mut body);
+        assert_eq!(field(body), refused, "{name}");
+    }
+
+    // A refusal quotes a member's name unless it has only letters, digits and `_`.
+    let payload = GrantPayload::encode(input(), 1000).unwrap();
+    for (member, path) in [
+        ("note_2", "note_2"),
+        ("_note", "_note"),
+        ("2note", "[\"2note\"]"),
+        ("a note", "[\"a note\"]"),
+    ] {
+        let mut wire: Value = serde_json::from_slice(payload.canonical_bytes()).unwrap();
+        wire[member] = json!(1);
+        let refusal = decode(&serde_jcs::to_vec(&wire).unwrap()).unwrap_err();
+        assert_eq!(refusal.field, path);
     }
 }

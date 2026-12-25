@@ -1,8 +1,11 @@
-//! Ports and IP addresses in the rules of a saved API key.
+//! Where a saved secret may be used: hosts, ports, origins, methods and the place
+//! of the key in a request.
 
 use cingulate_grant::{
-    render, rule_text, Action, Decision, Effect, GrantInput, GrantPayload, Holder, Names,
-    RecordFacts, Refusal, RowInput, SecretDestination, SecretKind, Subject, SubjectKind,
+    render, rule_text,
+    secret_use::{flat_api_key, methods, origins, shape_error, StatementRule, UseRefusal},
+    Action, Decision, Effect, GrantInput, GrantPayload, Holder, Names, RecordFacts, Refusal,
+    RowInput, SecretDestination, SecretKind, Subject, SubjectKind,
 };
 use serde_json::{json, Value};
 
@@ -106,6 +109,11 @@ fn both_forms_accept_and_sign_a_port() {
             ])),
             list(json!([rule("*.home.example", "", Some(port))])),
         ] {
+            let one = written.pointer("/rules/0").unwrap_or(&written);
+            let mut one = one.clone();
+            one.as_object_mut().unwrap().remove("location");
+            let read: StatementRule = serde_json::from_value(one).unwrap();
+            assert_eq!(read.port, Some(port));
             let payload = api_key(written.clone());
             let wire: Value = serde_json::from_slice(payload.canonical_bytes()).unwrap();
             assert_eq!(wire["rows"][0]["subject"]["destination"]["use"], written);
@@ -151,6 +159,10 @@ fn a_wrong_port_is_refused_at_the_port() {
     ] {
         let mut wrong = rule("nas.home.example", "", None);
         wrong["port"] = port;
+        // Whole numbers of the right size are checked later, all others when read.
+        let read = serde_json::from_value::<StatementRule>(wrong.clone());
+        let fits = wrong["port"].as_u64().is_some_and(|port| port <= 65_535);
+        assert_eq!(read.is_ok(), fits, "{wrong}");
         assert_eq!(refused_key(flat(wrong.clone())), "port", "{wrong}");
         let rules = list(json!([rule("api.example.com", "/v1", None), wrong]));
         assert_eq!(refused_key(rules), "rules[1].port", "{wrong}");
@@ -288,4 +300,196 @@ fn the_text_shows_every_port_and_puts_ipv6_in_brackets() {
         ]))),
         "Sent only to *.home.example:8443, 192.0.2.10, [2001:db8::1]:8443/v1"
     );
+}
+
+fn location(location: &str) -> Result<(), UseRefusal> {
+    let rule = StatementRule {
+        host: "api.example.com".into(),
+        path_prefix: String::new(),
+        port: None,
+    };
+    flat_api_key(&rule, location)
+}
+
+#[test]
+fn a_key_goes_only_to_the_places_of_the_vaults_grammar() {
+    for accepted in [
+        "authorization_bearer",
+        "header:X-Api-Key",
+        "header:!#$%&'*+-.^_`|~",
+        &format!("header:{}", "h".repeat(64)),
+        "query:api.key_1-a",
+        &format!("query:{}", "q".repeat(64)),
+        "json_pointer:/",
+        "json_pointer:/!auth/a~0b~1c/}",
+        &format!("json_pointer:/{}", "p".repeat(255)),
+        "authorization_basic:first.last_1@example+tag-x",
+        &format!("authorization_basic:{}", "u".repeat(128)),
+    ] {
+        assert!(location(accepted).is_ok(), "{accepted}");
+    }
+
+    const HEADER: &str = "header name must be";
+    const RESERVED: &str = "must not name a reserved header";
+    const QUERY: &str = "query name must be";
+    const LONG: &str = "JSON pointer must start with / and be at most 256 bytes";
+    const BYTE: &str = "JSON pointer contains a disallowed byte";
+    const TILDE: &str = "JSON pointer must escape ~";
+    const USER: &str = "Basic user has an invalid length or character";
+    const PLACE: &str = "use.location must be authorization_bearer";
+    for (refused, message) in [
+        ("header:", HEADER),
+        (&format!("header:{}", "h".repeat(65)), HEADER),
+        ("header:X Api", HEADER),
+        ("header:X-Api:Key", HEADER),
+        ("header:X-Äpi", HEADER),
+        ("header:Host", RESERVED),
+        ("header:cookie", RESERVED),
+        ("header:CONTENT-LENGTH", RESERVED),
+        ("header:Authorization", RESERVED),
+        ("query:", QUERY),
+        (&format!("query:{}", "q".repeat(65)), QUERY),
+        ("query:api+key", QUERY),
+        ("json_pointer:", LONG),
+        ("json_pointer:auth", LONG),
+        (&format!("json_pointer:/{}", "p".repeat(256)), LONG),
+        ("json_pointer:/a b", BYTE),
+        ("json_pointer:/a\u{7f}", BYTE),
+        ("json_pointer:/ä", BYTE),
+        ("json_pointer:/a~", TILDE),
+        ("json_pointer:/a~2", TILDE),
+        ("authorization_basic:", USER),
+        (&format!("authorization_basic:{}", "u".repeat(129)), USER),
+        ("authorization_basic:user:password", USER),
+        ("bearer", PLACE),
+        ("header", PLACE),
+        ("cookie:session", PLACE),
+    ] {
+        let refusal = location(refused)
+            .err()
+            .unwrap_or_else(|| panic!("accepted {refused}"));
+        assert_eq!(refusal.field, "location", "{refused}");
+        assert!(
+            refusal.message.contains(message),
+            "{refused}: {}",
+            refusal.message
+        );
+        // A signed payload is refused at the same member.
+        let mut written = rule("api.example.com", "", None);
+        written["location"] = json!(refused);
+        assert_eq!(refused_key(written), "location");
+    }
+}
+
+#[test]
+fn a_login_names_two_to_four_different_origins_in_order() {
+    const COUNT: &str = "must contain 2–4 origins";
+    const FORM: &str = "must start with https://";
+    const ORDER: &str = "must be strictly ascending";
+    const SAME: &str = "must be distinct after removing a trailing :443";
+    let [a, b, c, d, e] = ["a", "b", "c", "d", "e"].map(|name| format!("https://{name}.example"));
+    let (a443, plain) = (format!("{a}:443"), "http://b.example".to_owned());
+    for (written, expected) in [
+        (vec![&a, &b], None),
+        (vec![&a, &b, &c, &d], None),
+        (vec![&a], Some(("origins", COUNT))),
+        (vec![&a, &b, &c, &d, &e], Some(("origins", COUNT))),
+        (vec![&a, &plain], Some(("origins[1]", FORM))),
+        (vec![&b, &a], Some(("origins[1]", ORDER))),
+        (vec![&a, &a], Some(("origins[1]", ORDER))),
+        (vec![&a, &c, &b], Some(("origins[2]", ORDER))),
+        (vec![&a, &a443], Some(("origins[1]", SAME))),
+    ] {
+        let list: Vec<String> = written.into_iter().cloned().collect();
+        let written = json!({"origins": list});
+        match (origins(&list), expected) {
+            (Ok(()), None) => {
+                encode(SecretKind::SiteLogin, written).unwrap();
+            }
+            (Err(refusal), Some((field, message))) => {
+                assert_eq!(refusal.field, field, "{written}");
+                assert!(refusal.message.contains(message), "{}", refusal.message);
+                assert_eq!(refused(SecretKind::SiteLogin, written), field);
+            }
+            (result, _) => panic!("{written}: {:?}", result.err().map(|error| error.message)),
+        }
+    }
+}
+
+#[test]
+fn methods_are_capital_words_in_order() {
+    const FORM: &str = "each use.methods entry must be 1–16 uppercase ASCII letters";
+    const ORDER: &str = "use.methods must be strictly ascending";
+    let (longest, too_long) = ("M".repeat(16), "M".repeat(17));
+    for (written, refused) in [
+        (&["GET"][..], None),
+        (&["GET", &longest, "POST"], None),
+        (&[], Some("use.methods must contain at least one method")),
+        (&["GET", ""], Some(FORM)),
+        (&["GET", &too_long], Some(FORM)),
+        (&["GET", "Post"], Some(FORM)),
+        (&["GET", "M-SEARCH"], Some(FORM)),
+        (&["POST", "GET"], Some(ORDER)),
+        (&["GET", "GET"], Some(ORDER)),
+    ] {
+        let list: Vec<String> = written.iter().map(|&method| method.into()).collect();
+        assert_eq!(methods(&list).err(), refused, "{written:?}");
+    }
+}
+
+/// A statement that can't be read says what is wrong with its rules.
+#[test]
+fn an_unreadable_statement_names_the_malformed_rule_or_port() {
+    const MEMBERS: &str = "each use.rules entry must contain host and path_prefix strings";
+    const PORT: &str = "use.rules port must be a whole number";
+    let good = rule("api.example.com", "", None);
+    let with = |key: &str, value: Value| {
+        let mut rule = good.clone();
+        rule[key] = value;
+        rule
+    };
+    let without = |key: &str| {
+        let mut rule = good.clone();
+        rule.as_object_mut().unwrap().remove(key);
+        rule
+    };
+    for (written, expected) in [
+        (json!({"rules": good}), Some("use.rules must be an array")),
+        (json!({"rules": [good, with("port", json!(8443))]}), None),
+        (json!({"rules": [good, "api.example.com"]}), Some(MEMBERS)),
+        (json!({"rules": [good, without("host")]}), Some(MEMBERS)),
+        (json!({"rules": [without("path_prefix")]}), Some(MEMBERS)),
+        (json!({"rules": [with("host", json!(1))]}), Some(MEMBERS)),
+        (
+            json!({"rules": [with("path_prefix", Value::Null)]}),
+            Some(MEMBERS),
+        ),
+        (
+            json!({"rules": [with("scheme", json!("http"))]}),
+            Some(MEMBERS),
+        ),
+        (
+            json!({"rules": [good, with("port", json!(65_536))]}),
+            Some(PORT),
+        ),
+        (json!({"rules": [with("port", Value::Null)]}), Some(PORT)),
+        (good.clone(), None),
+        (with("port", json!(8443)), None),
+        (
+            with("port", json!("8443")),
+            Some("use.port must be a whole number"),
+        ),
+        // Without a host it isn't an API key's use, so the port isn't the problem.
+        (json!({"origin": "https://a.example", "port": "8443"}), None),
+    ] {
+        let found = shape_error(&json!({"use": written}));
+        assert_eq!(found.is_some(), expected.is_some(), "{written}: {found:?}");
+        assert!(
+            found
+                .unwrap_or_default()
+                .starts_with(expected.unwrap_or_default()),
+            "{written}"
+        );
+    }
+    assert_eq!(shape_error(&json!({})), None);
 }
