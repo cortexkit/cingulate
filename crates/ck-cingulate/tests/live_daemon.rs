@@ -814,6 +814,7 @@ async fn live_daemon_catalog_contains_consent_manifest() {
             "permissions-revoke-all/v1",
             "served-time/v1",
             "consent-detach-vault/v1",
+            "consent-detach-secret-use/v1",
             "card-check-setting/v1",
             "answer-history/v1",
             "fleet-record-publish-names/v1",

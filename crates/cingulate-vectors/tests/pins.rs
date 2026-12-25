@@ -1095,7 +1095,7 @@ fn vault_late_answers_v1_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "vault-late-answers-v1";
     pin(
         name,
-        "fdb65375895d945412c3a3a711ab3624bc5d0c9831aeca17e33d18addf004ead",
+        "81d44522e6c16143f93896be6626e69c202fb99b30fb87555de6e8be744f5ea0",
     );
     coverage(name, 2);
 }

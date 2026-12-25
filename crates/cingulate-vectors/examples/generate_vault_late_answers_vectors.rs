@@ -10,6 +10,8 @@ mod grant_variants;
 #[allow(dead_code)]
 #[path = "../tests/support/phone.rs"]
 mod phone;
+#[path = "../tests/support/secret_use.rs"]
+mod secret_use;
 #[path = "../tests/support/mod.rs"]
 mod support;
 #[path = "../tests/support/vault_late_answers.rs"]

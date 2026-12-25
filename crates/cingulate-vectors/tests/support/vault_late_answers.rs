@@ -6,6 +6,7 @@ use serde_json::{json, Value};
 use crate::{
     grant_card::{self, capture, refused, DELIVERY, NOW},
     grant_variants::{self, alternatives, guards},
+    secret_use,
     support::Fixture,
 };
 
@@ -120,6 +121,30 @@ async fn worker() -> Value {
     json!({"file":file,"detach":detached,"answer":answer,"notice":notice})
 }
 
+/// While permissions count only on their own computer, the module that fills in a saved
+/// key files the card itself, on the route of the chat that asked.
+async fn filed_by_a_module() -> Value {
+    let f = grant_variants::fixture().await;
+    f.clock.set(secret_use::NOW);
+    let module = secret_use::filer("aft", Some("agent-A"));
+    let filing = secret_use::body("approval");
+    let file = capture(&f, &module, "consent.request", filing).await;
+    let detach = json!({"elicitation_id":id(&file)});
+    let detached = capture(&f, &module, "consent.detach", detach).await;
+    assert_eq!(detached["reply"]["result"]["detached"], true);
+    let answer = json!({
+        "elicitationId":id(&file), "choiceId":"allow",
+        "clientFeatures":["secret-use-approval"],
+    });
+    let answer = capture(&f, &grant_card::desktop(), "consent.answer", answer).await;
+    assert_eq!(answer["reply"]["result"]["ok"], true, "{answer}");
+    let notice = notice(&f);
+    assert_eq!(notice["asker"], json!({"scope_ref":"H","scope_epoch":7}));
+    assert_eq!(notice["fields"]["requester"], "aft");
+    assert_eq!(notice["fields"]["choice_id"], "allow");
+    json!({"file":file,"detach":detached,"answer":answer,"notice":notice})
+}
+
 /// A permission for a bot belongs to no chat, so nobody could be told.
 async fn without_a_chat() -> Value {
     let f = grant_variants::fixture().await;
@@ -139,6 +164,7 @@ pub async fn generate() -> BTreeMap<&'static str, Vec<u8>> {
             "answered_before":answered_before().await,
             "expired_after":expired_after().await,
             "worker":worker().await,
+            "filed_by_a_module":filed_by_a_module().await,
             "without_a_chat":without_a_chat().await,
         }),
     )

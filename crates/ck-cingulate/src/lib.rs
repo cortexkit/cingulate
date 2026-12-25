@@ -501,6 +501,8 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 SERVED_TIME_CAPABILITY.into(),
                 // The vault may call `consent.detach` for its cards about a saved secret.
                 "consent-detach-vault/v1".into(),
+                // So may every other module that files a `secret_use` card.
+                "consent-detach-secret-use/v1".into(),
                 settings::CAPABILITY.into(),
                 history::CAPABILITY.into(),
                 fleet_records::PUBLISH_NAMES_CAPABILITY.into(),

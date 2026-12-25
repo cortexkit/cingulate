@@ -4,6 +4,10 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## Unreleased
 
+- When you allow a saved key after the command that needed it has given up, the Fonso hears of it on
+  every computer. So far that worked only where permissions count on all your computers. Code Tools and
+  Browser and Computer Use have to tell Approvals that the call has ended, with their next versions.
+
 ## 0.83.0 (ck-cingulate), 0.19.54 (cingulate-vectors)
 
 - Removing a permission no longer says that it was gone before, when the module had just removed it.

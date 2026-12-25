@@ -1441,7 +1441,7 @@ desktop attempt read from the durable audit.
 
 This detached-call definition does not authorize answers after a deadline.
 `secret_use` is refused after its earliest statement expiry, for both allow and
-decline. It supports `consent.detach` only when the [vault files it](#the-vaults-cards-0780).
+decline.
 
 A requester that raises a generic `consent` card while holding an agent's tool
 call usually waits on `consent.await` and returns the answer in that call. When
@@ -1462,7 +1462,7 @@ or its program ended.
 ### `consent.detach {id}`
 
 Admitted only from the principal that raised the card, and only for kind
-`consent` or for [the vault's cards about a saved secret](#the-vaults-cards-0780). Other kinds refuse `elicitation_requester_refused`; an unknown id or a
+`consent` or for [cards about a saved secret](#cards-about-a-saved-secret-0780). Other kinds refuse `elicitation_requester_refused`; an unknown id or a
 card raised by another principal answers with the existing not-found and owner
 refusals.
 
@@ -1530,10 +1530,19 @@ The target bytes are pinned in
 Cingulate's implementation must produce them byte for byte, and core decodes
 them.
 
-### The vault's cards (0.78.0)
+### Cards about a saved secret (0.78.0)
 
-The vault (`reserved:claustrum`) files the cards for saved secrets itself, on a route
-that belongs to no chat. Its signed statement names the chat that asked. When
+**(0.84.0)** While permissions count only on their own computer, the module that needs
+the secret files the `secret_use` card itself, on the route of the chat that asked. When
+`catalog.list` advertises `consent-detach-secret-use/v1`, it calls `consent.detach` with
+the rules above as soon as the agent's call ends without an answer, for example because a
+command gave up. The `consent_answered` notice goes to the chat on that route, and
+`requester` is the module's id. Without it, a person allows the key and the agent never
+hears of it. An earlier Approvals refuses the call with `elicitation_requester_refused`.
+
+Once permissions count on all computers, the vault (`reserved:claustrum`) files the cards
+for saved secrets itself, on a route that belongs to no chat. Its signed statement names
+the chat that asked. When
 `catalog.list` advertises `consent-detach-vault/v1`, the vault may call
 `consent.detach` for these cards, too, with the rules above:
 
@@ -1543,7 +1552,7 @@ that belongs to no chat. Its signed statement names the chat that asked. When
 The `consent_answered` notice then goes to the `scope` of the statement (`ref` and
 `epoch`): the Fonso's chat, or the worker whose call needed the secret. `requester` is
 `claustrum`. A card without a statement, such as a permission for a bot, refuses
-`elicitation_requester_refused`, and so does `secret_use` from every other requester.
+`elicitation_requester_refused`.
 See the [recorded samples](../../test-vectors/vault-late-answers-v1/README.md).
 
 ## Manifest-binding requester (0.18.0)
