@@ -2485,9 +2485,9 @@ dependencies = [
 
 [[package]]
 name = "subc-daemon"
-version = "0.71.7"
+version = "0.72.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "40547428dc10e36f878e002a0ed2bc99c0ee0eb43e228a8e34da0ab0ee80a4c0"
+checksum = "b50b4c9801bc47e7371bdf5f1a63c18680807a513a8f74299ef3390232d7b4e9"
 dependencies = [
  "base64 0.22.1",
  "cortexkit-fleet-records",
@@ -2562,9 +2562,9 @@ dependencies = [
 
 [[package]]
 name = "subc-presence"
-version = "0.2.11"
+version = "0.2.13"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1198f5e134841ec1b55846fa27599fb46d6e47f14757ed93262ef5284519d12f"
+checksum = "2772ba0187541fc3b6250507dea86296ee7620a490b35e8d990d0f75960f177c"
 dependencies = [
  "block2",
  "objc2",

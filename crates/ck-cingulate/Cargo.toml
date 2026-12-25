@@ -59,6 +59,6 @@ subc-client-rs = { version = "=0.52.27", features = ["test-support"] }
 # Exercise registration against the oldest daemon Cingulate supports: the one in the
 # minimum core (`requires_core` in the workspace manifest), so nothing the minimum
 # lacks can pass here.
-subc-daemon = { version = "=0.71.7", features = ["test-support"] }
+subc-daemon = { version = "=0.72.1", features = ["test-support"] }
 subc-transport = "=0.20.3"
 tempfile = "3"
