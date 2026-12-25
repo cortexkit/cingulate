@@ -433,10 +433,16 @@ impl Modules {
     }
 
     pub fn catalog(self) -> Result<PermissionsCatalog, String> {
+        self.catalog_with("claustrum")
+    }
+
+    /// The same with another guard in the place of the vault.
+    pub fn catalog_with(self, guard: &str) -> Result<PermissionsCatalog, String> {
         let modules = self.listed().ok_or("the service didn't answer")?;
         let modules: Vec<_> = modules
             .into_iter()
             .map(|(module, capable)| {
+                let module = if module == "claustrum" { guard } else { module };
                 let provides = if capable {
                     vec!["signature-list/v1"]
                 } else {

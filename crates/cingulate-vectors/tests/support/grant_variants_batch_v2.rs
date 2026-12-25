@@ -20,12 +20,16 @@ pub mod list_signature;
 pub const CORPUS: &str = "grant-card-batch-v2";
 /// When the vault filed the card with six records.
 const SWITCH_FILED_AT_MS: i64 = 1_794_355_300_123;
+/// When Service Connections filed its card.
+const PLUGINS_FILED_AT_MS: i64 = 1_800_000_060_000;
 
 /// A card, and the time at which it is filed and answered.
 pub struct Card {
     pub name: &'static str,
     pub filing: Value,
     at_ms: i64,
+    /// The module that files the card and applies its records.
+    guard: &'static str,
 }
 
 impl Card {
@@ -45,6 +49,24 @@ impl Card {
             name: "six-records",
             filing: serde_json::from_slice(&fs::read(file).unwrap()).unwrap(),
             at_ms: SWITCH_FILED_AT_MS,
+            guard: "claustrum",
+        }
+    }
+
+    /// Service Connections' own filing when a computer joins the person's others:
+    /// one agent keeps an address that it may write to without asking, another one a
+    /// plugin and a tool that it may use without asking.
+    pub fn plugins() -> Self {
+        Self::of_service_connections("card-three.json")
+    }
+
+    fn of_service_connections(file: &str) -> Self {
+        let recorded = of_service_connections(file);
+        Self {
+            name: "plugins",
+            filing: recorded["request"]["params"].clone(),
+            at_ms: PLUGINS_FILED_AT_MS,
+            guard: "plexus",
         }
     }
 
@@ -64,7 +86,12 @@ impl Card {
             name,
             filing: json!({"kind":"grant","grant":{"records":records}}),
             at_ms: NOW as i64,
+            guard: "claustrum",
         }
+    }
+
+    fn filer(&self) -> Stamp {
+        grant_card::filer(self.guard)
     }
 
     pub fn records(&self) -> &[Value] {
@@ -96,13 +123,13 @@ impl Card {
         .await;
         f.clock.set(self.at_ms);
         f.handler
-            .set_permissions_runtime(Arc::new(Computer(modules)));
+            .set_permissions_runtime(Arc::new(Computer(modules, self.guard)));
         f
     }
 
     pub async fn file(&self) -> (Fixture, String) {
         let f = self.store().await;
-        let id = f.request(&guards(), self.filing.clone()).await;
+        let id = f.request(&self.filer(), self.filing.clone()).await;
         (f, id)
     }
 
@@ -128,12 +155,12 @@ impl Card {
 
 /// The modules on this computer. Connected Devices names it, so the served
 /// cards are readable.
-struct Computer(Modules);
+struct Computer(Modules, &'static str);
 
 #[async_trait]
 impl PermissionsRuntime for Computer {
     async fn catalog(&self) -> Result<PermissionsCatalog, String> {
-        self.0.catalog()
+        self.0.catalog_with(self.1)
     }
 
     async fn call(
@@ -147,12 +174,12 @@ impl PermissionsRuntime for Computer {
             return Err(PermissionsCallError::Refused("unknown_method".into()));
         }
         assert_eq!((module, method), ("callosum", "callosum.computers_read"));
-        let [machine_id] = &params["machine_ids"].as_array().unwrap()[..] else {
-            panic!("the cards of this set name one computer: {params}")
+        let [this, others @ ..] = &params["machine_ids"].as_array().unwrap()[..] else {
+            panic!("every card names a computer: {params}")
         };
-        let computer =
-            json!({"machine_id":machine_id,"fingerprint":"78".repeat(32),"name":"Study computer"});
-        Ok(json!({"self":computer,"computers":[]}))
+        let computer = |machine_id: &Value, name: &str| json!({"machine_id":machine_id,"fingerprint":"78".repeat(32),"name":name});
+        let others: Vec<_> = others.iter().map(|id| computer(id, "Laptop")).collect();
+        Ok(json!({"self":computer(this, "Study computer"),"computers":others}))
     }
 }
 
@@ -162,9 +189,17 @@ struct Directory;
 #[async_trait]
 impl Resolver for Directory {
     async fn resolve(&self, agent: &str) -> Result<Option<ResolvedAgent>, String> {
-        let known = matches!(agent, "agent-A" | "agent_example_a");
+        let known = matches!(
+            agent,
+            "agent-A" | "agent_example_a" | "agent_cedar" | "agent_birch"
+        );
+        let name = if agent == "agent_birch" {
+            "Birch"
+        } else {
+            "Cedar"
+        };
         Ok(known.then(|| ResolvedAgent {
-            name: Some("Cedar".into()),
+            name: Some(name.into()),
             retired: false,
         }))
     }
@@ -196,7 +231,13 @@ async fn approved(card: &Card, operator: &Stamp, device: &Device) -> Value {
     let answer = exchange(&f, operator, "consent.answer", params.clone()).await;
     assert_eq!(answer["reply"]["ok"], true, "{answer}");
     assert_eq!(answer["reply"]["alreadyAnswered"], false);
-    let read = exchange(&f, &guards(), "consent.get", json!({"elicitation_id":id})).await;
+    let read = exchange(
+        &f,
+        &card.filer(),
+        "consent.get",
+        json!({"elicitation_id":id}),
+    )
+    .await;
     let containers = read["reply"]["grant_containers"].as_array().unwrap();
     assert_eq!(containers.len(), card.records().len());
     let queued = outbox(&f);
@@ -244,7 +285,7 @@ async fn member(card: &Card) -> Value {
 
 async fn served(card: &Card) -> Value {
     let f = card.store().await;
-    let filing = exchange(&f, &guards(), "consent.request", card.filing.clone()).await;
+    let filing = exchange(&f, &card.filer(), "consent.request", card.filing.clone()).await;
     let id = filing["reply"]["elicitation_id"].as_str().unwrap();
     let get = read(&f, id).await;
     assert_eq!(get["reply"]["signatureList"], true);
@@ -262,7 +303,13 @@ async fn served(card: &Card) -> Value {
     )
     .await;
     assert_eq!(answer["reply"]["ok"], true, "{answer}");
-    let read = exchange(&f, &guards(), "consent.get", json!({"elicitation_id":id})).await;
+    let read = exchange(
+        &f,
+        &card.filer(),
+        "consent.get",
+        json!({"elicitation_id":id}),
+    )
+    .await;
     assert_eq!(read["reply"]["answered_choice_id"], "decline");
     assert!(read["reply"].get("grant_containers").is_none());
     assert!(outbox(&f).is_empty());
@@ -272,6 +319,95 @@ async fn served(card: &Card) -> Value {
         "approve":approvals,
         "decline":{"answer":answer,"filer_get":read},
     })
+}
+
+/// A file of Service Connections' samples.
+fn of_service_connections(file: &str) -> Value {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../ck-cingulate/tests/fixtures/service-keep-permissions-v1")
+        .join(file);
+    serde_json::from_slice(&fs::read(path).unwrap()).unwrap()
+}
+
+/// The person took one of the permissions away while the card was open. The module
+/// files the card again under its `dedup_key` with what is left, and the other
+/// permissions keep their records. The person can approve the new card.
+async fn filed_again(card: &Card) -> Value {
+    let phone = grant_card::phone();
+    let (f, id) = card.file().await;
+    f.clock.set(card.at_ms + 60_000);
+    let left = Card::of_service_connections("card-after-one-ended.json");
+    let filing = exchange(&f, &card.filer(), "consent.request", left.filing.clone()).await;
+    let again = filing["reply"]["elicitation_id"].as_str().unwrap();
+    assert_ne!(again, id);
+    let params = json!({"clientFeatures":features(FEATURE)});
+    let list = exchange(&f, &phone, "consent.list_pending", params).await;
+    let open = list["reply"]["records"].as_array().unwrap();
+    assert_eq!(open.len(), 1, "{list}");
+    assert_eq!(open[0]["elicitationId"], again);
+
+    let device = Device::p256(7);
+    let answer = left.approve(again, &device, &left.digests());
+    let answer = exchange(&f, &phone, "consent.answer", answer).await;
+    assert_eq!(answer["reply"]["ok"], true, "{answer}");
+    let read = exchange(
+        &f,
+        &card.filer(),
+        "consent.get",
+        json!({"elicitation_id":again}),
+    )
+    .await;
+    let containers = read["reply"]["grant_containers"].as_array().unwrap();
+    assert_eq!(containers.len(), left.records().len());
+    assert_eq!(outbox(&f).len(), left.records().len());
+    json!({"filing":filing,"list_pending":list,"answer":answer,"filer_get":read})
+}
+
+/// What Service Connections reads after an approval has the same members as in its
+/// own samples, which it wrote by the contract.
+fn read_as_expected(filer_get: &Value) {
+    let expected = &of_service_connections("answer-three.json")["reply"];
+    let real = &filer_get["reply"];
+    for member in ["answered_choice_id", "kind", "state", "grant"] {
+        assert_eq!(real[member], expected[member], "{member}");
+    }
+    let containers = |reply: &Value| -> Vec<(Value, Vec<String>, Value)> {
+        let containers = reply["grant_containers"].as_array().unwrap();
+        containers
+            .iter()
+            .map(|entry| {
+                let members = entry.as_object().unwrap().keys().cloned().collect();
+                let container: Value =
+                    serde_json::from_slice(&decode(&entry["container_b64url"])).unwrap();
+                let signed = json!([
+                    container["record"],
+                    container["payload"],
+                    container["digests"]
+                ]);
+                (entry["grant_id"].clone(), members, signed)
+            })
+            .collect()
+    };
+    assert_eq!(containers(real), containers(expected));
+}
+
+/// The open cards as an app reads them, with and without the feature for a card with
+/// several records.
+async fn lists(card: &Card) -> Value {
+    let (f, id) = card.file().await;
+    let mut lists = serde_json::Map::new();
+    for (name, feature, shown) in [
+        ("an_app_that_knows_the_card", FEATURE, 1),
+        ("an_older_app", "grant-card-alternatives", 0),
+    ] {
+        let params = json!({"clientFeatures":features(feature)});
+        let list = exchange(&f, &grant_card::phone(), "consent.list_pending", params).await;
+        let records = list["reply"]["records"].as_array().unwrap();
+        assert_eq!(records.len(), shown, "{list}");
+        assert!(records.iter().all(|record| record["elicitationId"] == id));
+        lists.insert(name.into(), list);
+    }
+    Value::Object(lists)
 }
 
 /// Per-record signatures are refused while the card is pending.
@@ -376,6 +512,14 @@ pub async fn generate() -> BTreeMap<String, Vec<u8>> {
         }
         inputs.insert(card.name.into(), Value::Object(devices));
     }
+    let plugins = Card::plugins();
+    let mut sample = served(&plugins).await;
+    for route in sample["approve"].as_object().unwrap().values() {
+        read_as_expected(&route["filer_get"]);
+    }
+    sample["list_pending"] = lists(&plugins).await;
+    sample["filed_again"] = filed_again(&plugins).await;
+    values.insert("plugins.json".into(), sample);
     let rsa = Device::rsa();
     inputs[cards[0].name]["paired-desktop-rsa"] = rsa.signing_input(&cards[0].signed_things());
     values.insert("signing-input.json".into(), Value::Object(inputs));

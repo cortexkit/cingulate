@@ -1065,9 +1065,9 @@ fn grant_card_batch_v2_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "grant-card-batch-v2";
     pin(
         name,
-        "0b642b42df551f9ed6074f29e34befe6134aaa3fea1f0a5cfb029c95bf22c048",
+        "fc0dbde8eff5bdd20e42c18197ffbc88dc05a2c19e01bf2b6fbc5dc9cd76a164",
     );
-    coverage(name, 8);
+    coverage(name, 9);
 }
 
 #[test]

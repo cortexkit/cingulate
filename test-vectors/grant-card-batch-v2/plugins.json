@@ -1,0 +1,2629 @@
+{
+  "approve": {
+    "local-desktop": {
+      "answer": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "approve",
+          "clientFeatures": [
+            "grant-card",
+            "grant-card-groups",
+            "grant-card-secrets",
+            "grant-card-batch"
+          ],
+          "elicitationId": "el_1",
+          "grantListSignature": {
+            "digests": [
+              "404efd68d79817f8c41f0a48fa0c0aae6da2e851df325f58e38353eb587d395f",
+              "546cd4d15fa6aeb580439a538eb0f1b52317afb141bd5f44a47f94432d2d05a0",
+              "ed33834056a8f8ec42df1bc91c0788502e19f94009a19e0543dc4d080ab8285f"
+            ],
+            "signature_b64url": "MEQCIHmgEzIm5ZyE3j3-owjTYzWW2TaDou-d3V8tbS1mYzVbAiAejA3yn25kB7yPftvvm3M4-qWbo1ijhT-TUjB6Ke_Fmg",
+            "signer": "234513359908e5dea488ab31ee9a4cfa5c0b74485107f090ca6d9a869ad9b47d"
+          }
+        },
+        "reply": {
+          "alreadyAnswered": false,
+          "elicitation": {
+            "answeredAtMs": 1800000060000,
+            "answeredChoiceId": "approve",
+            "answeredSurface": "operator_app",
+            "createdAtMs": 1800000060000,
+            "dedupKey": "keep-permissions:3e070c7e84dba564b8370fb8b7c50a55",
+            "default": "decline",
+            "elicitationId": "el_1",
+            "expiresAtMs": 1800086460000,
+            "expiresInMs": 86400000,
+            "facts": [
+              {
+                "label": "Can send",
+                "value": "Always send email"
+              },
+              {
+                "label": "Can change",
+                "value": "Always use save_note"
+              },
+              {
+                "label": "Can read",
+                "value": "Read"
+              },
+              {
+                "label": "Can change",
+                "value": "Change things after asking you"
+              }
+            ],
+            "grant": {
+              "records": [
+                {
+                  "card": {
+                    "computers": [
+                      {
+                        "clash": false,
+                        "machine_id": "0000000000000000000000000000000a",
+                        "name": "Study computer",
+                        "name_source": "paired",
+                        "short_id": "0000000000000000000000000000000a"
+                      },
+                      {
+                        "clash": false,
+                        "machine_id": "0000000000000000000000000000000b",
+                        "name": "Laptop",
+                        "name_source": "paired",
+                        "short_id": "0000000000000000000000000000000b"
+                      }
+                    ],
+                    "decision": "keep_existing",
+                    "expert": {
+                      "grant_id": "00000000000000000000000000000001",
+                      "issuer": "plexus",
+                      "rows": [
+                        {
+                          "actions": [
+                            {
+                              "definition_digest": "fc804525949fd3044de680c8436b54e48660a7b589c994af03b72a366ac6f3fb",
+                              "id": "email.send_unasked"
+                            }
+                          ],
+                          "row_key": "agent:agent_birch|connection:@example/plugin-mail:me@example.com|email:exact:anna@example.com"
+                        }
+                      ]
+                    },
+                    "expires_at_ms": null,
+                    "replaces": [],
+                    "rows": [
+                      {
+                        "changes": [],
+                        "holder": {
+                          "id": "agent_birch",
+                          "name": "Birch",
+                          "name_source": "directory"
+                        },
+                        "reads": [],
+                        "resource": {
+                          "key": "exact:anna@example.com",
+                          "label": "anna@example.com"
+                        },
+                        "row_key": "agent:agent_birch|connection:@example/plugin-mail:me@example.com|email:exact:anna@example.com",
+                        "sends": [
+                          "Always send email"
+                        ],
+                        "subject": {
+                          "id": "@example/plugin-mail:me@example.com",
+                          "name": "Mail (me@example.com)",
+                          "name_source": "guard"
+                        }
+                      }
+                    ],
+                    "title": "Keep these permissions?"
+                  },
+                  "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWNpc2lvbiI6ImtlZXBfZXhpc3RpbmciLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIiwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjEiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiZmM4MDQ1MjU5NDlmZDMwNDRkZTY4MGM4NDM2YjU0ZTQ4NjYwYTdiNTg5Yzk5NGFmMDNiNzJhMzY2YWM2ZjNmYiIsImVmZmVjdCI6InNlbmQiLCJpZCI6ImVtYWlsLnNlbmRfdW5hc2tlZCIsImxhYmVsIjoiQWx3YXlzIHNlbmQgZW1haWwifV0sImhvbGRlciI6eyJhZ2VudF9pZCI6ImFnZW50X2JpcmNoIiwia2luZCI6ImFnZW50In0sInJlc291cmNlIjp7ImtleSI6ImV4YWN0OmFubmFAZXhhbXBsZS5jb20iLCJraW5kIjoiZW1haWwiLCJsYWJlbCI6ImFubmFAZXhhbXBsZS5jb20ifSwic3ViamVjdCI6eyJpZCI6IkBleGFtcGxlL3BsdWdpbi1tYWlsOm1lQGV4YW1wbGUuY29tIiwia2luZCI6ImNvbm5lY3Rpb24ifX1dfQ",
+                  "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwNjA0ODYwMDAwLCJmbGVldF9pZCI6ImZsZWV0LWV4YW1wbGUiLCJpZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIiwiaXNzdWVkX2F0X21zIjoxODAwMDAwMDYwMDAwLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjQzZGJjZDhmMTI4MTg1YjAzMWI1YjhmNTJkMTdhMzg1Y2MxM2NhMDM4ZWJjOTUzYjgwZGE5ZjNiNDBmNTc5OTQifQ"
+                },
+                {
+                  "card": {
+                    "computers": [
+                      {
+                        "clash": false,
+                        "machine_id": "0000000000000000000000000000000a",
+                        "name": "Study computer",
+                        "name_source": "paired",
+                        "short_id": "0000000000000000000000000000000a"
+                      },
+                      {
+                        "clash": false,
+                        "machine_id": "0000000000000000000000000000000b",
+                        "name": "Laptop",
+                        "name_source": "paired",
+                        "short_id": "0000000000000000000000000000000b"
+                      }
+                    ],
+                    "decision": "keep_existing",
+                    "expert": {
+                      "grant_id": "00000000000000000000000000000002",
+                      "issuer": "plexus",
+                      "rows": [
+                        {
+                          "actions": [
+                            {
+                              "definition_digest": "3eac978337875246573ed570b86a0510a3455baf542d8559313c76d08cdc5c64",
+                              "id": "tool.unasked:save_note"
+                            }
+                          ],
+                          "row_key": "agent:agent_cedar|package:@example/plugin-mail|*"
+                        }
+                      ]
+                    },
+                    "expires_at_ms": null,
+                    "replaces": [],
+                    "rows": [
+                      {
+                        "changes": [
+                          "Always use save_note"
+                        ],
+                        "holder": {
+                          "id": "agent_cedar",
+                          "name": "Cedar",
+                          "name_source": "directory"
+                        },
+                        "reads": [],
+                        "resource": null,
+                        "row_key": "agent:agent_cedar|package:@example/plugin-mail|*",
+                        "sends": [],
+                        "subject": {
+                          "id": "@example/plugin-mail",
+                          "name": "Mail",
+                          "name_source": "guard"
+                        }
+                      }
+                    ],
+                    "title": "Keep these permissions?"
+                  },
+                  "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWNpc2lvbiI6ImtlZXBfZXhpc3RpbmciLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAyIiwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjEiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiM2VhYzk3ODMzNzg3NTI0NjU3M2VkNTcwYjg2YTA1MTBhMzQ1NWJhZjU0MmQ4NTU5MzEzYzc2ZDA4Y2RjNWM2NCIsImVmZmVjdCI6ImNoYW5nZSIsImlkIjoidG9vbC51bmFza2VkOnNhdmVfbm90ZSIsImxhYmVsIjoiQWx3YXlzIHVzZSBzYXZlX25vdGUifV0sImhvbGRlciI6eyJhZ2VudF9pZCI6ImFnZW50X2NlZGFyIiwia2luZCI6ImFnZW50In0sInN1YmplY3QiOnsiaWQiOiJAZXhhbXBsZS9wbHVnaW4tbWFpbCIsImtpbmQiOiJwYWNrYWdlIn19XX0",
+                  "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwNjA0ODYwMDAwLCJmbGVldF9pZCI6ImZsZWV0LWV4YW1wbGUiLCJpZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAyIiwiaXNzdWVkX2F0X21zIjoxODAwMDAwMDYwMDAwLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6ImFhMmQzMTY5NWZhOGY4YWFjYWM4ZGRlZGQ1MjE4NTFkMDFiOTRiOWUyM2EwZDAyNjM4MzYxYmFmYmQzZjgwZTcifQ"
+                },
+                {
+                  "card": {
+                    "computers": [
+                      {
+                        "clash": false,
+                        "machine_id": "0000000000000000000000000000000a",
+                        "name": "Study computer",
+                        "name_source": "paired",
+                        "short_id": "0000000000000000000000000000000a"
+                      },
+                      {
+                        "clash": false,
+                        "machine_id": "0000000000000000000000000000000b",
+                        "name": "Laptop",
+                        "name_source": "paired",
+                        "short_id": "0000000000000000000000000000000b"
+                      }
+                    ],
+                    "decision": "keep_existing",
+                    "expert": {
+                      "grant_id": "00000000000000000000000000000003",
+                      "issuer": "plexus",
+                      "rows": [
+                        {
+                          "actions": [
+                            {
+                              "definition_digest": "d67627599bcd8493b1177b5950ba0097e14be44f50e72feef3c8f1d5020a8099",
+                              "id": "plugin.change"
+                            },
+                            {
+                              "definition_digest": "d67627599bcd8493b1177b5950ba0097e14be44f50e72feef3c8f1d5020a8099",
+                              "id": "plugin.read"
+                            }
+                          ],
+                          "row_key": "agent:agent_cedar|package:@example/plugin-post|*"
+                        }
+                      ]
+                    },
+                    "expires_at_ms": null,
+                    "replaces": [],
+                    "rows": [
+                      {
+                        "changes": [
+                          "Change things after asking you"
+                        ],
+                        "holder": {
+                          "id": "agent_cedar",
+                          "name": "Cedar",
+                          "name_source": "directory"
+                        },
+                        "reads": [
+                          "Read"
+                        ],
+                        "resource": null,
+                        "row_key": "agent:agent_cedar|package:@example/plugin-post|*",
+                        "sends": [],
+                        "subject": {
+                          "id": "@example/plugin-post",
+                          "name": "Post",
+                          "name_source": "guard"
+                        }
+                      }
+                    ],
+                    "title": "Keep these permissions?"
+                  },
+                  "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWNpc2lvbiI6ImtlZXBfZXhpc3RpbmciLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAzIiwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjEiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiZDY3NjI3NTk5YmNkODQ5M2IxMTc3YjU5NTBiYTAwOTdlMTRiZTQ0ZjUwZTcyZmVlZjNjOGYxZDUwMjBhODA5OSIsImVmZmVjdCI6ImNoYW5nZSIsImlkIjoicGx1Z2luLmNoYW5nZSIsImxhYmVsIjoiQ2hhbmdlIHRoaW5ncyBhZnRlciBhc2tpbmcgeW91In0seyJkZWZpbml0aW9uX2RpZ2VzdCI6ImQ2NzYyNzU5OWJjZDg0OTNiMTE3N2I1OTUwYmEwMDk3ZTE0YmU0NGY1MGU3MmZlZWYzYzhmMWQ1MDIwYTgwOTkiLCJlZmZlY3QiOiJyZWFkIiwiaWQiOiJwbHVnaW4ucmVhZCIsImxhYmVsIjoiUmVhZCJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnRfY2VkYXIiLCJraW5kIjoiYWdlbnQifSwic3ViamVjdCI6eyJpZCI6IkBleGFtcGxlL3BsdWdpbi1wb3N0Iiwia2luZCI6InBhY2thZ2UifX1dfQ",
+                  "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwNjA0ODYwMDAwLCJmbGVldF9pZCI6ImZsZWV0LWV4YW1wbGUiLCJpZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAzIiwiaXNzdWVkX2F0X21zIjoxODAwMDAwMDYwMDAwLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6ImI2MWNmMzllNTI5NWQ5ZjI4ZmE5MzAxYjE3ZDZhMmU0M2I2MjRjN2UyYWU1OThhOTQ3NmRhMzhiNWEyNTZiZDcifQ"
+                }
+              ]
+            },
+            "kind": "grant",
+            "lateExecution": "notify_only",
+            "materialDamage": false,
+            "onExpiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "approve",
+                "label": "Approve"
+              },
+              {
+                "effect": "decline",
+                "id": "decline",
+                "label": "Decline"
+              }
+            ],
+            "prompt": "3 permissions for 2 Fonsos, on 2 computers.",
+            "requesterLabel": "reserved:plexus",
+            "requesterName": "Service Connections",
+            "scope": {},
+            "state": "answered",
+            "subject": {
+              "label": "Service Connections"
+            },
+            "target": {
+              "kind": "grant",
+              "label": "Grant"
+            },
+            "title": "Keep these permissions?",
+            "urgency": "normal"
+          },
+          "ok": true
+        }
+      },
+      "filer_get": {
+        "method": "consent.get",
+        "params": {
+          "elicitation_id": "el_1"
+        },
+        "reply": {
+          "answered_at_ms": 1800000060000,
+          "answered_choice_id": "approve",
+          "answered_surface": "operator_app",
+          "answered_uptime_ms": 0,
+          "created_at_ms": 1800000060000,
+          "dedup_key": "keep-permissions:3e070c7e84dba564b8370fb8b7c50a55",
+          "default": "decline",
+          "elicitation_id": "el_1",
+          "expires_at_ms": 1800086460000,
+          "expires_in_ms": 86400000,
+          "facts": [
+            {
+              "label": "Can send",
+              "value": "Always send email"
+            },
+            {
+              "label": "Can change",
+              "value": "Always use save_note"
+            },
+            {
+              "label": "Can read",
+              "value": "Read"
+            },
+            {
+              "label": "Can change",
+              "value": "Change things after asking you"
+            }
+          ],
+          "grant": {
+            "records": [
+              {
+                "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWNpc2lvbiI6ImtlZXBfZXhpc3RpbmciLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIiwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjEiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiZmM4MDQ1MjU5NDlmZDMwNDRkZTY4MGM4NDM2YjU0ZTQ4NjYwYTdiNTg5Yzk5NGFmMDNiNzJhMzY2YWM2ZjNmYiIsImVmZmVjdCI6InNlbmQiLCJpZCI6ImVtYWlsLnNlbmRfdW5hc2tlZCIsImxhYmVsIjoiQWx3YXlzIHNlbmQgZW1haWwifV0sImhvbGRlciI6eyJhZ2VudF9pZCI6ImFnZW50X2JpcmNoIiwia2luZCI6ImFnZW50In0sInJlc291cmNlIjp7ImtleSI6ImV4YWN0OmFubmFAZXhhbXBsZS5jb20iLCJraW5kIjoiZW1haWwiLCJsYWJlbCI6ImFubmFAZXhhbXBsZS5jb20ifSwic3ViamVjdCI6eyJpZCI6IkBleGFtcGxlL3BsdWdpbi1tYWlsOm1lQGV4YW1wbGUuY29tIiwia2luZCI6ImNvbm5lY3Rpb24ifX1dfQ",
+                "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwNjA0ODYwMDAwLCJmbGVldF9pZCI6ImZsZWV0LWV4YW1wbGUiLCJpZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIiwiaXNzdWVkX2F0X21zIjoxODAwMDAwMDYwMDAwLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjQzZGJjZDhmMTI4MTg1YjAzMWI1YjhmNTJkMTdhMzg1Y2MxM2NhMDM4ZWJjOTUzYjgwZGE5ZjNiNDBmNTc5OTQifQ"
+              },
+              {
+                "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWNpc2lvbiI6ImtlZXBfZXhpc3RpbmciLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAyIiwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjEiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiM2VhYzk3ODMzNzg3NTI0NjU3M2VkNTcwYjg2YTA1MTBhMzQ1NWJhZjU0MmQ4NTU5MzEzYzc2ZDA4Y2RjNWM2NCIsImVmZmVjdCI6ImNoYW5nZSIsImlkIjoidG9vbC51bmFza2VkOnNhdmVfbm90ZSIsImxhYmVsIjoiQWx3YXlzIHVzZSBzYXZlX25vdGUifV0sImhvbGRlciI6eyJhZ2VudF9pZCI6ImFnZW50X2NlZGFyIiwia2luZCI6ImFnZW50In0sInN1YmplY3QiOnsiaWQiOiJAZXhhbXBsZS9wbHVnaW4tbWFpbCIsImtpbmQiOiJwYWNrYWdlIn19XX0",
+                "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwNjA0ODYwMDAwLCJmbGVldF9pZCI6ImZsZWV0LWV4YW1wbGUiLCJpZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAyIiwiaXNzdWVkX2F0X21zIjoxODAwMDAwMDYwMDAwLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6ImFhMmQzMTY5NWZhOGY4YWFjYWM4ZGRlZGQ1MjE4NTFkMDFiOTRiOWUyM2EwZDAyNjM4MzYxYmFmYmQzZjgwZTcifQ"
+              },
+              {
+                "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWNpc2lvbiI6ImtlZXBfZXhpc3RpbmciLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAzIiwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjEiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiZDY3NjI3NTk5YmNkODQ5M2IxMTc3YjU5NTBiYTAwOTdlMTRiZTQ0ZjUwZTcyZmVlZjNjOGYxZDUwMjBhODA5OSIsImVmZmVjdCI6ImNoYW5nZSIsImlkIjoicGx1Z2luLmNoYW5nZSIsImxhYmVsIjoiQ2hhbmdlIHRoaW5ncyBhZnRlciBhc2tpbmcgeW91In0seyJkZWZpbml0aW9uX2RpZ2VzdCI6ImQ2NzYyNzU5OWJjZDg0OTNiMTE3N2I1OTUwYmEwMDk3ZTE0YmU0NGY1MGU3MmZlZWYzYzhmMWQ1MDIwYTgwOTkiLCJlZmZlY3QiOiJyZWFkIiwiaWQiOiJwbHVnaW4ucmVhZCIsImxhYmVsIjoiUmVhZCJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnRfY2VkYXIiLCJraW5kIjoiYWdlbnQifSwic3ViamVjdCI6eyJpZCI6IkBleGFtcGxlL3BsdWdpbi1wb3N0Iiwia2luZCI6InBhY2thZ2UifX1dfQ",
+                "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwNjA0ODYwMDAwLCJmbGVldF9pZCI6ImZsZWV0LWV4YW1wbGUiLCJpZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAzIiwiaXNzdWVkX2F0X21zIjoxODAwMDAwMDYwMDAwLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6ImI2MWNmMzllNTI5NWQ5ZjI4ZmE5MzAxYjE3ZDZhMmU0M2I2MjRjN2UyYWU1OThhOTQ3NmRhMzhiNWEyNTZiZDcifQ"
+              }
+            ],
+            "subject_names": {
+              "@example/plugin-mail": "Mail",
+              "@example/plugin-mail:me@example.com": "Mail (me@example.com)",
+              "@example/plugin-post": "Post"
+            }
+          },
+          "grant_containers": [
+            {
+              "container_b64url": "eyJyZWNvcmQiOnsiY29tcHV0ZXJzIjpbIjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDBhIiwiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGIiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTgwMDYwNDg2MDAwMCwiZmxlZXRfaWQiOiJmbGVldC1leGFtcGxlIiwiaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMSIsImlzc3VlZF9hdF9tcyI6MTgwMDAwMDA2MDAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWdyYW50L3YxIiwicGF5bG9hZF9kaWdlc3QiOiI0M2RiY2Q4ZjEyODE4NWIwMzFiNWI4ZjUyZDE3YTM4NWNjMTNjYTAzOGViYzk1M2I4MGRhOWYzYjQwZjU3OTk0In0sInNpZ25lciI6eyJrZXkiOiJkZXZpY2UiLCJmaW5nZXJwcmludCI6IjIzNDUxMzM1OTkwOGU1ZGVhNDg4YWIzMWVlOWE0Y2ZhNWMwYjc0NDg1MTA3ZjA5MGNhNmQ5YTg2OWFkOWI0N2QifSwic2lnbmF0dXJlIjoiTUVRQ0lIbWdFekltNVp5RTNqMy1vd2pUWXpXVzJUYURvdS1kM1Y4dGJTMW1ZelZiQWlBZWpBM3luMjVrQjd5UGZ0dnZtM000LXFXYm8xaWpoVC1UVWpCNktlX0ZtZyIsImRpZ2VzdHMiOlsiNDA0ZWZkNjhkNzk4MTdmOGM0MWYwYTQ4ZmEwYzBhYWU2ZGEyZTg1MWRmMzI1ZjU4ZTM4MzUzZWI1ODdkMzk1ZiIsIjU0NmNkNGQxNWZhNmFlYjU4MDQzOWE1MzhlYjBmMWI1MjMxN2FmYjE0MWJkNWY0NGE0N2Y5NDQzMmQyZDA1YTAiLCJlZDMzODM0MDU2YThmOGVjNDJkZjFiYzkxYzA3ODg1MDJlMTlmOTQwMDlhMTllMDU0M2RjNGQwODBhYjgyODVmIl0sInBheWxvYWQiOiJleUpqYjIxd2RYUmxjbk1pT2xzaU1EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNR0VpTENJd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdZaUpkTENKa1pXTnBjMmx2YmlJNkltdGxaWEJmWlhocGMzUnBibWNpTENKbGVIQnBjbVZ6WDJGMFgyMXpJanB1ZFd4c0xDSm5jbUZ1ZEY5cFpDSTZJakF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBeElpd2lhWE56ZFdWeUlqb2ljR3hsZUhWeklpd2lhMmx1WkNJNkltZHlZVzUwTFhCaGVXeHZZV1F2ZGpFaUxDSnlaWEJzWVdObGN5STZXMTBzSW5KdmQzTWlPbHQ3SW1GamRHbHZibk1pT2x0N0ltUmxabWx1YVhScGIyNWZaR2xuWlhOMElqb2labU00TURRMU1qVTVORGxtWkRNd05EUmtaVFk0TUdNNE5ETTJZalUwWlRRNE5qWXdZVGRpTlRnNVl6azVOR0ZtTUROaU56SmhNelkyWVdNMlpqTm1ZaUlzSW1WbVptVmpkQ0k2SW5ObGJtUWlMQ0pwWkNJNkltVnRZV2xzTG5ObGJtUmZkVzVoYzJ0bFpDSXNJbXhoWW1Wc0lqb2lRV3gzWVhseklITmxibVFnWlcxaGFXd2lmVjBzSW1odmJHUmxjaUk2ZXlKaFoyVnVkRjlwWkNJNkltRm5aVzUwWDJKcGNtTm9JaXdpYTJsdVpDSTZJbUZuWlc1MEluMHNJbkpsYzI5MWNtTmxJanA3SW10bGVTSTZJbVY0WVdOME9tRnVibUZBWlhoaGJYQnNaUzVqYjIwaUxDSnJhVzVrSWpvaVpXMWhhV3dpTENKc1lXSmxiQ0k2SW1GdWJtRkFaWGhoYlhCc1pTNWpiMjBpZlN3aWMzVmlhbVZqZENJNmV5SnBaQ0k2SWtCbGVHRnRjR3hsTDNCc2RXZHBiaTF0WVdsc09tMWxRR1Y0WVcxd2JHVXVZMjl0SWl3aWEybHVaQ0k2SW1OdmJtNWxZM1JwYjI0aWZYMWRmUSJ9",
+              "grant_id": "00000000000000000000000000000001"
+            },
+            {
+              "container_b64url": "eyJyZWNvcmQiOnsiY29tcHV0ZXJzIjpbIjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDBhIiwiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGIiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTgwMDYwNDg2MDAwMCwiZmxlZXRfaWQiOiJmbGVldC1leGFtcGxlIiwiaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMiIsImlzc3VlZF9hdF9tcyI6MTgwMDAwMDA2MDAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWdyYW50L3YxIiwicGF5bG9hZF9kaWdlc3QiOiJhYTJkMzE2OTVmYThmOGFhY2FjOGRkZWRkNTIxODUxZDAxYjk0YjllMjNhMGQwMjYzODM2MWJhZmJkM2Y4MGU3In0sInNpZ25lciI6eyJrZXkiOiJkZXZpY2UiLCJmaW5nZXJwcmludCI6IjIzNDUxMzM1OTkwOGU1ZGVhNDg4YWIzMWVlOWE0Y2ZhNWMwYjc0NDg1MTA3ZjA5MGNhNmQ5YTg2OWFkOWI0N2QifSwic2lnbmF0dXJlIjoiTUVRQ0lIbWdFekltNVp5RTNqMy1vd2pUWXpXVzJUYURvdS1kM1Y4dGJTMW1ZelZiQWlBZWpBM3luMjVrQjd5UGZ0dnZtM000LXFXYm8xaWpoVC1UVWpCNktlX0ZtZyIsImRpZ2VzdHMiOlsiNDA0ZWZkNjhkNzk4MTdmOGM0MWYwYTQ4ZmEwYzBhYWU2ZGEyZTg1MWRmMzI1ZjU4ZTM4MzUzZWI1ODdkMzk1ZiIsIjU0NmNkNGQxNWZhNmFlYjU4MDQzOWE1MzhlYjBmMWI1MjMxN2FmYjE0MWJkNWY0NGE0N2Y5NDQzMmQyZDA1YTAiLCJlZDMzODM0MDU2YThmOGVjNDJkZjFiYzkxYzA3ODg1MDJlMTlmOTQwMDlhMTllMDU0M2RjNGQwODBhYjgyODVmIl0sInBheWxvYWQiOiJleUpqYjIxd2RYUmxjbk1pT2xzaU1EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNR0VpTENJd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdZaUpkTENKa1pXTnBjMmx2YmlJNkltdGxaWEJmWlhocGMzUnBibWNpTENKbGVIQnBjbVZ6WDJGMFgyMXpJanB1ZFd4c0xDSm5jbUZ1ZEY5cFpDSTZJakF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBeUlpd2lhWE56ZFdWeUlqb2ljR3hsZUhWeklpd2lhMmx1WkNJNkltZHlZVzUwTFhCaGVXeHZZV1F2ZGpFaUxDSnlaWEJzWVdObGN5STZXMTBzSW5KdmQzTWlPbHQ3SW1GamRHbHZibk1pT2x0N0ltUmxabWx1YVhScGIyNWZaR2xuWlhOMElqb2lNMlZoWXprM09ETXpOemczTlRJME5qVTNNMlZrTlRjd1lqZzJZVEExTVRCaE16UTFOV0poWmpVME1tUTROVFU1TXpFell6YzJaREE0WTJSak5XTTJOQ0lzSW1WbVptVmpkQ0k2SW1Ob1lXNW5aU0lzSW1sa0lqb2lkRzl2YkM1MWJtRnphMlZrT25OaGRtVmZibTkwWlNJc0lteGhZbVZzSWpvaVFXeDNZWGx6SUhWelpTQnpZWFpsWDI1dmRHVWlmVjBzSW1odmJHUmxjaUk2ZXlKaFoyVnVkRjlwWkNJNkltRm5aVzUwWDJObFpHRnlJaXdpYTJsdVpDSTZJbUZuWlc1MEluMHNJbk4xWW1wbFkzUWlPbnNpYVdRaU9pSkFaWGhoYlhCc1pTOXdiSFZuYVc0dGJXRnBiQ0lzSW10cGJtUWlPaUp3WVdOcllXZGxJbjE5WFgwIn0",
+              "grant_id": "00000000000000000000000000000002"
+            },
+            {
+              "container_b64url": "eyJyZWNvcmQiOnsiY29tcHV0ZXJzIjpbIjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDBhIiwiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGIiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTgwMDYwNDg2MDAwMCwiZmxlZXRfaWQiOiJmbGVldC1leGFtcGxlIiwiaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMyIsImlzc3VlZF9hdF9tcyI6MTgwMDAwMDA2MDAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWdyYW50L3YxIiwicGF5bG9hZF9kaWdlc3QiOiJiNjFjZjM5ZTUyOTVkOWYyOGZhOTMwMWIxN2Q2YTJlNDNiNjI0YzdlMmFlNTk4YTk0NzZkYTM4YjVhMjU2YmQ3In0sInNpZ25lciI6eyJrZXkiOiJkZXZpY2UiLCJmaW5nZXJwcmludCI6IjIzNDUxMzM1OTkwOGU1ZGVhNDg4YWIzMWVlOWE0Y2ZhNWMwYjc0NDg1MTA3ZjA5MGNhNmQ5YTg2OWFkOWI0N2QifSwic2lnbmF0dXJlIjoiTUVRQ0lIbWdFekltNVp5RTNqMy1vd2pUWXpXVzJUYURvdS1kM1Y4dGJTMW1ZelZiQWlBZWpBM3luMjVrQjd5UGZ0dnZtM000LXFXYm8xaWpoVC1UVWpCNktlX0ZtZyIsImRpZ2VzdHMiOlsiNDA0ZWZkNjhkNzk4MTdmOGM0MWYwYTQ4ZmEwYzBhYWU2ZGEyZTg1MWRmMzI1ZjU4ZTM4MzUzZWI1ODdkMzk1ZiIsIjU0NmNkNGQxNWZhNmFlYjU4MDQzOWE1MzhlYjBmMWI1MjMxN2FmYjE0MWJkNWY0NGE0N2Y5NDQzMmQyZDA1YTAiLCJlZDMzODM0MDU2YThmOGVjNDJkZjFiYzkxYzA3ODg1MDJlMTlmOTQwMDlhMTllMDU0M2RjNGQwODBhYjgyODVmIl0sInBheWxvYWQiOiJleUpqYjIxd2RYUmxjbk1pT2xzaU1EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNR0VpTENJd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdZaUpkTENKa1pXTnBjMmx2YmlJNkltdGxaWEJmWlhocGMzUnBibWNpTENKbGVIQnBjbVZ6WDJGMFgyMXpJanB1ZFd4c0xDSm5jbUZ1ZEY5cFpDSTZJakF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBeklpd2lhWE56ZFdWeUlqb2ljR3hsZUhWeklpd2lhMmx1WkNJNkltZHlZVzUwTFhCaGVXeHZZV1F2ZGpFaUxDSnlaWEJzWVdObGN5STZXMTBzSW5KdmQzTWlPbHQ3SW1GamRHbHZibk1pT2x0N0ltUmxabWx1YVhScGIyNWZaR2xuWlhOMElqb2laRFkzTmpJM05UazVZbU5rT0RRNU0ySXhNVGMzWWpVNU5UQmlZVEF3T1RkbE1UUmlaVFEwWmpVd1pUY3labVZsWmpOak9HWXhaRFV3TWpCaE9EQTVPU0lzSW1WbVptVmpkQ0k2SW1Ob1lXNW5aU0lzSW1sa0lqb2ljR3gxWjJsdUxtTm9ZVzVuWlNJc0lteGhZbVZzSWpvaVEyaGhibWRsSUhSb2FXNW5jeUJoWm5SbGNpQmhjMnRwYm1jZ2VXOTFJbjBzZXlKa1pXWnBibWwwYVc5dVgyUnBaMlZ6ZENJNkltUTJOell5TnpVNU9XSmpaRGcwT1ROaU1URTNOMkkxT1RVd1ltRXdNRGszWlRFMFltVTBOR1kxTUdVM01tWmxaV1l6WXpobU1XUTFNREl3WVRnd09Ua2lMQ0psWm1abFkzUWlPaUp5WldGa0lpd2lhV1FpT2lKd2JIVm5hVzR1Y21WaFpDSXNJbXhoWW1Wc0lqb2lVbVZoWkNKOVhTd2lhRzlzWkdWeUlqcDdJbUZuWlc1MFgybGtJam9pWVdkbGJuUmZZMlZrWVhJaUxDSnJhVzVrSWpvaVlXZGxiblFpZlN3aWMzVmlhbVZqZENJNmV5SnBaQ0k2SWtCbGVHRnRjR3hsTDNCc2RXZHBiaTF3YjNOMElpd2lhMmx1WkNJNkluQmhZMnRoWjJVaWZYMWRmUSJ9",
+              "grant_id": "00000000000000000000000000000003"
+            }
+          ],
+          "kind": "grant",
+          "late_execution": "notify_only",
+          "material_damage": false,
+          "on_expiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "approve",
+              "label": "Approve"
+            },
+            {
+              "effect": "decline",
+              "id": "decline",
+              "label": "Decline"
+            }
+          ],
+          "prompt": "3 permissions on 2 computers.",
+          "requester_label": "reserved:plexus",
+          "scope": {},
+          "state": "answered",
+          "subject": {
+            "label": "Service Connections"
+          },
+          "target": {
+            "kind": "grant",
+            "label": "Grant"
+          },
+          "title": "Keep these permissions?",
+          "urgency": "normal"
+        }
+      }
+    },
+    "paired-desktop": {
+      "answer": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "approve",
+          "clientFeatures": [
+            "grant-card",
+            "grant-card-groups",
+            "grant-card-secrets",
+            "grant-card-batch"
+          ],
+          "elicitationId": "el_1",
+          "grantListSignature": {
+            "digests": [
+              "404efd68d79817f8c41f0a48fa0c0aae6da2e851df325f58e38353eb587d395f",
+              "546cd4d15fa6aeb580439a538eb0f1b52317afb141bd5f44a47f94432d2d05a0",
+              "ed33834056a8f8ec42df1bc91c0788502e19f94009a19e0543dc4d080ab8285f"
+            ],
+            "signature_b64url": "MEQCIHu8KFE66k660XtBSo_0isfJCwg1ys-Iqe4Owk9MQYEXAiB3yn7JNHYN8s8X1wN7-2SL0SIgXouJMmnjNjOXQdsurQ",
+            "signer": "2bad0fd610d99eae443e932a26142bca1e5fa995b4518452827e78ef1f317ff0"
+          }
+        },
+        "reply": {
+          "alreadyAnswered": false,
+          "elicitation": {
+            "answeredAtMs": 1800000060000,
+            "answeredChoiceId": "approve",
+            "answeredDevice": "20000000000000000000000000000000",
+            "createdAtMs": 1800000060000,
+            "dedupKey": "keep-permissions:3e070c7e84dba564b8370fb8b7c50a55",
+            "default": "decline",
+            "elicitationId": "el_1",
+            "expiresAtMs": 1800086460000,
+            "expiresInMs": 86400000,
+            "facts": [
+              {
+                "label": "Can send",
+                "value": "Always send email"
+              },
+              {
+                "label": "Can change",
+                "value": "Always use save_note"
+              },
+              {
+                "label": "Can read",
+                "value": "Read"
+              },
+              {
+                "label": "Can change",
+                "value": "Change things after asking you"
+              }
+            ],
+            "grant": {
+              "records": [
+                {
+                  "card": {
+                    "computers": [
+                      {
+                        "clash": false,
+                        "machine_id": "0000000000000000000000000000000a",
+                        "name": "Study computer",
+                        "name_source": "paired",
+                        "short_id": "0000000000000000000000000000000a"
+                      },
+                      {
+                        "clash": false,
+                        "machine_id": "0000000000000000000000000000000b",
+                        "name": "Laptop",
+                        "name_source": "paired",
+                        "short_id": "0000000000000000000000000000000b"
+                      }
+                    ],
+                    "decision": "keep_existing",
+                    "expert": {
+                      "grant_id": "00000000000000000000000000000001",
+                      "issuer": "plexus",
+                      "rows": [
+                        {
+                          "actions": [
+                            {
+                              "definition_digest": "fc804525949fd3044de680c8436b54e48660a7b589c994af03b72a366ac6f3fb",
+                              "id": "email.send_unasked"
+                            }
+                          ],
+                          "row_key": "agent:agent_birch|connection:@example/plugin-mail:me@example.com|email:exact:anna@example.com"
+                        }
+                      ]
+                    },
+                    "expires_at_ms": null,
+                    "replaces": [],
+                    "rows": [
+                      {
+                        "changes": [],
+                        "holder": {
+                          "id": "agent_birch",
+                          "name": "Birch",
+                          "name_source": "directory"
+                        },
+                        "reads": [],
+                        "resource": {
+                          "key": "exact:anna@example.com",
+                          "label": "anna@example.com"
+                        },
+                        "row_key": "agent:agent_birch|connection:@example/plugin-mail:me@example.com|email:exact:anna@example.com",
+                        "sends": [
+                          "Always send email"
+                        ],
+                        "subject": {
+                          "id": "@example/plugin-mail:me@example.com",
+                          "name": "Mail (me@example.com)",
+                          "name_source": "guard"
+                        }
+                      }
+                    ],
+                    "title": "Keep these permissions?"
+                  },
+                  "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWNpc2lvbiI6ImtlZXBfZXhpc3RpbmciLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIiwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjEiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiZmM4MDQ1MjU5NDlmZDMwNDRkZTY4MGM4NDM2YjU0ZTQ4NjYwYTdiNTg5Yzk5NGFmMDNiNzJhMzY2YWM2ZjNmYiIsImVmZmVjdCI6InNlbmQiLCJpZCI6ImVtYWlsLnNlbmRfdW5hc2tlZCIsImxhYmVsIjoiQWx3YXlzIHNlbmQgZW1haWwifV0sImhvbGRlciI6eyJhZ2VudF9pZCI6ImFnZW50X2JpcmNoIiwia2luZCI6ImFnZW50In0sInJlc291cmNlIjp7ImtleSI6ImV4YWN0OmFubmFAZXhhbXBsZS5jb20iLCJraW5kIjoiZW1haWwiLCJsYWJlbCI6ImFubmFAZXhhbXBsZS5jb20ifSwic3ViamVjdCI6eyJpZCI6IkBleGFtcGxlL3BsdWdpbi1tYWlsOm1lQGV4YW1wbGUuY29tIiwia2luZCI6ImNvbm5lY3Rpb24ifX1dfQ",
+                  "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwNjA0ODYwMDAwLCJmbGVldF9pZCI6ImZsZWV0LWV4YW1wbGUiLCJpZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIiwiaXNzdWVkX2F0X21zIjoxODAwMDAwMDYwMDAwLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjQzZGJjZDhmMTI4MTg1YjAzMWI1YjhmNTJkMTdhMzg1Y2MxM2NhMDM4ZWJjOTUzYjgwZGE5ZjNiNDBmNTc5OTQifQ"
+                },
+                {
+                  "card": {
+                    "computers": [
+                      {
+                        "clash": false,
+                        "machine_id": "0000000000000000000000000000000a",
+                        "name": "Study computer",
+                        "name_source": "paired",
+                        "short_id": "0000000000000000000000000000000a"
+                      },
+                      {
+                        "clash": false,
+                        "machine_id": "0000000000000000000000000000000b",
+                        "name": "Laptop",
+                        "name_source": "paired",
+                        "short_id": "0000000000000000000000000000000b"
+                      }
+                    ],
+                    "decision": "keep_existing",
+                    "expert": {
+                      "grant_id": "00000000000000000000000000000002",
+                      "issuer": "plexus",
+                      "rows": [
+                        {
+                          "actions": [
+                            {
+                              "definition_digest": "3eac978337875246573ed570b86a0510a3455baf542d8559313c76d08cdc5c64",
+                              "id": "tool.unasked:save_note"
+                            }
+                          ],
+                          "row_key": "agent:agent_cedar|package:@example/plugin-mail|*"
+                        }
+                      ]
+                    },
+                    "expires_at_ms": null,
+                    "replaces": [],
+                    "rows": [
+                      {
+                        "changes": [
+                          "Always use save_note"
+                        ],
+                        "holder": {
+                          "id": "agent_cedar",
+                          "name": "Cedar",
+                          "name_source": "directory"
+                        },
+                        "reads": [],
+                        "resource": null,
+                        "row_key": "agent:agent_cedar|package:@example/plugin-mail|*",
+                        "sends": [],
+                        "subject": {
+                          "id": "@example/plugin-mail",
+                          "name": "Mail",
+                          "name_source": "guard"
+                        }
+                      }
+                    ],
+                    "title": "Keep these permissions?"
+                  },
+                  "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWNpc2lvbiI6ImtlZXBfZXhpc3RpbmciLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAyIiwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjEiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiM2VhYzk3ODMzNzg3NTI0NjU3M2VkNTcwYjg2YTA1MTBhMzQ1NWJhZjU0MmQ4NTU5MzEzYzc2ZDA4Y2RjNWM2NCIsImVmZmVjdCI6ImNoYW5nZSIsImlkIjoidG9vbC51bmFza2VkOnNhdmVfbm90ZSIsImxhYmVsIjoiQWx3YXlzIHVzZSBzYXZlX25vdGUifV0sImhvbGRlciI6eyJhZ2VudF9pZCI6ImFnZW50X2NlZGFyIiwia2luZCI6ImFnZW50In0sInN1YmplY3QiOnsiaWQiOiJAZXhhbXBsZS9wbHVnaW4tbWFpbCIsImtpbmQiOiJwYWNrYWdlIn19XX0",
+                  "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwNjA0ODYwMDAwLCJmbGVldF9pZCI6ImZsZWV0LWV4YW1wbGUiLCJpZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAyIiwiaXNzdWVkX2F0X21zIjoxODAwMDAwMDYwMDAwLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6ImFhMmQzMTY5NWZhOGY4YWFjYWM4ZGRlZGQ1MjE4NTFkMDFiOTRiOWUyM2EwZDAyNjM4MzYxYmFmYmQzZjgwZTcifQ"
+                },
+                {
+                  "card": {
+                    "computers": [
+                      {
+                        "clash": false,
+                        "machine_id": "0000000000000000000000000000000a",
+                        "name": "Study computer",
+                        "name_source": "paired",
+                        "short_id": "0000000000000000000000000000000a"
+                      },
+                      {
+                        "clash": false,
+                        "machine_id": "0000000000000000000000000000000b",
+                        "name": "Laptop",
+                        "name_source": "paired",
+                        "short_id": "0000000000000000000000000000000b"
+                      }
+                    ],
+                    "decision": "keep_existing",
+                    "expert": {
+                      "grant_id": "00000000000000000000000000000003",
+                      "issuer": "plexus",
+                      "rows": [
+                        {
+                          "actions": [
+                            {
+                              "definition_digest": "d67627599bcd8493b1177b5950ba0097e14be44f50e72feef3c8f1d5020a8099",
+                              "id": "plugin.change"
+                            },
+                            {
+                              "definition_digest": "d67627599bcd8493b1177b5950ba0097e14be44f50e72feef3c8f1d5020a8099",
+                              "id": "plugin.read"
+                            }
+                          ],
+                          "row_key": "agent:agent_cedar|package:@example/plugin-post|*"
+                        }
+                      ]
+                    },
+                    "expires_at_ms": null,
+                    "replaces": [],
+                    "rows": [
+                      {
+                        "changes": [
+                          "Change things after asking you"
+                        ],
+                        "holder": {
+                          "id": "agent_cedar",
+                          "name": "Cedar",
+                          "name_source": "directory"
+                        },
+                        "reads": [
+                          "Read"
+                        ],
+                        "resource": null,
+                        "row_key": "agent:agent_cedar|package:@example/plugin-post|*",
+                        "sends": [],
+                        "subject": {
+                          "id": "@example/plugin-post",
+                          "name": "Post",
+                          "name_source": "guard"
+                        }
+                      }
+                    ],
+                    "title": "Keep these permissions?"
+                  },
+                  "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWNpc2lvbiI6ImtlZXBfZXhpc3RpbmciLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAzIiwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjEiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiZDY3NjI3NTk5YmNkODQ5M2IxMTc3YjU5NTBiYTAwOTdlMTRiZTQ0ZjUwZTcyZmVlZjNjOGYxZDUwMjBhODA5OSIsImVmZmVjdCI6ImNoYW5nZSIsImlkIjoicGx1Z2luLmNoYW5nZSIsImxhYmVsIjoiQ2hhbmdlIHRoaW5ncyBhZnRlciBhc2tpbmcgeW91In0seyJkZWZpbml0aW9uX2RpZ2VzdCI6ImQ2NzYyNzU5OWJjZDg0OTNiMTE3N2I1OTUwYmEwMDk3ZTE0YmU0NGY1MGU3MmZlZWYzYzhmMWQ1MDIwYTgwOTkiLCJlZmZlY3QiOiJyZWFkIiwiaWQiOiJwbHVnaW4ucmVhZCIsImxhYmVsIjoiUmVhZCJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnRfY2VkYXIiLCJraW5kIjoiYWdlbnQifSwic3ViamVjdCI6eyJpZCI6IkBleGFtcGxlL3BsdWdpbi1wb3N0Iiwia2luZCI6InBhY2thZ2UifX1dfQ",
+                  "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwNjA0ODYwMDAwLCJmbGVldF9pZCI6ImZsZWV0LWV4YW1wbGUiLCJpZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAzIiwiaXNzdWVkX2F0X21zIjoxODAwMDAwMDYwMDAwLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6ImI2MWNmMzllNTI5NWQ5ZjI4ZmE5MzAxYjE3ZDZhMmU0M2I2MjRjN2UyYWU1OThhOTQ3NmRhMzhiNWEyNTZiZDcifQ"
+                }
+              ]
+            },
+            "kind": "grant",
+            "lateExecution": "notify_only",
+            "materialDamage": false,
+            "onExpiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "approve",
+                "label": "Approve"
+              },
+              {
+                "effect": "decline",
+                "id": "decline",
+                "label": "Decline"
+              }
+            ],
+            "prompt": "3 permissions for 2 Fonsos, on 2 computers.",
+            "requesterLabel": "reserved:plexus",
+            "requesterName": "Service Connections",
+            "scope": {},
+            "state": "answered",
+            "subject": {
+              "label": "Service Connections"
+            },
+            "target": {
+              "kind": "grant",
+              "label": "Grant"
+            },
+            "title": "Keep these permissions?",
+            "urgency": "normal"
+          },
+          "ok": true
+        }
+      },
+      "filer_get": {
+        "method": "consent.get",
+        "params": {
+          "elicitation_id": "el_1"
+        },
+        "reply": {
+          "answered_at_ms": 1800000060000,
+          "answered_choice_id": "approve",
+          "answered_device": "20000000000000000000000000000000",
+          "answered_uptime_ms": 0,
+          "created_at_ms": 1800000060000,
+          "dedup_key": "keep-permissions:3e070c7e84dba564b8370fb8b7c50a55",
+          "default": "decline",
+          "elicitation_id": "el_1",
+          "expires_at_ms": 1800086460000,
+          "expires_in_ms": 86400000,
+          "facts": [
+            {
+              "label": "Can send",
+              "value": "Always send email"
+            },
+            {
+              "label": "Can change",
+              "value": "Always use save_note"
+            },
+            {
+              "label": "Can read",
+              "value": "Read"
+            },
+            {
+              "label": "Can change",
+              "value": "Change things after asking you"
+            }
+          ],
+          "grant": {
+            "records": [
+              {
+                "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWNpc2lvbiI6ImtlZXBfZXhpc3RpbmciLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIiwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjEiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiZmM4MDQ1MjU5NDlmZDMwNDRkZTY4MGM4NDM2YjU0ZTQ4NjYwYTdiNTg5Yzk5NGFmMDNiNzJhMzY2YWM2ZjNmYiIsImVmZmVjdCI6InNlbmQiLCJpZCI6ImVtYWlsLnNlbmRfdW5hc2tlZCIsImxhYmVsIjoiQWx3YXlzIHNlbmQgZW1haWwifV0sImhvbGRlciI6eyJhZ2VudF9pZCI6ImFnZW50X2JpcmNoIiwia2luZCI6ImFnZW50In0sInJlc291cmNlIjp7ImtleSI6ImV4YWN0OmFubmFAZXhhbXBsZS5jb20iLCJraW5kIjoiZW1haWwiLCJsYWJlbCI6ImFubmFAZXhhbXBsZS5jb20ifSwic3ViamVjdCI6eyJpZCI6IkBleGFtcGxlL3BsdWdpbi1tYWlsOm1lQGV4YW1wbGUuY29tIiwia2luZCI6ImNvbm5lY3Rpb24ifX1dfQ",
+                "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwNjA0ODYwMDAwLCJmbGVldF9pZCI6ImZsZWV0LWV4YW1wbGUiLCJpZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIiwiaXNzdWVkX2F0X21zIjoxODAwMDAwMDYwMDAwLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjQzZGJjZDhmMTI4MTg1YjAzMWI1YjhmNTJkMTdhMzg1Y2MxM2NhMDM4ZWJjOTUzYjgwZGE5ZjNiNDBmNTc5OTQifQ"
+              },
+              {
+                "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWNpc2lvbiI6ImtlZXBfZXhpc3RpbmciLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAyIiwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjEiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiM2VhYzk3ODMzNzg3NTI0NjU3M2VkNTcwYjg2YTA1MTBhMzQ1NWJhZjU0MmQ4NTU5MzEzYzc2ZDA4Y2RjNWM2NCIsImVmZmVjdCI6ImNoYW5nZSIsImlkIjoidG9vbC51bmFza2VkOnNhdmVfbm90ZSIsImxhYmVsIjoiQWx3YXlzIHVzZSBzYXZlX25vdGUifV0sImhvbGRlciI6eyJhZ2VudF9pZCI6ImFnZW50X2NlZGFyIiwia2luZCI6ImFnZW50In0sInN1YmplY3QiOnsiaWQiOiJAZXhhbXBsZS9wbHVnaW4tbWFpbCIsImtpbmQiOiJwYWNrYWdlIn19XX0",
+                "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwNjA0ODYwMDAwLCJmbGVldF9pZCI6ImZsZWV0LWV4YW1wbGUiLCJpZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAyIiwiaXNzdWVkX2F0X21zIjoxODAwMDAwMDYwMDAwLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6ImFhMmQzMTY5NWZhOGY4YWFjYWM4ZGRlZGQ1MjE4NTFkMDFiOTRiOWUyM2EwZDAyNjM4MzYxYmFmYmQzZjgwZTcifQ"
+              },
+              {
+                "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWNpc2lvbiI6ImtlZXBfZXhpc3RpbmciLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAzIiwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjEiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiZDY3NjI3NTk5YmNkODQ5M2IxMTc3YjU5NTBiYTAwOTdlMTRiZTQ0ZjUwZTcyZmVlZjNjOGYxZDUwMjBhODA5OSIsImVmZmVjdCI6ImNoYW5nZSIsImlkIjoicGx1Z2luLmNoYW5nZSIsImxhYmVsIjoiQ2hhbmdlIHRoaW5ncyBhZnRlciBhc2tpbmcgeW91In0seyJkZWZpbml0aW9uX2RpZ2VzdCI6ImQ2NzYyNzU5OWJjZDg0OTNiMTE3N2I1OTUwYmEwMDk3ZTE0YmU0NGY1MGU3MmZlZWYzYzhmMWQ1MDIwYTgwOTkiLCJlZmZlY3QiOiJyZWFkIiwiaWQiOiJwbHVnaW4ucmVhZCIsImxhYmVsIjoiUmVhZCJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnRfY2VkYXIiLCJraW5kIjoiYWdlbnQifSwic3ViamVjdCI6eyJpZCI6IkBleGFtcGxlL3BsdWdpbi1wb3N0Iiwia2luZCI6InBhY2thZ2UifX1dfQ",
+                "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwNjA0ODYwMDAwLCJmbGVldF9pZCI6ImZsZWV0LWV4YW1wbGUiLCJpZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAzIiwiaXNzdWVkX2F0X21zIjoxODAwMDAwMDYwMDAwLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6ImI2MWNmMzllNTI5NWQ5ZjI4ZmE5MzAxYjE3ZDZhMmU0M2I2MjRjN2UyYWU1OThhOTQ3NmRhMzhiNWEyNTZiZDcifQ"
+              }
+            ],
+            "subject_names": {
+              "@example/plugin-mail": "Mail",
+              "@example/plugin-mail:me@example.com": "Mail (me@example.com)",
+              "@example/plugin-post": "Post"
+            }
+          },
+          "grant_containers": [
+            {
+              "container_b64url": "eyJyZWNvcmQiOnsiY29tcHV0ZXJzIjpbIjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDBhIiwiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGIiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTgwMDYwNDg2MDAwMCwiZmxlZXRfaWQiOiJmbGVldC1leGFtcGxlIiwiaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMSIsImlzc3VlZF9hdF9tcyI6MTgwMDAwMDA2MDAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWdyYW50L3YxIiwicGF5bG9hZF9kaWdlc3QiOiI0M2RiY2Q4ZjEyODE4NWIwMzFiNWI4ZjUyZDE3YTM4NWNjMTNjYTAzOGViYzk1M2I4MGRhOWYzYjQwZjU3OTk0In0sInNpZ25lciI6eyJrZXkiOiJkZXZpY2UiLCJmaW5nZXJwcmludCI6IjJiYWQwZmQ2MTBkOTllYWU0NDNlOTMyYTI2MTQyYmNhMWU1ZmE5OTViNDUxODQ1MjgyN2U3OGVmMWYzMTdmZjAifSwic2lnbmF0dXJlIjoiTUVRQ0lIdThLRkU2Nms2NjBYdEJTb18waXNmSkN3ZzF5cy1JcWU0T3drOU1RWUVYQWlCM3luN0pOSFlOOHM4WDF3TjctMlNMMFNJZ1hvdUpNbW5qTmpPWFFkc3VyUSIsImRpZ2VzdHMiOlsiNDA0ZWZkNjhkNzk4MTdmOGM0MWYwYTQ4ZmEwYzBhYWU2ZGEyZTg1MWRmMzI1ZjU4ZTM4MzUzZWI1ODdkMzk1ZiIsIjU0NmNkNGQxNWZhNmFlYjU4MDQzOWE1MzhlYjBmMWI1MjMxN2FmYjE0MWJkNWY0NGE0N2Y5NDQzMmQyZDA1YTAiLCJlZDMzODM0MDU2YThmOGVjNDJkZjFiYzkxYzA3ODg1MDJlMTlmOTQwMDlhMTllMDU0M2RjNGQwODBhYjgyODVmIl0sInBheWxvYWQiOiJleUpqYjIxd2RYUmxjbk1pT2xzaU1EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNR0VpTENJd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdZaUpkTENKa1pXTnBjMmx2YmlJNkltdGxaWEJmWlhocGMzUnBibWNpTENKbGVIQnBjbVZ6WDJGMFgyMXpJanB1ZFd4c0xDSm5jbUZ1ZEY5cFpDSTZJakF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBeElpd2lhWE56ZFdWeUlqb2ljR3hsZUhWeklpd2lhMmx1WkNJNkltZHlZVzUwTFhCaGVXeHZZV1F2ZGpFaUxDSnlaWEJzWVdObGN5STZXMTBzSW5KdmQzTWlPbHQ3SW1GamRHbHZibk1pT2x0N0ltUmxabWx1YVhScGIyNWZaR2xuWlhOMElqb2labU00TURRMU1qVTVORGxtWkRNd05EUmtaVFk0TUdNNE5ETTJZalUwWlRRNE5qWXdZVGRpTlRnNVl6azVOR0ZtTUROaU56SmhNelkyWVdNMlpqTm1ZaUlzSW1WbVptVmpkQ0k2SW5ObGJtUWlMQ0pwWkNJNkltVnRZV2xzTG5ObGJtUmZkVzVoYzJ0bFpDSXNJbXhoWW1Wc0lqb2lRV3gzWVhseklITmxibVFnWlcxaGFXd2lmVjBzSW1odmJHUmxjaUk2ZXlKaFoyVnVkRjlwWkNJNkltRm5aVzUwWDJKcGNtTm9JaXdpYTJsdVpDSTZJbUZuWlc1MEluMHNJbkpsYzI5MWNtTmxJanA3SW10bGVTSTZJbVY0WVdOME9tRnVibUZBWlhoaGJYQnNaUzVqYjIwaUxDSnJhVzVrSWpvaVpXMWhhV3dpTENKc1lXSmxiQ0k2SW1GdWJtRkFaWGhoYlhCc1pTNWpiMjBpZlN3aWMzVmlhbVZqZENJNmV5SnBaQ0k2SWtCbGVHRnRjR3hsTDNCc2RXZHBiaTF0WVdsc09tMWxRR1Y0WVcxd2JHVXVZMjl0SWl3aWEybHVaQ0k2SW1OdmJtNWxZM1JwYjI0aWZYMWRmUSJ9",
+              "grant_id": "00000000000000000000000000000001"
+            },
+            {
+              "container_b64url": "eyJyZWNvcmQiOnsiY29tcHV0ZXJzIjpbIjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDBhIiwiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGIiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTgwMDYwNDg2MDAwMCwiZmxlZXRfaWQiOiJmbGVldC1leGFtcGxlIiwiaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMiIsImlzc3VlZF9hdF9tcyI6MTgwMDAwMDA2MDAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWdyYW50L3YxIiwicGF5bG9hZF9kaWdlc3QiOiJhYTJkMzE2OTVmYThmOGFhY2FjOGRkZWRkNTIxODUxZDAxYjk0YjllMjNhMGQwMjYzODM2MWJhZmJkM2Y4MGU3In0sInNpZ25lciI6eyJrZXkiOiJkZXZpY2UiLCJmaW5nZXJwcmludCI6IjJiYWQwZmQ2MTBkOTllYWU0NDNlOTMyYTI2MTQyYmNhMWU1ZmE5OTViNDUxODQ1MjgyN2U3OGVmMWYzMTdmZjAifSwic2lnbmF0dXJlIjoiTUVRQ0lIdThLRkU2Nms2NjBYdEJTb18waXNmSkN3ZzF5cy1JcWU0T3drOU1RWUVYQWlCM3luN0pOSFlOOHM4WDF3TjctMlNMMFNJZ1hvdUpNbW5qTmpPWFFkc3VyUSIsImRpZ2VzdHMiOlsiNDA0ZWZkNjhkNzk4MTdmOGM0MWYwYTQ4ZmEwYzBhYWU2ZGEyZTg1MWRmMzI1ZjU4ZTM4MzUzZWI1ODdkMzk1ZiIsIjU0NmNkNGQxNWZhNmFlYjU4MDQzOWE1MzhlYjBmMWI1MjMxN2FmYjE0MWJkNWY0NGE0N2Y5NDQzMmQyZDA1YTAiLCJlZDMzODM0MDU2YThmOGVjNDJkZjFiYzkxYzA3ODg1MDJlMTlmOTQwMDlhMTllMDU0M2RjNGQwODBhYjgyODVmIl0sInBheWxvYWQiOiJleUpqYjIxd2RYUmxjbk1pT2xzaU1EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNR0VpTENJd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdZaUpkTENKa1pXTnBjMmx2YmlJNkltdGxaWEJmWlhocGMzUnBibWNpTENKbGVIQnBjbVZ6WDJGMFgyMXpJanB1ZFd4c0xDSm5jbUZ1ZEY5cFpDSTZJakF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBeUlpd2lhWE56ZFdWeUlqb2ljR3hsZUhWeklpd2lhMmx1WkNJNkltZHlZVzUwTFhCaGVXeHZZV1F2ZGpFaUxDSnlaWEJzWVdObGN5STZXMTBzSW5KdmQzTWlPbHQ3SW1GamRHbHZibk1pT2x0N0ltUmxabWx1YVhScGIyNWZaR2xuWlhOMElqb2lNMlZoWXprM09ETXpOemczTlRJME5qVTNNMlZrTlRjd1lqZzJZVEExTVRCaE16UTFOV0poWmpVME1tUTROVFU1TXpFell6YzJaREE0WTJSak5XTTJOQ0lzSW1WbVptVmpkQ0k2SW1Ob1lXNW5aU0lzSW1sa0lqb2lkRzl2YkM1MWJtRnphMlZrT25OaGRtVmZibTkwWlNJc0lteGhZbVZzSWpvaVFXeDNZWGx6SUhWelpTQnpZWFpsWDI1dmRHVWlmVjBzSW1odmJHUmxjaUk2ZXlKaFoyVnVkRjlwWkNJNkltRm5aVzUwWDJObFpHRnlJaXdpYTJsdVpDSTZJbUZuWlc1MEluMHNJbk4xWW1wbFkzUWlPbnNpYVdRaU9pSkFaWGhoYlhCc1pTOXdiSFZuYVc0dGJXRnBiQ0lzSW10cGJtUWlPaUp3WVdOcllXZGxJbjE5WFgwIn0",
+              "grant_id": "00000000000000000000000000000002"
+            },
+            {
+              "container_b64url": "eyJyZWNvcmQiOnsiY29tcHV0ZXJzIjpbIjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDBhIiwiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGIiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTgwMDYwNDg2MDAwMCwiZmxlZXRfaWQiOiJmbGVldC1leGFtcGxlIiwiaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMyIsImlzc3VlZF9hdF9tcyI6MTgwMDAwMDA2MDAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWdyYW50L3YxIiwicGF5bG9hZF9kaWdlc3QiOiJiNjFjZjM5ZTUyOTVkOWYyOGZhOTMwMWIxN2Q2YTJlNDNiNjI0YzdlMmFlNTk4YTk0NzZkYTM4YjVhMjU2YmQ3In0sInNpZ25lciI6eyJrZXkiOiJkZXZpY2UiLCJmaW5nZXJwcmludCI6IjJiYWQwZmQ2MTBkOTllYWU0NDNlOTMyYTI2MTQyYmNhMWU1ZmE5OTViNDUxODQ1MjgyN2U3OGVmMWYzMTdmZjAifSwic2lnbmF0dXJlIjoiTUVRQ0lIdThLRkU2Nms2NjBYdEJTb18waXNmSkN3ZzF5cy1JcWU0T3drOU1RWUVYQWlCM3luN0pOSFlOOHM4WDF3TjctMlNMMFNJZ1hvdUpNbW5qTmpPWFFkc3VyUSIsImRpZ2VzdHMiOlsiNDA0ZWZkNjhkNzk4MTdmOGM0MWYwYTQ4ZmEwYzBhYWU2ZGEyZTg1MWRmMzI1ZjU4ZTM4MzUzZWI1ODdkMzk1ZiIsIjU0NmNkNGQxNWZhNmFlYjU4MDQzOWE1MzhlYjBmMWI1MjMxN2FmYjE0MWJkNWY0NGE0N2Y5NDQzMmQyZDA1YTAiLCJlZDMzODM0MDU2YThmOGVjNDJkZjFiYzkxYzA3ODg1MDJlMTlmOTQwMDlhMTllMDU0M2RjNGQwODBhYjgyODVmIl0sInBheWxvYWQiOiJleUpqYjIxd2RYUmxjbk1pT2xzaU1EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNR0VpTENJd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdZaUpkTENKa1pXTnBjMmx2YmlJNkltdGxaWEJmWlhocGMzUnBibWNpTENKbGVIQnBjbVZ6WDJGMFgyMXpJanB1ZFd4c0xDSm5jbUZ1ZEY5cFpDSTZJakF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBeklpd2lhWE56ZFdWeUlqb2ljR3hsZUhWeklpd2lhMmx1WkNJNkltZHlZVzUwTFhCaGVXeHZZV1F2ZGpFaUxDSnlaWEJzWVdObGN5STZXMTBzSW5KdmQzTWlPbHQ3SW1GamRHbHZibk1pT2x0N0ltUmxabWx1YVhScGIyNWZaR2xuWlhOMElqb2laRFkzTmpJM05UazVZbU5rT0RRNU0ySXhNVGMzWWpVNU5UQmlZVEF3T1RkbE1UUmlaVFEwWmpVd1pUY3labVZsWmpOak9HWXhaRFV3TWpCaE9EQTVPU0lzSW1WbVptVmpkQ0k2SW1Ob1lXNW5aU0lzSW1sa0lqb2ljR3gxWjJsdUxtTm9ZVzVuWlNJc0lteGhZbVZzSWpvaVEyaGhibWRsSUhSb2FXNW5jeUJoWm5SbGNpQmhjMnRwYm1jZ2VXOTFJbjBzZXlKa1pXWnBibWwwYVc5dVgyUnBaMlZ6ZENJNkltUTJOell5TnpVNU9XSmpaRGcwT1ROaU1URTNOMkkxT1RVd1ltRXdNRGszWlRFMFltVTBOR1kxTUdVM01tWmxaV1l6WXpobU1XUTFNREl3WVRnd09Ua2lMQ0psWm1abFkzUWlPaUp5WldGa0lpd2lhV1FpT2lKd2JIVm5hVzR1Y21WaFpDSXNJbXhoWW1Wc0lqb2lVbVZoWkNKOVhTd2lhRzlzWkdWeUlqcDdJbUZuWlc1MFgybGtJam9pWVdkbGJuUmZZMlZrWVhJaUxDSnJhVzVrSWpvaVlXZGxiblFpZlN3aWMzVmlhbVZqZENJNmV5SnBaQ0k2SWtCbGVHRnRjR3hsTDNCc2RXZHBiaTF3YjNOMElpd2lhMmx1WkNJNkluQmhZMnRoWjJVaWZYMWRmUSJ9",
+              "grant_id": "00000000000000000000000000000003"
+            }
+          ],
+          "kind": "grant",
+          "late_execution": "notify_only",
+          "material_damage": false,
+          "on_expiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "approve",
+              "label": "Approve"
+            },
+            {
+              "effect": "decline",
+              "id": "decline",
+              "label": "Decline"
+            }
+          ],
+          "prompt": "3 permissions on 2 computers.",
+          "requester_label": "reserved:plexus",
+          "scope": {},
+          "state": "answered",
+          "subject": {
+            "label": "Service Connections"
+          },
+          "target": {
+            "kind": "grant",
+            "label": "Grant"
+          },
+          "title": "Keep these permissions?",
+          "urgency": "normal"
+        }
+      }
+    },
+    "paired-phone": {
+      "answer": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "approve",
+          "clientFeatures": [
+            "grant-card",
+            "grant-card-groups",
+            "grant-card-secrets",
+            "grant-card-batch"
+          ],
+          "elicitationId": "el_1",
+          "grantListSignature": {
+            "digests": [
+              "404efd68d79817f8c41f0a48fa0c0aae6da2e851df325f58e38353eb587d395f",
+              "546cd4d15fa6aeb580439a538eb0f1b52317afb141bd5f44a47f94432d2d05a0",
+              "ed33834056a8f8ec42df1bc91c0788502e19f94009a19e0543dc4d080ab8285f"
+            ],
+            "signature_b64url": "MEQCIBUOdOS4QX6035icvIjJU-pATD5JQp_w-hZ8yr0nGdKfAiBethvbVXbMgsBe9JsE-B2N3_UozNftZD1EMIXRiSVo7A",
+            "signer": "c8f193e678e762f9c4b28fc9e11a6e43d5cd792d2e1e376e56b80a76f22744ac"
+          }
+        },
+        "reply": {
+          "alreadyAnswered": false,
+          "elicitation": {
+            "answeredAtMs": 1800000060000,
+            "answeredChoiceId": "approve",
+            "answeredDevice": "20000000000000000000000000000000",
+            "createdAtMs": 1800000060000,
+            "dedupKey": "keep-permissions:3e070c7e84dba564b8370fb8b7c50a55",
+            "default": "decline",
+            "elicitationId": "el_1",
+            "expiresAtMs": 1800086460000,
+            "expiresInMs": 86400000,
+            "facts": [
+              {
+                "label": "Can send",
+                "value": "Always send email"
+              },
+              {
+                "label": "Can change",
+                "value": "Always use save_note"
+              },
+              {
+                "label": "Can read",
+                "value": "Read"
+              },
+              {
+                "label": "Can change",
+                "value": "Change things after asking you"
+              }
+            ],
+            "grant": {
+              "records": [
+                {
+                  "card": {
+                    "computers": [
+                      {
+                        "clash": false,
+                        "machine_id": "0000000000000000000000000000000a",
+                        "name": "Study computer",
+                        "name_source": "paired",
+                        "short_id": "0000000000000000000000000000000a"
+                      },
+                      {
+                        "clash": false,
+                        "machine_id": "0000000000000000000000000000000b",
+                        "name": "Laptop",
+                        "name_source": "paired",
+                        "short_id": "0000000000000000000000000000000b"
+                      }
+                    ],
+                    "decision": "keep_existing",
+                    "expert": {
+                      "grant_id": "00000000000000000000000000000001",
+                      "issuer": "plexus",
+                      "rows": [
+                        {
+                          "actions": [
+                            {
+                              "definition_digest": "fc804525949fd3044de680c8436b54e48660a7b589c994af03b72a366ac6f3fb",
+                              "id": "email.send_unasked"
+                            }
+                          ],
+                          "row_key": "agent:agent_birch|connection:@example/plugin-mail:me@example.com|email:exact:anna@example.com"
+                        }
+                      ]
+                    },
+                    "expires_at_ms": null,
+                    "replaces": [],
+                    "rows": [
+                      {
+                        "changes": [],
+                        "holder": {
+                          "id": "agent_birch",
+                          "name": "Birch",
+                          "name_source": "directory"
+                        },
+                        "reads": [],
+                        "resource": {
+                          "key": "exact:anna@example.com",
+                          "label": "anna@example.com"
+                        },
+                        "row_key": "agent:agent_birch|connection:@example/plugin-mail:me@example.com|email:exact:anna@example.com",
+                        "sends": [
+                          "Always send email"
+                        ],
+                        "subject": {
+                          "id": "@example/plugin-mail:me@example.com",
+                          "name": "Mail (me@example.com)",
+                          "name_source": "guard"
+                        }
+                      }
+                    ],
+                    "title": "Keep these permissions?"
+                  },
+                  "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWNpc2lvbiI6ImtlZXBfZXhpc3RpbmciLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIiwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjEiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiZmM4MDQ1MjU5NDlmZDMwNDRkZTY4MGM4NDM2YjU0ZTQ4NjYwYTdiNTg5Yzk5NGFmMDNiNzJhMzY2YWM2ZjNmYiIsImVmZmVjdCI6InNlbmQiLCJpZCI6ImVtYWlsLnNlbmRfdW5hc2tlZCIsImxhYmVsIjoiQWx3YXlzIHNlbmQgZW1haWwifV0sImhvbGRlciI6eyJhZ2VudF9pZCI6ImFnZW50X2JpcmNoIiwia2luZCI6ImFnZW50In0sInJlc291cmNlIjp7ImtleSI6ImV4YWN0OmFubmFAZXhhbXBsZS5jb20iLCJraW5kIjoiZW1haWwiLCJsYWJlbCI6ImFubmFAZXhhbXBsZS5jb20ifSwic3ViamVjdCI6eyJpZCI6IkBleGFtcGxlL3BsdWdpbi1tYWlsOm1lQGV4YW1wbGUuY29tIiwia2luZCI6ImNvbm5lY3Rpb24ifX1dfQ",
+                  "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwNjA0ODYwMDAwLCJmbGVldF9pZCI6ImZsZWV0LWV4YW1wbGUiLCJpZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIiwiaXNzdWVkX2F0X21zIjoxODAwMDAwMDYwMDAwLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjQzZGJjZDhmMTI4MTg1YjAzMWI1YjhmNTJkMTdhMzg1Y2MxM2NhMDM4ZWJjOTUzYjgwZGE5ZjNiNDBmNTc5OTQifQ"
+                },
+                {
+                  "card": {
+                    "computers": [
+                      {
+                        "clash": false,
+                        "machine_id": "0000000000000000000000000000000a",
+                        "name": "Study computer",
+                        "name_source": "paired",
+                        "short_id": "0000000000000000000000000000000a"
+                      },
+                      {
+                        "clash": false,
+                        "machine_id": "0000000000000000000000000000000b",
+                        "name": "Laptop",
+                        "name_source": "paired",
+                        "short_id": "0000000000000000000000000000000b"
+                      }
+                    ],
+                    "decision": "keep_existing",
+                    "expert": {
+                      "grant_id": "00000000000000000000000000000002",
+                      "issuer": "plexus",
+                      "rows": [
+                        {
+                          "actions": [
+                            {
+                              "definition_digest": "3eac978337875246573ed570b86a0510a3455baf542d8559313c76d08cdc5c64",
+                              "id": "tool.unasked:save_note"
+                            }
+                          ],
+                          "row_key": "agent:agent_cedar|package:@example/plugin-mail|*"
+                        }
+                      ]
+                    },
+                    "expires_at_ms": null,
+                    "replaces": [],
+                    "rows": [
+                      {
+                        "changes": [
+                          "Always use save_note"
+                        ],
+                        "holder": {
+                          "id": "agent_cedar",
+                          "name": "Cedar",
+                          "name_source": "directory"
+                        },
+                        "reads": [],
+                        "resource": null,
+                        "row_key": "agent:agent_cedar|package:@example/plugin-mail|*",
+                        "sends": [],
+                        "subject": {
+                          "id": "@example/plugin-mail",
+                          "name": "Mail",
+                          "name_source": "guard"
+                        }
+                      }
+                    ],
+                    "title": "Keep these permissions?"
+                  },
+                  "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWNpc2lvbiI6ImtlZXBfZXhpc3RpbmciLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAyIiwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjEiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiM2VhYzk3ODMzNzg3NTI0NjU3M2VkNTcwYjg2YTA1MTBhMzQ1NWJhZjU0MmQ4NTU5MzEzYzc2ZDA4Y2RjNWM2NCIsImVmZmVjdCI6ImNoYW5nZSIsImlkIjoidG9vbC51bmFza2VkOnNhdmVfbm90ZSIsImxhYmVsIjoiQWx3YXlzIHVzZSBzYXZlX25vdGUifV0sImhvbGRlciI6eyJhZ2VudF9pZCI6ImFnZW50X2NlZGFyIiwia2luZCI6ImFnZW50In0sInN1YmplY3QiOnsiaWQiOiJAZXhhbXBsZS9wbHVnaW4tbWFpbCIsImtpbmQiOiJwYWNrYWdlIn19XX0",
+                  "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwNjA0ODYwMDAwLCJmbGVldF9pZCI6ImZsZWV0LWV4YW1wbGUiLCJpZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAyIiwiaXNzdWVkX2F0X21zIjoxODAwMDAwMDYwMDAwLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6ImFhMmQzMTY5NWZhOGY4YWFjYWM4ZGRlZGQ1MjE4NTFkMDFiOTRiOWUyM2EwZDAyNjM4MzYxYmFmYmQzZjgwZTcifQ"
+                },
+                {
+                  "card": {
+                    "computers": [
+                      {
+                        "clash": false,
+                        "machine_id": "0000000000000000000000000000000a",
+                        "name": "Study computer",
+                        "name_source": "paired",
+                        "short_id": "0000000000000000000000000000000a"
+                      },
+                      {
+                        "clash": false,
+                        "machine_id": "0000000000000000000000000000000b",
+                        "name": "Laptop",
+                        "name_source": "paired",
+                        "short_id": "0000000000000000000000000000000b"
+                      }
+                    ],
+                    "decision": "keep_existing",
+                    "expert": {
+                      "grant_id": "00000000000000000000000000000003",
+                      "issuer": "plexus",
+                      "rows": [
+                        {
+                          "actions": [
+                            {
+                              "definition_digest": "d67627599bcd8493b1177b5950ba0097e14be44f50e72feef3c8f1d5020a8099",
+                              "id": "plugin.change"
+                            },
+                            {
+                              "definition_digest": "d67627599bcd8493b1177b5950ba0097e14be44f50e72feef3c8f1d5020a8099",
+                              "id": "plugin.read"
+                            }
+                          ],
+                          "row_key": "agent:agent_cedar|package:@example/plugin-post|*"
+                        }
+                      ]
+                    },
+                    "expires_at_ms": null,
+                    "replaces": [],
+                    "rows": [
+                      {
+                        "changes": [
+                          "Change things after asking you"
+                        ],
+                        "holder": {
+                          "id": "agent_cedar",
+                          "name": "Cedar",
+                          "name_source": "directory"
+                        },
+                        "reads": [
+                          "Read"
+                        ],
+                        "resource": null,
+                        "row_key": "agent:agent_cedar|package:@example/plugin-post|*",
+                        "sends": [],
+                        "subject": {
+                          "id": "@example/plugin-post",
+                          "name": "Post",
+                          "name_source": "guard"
+                        }
+                      }
+                    ],
+                    "title": "Keep these permissions?"
+                  },
+                  "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWNpc2lvbiI6ImtlZXBfZXhpc3RpbmciLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAzIiwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjEiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiZDY3NjI3NTk5YmNkODQ5M2IxMTc3YjU5NTBiYTAwOTdlMTRiZTQ0ZjUwZTcyZmVlZjNjOGYxZDUwMjBhODA5OSIsImVmZmVjdCI6ImNoYW5nZSIsImlkIjoicGx1Z2luLmNoYW5nZSIsImxhYmVsIjoiQ2hhbmdlIHRoaW5ncyBhZnRlciBhc2tpbmcgeW91In0seyJkZWZpbml0aW9uX2RpZ2VzdCI6ImQ2NzYyNzU5OWJjZDg0OTNiMTE3N2I1OTUwYmEwMDk3ZTE0YmU0NGY1MGU3MmZlZWYzYzhmMWQ1MDIwYTgwOTkiLCJlZmZlY3QiOiJyZWFkIiwiaWQiOiJwbHVnaW4ucmVhZCIsImxhYmVsIjoiUmVhZCJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnRfY2VkYXIiLCJraW5kIjoiYWdlbnQifSwic3ViamVjdCI6eyJpZCI6IkBleGFtcGxlL3BsdWdpbi1wb3N0Iiwia2luZCI6InBhY2thZ2UifX1dfQ",
+                  "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwNjA0ODYwMDAwLCJmbGVldF9pZCI6ImZsZWV0LWV4YW1wbGUiLCJpZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAzIiwiaXNzdWVkX2F0X21zIjoxODAwMDAwMDYwMDAwLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6ImI2MWNmMzllNTI5NWQ5ZjI4ZmE5MzAxYjE3ZDZhMmU0M2I2MjRjN2UyYWU1OThhOTQ3NmRhMzhiNWEyNTZiZDcifQ"
+                }
+              ]
+            },
+            "kind": "grant",
+            "lateExecution": "notify_only",
+            "materialDamage": false,
+            "onExpiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "approve",
+                "label": "Approve"
+              },
+              {
+                "effect": "decline",
+                "id": "decline",
+                "label": "Decline"
+              }
+            ],
+            "prompt": "3 permissions for 2 Fonsos, on 2 computers.",
+            "requesterLabel": "reserved:plexus",
+            "requesterName": "Service Connections",
+            "scope": {},
+            "state": "answered",
+            "subject": {
+              "label": "Service Connections"
+            },
+            "target": {
+              "kind": "grant",
+              "label": "Grant"
+            },
+            "title": "Keep these permissions?",
+            "urgency": "normal"
+          },
+          "ok": true
+        }
+      },
+      "filer_get": {
+        "method": "consent.get",
+        "params": {
+          "elicitation_id": "el_1"
+        },
+        "reply": {
+          "answered_at_ms": 1800000060000,
+          "answered_choice_id": "approve",
+          "answered_device": "20000000000000000000000000000000",
+          "answered_uptime_ms": 0,
+          "created_at_ms": 1800000060000,
+          "dedup_key": "keep-permissions:3e070c7e84dba564b8370fb8b7c50a55",
+          "default": "decline",
+          "elicitation_id": "el_1",
+          "expires_at_ms": 1800086460000,
+          "expires_in_ms": 86400000,
+          "facts": [
+            {
+              "label": "Can send",
+              "value": "Always send email"
+            },
+            {
+              "label": "Can change",
+              "value": "Always use save_note"
+            },
+            {
+              "label": "Can read",
+              "value": "Read"
+            },
+            {
+              "label": "Can change",
+              "value": "Change things after asking you"
+            }
+          ],
+          "grant": {
+            "records": [
+              {
+                "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWNpc2lvbiI6ImtlZXBfZXhpc3RpbmciLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIiwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjEiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiZmM4MDQ1MjU5NDlmZDMwNDRkZTY4MGM4NDM2YjU0ZTQ4NjYwYTdiNTg5Yzk5NGFmMDNiNzJhMzY2YWM2ZjNmYiIsImVmZmVjdCI6InNlbmQiLCJpZCI6ImVtYWlsLnNlbmRfdW5hc2tlZCIsImxhYmVsIjoiQWx3YXlzIHNlbmQgZW1haWwifV0sImhvbGRlciI6eyJhZ2VudF9pZCI6ImFnZW50X2JpcmNoIiwia2luZCI6ImFnZW50In0sInJlc291cmNlIjp7ImtleSI6ImV4YWN0OmFubmFAZXhhbXBsZS5jb20iLCJraW5kIjoiZW1haWwiLCJsYWJlbCI6ImFubmFAZXhhbXBsZS5jb20ifSwic3ViamVjdCI6eyJpZCI6IkBleGFtcGxlL3BsdWdpbi1tYWlsOm1lQGV4YW1wbGUuY29tIiwia2luZCI6ImNvbm5lY3Rpb24ifX1dfQ",
+                "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwNjA0ODYwMDAwLCJmbGVldF9pZCI6ImZsZWV0LWV4YW1wbGUiLCJpZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIiwiaXNzdWVkX2F0X21zIjoxODAwMDAwMDYwMDAwLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjQzZGJjZDhmMTI4MTg1YjAzMWI1YjhmNTJkMTdhMzg1Y2MxM2NhMDM4ZWJjOTUzYjgwZGE5ZjNiNDBmNTc5OTQifQ"
+              },
+              {
+                "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWNpc2lvbiI6ImtlZXBfZXhpc3RpbmciLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAyIiwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjEiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiM2VhYzk3ODMzNzg3NTI0NjU3M2VkNTcwYjg2YTA1MTBhMzQ1NWJhZjU0MmQ4NTU5MzEzYzc2ZDA4Y2RjNWM2NCIsImVmZmVjdCI6ImNoYW5nZSIsImlkIjoidG9vbC51bmFza2VkOnNhdmVfbm90ZSIsImxhYmVsIjoiQWx3YXlzIHVzZSBzYXZlX25vdGUifV0sImhvbGRlciI6eyJhZ2VudF9pZCI6ImFnZW50X2NlZGFyIiwia2luZCI6ImFnZW50In0sInN1YmplY3QiOnsiaWQiOiJAZXhhbXBsZS9wbHVnaW4tbWFpbCIsImtpbmQiOiJwYWNrYWdlIn19XX0",
+                "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwNjA0ODYwMDAwLCJmbGVldF9pZCI6ImZsZWV0LWV4YW1wbGUiLCJpZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAyIiwiaXNzdWVkX2F0X21zIjoxODAwMDAwMDYwMDAwLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6ImFhMmQzMTY5NWZhOGY4YWFjYWM4ZGRlZGQ1MjE4NTFkMDFiOTRiOWUyM2EwZDAyNjM4MzYxYmFmYmQzZjgwZTcifQ"
+              },
+              {
+                "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWNpc2lvbiI6ImtlZXBfZXhpc3RpbmciLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAzIiwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjEiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiZDY3NjI3NTk5YmNkODQ5M2IxMTc3YjU5NTBiYTAwOTdlMTRiZTQ0ZjUwZTcyZmVlZjNjOGYxZDUwMjBhODA5OSIsImVmZmVjdCI6ImNoYW5nZSIsImlkIjoicGx1Z2luLmNoYW5nZSIsImxhYmVsIjoiQ2hhbmdlIHRoaW5ncyBhZnRlciBhc2tpbmcgeW91In0seyJkZWZpbml0aW9uX2RpZ2VzdCI6ImQ2NzYyNzU5OWJjZDg0OTNiMTE3N2I1OTUwYmEwMDk3ZTE0YmU0NGY1MGU3MmZlZWYzYzhmMWQ1MDIwYTgwOTkiLCJlZmZlY3QiOiJyZWFkIiwiaWQiOiJwbHVnaW4ucmVhZCIsImxhYmVsIjoiUmVhZCJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnRfY2VkYXIiLCJraW5kIjoiYWdlbnQifSwic3ViamVjdCI6eyJpZCI6IkBleGFtcGxlL3BsdWdpbi1wb3N0Iiwia2luZCI6InBhY2thZ2UifX1dfQ",
+                "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwNjA0ODYwMDAwLCJmbGVldF9pZCI6ImZsZWV0LWV4YW1wbGUiLCJpZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAzIiwiaXNzdWVkX2F0X21zIjoxODAwMDAwMDYwMDAwLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6ImI2MWNmMzllNTI5NWQ5ZjI4ZmE5MzAxYjE3ZDZhMmU0M2I2MjRjN2UyYWU1OThhOTQ3NmRhMzhiNWEyNTZiZDcifQ"
+              }
+            ],
+            "subject_names": {
+              "@example/plugin-mail": "Mail",
+              "@example/plugin-mail:me@example.com": "Mail (me@example.com)",
+              "@example/plugin-post": "Post"
+            }
+          },
+          "grant_containers": [
+            {
+              "container_b64url": "eyJyZWNvcmQiOnsiY29tcHV0ZXJzIjpbIjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDBhIiwiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGIiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTgwMDYwNDg2MDAwMCwiZmxlZXRfaWQiOiJmbGVldC1leGFtcGxlIiwiaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMSIsImlzc3VlZF9hdF9tcyI6MTgwMDAwMDA2MDAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWdyYW50L3YxIiwicGF5bG9hZF9kaWdlc3QiOiI0M2RiY2Q4ZjEyODE4NWIwMzFiNWI4ZjUyZDE3YTM4NWNjMTNjYTAzOGViYzk1M2I4MGRhOWYzYjQwZjU3OTk0In0sInNpZ25lciI6eyJrZXkiOiJkZXZpY2UiLCJmaW5nZXJwcmludCI6ImM4ZjE5M2U2NzhlNzYyZjljNGIyOGZjOWUxMWE2ZTQzZDVjZDc5MmQyZTFlMzc2ZTU2YjgwYTc2ZjIyNzQ0YWMifSwic2lnbmF0dXJlIjoiTUVRQ0lCVU9kT1M0UVg2MDM1aWN2SWpKVS1wQVRENUpRcF93LWhaOHlyMG5HZEtmQWlCZXRodmJWWGJNZ3NCZTlKc0UtQjJOM19Vb3pOZnRaRDFFTUlYUmlTVm83QSIsImRpZ2VzdHMiOlsiNDA0ZWZkNjhkNzk4MTdmOGM0MWYwYTQ4ZmEwYzBhYWU2ZGEyZTg1MWRmMzI1ZjU4ZTM4MzUzZWI1ODdkMzk1ZiIsIjU0NmNkNGQxNWZhNmFlYjU4MDQzOWE1MzhlYjBmMWI1MjMxN2FmYjE0MWJkNWY0NGE0N2Y5NDQzMmQyZDA1YTAiLCJlZDMzODM0MDU2YThmOGVjNDJkZjFiYzkxYzA3ODg1MDJlMTlmOTQwMDlhMTllMDU0M2RjNGQwODBhYjgyODVmIl0sInBheWxvYWQiOiJleUpqYjIxd2RYUmxjbk1pT2xzaU1EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNR0VpTENJd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdZaUpkTENKa1pXTnBjMmx2YmlJNkltdGxaWEJmWlhocGMzUnBibWNpTENKbGVIQnBjbVZ6WDJGMFgyMXpJanB1ZFd4c0xDSm5jbUZ1ZEY5cFpDSTZJakF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBeElpd2lhWE56ZFdWeUlqb2ljR3hsZUhWeklpd2lhMmx1WkNJNkltZHlZVzUwTFhCaGVXeHZZV1F2ZGpFaUxDSnlaWEJzWVdObGN5STZXMTBzSW5KdmQzTWlPbHQ3SW1GamRHbHZibk1pT2x0N0ltUmxabWx1YVhScGIyNWZaR2xuWlhOMElqb2labU00TURRMU1qVTVORGxtWkRNd05EUmtaVFk0TUdNNE5ETTJZalUwWlRRNE5qWXdZVGRpTlRnNVl6azVOR0ZtTUROaU56SmhNelkyWVdNMlpqTm1ZaUlzSW1WbVptVmpkQ0k2SW5ObGJtUWlMQ0pwWkNJNkltVnRZV2xzTG5ObGJtUmZkVzVoYzJ0bFpDSXNJbXhoWW1Wc0lqb2lRV3gzWVhseklITmxibVFnWlcxaGFXd2lmVjBzSW1odmJHUmxjaUk2ZXlKaFoyVnVkRjlwWkNJNkltRm5aVzUwWDJKcGNtTm9JaXdpYTJsdVpDSTZJbUZuWlc1MEluMHNJbkpsYzI5MWNtTmxJanA3SW10bGVTSTZJbVY0WVdOME9tRnVibUZBWlhoaGJYQnNaUzVqYjIwaUxDSnJhVzVrSWpvaVpXMWhhV3dpTENKc1lXSmxiQ0k2SW1GdWJtRkFaWGhoYlhCc1pTNWpiMjBpZlN3aWMzVmlhbVZqZENJNmV5SnBaQ0k2SWtCbGVHRnRjR3hsTDNCc2RXZHBiaTF0WVdsc09tMWxRR1Y0WVcxd2JHVXVZMjl0SWl3aWEybHVaQ0k2SW1OdmJtNWxZM1JwYjI0aWZYMWRmUSJ9",
+              "grant_id": "00000000000000000000000000000001"
+            },
+            {
+              "container_b64url": "eyJyZWNvcmQiOnsiY29tcHV0ZXJzIjpbIjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDBhIiwiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGIiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTgwMDYwNDg2MDAwMCwiZmxlZXRfaWQiOiJmbGVldC1leGFtcGxlIiwiaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMiIsImlzc3VlZF9hdF9tcyI6MTgwMDAwMDA2MDAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWdyYW50L3YxIiwicGF5bG9hZF9kaWdlc3QiOiJhYTJkMzE2OTVmYThmOGFhY2FjOGRkZWRkNTIxODUxZDAxYjk0YjllMjNhMGQwMjYzODM2MWJhZmJkM2Y4MGU3In0sInNpZ25lciI6eyJrZXkiOiJkZXZpY2UiLCJmaW5nZXJwcmludCI6ImM4ZjE5M2U2NzhlNzYyZjljNGIyOGZjOWUxMWE2ZTQzZDVjZDc5MmQyZTFlMzc2ZTU2YjgwYTc2ZjIyNzQ0YWMifSwic2lnbmF0dXJlIjoiTUVRQ0lCVU9kT1M0UVg2MDM1aWN2SWpKVS1wQVRENUpRcF93LWhaOHlyMG5HZEtmQWlCZXRodmJWWGJNZ3NCZTlKc0UtQjJOM19Vb3pOZnRaRDFFTUlYUmlTVm83QSIsImRpZ2VzdHMiOlsiNDA0ZWZkNjhkNzk4MTdmOGM0MWYwYTQ4ZmEwYzBhYWU2ZGEyZTg1MWRmMzI1ZjU4ZTM4MzUzZWI1ODdkMzk1ZiIsIjU0NmNkNGQxNWZhNmFlYjU4MDQzOWE1MzhlYjBmMWI1MjMxN2FmYjE0MWJkNWY0NGE0N2Y5NDQzMmQyZDA1YTAiLCJlZDMzODM0MDU2YThmOGVjNDJkZjFiYzkxYzA3ODg1MDJlMTlmOTQwMDlhMTllMDU0M2RjNGQwODBhYjgyODVmIl0sInBheWxvYWQiOiJleUpqYjIxd2RYUmxjbk1pT2xzaU1EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNR0VpTENJd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdZaUpkTENKa1pXTnBjMmx2YmlJNkltdGxaWEJmWlhocGMzUnBibWNpTENKbGVIQnBjbVZ6WDJGMFgyMXpJanB1ZFd4c0xDSm5jbUZ1ZEY5cFpDSTZJakF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBeUlpd2lhWE56ZFdWeUlqb2ljR3hsZUhWeklpd2lhMmx1WkNJNkltZHlZVzUwTFhCaGVXeHZZV1F2ZGpFaUxDSnlaWEJzWVdObGN5STZXMTBzSW5KdmQzTWlPbHQ3SW1GamRHbHZibk1pT2x0N0ltUmxabWx1YVhScGIyNWZaR2xuWlhOMElqb2lNMlZoWXprM09ETXpOemczTlRJME5qVTNNMlZrTlRjd1lqZzJZVEExTVRCaE16UTFOV0poWmpVME1tUTROVFU1TXpFell6YzJaREE0WTJSak5XTTJOQ0lzSW1WbVptVmpkQ0k2SW1Ob1lXNW5aU0lzSW1sa0lqb2lkRzl2YkM1MWJtRnphMlZrT25OaGRtVmZibTkwWlNJc0lteGhZbVZzSWpvaVFXeDNZWGx6SUhWelpTQnpZWFpsWDI1dmRHVWlmVjBzSW1odmJHUmxjaUk2ZXlKaFoyVnVkRjlwWkNJNkltRm5aVzUwWDJObFpHRnlJaXdpYTJsdVpDSTZJbUZuWlc1MEluMHNJbk4xWW1wbFkzUWlPbnNpYVdRaU9pSkFaWGhoYlhCc1pTOXdiSFZuYVc0dGJXRnBiQ0lzSW10cGJtUWlPaUp3WVdOcllXZGxJbjE5WFgwIn0",
+              "grant_id": "00000000000000000000000000000002"
+            },
+            {
+              "container_b64url": "eyJyZWNvcmQiOnsiY29tcHV0ZXJzIjpbIjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDBhIiwiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGIiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTgwMDYwNDg2MDAwMCwiZmxlZXRfaWQiOiJmbGVldC1leGFtcGxlIiwiaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMyIsImlzc3VlZF9hdF9tcyI6MTgwMDAwMDA2MDAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWdyYW50L3YxIiwicGF5bG9hZF9kaWdlc3QiOiJiNjFjZjM5ZTUyOTVkOWYyOGZhOTMwMWIxN2Q2YTJlNDNiNjI0YzdlMmFlNTk4YTk0NzZkYTM4YjVhMjU2YmQ3In0sInNpZ25lciI6eyJrZXkiOiJkZXZpY2UiLCJmaW5nZXJwcmludCI6ImM4ZjE5M2U2NzhlNzYyZjljNGIyOGZjOWUxMWE2ZTQzZDVjZDc5MmQyZTFlMzc2ZTU2YjgwYTc2ZjIyNzQ0YWMifSwic2lnbmF0dXJlIjoiTUVRQ0lCVU9kT1M0UVg2MDM1aWN2SWpKVS1wQVRENUpRcF93LWhaOHlyMG5HZEtmQWlCZXRodmJWWGJNZ3NCZTlKc0UtQjJOM19Vb3pOZnRaRDFFTUlYUmlTVm83QSIsImRpZ2VzdHMiOlsiNDA0ZWZkNjhkNzk4MTdmOGM0MWYwYTQ4ZmEwYzBhYWU2ZGEyZTg1MWRmMzI1ZjU4ZTM4MzUzZWI1ODdkMzk1ZiIsIjU0NmNkNGQxNWZhNmFlYjU4MDQzOWE1MzhlYjBmMWI1MjMxN2FmYjE0MWJkNWY0NGE0N2Y5NDQzMmQyZDA1YTAiLCJlZDMzODM0MDU2YThmOGVjNDJkZjFiYzkxYzA3ODg1MDJlMTlmOTQwMDlhMTllMDU0M2RjNGQwODBhYjgyODVmIl0sInBheWxvYWQiOiJleUpqYjIxd2RYUmxjbk1pT2xzaU1EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNR0VpTENJd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdZaUpkTENKa1pXTnBjMmx2YmlJNkltdGxaWEJmWlhocGMzUnBibWNpTENKbGVIQnBjbVZ6WDJGMFgyMXpJanB1ZFd4c0xDSm5jbUZ1ZEY5cFpDSTZJakF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBeklpd2lhWE56ZFdWeUlqb2ljR3hsZUhWeklpd2lhMmx1WkNJNkltZHlZVzUwTFhCaGVXeHZZV1F2ZGpFaUxDSnlaWEJzWVdObGN5STZXMTBzSW5KdmQzTWlPbHQ3SW1GamRHbHZibk1pT2x0N0ltUmxabWx1YVhScGIyNWZaR2xuWlhOMElqb2laRFkzTmpJM05UazVZbU5rT0RRNU0ySXhNVGMzWWpVNU5UQmlZVEF3T1RkbE1UUmlaVFEwWmpVd1pUY3labVZsWmpOak9HWXhaRFV3TWpCaE9EQTVPU0lzSW1WbVptVmpkQ0k2SW1Ob1lXNW5aU0lzSW1sa0lqb2ljR3gxWjJsdUxtTm9ZVzVuWlNJc0lteGhZbVZzSWpvaVEyaGhibWRsSUhSb2FXNW5jeUJoWm5SbGNpQmhjMnRwYm1jZ2VXOTFJbjBzZXlKa1pXWnBibWwwYVc5dVgyUnBaMlZ6ZENJNkltUTJOell5TnpVNU9XSmpaRGcwT1ROaU1URTNOMkkxT1RVd1ltRXdNRGszWlRFMFltVTBOR1kxTUdVM01tWmxaV1l6WXpobU1XUTFNREl3WVRnd09Ua2lMQ0psWm1abFkzUWlPaUp5WldGa0lpd2lhV1FpT2lKd2JIVm5hVzR1Y21WaFpDSXNJbXhoWW1Wc0lqb2lVbVZoWkNKOVhTd2lhRzlzWkdWeUlqcDdJbUZuWlc1MFgybGtJam9pWVdkbGJuUmZZMlZrWVhJaUxDSnJhVzVrSWpvaVlXZGxiblFpZlN3aWMzVmlhbVZqZENJNmV5SnBaQ0k2SWtCbGVHRnRjR3hsTDNCc2RXZHBiaTF3YjNOMElpd2lhMmx1WkNJNkluQmhZMnRoWjJVaWZYMWRmUSJ9",
+              "grant_id": "00000000000000000000000000000003"
+            }
+          ],
+          "kind": "grant",
+          "late_execution": "notify_only",
+          "material_damage": false,
+          "on_expiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "approve",
+              "label": "Approve"
+            },
+            {
+              "effect": "decline",
+              "id": "decline",
+              "label": "Decline"
+            }
+          ],
+          "prompt": "3 permissions on 2 computers.",
+          "requester_label": "reserved:plexus",
+          "scope": {},
+          "state": "answered",
+          "subject": {
+            "label": "Service Connections"
+          },
+          "target": {
+            "kind": "grant",
+            "label": "Grant"
+          },
+          "title": "Keep these permissions?",
+          "urgency": "normal"
+        }
+      }
+    }
+  },
+  "decline": {
+    "answer": {
+      "method": "consent.answer",
+      "params": {
+        "choiceId": "decline",
+        "clientFeatures": [
+          "grant-card",
+          "grant-card-groups",
+          "grant-card-secrets",
+          "grant-card-batch"
+        ],
+        "elicitationId": "el_1"
+      },
+      "reply": {
+        "alreadyAnswered": false,
+        "elicitation": {
+          "answeredAtMs": 1800000060000,
+          "answeredChoiceId": "decline",
+          "answeredDevice": "20000000000000000000000000000000",
+          "createdAtMs": 1800000060000,
+          "dedupKey": "keep-permissions:3e070c7e84dba564b8370fb8b7c50a55",
+          "default": "decline",
+          "elicitationId": "el_1",
+          "expiresAtMs": 1800086460000,
+          "expiresInMs": 86400000,
+          "facts": [
+            {
+              "label": "Can send",
+              "value": "Always send email"
+            },
+            {
+              "label": "Can change",
+              "value": "Always use save_note"
+            },
+            {
+              "label": "Can read",
+              "value": "Read"
+            },
+            {
+              "label": "Can change",
+              "value": "Change things after asking you"
+            }
+          ],
+          "grant": {
+            "records": [
+              {
+                "card": {
+                  "computers": [
+                    {
+                      "clash": false,
+                      "machine_id": "0000000000000000000000000000000a",
+                      "name": "Study computer",
+                      "name_source": "paired",
+                      "short_id": "0000000000000000000000000000000a"
+                    },
+                    {
+                      "clash": false,
+                      "machine_id": "0000000000000000000000000000000b",
+                      "name": "Laptop",
+                      "name_source": "paired",
+                      "short_id": "0000000000000000000000000000000b"
+                    }
+                  ],
+                  "decision": "keep_existing",
+                  "expert": {
+                    "grant_id": "00000000000000000000000000000001",
+                    "issuer": "plexus",
+                    "rows": [
+                      {
+                        "actions": [
+                          {
+                            "definition_digest": "fc804525949fd3044de680c8436b54e48660a7b589c994af03b72a366ac6f3fb",
+                            "id": "email.send_unasked"
+                          }
+                        ],
+                        "row_key": "agent:agent_birch|connection:@example/plugin-mail:me@example.com|email:exact:anna@example.com"
+                      }
+                    ]
+                  },
+                  "expires_at_ms": null,
+                  "replaces": [],
+                  "rows": [
+                    {
+                      "changes": [],
+                      "holder": {
+                        "id": "agent_birch",
+                        "name": "Birch",
+                        "name_source": "directory"
+                      },
+                      "reads": [],
+                      "resource": {
+                        "key": "exact:anna@example.com",
+                        "label": "anna@example.com"
+                      },
+                      "row_key": "agent:agent_birch|connection:@example/plugin-mail:me@example.com|email:exact:anna@example.com",
+                      "sends": [
+                        "Always send email"
+                      ],
+                      "subject": {
+                        "id": "@example/plugin-mail:me@example.com",
+                        "name": "Mail (me@example.com)",
+                        "name_source": "guard"
+                      }
+                    }
+                  ],
+                  "title": "Keep these permissions?"
+                },
+                "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWNpc2lvbiI6ImtlZXBfZXhpc3RpbmciLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIiwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjEiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiZmM4MDQ1MjU5NDlmZDMwNDRkZTY4MGM4NDM2YjU0ZTQ4NjYwYTdiNTg5Yzk5NGFmMDNiNzJhMzY2YWM2ZjNmYiIsImVmZmVjdCI6InNlbmQiLCJpZCI6ImVtYWlsLnNlbmRfdW5hc2tlZCIsImxhYmVsIjoiQWx3YXlzIHNlbmQgZW1haWwifV0sImhvbGRlciI6eyJhZ2VudF9pZCI6ImFnZW50X2JpcmNoIiwia2luZCI6ImFnZW50In0sInJlc291cmNlIjp7ImtleSI6ImV4YWN0OmFubmFAZXhhbXBsZS5jb20iLCJraW5kIjoiZW1haWwiLCJsYWJlbCI6ImFubmFAZXhhbXBsZS5jb20ifSwic3ViamVjdCI6eyJpZCI6IkBleGFtcGxlL3BsdWdpbi1tYWlsOm1lQGV4YW1wbGUuY29tIiwia2luZCI6ImNvbm5lY3Rpb24ifX1dfQ",
+                "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwNjA0ODYwMDAwLCJmbGVldF9pZCI6ImZsZWV0LWV4YW1wbGUiLCJpZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIiwiaXNzdWVkX2F0X21zIjoxODAwMDAwMDYwMDAwLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjQzZGJjZDhmMTI4MTg1YjAzMWI1YjhmNTJkMTdhMzg1Y2MxM2NhMDM4ZWJjOTUzYjgwZGE5ZjNiNDBmNTc5OTQifQ"
+              },
+              {
+                "card": {
+                  "computers": [
+                    {
+                      "clash": false,
+                      "machine_id": "0000000000000000000000000000000a",
+                      "name": "Study computer",
+                      "name_source": "paired",
+                      "short_id": "0000000000000000000000000000000a"
+                    },
+                    {
+                      "clash": false,
+                      "machine_id": "0000000000000000000000000000000b",
+                      "name": "Laptop",
+                      "name_source": "paired",
+                      "short_id": "0000000000000000000000000000000b"
+                    }
+                  ],
+                  "decision": "keep_existing",
+                  "expert": {
+                    "grant_id": "00000000000000000000000000000002",
+                    "issuer": "plexus",
+                    "rows": [
+                      {
+                        "actions": [
+                          {
+                            "definition_digest": "3eac978337875246573ed570b86a0510a3455baf542d8559313c76d08cdc5c64",
+                            "id": "tool.unasked:save_note"
+                          }
+                        ],
+                        "row_key": "agent:agent_cedar|package:@example/plugin-mail|*"
+                      }
+                    ]
+                  },
+                  "expires_at_ms": null,
+                  "replaces": [],
+                  "rows": [
+                    {
+                      "changes": [
+                        "Always use save_note"
+                      ],
+                      "holder": {
+                        "id": "agent_cedar",
+                        "name": "Cedar",
+                        "name_source": "directory"
+                      },
+                      "reads": [],
+                      "resource": null,
+                      "row_key": "agent:agent_cedar|package:@example/plugin-mail|*",
+                      "sends": [],
+                      "subject": {
+                        "id": "@example/plugin-mail",
+                        "name": "Mail",
+                        "name_source": "guard"
+                      }
+                    }
+                  ],
+                  "title": "Keep these permissions?"
+                },
+                "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWNpc2lvbiI6ImtlZXBfZXhpc3RpbmciLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAyIiwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjEiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiM2VhYzk3ODMzNzg3NTI0NjU3M2VkNTcwYjg2YTA1MTBhMzQ1NWJhZjU0MmQ4NTU5MzEzYzc2ZDA4Y2RjNWM2NCIsImVmZmVjdCI6ImNoYW5nZSIsImlkIjoidG9vbC51bmFza2VkOnNhdmVfbm90ZSIsImxhYmVsIjoiQWx3YXlzIHVzZSBzYXZlX25vdGUifV0sImhvbGRlciI6eyJhZ2VudF9pZCI6ImFnZW50X2NlZGFyIiwia2luZCI6ImFnZW50In0sInN1YmplY3QiOnsiaWQiOiJAZXhhbXBsZS9wbHVnaW4tbWFpbCIsImtpbmQiOiJwYWNrYWdlIn19XX0",
+                "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwNjA0ODYwMDAwLCJmbGVldF9pZCI6ImZsZWV0LWV4YW1wbGUiLCJpZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAyIiwiaXNzdWVkX2F0X21zIjoxODAwMDAwMDYwMDAwLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6ImFhMmQzMTY5NWZhOGY4YWFjYWM4ZGRlZGQ1MjE4NTFkMDFiOTRiOWUyM2EwZDAyNjM4MzYxYmFmYmQzZjgwZTcifQ"
+              },
+              {
+                "card": {
+                  "computers": [
+                    {
+                      "clash": false,
+                      "machine_id": "0000000000000000000000000000000a",
+                      "name": "Study computer",
+                      "name_source": "paired",
+                      "short_id": "0000000000000000000000000000000a"
+                    },
+                    {
+                      "clash": false,
+                      "machine_id": "0000000000000000000000000000000b",
+                      "name": "Laptop",
+                      "name_source": "paired",
+                      "short_id": "0000000000000000000000000000000b"
+                    }
+                  ],
+                  "decision": "keep_existing",
+                  "expert": {
+                    "grant_id": "00000000000000000000000000000003",
+                    "issuer": "plexus",
+                    "rows": [
+                      {
+                        "actions": [
+                          {
+                            "definition_digest": "d67627599bcd8493b1177b5950ba0097e14be44f50e72feef3c8f1d5020a8099",
+                            "id": "plugin.change"
+                          },
+                          {
+                            "definition_digest": "d67627599bcd8493b1177b5950ba0097e14be44f50e72feef3c8f1d5020a8099",
+                            "id": "plugin.read"
+                          }
+                        ],
+                        "row_key": "agent:agent_cedar|package:@example/plugin-post|*"
+                      }
+                    ]
+                  },
+                  "expires_at_ms": null,
+                  "replaces": [],
+                  "rows": [
+                    {
+                      "changes": [
+                        "Change things after asking you"
+                      ],
+                      "holder": {
+                        "id": "agent_cedar",
+                        "name": "Cedar",
+                        "name_source": "directory"
+                      },
+                      "reads": [
+                        "Read"
+                      ],
+                      "resource": null,
+                      "row_key": "agent:agent_cedar|package:@example/plugin-post|*",
+                      "sends": [],
+                      "subject": {
+                        "id": "@example/plugin-post",
+                        "name": "Post",
+                        "name_source": "guard"
+                      }
+                    }
+                  ],
+                  "title": "Keep these permissions?"
+                },
+                "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWNpc2lvbiI6ImtlZXBfZXhpc3RpbmciLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAzIiwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjEiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiZDY3NjI3NTk5YmNkODQ5M2IxMTc3YjU5NTBiYTAwOTdlMTRiZTQ0ZjUwZTcyZmVlZjNjOGYxZDUwMjBhODA5OSIsImVmZmVjdCI6ImNoYW5nZSIsImlkIjoicGx1Z2luLmNoYW5nZSIsImxhYmVsIjoiQ2hhbmdlIHRoaW5ncyBhZnRlciBhc2tpbmcgeW91In0seyJkZWZpbml0aW9uX2RpZ2VzdCI6ImQ2NzYyNzU5OWJjZDg0OTNiMTE3N2I1OTUwYmEwMDk3ZTE0YmU0NGY1MGU3MmZlZWYzYzhmMWQ1MDIwYTgwOTkiLCJlZmZlY3QiOiJyZWFkIiwiaWQiOiJwbHVnaW4ucmVhZCIsImxhYmVsIjoiUmVhZCJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnRfY2VkYXIiLCJraW5kIjoiYWdlbnQifSwic3ViamVjdCI6eyJpZCI6IkBleGFtcGxlL3BsdWdpbi1wb3N0Iiwia2luZCI6InBhY2thZ2UifX1dfQ",
+                "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwNjA0ODYwMDAwLCJmbGVldF9pZCI6ImZsZWV0LWV4YW1wbGUiLCJpZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAzIiwiaXNzdWVkX2F0X21zIjoxODAwMDAwMDYwMDAwLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6ImI2MWNmMzllNTI5NWQ5ZjI4ZmE5MzAxYjE3ZDZhMmU0M2I2MjRjN2UyYWU1OThhOTQ3NmRhMzhiNWEyNTZiZDcifQ"
+              }
+            ]
+          },
+          "kind": "grant",
+          "lateExecution": "notify_only",
+          "materialDamage": false,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "approve",
+              "label": "Approve"
+            },
+            {
+              "effect": "decline",
+              "id": "decline",
+              "label": "Decline"
+            }
+          ],
+          "prompt": "3 permissions for 2 Fonsos, on 2 computers.",
+          "requesterLabel": "reserved:plexus",
+          "requesterName": "Service Connections",
+          "scope": {},
+          "state": "answered",
+          "subject": {
+            "label": "Service Connections"
+          },
+          "target": {
+            "kind": "grant",
+            "label": "Grant"
+          },
+          "title": "Keep these permissions?",
+          "urgency": "normal"
+        },
+        "ok": true
+      }
+    },
+    "filer_get": {
+      "method": "consent.get",
+      "params": {
+        "elicitation_id": "el_1"
+      },
+      "reply": {
+        "answered_at_ms": 1800000060000,
+        "answered_choice_id": "decline",
+        "answered_device": "20000000000000000000000000000000",
+        "answered_uptime_ms": 0,
+        "created_at_ms": 1800000060000,
+        "dedup_key": "keep-permissions:3e070c7e84dba564b8370fb8b7c50a55",
+        "default": "decline",
+        "elicitation_id": "el_1",
+        "expires_at_ms": 1800086460000,
+        "expires_in_ms": 86400000,
+        "facts": [
+          {
+            "label": "Can send",
+            "value": "Always send email"
+          },
+          {
+            "label": "Can change",
+            "value": "Always use save_note"
+          },
+          {
+            "label": "Can read",
+            "value": "Read"
+          },
+          {
+            "label": "Can change",
+            "value": "Change things after asking you"
+          }
+        ],
+        "grant": {
+          "records": [
+            {
+              "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWNpc2lvbiI6ImtlZXBfZXhpc3RpbmciLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIiwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjEiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiZmM4MDQ1MjU5NDlmZDMwNDRkZTY4MGM4NDM2YjU0ZTQ4NjYwYTdiNTg5Yzk5NGFmMDNiNzJhMzY2YWM2ZjNmYiIsImVmZmVjdCI6InNlbmQiLCJpZCI6ImVtYWlsLnNlbmRfdW5hc2tlZCIsImxhYmVsIjoiQWx3YXlzIHNlbmQgZW1haWwifV0sImhvbGRlciI6eyJhZ2VudF9pZCI6ImFnZW50X2JpcmNoIiwia2luZCI6ImFnZW50In0sInJlc291cmNlIjp7ImtleSI6ImV4YWN0OmFubmFAZXhhbXBsZS5jb20iLCJraW5kIjoiZW1haWwiLCJsYWJlbCI6ImFubmFAZXhhbXBsZS5jb20ifSwic3ViamVjdCI6eyJpZCI6IkBleGFtcGxlL3BsdWdpbi1tYWlsOm1lQGV4YW1wbGUuY29tIiwia2luZCI6ImNvbm5lY3Rpb24ifX1dfQ",
+              "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwNjA0ODYwMDAwLCJmbGVldF9pZCI6ImZsZWV0LWV4YW1wbGUiLCJpZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIiwiaXNzdWVkX2F0X21zIjoxODAwMDAwMDYwMDAwLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjQzZGJjZDhmMTI4MTg1YjAzMWI1YjhmNTJkMTdhMzg1Y2MxM2NhMDM4ZWJjOTUzYjgwZGE5ZjNiNDBmNTc5OTQifQ"
+            },
+            {
+              "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWNpc2lvbiI6ImtlZXBfZXhpc3RpbmciLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAyIiwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjEiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiM2VhYzk3ODMzNzg3NTI0NjU3M2VkNTcwYjg2YTA1MTBhMzQ1NWJhZjU0MmQ4NTU5MzEzYzc2ZDA4Y2RjNWM2NCIsImVmZmVjdCI6ImNoYW5nZSIsImlkIjoidG9vbC51bmFza2VkOnNhdmVfbm90ZSIsImxhYmVsIjoiQWx3YXlzIHVzZSBzYXZlX25vdGUifV0sImhvbGRlciI6eyJhZ2VudF9pZCI6ImFnZW50X2NlZGFyIiwia2luZCI6ImFnZW50In0sInN1YmplY3QiOnsiaWQiOiJAZXhhbXBsZS9wbHVnaW4tbWFpbCIsImtpbmQiOiJwYWNrYWdlIn19XX0",
+              "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwNjA0ODYwMDAwLCJmbGVldF9pZCI6ImZsZWV0LWV4YW1wbGUiLCJpZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAyIiwiaXNzdWVkX2F0X21zIjoxODAwMDAwMDYwMDAwLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6ImFhMmQzMTY5NWZhOGY4YWFjYWM4ZGRlZGQ1MjE4NTFkMDFiOTRiOWUyM2EwZDAyNjM4MzYxYmFmYmQzZjgwZTcifQ"
+            },
+            {
+              "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWNpc2lvbiI6ImtlZXBfZXhpc3RpbmciLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAzIiwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjEiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiZDY3NjI3NTk5YmNkODQ5M2IxMTc3YjU5NTBiYTAwOTdlMTRiZTQ0ZjUwZTcyZmVlZjNjOGYxZDUwMjBhODA5OSIsImVmZmVjdCI6ImNoYW5nZSIsImlkIjoicGx1Z2luLmNoYW5nZSIsImxhYmVsIjoiQ2hhbmdlIHRoaW5ncyBhZnRlciBhc2tpbmcgeW91In0seyJkZWZpbml0aW9uX2RpZ2VzdCI6ImQ2NzYyNzU5OWJjZDg0OTNiMTE3N2I1OTUwYmEwMDk3ZTE0YmU0NGY1MGU3MmZlZWYzYzhmMWQ1MDIwYTgwOTkiLCJlZmZlY3QiOiJyZWFkIiwiaWQiOiJwbHVnaW4ucmVhZCIsImxhYmVsIjoiUmVhZCJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnRfY2VkYXIiLCJraW5kIjoiYWdlbnQifSwic3ViamVjdCI6eyJpZCI6IkBleGFtcGxlL3BsdWdpbi1wb3N0Iiwia2luZCI6InBhY2thZ2UifX1dfQ",
+              "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwNjA0ODYwMDAwLCJmbGVldF9pZCI6ImZsZWV0LWV4YW1wbGUiLCJpZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAzIiwiaXNzdWVkX2F0X21zIjoxODAwMDAwMDYwMDAwLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6ImI2MWNmMzllNTI5NWQ5ZjI4ZmE5MzAxYjE3ZDZhMmU0M2I2MjRjN2UyYWU1OThhOTQ3NmRhMzhiNWEyNTZiZDcifQ"
+            }
+          ],
+          "subject_names": {
+            "@example/plugin-mail": "Mail",
+            "@example/plugin-mail:me@example.com": "Mail (me@example.com)",
+            "@example/plugin-post": "Post"
+          }
+        },
+        "kind": "grant",
+        "late_execution": "notify_only",
+        "material_damage": false,
+        "on_expiry": "deny",
+        "options": [
+          {
+            "effect": "grant",
+            "id": "approve",
+            "label": "Approve"
+          },
+          {
+            "effect": "decline",
+            "id": "decline",
+            "label": "Decline"
+          }
+        ],
+        "prompt": "3 permissions on 2 computers.",
+        "requester_label": "reserved:plexus",
+        "scope": {},
+        "state": "answered",
+        "subject": {
+          "label": "Service Connections"
+        },
+        "target": {
+          "kind": "grant",
+          "label": "Grant"
+        },
+        "title": "Keep these permissions?",
+        "urgency": "normal"
+      }
+    }
+  },
+  "filed_again": {
+    "answer": {
+      "method": "consent.answer",
+      "params": {
+        "choiceId": "approve",
+        "clientFeatures": [
+          "grant-card",
+          "grant-card-groups",
+          "grant-card-secrets",
+          "grant-card-batch"
+        ],
+        "elicitationId": "el_2",
+        "grantListSignature": {
+          "digests": [
+            "404efd68d79817f8c41f0a48fa0c0aae6da2e851df325f58e38353eb587d395f",
+            "ed33834056a8f8ec42df1bc91c0788502e19f94009a19e0543dc4d080ab8285f"
+          ],
+          "signature_b64url": "MEUCIQDQdLkP6XPsMARrK-KwH1urA-YjCN8UtwiJ-2Rm6LIyzQIgCmGiPE8faH4v3PhYsBaU9B8OmxT4RpaoFT9MkxHr7MY",
+          "signer": "c8f193e678e762f9c4b28fc9e11a6e43d5cd792d2e1e376e56b80a76f22744ac"
+        }
+      },
+      "reply": {
+        "alreadyAnswered": false,
+        "elicitation": {
+          "answeredAtMs": 1800000120000,
+          "answeredChoiceId": "approve",
+          "answeredDevice": "20000000000000000000000000000000",
+          "createdAtMs": 1800000120000,
+          "dedupKey": "keep-permissions:3e070c7e84dba564b8370fb8b7c50a55",
+          "default": "decline",
+          "elicitationId": "el_2",
+          "expiresAtMs": 1800086460000,
+          "expiresInMs": 86340000,
+          "facts": [
+            {
+              "label": "Can send",
+              "value": "Always send email"
+            },
+            {
+              "label": "Can change",
+              "value": "Always use save_note"
+            }
+          ],
+          "grant": {
+            "records": [
+              {
+                "card": {
+                  "computers": [
+                    {
+                      "clash": false,
+                      "machine_id": "0000000000000000000000000000000a",
+                      "name": "Study computer",
+                      "name_source": "paired",
+                      "short_id": "0000000000000000000000000000000a"
+                    },
+                    {
+                      "clash": false,
+                      "machine_id": "0000000000000000000000000000000b",
+                      "name": "Laptop",
+                      "name_source": "paired",
+                      "short_id": "0000000000000000000000000000000b"
+                    }
+                  ],
+                  "decision": "keep_existing",
+                  "expert": {
+                    "grant_id": "00000000000000000000000000000001",
+                    "issuer": "plexus",
+                    "rows": [
+                      {
+                        "actions": [
+                          {
+                            "definition_digest": "fc804525949fd3044de680c8436b54e48660a7b589c994af03b72a366ac6f3fb",
+                            "id": "email.send_unasked"
+                          }
+                        ],
+                        "row_key": "agent:agent_birch|connection:@example/plugin-mail:me@example.com|email:exact:anna@example.com"
+                      }
+                    ]
+                  },
+                  "expires_at_ms": null,
+                  "replaces": [],
+                  "rows": [
+                    {
+                      "changes": [],
+                      "holder": {
+                        "id": "agent_birch",
+                        "name": "Birch",
+                        "name_source": "directory"
+                      },
+                      "reads": [],
+                      "resource": {
+                        "key": "exact:anna@example.com",
+                        "label": "anna@example.com"
+                      },
+                      "row_key": "agent:agent_birch|connection:@example/plugin-mail:me@example.com|email:exact:anna@example.com",
+                      "sends": [
+                        "Always send email"
+                      ],
+                      "subject": {
+                        "id": "@example/plugin-mail:me@example.com",
+                        "name": "Mail (me@example.com)",
+                        "name_source": "guard"
+                      }
+                    }
+                  ],
+                  "title": "Keep these permissions?"
+                },
+                "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWNpc2lvbiI6ImtlZXBfZXhpc3RpbmciLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIiwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjEiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiZmM4MDQ1MjU5NDlmZDMwNDRkZTY4MGM4NDM2YjU0ZTQ4NjYwYTdiNTg5Yzk5NGFmMDNiNzJhMzY2YWM2ZjNmYiIsImVmZmVjdCI6InNlbmQiLCJpZCI6ImVtYWlsLnNlbmRfdW5hc2tlZCIsImxhYmVsIjoiQWx3YXlzIHNlbmQgZW1haWwifV0sImhvbGRlciI6eyJhZ2VudF9pZCI6ImFnZW50X2JpcmNoIiwia2luZCI6ImFnZW50In0sInJlc291cmNlIjp7ImtleSI6ImV4YWN0OmFubmFAZXhhbXBsZS5jb20iLCJraW5kIjoiZW1haWwiLCJsYWJlbCI6ImFubmFAZXhhbXBsZS5jb20ifSwic3ViamVjdCI6eyJpZCI6IkBleGFtcGxlL3BsdWdpbi1tYWlsOm1lQGV4YW1wbGUuY29tIiwia2luZCI6ImNvbm5lY3Rpb24ifX1dfQ",
+                "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwNjA0ODYwMDAwLCJmbGVldF9pZCI6ImZsZWV0LWV4YW1wbGUiLCJpZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIiwiaXNzdWVkX2F0X21zIjoxODAwMDAwMDYwMDAwLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjQzZGJjZDhmMTI4MTg1YjAzMWI1YjhmNTJkMTdhMzg1Y2MxM2NhMDM4ZWJjOTUzYjgwZGE5ZjNiNDBmNTc5OTQifQ"
+              },
+              {
+                "card": {
+                  "computers": [
+                    {
+                      "clash": false,
+                      "machine_id": "0000000000000000000000000000000a",
+                      "name": "Study computer",
+                      "name_source": "paired",
+                      "short_id": "0000000000000000000000000000000a"
+                    },
+                    {
+                      "clash": false,
+                      "machine_id": "0000000000000000000000000000000b",
+                      "name": "Laptop",
+                      "name_source": "paired",
+                      "short_id": "0000000000000000000000000000000b"
+                    }
+                  ],
+                  "decision": "keep_existing",
+                  "expert": {
+                    "grant_id": "00000000000000000000000000000002",
+                    "issuer": "plexus",
+                    "rows": [
+                      {
+                        "actions": [
+                          {
+                            "definition_digest": "3eac978337875246573ed570b86a0510a3455baf542d8559313c76d08cdc5c64",
+                            "id": "tool.unasked:save_note"
+                          }
+                        ],
+                        "row_key": "agent:agent_cedar|package:@example/plugin-mail|*"
+                      }
+                    ]
+                  },
+                  "expires_at_ms": null,
+                  "replaces": [],
+                  "rows": [
+                    {
+                      "changes": [
+                        "Always use save_note"
+                      ],
+                      "holder": {
+                        "id": "agent_cedar",
+                        "name": "Cedar",
+                        "name_source": "directory"
+                      },
+                      "reads": [],
+                      "resource": null,
+                      "row_key": "agent:agent_cedar|package:@example/plugin-mail|*",
+                      "sends": [],
+                      "subject": {
+                        "id": "@example/plugin-mail",
+                        "name": "Mail",
+                        "name_source": "guard"
+                      }
+                    }
+                  ],
+                  "title": "Keep these permissions?"
+                },
+                "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWNpc2lvbiI6ImtlZXBfZXhpc3RpbmciLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAyIiwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjEiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiM2VhYzk3ODMzNzg3NTI0NjU3M2VkNTcwYjg2YTA1MTBhMzQ1NWJhZjU0MmQ4NTU5MzEzYzc2ZDA4Y2RjNWM2NCIsImVmZmVjdCI6ImNoYW5nZSIsImlkIjoidG9vbC51bmFza2VkOnNhdmVfbm90ZSIsImxhYmVsIjoiQWx3YXlzIHVzZSBzYXZlX25vdGUifV0sImhvbGRlciI6eyJhZ2VudF9pZCI6ImFnZW50X2NlZGFyIiwia2luZCI6ImFnZW50In0sInN1YmplY3QiOnsiaWQiOiJAZXhhbXBsZS9wbHVnaW4tbWFpbCIsImtpbmQiOiJwYWNrYWdlIn19XX0",
+                "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwNjA0ODYwMDAwLCJmbGVldF9pZCI6ImZsZWV0LWV4YW1wbGUiLCJpZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAyIiwiaXNzdWVkX2F0X21zIjoxODAwMDAwMDYwMDAwLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6ImFhMmQzMTY5NWZhOGY4YWFjYWM4ZGRlZGQ1MjE4NTFkMDFiOTRiOWUyM2EwZDAyNjM4MzYxYmFmYmQzZjgwZTcifQ"
+              }
+            ]
+          },
+          "kind": "grant",
+          "lateExecution": "notify_only",
+          "materialDamage": false,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "approve",
+              "label": "Approve"
+            },
+            {
+              "effect": "decline",
+              "id": "decline",
+              "label": "Decline"
+            }
+          ],
+          "prompt": "2 permissions for 2 Fonsos, on 2 computers.",
+          "requesterLabel": "reserved:plexus",
+          "requesterName": "Service Connections",
+          "scope": {},
+          "state": "answered",
+          "subject": {
+            "label": "Service Connections"
+          },
+          "target": {
+            "kind": "grant",
+            "label": "Grant"
+          },
+          "title": "Keep these permissions?",
+          "urgency": "normal"
+        },
+        "ok": true
+      }
+    },
+    "filer_get": {
+      "method": "consent.get",
+      "params": {
+        "elicitation_id": "el_2"
+      },
+      "reply": {
+        "answered_at_ms": 1800000120000,
+        "answered_choice_id": "approve",
+        "answered_device": "20000000000000000000000000000000",
+        "answered_uptime_ms": 0,
+        "created_at_ms": 1800000120000,
+        "dedup_key": "keep-permissions:3e070c7e84dba564b8370fb8b7c50a55",
+        "default": "decline",
+        "elicitation_id": "el_2",
+        "expires_at_ms": 1800086460000,
+        "expires_in_ms": 86340000,
+        "facts": [
+          {
+            "label": "Can send",
+            "value": "Always send email"
+          },
+          {
+            "label": "Can change",
+            "value": "Always use save_note"
+          }
+        ],
+        "grant": {
+          "records": [
+            {
+              "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWNpc2lvbiI6ImtlZXBfZXhpc3RpbmciLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIiwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjEiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiZmM4MDQ1MjU5NDlmZDMwNDRkZTY4MGM4NDM2YjU0ZTQ4NjYwYTdiNTg5Yzk5NGFmMDNiNzJhMzY2YWM2ZjNmYiIsImVmZmVjdCI6InNlbmQiLCJpZCI6ImVtYWlsLnNlbmRfdW5hc2tlZCIsImxhYmVsIjoiQWx3YXlzIHNlbmQgZW1haWwifV0sImhvbGRlciI6eyJhZ2VudF9pZCI6ImFnZW50X2JpcmNoIiwia2luZCI6ImFnZW50In0sInJlc291cmNlIjp7ImtleSI6ImV4YWN0OmFubmFAZXhhbXBsZS5jb20iLCJraW5kIjoiZW1haWwiLCJsYWJlbCI6ImFubmFAZXhhbXBsZS5jb20ifSwic3ViamVjdCI6eyJpZCI6IkBleGFtcGxlL3BsdWdpbi1tYWlsOm1lQGV4YW1wbGUuY29tIiwia2luZCI6ImNvbm5lY3Rpb24ifX1dfQ",
+              "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwNjA0ODYwMDAwLCJmbGVldF9pZCI6ImZsZWV0LWV4YW1wbGUiLCJpZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIiwiaXNzdWVkX2F0X21zIjoxODAwMDAwMDYwMDAwLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjQzZGJjZDhmMTI4MTg1YjAzMWI1YjhmNTJkMTdhMzg1Y2MxM2NhMDM4ZWJjOTUzYjgwZGE5ZjNiNDBmNTc5OTQifQ"
+            },
+            {
+              "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWNpc2lvbiI6ImtlZXBfZXhpc3RpbmciLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAyIiwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjEiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiM2VhYzk3ODMzNzg3NTI0NjU3M2VkNTcwYjg2YTA1MTBhMzQ1NWJhZjU0MmQ4NTU5MzEzYzc2ZDA4Y2RjNWM2NCIsImVmZmVjdCI6ImNoYW5nZSIsImlkIjoidG9vbC51bmFza2VkOnNhdmVfbm90ZSIsImxhYmVsIjoiQWx3YXlzIHVzZSBzYXZlX25vdGUifV0sImhvbGRlciI6eyJhZ2VudF9pZCI6ImFnZW50X2NlZGFyIiwia2luZCI6ImFnZW50In0sInN1YmplY3QiOnsiaWQiOiJAZXhhbXBsZS9wbHVnaW4tbWFpbCIsImtpbmQiOiJwYWNrYWdlIn19XX0",
+              "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwNjA0ODYwMDAwLCJmbGVldF9pZCI6ImZsZWV0LWV4YW1wbGUiLCJpZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAyIiwiaXNzdWVkX2F0X21zIjoxODAwMDAwMDYwMDAwLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6ImFhMmQzMTY5NWZhOGY4YWFjYWM4ZGRlZGQ1MjE4NTFkMDFiOTRiOWUyM2EwZDAyNjM4MzYxYmFmYmQzZjgwZTcifQ"
+            }
+          ],
+          "subject_names": {
+            "@example/plugin-mail": "Mail",
+            "@example/plugin-mail:me@example.com": "Mail (me@example.com)"
+          }
+        },
+        "grant_containers": [
+          {
+            "container_b64url": "eyJyZWNvcmQiOnsiY29tcHV0ZXJzIjpbIjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDBhIiwiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGIiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTgwMDYwNDg2MDAwMCwiZmxlZXRfaWQiOiJmbGVldC1leGFtcGxlIiwiaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMSIsImlzc3VlZF9hdF9tcyI6MTgwMDAwMDA2MDAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWdyYW50L3YxIiwicGF5bG9hZF9kaWdlc3QiOiI0M2RiY2Q4ZjEyODE4NWIwMzFiNWI4ZjUyZDE3YTM4NWNjMTNjYTAzOGViYzk1M2I4MGRhOWYzYjQwZjU3OTk0In0sInNpZ25lciI6eyJrZXkiOiJkZXZpY2UiLCJmaW5nZXJwcmludCI6ImM4ZjE5M2U2NzhlNzYyZjljNGIyOGZjOWUxMWE2ZTQzZDVjZDc5MmQyZTFlMzc2ZTU2YjgwYTc2ZjIyNzQ0YWMifSwic2lnbmF0dXJlIjoiTUVVQ0lRRFFkTGtQNlhQc01BUnJLLUt3SDF1ckEtWWpDTjhVdHdpSi0yUm02TEl5elFJZ0NtR2lQRThmYUg0djNQaFlzQmFVOUI4T214VDRScGFvRlQ5TWt4SHI3TVkiLCJkaWdlc3RzIjpbIjQwNGVmZDY4ZDc5ODE3ZjhjNDFmMGE0OGZhMGMwYWFlNmRhMmU4NTFkZjMyNWY1OGUzODM1M2ViNTg3ZDM5NWYiLCJlZDMzODM0MDU2YThmOGVjNDJkZjFiYzkxYzA3ODg1MDJlMTlmOTQwMDlhMTllMDU0M2RjNGQwODBhYjgyODVmIl0sInBheWxvYWQiOiJleUpqYjIxd2RYUmxjbk1pT2xzaU1EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNR0VpTENJd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdZaUpkTENKa1pXTnBjMmx2YmlJNkltdGxaWEJmWlhocGMzUnBibWNpTENKbGVIQnBjbVZ6WDJGMFgyMXpJanB1ZFd4c0xDSm5jbUZ1ZEY5cFpDSTZJakF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBeElpd2lhWE56ZFdWeUlqb2ljR3hsZUhWeklpd2lhMmx1WkNJNkltZHlZVzUwTFhCaGVXeHZZV1F2ZGpFaUxDSnlaWEJzWVdObGN5STZXMTBzSW5KdmQzTWlPbHQ3SW1GamRHbHZibk1pT2x0N0ltUmxabWx1YVhScGIyNWZaR2xuWlhOMElqb2labU00TURRMU1qVTVORGxtWkRNd05EUmtaVFk0TUdNNE5ETTJZalUwWlRRNE5qWXdZVGRpTlRnNVl6azVOR0ZtTUROaU56SmhNelkyWVdNMlpqTm1ZaUlzSW1WbVptVmpkQ0k2SW5ObGJtUWlMQ0pwWkNJNkltVnRZV2xzTG5ObGJtUmZkVzVoYzJ0bFpDSXNJbXhoWW1Wc0lqb2lRV3gzWVhseklITmxibVFnWlcxaGFXd2lmVjBzSW1odmJHUmxjaUk2ZXlKaFoyVnVkRjlwWkNJNkltRm5aVzUwWDJKcGNtTm9JaXdpYTJsdVpDSTZJbUZuWlc1MEluMHNJbkpsYzI5MWNtTmxJanA3SW10bGVTSTZJbVY0WVdOME9tRnVibUZBWlhoaGJYQnNaUzVqYjIwaUxDSnJhVzVrSWpvaVpXMWhhV3dpTENKc1lXSmxiQ0k2SW1GdWJtRkFaWGhoYlhCc1pTNWpiMjBpZlN3aWMzVmlhbVZqZENJNmV5SnBaQ0k2SWtCbGVHRnRjR3hsTDNCc2RXZHBiaTF0WVdsc09tMWxRR1Y0WVcxd2JHVXVZMjl0SWl3aWEybHVaQ0k2SW1OdmJtNWxZM1JwYjI0aWZYMWRmUSJ9",
+            "grant_id": "00000000000000000000000000000001"
+          },
+          {
+            "container_b64url": "eyJyZWNvcmQiOnsiY29tcHV0ZXJzIjpbIjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDBhIiwiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGIiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTgwMDYwNDg2MDAwMCwiZmxlZXRfaWQiOiJmbGVldC1leGFtcGxlIiwiaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMiIsImlzc3VlZF9hdF9tcyI6MTgwMDAwMDA2MDAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWdyYW50L3YxIiwicGF5bG9hZF9kaWdlc3QiOiJhYTJkMzE2OTVmYThmOGFhY2FjOGRkZWRkNTIxODUxZDAxYjk0YjllMjNhMGQwMjYzODM2MWJhZmJkM2Y4MGU3In0sInNpZ25lciI6eyJrZXkiOiJkZXZpY2UiLCJmaW5nZXJwcmludCI6ImM4ZjE5M2U2NzhlNzYyZjljNGIyOGZjOWUxMWE2ZTQzZDVjZDc5MmQyZTFlMzc2ZTU2YjgwYTc2ZjIyNzQ0YWMifSwic2lnbmF0dXJlIjoiTUVVQ0lRRFFkTGtQNlhQc01BUnJLLUt3SDF1ckEtWWpDTjhVdHdpSi0yUm02TEl5elFJZ0NtR2lQRThmYUg0djNQaFlzQmFVOUI4T214VDRScGFvRlQ5TWt4SHI3TVkiLCJkaWdlc3RzIjpbIjQwNGVmZDY4ZDc5ODE3ZjhjNDFmMGE0OGZhMGMwYWFlNmRhMmU4NTFkZjMyNWY1OGUzODM1M2ViNTg3ZDM5NWYiLCJlZDMzODM0MDU2YThmOGVjNDJkZjFiYzkxYzA3ODg1MDJlMTlmOTQwMDlhMTllMDU0M2RjNGQwODBhYjgyODVmIl0sInBheWxvYWQiOiJleUpqYjIxd2RYUmxjbk1pT2xzaU1EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNR0VpTENJd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdZaUpkTENKa1pXTnBjMmx2YmlJNkltdGxaWEJmWlhocGMzUnBibWNpTENKbGVIQnBjbVZ6WDJGMFgyMXpJanB1ZFd4c0xDSm5jbUZ1ZEY5cFpDSTZJakF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBeUlpd2lhWE56ZFdWeUlqb2ljR3hsZUhWeklpd2lhMmx1WkNJNkltZHlZVzUwTFhCaGVXeHZZV1F2ZGpFaUxDSnlaWEJzWVdObGN5STZXMTBzSW5KdmQzTWlPbHQ3SW1GamRHbHZibk1pT2x0N0ltUmxabWx1YVhScGIyNWZaR2xuWlhOMElqb2lNMlZoWXprM09ETXpOemczTlRJME5qVTNNMlZrTlRjd1lqZzJZVEExTVRCaE16UTFOV0poWmpVME1tUTROVFU1TXpFell6YzJaREE0WTJSak5XTTJOQ0lzSW1WbVptVmpkQ0k2SW1Ob1lXNW5aU0lzSW1sa0lqb2lkRzl2YkM1MWJtRnphMlZrT25OaGRtVmZibTkwWlNJc0lteGhZbVZzSWpvaVFXeDNZWGx6SUhWelpTQnpZWFpsWDI1dmRHVWlmVjBzSW1odmJHUmxjaUk2ZXlKaFoyVnVkRjlwWkNJNkltRm5aVzUwWDJObFpHRnlJaXdpYTJsdVpDSTZJbUZuWlc1MEluMHNJbk4xWW1wbFkzUWlPbnNpYVdRaU9pSkFaWGhoYlhCc1pTOXdiSFZuYVc0dGJXRnBiQ0lzSW10cGJtUWlPaUp3WVdOcllXZGxJbjE5WFgwIn0",
+            "grant_id": "00000000000000000000000000000002"
+          }
+        ],
+        "kind": "grant",
+        "late_execution": "notify_only",
+        "material_damage": false,
+        "on_expiry": "deny",
+        "options": [
+          {
+            "effect": "grant",
+            "id": "approve",
+            "label": "Approve"
+          },
+          {
+            "effect": "decline",
+            "id": "decline",
+            "label": "Decline"
+          }
+        ],
+        "prompt": "2 permissions on 2 computers.",
+        "requester_label": "reserved:plexus",
+        "scope": {},
+        "state": "answered",
+        "subject": {
+          "label": "Service Connections"
+        },
+        "target": {
+          "kind": "grant",
+          "label": "Grant"
+        },
+        "title": "Keep these permissions?",
+        "urgency": "normal"
+      }
+    },
+    "filing": {
+      "method": "consent.request",
+      "params": {
+        "dedup_key": "keep-permissions:3e070c7e84dba564b8370fb8b7c50a55",
+        "expires_in_ms": 86340000,
+        "grant": {
+          "records": [
+            {
+              "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWNpc2lvbiI6ImtlZXBfZXhpc3RpbmciLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIiwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjEiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiZmM4MDQ1MjU5NDlmZDMwNDRkZTY4MGM4NDM2YjU0ZTQ4NjYwYTdiNTg5Yzk5NGFmMDNiNzJhMzY2YWM2ZjNmYiIsImVmZmVjdCI6InNlbmQiLCJpZCI6ImVtYWlsLnNlbmRfdW5hc2tlZCIsImxhYmVsIjoiQWx3YXlzIHNlbmQgZW1haWwifV0sImhvbGRlciI6eyJhZ2VudF9pZCI6ImFnZW50X2JpcmNoIiwia2luZCI6ImFnZW50In0sInJlc291cmNlIjp7ImtleSI6ImV4YWN0OmFubmFAZXhhbXBsZS5jb20iLCJraW5kIjoiZW1haWwiLCJsYWJlbCI6ImFubmFAZXhhbXBsZS5jb20ifSwic3ViamVjdCI6eyJpZCI6IkBleGFtcGxlL3BsdWdpbi1tYWlsOm1lQGV4YW1wbGUuY29tIiwia2luZCI6ImNvbm5lY3Rpb24ifX1dfQ",
+              "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwNjA0ODYwMDAwLCJmbGVldF9pZCI6ImZsZWV0LWV4YW1wbGUiLCJpZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIiwiaXNzdWVkX2F0X21zIjoxODAwMDAwMDYwMDAwLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjQzZGJjZDhmMTI4MTg1YjAzMWI1YjhmNTJkMTdhMzg1Y2MxM2NhMDM4ZWJjOTUzYjgwZGE5ZjNiNDBmNTc5OTQifQ"
+            },
+            {
+              "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWNpc2lvbiI6ImtlZXBfZXhpc3RpbmciLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAyIiwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjEiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiM2VhYzk3ODMzNzg3NTI0NjU3M2VkNTcwYjg2YTA1MTBhMzQ1NWJhZjU0MmQ4NTU5MzEzYzc2ZDA4Y2RjNWM2NCIsImVmZmVjdCI6ImNoYW5nZSIsImlkIjoidG9vbC51bmFza2VkOnNhdmVfbm90ZSIsImxhYmVsIjoiQWx3YXlzIHVzZSBzYXZlX25vdGUifV0sImhvbGRlciI6eyJhZ2VudF9pZCI6ImFnZW50X2NlZGFyIiwia2luZCI6ImFnZW50In0sInN1YmplY3QiOnsiaWQiOiJAZXhhbXBsZS9wbHVnaW4tbWFpbCIsImtpbmQiOiJwYWNrYWdlIn19XX0",
+              "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwNjA0ODYwMDAwLCJmbGVldF9pZCI6ImZsZWV0LWV4YW1wbGUiLCJpZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAyIiwiaXNzdWVkX2F0X21zIjoxODAwMDAwMDYwMDAwLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6ImFhMmQzMTY5NWZhOGY4YWFjYWM4ZGRlZGQ1MjE4NTFkMDFiOTRiOWUyM2EwZDAyNjM4MzYxYmFmYmQzZjgwZTcifQ"
+            }
+          ],
+          "subject_names": {
+            "@example/plugin-mail": "Mail",
+            "@example/plugin-mail:me@example.com": "Mail (me@example.com)"
+          }
+        },
+        "kind": "grant"
+      },
+      "reply": {
+        "elicitation_id": "el_2"
+      }
+    },
+    "list_pending": {
+      "method": "consent.list_pending",
+      "params": {
+        "clientFeatures": [
+          "grant-card",
+          "grant-card-groups",
+          "grant-card-secrets",
+          "grant-card-batch"
+        ]
+      },
+      "reply": {
+        "records": [
+          {
+            "createdAtMs": 1800000120000,
+            "dedupKey": "keep-permissions:3e070c7e84dba564b8370fb8b7c50a55",
+            "default": "decline",
+            "elicitationId": "el_2",
+            "expiresAtMs": 1800086460000,
+            "expiresInMs": 86340000,
+            "facts": [
+              {
+                "label": "Can send",
+                "value": "Always send email"
+              },
+              {
+                "label": "Can change",
+                "value": "Always use save_note"
+              }
+            ],
+            "grant": {
+              "records": [
+                {
+                  "card": {
+                    "computers": [
+                      {
+                        "clash": false,
+                        "machine_id": "0000000000000000000000000000000a",
+                        "name": "Study computer",
+                        "name_source": "paired",
+                        "short_id": "0000000000000000000000000000000a"
+                      },
+                      {
+                        "clash": false,
+                        "machine_id": "0000000000000000000000000000000b",
+                        "name": "Laptop",
+                        "name_source": "paired",
+                        "short_id": "0000000000000000000000000000000b"
+                      }
+                    ],
+                    "decision": "keep_existing",
+                    "expert": {
+                      "grant_id": "00000000000000000000000000000001",
+                      "issuer": "plexus",
+                      "rows": [
+                        {
+                          "actions": [
+                            {
+                              "definition_digest": "fc804525949fd3044de680c8436b54e48660a7b589c994af03b72a366ac6f3fb",
+                              "id": "email.send_unasked"
+                            }
+                          ],
+                          "row_key": "agent:agent_birch|connection:@example/plugin-mail:me@example.com|email:exact:anna@example.com"
+                        }
+                      ]
+                    },
+                    "expires_at_ms": null,
+                    "replaces": [],
+                    "rows": [
+                      {
+                        "changes": [],
+                        "holder": {
+                          "id": "agent_birch",
+                          "name": "Birch",
+                          "name_source": "directory"
+                        },
+                        "reads": [],
+                        "resource": {
+                          "key": "exact:anna@example.com",
+                          "label": "anna@example.com"
+                        },
+                        "row_key": "agent:agent_birch|connection:@example/plugin-mail:me@example.com|email:exact:anna@example.com",
+                        "sends": [
+                          "Always send email"
+                        ],
+                        "subject": {
+                          "id": "@example/plugin-mail:me@example.com",
+                          "name": "Mail (me@example.com)",
+                          "name_source": "guard"
+                        }
+                      }
+                    ],
+                    "title": "Keep these permissions?"
+                  },
+                  "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWNpc2lvbiI6ImtlZXBfZXhpc3RpbmciLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIiwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjEiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiZmM4MDQ1MjU5NDlmZDMwNDRkZTY4MGM4NDM2YjU0ZTQ4NjYwYTdiNTg5Yzk5NGFmMDNiNzJhMzY2YWM2ZjNmYiIsImVmZmVjdCI6InNlbmQiLCJpZCI6ImVtYWlsLnNlbmRfdW5hc2tlZCIsImxhYmVsIjoiQWx3YXlzIHNlbmQgZW1haWwifV0sImhvbGRlciI6eyJhZ2VudF9pZCI6ImFnZW50X2JpcmNoIiwia2luZCI6ImFnZW50In0sInJlc291cmNlIjp7ImtleSI6ImV4YWN0OmFubmFAZXhhbXBsZS5jb20iLCJraW5kIjoiZW1haWwiLCJsYWJlbCI6ImFubmFAZXhhbXBsZS5jb20ifSwic3ViamVjdCI6eyJpZCI6IkBleGFtcGxlL3BsdWdpbi1tYWlsOm1lQGV4YW1wbGUuY29tIiwia2luZCI6ImNvbm5lY3Rpb24ifX1dfQ",
+                  "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwNjA0ODYwMDAwLCJmbGVldF9pZCI6ImZsZWV0LWV4YW1wbGUiLCJpZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIiwiaXNzdWVkX2F0X21zIjoxODAwMDAwMDYwMDAwLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjQzZGJjZDhmMTI4MTg1YjAzMWI1YjhmNTJkMTdhMzg1Y2MxM2NhMDM4ZWJjOTUzYjgwZGE5ZjNiNDBmNTc5OTQifQ"
+                },
+                {
+                  "card": {
+                    "computers": [
+                      {
+                        "clash": false,
+                        "machine_id": "0000000000000000000000000000000a",
+                        "name": "Study computer",
+                        "name_source": "paired",
+                        "short_id": "0000000000000000000000000000000a"
+                      },
+                      {
+                        "clash": false,
+                        "machine_id": "0000000000000000000000000000000b",
+                        "name": "Laptop",
+                        "name_source": "paired",
+                        "short_id": "0000000000000000000000000000000b"
+                      }
+                    ],
+                    "decision": "keep_existing",
+                    "expert": {
+                      "grant_id": "00000000000000000000000000000002",
+                      "issuer": "plexus",
+                      "rows": [
+                        {
+                          "actions": [
+                            {
+                              "definition_digest": "3eac978337875246573ed570b86a0510a3455baf542d8559313c76d08cdc5c64",
+                              "id": "tool.unasked:save_note"
+                            }
+                          ],
+                          "row_key": "agent:agent_cedar|package:@example/plugin-mail|*"
+                        }
+                      ]
+                    },
+                    "expires_at_ms": null,
+                    "replaces": [],
+                    "rows": [
+                      {
+                        "changes": [
+                          "Always use save_note"
+                        ],
+                        "holder": {
+                          "id": "agent_cedar",
+                          "name": "Cedar",
+                          "name_source": "directory"
+                        },
+                        "reads": [],
+                        "resource": null,
+                        "row_key": "agent:agent_cedar|package:@example/plugin-mail|*",
+                        "sends": [],
+                        "subject": {
+                          "id": "@example/plugin-mail",
+                          "name": "Mail",
+                          "name_source": "guard"
+                        }
+                      }
+                    ],
+                    "title": "Keep these permissions?"
+                  },
+                  "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWNpc2lvbiI6ImtlZXBfZXhpc3RpbmciLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAyIiwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjEiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiM2VhYzk3ODMzNzg3NTI0NjU3M2VkNTcwYjg2YTA1MTBhMzQ1NWJhZjU0MmQ4NTU5MzEzYzc2ZDA4Y2RjNWM2NCIsImVmZmVjdCI6ImNoYW5nZSIsImlkIjoidG9vbC51bmFza2VkOnNhdmVfbm90ZSIsImxhYmVsIjoiQWx3YXlzIHVzZSBzYXZlX25vdGUifV0sImhvbGRlciI6eyJhZ2VudF9pZCI6ImFnZW50X2NlZGFyIiwia2luZCI6ImFnZW50In0sInN1YmplY3QiOnsiaWQiOiJAZXhhbXBsZS9wbHVnaW4tbWFpbCIsImtpbmQiOiJwYWNrYWdlIn19XX0",
+                  "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwNjA0ODYwMDAwLCJmbGVldF9pZCI6ImZsZWV0LWV4YW1wbGUiLCJpZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAyIiwiaXNzdWVkX2F0X21zIjoxODAwMDAwMDYwMDAwLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6ImFhMmQzMTY5NWZhOGY4YWFjYWM4ZGRlZGQ1MjE4NTFkMDFiOTRiOWUyM2EwZDAyNjM4MzYxYmFmYmQzZjgwZTcifQ"
+                }
+              ]
+            },
+            "kind": "grant",
+            "lateExecution": "notify_only",
+            "materialDamage": false,
+            "onExpiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "approve",
+                "label": "Approve"
+              },
+              {
+                "effect": "decline",
+                "id": "decline",
+                "label": "Decline"
+              }
+            ],
+            "prompt": "2 permissions for 2 Fonsos, on 2 computers.",
+            "requesterLabel": "reserved:plexus",
+            "requesterName": "Service Connections",
+            "scope": {},
+            "signatureList": true,
+            "state": "pending",
+            "subject": {
+              "label": "Service Connections"
+            },
+            "target": {
+              "kind": "grant",
+              "label": "Grant"
+            },
+            "title": "Keep these permissions?",
+            "urgency": "normal"
+          }
+        ],
+        "revision": "pending-v1:3:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a:grant-card:8a97ba25499f7bbc3020a11dab710cb9479121d15ffd265c422dc3a98908172e:grant-card-groups:grant-card-secrets:grant-card-batch:signature-list:callosum:plexus"
+      }
+    }
+  },
+  "filing": {
+    "method": "consent.request",
+    "params": {
+      "dedup_key": "keep-permissions:3e070c7e84dba564b8370fb8b7c50a55",
+      "expires_in_ms": 86400000,
+      "grant": {
+        "records": [
+          {
+            "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWNpc2lvbiI6ImtlZXBfZXhpc3RpbmciLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIiwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjEiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiZmM4MDQ1MjU5NDlmZDMwNDRkZTY4MGM4NDM2YjU0ZTQ4NjYwYTdiNTg5Yzk5NGFmMDNiNzJhMzY2YWM2ZjNmYiIsImVmZmVjdCI6InNlbmQiLCJpZCI6ImVtYWlsLnNlbmRfdW5hc2tlZCIsImxhYmVsIjoiQWx3YXlzIHNlbmQgZW1haWwifV0sImhvbGRlciI6eyJhZ2VudF9pZCI6ImFnZW50X2JpcmNoIiwia2luZCI6ImFnZW50In0sInJlc291cmNlIjp7ImtleSI6ImV4YWN0OmFubmFAZXhhbXBsZS5jb20iLCJraW5kIjoiZW1haWwiLCJsYWJlbCI6ImFubmFAZXhhbXBsZS5jb20ifSwic3ViamVjdCI6eyJpZCI6IkBleGFtcGxlL3BsdWdpbi1tYWlsOm1lQGV4YW1wbGUuY29tIiwia2luZCI6ImNvbm5lY3Rpb24ifX1dfQ",
+            "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwNjA0ODYwMDAwLCJmbGVldF9pZCI6ImZsZWV0LWV4YW1wbGUiLCJpZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIiwiaXNzdWVkX2F0X21zIjoxODAwMDAwMDYwMDAwLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjQzZGJjZDhmMTI4MTg1YjAzMWI1YjhmNTJkMTdhMzg1Y2MxM2NhMDM4ZWJjOTUzYjgwZGE5ZjNiNDBmNTc5OTQifQ"
+          },
+          {
+            "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWNpc2lvbiI6ImtlZXBfZXhpc3RpbmciLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAyIiwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjEiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiM2VhYzk3ODMzNzg3NTI0NjU3M2VkNTcwYjg2YTA1MTBhMzQ1NWJhZjU0MmQ4NTU5MzEzYzc2ZDA4Y2RjNWM2NCIsImVmZmVjdCI6ImNoYW5nZSIsImlkIjoidG9vbC51bmFza2VkOnNhdmVfbm90ZSIsImxhYmVsIjoiQWx3YXlzIHVzZSBzYXZlX25vdGUifV0sImhvbGRlciI6eyJhZ2VudF9pZCI6ImFnZW50X2NlZGFyIiwia2luZCI6ImFnZW50In0sInN1YmplY3QiOnsiaWQiOiJAZXhhbXBsZS9wbHVnaW4tbWFpbCIsImtpbmQiOiJwYWNrYWdlIn19XX0",
+            "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwNjA0ODYwMDAwLCJmbGVldF9pZCI6ImZsZWV0LWV4YW1wbGUiLCJpZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAyIiwiaXNzdWVkX2F0X21zIjoxODAwMDAwMDYwMDAwLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6ImFhMmQzMTY5NWZhOGY4YWFjYWM4ZGRlZGQ1MjE4NTFkMDFiOTRiOWUyM2EwZDAyNjM4MzYxYmFmYmQzZjgwZTcifQ"
+          },
+          {
+            "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWNpc2lvbiI6ImtlZXBfZXhpc3RpbmciLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAzIiwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjEiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiZDY3NjI3NTk5YmNkODQ5M2IxMTc3YjU5NTBiYTAwOTdlMTRiZTQ0ZjUwZTcyZmVlZjNjOGYxZDUwMjBhODA5OSIsImVmZmVjdCI6ImNoYW5nZSIsImlkIjoicGx1Z2luLmNoYW5nZSIsImxhYmVsIjoiQ2hhbmdlIHRoaW5ncyBhZnRlciBhc2tpbmcgeW91In0seyJkZWZpbml0aW9uX2RpZ2VzdCI6ImQ2NzYyNzU5OWJjZDg0OTNiMTE3N2I1OTUwYmEwMDk3ZTE0YmU0NGY1MGU3MmZlZWYzYzhmMWQ1MDIwYTgwOTkiLCJlZmZlY3QiOiJyZWFkIiwiaWQiOiJwbHVnaW4ucmVhZCIsImxhYmVsIjoiUmVhZCJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnRfY2VkYXIiLCJraW5kIjoiYWdlbnQifSwic3ViamVjdCI6eyJpZCI6IkBleGFtcGxlL3BsdWdpbi1wb3N0Iiwia2luZCI6InBhY2thZ2UifX1dfQ",
+            "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwNjA0ODYwMDAwLCJmbGVldF9pZCI6ImZsZWV0LWV4YW1wbGUiLCJpZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAzIiwiaXNzdWVkX2F0X21zIjoxODAwMDAwMDYwMDAwLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6ImI2MWNmMzllNTI5NWQ5ZjI4ZmE5MzAxYjE3ZDZhMmU0M2I2MjRjN2UyYWU1OThhOTQ3NmRhMzhiNWEyNTZiZDcifQ"
+          }
+        ],
+        "subject_names": {
+          "@example/plugin-mail": "Mail",
+          "@example/plugin-mail:me@example.com": "Mail (me@example.com)",
+          "@example/plugin-post": "Post"
+        }
+      },
+      "kind": "grant"
+    },
+    "reply": {
+      "elicitation_id": "el_1"
+    }
+  },
+  "get": {
+    "method": "consent.get",
+    "params": {
+      "clientFeatures": [
+        "grant-card",
+        "grant-card-groups",
+        "grant-card-secrets",
+        "grant-card-batch"
+      ],
+      "elicitationId": "el_1"
+    },
+    "reply": {
+      "createdAtMs": 1800000060000,
+      "dedupKey": "keep-permissions:3e070c7e84dba564b8370fb8b7c50a55",
+      "default": "decline",
+      "elicitationId": "el_1",
+      "expiresAtMs": 1800086460000,
+      "expiresInMs": 86400000,
+      "facts": [
+        {
+          "label": "Can send",
+          "value": "Always send email"
+        },
+        {
+          "label": "Can change",
+          "value": "Always use save_note"
+        },
+        {
+          "label": "Can read",
+          "value": "Read"
+        },
+        {
+          "label": "Can change",
+          "value": "Change things after asking you"
+        }
+      ],
+      "grant": {
+        "records": [
+          {
+            "card": {
+              "computers": [
+                {
+                  "clash": false,
+                  "machine_id": "0000000000000000000000000000000a",
+                  "name": "Study computer",
+                  "name_source": "paired",
+                  "short_id": "0000000000000000000000000000000a"
+                },
+                {
+                  "clash": false,
+                  "machine_id": "0000000000000000000000000000000b",
+                  "name": "Laptop",
+                  "name_source": "paired",
+                  "short_id": "0000000000000000000000000000000b"
+                }
+              ],
+              "decision": "keep_existing",
+              "expert": {
+                "grant_id": "00000000000000000000000000000001",
+                "issuer": "plexus",
+                "rows": [
+                  {
+                    "actions": [
+                      {
+                        "definition_digest": "fc804525949fd3044de680c8436b54e48660a7b589c994af03b72a366ac6f3fb",
+                        "id": "email.send_unasked"
+                      }
+                    ],
+                    "row_key": "agent:agent_birch|connection:@example/plugin-mail:me@example.com|email:exact:anna@example.com"
+                  }
+                ]
+              },
+              "expires_at_ms": null,
+              "replaces": [],
+              "rows": [
+                {
+                  "changes": [],
+                  "holder": {
+                    "id": "agent_birch",
+                    "name": "Birch",
+                    "name_source": "directory"
+                  },
+                  "reads": [],
+                  "resource": {
+                    "key": "exact:anna@example.com",
+                    "label": "anna@example.com"
+                  },
+                  "row_key": "agent:agent_birch|connection:@example/plugin-mail:me@example.com|email:exact:anna@example.com",
+                  "sends": [
+                    "Always send email"
+                  ],
+                  "subject": {
+                    "id": "@example/plugin-mail:me@example.com",
+                    "name": "Mail (me@example.com)",
+                    "name_source": "guard"
+                  }
+                }
+              ],
+              "title": "Keep these permissions?"
+            },
+            "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWNpc2lvbiI6ImtlZXBfZXhpc3RpbmciLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIiwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjEiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiZmM4MDQ1MjU5NDlmZDMwNDRkZTY4MGM4NDM2YjU0ZTQ4NjYwYTdiNTg5Yzk5NGFmMDNiNzJhMzY2YWM2ZjNmYiIsImVmZmVjdCI6InNlbmQiLCJpZCI6ImVtYWlsLnNlbmRfdW5hc2tlZCIsImxhYmVsIjoiQWx3YXlzIHNlbmQgZW1haWwifV0sImhvbGRlciI6eyJhZ2VudF9pZCI6ImFnZW50X2JpcmNoIiwia2luZCI6ImFnZW50In0sInJlc291cmNlIjp7ImtleSI6ImV4YWN0OmFubmFAZXhhbXBsZS5jb20iLCJraW5kIjoiZW1haWwiLCJsYWJlbCI6ImFubmFAZXhhbXBsZS5jb20ifSwic3ViamVjdCI6eyJpZCI6IkBleGFtcGxlL3BsdWdpbi1tYWlsOm1lQGV4YW1wbGUuY29tIiwia2luZCI6ImNvbm5lY3Rpb24ifX1dfQ",
+            "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwNjA0ODYwMDAwLCJmbGVldF9pZCI6ImZsZWV0LWV4YW1wbGUiLCJpZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIiwiaXNzdWVkX2F0X21zIjoxODAwMDAwMDYwMDAwLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjQzZGJjZDhmMTI4MTg1YjAzMWI1YjhmNTJkMTdhMzg1Y2MxM2NhMDM4ZWJjOTUzYjgwZGE5ZjNiNDBmNTc5OTQifQ"
+          },
+          {
+            "card": {
+              "computers": [
+                {
+                  "clash": false,
+                  "machine_id": "0000000000000000000000000000000a",
+                  "name": "Study computer",
+                  "name_source": "paired",
+                  "short_id": "0000000000000000000000000000000a"
+                },
+                {
+                  "clash": false,
+                  "machine_id": "0000000000000000000000000000000b",
+                  "name": "Laptop",
+                  "name_source": "paired",
+                  "short_id": "0000000000000000000000000000000b"
+                }
+              ],
+              "decision": "keep_existing",
+              "expert": {
+                "grant_id": "00000000000000000000000000000002",
+                "issuer": "plexus",
+                "rows": [
+                  {
+                    "actions": [
+                      {
+                        "definition_digest": "3eac978337875246573ed570b86a0510a3455baf542d8559313c76d08cdc5c64",
+                        "id": "tool.unasked:save_note"
+                      }
+                    ],
+                    "row_key": "agent:agent_cedar|package:@example/plugin-mail|*"
+                  }
+                ]
+              },
+              "expires_at_ms": null,
+              "replaces": [],
+              "rows": [
+                {
+                  "changes": [
+                    "Always use save_note"
+                  ],
+                  "holder": {
+                    "id": "agent_cedar",
+                    "name": "Cedar",
+                    "name_source": "directory"
+                  },
+                  "reads": [],
+                  "resource": null,
+                  "row_key": "agent:agent_cedar|package:@example/plugin-mail|*",
+                  "sends": [],
+                  "subject": {
+                    "id": "@example/plugin-mail",
+                    "name": "Mail",
+                    "name_source": "guard"
+                  }
+                }
+              ],
+              "title": "Keep these permissions?"
+            },
+            "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWNpc2lvbiI6ImtlZXBfZXhpc3RpbmciLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAyIiwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjEiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiM2VhYzk3ODMzNzg3NTI0NjU3M2VkNTcwYjg2YTA1MTBhMzQ1NWJhZjU0MmQ4NTU5MzEzYzc2ZDA4Y2RjNWM2NCIsImVmZmVjdCI6ImNoYW5nZSIsImlkIjoidG9vbC51bmFza2VkOnNhdmVfbm90ZSIsImxhYmVsIjoiQWx3YXlzIHVzZSBzYXZlX25vdGUifV0sImhvbGRlciI6eyJhZ2VudF9pZCI6ImFnZW50X2NlZGFyIiwia2luZCI6ImFnZW50In0sInN1YmplY3QiOnsiaWQiOiJAZXhhbXBsZS9wbHVnaW4tbWFpbCIsImtpbmQiOiJwYWNrYWdlIn19XX0",
+            "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwNjA0ODYwMDAwLCJmbGVldF9pZCI6ImZsZWV0LWV4YW1wbGUiLCJpZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAyIiwiaXNzdWVkX2F0X21zIjoxODAwMDAwMDYwMDAwLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6ImFhMmQzMTY5NWZhOGY4YWFjYWM4ZGRlZGQ1MjE4NTFkMDFiOTRiOWUyM2EwZDAyNjM4MzYxYmFmYmQzZjgwZTcifQ"
+          },
+          {
+            "card": {
+              "computers": [
+                {
+                  "clash": false,
+                  "machine_id": "0000000000000000000000000000000a",
+                  "name": "Study computer",
+                  "name_source": "paired",
+                  "short_id": "0000000000000000000000000000000a"
+                },
+                {
+                  "clash": false,
+                  "machine_id": "0000000000000000000000000000000b",
+                  "name": "Laptop",
+                  "name_source": "paired",
+                  "short_id": "0000000000000000000000000000000b"
+                }
+              ],
+              "decision": "keep_existing",
+              "expert": {
+                "grant_id": "00000000000000000000000000000003",
+                "issuer": "plexus",
+                "rows": [
+                  {
+                    "actions": [
+                      {
+                        "definition_digest": "d67627599bcd8493b1177b5950ba0097e14be44f50e72feef3c8f1d5020a8099",
+                        "id": "plugin.change"
+                      },
+                      {
+                        "definition_digest": "d67627599bcd8493b1177b5950ba0097e14be44f50e72feef3c8f1d5020a8099",
+                        "id": "plugin.read"
+                      }
+                    ],
+                    "row_key": "agent:agent_cedar|package:@example/plugin-post|*"
+                  }
+                ]
+              },
+              "expires_at_ms": null,
+              "replaces": [],
+              "rows": [
+                {
+                  "changes": [
+                    "Change things after asking you"
+                  ],
+                  "holder": {
+                    "id": "agent_cedar",
+                    "name": "Cedar",
+                    "name_source": "directory"
+                  },
+                  "reads": [
+                    "Read"
+                  ],
+                  "resource": null,
+                  "row_key": "agent:agent_cedar|package:@example/plugin-post|*",
+                  "sends": [],
+                  "subject": {
+                    "id": "@example/plugin-post",
+                    "name": "Post",
+                    "name_source": "guard"
+                  }
+                }
+              ],
+              "title": "Keep these permissions?"
+            },
+            "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWNpc2lvbiI6ImtlZXBfZXhpc3RpbmciLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAzIiwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjEiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiZDY3NjI3NTk5YmNkODQ5M2IxMTc3YjU5NTBiYTAwOTdlMTRiZTQ0ZjUwZTcyZmVlZjNjOGYxZDUwMjBhODA5OSIsImVmZmVjdCI6ImNoYW5nZSIsImlkIjoicGx1Z2luLmNoYW5nZSIsImxhYmVsIjoiQ2hhbmdlIHRoaW5ncyBhZnRlciBhc2tpbmcgeW91In0seyJkZWZpbml0aW9uX2RpZ2VzdCI6ImQ2NzYyNzU5OWJjZDg0OTNiMTE3N2I1OTUwYmEwMDk3ZTE0YmU0NGY1MGU3MmZlZWYzYzhmMWQ1MDIwYTgwOTkiLCJlZmZlY3QiOiJyZWFkIiwiaWQiOiJwbHVnaW4ucmVhZCIsImxhYmVsIjoiUmVhZCJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnRfY2VkYXIiLCJraW5kIjoiYWdlbnQifSwic3ViamVjdCI6eyJpZCI6IkBleGFtcGxlL3BsdWdpbi1wb3N0Iiwia2luZCI6InBhY2thZ2UifX1dfQ",
+            "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwNjA0ODYwMDAwLCJmbGVldF9pZCI6ImZsZWV0LWV4YW1wbGUiLCJpZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAzIiwiaXNzdWVkX2F0X21zIjoxODAwMDAwMDYwMDAwLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6ImI2MWNmMzllNTI5NWQ5ZjI4ZmE5MzAxYjE3ZDZhMmU0M2I2MjRjN2UyYWU1OThhOTQ3NmRhMzhiNWEyNTZiZDcifQ"
+          }
+        ]
+      },
+      "kind": "grant",
+      "lateExecution": "notify_only",
+      "materialDamage": false,
+      "onExpiry": "deny",
+      "options": [
+        {
+          "effect": "grant",
+          "id": "approve",
+          "label": "Approve"
+        },
+        {
+          "effect": "decline",
+          "id": "decline",
+          "label": "Decline"
+        }
+      ],
+      "prompt": "3 permissions for 2 Fonsos, on 2 computers.",
+      "requesterLabel": "reserved:plexus",
+      "requesterName": "Service Connections",
+      "scope": {},
+      "signatureList": true,
+      "state": "pending",
+      "subject": {
+        "label": "Service Connections"
+      },
+      "target": {
+        "kind": "grant",
+        "label": "Grant"
+      },
+      "title": "Keep these permissions?",
+      "urgency": "normal"
+    }
+  },
+  "list_pending": {
+    "an_app_that_knows_the_card": {
+      "method": "consent.list_pending",
+      "params": {
+        "clientFeatures": [
+          "grant-card",
+          "grant-card-groups",
+          "grant-card-secrets",
+          "grant-card-batch"
+        ]
+      },
+      "reply": {
+        "records": [
+          {
+            "createdAtMs": 1800000060000,
+            "dedupKey": "keep-permissions:3e070c7e84dba564b8370fb8b7c50a55",
+            "default": "decline",
+            "elicitationId": "el_1",
+            "expiresAtMs": 1800086460000,
+            "expiresInMs": 86400000,
+            "facts": [
+              {
+                "label": "Can send",
+                "value": "Always send email"
+              },
+              {
+                "label": "Can change",
+                "value": "Always use save_note"
+              },
+              {
+                "label": "Can read",
+                "value": "Read"
+              },
+              {
+                "label": "Can change",
+                "value": "Change things after asking you"
+              }
+            ],
+            "grant": {
+              "records": [
+                {
+                  "card": {
+                    "computers": [
+                      {
+                        "clash": false,
+                        "machine_id": "0000000000000000000000000000000a",
+                        "name": "Study computer",
+                        "name_source": "paired",
+                        "short_id": "0000000000000000000000000000000a"
+                      },
+                      {
+                        "clash": false,
+                        "machine_id": "0000000000000000000000000000000b",
+                        "name": "Laptop",
+                        "name_source": "paired",
+                        "short_id": "0000000000000000000000000000000b"
+                      }
+                    ],
+                    "decision": "keep_existing",
+                    "expert": {
+                      "grant_id": "00000000000000000000000000000001",
+                      "issuer": "plexus",
+                      "rows": [
+                        {
+                          "actions": [
+                            {
+                              "definition_digest": "fc804525949fd3044de680c8436b54e48660a7b589c994af03b72a366ac6f3fb",
+                              "id": "email.send_unasked"
+                            }
+                          ],
+                          "row_key": "agent:agent_birch|connection:@example/plugin-mail:me@example.com|email:exact:anna@example.com"
+                        }
+                      ]
+                    },
+                    "expires_at_ms": null,
+                    "replaces": [],
+                    "rows": [
+                      {
+                        "changes": [],
+                        "holder": {
+                          "id": "agent_birch",
+                          "name": "Birch",
+                          "name_source": "directory"
+                        },
+                        "reads": [],
+                        "resource": {
+                          "key": "exact:anna@example.com",
+                          "label": "anna@example.com"
+                        },
+                        "row_key": "agent:agent_birch|connection:@example/plugin-mail:me@example.com|email:exact:anna@example.com",
+                        "sends": [
+                          "Always send email"
+                        ],
+                        "subject": {
+                          "id": "@example/plugin-mail:me@example.com",
+                          "name": "Mail (me@example.com)",
+                          "name_source": "guard"
+                        }
+                      }
+                    ],
+                    "title": "Keep these permissions?"
+                  },
+                  "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWNpc2lvbiI6ImtlZXBfZXhpc3RpbmciLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIiwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjEiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiZmM4MDQ1MjU5NDlmZDMwNDRkZTY4MGM4NDM2YjU0ZTQ4NjYwYTdiNTg5Yzk5NGFmMDNiNzJhMzY2YWM2ZjNmYiIsImVmZmVjdCI6InNlbmQiLCJpZCI6ImVtYWlsLnNlbmRfdW5hc2tlZCIsImxhYmVsIjoiQWx3YXlzIHNlbmQgZW1haWwifV0sImhvbGRlciI6eyJhZ2VudF9pZCI6ImFnZW50X2JpcmNoIiwia2luZCI6ImFnZW50In0sInJlc291cmNlIjp7ImtleSI6ImV4YWN0OmFubmFAZXhhbXBsZS5jb20iLCJraW5kIjoiZW1haWwiLCJsYWJlbCI6ImFubmFAZXhhbXBsZS5jb20ifSwic3ViamVjdCI6eyJpZCI6IkBleGFtcGxlL3BsdWdpbi1tYWlsOm1lQGV4YW1wbGUuY29tIiwia2luZCI6ImNvbm5lY3Rpb24ifX1dfQ",
+                  "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwNjA0ODYwMDAwLCJmbGVldF9pZCI6ImZsZWV0LWV4YW1wbGUiLCJpZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIiwiaXNzdWVkX2F0X21zIjoxODAwMDAwMDYwMDAwLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjQzZGJjZDhmMTI4MTg1YjAzMWI1YjhmNTJkMTdhMzg1Y2MxM2NhMDM4ZWJjOTUzYjgwZGE5ZjNiNDBmNTc5OTQifQ"
+                },
+                {
+                  "card": {
+                    "computers": [
+                      {
+                        "clash": false,
+                        "machine_id": "0000000000000000000000000000000a",
+                        "name": "Study computer",
+                        "name_source": "paired",
+                        "short_id": "0000000000000000000000000000000a"
+                      },
+                      {
+                        "clash": false,
+                        "machine_id": "0000000000000000000000000000000b",
+                        "name": "Laptop",
+                        "name_source": "paired",
+                        "short_id": "0000000000000000000000000000000b"
+                      }
+                    ],
+                    "decision": "keep_existing",
+                    "expert": {
+                      "grant_id": "00000000000000000000000000000002",
+                      "issuer": "plexus",
+                      "rows": [
+                        {
+                          "actions": [
+                            {
+                              "definition_digest": "3eac978337875246573ed570b86a0510a3455baf542d8559313c76d08cdc5c64",
+                              "id": "tool.unasked:save_note"
+                            }
+                          ],
+                          "row_key": "agent:agent_cedar|package:@example/plugin-mail|*"
+                        }
+                      ]
+                    },
+                    "expires_at_ms": null,
+                    "replaces": [],
+                    "rows": [
+                      {
+                        "changes": [
+                          "Always use save_note"
+                        ],
+                        "holder": {
+                          "id": "agent_cedar",
+                          "name": "Cedar",
+                          "name_source": "directory"
+                        },
+                        "reads": [],
+                        "resource": null,
+                        "row_key": "agent:agent_cedar|package:@example/plugin-mail|*",
+                        "sends": [],
+                        "subject": {
+                          "id": "@example/plugin-mail",
+                          "name": "Mail",
+                          "name_source": "guard"
+                        }
+                      }
+                    ],
+                    "title": "Keep these permissions?"
+                  },
+                  "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWNpc2lvbiI6ImtlZXBfZXhpc3RpbmciLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAyIiwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjEiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiM2VhYzk3ODMzNzg3NTI0NjU3M2VkNTcwYjg2YTA1MTBhMzQ1NWJhZjU0MmQ4NTU5MzEzYzc2ZDA4Y2RjNWM2NCIsImVmZmVjdCI6ImNoYW5nZSIsImlkIjoidG9vbC51bmFza2VkOnNhdmVfbm90ZSIsImxhYmVsIjoiQWx3YXlzIHVzZSBzYXZlX25vdGUifV0sImhvbGRlciI6eyJhZ2VudF9pZCI6ImFnZW50X2NlZGFyIiwia2luZCI6ImFnZW50In0sInN1YmplY3QiOnsiaWQiOiJAZXhhbXBsZS9wbHVnaW4tbWFpbCIsImtpbmQiOiJwYWNrYWdlIn19XX0",
+                  "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwNjA0ODYwMDAwLCJmbGVldF9pZCI6ImZsZWV0LWV4YW1wbGUiLCJpZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAyIiwiaXNzdWVkX2F0X21zIjoxODAwMDAwMDYwMDAwLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6ImFhMmQzMTY5NWZhOGY4YWFjYWM4ZGRlZGQ1MjE4NTFkMDFiOTRiOWUyM2EwZDAyNjM4MzYxYmFmYmQzZjgwZTcifQ"
+                },
+                {
+                  "card": {
+                    "computers": [
+                      {
+                        "clash": false,
+                        "machine_id": "0000000000000000000000000000000a",
+                        "name": "Study computer",
+                        "name_source": "paired",
+                        "short_id": "0000000000000000000000000000000a"
+                      },
+                      {
+                        "clash": false,
+                        "machine_id": "0000000000000000000000000000000b",
+                        "name": "Laptop",
+                        "name_source": "paired",
+                        "short_id": "0000000000000000000000000000000b"
+                      }
+                    ],
+                    "decision": "keep_existing",
+                    "expert": {
+                      "grant_id": "00000000000000000000000000000003",
+                      "issuer": "plexus",
+                      "rows": [
+                        {
+                          "actions": [
+                            {
+                              "definition_digest": "d67627599bcd8493b1177b5950ba0097e14be44f50e72feef3c8f1d5020a8099",
+                              "id": "plugin.change"
+                            },
+                            {
+                              "definition_digest": "d67627599bcd8493b1177b5950ba0097e14be44f50e72feef3c8f1d5020a8099",
+                              "id": "plugin.read"
+                            }
+                          ],
+                          "row_key": "agent:agent_cedar|package:@example/plugin-post|*"
+                        }
+                      ]
+                    },
+                    "expires_at_ms": null,
+                    "replaces": [],
+                    "rows": [
+                      {
+                        "changes": [
+                          "Change things after asking you"
+                        ],
+                        "holder": {
+                          "id": "agent_cedar",
+                          "name": "Cedar",
+                          "name_source": "directory"
+                        },
+                        "reads": [
+                          "Read"
+                        ],
+                        "resource": null,
+                        "row_key": "agent:agent_cedar|package:@example/plugin-post|*",
+                        "sends": [],
+                        "subject": {
+                          "id": "@example/plugin-post",
+                          "name": "Post",
+                          "name_source": "guard"
+                        }
+                      }
+                    ],
+                    "title": "Keep these permissions?"
+                  },
+                  "payload_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWNpc2lvbiI6ImtlZXBfZXhpc3RpbmciLCJleHBpcmVzX2F0X21zIjpudWxsLCJncmFudF9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAzIiwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjEiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiZDY3NjI3NTk5YmNkODQ5M2IxMTc3YjU5NTBiYTAwOTdlMTRiZTQ0ZjUwZTcyZmVlZjNjOGYxZDUwMjBhODA5OSIsImVmZmVjdCI6ImNoYW5nZSIsImlkIjoicGx1Z2luLmNoYW5nZSIsImxhYmVsIjoiQ2hhbmdlIHRoaW5ncyBhZnRlciBhc2tpbmcgeW91In0seyJkZWZpbml0aW9uX2RpZ2VzdCI6ImQ2NzYyNzU5OWJjZDg0OTNiMTE3N2I1OTUwYmEwMDk3ZTE0YmU0NGY1MGU3MmZlZWYzYzhmMWQ1MDIwYTgwOTkiLCJlZmZlY3QiOiJyZWFkIiwiaWQiOiJwbHVnaW4ucmVhZCIsImxhYmVsIjoiUmVhZCJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnRfY2VkYXIiLCJraW5kIjoiYWdlbnQifSwic3ViamVjdCI6eyJpZCI6IkBleGFtcGxlL3BsdWdpbi1wb3N0Iiwia2luZCI6InBhY2thZ2UifX1dfQ",
+                  "record_b64url": "eyJjb21wdXRlcnMiOlsiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGEiLCIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiJdLCJkZWxpdmVyX3VudGlsX21zIjoxODAwNjA0ODYwMDAwLCJmbGVldF9pZCI6ImZsZWV0LWV4YW1wbGUiLCJpZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAzIiwiaXNzdWVkX2F0X21zIjoxODAwMDAwMDYwMDAwLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6ImI2MWNmMzllNTI5NWQ5ZjI4ZmE5MzAxYjE3ZDZhMmU0M2I2MjRjN2UyYWU1OThhOTQ3NmRhMzhiNWEyNTZiZDcifQ"
+                }
+              ]
+            },
+            "kind": "grant",
+            "lateExecution": "notify_only",
+            "materialDamage": false,
+            "onExpiry": "deny",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "approve",
+                "label": "Approve"
+              },
+              {
+                "effect": "decline",
+                "id": "decline",
+                "label": "Decline"
+              }
+            ],
+            "prompt": "3 permissions for 2 Fonsos, on 2 computers.",
+            "requesterLabel": "reserved:plexus",
+            "requesterName": "Service Connections",
+            "scope": {},
+            "signatureList": true,
+            "state": "pending",
+            "subject": {
+              "label": "Service Connections"
+            },
+            "target": {
+              "kind": "grant",
+              "label": "Grant"
+            },
+            "title": "Keep these permissions?",
+            "urgency": "normal"
+          }
+        ],
+        "revision": "pending-v1:1:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a:grant-card:8a97ba25499f7bbc3020a11dab710cb9479121d15ffd265c422dc3a98908172e:grant-card-groups:grant-card-secrets:grant-card-batch:signature-list:callosum:plexus"
+      }
+    },
+    "an_older_app": {
+      "method": "consent.list_pending",
+      "params": {
+        "clientFeatures": [
+          "grant-card",
+          "grant-card-groups",
+          "grant-card-secrets",
+          "grant-card-alternatives"
+        ]
+      },
+      "reply": {
+        "records": [],
+        "revision": "pending-v1:1:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a:grant-card:a56031b1ec51fa34a6fa3321d10d6c7d61e90fcc253b38a679364f4b06ba053f:grant-card-groups:grant-card-secrets:grant-card-alternatives"
+      }
+    }
+  }
+}

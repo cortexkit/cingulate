@@ -6,6 +6,8 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 - A module that waits for an app to be updated can say on which paired device
   (`name` in `consent.app_features`), for example an old phone in a drawer.
+- The samples of cards with several permissions (`grant-card-batch-v2`) have the card of Service
+  Connections that asks whether plugin permissions of one computer count on the others, too.
 
 ## 0.85.0 (ck-cingulate), 0.19.56 (cingulate-vectors)
 
