@@ -139,13 +139,17 @@ impl GrantRequest {
         Ok(deadline)
     }
 
-    /// The chat that asked, as the statement of the local choices names it.
-    pub(crate) fn asking_scope(&self) -> Option<Scope> {
+    /// The statement of the local choices. It names the secret, its places and the
+    /// chat that asked.
+    pub fn asking_statement(&self) -> Option<Statement> {
         let Self::Alternatives(grant) = self else {
             return None;
         };
-        let statement = local_statement(grant.local_statement_b64url.as_deref()?).ok()?;
-        match statement.body() {
+        local_statement(grant.local_statement_b64url.as_deref()?).ok()
+    }
+
+    pub(crate) fn asking_scope(&self) -> Option<Scope> {
+        match self.asking_statement()?.body() {
             Body::AgentSecret(body) => Some(body.scope.clone()),
             _ => None,
         }

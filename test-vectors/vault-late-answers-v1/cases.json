@@ -465,6 +465,7 @@
       },
       "elicitation_id": "el_1",
       "fields": {
+        "asked": "Use \"github-token\" for *.github.com",
         "choice_id": "grant:23232323232323232323232323232323",
         "choice_label": "Until you revoke it",
         "outcome": "answered",
@@ -1191,6 +1192,7 @@
       },
       "elicitation_id": "el_1",
       "fields": {
+        "asked": "Use \"github-token\" for *.github.com",
         "outcome": "expired",
         "requester": "claustrum",
         "settled_at_ms": 1800000300000
@@ -1451,6 +1453,7 @@
       },
       "elicitation_id": "el_1",
       "fields": {
+        "asked": "Use \"key\" for x.test",
         "choice_id": "allow",
         "choice_label": "Allow",
         "outcome": "answered",
@@ -1651,6 +1654,7 @@
       },
       "elicitation_id": "el_1",
       "fields": {
+        "asked": "Use \"key\" for api.example.test",
         "choice_id": "decline",
         "choice_label": "Decline",
         "outcome": "answered",

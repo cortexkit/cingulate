@@ -1511,6 +1511,7 @@ The `head` member, which only worker asks carry, is absent:
   "asker": {"scope_ref": "sc_head_alf", "scope_epoch": 3},
   "fields": {
     "requester": "cerebellum",
+    "asked": "Allow app access: TextEdit",
     "outcome": "answered",
     "choice_id": "allow_30m",
     "choice_label": "Allow for 30 minutes",
@@ -1522,13 +1523,14 @@ The `head` member, which only worker asks carry, is absent:
 | `fields` key | Type and limit |
 |---|---|
 | `requester` | Module id of the raising principal, without the `reserved:` prefix: 1–64 ASCII characters. |
+| `asked` (0.86.0) | One line of up to 120 characters that says what was asked, so that a session with several open cards can tell them apart: the card's title with its target's label, or for a saved secret `Use "github-token" for api.github.com`. Text from a module, so quote it. Missing if the card can't be read any more. |
 | `outcome` | `answered` \| `expired` \| `withdrawn`. |
 | `choice_id` | The chosen option's `id`, 1–64 characters. Present only when `outcome` is `answered`. |
 | `choice_label` | The chosen option's `label`, 1–200 characters, as the operator saw it. Present only when `outcome` is `answered`. Core escapes it before showing it to the agent. |
 | `settled_at_ms` | Unsigned integer, Unix milliseconds. |
 
-The notice never carries `requester_ref`, the prompt, facts or the request
-body. A card that was never detached never produces this notice. Core
+Apart from `asked`, the notice never carries content of the card: no
+`requester_ref`, prompt, facts or request body. A card that was never detached never produces this notice. Core
 deduplicates on `(elicitation_id, purpose)` and wakes the agent with the
 notice; that handling is core's change, made alongside this one. Delivery,
 retry and refusal handling are those of the other notices above:

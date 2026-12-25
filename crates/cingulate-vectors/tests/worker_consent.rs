@@ -218,7 +218,7 @@ async fn detached_worker_late_answer_notice_targets_worker_scope() {
             .cloned()
             .collect::<Vec<_>>(),
         vec![
-            json!({"elicitation_id":id,"purpose":"consent_answered","asker":{"scope_ref":"sc_worker","scope_epoch":3},"fields":{"requester":"cerebellum","outcome":"answered","choice_id":"allow_once","choice_label":"Allow once","settled_at_ms":ANSWERED}})
+            json!({"elicitation_id":id,"purpose":"consent_answered","asker":{"scope_ref":"sc_worker","scope_epoch":3},"fields":{"requester":"cerebellum","asked":"Allow app access: TextEdit","outcome":"answered","choice_id":"allow_once","choice_label":"Allow once","settled_at_ms":ANSWERED}})
         ]
     );
 }

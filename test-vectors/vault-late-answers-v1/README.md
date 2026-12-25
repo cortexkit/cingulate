@@ -19,6 +19,9 @@ answer that comes afterwards is told to the chat that asked. The rules are in th
   command has given up. That chat is told.
 - `without_a_chat`: a permission for a bot. Detach is refused, and the card stays open.
 
+Since 0.86.0 every notice says in `asked` which secret the card was about and where it
+goes, so that a chat with several open cards can tell them apart.
+
 All names, ids, keys and secrets are invented. To regenerate the files and
 `SHA256SUMS`, run:
 

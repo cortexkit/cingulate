@@ -349,7 +349,7 @@ async fn late_answer_reaches_the_stamped_session_once_in_pinned_key_order() {
     assert_eq!(
         f.late_sent(),
         vec![format!(
-            r#"{{"elicitation_id":"{id}","purpose":"consent_answered","asker":{{"scope_ref":"sc_head_alf","scope_epoch":3}},"fields":{{"requester":"cerebellum","outcome":"answered","choice_id":"allow_once","choice_label":"Allow once","settled_at_ms":1500}}}}"#
+            r#"{{"elicitation_id":"{id}","purpose":"consent_answered","asker":{{"scope_ref":"sc_head_alf","scope_epoch":3}},"fields":{{"requester":"cerebellum","asked":"Allow app access: TextEdit","outcome":"answered","choice_id":"allow_once","choice_label":"Allow once","settled_at_ms":1500}}}}"#
         )]
     );
     assert!(!f.late_sent()[0].contains("requester_ref"));
@@ -377,7 +377,7 @@ async fn plexus_late_answer_notice_names_plexus_as_requester() {
     assert_eq!(
         f.late_sent(),
         vec![format!(
-            r#"{{"elicitation_id":"{id}","purpose":"consent_answered","asker":{{"scope_ref":"sc_head_alf","scope_epoch":3}},"fields":{{"requester":"plexus","outcome":"answered","choice_id":"allow_once","choice_label":"Allow once","settled_at_ms":1500}}}}"#
+            r#"{{"elicitation_id":"{id}","purpose":"consent_answered","asker":{{"scope_ref":"sc_head_alf","scope_epoch":3}},"fields":{{"requester":"plexus","asked":"Allow app access: TextEdit","outcome":"answered","choice_id":"allow_once","choice_label":"Allow once","settled_at_ms":1500}}}}"#
         )]
     );
 }
@@ -398,13 +398,13 @@ async fn broca_late_answer_notice_names_broca_as_requester() {
     assert_eq!(
         f.late_sent(),
         vec![format!(
-            r#"{{"elicitation_id":"{id}","purpose":"consent_answered","asker":{{"scope_ref":"sc_head_alf","scope_epoch":3}},"fields":{{"requester":"broca","outcome":"answered","choice_id":"allow_once","choice_label":"Allow once","settled_at_ms":1500}}}}"#
+            r#"{{"elicitation_id":"{id}","purpose":"consent_answered","asker":{{"scope_ref":"sc_head_alf","scope_epoch":3}},"fields":{{"requester":"broca","asked":"Allow app access: TextEdit","outcome":"answered","choice_id":"allow_once","choice_label":"Allow once","settled_at_ms":1500}}}}"#
         )]
     );
 }
 
 #[tokio::test]
-async fn expiry_and_withdrawal_of_detached_cards_send_outcome_only_notices() {
+async fn expiry_and_withdrawal_of_detached_cards_say_what_was_asked_and_the_outcome() {
     let f = Fixture::new().await;
     let expiring = f.raise(card()).await;
     let withdrawn = f.raise(card()).await;
@@ -428,8 +428,8 @@ async fn expiry_and_withdrawal_of_detached_cards_send_outcome_only_notices() {
     assert_eq!(
         sent,
         vec![
-            json!({"elicitation_id":expiring,"purpose":"consent_answered","asker":{"scope_ref":"sc_head_alf","scope_epoch":3},"fields":{"requester":"cerebellum","outcome":"expired","settled_at_ms":61000}}),
-            json!({"elicitation_id":withdrawn,"purpose":"consent_answered","asker":{"scope_ref":"sc_head_alf","scope_epoch":3},"fields":{"requester":"cerebellum","outcome":"withdrawn","settled_at_ms":1000}}),
+            json!({"elicitation_id":expiring,"purpose":"consent_answered","asker":{"scope_ref":"sc_head_alf","scope_epoch":3},"fields":{"requester":"cerebellum","asked":"Allow app access: TextEdit","outcome":"expired","settled_at_ms":61000}}),
+            json!({"elicitation_id":withdrawn,"purpose":"consent_answered","asker":{"scope_ref":"sc_head_alf","scope_epoch":3},"fields":{"requester":"cerebellum","asked":"Allow app access: TextEdit","outcome":"withdrawn","settled_at_ms":1000}}),
         ]
     );
 }

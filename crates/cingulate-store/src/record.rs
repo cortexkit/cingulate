@@ -468,6 +468,8 @@ struct NoticeTarget<'a> {
 #[derive(Serialize)]
 struct LateAnswerFields<'a> {
     requester: &'a str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    asked: Option<String>,
     outcome: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
     choice_id: Option<&'a str>,
@@ -506,8 +508,9 @@ impl ElicitationRecord {
 
     /// The exact `session.notice` body for a settled detached card, or `None`
     /// for a pending card or one with no chat to tell.
-    /// It carries only the outcome: never `requester_ref`, the prompt, facts
-    /// or any other request content.
+    /// Beside the outcome it says in one line what was asked. It goes only to the
+    /// chat that asked, which can have several cards open. It never carries
+    /// `requester_ref`, the prompt, facts or any other request content.
     pub fn late_answer_notice(&self) -> Option<String> {
         let asker = self.late_answer_chat()?;
         let settled_at_ms = self.answered_at_ms?;
@@ -535,6 +538,7 @@ impl ElicitationRecord {
                     .requester
                     .strip_prefix("reserved:")
                     .unwrap_or(&self.requester),
+                asked: crate::history::summary::asked(&self.request),
                 outcome,
                 choice_id: choice.map(|option| option.id.as_str()),
                 choice_label: choice.map(|option| self.taken_label(option)),

@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use cingulate_decode::{
     grant_prompt,
     hidden_characters::{is_sentence_hidden, is_strict_name_hidden},
-    option_grant_payloads, AccessRequest, ConfigFieldText, ConfigPlan, SecretUse,
+    option_grant_payloads, AccessRequest, ConfigFieldText, ConfigPlan, ConsentRequest, SecretUse,
 };
 use cingulate_grant::{render, rule_text, GrantPayload, Holder};
 use cingulate_statements::{AccessChange, Body, Destination, LocalProgram, Statement};
@@ -87,6 +87,25 @@ pub(super) fn of_card(record: &ElicitationRecord, choice: &str) -> Result<String
         request.title.clone()
     };
     Ok(short(&text))
+}
+
+/// What was asked, for the chat that asked it. It can have several cards open and
+/// has to tell them apart when one is answered late. `None` if the card's statement
+/// can't be read. Only cards whose call can end before the answer have such a line.
+pub(crate) fn asked(request: &ConsentRequest) -> Option<String> {
+    let text = if let Some(body) = &request.secret_use {
+        secret_use(body).ok()?
+    } else if let Some(grant) = &request.grant {
+        one_secret(&grant.asking_statement()?)
+    } else {
+        let (title, target) = (&request.title, &request.target.label);
+        if title.contains(target.as_str()) {
+            title.clone()
+        } else {
+            format!("{title}: {target}")
+        }
+    };
+    Some(short(&text))
 }
 
 /// The line of a permission card, with the forms that names replace later.

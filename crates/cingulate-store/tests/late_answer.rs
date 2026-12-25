@@ -263,7 +263,7 @@ fn late_answer_notice_serializes_to_the_pinned_bytes() {
 }
 
 #[test]
-fn late_answer_notice_never_carries_requester_ref_or_card_content() {
+fn late_answer_notice_says_what_was_asked_and_nothing_else_of_the_card() {
     let scratch = Scratch::new();
     let store = scratch.open(100);
     let mut consent = request();
@@ -282,7 +282,6 @@ fn late_answer_notice_never_carries_requester_ref_or_card_content() {
         "requester_ref",
         "tool-call-42",
         "Allow interaction with this app?",
-        "Allow app access",
         "com.apple.TextEdit",
     ] {
         assert!(!body.contains(private), "notice leaked {private}: {body}");
@@ -292,9 +291,31 @@ fn late_answer_notice_never_carries_requester_ref_or_card_content() {
         value,
         json!({"elicitation_id":id,"purpose":"consent_answered",
             "asker":{"scope_ref":"sc_head_alf","scope_epoch":3},
-            "fields":{"requester":"cerebellum","outcome":"answered","choice_id":"allow_once",
+            "fields":{"requester":"cerebellum","asked":"Allow app access: TextEdit",
+                "outcome":"answered","choice_id":"allow_once",
                 "choice_label":"Allow once","settled_at_ms":102}})
     );
+}
+
+#[test]
+fn what_was_asked_is_one_line_that_names_the_target_once() {
+    let long = "x".repeat(130);
+    let cut = format!("Send email: {}…", "x".repeat(107));
+    for (title, label, asked) in [
+        (
+            "Allow browser access",
+            "garden.example",
+            "Allow browser access: garden.example",
+        ),
+        ("Send email with Gmail", "Gmail", "Send email with Gmail"),
+        ("Send email", long.as_str(), cut.as_str()),
+    ] {
+        let mut record = pinned_record("el_1", State::Expired, None, 1_000);
+        record.request.title = title.into();
+        record.request.target.label = label.into();
+        let notice: Value = serde_json::from_str(&record.late_answer_notice().unwrap()).unwrap();
+        assert_eq!(notice["fields"]["asked"], asked);
+    }
 }
 
 #[test]

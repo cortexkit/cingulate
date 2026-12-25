@@ -8,6 +8,9 @@ must decode them. Each file is compact JSON with no trailing newline. Its keys
 appear in the order the files themselves use, the same as the example in the
 contract, and the implementation must emit that order.
 
+Since 0.86.0 every notice has `asked`, one line that says what was asked. A reader
+passes over it if it doesn't know it.
+
 Every value in them is invented test data; no real person, device or
 deployment is behind any of them.
 
