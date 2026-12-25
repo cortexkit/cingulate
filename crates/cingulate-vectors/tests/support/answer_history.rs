@@ -259,6 +259,7 @@ impl Scene {
         let names = Arc::new(FonsoNames::default());
         let rows = cingulate_store::CHANGE_LOG_ROWS;
         let f = Fixture::open_with_resolver(None, rows, names.clone()).await;
+        support::set_card_check(&f.handler, "tap").await;
         let modules = Arc::new(Modules::new());
         f.handler.set_permissions_runtime(modules.clone());
         f.handler

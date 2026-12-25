@@ -14,6 +14,7 @@
       "dedup_key": "req_mail_fixture",
       "default": "deny",
       "elicitation_id": "el_1",
+      "everyday": true,
       "expires_at_ms": 70000,
       "expires_in_ms": 60000,
       "facts": [

@@ -27,6 +27,10 @@ every app without `require_presence`. A lasting rule may only be saved from a
 requester read holding `answered_choice_id: "always_exact"` and `presence:
 "verified"`.
 
+Emails are [everyday cards](../../docs/contracts/consent-requester-v2.md#everyday-cards-0770):
+the filings have `everyday: true`, and here the person's setting asks for a tap.
+So pending cards have no `requirePresence`, and "Send" needs no check.
+
 ## Files
 
 - `filing.json`: local Send-once card request from `calls.json`, unchanged.

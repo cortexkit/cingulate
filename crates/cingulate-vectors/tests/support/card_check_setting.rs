@@ -6,14 +6,16 @@ use std::{collections::BTreeMap, sync::Arc, time::Duration};
 use ck_cingulate::{Handler, Options, Stamp};
 use serde_json::{json, Value};
 use subc_client_rs::{
-    config::{ConfigStatus, ConfigView, Layer},
     test_support::{ModuleHarness, OperatorAnswer, OperatorRefusal},
     HandlerOutcome, ModuleHandler, RouteBindRequest, RouteHandle,
 };
 use subc_protocol::{scope::ScopeKind, FrameType};
 
 use crate::{
-    support::{answer_routes, operator, stamp, worker, AlfResolver, Fixture, TestClock, NOW},
+    support::{
+        answer_routes, operator, set_card_check, stamp, worker, AlfResolver, Fixture, TestClock,
+        NOW,
+    },
     watch_pending::{Watch, INSTANCE},
 };
 
@@ -61,21 +63,6 @@ fn browser() -> Stamp {
 /// The module that runs commands, on the route of the agent's session.
 fn commands() -> Stamp {
     worker::stamp("aft", ScopeKind::Head)
-}
-
-/// Deliver the setting the way the CortexKit service does.
-async fn set(handler: &Handler, value: &str) -> Value {
-    let effective = json!({"card_check": value});
-    let sources = [("/card_check".to_owned(), Layer::User)].into();
-    let view = ConfigView::new(
-        1,
-        effective.clone(),
-        sources,
-        vec![],
-        ConfigStatus::Unstamped,
-    );
-    handler.config_apply(view).await.unwrap();
-    effective
 }
 
 fn exchange(route: &str, method: &str, params: Value, reply: Value) -> Value {
@@ -169,7 +156,7 @@ async fn answered(
         route,
     };
     let required = setting == TAP_AND_CHECK;
-    let mut case = json!({"setting": set(&handler, setting).await});
+    let mut case = json!({"setting": set_card_check(&handler, setting).await});
     case["file"] = call(&handler, &filer, "requester", "consent.request", filing).await;
     let id = result(&case["file"])["elicitation_id"].clone();
 
@@ -235,7 +222,7 @@ async fn switch_while_open() -> Value {
     let handler = &fixture.handler;
     let phone = phone();
     let ask = |method: &'static str, params: Value| call(handler, &phone, "phone", method, params);
-    let mut steps = vec![json!({"setting": set(handler, TAP).await})];
+    let mut steps = vec![json!({"setting": set_card_check(handler, TAP).await})];
     let filed = call(
         handler,
         &browser(),
@@ -253,7 +240,7 @@ async fn switch_while_open() -> Value {
     steps.push(before);
     let answer = json!({"elicitationId": id, "choiceId": "allow"});
     for (setting, required) in [(TAP_AND_CHECK, true), (TAP, false), (TAP_AND_CHECK, true)] {
-        steps.push(json!({"setting": set(handler, setting).await}));
+        steps.push(json!({"setting": set_card_check(handler, setting).await}));
         let item = watch.next_value().await;
         assert_eq!(item["type"], "changed");
         assert_eq!(
@@ -291,7 +278,7 @@ async fn with_require_presence() -> Value {
         let handler = &fixture.handler;
         let mut filing = website();
         filing["require_presence"] = json!(true);
-        let mut case = json!({"setting": set(handler, setting).await});
+        let mut case = json!({"setting": set_card_check(handler, setting).await});
         case["file"] = call(handler, &browser(), "requester", "consent.request", filing).await;
         let id = result(&case["file"])["elicitation_id"].clone();
         let phone = phone();
@@ -364,7 +351,7 @@ async fn query() -> Value {
         TAP_AND_CHECK
     );
     for setting in [TAP, TAP_AND_CHECK] {
-        set(&handler, setting).await;
+        set_card_check(&handler, setting).await;
         cases[setting] = ask("module", module()).await;
         assert_eq!(result(&cases[setting])["card_check"], setting);
     }

@@ -18,7 +18,10 @@ use cingulate_store::{Isolation, StorageBackend, StorageDescriptor};
 use ck_cingulate::{Clock, Handler, Notifier, Options, ResolvedAgent, Resolver, Stamp};
 use rusqlite::{types::Value as SqlValue, Connection};
 use serde_json::{json, Value};
-use subc_client_rs::HandlerOutcome;
+use subc_client_rs::{
+    config::{ConfigStatus, ConfigView, Layer},
+    HandlerOutcome, ModuleHandler,
+};
 use subc_protocol::{session::HealthStatus, ModuleHelloAckBody};
 use tempfile::TempDir;
 
@@ -43,6 +46,22 @@ pub const REQUESTER_ORDER: [&str; 17] = [
     "elicitation_not_found.json",
     "withdraw.json",
 ];
+
+/// Deliver Approvals' setting for everyday approvals the way the CortexKit service
+/// does: `tap` or `tap_and_check`. Before that, every everyday card needs the check.
+pub async fn set_card_check(handler: &Handler, value: &str) -> Value {
+    let effective = json!({"card_check": value});
+    let sources = [("/card_check".to_owned(), Layer::User)].into();
+    let view = ConfigView::new(
+        1,
+        effective.clone(),
+        sources,
+        vec![],
+        ConfigStatus::Unstamped,
+    );
+    handler.config_apply(view).await.unwrap();
+    effective
+}
 
 pub fn corpus(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))

@@ -4,6 +4,7 @@
     "args_digest": "sha256:86a94d5eec32a6d93cafc016c5230592dbf272da986af97b6c5572fdb5fabe62",
     "dedup_key": "req_mail_fixture",
     "default": "deny",
+    "everyday": true,
     "expires_in_ms": 60000,
     "facts": [
       {

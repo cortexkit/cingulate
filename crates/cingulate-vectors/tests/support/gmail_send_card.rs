@@ -16,7 +16,7 @@ use subc_protocol::{
 
 use crate::{
     mail_send_card::{capture, pretty, result, CedarResolver},
-    support::{answer_routes, worker, Fixture},
+    support::{answer_routes, set_card_check, worker, Fixture},
     transient_preview,
 };
 
@@ -62,8 +62,15 @@ fn production_phone() -> Stamp {
     Stamp::from_bind(&answer_routes::phone_bind())
 }
 
-async fn local_fixture() -> Fixture {
+/// Emails are everyday cards, and the person's setting asks for a tap.
+async fn fixture() -> Fixture {
     let f = transient_preview::fixture_with(Arc::new(CedarResolver)).await;
+    set_card_check(&f.handler, "tap").await;
+    f
+}
+
+async fn local_fixture() -> Fixture {
+    let f = fixture().await;
     f.handler
         .set_access_runtime(worker::Runtime::new(Ok(ScopeLife::Live(worker::head()))));
     f
@@ -356,7 +363,7 @@ impl Version {
     }
 
     async fn federated(&self) -> BTreeMap<String, Vec<u8>> {
-        let f = transient_preview::fixture_with(Arc::new(CedarResolver)).await;
+        let f = fixture().await;
         let filing = self.filing("paired");
         assert!(filing["params"].get("scope").is_none());
         let (files, card) = self
@@ -394,6 +401,7 @@ impl Version {
         let phone_get = capture(&f, "phone", &phone, "consent.get", params.clone()).await;
         assert_eq!(result(&phone_get)["options"], json!(options));
         assert_eq!(result(&phone_get)["options"][1]["require_presence"], true);
+        // The card itself needs a tap, only the lasting choice needs the check.
         assert!(result(&phone_get).get("requirePresence").is_none());
         assert_eq!(result(&phone_get)["transientPreview"]["complete"], true);
         assert_eq!(result(&phone_get)["scope"], filing["params"]["scope"]);
