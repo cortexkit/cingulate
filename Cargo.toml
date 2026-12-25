@@ -6,3 +6,7 @@ resolver = "2"
 # The oldest core that every module of the first public release names.
 requires_core = "0.25.37"
 
+# SQLite is C code, and without optimization it uses a good part of the tests'
+# computing time, because nearly every test opens a store. It is built only once.
+[profile.dev.package.libsqlite3-sys]
+opt-level = 3
