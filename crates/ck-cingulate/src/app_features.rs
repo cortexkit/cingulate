@@ -122,22 +122,34 @@ impl Handler {
             .await?;
 
         let devices: BTreeSet<_> = apps.iter().filter_map(|app| app.device.clone()).collect();
-        if !devices.is_empty() {
-            // Without an answer nobody knows which devices are still paired. All stay
-            // then: a module that waits too long with its newer card is better than
-            // one that files it for nobody.
-            if let Some(paired) = self.ask_device_names(&devices).await {
-                apps.retain(|app| {
-                    let device = app.device.as_ref();
-                    device.is_none_or(|device| paired.contains_key(device))
-                });
-            }
+        let paired = if devices.is_empty() {
+            None
+        } else {
+            self.ask_device_names(&devices).await
+        };
+        // Without an answer nobody knows which devices are still paired. All stay then: a
+        // module that waits too long with its newer card is better than one that files it
+        // for nobody.
+        if let Some(paired) = &paired {
+            apps.retain(|app| {
+                let device = app.device.as_ref();
+                device.is_none_or(|device| paired.contains_key(device))
+            });
         }
+        let name_of = |app: &AppFeatures| {
+            let named = paired.as_ref()?.get(app.device.as_ref()?)?.as_ref()?;
+            Some(named.name.clone())
+        };
         let apps: Vec<_> = apps
             .iter()
             .map(|app| {
                 let lacks: Vec<_> = asked.iter().filter(|name| !app.has(name)).collect();
-                json!({"kind": app.kind, "lacks": lacks})
+                let mut shown = json!({"kind": app.kind, "lacks": lacks});
+                // Only for the device that the person has to do something about.
+                if let Some(name) = name_of(app).filter(|_| !lacks.is_empty()) {
+                    shown["name"] = json!(name);
+                }
+                shown
             })
             .collect();
         Ok(json!({ "apps": apps }))

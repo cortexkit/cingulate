@@ -751,7 +751,7 @@ fn consent_app_features_manifest_covers_exact_bytes() {
     let name = "consent-app-features-v1";
     pin(
         name,
-        "c2a5eb64218b98ed156c8f3ebed98a8ea418f748619e44046a3a2664a1d1833b",
+        "5e32e93fc7b34903858a9ac30141066c8e92c6ad2c4378b0fce4e9b7fdc43393",
     );
     coverage(name, 6);
 }

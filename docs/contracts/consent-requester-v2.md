@@ -659,6 +659,7 @@ first, before you switch to a newer kind of card.** You can ask if the serving
 |---|---|
 | `kind` | `desktop` is Alfonso on this computer, `phone` a paired phone, and `other_computer` Alfonso on a paired computer. |
 | `lacks` | The features you asked for that the app didn't name last, in the order of your question. |
+| `name` (0.86.0) | The name of the paired device that the app runs on, so that you can tell the person where to update the app. It's there only if `lacks` isn't empty and Connected Devices gives a name that can be shown, and never for the app on this computer. |
 
 **What to do with the answer:**
 
@@ -681,7 +682,8 @@ first, before you switch to a newer kind of card.** You can ask if the serving
 - A device that isn't paired any more is left out. If Connected Devices doesn't say
   which devices are paired, all of them stay in the list: waiting too long with the
   newer card is better than a card that nobody sees.
-- The answer holds no names, ids or times of devices.
+- `name` is for display only, and two devices can have the same one. The answer holds no
+  ids or times of devices.
 - `features` takes 1 to 32 different strings of 1 to 64 characters each. Anything else,
   any other member included, is refused with `elicitation_invalid_request`.
 - Only a reserved module (stamped `reserved:<module id>` by the daemon) may ask, on a

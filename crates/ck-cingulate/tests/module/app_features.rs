@@ -73,6 +73,7 @@ async fn settle() {
 #[derive(Clone)]
 enum Devices {
     Paired(&'static [&'static str]),
+    Named(Value),
     NoSuchMethod,
     Malformed,
     Silent,
@@ -105,6 +106,7 @@ impl PermissionsRuntime for ConnectedDevices {
                 let names = paired.iter().map(|id| ((*id).to_owned(), json!({})));
                 Ok(json!({"names": names.collect::<serde_json::Map<_, _>>()}))
             }
+            Devices::Named(names) => Ok(json!({ "names": names })),
             Devices::NoSuchMethod => Err(PermissionsCallError::Refused("unknown_method".into())),
             Devices::Malformed => Ok(json!({"names": "none"})),
             Devices::Silent => std::future::pending().await,
@@ -275,6 +277,49 @@ async fn a_list_neither_waits_for_the_write_nor_fails_with_it() {
     look(&f, &phone(), &["a", "b"]).await;
     let kept = json!({"apps": [{"kind": "phone", "lacks": ["b"]}]});
     assert_eq!(ask(&f, &["a", "b"]).await, kept);
+}
+
+#[tokio::test]
+async fn an_app_that_lacks_something_has_the_name_of_its_device() {
+    let f = Fixture::open(None).await;
+    let names = json!({
+        PHONE: {"name": "Zoe's old phone", "class": "phone"},
+        LAPTOP: {"name": "Laptop", "class": "computer"},
+    });
+    let devices = ConnectedDevices::install(&f, Devices::Named(names));
+    for (at, app, features) in [
+        (2_000, desktop(), &[][..]),
+        (3_000, laptop(), &["a"][..]),
+        (4_000, phone(), &["a", "b"][..]),
+    ] {
+        f.clock.set(at);
+        look(&f, &app, features).await;
+    }
+    // The app on this computer needs no name, and nobody has to do anything about an
+    // app that lacks nothing.
+    assert_eq!(
+        ask(&f, &["a", "b"]).await,
+        json!({"apps": [
+            {"kind": "phone", "lacks": []},
+            {"kind": "other_computer", "lacks": ["b"], "name": "Laptop"},
+            {"kind": "desktop", "lacks": ["a", "b"]},
+        ]})
+    );
+
+    f.clock.set(5_000);
+    look(&f, &phone(), &[]).await;
+    let named = json!({"kind": "phone", "lacks": ["a"], "name": "Zoe's old phone"});
+    assert_eq!(ask(&f, &["a"]).await["apps"][0], named);
+    // Without a name that can be shown the member is missing.
+    let nameless = json!({"kind": "phone", "lacks": ["a"]});
+    for answer in [
+        Devices::Paired(&[PHONE, LAPTOP]),
+        Devices::Named(json!({PHONE: {"name": "  "}, LAPTOP: {}})),
+        Devices::Silent,
+    ] {
+        devices.say(answer);
+        assert_eq!(ask(&f, &["a"]).await["apps"][0], nameless);
+    }
 }
 
 #[tokio::test]
