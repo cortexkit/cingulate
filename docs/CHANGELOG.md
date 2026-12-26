@@ -4,10 +4,14 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## Unreleased
 
-- Publishing a release now checks older builds too, not just the latest 100, before choosing the files to publish.
-- A removal no longer appears twice in the history when Approvals can't read the record of another removal.
-- When you remove several permissions together, Approvals asks for your device's name only once.
+- "Always allow on eligible public sites" can count on all your computers with a tap, like the permission for
+  one website, if your setting for everyday approvals is a tap (`everyday` in `cingulate-grant` 0.6.5).
+- When you allow a saved login, the Fonso can sign in with it without asking a second time before it presses
+  the button, and the card says so. The vault and all your apps have to know it first; until then, the browser
+  asks twice as before. New capability `secret-sign-in/v1`; samples in `secret-sign-in-v1`.
 - Removing permissions of several services together now checks up to four services at once.
+- When you remove several permissions together, Approvals asks for your device's name only once.
+- A removal no longer appears twice in the history when Approvals can't read the record of another removal.
 - Backup and Restore now finds the Approvals database even when it has a name other than `store.db`.
 - Deleting the history also forgets device names that were still on their way from Connected Devices.
 - After the computer's clock moves back, new cards no longer show old Fonso and project names for hours.
@@ -16,11 +20,6 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 - Approvals keeps checking for ended sessions even when earlier checks are slow or a newer version filed a request.
 - A macOS folder card stays open when another session asks for it while Approvals checks whether the first one ended.
 - Removing a permission no longer says it was already gone when the message bus reconnects during the removal.
-- "Always allow on eligible public sites" can count on all your computers with a tap, like the permission for
-  one website, if your setting for everyday approvals is a tap (`everyday` in `cingulate-grant` 0.6.5).
-- When you allow a saved login, the Fonso can sign in with it without asking a second time before it presses
-  the button, and the card says so. The vault and all your apps have to know it first; until then, the browser
-  asks twice as before. New capability `secret-sign-in/v1`; samples in `secret-sign-in-v1`.
 - An answer no longer disappears for the service that asked when its permission missed the delivery deadline and
   was then signed again without the card. The service's list of answers would have stopped at it for a day.
 - Sending the same answer again still works when another device shared the permission first.
@@ -34,12 +33,13 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 - After a restore from Backup & Restore, a module gets new answers even if the clock was set back as well. If it
   has read further than the restored store goes, its feed starts again. Before, it could stay empty for hours.
   An acknowledgement from before the restore that arrives late hides none of them.
-- The first start prepares the store once (schema 44). An older version then refuses to open it.
 - A saved-secret card that a newer version filed no longer hides all other cards after the way back to an
   older version: only its computer has no name.
 - The card for a recovery passkey doesn't hide the other cards then, either. Only that card is left out.
+- The first start prepares the store once (schema 44). An older version then refuses to open it.
 - The contract says when an app may announce "Verify it's you" for a removal: for a "Don't allow", not for
   an ordinary permission. Alfonso showed the hint for both, although nobody was asked.
+- Publishing a release now checks older builds too, not just the latest 100, before choosing the files to publish.
 
 ## 0.86.0 (ck-cingulate), 0.19.57 (cingulate-vectors)
 
