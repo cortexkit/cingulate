@@ -208,14 +208,17 @@ impl Handler {
         bucket: &dyn RecordsBucket,
     ) -> Result<Option<Duration>, Refusal> {
         let clock = &self.inner.options.clock;
-        // The time under the store's lock, which can take a while to get.
-        let Some(row) = self
-            .with_store(|store| store.next_pending_grant(clock.now_ms()))
-            .await?
-        else {
+        // Check expiry and retry against the same instant under the lock.
+        // Otherwise a retry due after the deadline can become due mid-read.
+        let (row, now) = self
+            .with_store(|store| {
+                let now = clock.now_ms();
+                Ok((store.next_pending_grant(now)?, now))
+            })
+            .await?;
+        let Some(row) = row else {
             return Ok(None);
         };
-        let now = clock.now_ms();
         if cingulate_store::retry_waits(row.retry_at_ms, now) {
             return Ok(Some(Duration::from_millis(
                 row.retry_at_ms.saturating_sub(now) as u64,

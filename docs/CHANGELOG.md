@@ -35,8 +35,8 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 - A late reply about a permission signed before no longer stops the newly signed one from being sent.
 - Signing a permission again just after it missed its delivery deadline now queues the new signature
   without waiting for the next cleanup.
-- A permission is no longer sent just after its delivery deadline. Every computer would refuse it, while
-  Approvals would count it as sent.
+- Approvals no longer retries a permission after its delivery deadline, even when the deadline
+  passes while it checks the queue. Every computer would refuse it, while Approvals would count it as sent.
 - After the clock is set back, an approved permission that waits for another try is sent within a minute. It could
   still take hours.
 - An answered card says whether the choice counts on all your computers or only on this one, even if

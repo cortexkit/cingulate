@@ -398,6 +398,44 @@ async fn no_attempt_starts_after_the_deadline_even_if_no_sweep_has_run() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn a_retry_after_the_deadline_cannot_become_due_during_selection() {
+    use std::sync::atomic::{AtomicI64, Ordering};
+
+    struct Ticking(AtomicI64);
+    #[async_trait]
+    impl Clock for Ticking {
+        fn now_ms(&self) -> i64 {
+            self.0.fetch_add(1, Ordering::Relaxed)
+        }
+        async fn sleep_until(&self, _: i64) {
+            panic!("sweep timer is disabled")
+        }
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let clock = Arc::new(Ticking(AtomicI64::new(NOW)));
+    let handler = open(&dir, clock.clone()).await;
+    let container: Value = serde_json::from_slice(&approve(&handler).await).unwrap();
+    let deadline = container["record"]["deliver_until_ms"].as_i64().unwrap();
+    let db = cingulate_store::sqlite_store_path(dir.path().to_str().unwrap(), "ck-cingulate");
+    rusqlite::Connection::open(db)
+        .unwrap()
+        .execute(
+            "UPDATE grant_card_outbox SET retry_at_ms=deliver_until_ms+1",
+            [],
+        )
+        .unwrap();
+    let hub = FakeBucket::default();
+    clock.0.store(deadline, Ordering::Relaxed);
+    assert_eq!(
+        handler.publish_next_grant(&hub).await.unwrap(),
+        Some(Duration::from_millis(1))
+    );
+    assert_eq!(handler.publish_next_grant(&hub).await.unwrap(), None);
+    assert_eq!(hub.0.lock().unwrap().grant_writes, 0);
+    assert_eq!(outbox(&dir).0, "expired");
+}
+
+#[tokio::test(start_paused = true)]
 async fn a_clock_that_was_set_back_does_not_stop_the_publisher_for_hours() {
     let (dir, handler) = publisher().await;
     approve(&handler).await;
