@@ -571,8 +571,12 @@ fn a_card_from_a_newer_version_is_left_out_and_still_ends_at_its_deadline() {
     let conn = scratch.sql();
     add_unknown_member(&conn, "elicitation_records", &newer);
     let listed = |store: &ConsentStore| -> Vec<String> {
-        let cards = store.pending().unwrap();
-        cards.into_iter().map(|card| card.elicitation_id).collect()
+        let cards = store.open_cards().unwrap();
+        cards
+            .into_iter()
+            .filter_map(|card| store.get_phone(&card.elicitation_id, 1).unwrap())
+            .map(|card| card.elicitation_id)
+            .collect()
     };
     assert_eq!(listed(&store), [known.as_str()]);
     assert!(store.get_phone(&newer, 1).unwrap().is_none());

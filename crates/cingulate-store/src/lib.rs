@@ -1228,21 +1228,6 @@ impl ConsentStore {
         })
     }
 
-    /// Pending cards are ordered for display, not by insertion or feed order.
-    pub fn pending(&self) -> Result<Vec<ElicitationRecord>> {
-        self.read(|conn| {
-            let ids = ids(
-                conn,
-                "SELECT elicitation_id FROM elicitation_records \
-                WHERE state='pending' ORDER BY json_extract(record_json,'$.createdAtMs'),elicitation_id",
-                [],
-            )?;
-            ids.iter()
-                .filter_map(|id| load(conn, id).transpose())
-                .collect()
-        })
-    }
-
     /// Fetch only the cards with permissions to sign, for a pending-list name read.
     /// The caller resolves names without holding the store lock, then projects the
     /// list.

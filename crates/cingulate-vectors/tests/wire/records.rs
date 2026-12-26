@@ -83,18 +83,19 @@ async fn stored_phone_projections_match_all_record_vectors() {
         )
         .unwrap()
         .record;
-    let pending = store.pending().unwrap();
+    let pending = store.open_cards().unwrap();
     assert_eq!(pending.len(), 2);
     let projections: Vec<Value> = pending
         .iter()
-        .map(|record| {
+        .map(|open| {
+            let record = store.get_phone(&open.elicitation_id, NOW).unwrap().unwrap();
             let id = if record.elicitation_id == head.elicitation_id {
                 "el_head"
             } else {
                 assert_eq!(record.elicitation_id, worker.elicitation_id);
                 "el_worker"
             };
-            normalized_phone(record, id)
+            normalized_phone(&record, id)
         })
         .collect();
     assert_eq!(

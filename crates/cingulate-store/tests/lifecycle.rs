@@ -984,7 +984,7 @@ fn open_sweep_settles_downtime_expiry_exactly_once_for_all_kinds() {
         assert_eq!(record.answered_choice_id, None);
         assert_settlement(&scratch, record, 3);
     }
-    assert!(store.pending().unwrap().is_empty());
+    assert!(store.open_cards().unwrap().is_empty());
     assert!(store.sweep(1000).unwrap().is_empty());
     drop(store);
     let (store, settlements) = scratch.open(1001);
@@ -1683,7 +1683,7 @@ fn pending_order_and_saturating_expiry_are_durable() {
     let c = store.create(&owner, shorter, 100).unwrap().record;
     assert_eq!(
         store
-            .pending()
+            .open_cards()
             .unwrap()
             .iter()
             .map(|r| &r.elicitation_id)
@@ -2204,7 +2204,12 @@ fn no_deadline_survives_future_sweep_refresh_restart_and_late_answer() {
     assert_eq!(expiry, None);
     let future = 100 + 100 * RETENTION_MS;
     assert!(store.sweep(future).unwrap().is_empty());
-    assert_eq!(store.pending().unwrap(), vec![original.clone()]);
+    let open = store.open_cards().unwrap();
+    assert_eq!(open.len(), 1);
+    assert_eq!(
+        store.get_phone(&open[0].elicitation_id, future).unwrap(),
+        Some(original.clone())
+    );
     let refreshed = store.create(&owner, req.clone(), future).unwrap();
     assert!(!refreshed.created);
     assert_eq!(refreshed.record, original);
@@ -2463,7 +2468,7 @@ fn person_notice_failure_rolls_back_filing_and_answer() {
     let db = scratch.sql();
     db.execute_batch("CREATE TRIGGER reject_notice BEFORE INSERT ON access_notices BEGIN SELECT RAISE(ABORT, 'notice rejected'); END;").unwrap();
     assert!(store.create(&scoped_identity(), request(), 100).is_err());
-    assert!(store.pending().unwrap().is_empty());
+    assert!(store.open_cards().unwrap().is_empty());
     db.execute_batch("DROP TRIGGER reject_notice").unwrap();
     let id = store
         .create(&scoped_identity(), request(), 100)
