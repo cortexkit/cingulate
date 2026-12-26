@@ -3178,6 +3178,7 @@ impl Handler {
                         store,
                         after.as_ref(),
                         now,
+                        &revision,
                         &self.inner.unlisted,
                         |listed| {
                             let mut value = match listed {

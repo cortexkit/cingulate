@@ -47,6 +47,7 @@ pub(crate) fn page(
     store: &ConsentStore,
     after: Option<&(i64, String)>,
     now_ms: i64,
+    revision: &str,
     unlisted: &Unlisted,
     mut project: impl FnMut(Listed) -> Result<Option<Value>, Refusal>,
 ) -> Result<Page, Refusal> {
@@ -54,6 +55,12 @@ pub(crate) fn page(
         records: Vec::new(),
         continuation: None,
     };
+    // PAGE_RECORD_BYTES already leaves room for the reply and continuation.
+    // The revision grows with the reader's features and the modules on the cards.
+    let revision_bytes = serde_json::to_vec(revision)
+        .expect("revision serialization")
+        .len();
+    let budget = PAGE_RECORD_BYTES.saturating_sub(revision_bytes);
     let mut bytes = 0;
     let mut last = None;
     for open in store.open_cards().map_err(store_error)? {
@@ -81,11 +88,11 @@ pub(crate) fn page(
             .expect("projection serialization")
             .len()
             + 1;
-        if size > PAGE_RECORD_BYTES {
+        if size > budget {
             unlisted.report(id, size);
             continue;
         }
-        if bytes + size > PAGE_RECORD_BYTES {
+        if bytes + size > budget {
             page.continuation = last;
             break;
         }

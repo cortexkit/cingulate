@@ -146,7 +146,8 @@ been pruned, restart the list. All newly served continuations use creation time
 and are JSON objects, never strings, numbers or arrays. An old cursor resumes in
 the new creation order, not a frozen copy of the old expiry order.
 
-Each complete serialized response is below 3 MiB. When more cards remain,
+Each complete serialized response, including the full revision and any
+continuation, is below 3 MiB. When more cards remain,
 `continuation` names the last returned position; send it unchanged to advance
 strictly past that position. It is omitted on the final page. Traversal is not a
 frozen snapshot: settled cards disappear, and new cards sorting before the

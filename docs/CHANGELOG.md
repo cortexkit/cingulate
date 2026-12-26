@@ -45,6 +45,7 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 - The history now leaves out long or invisible names when the permission card does.
 - If a permission ends while you prepare to confirm it, Approvals no longer says it's too large.
 - The history now says "Allowed in part" even when the list of what you left out didn't fit.
+- The list of open cards now fits the size limit even when an app asks for many features.
 
 ## 0.86.0 (ck-cingulate), 0.19.57 (cingulate-vectors)
 

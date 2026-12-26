@@ -4258,6 +4258,53 @@ async fn a_list_page_reads_only_the_cards_it_shows() {
 }
 
 #[tokio::test]
+async fn the_pending_page_budget_includes_a_long_revision_and_continuation() {
+    let f = Fixture::open(None).await;
+    let mut phone = paired_phone();
+    phone.production_peer_build = true;
+    let mut params = json!({"clientFeatures":[
+        "option-group", "option-grant", "option-presence", "secret-use-approval",
+        "secret-use-envelope", "flow-install-entry-statements", "flow-install-grants",
+        "flow-install-fleet-statements", "grant-card", "grant-card-groups", "grant-card-secrets",
+        "grant-card-alternatives", "grant-card-batch", "sandbox-escape-approval",
+        "sandbox-escape-always", "vault-access-approval", "vault-recovery-passkey",
+        "config-plan", "config-plan-files", "transient-preview", "transient-preview-once"
+    ]});
+    let filing = |size| {
+        let mut card = body();
+        card["prompt"] = json!("p".repeat(size));
+        card
+    };
+    let first = f.request(&direct(), filing(1_100_000)).await;
+    let sample = ok(&f.handler, &phone, "consent.list_pending", params.clone()).await;
+    assert!(sample["revision"].as_str().unwrap().len() > 512);
+    // All four ids have the same length. Make the first three records and
+    // their separators fill the page except for the 512 bytes reserved for
+    // the reply frame and continuation. The revision needs its own space.
+    let size = serde_json::to_vec(&sample["records"][0]).unwrap().len() + 1;
+    let overhead = size - 1_100_000;
+    let second = f.request(&direct(), filing(1_100_000)).await;
+    let third = f
+        .request(
+            &direct(),
+            filing(3 * 1024 * 1024 - 512 - 2 * size - overhead),
+        )
+        .await;
+    let fourth = f.request(&direct(), filing(1)).await;
+    let mut seen = Vec::new();
+    for more in [true, false] {
+        let page = ok(&f.handler, &phone, "consent.list_pending", params.clone()).await;
+        assert!(serde_json::to_vec(&json!({"result":page})).unwrap().len() < 3 * 1024 * 1024);
+        assert_eq!(page.get("continuation").is_some(), more);
+        for card in page["records"].as_array().unwrap() {
+            seen.push(card["elicitationId"].as_str().unwrap().to_owned());
+        }
+        params["continuation"] = page["continuation"].clone();
+    }
+    assert_eq!(seen, [first, second, third, fourth]);
+}
+
+#[tokio::test]
 async fn mixed_deadline_paging_walk_returns_every_card_once_in_creation_order() {
     let f = Fixture::open(None).await;
     let mut expected = Vec::new();
