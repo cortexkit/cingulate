@@ -268,7 +268,7 @@
             "/example/orchard/ledger.csv"
           ],
           "pattern": "/example/orchard/ledger.csv",
-          "prompt": "Cedar wants to read 1 path: /example/orchard/ledger.csv",
+          "prompt": "Cedar wants to read /example/orchard/ledger.csv",
           "reason": "Read the orchard ledger",
           "requesterLabel": "reserved:aft",
           "requesterName": "Agent Foundational Toolkit",
@@ -573,7 +573,7 @@
                 "/example/orchard/ledger.csv"
               ],
               "pattern": "/example/orchard/ledger.csv",
-              "prompt": "Cedar wants to read 1 path: /example/orchard/ledger.csv",
+              "prompt": "Cedar wants to read /example/orchard/ledger.csv",
               "reason": "Read the orchard ledger",
               "requesterLabel": "reserved:aft",
               "requesterName": "Agent Foundational Toolkit",

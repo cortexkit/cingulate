@@ -18,7 +18,7 @@ async fn permission_served_vectors_regenerate_byte_for_byte() {
 fn permission_manifest_pins_and_covers_exact_bytes() {
     check_manifest(
         &access::root(),
-        "9225b3123f4aacc3b905f7769f6f3d161acafdc0b85aef563111b794ad295007",
+        "e6c2845772a1120add4342e6d24d0a9244a10bfd10752f6e4711eedcaa9ed84d",
         105,
     );
     check_manifest(
@@ -159,7 +159,7 @@ async fn access_escalated_phone_decodes_and_allow_once_settles() {
         .unwrap();
     for card in [card, listed] {
         decode_phone_card(card).expect("escalated tool permission must decode on shipped phones");
-        assert_eq!(card["prompt"], "A Fonso wants to read 1 path: /x/y");
+        assert_eq!(card["prompt"], "A Fonso wants to read /x/y");
         assert_eq!(card["title"], "Worker permission");
         // Shipped phones keep only cards whose state is exactly "pending".
         assert_eq!(card["state"], "pending");
@@ -274,10 +274,7 @@ async fn access_named_head_sample_shows_the_asking_agent() {
     let card = &reply["result"];
     decode_phone_card(card).unwrap();
     assert_eq!(card["title"], "Fonso permission");
-    assert_eq!(
-        card["prompt"],
-        "Navigator wants to read 1 path: /example/notes"
-    );
+    assert_eq!(card["prompt"], "Navigator wants to read /example/notes");
     assert_eq!(card["requesterName"], "Agent Foundational Toolkit");
 }
 

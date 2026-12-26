@@ -442,19 +442,26 @@ impl AccessRecord {
                         "A Fonso"
                     },
                 );
+                let verb = match operation.as_str() {
+                    "write" => "change",
+                    other => other,
+                };
                 let prompt = if let Some(command) = command {
                     format!("{actor} wants to run: {command}")
                 } else if paths.is_empty() {
-                    format!("{actor} wants to {operation} a file, but didn't say which one")
+                    format!("{actor} wants to {verb} a file, but didn't say which one")
                 } else {
                     let target = match paths.as_slice() {
-                        [path] => format!("1 path: {path}"),
-                        _ => match common_folder(paths) {
-                            Some(folder) => format!("{} paths under {folder}", paths.len()),
-                            None => format!("{} paths: {}", paths.len(), paths.join(", ")),
-                        },
+                        [path] => path.clone(),
+                        _ => {
+                            let count = format!("{} files or folders", paths.len());
+                            match common_folder(paths) {
+                                Some(folder) => format!("{count} in {folder}"),
+                                None => format!("{count}: {}", paths.join(", ")),
+                            }
+                        }
                     };
-                    format!("{actor} wants to {operation} {target}")
+                    format!("{actor} wants to {verb} {target}")
                 };
                 // Name the operation in plain words. An unknown token is shown as is.
                 let action = match operation.as_str() {
@@ -1186,7 +1193,7 @@ mod phone_tests {
         let phone = record.wire(true, None);
         assert_eq!(
             phone["prompt"],
-            "A Fonso wants to write 3 paths under /common/prefix"
+            "A Fonso wants to change 3 files or folders in /common/prefix"
         );
         assert_eq!(
             phone["facts"][1]["value"],
@@ -1199,7 +1206,7 @@ mod phone_tests {
         );
         assert_eq!(
             disjoint.wire(true, None)["prompt"],
-            "A Fonso wants to read 2 paths under /common"
+            "A Fonso wants to read 2 files or folders in /common"
         );
     }
 
@@ -1208,19 +1215,19 @@ mod phone_tests {
         for (paths, target) in [
             (
                 json!([r"C:\Users\zoe\a.txt", r"C:\Users\zoe\notes\b.txt"]),
-                r"2 paths under C:\Users\zoe",
+                r"2 files or folders in C:\Users\zoe",
             ),
             (
                 json!([r"\\server\share\a.txt", r"\\server\share\b.txt"]),
-                r"2 paths under \\server\share",
+                r"2 files or folders in \\server\share",
             ),
             (
                 json!([r"C:\a.txt", r"D:\a.txt"]),
-                r"2 paths: C:\a.txt, D:\a.txt",
+                r"2 files or folders: C:\a.txt, D:\a.txt",
             ),
             (
                 json!(["/a/b.txt", r"C:\a.txt"]),
-                r"2 paths: /a/b.txt, C:\a.txt",
+                r"2 files or folders: /a/b.txt, C:\a.txt",
             ),
         ] {
             let phone = tool("read", paths, None).wire(true, None);
@@ -1270,11 +1277,11 @@ mod phone_tests {
 
     #[test]
     fn a_request_for_a_file_without_a_path_says_so() {
-        for operation in ["read", "write"] {
+        for (operation, verb) in [("read", "read"), ("write", "change")] {
             let card = tool(operation, json!([]), None).wire(true, None);
             assert_eq!(
                 card["prompt"],
-                format!("A Fonso wants to {operation} a file, but didn't say which one")
+                format!("A Fonso wants to {verb} a file, but didn't say which one")
             );
             assert_eq!(card["facts"][1]["label"], "Reason");
         }

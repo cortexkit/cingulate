@@ -66,7 +66,7 @@
               "\\\\server\\share\\folder\\b.txt"
             ],
             "pattern": "\\\\server\\share\\folder\\*.txt",
-            "prompt": "ALF wants to write 2 paths under \\\\server\\share\\folder",
+            "prompt": "ALF wants to change 2 files or folders in \\\\server\\share\\folder",
             "reason": "Bring the garden report up to date.",
             "requesterLabel": "reserved:aft",
             "requesterName": "Agent Foundational Toolkit",
@@ -165,7 +165,7 @@
             "\\\\server\\share\\folder\\b.txt"
           ],
           "pattern": "\\\\server\\share\\folder\\*.txt",
-          "prompt": "ALF wants to write 2 paths under \\\\server\\share\\folder",
+          "prompt": "ALF wants to change 2 files or folders in \\\\server\\share\\folder",
           "reason": "Bring the garden report up to date.",
           "requesterLabel": "reserved:aft",
           "requesterName": "Agent Foundational Toolkit",
@@ -286,7 +286,7 @@
               "\\\\server\\share\\folder\\b.txt"
             ],
             "pattern": "\\\\server\\share\\folder\\*.txt",
-            "prompt": "ALF wants to write 2 paths under \\\\server\\share\\folder",
+            "prompt": "ALF wants to change 2 files or folders in \\\\server\\share\\folder",
             "reason": "Bring the garden report up to date.",
             "requesterLabel": "reserved:aft",
             "requesterName": "Agent Foundational Toolkit",
@@ -385,7 +385,7 @@
             "\\\\server\\share\\folder\\b.txt"
           ],
           "pattern": "\\\\server\\share\\folder\\*.txt",
-          "prompt": "ALF wants to write 2 paths under \\\\server\\share\\folder",
+          "prompt": "ALF wants to change 2 files or folders in \\\\server\\share\\folder",
           "reason": "Bring the garden report up to date.",
           "requesterLabel": "reserved:aft",
           "requesterName": "Agent Foundational Toolkit",

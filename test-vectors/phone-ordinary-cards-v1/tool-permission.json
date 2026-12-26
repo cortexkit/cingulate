@@ -77,7 +77,7 @@
             "/example/orchard/plan.md"
           ],
           "pattern": "/example/orchard/plan.md",
-          "prompt": "Cedar wants to read 1 path: /example/orchard/plan.md",
+          "prompt": "Cedar wants to read /example/orchard/plan.md",
           "reason": "Read the watering plan",
           "requesterLabel": "reserved:aft",
           "requesterName": "Agent Foundational Toolkit",
@@ -158,7 +158,7 @@
               "/example/orchard/plan.md"
             ],
             "pattern": "/example/orchard/plan.md",
-            "prompt": "Cedar wants to read 1 path: /example/orchard/plan.md",
+            "prompt": "Cedar wants to read /example/orchard/plan.md",
             "reason": "Read the watering plan",
             "requesterLabel": "reserved:aft",
             "requesterName": "Agent Foundational Toolkit",
@@ -301,7 +301,7 @@
             "/example/orchard/notes.md"
           ],
           "pattern": "/example/orchard/notes.md",
-          "prompt": "Cedar wants to write 1 path: /example/orchard/notes.md",
+          "prompt": "Cedar wants to change /example/orchard/notes.md",
           "reason": "Update the harvest notes",
           "requesterLabel": "reserved:aft",
           "requesterName": "Agent Foundational Toolkit",
@@ -382,7 +382,7 @@
               "/example/orchard/notes.md"
             ],
             "pattern": "/example/orchard/notes.md",
-            "prompt": "Cedar wants to write 1 path: /example/orchard/notes.md",
+            "prompt": "Cedar wants to change /example/orchard/notes.md",
             "reason": "Update the harvest notes",
             "requesterLabel": "reserved:aft",
             "requesterName": "Agent Foundational Toolkit",
@@ -837,7 +837,7 @@
             "/example/orchard/seeds.csv"
           ],
           "pattern": "/example/orchard/seeds.csv",
-          "prompt": "River wants to read 1 path: /example/orchard/seeds.csv",
+          "prompt": "River wants to read /example/orchard/seeds.csv",
           "reason": "Read the seed inventory",
           "requesterLabel": "reserved:aft",
           "requesterName": "Agent Foundational Toolkit",
@@ -930,7 +930,7 @@
               "/example/orchard/seeds.csv"
             ],
             "pattern": "/example/orchard/seeds.csv",
-            "prompt": "River wants to read 1 path: /example/orchard/seeds.csv",
+            "prompt": "River wants to read /example/orchard/seeds.csv",
             "reason": "Read the seed inventory",
             "requesterLabel": "reserved:aft",
             "requesterName": "Agent Foundational Toolkit",
@@ -1201,7 +1201,7 @@
               "/example/orchard/repeat.md"
             ],
             "pattern": "/example/orchard/repeat.md",
-            "prompt": "Cedar wants to read 1 path: /example/orchard/repeat.md",
+            "prompt": "Cedar wants to read /example/orchard/repeat.md",
             "reason": "Read the pruning notes",
             "requesterLabel": "reserved:aft",
             "requesterName": "Agent Foundational Toolkit",
@@ -1285,7 +1285,7 @@
               "/example/orchard/repeat.md"
             ],
             "pattern": "/example/orchard/repeat.md",
-            "prompt": "Cedar wants to read 1 path: /example/orchard/repeat.md",
+            "prompt": "Cedar wants to read /example/orchard/repeat.md",
             "reason": "Read the pruning notes",
             "requesterLabel": "reserved:aft",
             "requesterName": "Agent Foundational Toolkit",
@@ -1432,7 +1432,7 @@
               "/example/orchard/withdrawn.md"
             ],
             "pattern": "/example/orchard/withdrawn.md",
-            "prompt": "Cedar wants to read 1 path: /example/orchard/withdrawn.md",
+            "prompt": "Cedar wants to read /example/orchard/withdrawn.md",
             "reason": "Read the compost log",
             "requesterLabel": "reserved:aft",
             "requesterName": "Agent Foundational Toolkit",
@@ -1529,7 +1529,7 @@
             "/example/orchard/summary.txt"
           ],
           "pattern": "/example/orchard/summary.txt",
-          "prompt": "A quick session wants to read 1 path: /example/orchard/summary.txt",
+          "prompt": "A quick session wants to read /example/orchard/summary.txt",
           "reason": "Read today's orchard summary",
           "requesterLabel": "reserved:aft",
           "requesterName": "Agent Foundational Toolkit",
@@ -1600,7 +1600,7 @@
               "/example/orchard/summary.txt"
             ],
             "pattern": "/example/orchard/summary.txt",
-            "prompt": "A quick session wants to read 1 path: /example/orchard/summary.txt",
+            "prompt": "A quick session wants to read /example/orchard/summary.txt",
             "reason": "Read today's orchard summary",
             "requesterLabel": "reserved:aft",
             "requesterName": "Agent Foundational Toolkit",
@@ -1678,7 +1678,7 @@
               "/example/orchard/summary.txt"
             ],
             "pattern": "/example/orchard/summary.txt",
-            "prompt": "A quick session wants to read 1 path: /example/orchard/summary.txt",
+            "prompt": "A quick session wants to read /example/orchard/summary.txt",
             "reason": "Read today's orchard summary",
             "requesterLabel": "reserved:aft",
             "requesterName": "Agent Foundational Toolkit",
@@ -1782,7 +1782,7 @@
             "/example/orchard/irrigation.conf"
           ],
           "pattern": "/example/orchard/irrigation.conf",
-          "prompt": "Cedar wants to write 1 path: /example/orchard/irrigation.conf",
+          "prompt": "Cedar wants to change /example/orchard/irrigation.conf",
           "reason": "Change the irrigation configuration",
           "requesterLabel": "reserved:aft",
           "requesterName": "Agent Foundational Toolkit",
@@ -1860,7 +1860,7 @@
               "/example/orchard/irrigation.conf"
             ],
             "pattern": "/example/orchard/irrigation.conf",
-            "prompt": "Cedar wants to write 1 path: /example/orchard/irrigation.conf",
+            "prompt": "Cedar wants to change /example/orchard/irrigation.conf",
             "reason": "Change the irrigation configuration",
             "requesterLabel": "reserved:aft",
             "requesterName": "Agent Foundational Toolkit",
@@ -1946,7 +1946,7 @@
             ],
             "pattern": "/example/orchard/irrigation.conf",
             "presence": "verified",
-            "prompt": "Cedar wants to write 1 path: /example/orchard/irrigation.conf",
+            "prompt": "Cedar wants to change /example/orchard/irrigation.conf",
             "reason": "Change the irrigation configuration",
             "requesterLabel": "reserved:aft",
             "requesterName": "Agent Foundational Toolkit",

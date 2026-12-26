@@ -1138,7 +1138,7 @@ async fn permission_headline_names_the_asking_worker_not_the_head() {
     assert_permission_headline(
         ScopeKind::Worker,
         Some("agent-worker"),
-        "Scout wants to read 1 path: /tmp/work",
+        "Scout wants to read /tmp/work",
     )
     .await;
 }
@@ -1148,19 +1148,14 @@ async fn permission_headline_is_neutral_when_asker_name_is_unresolved() {
     assert_permission_headline(
         ScopeKind::Head,
         Some("agent-unknown"),
-        "A Fonso wants to read 1 path: /tmp/work",
+        "A Fonso wants to read /tmp/work",
     )
     .await;
 }
 
 #[tokio::test]
 async fn permission_headline_is_neutral_when_only_provider_is_known() {
-    assert_permission_headline(
-        ScopeKind::Worker,
-        None,
-        "A Fonso wants to read 1 path: /tmp/work",
-    )
-    .await;
+    assert_permission_headline(ScopeKind::Worker, None, "A Fonso wants to read /tmp/work").await;
 }
 
 #[tokio::test]

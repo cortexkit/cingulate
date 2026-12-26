@@ -61,7 +61,7 @@
               "C:\\Users\\zoe\\report.txt"
             ],
             "pattern": "C:\\Users\\zoe\\report.txt",
-            "prompt": "ALF wants to read 1 path: C:\\Users\\zoe\\report.txt",
+            "prompt": "ALF wants to read C:\\Users\\zoe\\report.txt",
             "reason": "Bring the garden report up to date.",
             "requesterLabel": "reserved:aft",
             "requesterName": "Agent Foundational Toolkit",
@@ -154,7 +154,7 @@
             "C:\\Users\\zoe\\report.txt"
           ],
           "pattern": "C:\\Users\\zoe\\report.txt",
-          "prompt": "ALF wants to read 1 path: C:\\Users\\zoe\\report.txt",
+          "prompt": "ALF wants to read C:\\Users\\zoe\\report.txt",
           "reason": "Bring the garden report up to date.",
           "requesterLabel": "reserved:aft",
           "requesterName": "Agent Foundational Toolkit",
@@ -269,7 +269,7 @@
               "C:\\Users\\zoe\\report.txt"
             ],
             "pattern": "C:\\Users\\zoe\\report.txt",
-            "prompt": "ALF wants to read 1 path: C:\\Users\\zoe\\report.txt",
+            "prompt": "ALF wants to read C:\\Users\\zoe\\report.txt",
             "reason": "Bring the garden report up to date.",
             "requesterLabel": "reserved:aft",
             "requesterName": "Agent Foundational Toolkit",
@@ -362,7 +362,7 @@
             "C:\\Users\\zoe\\report.txt"
           ],
           "pattern": "C:\\Users\\zoe\\report.txt",
-          "prompt": "ALF wants to read 1 path: C:\\Users\\zoe\\report.txt",
+          "prompt": "ALF wants to read C:\\Users\\zoe\\report.txt",
           "reason": "Bring the garden report up to date.",
           "requesterLabel": "reserved:aft",
           "requesterName": "Agent Foundational Toolkit",

@@ -731,7 +731,7 @@ fn phone_ordinary_cards_manifest_covers_exact_bytes() {
     let name = "phone-ordinary-cards-v1";
     pin(
         name,
-        "89b90cf0fb6d70c5c3272906638068491d5e0829275b39d8634f345c187dc9ad",
+        "149dee520c482d2eb18648ef9a1c7c8ed0ff593aba878b958e806e7774228829",
     );
     coverage(name, 7);
 }
@@ -741,7 +741,7 @@ fn answer_history_manifest_covers_exact_bytes() {
     let name = "answer-history-v1";
     pin(
         name,
-        "9a475655581cc6cdaeae9875addbc63f67edfd27e814c0f39cefb87b50b4f200",
+        "79e54849b3c01df4edeb4e747db972c9a692cf526276ea4c89932303af0fc610",
     );
     coverage(name, 8);
 }
@@ -761,7 +761,7 @@ fn served_time_manifest_covers_exact_bytes() {
     let name = "served-time-v1";
     pin(
         name,
-        "bfb236803116ed512e9529cbd08f1cea3e8a085b51df9c8cc9f982262e69aede",
+        "79eb6fcf898be1e2c219036c407c1ba36209557cdc533b7b6f066a8d8874b028",
     );
     coverage(name, 3);
 }
@@ -771,7 +771,7 @@ fn windows_paths_manifest_covers_exact_bytes() {
     let name = "windows-paths-v1";
     pin(
         name,
-        "8fd1cc0ee93010d351bac3b515ab11a778283fa73ab1acfef3a0782b0d68aa65",
+        "82d9a5443f60451c3751bd70081031dd1c9df9789bd0842185b371e515a09ec3",
     );
     coverage(name, 7);
 }

@@ -63,7 +63,7 @@
             "/example/orchard/inventory.txt"
           ],
           "pattern": "/example/orchard/inventory.txt",
-          "prompt": "ALF wants to read 1 path: /example/orchard/inventory.txt",
+          "prompt": "ALF wants to read /example/orchard/inventory.txt",
           "reason": "Read the garden inventory.",
           "requesterLabel": "reserved:aft",
           "requesterName": "Agent Foundational Toolkit",
@@ -146,7 +146,7 @@
             "/example/orchard/inventory.txt"
           ],
           "pattern": "/example/orchard/inventory.txt",
-          "prompt": "ALF wants to read 1 path: /example/orchard/inventory.txt",
+          "prompt": "ALF wants to read /example/orchard/inventory.txt",
           "reason": "Read the garden inventory.",
           "requesterLabel": "reserved:aft",
           "requesterName": "Agent Foundational Toolkit",
@@ -243,7 +243,7 @@
           "/example/orchard/inventory.txt"
         ],
         "pattern": "/example/orchard/inventory.txt",
-        "prompt": "ALF wants to read 1 path: /example/orchard/inventory.txt",
+        "prompt": "ALF wants to read /example/orchard/inventory.txt",
         "reason": "Read the garden inventory.",
         "requesterLabel": "reserved:aft",
         "requesterName": "Agent Foundational Toolkit",
@@ -314,7 +314,7 @@
           "/example/orchard/inventory.txt"
         ],
         "pattern": "/example/orchard/inventory.txt",
-        "prompt": "ALF wants to read 1 path: /example/orchard/inventory.txt",
+        "prompt": "ALF wants to read /example/orchard/inventory.txt",
         "reason": "Read the garden inventory.",
         "requesterLabel": "reserved:aft",
         "requesterName": "Agent Foundational Toolkit",
@@ -388,7 +388,7 @@
               "/example/orchard/inventory.txt"
             ],
             "pattern": "/example/orchard/inventory.txt",
-            "prompt": "ALF wants to read 1 path: /example/orchard/inventory.txt",
+            "prompt": "ALF wants to read /example/orchard/inventory.txt",
             "reason": "Read the garden inventory.",
             "requesterLabel": "reserved:aft",
             "requesterName": "Agent Foundational Toolkit",
@@ -548,7 +548,7 @@
         "/example/orchard/inventory.txt"
       ],
       "pattern": "/example/orchard/inventory.txt",
-      "prompt": "ALF wants to read 1 path: /example/orchard/inventory.txt",
+      "prompt": "ALF wants to read /example/orchard/inventory.txt",
       "reason": "Read the garden inventory.",
       "requesterLabel": "reserved:aft",
       "requesterName": "Agent Foundational Toolkit",

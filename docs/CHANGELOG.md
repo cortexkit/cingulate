@@ -4,6 +4,11 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## Unreleased
 
+- The sentence on a file card names the file and no longer says "1 path": "Cedar wants to read /example/plan.md". For
+  several it says "3 files or folders in /example", and "change" instead of "write".
+- Agent Coordination can ask which cards still wait, for example before it rings for an old one after a time offline.
+  New operation `consent.open_cards`, new capability `consent-open-cards/v1`.
+
 ## 0.87.0 (ck-cingulate), 0.19.58 (cingulate-vectors)
 
 New:

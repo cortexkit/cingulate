@@ -79,7 +79,7 @@
             "C:\\Users\\zoe\\garden\\plan.txt"
           ],
           "pattern": "C:\\Users\\zoe\\garden\\**",
-          "prompt": "ALF wants to write 1 path: C:\\Users\\zoe\\garden\\plan.txt",
+          "prompt": "ALF wants to change C:\\Users\\zoe\\garden\\plan.txt",
           "reason": "Bring the garden report up to date.",
           "requesterLabel": "reserved:aft",
           "requesterName": "Agent Foundational Toolkit",
@@ -176,7 +176,7 @@
             "C:\\Users\\zoe\\garden\\plan.txt"
           ],
           "pattern": "C:\\Users\\zoe\\garden/**",
-          "prompt": "ALF wants to write 1 path: C:\\Users\\zoe\\garden\\plan.txt",
+          "prompt": "ALF wants to change C:\\Users\\zoe\\garden\\plan.txt",
           "reason": "Bring the garden report up to date.",
           "requesterLabel": "reserved:aft",
           "requesterName": "Agent Foundational Toolkit",
@@ -273,7 +273,7 @@
             "C:\\Users\\zoe\\garden\\plan.txt"
           ],
           "pattern": "C:\\**",
-          "prompt": "ALF wants to write 1 path: C:\\Users\\zoe\\garden\\plan.txt",
+          "prompt": "ALF wants to change C:\\Users\\zoe\\garden\\plan.txt",
           "reason": "Bring the garden report up to date.",
           "requesterLabel": "reserved:aft",
           "requesterName": "Agent Foundational Toolkit",

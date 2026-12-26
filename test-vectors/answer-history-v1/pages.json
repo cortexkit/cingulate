@@ -124,7 +124,7 @@
               ],
               "id": "acc_9",
               "kind": "tool_permission",
-              "prompt": "A Fonso wants to write 1 path: /Users/zoe/garden/plan.md",
+              "prompt": "A Fonso wants to change /Users/zoe/garden/plan.md",
               "subject": {
                 "agentId": "agent-marble",
                 "headAgentId": "agent-marble",
@@ -473,7 +473,7 @@
               ],
               "id": "acc_6",
               "kind": "tool_permission",
-              "prompt": "A Fonso wants to write 1 path: /Users/zoe/taxes",
+              "prompt": "A Fonso wants to change /Users/zoe/taxes",
               "subject": {
                 "agentId": "agent-cedar",
                 "headAgentId": "agent-cedar",
@@ -512,7 +512,7 @@
               ],
               "id": "acc_2",
               "kind": "tool_permission",
-              "prompt": "A Fonso wants to read 1 path: /Users/zoe/garden/beds.csv",
+              "prompt": "A Fonso wants to read /Users/zoe/garden/beds.csv",
               "subject": {
                 "agentId": "agent-cedar",
                 "headAgentId": "agent-cedar",
@@ -573,7 +573,7 @@
               ],
               "id": "acc_9",
               "kind": "tool_permission",
-              "prompt": "A Fonso wants to write 1 path: /Users/zoe/garden/plan.md",
+              "prompt": "A Fonso wants to change /Users/zoe/garden/plan.md",
               "subject": {
                 "agentId": "agent-marble",
                 "headAgentId": "agent-marble",
