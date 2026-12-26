@@ -1,13 +1,13 @@
 use super::*;
 use crate::{Clock, Options};
 use async_trait::async_trait;
-use std::{sync::Arc, time::Duration};
+use std::sync::Arc;
 use subc_client_rs::{RouteBindRequest, RouteHandle};
 use subc_protocol::{
     peer::{OperatorApp, RouteBindPeer},
     BindIdentity, Principal, RouteTarget,
 };
-use tokio::{sync::mpsc, time::Instant};
+use tokio::sync::mpsc;
 
 struct TestClock(Instant);
 #[async_trait]
@@ -308,6 +308,51 @@ async fn presence_does_not_wait_for_consent_store() {
         .await
         .unwrap();
     assert_eq!(reply["where"], "computer");
+}
+
+#[tokio::test(start_paused = true)]
+async fn setting_the_clock_back_does_not_extend_the_watch_window() {
+    use std::sync::atomic::{AtomicI64, Ordering};
+    struct Wall(AtomicI64);
+    #[async_trait]
+    impl Clock for Wall {
+        fn now_ms(&self) -> i64 {
+            self.0.load(Ordering::Relaxed)
+        }
+        async fn sleep_until(&self, ms: i64) {
+            tokio::time::sleep(Duration::from_millis((ms - self.now_ms()).max(0) as u64)).await;
+        }
+    }
+    let wall = Arc::new(Wall(AtomicI64::new(3_600_000)));
+    let h = Handler::new(Options {
+        clock: wall.clone(),
+        ..Options::default()
+    });
+    let (send, mut frames) = mpsc::unbounded_channel();
+    let watcher = h.clone();
+    let task = tokio::spawn(async move {
+        watcher
+            .handle_presence_watch_stamped(&core(), br#"{"method":"presence.watch"}"#, &Sink(send))
+            .await
+    });
+    assert_eq!(frames.recv().await.unwrap()["where"], "unknown");
+    h.presence_report(&desktop(), &report()).unwrap();
+    tokio::task::yield_now().await;
+    advance(100).await;
+    wall.0.store(100, Ordering::Relaxed);
+    h.presence_report(&desktop(), &report()).unwrap();
+    tokio::task::yield_now().await;
+    advance(149).await;
+    assert!(frames.try_recv().is_err());
+    advance(1).await;
+    let changed = tokio::time::timeout(Duration::from_millis(5), frames.recv())
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(changed["where"], "computer");
+    assert_eq!(changed["watching"][0]["seen_at_ms"], 100);
+    h.stop_watches();
+    assert_eq!(task.await.unwrap(), HandlerOutcome::Streamed);
 }
 
 #[tokio::test(start_paused = true)]

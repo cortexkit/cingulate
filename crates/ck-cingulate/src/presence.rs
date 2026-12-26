@@ -6,6 +6,7 @@ use cortexkit_presence::{summarize, Device, DeviceKind, Report, State, Summary};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use subc_client_rs::HandlerOutcome;
+use tokio::time::{sleep_until, Duration, Instant};
 
 use crate::{Handler, Reply, Stamp, WatchSink};
 
@@ -264,11 +265,13 @@ impl Handler {
         loop {
             changes.borrow_and_update();
             let (_, current, expiry) = self.presence_snapshot();
-            let now = self.inner.options.clock.now_ms();
+            // Report expiry is a wall time. The short wait to combine changes
+            // must still finish after 250 ms if the person sets the clock back.
+            let now = Instant::now();
             if sent.same_attention(&current) {
                 deadline = None;
             } else if deadline.is_none() {
-                deadline = Some(now.saturating_add(250));
+                deadline = Some(now + Duration::from_millis(250));
             }
             if deadline.is_some_and(|deadline| now >= deadline) {
                 if sink
@@ -282,16 +285,14 @@ impl Handler {
                 deadline = None;
                 continue;
             }
-            // Only the nearest expiry and a pending coalescing window need a timer.
-            let wake_at = expiry.into_iter().chain(deadline).min();
             tokio::select! {
                 _ = changes.changed() => {},
                 _ = async {
-                    match wake_at {
-                        Some(at) => self.inner.options.clock.sleep_until(at).await,
-                        None => std::future::pending::<()>().await,
-                    }
-                } => {},
+                    if let Some(at) = expiry { self.inner.options.clock.sleep_until(at).await; }
+                }, if expiry.is_some() => {},
+                _ = async {
+                    if let Some(at) = deadline { sleep_until(at).await; }
+                }, if deadline.is_some() => {},
             }
         }
     }

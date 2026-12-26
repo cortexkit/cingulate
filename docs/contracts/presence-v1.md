@@ -88,8 +88,10 @@ the current summary. Later items appear only when location, agent membership or
 inline kinds change. A timestamp-only refresh does not emit an item; the newest
 timestamps are included on the next meaningful frame or get.
 
-Changes within 250 milliseconds are coalesced. Expiry participates in the same
-coalescing window. Each stream schedules only the soonest report expiry and a
+Changes within 250 milliseconds are coalesced. This wait uses a steady clock,
+so changing the computer's time cannot extend it. Report expiry still uses the
+computer's wall clock and participates in the same coalescing window.
+Each stream schedules only the soonest report expiry and a
 pending coalescing deadline, never a periodic poll of reports. Unsubscribe,
 route close and module shutdown end the stream. Presence uses only a small map
 mutex, never the consent-store lock, and never awaits while holding it.
