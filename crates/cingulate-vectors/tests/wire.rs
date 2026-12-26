@@ -4,6 +4,8 @@
 //! because every test program links all of Approvals, which costs more than most of
 //! the tests themselves.
 
+#[path = "support/consent_requester_astrocyte_run.rs"]
+mod consent_requester_astrocyte_run;
 #[path = "support/consent_requester_callosum.rs"]
 mod consent_requester_callosum;
 #[path = "support/consent_requester_engram.rs"]
@@ -27,6 +29,7 @@ mod whole_corpus;
 
 mod wire {
     mod consent_requester_astrocyte;
+    mod consent_requester_astrocyte_run;
     mod consent_requester_callosum;
     mod consent_requester_engram;
     mod consent_requester_prefrontal;
