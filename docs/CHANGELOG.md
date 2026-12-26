@@ -4,66 +4,74 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## Unreleased
 
+New:
+
 - "Always allow on eligible public sites" can count on all your computers with a tap, like the permission for
   one website, if your setting for everyday approvals is a tap (`everyday` in `cingulate-grant` 0.6.5).
 - When you allow a saved login, the Fonso can sign in with it without asking a second time before it presses
   the button, and the card says so. The vault and all your apps have to know it first; until then, the browser
   asks twice as before. New capability `secret-sign-in/v1`; samples in `secret-sign-in-v1`.
-- Removing permissions of several services together now checks up to four services at once.
-- When you remove several permissions together, Approvals asks for your device's name only once.
-- A removal no longer appears twice in the history when Approvals can't read the record of another removal.
-- Closing the Permissions page while a service removes a permission no longer leaves the removal out of the history.
-- Backup and Restore now finds the Approvals database even when it has a name other than `store.db`.
-- Deleting the history also forgets device names that were still on their way from Connected Devices.
-  Neither a late reply to an answer nor sending the same answer again brings a name back.
-- After you delete the history, Agent Coordination can still see when a card closed, but not the
-  deleted answer. That notice stays available for 24 hours from the time the card closed.
-- After the computer's clock moves back, new cards no longer show old Fonso and project names for hours.
-- The history looks up Fonso names once per page. Older entries for Fonsos that are gone no longer hold up the others.
-- The list of open cards waits at most half a second for names, even when it needs both Fonso and computer names.
-- When another Fonso asks for the same macOS folder, the list no longer shows the first Fonso's name on the card.
-- When Approvals can't save what your apps can show, it tries again and tells services to use the older cards
-  instead of saying every app can show a new one.
-- A slow reply no longer puts a removed permission back on the list shown when its service is offline.
-  This also works when the service confirms the removal after the list arrives. A permission given again stays.
-- A notice of an open card now follows its new deadline even when Approvals was already sending notices.
-- Approvals keeps checking for ended sessions even when earlier checks are slow or a newer version filed a request.
-- A macOS folder card stays open when another session asks for it while Approvals checks whether the first one ended.
-- When a settings card opens again, the service that filed it now finds that card by its key
-  even if a newer card with the same key was withdrawn.
-- Removing a permission no longer says it was already gone when the message bus reconnects during the removal.
-  The same holds when you remove a permission you gave again and the first removal is confirmed late.
-- An answer no longer disappears for the service that asked when its permission missed the delivery deadline and
-  was then signed again without the card. The service's list of answers would have stopped at it for a day.
-- If a signed permission was already lost or can't be read, the service still gets its other answers.
-  The affected card appears without its content, as it would after a day.
+
+Cards and answers:
+
+- An answered card says whether the choice counts on all your computers or only on this one. Before, that
+  depended on the app that showed the card, so a phone could say something else than the history.
 - Sending the same answer again still works when another device shared the permission first.
-- A late reply about a permission signed before no longer stops the newly signed one from being sent.
-- Signing a permission again just after it missed its delivery deadline now queues the new signature
-  without waiting for the next cleanup.
-- Approvals no longer retries a permission after its delivery deadline, even when the deadline
-  passes while it checks the queue. Every computer would refuse it, while Approvals would count it as sent.
-- After the clock is set back, an approved permission that waits for another try is sent within a minute. It could
-  still take hours.
-- An answered card says whether the choice counts on all your computers or only on this one, even if
-  Approvals can no longer read the permission itself. Before, a phone could disagree with the history.
-- After a restore, Approvals remembers how far each service had read at the time of the backup.
-  A service can get an answer again, but another service's newer answers can no longer make it
-  skip an unread one when the clock was set back too. The same limit applies to acknowledgements.
-- A saved-secret card that a newer version filed no longer hides all other cards after the way back to an
-  older version: only its computer has no name.
-- The card for a recovery passkey doesn't hide the other cards then, either. Only that card is left out.
-- The first start prepares the store once (schema 44). An older version then refuses to open it.
+- The list of open cards waits at most half a second for names, even when it needs both Fonso and computer names.
+- A macOS folder card that two sessions asked for stays open when the first one ends, and never shows the first
+  Fonso's name for the second one.
+- The notice of an open card follows its new deadline even when Approvals was already sending notices.
+- After the computer's clock moves back, new cards no longer show old Fonso and project names for hours, and
+  updates about the device you're using come at once.
+- Approvals keeps checking for ended sessions even when earlier checks are slow.
+
+History:
+
+- When you give several permissions together, the history says which computers each one counts on.
+- It says "Allowed in part" even when the list of what you left out didn't fit.
+- It looks up all Fonso names of a page at once. Many Fonsos that are gone no longer hide the names of the others.
+- When you remove a permission of a module you installed, it shows the module's id beside its name.
+- It uses a name only if the card showed it, too, and not a very long or invisible one.
+- A removal is in the history even if you close the page before the service has answered, and it is in it once.
+- After you delete the history, the name of a device doesn't come back through a late or repeated answer.
+
+Removing permissions:
+
+- Removing a permission no longer says it was already gone when the message bus is quicker than the service.
+- A slow reply no longer puts a removed permission back on the list shown when its service is offline.
+- Removing permissions of several services together checks up to four services at once and asks for your
+  device's name only once.
+- If a permission ends while you prepare to confirm it, Approvals says that it changed, not that it's too large.
 - The contract says when an app may announce "Verify it's you" for a removal: for a "Don't allow", not for
   an ordinary permission. Alfonso showed the hint for both, although nobody was asked.
-- Publishing a release now checks older builds too, not just the latest 100, before choosing the files to publish.
-- When you give several permissions together, the history now says which computers each one counts on.
-- When you remove a permission of a module you installed, the history shows its id beside its name.
-- The history now leaves out long or invisible names when the permission card does.
-- If a permission ends while you prepare to confirm it, Approvals no longer says it's too large.
-- The history now says "Allowed in part" even when the list of what you left out didn't fit.
-- The list of open cards now fits the size limit even when an app asks for many features.
-- Setting the clock back no longer delays updates about which device you're using.
+
+Permissions for all computers:
+
+- A late reply about a permission signed before no longer stops the newly signed one from being sent.
+- A permission that you sign again just after its delivery deadline is sent. Before, the old one was kept,
+  and neither arrived.
+- A permission is no longer sent after its delivery deadline. Every computer would refuse it, while Approvals
+  would count it as sent.
+- After the clock is set back, an approved permission that waits for another try is sent within a minute.
+
+For the services that ask:
+
+- One answer whose signed permission is lost or can't be read no longer stops the list of the others. It comes
+  without its content, as it would after a day.
+- After a restore from a backup, a service misses no answer, even if the clock was set back as well. Approvals
+  remembers how far each service has read. An answer can come a second time.
+- `consent.get` by key finds a settings card that opened again, even if a newer one was withdrawn.
+- After the history was deleted, `consent.outcomes` still says for a day that a card was closed.
+- `consent.app_features` refuses when Approvals can't save what an app has just named, instead of answering
+  with an older list.
+- A list page stays below 3 MiB even when an app names many features.
+
+The store and releases:
+
+- The first start prepares the store once (schema 44). An older version then refuses to open it.
+- A card that a newer version filed no longer hides all other cards after the way back to an older version.
+- Backup and Restore finds the Approvals database even when it has a name other than `store.db`.
+- Publishing a release checks older builds too, not just the latest 100, before choosing the files to publish.
 
 ## 0.86.0 (ck-cingulate), 0.19.57 (cingulate-vectors)
 
