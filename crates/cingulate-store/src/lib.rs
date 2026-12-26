@@ -1283,7 +1283,15 @@ impl ConsentStore {
     /// params, sweeps globally, then calls this. Expiry is rechecked inside the
     /// transaction, before choice checks, so time can never grant.
     pub fn answer(&self, id: &str, choice: &str, now_ms: i64) -> Result<Mutation<AnswerOutcome>> {
-        self.answer_from_device(id, choice, None, now_ms)
+        self.answer_with_card_picks(
+            id,
+            choice,
+            AnswerProvenance::default(),
+            None,
+            None,
+            CardPicksAnswer::default(),
+            now_ms,
+        )
     }
 
     pub fn answer_from_device(
@@ -1293,56 +1301,15 @@ impl ConsentStore {
         device: Option<&str>,
         now_ms: i64,
     ) -> Result<Mutation<AnswerOutcome>> {
-        self.answer_with_envelope(id, choice, device, None, now_ms)
-    }
-
-    pub fn answer_with_envelope(
-        &self,
-        id: &str,
-        choice: &str,
-        device: Option<&str>,
-        envelope: Option<&str>,
-        now_ms: i64,
-    ) -> Result<Mutation<AnswerOutcome>> {
-        self.answer_with_provenance(
+        self.answer_with_card_picks(
             id,
             choice,
             AnswerProvenance {
                 device,
                 surface: None,
             },
-            envelope,
-            now_ms,
-        )
-    }
-
-    pub fn answer_with_provenance(
-        &self,
-        id: &str,
-        choice: &str,
-        provenance: AnswerProvenance<'_>,
-        envelope: Option<&str>,
-        now_ms: i64,
-    ) -> Result<Mutation<AnswerOutcome>> {
-        self.answer_with_inputs(id, choice, provenance, envelope, None, now_ms)
-    }
-
-    #[allow(clippy::too_many_arguments)]
-    pub fn answer_with_inputs(
-        &self,
-        id: &str,
-        choice: &str,
-        provenance: AnswerProvenance<'_>,
-        envelope: Option<&str>,
-        inputs: Option<&Value>,
-        now_ms: i64,
-    ) -> Result<Mutation<AnswerOutcome>> {
-        self.answer_with_card_picks(
-            id,
-            choice,
-            provenance,
-            envelope,
-            inputs,
+            None,
+            None,
             CardPicksAnswer::default(),
             now_ms,
         )

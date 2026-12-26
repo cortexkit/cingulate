@@ -416,8 +416,20 @@ fn what_was_not_allowed_is_listed_apart() {
             "issued_at_ms":1000})
         .to_string();
         let envelope = URL_SAFE_NO_PAD.encode(envelope);
+        let provenance = AnswerProvenance {
+            device: Some(PHONE),
+            surface: None,
+        };
         f.db()
-            .answer_with_envelope(&id, "allow", Some(PHONE), Some(&envelope), 1001)
+            .answer_with_card_picks(
+                &id,
+                "allow",
+                provenance,
+                Some(&envelope),
+                None,
+                CardPicksAnswer::default(),
+                1001,
+            )
             .unwrap();
         let entry = f.entry(&id);
         // The next card needs the same request ids.
@@ -454,12 +466,13 @@ fn what_a_person_typed_and_read_is_never_in_an_entry() {
     let sealed = json!([{"id":"password","enc":URL_SAFE_NO_PAD.encode([42; 32]),
         "ciphertext":URL_SAFE_NO_PAD.encode([43; 37])}]);
     f.db()
-        .answer_with_inputs(
+        .answer_with_card_picks(
             &typed,
             "allow_once",
             AnswerProvenance::default(),
             None,
             Some(&sealed),
+            CardPicksAnswer::default(),
             1001,
         )
         .unwrap();

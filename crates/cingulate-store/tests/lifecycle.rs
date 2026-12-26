@@ -2150,14 +2150,14 @@ fn development_local_operator_permission_answer_requires_explicit_authority() {
         answered_by: None,
     };
     let refused = store
-        .access_answer_from_operator(&id, answer(), None, false, 101)
+        .access_answer_with_presence(&id, answer(), None, false, false, 101)
         .unwrap()
         .unwrap();
     assert_eq!(refused.code.as_deref(), Some("access_wrong_leg"));
     assert!(!refused.changed);
     assert_eq!(refused.record.state, "pending:user");
     let accepted = store
-        .access_answer_from_operator(&id, answer(), None, true, 102)
+        .access_answer_with_presence(&id, answer(), None, true, false, 102)
         .unwrap()
         .unwrap();
     assert_eq!(accepted.code, None);

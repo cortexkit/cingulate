@@ -731,34 +731,12 @@ impl ConsentStore {
         answer: AccessAnswer,
         now: i64,
     ) -> Result<Option<AccessMutation>> {
-        self.access_answer_from_device(id, answer, None, now)
+        self.access_answer_with_presence(id, answer, None, false, false, now)
     }
 
-    pub fn access_answer_from_device(
-        &self,
-        id: &str,
-        answer: AccessAnswer,
-        device: Option<&str>,
-        now: i64,
-    ) -> Result<Option<AccessMutation>> {
-        self.access_answer_from_operator(id, answer, device, false, now)
-    }
-
-    /// Answer with operator authority established by the caller's trusted route
-    /// stamp. This qualifies a user-leg answer without changing its audit principal
-    /// or device; it does not authorize head-leg answers.
-    pub fn access_answer_from_operator(
-        &self,
-        id: &str,
-        answer: AccessAnswer,
-        device: Option<&str>,
-        operator_authorized: bool,
-        now: i64,
-    ) -> Result<Option<AccessMutation>> {
-        self.access_answer_with_presence(id, answer, device, operator_authorized, false, now)
-    }
-
-    /// `presence_verified` comes from the serving module, not the answer body.
+    /// Operator authority and verified presence come from the serving module,
+    /// not the answer body. Operator authority does not authorize answers from a head agent
+    /// and does not change the recorded principal or device.
     pub fn access_answer_with_presence(
         &self,
         id: &str,

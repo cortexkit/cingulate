@@ -135,7 +135,15 @@ impl Scratch {
             surface: Some("operator_app"),
         };
         self.db()
-            .answer_with_provenance(id, choice, here, None, now)
+            .answer_with_card_picks(
+                id,
+                choice,
+                here,
+                None,
+                None,
+                CardPicksAnswer::default(),
+                now,
+            )
             .map(|answer| answer.value)
     }
 
@@ -242,7 +250,14 @@ fn a_permission_request_says_who_answered_and_from_where() {
     });
     let own = f.ask("worker", "worker", |_| {});
     f.db()
-        .access_answer_from_device(&phone, person(None, "deny"), Some(PHONE), 1001)
+        .access_answer_with_presence(
+            &phone,
+            person(None, "deny"),
+            Some(PHONE),
+            false,
+            false,
+            1001,
+        )
         .unwrap();
     f.db()
         .access_answer_with_presence(

@@ -844,9 +844,21 @@ mod tests {
     }
 
     #[test]
-    fn config_plan_reopened_unsigned_decline_with_envelope() {
+    fn config_plan_reopened_unsigned_decline_through_card_answer() {
         assert_reopened_unsigned_decline(|store, id, choice| {
-            store.answer_with_envelope(id, choice, Some("fake-phone"), None, 103)
+            let provenance = AnswerProvenance {
+                device: Some("fake-phone"),
+                surface: None,
+            };
+            store.answer_with_card_picks(
+                id,
+                choice,
+                provenance,
+                None,
+                None,
+                CardPicksAnswer::default(),
+                103,
+            )
         });
     }
 

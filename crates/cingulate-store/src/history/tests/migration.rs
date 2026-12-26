@@ -71,7 +71,14 @@ fn a_request_from_an_older_version_lacks_what_was_not_recorded() {
     let mut f = Scratch::new();
     let id = f.ask("head", "old", |_| {});
     f.db()
-        .access_answer_from_device(&id, person(None, "allow_once"), Some(PHONE), 1001)
+        .access_answer_with_presence(
+            &id,
+            person(None, "allow_once"),
+            Some(PHONE),
+            false,
+            false,
+            1001,
+        )
         .unwrap();
     before_38(&f);
     f.sql(
