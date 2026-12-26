@@ -44,18 +44,15 @@ impl PendingRevokes {
 /// an earlier removal on this one.
 pub(super) fn asked_before(
     revokes: &[UnconfirmedRevoke],
-    module: &str,
-    id: &str,
     row: Option<&Value>,
     all_computers: bool,
 ) -> bool {
     revokes
         .iter()
-        .filter(|revoke| revoke.event.module == module)
         .filter(|revoke| !all_computers || revoke.event.fleet.is_some())
-        .any(|revoke| match row.and_then(Value::as_object) {
-            Some(row) => ends(revoke, row),
-            None => revoke.event.grant_id == id,
+        .any(|revoke| {
+            row.and_then(Value::as_object)
+                .is_none_or(|row| ends(revoke, row))
         })
 }
 

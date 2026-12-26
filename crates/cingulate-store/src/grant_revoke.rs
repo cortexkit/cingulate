@@ -592,18 +592,36 @@ impl ConsentStore {
     }
 
     pub fn pending_permission_revokes(&self) -> Result<Vec<UnconfirmedRevoke>> {
+        self.unconfirmed_revokes(None)
+    }
+
+    pub fn pending_permission_revokes_for(
+        &self,
+        module: &str,
+        id: &str,
+    ) -> Result<Vec<UnconfirmedRevoke>> {
+        self.unconfirmed_revokes(Some((module, id)))
+    }
+
+    fn unconfirmed_revokes(&self, target: Option<(&str, &str)>) -> Result<Vec<UnconfirmedRevoke>> {
+        const PENDING: &str = "SELECT revoke_id,module,grant_id,granted_at_ms,requested_at_ms,last_published_at_ms,fleet,device_check, \
+            max(coalesce(renewed_at_ms,requested_at_ms),requested_at_ms) \
+            FROM grant_revokes WHERE confirmed_at_ms IS NULL";
         self.read(|conn| {
-            let mut stmt = conn.prepare(
-                "SELECT revoke_id,module,grant_id,granted_at_ms,requested_at_ms,last_published_at_ms,fleet,device_check, \
-                        max(coalesce(renewed_at_ms,requested_at_ms),requested_at_ms) \
-                 FROM grant_revokes WHERE confirmed_at_ms IS NULL",
-            )?;
-            let rows = stmt.query_map([], |row| {
+            let read = |row: &Row<'_>| {
                 Ok(UnconfirmedRevoke {
                     event: read_pending(row)?.event,
                     last_requested_at_ms: row.get(8)?,
                 })
-            })?;
+            };
+            let mut stmt;
+            let rows = if let Some((module, id)) = target {
+                stmt = conn.prepare_cached(&format!("{PENDING} AND module=?1 AND grant_id=?2"))?;
+                stmt.query_map([module, id], read)?
+            } else {
+                stmt = conn.prepare_cached(PENDING)?;
+                stmt.query_map([], read)?
+            };
             Ok(rows.collect::<rusqlite::Result<_>>()?)
         })
     }

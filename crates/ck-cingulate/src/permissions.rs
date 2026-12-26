@@ -834,6 +834,7 @@ impl Handler {
             Err(outcome) => return Ok(scoped.refuse(outcome)),
         };
         let mut results = Vec::with_capacity(count);
+        let mut device_to_remember = stamp.answering_device();
         for ((target, prepared), reviewed) in scoped.targets.iter().zip(prepared).zip(&reviewed) {
             let provider = providers[target.module];
             let row = prepared.snapshot.as_ref();
@@ -910,6 +911,7 @@ impl Handler {
                     name,
                     scoped.all,
                     checked,
+                    &mut device_to_remember,
                 )
                 .await;
             }
@@ -928,9 +930,8 @@ impl Handler {
         let guard = self.inner.store.lock().await;
         let pending = guard
             .as_ref()
-            .and_then(|store| store.pending_permission_revokes().ok());
-        pending
-            .is_some_and(|revokes| pending::asked_before(&revokes, module, id, row, all_computers))
+            .and_then(|store| store.pending_permission_revokes_for(module, id).ok());
+        pending.is_some_and(|revokes| pending::asked_before(&revokes, row, all_computers))
     }
 
     /// Write a removal into the history, unless nothing was removed.
@@ -944,6 +945,7 @@ impl Handler {
         module: &str,
         all_computers: bool,
         verified: bool,
+        device_to_remember: &mut Option<&str>,
     ) {
         if !matches!(
             outcome["outcome"].as_str(),
@@ -959,6 +961,10 @@ impl Handler {
         };
         self.record_removed_permission(stamp, removed, verified)
             .await;
+        // All the entries of this removal name the same device.
+        if let Some(device) = device_to_remember.take() {
+            self.keep_answering_device(device);
+        }
     }
 }
 
@@ -1215,6 +1221,7 @@ impl Handler {
                     display_names.get(module).map_or(module, String::as_str),
                     false,
                     check.is_some(),
+                    &mut stamp.answering_device(),
                 )
                 .await;
             }

@@ -121,6 +121,55 @@ async fn a_removed_permission_has_one_entry() {
 }
 
 #[tokio::test]
+async fn an_unreadable_removal_elsewhere_does_not_duplicate_a_history_entry() {
+    let f = open(mail_module(json!([mail("one"), mail("two")]))).await;
+    let target = json!({"module":"plexus","id":"one"});
+    revoke(&f, target.clone()).await;
+    revoke(&f, json!({"module":"plexus","id":"two"})).await;
+    assert_eq!(
+        f.sql()
+            .execute(
+                "UPDATE grant_revokes SET fleet='unreadable' WHERE grant_id='two'",
+                []
+            )
+            .unwrap(),
+        1
+    );
+    revoke(&f, target).await;
+    assert_eq!(entries(&f).await.len(), 2);
+}
+
+#[tokio::test]
+async fn a_removal_of_several_permissions_looks_up_the_device_name_once() {
+    struct CountNames(Runtime, Mutex<usize>);
+    #[async_trait]
+    impl PermissionsRuntime for CountNames {
+        async fn catalog(&self) -> Result<PermissionsCatalog, String> {
+            self.0.catalog().await
+        }
+        async fn call(
+            &self,
+            module: &str,
+            method: &str,
+            params: Value,
+        ) -> Result<Value, PermissionsCallError> {
+            if method == "callosum.device_names" {
+                *self.1.lock().unwrap() += 1;
+            }
+            self.0.call(module, method, params).await
+        }
+    }
+    let provider = mail_module(json!([mail("a"), mail("b"), mail("c")]));
+    let runtime = Arc::new(CountNames(Runtime::new(vec![provider]), Mutex::new(0)));
+    let f = DurableFixture::open(runtime.clone(), false).await;
+    let targets = ["a", "b", "c"].map(|id| json!({"module":"plexus","id":id}));
+    let reply = revoke(&f, json!({"scope":"this_computer","targets":targets})).await;
+    assert_eq!(reply["results"].as_array().unwrap().len(), 3);
+    tokio::task::yield_now().await;
+    assert_eq!(*runtime.1.lock().unwrap(), 1);
+}
+
+#[tokio::test]
 async fn every_target_of_one_removal_has_its_entry() {
     let mut provider = mail_module(json!([shared("a"), mail("b")]));
     provider.capabilities.push("grant-revoke-fleet/v1".into());

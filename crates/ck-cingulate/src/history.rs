@@ -295,9 +295,6 @@ impl Handler {
                 "could not write a removed permission into the history"
             );
         }
-        if let Some(device) = by.device {
-            self.keep_answering_device(device);
-        }
     }
 
     /// Delete the history, after the person has verified who they are on the device
