@@ -22,6 +22,7 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 - The first start prepares the store once (schema 44). An older version then refuses to open it.
 - A saved-secret card that a newer version filed no longer hides all other cards after the way back to an
   older version: only its computer has no name.
+- The card for a recovery passkey doesn't hide the other cards then, either. Only that card is left out.
 - The contract says when an app may announce "Verify it's you" for a removal: for a "Don't allow", not for
   an ordinary permission. Alfonso showed the hint for both, although nobody was asked.
 

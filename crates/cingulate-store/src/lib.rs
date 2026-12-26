@@ -1270,12 +1270,12 @@ impl ConsentStore {
     /// Fetch pending recovery passkey cards for the same read of names.
     pub fn pending_vault_recovery_passkey(&self, now_ms: i64) -> Result<Vec<ElicitationRecord>> {
         self.read(|conn| {
-            let mut query = conn.prepare(
-                "SELECT record_json FROM elicitation_records \
+            readable(
+                conn,
+                "SELECT elicitation_id,record_json FROM elicitation_records \
                  WHERE state='pending' AND vault_recovery_passkey=1 AND expires_at_ms>?1",
-            )?;
-            let rows = query.query_map([now_ms], |row| row.get::<_, String>(0))?;
-            rows.map(|row| Ok(serde_json::from_str(&row?)?)).collect()
+                [now_ms],
+            )
         })
     }
 

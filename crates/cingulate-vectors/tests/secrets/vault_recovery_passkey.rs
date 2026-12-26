@@ -244,6 +244,30 @@ async fn the_card_names_the_computer_as_soon_as_its_name_is_known() {
     assert_eq!(reply["elicitation"]["prompt"], sentence("Studio"));
 }
 
+/// A person can go back to an older version while such a card is open.
+#[tokio::test]
+async fn a_recovery_card_from_a_newer_version_hides_no_other_card() {
+    let statement = vector(CORPUS, "cases.json")["statement"].clone();
+    let f = Fixture::open(None).await;
+    f.clock.set(statement["issued_at_ms"].as_i64().unwrap());
+    let owner = bind("claustrum", principal("claustrum"), RouteBindPeer::new());
+    f.request(&owner, filing(&encode(&statement))).await;
+    f.sql()
+        .execute(
+            "UPDATE elicitation_records SET record_json=json_set(record_json,'$.request.newer_member',1)",
+            [],
+        )
+        .unwrap();
+    let known = f.request(&stamp("direct"), support::app_body()).await;
+    let list = json!({"clientFeatures":[FEATURE]});
+    let list = f
+        .ok(&phone(Some("production")), "consent.list_pending", list)
+        .await;
+    let shown = list["records"].as_array().unwrap();
+    assert_eq!(shown.len(), 1);
+    assert_eq!(shown[0]["elicitationId"], known);
+}
+
 #[tokio::test]
 async fn vault_recovery_passkey_serves_production_phones_and_trusted_desktop_with_renderer() {
     let f = Fixture::open(None).await;
