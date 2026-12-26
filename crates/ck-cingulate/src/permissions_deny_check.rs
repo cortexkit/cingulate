@@ -89,11 +89,10 @@ fn row_label(row: &Value) -> Option<String> {
     // An installed module's label is only its own claim, so the check also names
     // its module_id; otherwise a label alone could pass it off as another program.
     let holder_name = if holder.get("kind").and_then(Value::as_str) == Some("installed_module") {
-        match (text(&holder["module_id"]), text(&holder["label"])) {
-            (Some(id), Some(label)) if label != id => Some(format!("{label} ({id})")),
-            (Some(id), _) => Some(id),
-            (None, label) => label,
-        }
+        cingulate_store::RemovedPermission::installed_module_name(
+            text(&holder["module_id"]),
+            text(&holder["label"]),
+        )
     } else {
         text(&holder["label"])
     };

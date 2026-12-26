@@ -41,6 +41,7 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
   an ordinary permission. Alfonso showed the hint for both, although nobody was asked.
 - Publishing a release now checks older builds too, not just the latest 100, before choosing the files to publish.
 - When you give several permissions together, the history now says which computers each one counts on.
+- When you remove a permission of a module you installed, the history shows its id beside its name.
 
 ## 0.86.0 (ck-cingulate), 0.19.57 (cingulate-vectors)
 

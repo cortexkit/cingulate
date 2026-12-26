@@ -539,6 +539,34 @@ fn an_entry_stays_after_the_card_is_deleted() {
 }
 
 #[test]
+fn a_removed_permission_names_the_installed_module_even_without_a_label() {
+    let f = Scratch::new();
+    for (label, expected) in [
+        (None, "key-guard"),
+        (Some("key-guard"), "key-guard"),
+        (Some("Key Guard"), "Key Guard (key-guard)"),
+    ] {
+        let mut row = json!({"holder":{"kind":"installed_module", "module_id":"key-guard"}});
+        if let Some(name) = label {
+            row["holder"]["label"] = json!(name);
+        }
+        f.db()
+            .record_removed_permission(
+                RemovedPermission {
+                    summary: "Removed: Change messages",
+                    row: Some(&row),
+                    module: "Agent Coordination",
+                    all_computers: false,
+                },
+                HistoryPerson::default(),
+                1001,
+            )
+            .unwrap();
+        assert_eq!(f.shown()[0]["subject"]["label"], expected);
+    }
+}
+
+#[test]
 fn a_large_entry_is_shortened_and_the_answer_is_recorded() {
     let f = Scratch::new();
     let mut large = consent();

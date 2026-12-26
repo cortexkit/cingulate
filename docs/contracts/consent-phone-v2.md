@@ -661,6 +661,8 @@ this one is a new removal.
   `Removed a "Don't allow": ` and its `scope_label`. When the permission couldn't be
   read, it says so.
 - `subject` is who had it: `agentId` for a Fonso, a `label` for others.
+  For an `installed_module` this label is `module_id` alone, or `label (module_id)`
+  if the module supplied a different name, as in the removal question.
 - `details` has the permission's own texts, the module that kept it, and where it
   was removed.
 - `choice` has the id `this_computer` or `all_computers`, the effect `remove` and

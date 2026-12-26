@@ -39,6 +39,18 @@ pub struct RemovedPermission<'a> {
     pub all_computers: bool,
 }
 
+impl RemovedPermission<'_> {
+    /// An installed module chooses its own label. Both the confirmation and the
+    /// history need the id too, even when two modules choose the same name.
+    pub fn installed_module_name(id: Option<String>, label: Option<String>) -> Option<String> {
+        match (id, label) {
+            (Some(id), Some(label)) if label != id => Some(format!("{label} ({id})")),
+            (Some(id), _) => Some(id),
+            (None, label) => label,
+        }
+    }
+}
+
 impl ConsentStore {
     pub fn record_removed_permission(
         &self,
@@ -132,16 +144,21 @@ fn holder(row: &Value) -> Option<EntrySubject> {
             .next();
         last.map(str::to_owned)
     });
-    let label = text(&holder["label"])
-        .or_else(|| agent_id.clone())
-        .or_else(|| match kind {
-            "project" => project.as_ref().map(|name| format!("Everyone in {name}")),
-            "operator" => Some("You".into()),
-            "module" => text(&holder["module_id"]),
-            "enrolled" => text(&holder["name"]),
-            "flow" => text(&holder["flow_id"]),
-            _ => None,
-        })?;
+    let label = text(&holder["label"]);
+    let label = if kind == "installed_module" {
+        RemovedPermission::installed_module_name(text(&holder["module_id"]), label)
+    } else {
+        label
+    }
+    .or_else(|| agent_id.clone())
+    .or_else(|| match kind {
+        "project" => project.as_ref().map(|name| format!("Everyone in {name}")),
+        "operator" => Some("You".into()),
+        "module" => text(&holder["module_id"]),
+        "enrolled" => text(&holder["name"]),
+        "flow" => text(&holder["flow_id"]),
+        _ => None,
+    })?;
     Some(EntrySubject {
         head_agent_id: agent_id.clone(),
         agent_id,
