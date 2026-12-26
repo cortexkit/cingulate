@@ -75,6 +75,7 @@ mod whole_corpus;
 
 mod grants {
     mod apple_mail_send_card;
+    mod automation_cards;
     mod basal_flow_install_cards;
     mod bot_grants_served;
     mod flow_card_structure;

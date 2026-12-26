@@ -474,6 +474,79 @@ async fn a_card_that_nobody_waits_for_moves_to_the_next_run_of_the_same_fonso() 
     );
 }
 
+/// The recorded requests of a program that ends before its card is answered, and of
+/// the next one that asks the same.
+#[tokio::test]
+async fn a_recorded_waiting_card_goes_over_with_its_text_to_the_next_program() {
+    let recorded = |text| -> Value { serde_json::from_str(text).unwrap() };
+    let filing = recorded(include_str!(
+        "fixtures/service-waiting-cards-v1/filing.json"
+    ));
+    let detach = recorded(include_str!(
+        "fixtures/service-waiting-cards-v1/detach.json"
+    ));
+    let refiling = recorded(include_str!(
+        "fixtures/service-waiting-cards-v1/refiling.json"
+    ));
+    let f = Fixture::new().await;
+    // Only a device with an id of its own can open the text.
+    let phone = Stamp::from_bind(
+        &RouteBindRequest::new(
+            RouteHandle::detached(2, 1),
+            RouteTarget::ManagementSurface {
+                module_id: "cingulate".into(),
+            },
+            BindIdentity::new(format!("fed-phone:{}", "1".repeat(32)), "phone"),
+        )
+        .with_principal(principal("callosum")),
+    );
+    let program = |number, sent: &Value| {
+        let session = sent["session"].as_str().unwrap();
+        in_session("plexus", number, session, "agent-alf")
+    };
+    let send = |stamp: Stamp, sent: &Value, id: Option<&str>| {
+        let request = &sent["request"];
+        let method = request["method"].as_str().unwrap().to_owned();
+        let mut params = request["params"].clone();
+        if let Some(id) = id {
+            params["elicitation_id"] = json!(id);
+        }
+        let f = &f;
+        async move { f.ok(&stamp, &method, params).await }
+    };
+    let start = f.clock.0.borrow().to_owned();
+    let filed = send(program(11, &filing), &filing, None).await;
+    let id = filed["elicitation_id"].as_str().unwrap();
+    let app = json!({"elicitationId":id,"clientFeatures":["transient-preview"]});
+    let opened = f.ok(&phone, "consent.preview_open", app.clone()).await;
+    let text = &filing["request"]["params"]["transient_preview"]["text"];
+    assert_eq!(opened["text"], *text);
+
+    // The module says on its own route that the program is over.
+    assert!(detach["session"].is_null());
+    let own_route = Stamp::from_principal(Some(&principal("plexus")));
+    send(own_route, &detach, Some(id)).await;
+    f.clock.0.send_replace(start + 300_000);
+    let next = program(12, &refiling);
+    let refiled = send(next.clone(), &refiling, None).await;
+    assert_eq!(refiled["elicitation_id"], id);
+    let card = f.ok(&phone, "consent.get", app.clone()).await;
+    assert_eq!(card["expiresAtMs"], start + 86_400_000);
+    // A person who has read the text can still press.
+    let mut answer = app;
+    answer["choiceId"] = json!("approve");
+    answer["previewChallenge"] = opened["challenge"].clone();
+    let answered = f.ok(&phone, "consent.answer", answer).await;
+    assert_eq!(answered["ok"], true, "{answered}");
+    let own = json!({"elicitation_id":id});
+    let read = f.ok(&next, "consent.get", own.clone()).await;
+    assert_eq!(read["answered_choice_id"], "approve");
+    let digest = &filing["request"]["params"]["args_digest"];
+    assert_eq!(read["args_digest"], *digest);
+    let gone = f.call(&program(11, &filing), "consent.get", own).await;
+    assert_eq!(gone, Err("elicitation_not_owner".into()));
+}
+
 #[tokio::test]
 async fn plexus_late_answer_notice_names_plexus_as_requester() {
     let f = Fixture::new().await;
