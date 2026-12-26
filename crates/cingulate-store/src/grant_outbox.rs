@@ -83,6 +83,8 @@ impl ConsentStore {
         denial: impl Fn(&str, &str) -> Option<HistoryDenial<'a>>,
     ) -> Result<Vec<RecordPublish>> {
         self.transaction(|tx| {
+            // A renewal can arrive after the deadline but before the next sweep.
+            expire(tx, now_ms)?;
             let mut results: Vec<RecordPublish> = Vec::new();
             let (mut grants, mut lifts) = (Vec::new(), Vec::new());
             for (index, record) in records.iter().enumerate() {

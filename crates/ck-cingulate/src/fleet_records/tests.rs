@@ -1674,7 +1674,7 @@ async fn the_first_container_of_a_permission_stays_here_and_at_the_hub() {
     assert_eq!(hub.values[&format!("grant.{OTHER_ID}")].1, at_hub);
 }
 
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn a_new_signature_takes_the_place_of_one_that_was_never_delivered() {
     let (dir, handler) = publisher().await;
     let first = signed(GRANT_ID, "list", NOW, 1);
@@ -1683,13 +1683,17 @@ async fn a_new_signature_takes_the_place_of_one_that_was_never_delivered() {
         async { handler.dispatch(&desktop(), RECORD_PUBLISH, params).await }
     };
     publish(&first).await.unwrap();
-    let db = cingulate_store::sqlite_store_path(dir.path().to_str().unwrap(), "ck-cingulate");
-    rusqlite::Connection::open(db)
-        .unwrap()
-        .execute("UPDATE grant_card_outbox SET state='expired'", [])
-        .unwrap();
-    let second = signed(GRANT_ID, "list", NOW + 5, 1);
+    tokio::time::advance(Duration::from_millis(60_000)).await;
+    let second = signed(GRANT_ID, "list", NOW + 60_000, 1);
+    let at_deadline = publish(&second).await.unwrap();
+    assert_eq!(
+        at_deadline["records"][0]["record_digest"],
+        record_digest(&first)
+    );
+    tokio::time::advance(Duration::from_millis(1)).await;
+    assert_eq!(outbox(&dir).0, "unpublished", "no sweep yet");
     let reply = publish(&second).await.unwrap();
+    assert_eq!(reply["records"][0]["record_digest"], record_digest(&second));
     assert_eq!(reply["records"][0]["state"], "queued");
     assert!(reply["records"][0].get("stays_b64url").is_none());
     assert_eq!(

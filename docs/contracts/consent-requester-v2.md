@@ -2087,6 +2087,8 @@ container for a permission that is already queued or published, with the same id
 the same `payload_digest`, changes nothing. If its bytes are different,
 `stays_b64url` holds the container that stays, and `record_digest` is that one's:
 **go on with that record, because status and results are kept under its digest.**
+Once an unpublished permission's delivery deadline has passed, a fresh container
+for the same permission takes its place, even before the next sweep (0.87.0).
 Another payload under the same id refuses `elicitation_request_conflict`.
 
 **Lifts** end [shared denials](permissions-v1.md#shared-denials). A lift has no payload,

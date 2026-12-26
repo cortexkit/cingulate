@@ -311,13 +311,12 @@ impl Handler {
             crate::history::person(stamp, false)
         };
         let denials = self.history_denials(&records);
-        let now = self.inner.options.clock.now_ms();
         let results = self
             .with_store(|store| {
                 store.publish_records(
                     &records,
                     FIELD,
-                    now,
+                    self.inner.options.clock.now_ms(),
                     by,
                     |id| {
                         names?
