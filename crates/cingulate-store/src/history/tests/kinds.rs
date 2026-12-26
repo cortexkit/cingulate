@@ -149,6 +149,61 @@ fn answer(f: &Scratch, id: &str, params: &Value, choice: &str) -> AnswerOutcome 
     result.unwrap().value
 }
 
+#[test]
+fn each_group_of_permissions_names_its_own_computers_with_or_without_a_card() {
+    use super::options::input::{agent, Permission, LAPTOP, PACKAGE, STUDIO};
+    let entry = |id, name, machine: &str| {
+        let mut permission = Permission::new(id, "plexus", 1000);
+        permission.decision = cingulate_grant::Decision::KeepExisting;
+        permission.rows[0].holder = agent(name);
+        permission.filed_for(vec![machine.to_owned()])
+    };
+    let records = [
+        entry(1, "cedar", LAPTOP),
+        entry(2, "birch", LAPTOP),
+        entry(3, "oak", STUDIO),
+    ];
+    let filing = json!({"kind":"grant","grant":{"records":records}});
+    let card = Scratch::new();
+    let id = card.file(filing.clone());
+    answer(&card, &id, &filing, "approve");
+    let permission = format!("{PACKAGE} · Can send: Send an email");
+    let expected = pairs([
+        ("{agent:agent-cedar}", permission.as_str()),
+        ("{agent:agent-birch}", permission.as_str()),
+        ("Computers", &computer(LAPTOP)),
+        ("{agent:agent-oak}", permission.as_str()),
+        ("Computers", &computer(STUDIO)),
+    ]);
+    assert_eq!(card.entry(&id)["details"], expected);
+
+    let approved = card
+        .db()
+        .get_owned_inputs(&identity().owner, &id, 1002)
+        .unwrap();
+    let records: Vec<_> = approved
+        .batch_grant_containers
+        .unwrap()
+        .iter()
+        .map(|entry| {
+            let bytes = URL_SAFE_NO_PAD.decode(&entry.container_b64url).unwrap();
+            cingulate_decode::SignedRecord::decode(&bytes).unwrap()
+        })
+        .collect();
+    let page = Scratch::new();
+    page.db()
+        .publish_records(
+            &records,
+            "containers_b64url",
+            1002,
+            HistoryPerson::default(),
+            |_| None,
+            |_, _| None,
+        )
+        .unwrap();
+    assert_eq!(page.rows()[0].4["details"], expected);
+}
+
 /// Every string of a card that must not get into its entry, by member name.
 fn secrets_of(value: &Value, found: &mut Vec<String>) {
     const MEMBERS: [&str; 19] = [

@@ -40,6 +40,7 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 - The contract says when an app may announce "Verify it's you" for a removal: for a "Don't allow", not for
   an ordinary permission. Alfonso showed the hint for both, although nobody was asked.
 - Publishing a release now checks older builds too, not just the latest 100, before choosing the files to publish.
+- When you give several permissions together, the history now says which computers each one counts on.
 
 ## 0.86.0 (ck-cingulate), 0.19.57 (cingulate-vectors)
 

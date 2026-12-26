@@ -1,6 +1,6 @@
 //! The pairs of an entry that say what exactly a card asked for, where its title,
 //! prompt and facts don't. Grant cards and secrets get the words their cards use.
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use cingulate_decode::{
     ConfigFieldText, ConfigFileOperation, ConfigOperation, ConfigPlan, ConfigPolicyKind,
@@ -444,15 +444,16 @@ pub(super) fn permissions<'a>(
     details: &mut Vec<Pair>,
 ) {
     let names = placeholders(payloads.iter().copied(), filed);
-    let mut computers = BTreeSet::new();
-    for payload in payloads {
-        let card = render(payload, &names);
-        details.extend(rows(payload, &card.rows, coverage));
-        computers.extend(payload.computers().iter().map(|id| computer(id)));
+    // Keep filing order. A single combined list would lose which permission
+    // counts on which computer when the records have different destinations.
+    for group in payloads.chunk_by(|a, b| a.computers() == b.computers()) {
+        for payload in group {
+            let card = render(payload, &names);
+            details.extend(rows(payload, &card.rows, coverage));
+        }
+        let computers: Vec<_> = group[0].computers().iter().map(|id| computer(id)).collect();
+        details.push(pair("Computers", computers.join(", ")));
     }
-    // The card's prompt only counts them.
-    let computers: Vec<_> = computers.into_iter().collect();
-    details.push(pair("Computers", computers.join(", ")));
 }
 
 /// Whether a permission covers the workers of its Fonso, where the row doesn't

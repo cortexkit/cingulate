@@ -72,7 +72,10 @@ impl Permission {
     }
 
     pub fn filed(self) -> Value {
-        let computers = vec![STUDIO.to_owned(), LAPTOP.to_owned()];
+        self.filed_for(vec![STUDIO.to_owned(), LAPTOP.to_owned()])
+    }
+
+    pub fn filed_for(self, computers: Vec<String>) -> Value {
         let payload = GrantPayload::encode(
             GrantInput {
                 grant_id: grant_id(self.id),
