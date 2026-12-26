@@ -16,8 +16,9 @@ use std::{
 use async_trait::async_trait;
 use cingulate_decode::{ConsentRequest, OptionGroup, Refusal, SignedBy};
 use cingulate_store::{
-    requester_name, storage_descriptor, AnswerOutcome, ConfigPlanAnswerRoute, ConsentStore,
-    ElicitationRecord, PersonCheck, PresenceProof, State, StorageDescriptor, PREFRONTAL_PRINCIPAL,
+    card_requester_name, requester_name, storage_descriptor, AnswerOutcome, ConfigPlanAnswerRoute,
+    ConsentStore, ElicitationRecord, PersonCheck, PresenceProof, State, StorageDescriptor,
+    PREFRONTAL_PRINCIPAL,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
@@ -159,7 +160,7 @@ struct RequesterAdmission {
 const REQUESTER_ADMISSIONS: &[RequesterAdmission] = &[
     RequesterAdmission {
         principal: "reserved:callosum",
-        kinds: &["config_plan"],
+        kinds: &["config_plan", "consent"],
         agent: SubjectAgent::Never,
     },
     RequesterAdmission {
@@ -243,10 +244,16 @@ fn requester_admission(principal: &str) -> Option<&'static RequesterAdmission> {
         .find(|admission| admission.principal == principal)
 }
 
-/// Allowing Agent Coordination's card about an installed module lets a program
-/// read and change every message of every agent, so every option that allows
-/// something must ask for "Verify it's you", on the card or on each such option.
-fn prefrontal_consent_allows_checked(request: &ConsentRequest) -> bool {
+/// Two modules file ordinary cards whose approval reaches far. Agent Coordination's
+/// lets a program read and change every message of every agent; Connected Devices'
+/// can bring back permissions that somebody took away.
+fn needs_checked_allows(stamp: &Stamp, kind: &str) -> bool {
+    kind == "consent" && matches!(stamp.label(), PREFRONTAL_PRINCIPAL | "reserved:callosum")
+}
+
+/// Whether every option that allows something asks for "Verify it's you", on the card
+/// or on each such option.
+fn allows_are_checked(request: &ConsentRequest) -> bool {
     request.require_presence == Some(true)
         || request
             .options
@@ -449,6 +456,7 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 "card-requester-colliculus/v1".into(),
                 "card-requester-astrocyte/v1".into(),
                 "card-requester-engram/v1".into(),
+                "card-requester-callosum/v1".into(),
                 "card-requester-prefrontal/v1".into(),
                 "consent-outcomes-late/v1".into(),
                 "consent-no-expiry/v1".into(),
@@ -1812,7 +1820,7 @@ impl Handler {
         if let Some(grant) = value.get_mut("grant").and_then(Value::as_object_mut) {
             grant.remove("subject_names");
         }
-        if let Some(name) = requester_name(&record.requester) {
+        if let Some(name) = card_requester_name(&record.requester, &record.request.kind) {
             value["requesterName"] = json!(name);
         }
         self.previews().mark(record, &mut value, preview_once);
@@ -2156,7 +2164,10 @@ impl Handler {
             if (params.get("kind").and_then(Value::as_str) == Some("config_plan")
                 && (!stamp.admits_kind("config_plan") || federated::facts(stamp)?.is_some()))
                 || (stamp.label() == "reserved:callosum"
-                    && params.get("kind").and_then(Value::as_str) != Some("config_plan"))
+                    && !matches!(
+                        params.get("kind").and_then(Value::as_str),
+                        Some("config_plan" | "consent")
+                    ))
             {
                 return Err(stamp.refuse());
             }
@@ -2184,9 +2195,9 @@ impl Handler {
             {
                 return Err(stamp.refuse());
             }
-            if params.get("kind").and_then(Value::as_str) == Some("consent")
-                && stamp.label() == PREFRONTAL_PRINCIPAL
-                && sign_in::off_own_route(stamp)
+            let kind = params.get("kind").and_then(Value::as_str);
+            if needs_checked_allows(stamp, kind.unwrap_or_default())
+                && (sign_in::off_own_route(stamp) || stamp.harness.starts_with("fed-"))
             {
                 return Err(Refusal::new(
                     "elicitation_requester_refused",
@@ -2198,10 +2209,7 @@ impl Handler {
             }
             sign_in::admit(stamp, &params)?;
             let (mut request, transient) = ConsentRequest::decode_filing(params)?;
-            if request.kind == "consent"
-                && stamp.label() == PREFRONTAL_PRINCIPAL
-                && !prefrontal_consent_allows_checked(&request)
-            {
+            if needs_checked_allows(stamp, &request.kind) && !allows_are_checked(&request) {
                 return Err(invalid(
                     "every allowing option requires require_presence on the card or on each allowing option",
                 ));
@@ -4136,7 +4144,7 @@ mod tests {
                 (
                     "reserved:callosum",
                     Some("This computer's settings"),
-                    vec!["config_plan"]
+                    vec!["config_plan", "consent"]
                 ),
                 (
                     "reserved:cerebellum",
@@ -4241,6 +4249,7 @@ mod tests {
         assert_eq!(
             documented,
             [
+                "reserved:callosum",
                 "reserved:cerebellum",
                 "reserved:plexus",
                 "reserved:broca",
@@ -4255,7 +4264,9 @@ mod tests {
         assert_eq!(implemented, documented);
         for name in implemented {
             // Generic requesters can also have dedicated statement-card kinds.
-            let expected: &[&str] = if name == "reserved:cerebellum" {
+            let expected: &[&str] = if name == "reserved:callosum" {
+                &["config_plan", "consent"]
+            } else if name == "reserved:cerebellum" {
                 &["consent", "secret_use", "grant"]
             } else if name == "reserved:plexus" {
                 &["consent", "grant"]

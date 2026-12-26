@@ -5,13 +5,14 @@
 
 use cingulate_decode::{ConsentRequest, Refusal};
 use cingulate_store::{
-    requester_name, RequestIdentity, ScopeIdentity, Subject, OPERATOR_DECISION, PREFRONTAL_MODULE,
-    PREFRONTAL_PRINCIPAL,
+    card_requester_name, requester_name, RequestIdentity, ScopeIdentity, Subject,
+    OPERATOR_DECISION, PREFRONTAL_MODULE,
 };
 use subc_protocol::Principal;
 
 use crate::{
-    federated, invalid, requester_admission, secret_use::VAULT, Handler, Stamp, SubjectAgent,
+    federated, invalid, needs_checked_allows, requester_admission, secret_use::VAULT, Handler,
+    Stamp, SubjectAgent,
 };
 
 impl Handler {
@@ -68,12 +69,12 @@ impl Handler {
         if request.kind == "config_plan"
             || request.grant.is_some()
             || request.sign_in.is_some()
-            || (request.kind == "consent" && stamp.label() == PREFRONTAL_PRINCIPAL)
+            || needs_checked_allows(stamp, &request.kind)
         {
             let mut subject = Subject {
                 agent_id: None,
                 head_agent_id: String::new(),
-                label: requester_name(stamp.label())
+                label: card_requester_name(stamp.label(), &request.kind)
                     .unwrap_or(stamp.label())
                     .into(),
                 via_worker: false,

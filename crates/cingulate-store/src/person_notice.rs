@@ -3,7 +3,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::{
-    ids, load, requester_name, ConsentStore, ElicitationRecord, Result, ScopeIdentity, State,
+    card_requester_name, ids, load, ConsentStore, ElicitationRecord, Result, ScopeIdentity, State,
     OPERATOR_DECISION, QUICK_SESSION,
 };
 
@@ -60,13 +60,14 @@ impl ElicitationRecord {
                 .strip_prefix(start)
                 .filter(|rest| rest.is_empty() || rest.starts_with(" in project "))
         };
+        let requester = card_requester_name(&self.requester, &self.request.kind);
         let (name, rest) = if self.subject.agent_id.is_some() {
             (None, "")
         } else if let Some(rest) = after(OPERATOR_DECISION) {
-            (requester_name(&self.requester), rest)
+            (requester, rest)
         } else if let Some(rest) = after(&self.requester) {
             let quick = self.quick_session.then_some(QUICK_SESSION);
-            (quick.or_else(|| requester_name(&self.requester)), rest)
+            (quick.or(requester), rest)
         } else {
             (None, "")
         };

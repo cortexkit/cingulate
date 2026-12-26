@@ -21,6 +21,15 @@ pub const REQUESTER_NAMES: [(&str, &str); 12] = [
     ("reserved:aft", "Agent Foundational Toolkit"),
 ];
 
+/// The name that people read for the caller that filed a card of `kind`. Settings cards
+/// come through Connected Devices, but the question is about this computer's settings.
+pub fn card_requester_name(principal: &str, kind: &str) -> Option<&'static str> {
+    if principal == "reserved:callosum" && kind != "config_plan" {
+        return Some("Connected Devices");
+    }
+    requester_name(principal)
+}
+
 /// The name that people read for a caller, or `None` for one without a name, such
 /// as a plain local program (`direct`).
 pub fn requester_name(principal: &str) -> Option<&'static str> {

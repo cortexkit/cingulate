@@ -51,7 +51,9 @@ pub use unreadable::report_unreadable;
 mod went_back;
 pub use went_back::{WentBackMark, WentBackNotice, WentBackState};
 mod principal;
-pub use principal::{requester_name, PREFRONTAL_MODULE, PREFRONTAL_PRINCIPAL, REQUESTER_NAMES};
+pub use principal::{
+    card_requester_name, requester_name, PREFRONTAL_MODULE, PREFRONTAL_PRINCIPAL, REQUESTER_NAMES,
+};
 #[cfg(test)]
 mod growth_tests;
 mod record;

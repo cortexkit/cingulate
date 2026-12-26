@@ -24,6 +24,8 @@ use tokio::sync::watch;
 
 #[path = "module/app_features.rs"]
 mod app_features;
+#[path = "module/callosum_consent.rs"]
+mod callosum_consent;
 #[path = "module/card_check.rs"]
 mod card_check;
 #[path = "module/card_size.rs"]
@@ -611,6 +613,7 @@ async fn manifest_envelope_health_and_unknown_ops() {
             "card-requester-colliculus/v1",
             "card-requester-astrocyte/v1",
             "card-requester-engram/v1",
+            "card-requester-callosum/v1",
             "card-requester-prefrontal/v1",
             "consent-outcomes-late/v1",
             "consent-no-expiry/v1",
@@ -875,6 +878,7 @@ fn route_bind_decodes_flow_attribute_without_declaring_flow_capability() {
             "card-requester-colliculus/v1",
             "card-requester-astrocyte/v1",
             "card-requester-engram/v1",
+            "card-requester-callosum/v1",
             "card-requester-prefrontal/v1",
             "consent-outcomes-late/v1",
             "consent-no-expiry/v1",

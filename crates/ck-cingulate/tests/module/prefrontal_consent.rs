@@ -301,7 +301,7 @@ async fn prefrontal_files_module_consent_with_the_module_name_as_subject() {
 async fn other_requesters_keep_their_existing_consent_rules() {
     let f = Fixture::open(None).await;
 
-    for principal in ["reserved:basal", "reserved:claustrum", "reserved:callosum"] {
+    for principal in ["reserved:basal", "reserved:claustrum"] {
         f.unchanged_error(
             &stamp(principal),
             "consent.request",

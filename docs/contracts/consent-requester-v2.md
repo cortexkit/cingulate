@@ -166,7 +166,7 @@ before filing.
 Requester and subject identity come only from the daemon's route stamp, never
 from body fields. A nonblank carried agent id is required for reserved requesters
 except for the worker admission rule below, a card with `sign_in` ([its rules](#sign-in-button-0740)
-refuse one; 0.74.0), `reserved:astrocyte` and `reserved:engram`, whose
+refuse one; 0.74.0), `reserved:astrocyte`, `reserved:engram` and `reserved:callosum`, whose
 cards carry no subject agent, and Agent Coordination's chat-module card (0.77.0),
 whose subject is `Agent Coordination` without agent ids. A `reserved:colliculus` card names the
 daemon-stamped carried agent, like the other Carried requesters; a
@@ -219,7 +219,7 @@ Generic-consent requesters may report after ack while retained. Cingulate's
 exists and the stamped asker scope has definitely ended; requester reports always
 replace earlier reports, including the backstop, as specified in v1.
 
-`reserved:cerebellum`, `reserved:plexus`, `reserved:broca`,
+`reserved:callosum`, `reserved:cerebellum`, `reserved:plexus`, `reserved:broca`,
 `reserved:entorhinal`, `reserved:colliculus`, `reserved:astrocyte`,
 `reserved:engram`, `reserved:prefrontal` and `reserved:aft` may call `consent.request`,
 `consent.await`, `consent.get`, `consent.answers`, `consent.ack`, `consent.withdraw`, `consent.report_execution`, `consent.detach` and
@@ -279,6 +279,31 @@ omitted for phone answers, development-local answers, and historical records.
 spell the new member `answeredSurface`; neither field takes identity from the
 request body. The [outcomes samples](../../test-vectors/consent-outcomes-refs-v1/README.md)
 include a desktop answer.
+
+## A question from Connected Devices (0.88.0)
+
+Connected Devices (`reserved:callosum`) files its settings cards as `config_plan`. With
+`card-requester-callosum/v1` in Approvals' `capabilities.provides` it may also file
+ordinary `kind: "consent"` cards, for example whether a computer that comes back to the
+account may use the permissions it had. An older version refuses them with
+`elicitation_requester_refused`.
+
+- **Only from the module's own route,** without a scope or a carried agent. A route that
+  it holds for a phone or another computer (`fed-…`) is refused, whatever its operator
+  stamp says.
+- **Every option that allows something needs "Verify it's you",** by `require_presence`
+  on the card or on each such option. Otherwise the filing refuses
+  `elicitation_invalid_request`. The answer then has `presence: "verified"`.
+- The card has no subject agent. Apps show `requesterName: "Connected Devices"`; a
+  settings card keeps "This computer's settings".
+- Everything else is as for other ordinary cards: leave out `expires_in_ms` for a
+  question without an end, repeat a filing under its `dedup_key`, take it back with
+  `consent.withdraw`. `on_expiry` and `late_execution` are required without an end, too.
+- Connected Devices reads the answer with `consent.get` or `consent.await`, for 24 hours
+  after it. `consent.answers` and `consent.ack` stay closed to it, and
+  `consent.report_unverified` is for `config_plan` only.
+
+See the [samples](../../test-vectors/consent-requester-callosum-v1/README.md).
 
 ## Backup and Restore requester (0.68.0)
 

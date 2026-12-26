@@ -34,7 +34,12 @@ fn cards(principal: &str) -> Vec<(Stamp, Value, &'static str)> {
                 "changes":[{"module_id":"example", "path":"settings.enabled", "old":false,
                     "new":true, "old_source":"default", "new_source":"user", "apply":"live"}]
             }});
-            vec![(own(), plan, "This computer's settings")]
+            let mut consent = consent;
+            consent["require_presence"] = json!(true);
+            vec![
+                (own(), plan, "This computer's settings"),
+                (own(), consent, "Connected Devices"),
+            ]
         }
         "reserved:claustrum" => {
             let access = sample(include_str!(

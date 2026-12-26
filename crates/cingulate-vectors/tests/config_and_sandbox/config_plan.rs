@@ -140,13 +140,7 @@ async fn config_plan_requester_admission_and_scope_independence() {
             "elicitation_requester_refused"
         );
     }
-    for kind in [
-        "consent",
-        "secret_use",
-        "flow_install",
-        "package",
-        "tool_permission",
-    ] {
+    for kind in ["secret_use", "flow_install", "package", "tool_permission"] {
         assert_eq!(
             f.call(&filer(), "consent.request", json!({"kind":kind}))
                 .await
