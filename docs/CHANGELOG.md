@@ -68,6 +68,8 @@ For the services that ask:
 - After a restore from a backup, a service misses no answer, even if the clock was set back as well or a reply
   gets lost. Approvals remembers how far each service has read. An answer can come a second time.
 - `consent.get` by key finds a settings card that opened again, even if a newer one was withdrawn.
+- If a restart of Approvals ends a card because its temporary preview is gone, the late notice to the chat says
+  so (`withdrawn_reason`), so a Fonso knows that nobody took the request back.
 - After the history was deleted, `consent.outcomes` still says until a day after a card was closed that it was.
 - The key that a service files a card under goes together with the card's content, a day after it was closed.
 - `consent.app_features` refuses when Approvals can't save what an app has just named, instead of answering

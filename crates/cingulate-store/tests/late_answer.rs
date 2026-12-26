@@ -326,6 +326,27 @@ fn detach_then_settle_queues_exactly_one_late_answer_notice() {
 }
 
 #[test]
+fn the_notice_says_that_a_restart_ended_a_card_with_a_temporary_preview() {
+    let scratch = Scratch::new();
+    let store = scratch.open(100).0;
+    let owner = cerebellum().owner;
+    let mut consent = request();
+    consent.preview_digest = Some("ab".repeat(32));
+    let id = store
+        .create(&cerebellum(), consent, 100)
+        .unwrap()
+        .record
+        .elicitation_id;
+    store.detach(&owner, &id, 101).unwrap();
+    store.withdraw_unavailable_previews(|_| false, 102).unwrap();
+    let notices = scratch.late_notices();
+    assert_eq!(notices.len(), 1);
+    let notice: Value = serde_json::from_str(&notices[0].1).unwrap();
+    assert_eq!(notice["fields"]["outcome"], "withdrawn");
+    assert_eq!(notice["fields"]["withdrawn_reason"], "preview_unavailable");
+}
+
+#[test]
 fn repeated_detach_on_a_pending_card_returns_the_current_record() {
     let scratch = Scratch::new();
     let store = scratch.open(100).0;

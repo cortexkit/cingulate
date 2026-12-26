@@ -811,8 +811,9 @@ startup Approvals withdraws every pending card with a `preview_digest` whose
 text it doesn't hold, through the ordinary withdrawal path (state
 `withdrawn`, retraction pointer and `withdrawn` notice). Requester reads of
 that card add `withdrawn_reason: "preview_unavailable"`. It appears only on
-such cards, and operator reads, notices and `card-settled` events never carry
-it. The only other value is `access_added`, which operator reads do carry (see
+such cards. Operator reads and `card-settled` events never carry it, and of the
+notices only `consent_answered` does (0.87.0). The only other value is
+`access_added`, which operator reads do carry (see
 [Sign-in button](#sign-in-button-0740); 0.74.0). The filer decides whether to
 file again.
 
@@ -1526,6 +1527,7 @@ The `head` member, which only worker asks carry, is absent:
 | `requester` | Module id of the raising principal, without the `reserved:` prefix: 1–64 ASCII characters. |
 | `asked` (0.86.0) | One line of up to 120 characters that says what was asked, so that a session with several open cards can tell them apart: the card's title with its target's label, or for a saved secret `Use "github-token" for api.github.com`. Text from a module, so quote it. Missing if the card can't be read any more. |
 | `outcome` | `answered` \| `expired` \| `withdrawn`. |
+| `withdrawn_reason` (0.87.0) | Why the card ended without an answer, if `outcome` is `withdrawn` and a reason is known. `preview_unavailable`: Approvals restarted and no longer has the text of the [temporary preview](#restart-withdrawal), so nobody took the request back and asking again makes sense. `access_added`: the person gave more access through the card's [sign-in button](#sign-in-button-0740). |
 | `choice_id` | The chosen option's `id`, 1–64 characters. Present only when `outcome` is `answered`. |
 | `choice_label` | The chosen option's `label`, 1–200 characters, as the operator saw it. Present only when `outcome` is `answered`. Core escapes it before showing it to the agent. |
 | `settled_at_ms` | Unsigned integer, Unix milliseconds. |

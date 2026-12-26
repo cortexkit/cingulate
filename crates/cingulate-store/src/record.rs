@@ -480,6 +480,8 @@ struct LateAnswerFields<'a> {
     asked: Option<String>,
     outcome: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
+    withdrawn_reason: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     choice_id: Option<&'a str>,
     #[serde(skip_serializing_if = "Option::is_none")]
     choice_label: Option<&'a str>,
@@ -556,6 +558,7 @@ impl ElicitationRecord {
                     .unwrap_or(&self.requester),
                 asked: crate::history::summary::asked(&self.request),
                 outcome,
+                withdrawn_reason: self.withdrawn_reason.as_deref(),
                 choice_id: choice.map(|option| option.id.as_str()),
                 choice_label: choice.map(|option| self.taken_label(option)),
                 settled_at_ms: settled_at_ms.max(0) as u64,
