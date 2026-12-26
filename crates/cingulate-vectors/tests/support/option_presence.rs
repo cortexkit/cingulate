@@ -56,7 +56,9 @@ async fn requester(handler: &Handler, method: &str, params: Value) -> Value {
     let request = serde_json::to_vec(&json!({"method": method, "params": params})).unwrap();
     let reply = match handler.handle_stamped(&owner(), &request).await {
         HandlerOutcome::Response(bytes) => serde_json::from_slice(&bytes).unwrap(),
-        HandlerOutcome::Error { code, message } => {
+        // Keep only the code and message in these samples; the frame can also have a detail.
+        HandlerOutcome::Error { code, message }
+        | HandlerOutcome::ErrorWithDetail { code, message, .. } => {
             json!({"error": {"code": code, "message": message}})
         }
         other => panic!("{method}: unexpected outcome {other:?}"),

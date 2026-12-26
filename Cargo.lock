@@ -386,6 +386,7 @@ dependencies = [
  "base64 0.22.1",
  "cingulate-grant 0.6.6",
  "cingulate-statements",
+ "cortexkit-causes",
  "cortexkit-fleet-records",
  "regex",
  "serde",
@@ -468,6 +469,7 @@ dependencies = [
  "cingulate-store",
  "ck-cingulate",
  "cortexkit-bus-client",
+ "cortexkit-causes",
  "cortexkit-fleet-records",
  "cortexkit-presence",
  "cortexkit-store",
@@ -511,6 +513,7 @@ dependencies = [
  "cortexkit-agent-identity",
  "cortexkit-bus-client",
  "cortexkit-bus-naming",
+ "cortexkit-causes",
  "cortexkit-doctor",
  "cortexkit-doctor-conformance",
  "cortexkit-fleet-records",
@@ -636,6 +639,16 @@ checksum = "99d5304c25fbd474819881cb0c6da816880318d9932fe7824f071390a81a54d7"
 dependencies = [
  "async-trait",
  "sha2",
+]
+
+[[package]]
+name = "cortexkit-causes"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ce72e382a4246f541aed276fc4238003db3d21d559854620ab849ecd4d8c318c"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

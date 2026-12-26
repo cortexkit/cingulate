@@ -423,10 +423,13 @@ impl Handler {
         .await
         .map_err(|error| {
             tracing::warn!(%error, "could not enqueue grant revoke");
-            Refusal::new(
-                "permissions_unavailable",
-                "grant revoke could not be stored",
-            )
+            Refusal {
+                cause: error.cause,
+                ..Refusal::new(
+                    "permissions_unavailable",
+                    "grant revoke could not be stored",
+                )
+            }
         })
     }
 
@@ -475,10 +478,13 @@ impl Handler {
             .await
             .map_err(|error| {
                 tracing::warn!(%error, "could not queue repeated grant revoke");
-                Refusal::new(
-                    "permissions_unavailable",
-                    "grant revoke could not be stored",
-                )
+                Refusal {
+                    cause: error.cause,
+                    ..Refusal::new(
+                        "permissions_unavailable",
+                        "grant revoke could not be stored",
+                    )
+                }
             })?;
         if let Some(stored) = row {
             stored.send().await;

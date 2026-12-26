@@ -9,6 +9,7 @@ repository = "https://github.com/cortexkit/cingulate"
 async-trait = "0.1"
 cortexkit-bus-client = "=0.7.3"
 cortexkit-bus-naming = "=0.5.33"
+cortexkit-causes = "=0.1.0"
 cortexkit-doctor = "=0.7.3"
 cortexkit-fleet-records = "0.2.7"
 base64 = "0.22"
@@ -42,9 +43,9 @@ libc = "0.2"
 rustix = { version = "1.1.5", features = ["fs"] }
 
 [features]
-# Lets tests and sample generators inject fixed temporary-preview challenges.
+# Lets tests and sample generators pin preview challenges and exercise a full database.
 # Release builds never enable it.
-test-seams = []
+test-seams = ["cingulate-store/test-seams"]
 
 [build-dependencies]
 cortexkit-windows-program-info = "=0.1.0"

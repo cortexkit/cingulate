@@ -244,7 +244,7 @@ impl Handler {
         option_group_declared(params)?;
         let id = text(params, "elicitationId")?;
         if !feature_declared(params, FEATURE) {
-            return Err(Refusal::new(
+            return Err(crate::causes::missing_client_feature(
                 "elicitation_transient_preview_required",
                 "consent.preview_open requires clientFeatures transient-preview",
             ));

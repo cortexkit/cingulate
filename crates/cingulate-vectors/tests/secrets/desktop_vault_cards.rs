@@ -283,7 +283,9 @@ async fn capture(
             files.insert(format!("{name}-reply.json"), bytes);
             Ok(reply["result"].clone())
         }
-        HandlerOutcome::Error { code, message } => {
+        // Keep only the code and message in these samples; the frame can also have a detail.
+        HandlerOutcome::Error { code, message }
+        | HandlerOutcome::ErrorWithDetail { code, message, .. } => {
             let refusal = json!({"code":code,"message":message});
             files.insert(
                 format!("{name}-refusal.json"),

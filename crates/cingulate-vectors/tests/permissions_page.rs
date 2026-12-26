@@ -6,6 +6,8 @@
 
 #[path = "support/permissions_catalog_state.rs"]
 mod catalog_state;
+#[path = "support/causes.rs"]
+mod causes;
 #[path = "support/permissions_deny_revoke.rs"]
 mod deny_revoke;
 #[path = "support/permissions_email_scope.rs"]
@@ -36,6 +38,7 @@ mod support;
 mod whole_corpus;
 
 mod permissions_page {
+    mod causes;
     mod claustrum_fleet_revoke;
     mod permissions;
     mod permissions_catalog_state;

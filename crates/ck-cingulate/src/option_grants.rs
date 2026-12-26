@@ -142,18 +142,17 @@ pub(crate) fn check_answer(
     params: &Value,
     answer: &CardPicksAnswer<'_>,
 ) -> Result<Option<CardSignatures>, Refusal> {
-    let unsigned = |reason: &str| match ["grantSignatures", "grantListSignature"]
+    let signature = ["grantSignatures", "grantListSignature"]
         .into_iter()
-        .find(|member| params.get(member).is_some())
-    {
-        Some(member) => Err(Refusal::new(
-            "elicitation_invalid_answer",
-            format!("{member} {reason}"),
-        )),
-        None => Ok(None),
-    };
+        .find(|member| params.get(member).is_some());
     if !feature_declared(params, FEATURE) {
-        return unsigned("requires clientFeatures option-grant");
+        return match signature {
+            Some(member) => Err(crate::causes::missing_client_feature(
+                "elicitation_invalid_answer",
+                format!("{member} requires clientFeatures option-grant"),
+            )),
+            None => Ok(None),
+        };
     }
     // What such an answer takes can't be said. The checks that follow refuse it.
     if answer.check(record, choice).is_err() {
@@ -163,7 +162,13 @@ pub(crate) fn check_answer(
         .request
         .taken_option_grants(choice, answer.selections)?;
     if taken.is_empty() {
-        return unsigned("requires a choice with a permission to sign");
+        return match signature {
+            Some(member) => Err(Refusal::new(
+                "elicitation_invalid_answer",
+                format!("{member} requires a choice with a permission to sign"),
+            )),
+            None => Ok(None),
+        };
     }
     CardSignatures::parse(params, &option_signed_things(&taken)).map(Some)
 }
@@ -310,7 +315,7 @@ impl Handler {
         let shown = Shown::new(stamp, params, option_group_declared(params)?);
         let id = text(params, "elicitationId")?;
         if !shown.option_grants {
-            return Err(Refusal::new(
+            return Err(crate::causes::missing_client_feature(
                 "elicitation_option_grant_required",
                 "consent.picked_grants requires clientFeatures option-grant",
             ));

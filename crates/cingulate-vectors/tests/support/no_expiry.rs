@@ -28,7 +28,9 @@ async fn record(
     .expect("no-expiry vector operation exceeded 1 s");
     let response = match outcome {
         HandlerOutcome::Response(bytes) => bytes,
-        HandlerOutcome::Error { code, message } => {
+        // Keep only the code and message in these samples; the frame can also have a detail.
+        HandlerOutcome::Error { code, message }
+        | HandlerOutcome::ErrorWithDetail { code, message, .. } => {
             serde_json::to_vec(&json!({"error":{"code":code,"message":message}})).unwrap()
         }
         other => panic!("{method}: {other:?}"),

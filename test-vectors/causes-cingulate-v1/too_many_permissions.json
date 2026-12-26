@@ -1,0 +1,12 @@
+{
+  "code": "elicitation_request_too_large",
+  "detail": {
+    "causes": [
+      {
+        "code": "too_many_permissions",
+        "group": "limit"
+      }
+    ]
+  },
+  "message": "these permissions are too long to be sent in one call; prepare fewer at once"
+}

@@ -427,6 +427,8 @@ jobs:
               "ck-cingulate $VERSION (commit $CHECKED_SHA)") ;;
               *) echo "REFUSING: the binary does not report version $VERSION built from $CHECKED_SHA" >&2; exit 1 ;;
             esac
+            "$program" --causes > "$t/causes-cingulate.json"
+            cmp test-vectors/causes-cingulate-v1/causes-cingulate.json "$t/causes-cingulate.json"
           else
             # PE header: the offset at 0x3c points at "PE\0\0", followed by the
             # machine field. 0xAA64 is ARM64.
@@ -523,7 +525,7 @@ jobs:
           pattern: ck-cingulate-*
           merge-multiple: true
           path: built
-      - name: Add the manifest and the docs page, and check everything
+      - name: Add the manifest, docs page and causes, and check everything
         run: python3 scripts/release-files.py assemble built release-files "$CHECKED_SHA"
         env:
           CHECKED_SHA: ${{ needs.prepare.outputs.checked_sha }}

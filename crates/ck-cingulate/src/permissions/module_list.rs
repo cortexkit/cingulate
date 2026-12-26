@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use tokio::time::{sleep, timeout, timeout_at, Instant};
 
-use super::{unavailable, PermissionsCatalog, PermissionsRuntime, PROVIDER_TIMEOUT};
+use super::{catalog_unavailable, PermissionsCatalog, PermissionsRuntime, PROVIDER_TIMEOUT};
 use crate::{grant_revoke, Refusal};
 
 /// While modules start, stop or update, the daemon's list can lack some of
@@ -25,8 +25,8 @@ impl ModuleList {
         let order = inventory.inventory_order();
         let catalog = timeout(PROVIDER_TIMEOUT, runtime.catalog())
             .await
-            .map_err(|_| unavailable())?
-            .map_err(|_| unavailable())?;
+            .map_err(|_| catalog_unavailable())?
+            .map_err(|_| catalog_unavailable())?;
         Ok(Self { order, catalog })
     }
 

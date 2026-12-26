@@ -152,7 +152,13 @@ async fn capture(
         ty => panic!("{case}/{step}: unexpected frame {ty:?}"),
     };
     files.insert(format!("{case}-{step}-request.json"), request);
-    files.insert(format!("{case}-{step}-{suffix}.json"), reply.body.to_vec());
+    let bytes = if reply.header.ty == FrameType::Error {
+        let body = serde_json::from_slice(&reply.body).unwrap();
+        serde_json::to_vec(&crate::support::historical_refusal(body)).unwrap()
+    } else {
+        reply.body.to_vec()
+    };
+    files.insert(format!("{case}-{step}-{suffix}.json"), bytes);
     reply
 }
 

@@ -175,7 +175,11 @@ pub async fn served(handler: &Handler, route: &str, request: &Value) -> Value {
         .await
     {
         HandlerOutcome::Response(bytes) => serde_json::from_slice(&bytes).unwrap(),
-        HandlerOutcome::Error { code, message } => json!({"error":{"code":code,"message":message}}),
+        // Keep only the code and message in these samples; the frame can also have a detail.
+        HandlerOutcome::Error { code, message }
+        | HandlerOutcome::ErrorWithDetail { code, message, .. } => {
+            json!({"error":{"code":code,"message":message}})
+        }
         other => panic!("unexpected outcome: {other:?}"),
     }
 }

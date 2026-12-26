@@ -1,0 +1,12 @@
+{
+  "code": "elicitation_store_error",
+  "detail": {
+    "causes": [
+      {
+        "code": "disk_full",
+        "group": "disk"
+      }
+    ]
+  },
+  "message": "database or disk is full"
+}

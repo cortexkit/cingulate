@@ -575,6 +575,11 @@ async fn error(
         HandlerOutcome::Error {
             code: actual,
             message,
+        }
+        | HandlerOutcome::ErrorWithDetail {
+            code: actual,
+            message,
+            ..
         } => {
             assert_eq!(actual, code, "{method}: {message}");
             message

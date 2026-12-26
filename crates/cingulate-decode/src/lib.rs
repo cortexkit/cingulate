@@ -480,12 +480,13 @@ where
     deserialize_author_text(deserializer, "changes")
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Refusal {
     pub code: &'static str,
     pub message: String,
     /// Fixed diagnostic label for logs only; never derived from caller data.
     pub reason: Option<&'static str>,
+    pub cause: Option<Box<cortexkit_causes::Cause>>,
 }
 
 impl Refusal {
@@ -494,11 +495,17 @@ impl Refusal {
             code,
             message: message.into(),
             reason: None,
+            cause: None,
         }
     }
 
     pub fn reason(mut self, reason: &'static str) -> Self {
         self.reason = Some(reason);
+        self
+    }
+
+    pub fn with_cause(mut self, cause: cortexkit_causes::Cause) -> Self {
+        self.cause = Some(Box::new(cause));
         self
     }
 

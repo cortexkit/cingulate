@@ -23,6 +23,10 @@ sha2 = "0.10"
 subc-uptime = "=0.1.1"
 tracing = "0.1"
 
+[features]
+# Lets tests set a page limit on the store's own SQLite connection to exercise a full disk.
+test-seams = []
+
 [dev-dependencies]
 cortexkit-fleet-records = "0.2.7"
 rusqlite = { version = "0.43", features = ["hooks"] }

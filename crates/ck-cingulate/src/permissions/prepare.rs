@@ -65,9 +65,11 @@ fn parse(params: &Value) -> Result<(Action, Vec<Target<'_>>), Refusal> {
         ));
     }
     if !checked_feature_declared(params, sign::FEATURE)? {
-        return Err(invalid(
+        return Err(crate::causes::missing_client_feature(
+            "elicitation_invalid_request",
             "permissions.prepare requires clientFeatures permissions-sign",
-        ));
+        )
+        .reason("request_shape"));
     }
     let action = match text(params, "action")? {
         "confirm" => Action::Confirm,
@@ -576,6 +578,7 @@ impl Handler {
                                 "elicitation_request_too_large",
                                 format!("this permission can't be confirmed: {error}"),
                             )
+                            .with_cause(crate::causes::entry(crate::causes::PERMISSION_TOO_LARGE))
                         })?;
                     records.push(json!({
                         "record_b64url":URL_SAFE_NO_PAD.encode(record),
@@ -637,7 +640,8 @@ impl Handler {
             return Err(Refusal::new(
                 "elicitation_request_too_large",
                 "these permissions are too long to be sent in one call; prepare fewer at once",
-            ));
+            )
+            .with_cause(crate::causes::entry(crate::causes::TOO_MANY_PERMISSIONS)));
         }
         Ok(reply)
     }

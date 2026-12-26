@@ -213,6 +213,10 @@ fn unavailable() -> Refusal {
     )
 }
 
+fn catalog_unavailable() -> Refusal {
+    unavailable().with_cause(crate::causes::entry(crate::causes::MODULES_UNKNOWN))
+}
+
 fn optional_text<'a>(params: &'a Value, key: &str) -> Result<Option<&'a str>, Refusal> {
     params.get(key).map(|_| text(params, key)).transpose()
 }
@@ -754,7 +758,7 @@ impl Handler {
             .map(Option::unwrap_or_default)
             .map_err(|error| {
                 tracing::warn!(%error, "could not read kept fleet permissions");
-                unavailable()
+                unavailable().with_cause(crate::causes::store(error.trouble()))
             })
     }
 
@@ -821,8 +825,8 @@ impl Handler {
         if scoped.all {
             let catalog = tokio::time::timeout(PROVIDER_TIMEOUT, runtime.catalog())
                 .await
-                .map_err(|_| unavailable())?
-                .map_err(|_| unavailable())?;
+                .map_err(|_| catalog_unavailable())?
+                .map_err(|_| catalog_unavailable())?;
             if scoped.targets.iter().any(|target| {
                 !catalog.list.modules.iter().any(|entry| {
                     entry.module_id == target.module
@@ -1177,7 +1181,7 @@ impl Handler {
                         .is_some_and(|provider| provider.durable)
                 })
             {
-                return Err(unavailable());
+                return Err(catalog_unavailable());
             }
             return self
                 .revoke_scoped(
@@ -1197,7 +1201,7 @@ impl Handler {
                 return Ok(json!({"outcome":"refused","code":"not_a_provider"}));
             };
             if bus_list_incomplete && provider.durable {
-                return Err(unavailable());
+                return Err(catalog_unavailable());
             }
             if !provider.ready && !(provider.durable && !no_bus) {
                 return Ok(json!({"outcome":"module_unreachable"}));
@@ -1361,6 +1365,7 @@ impl Handler {
             .map_err(|error| {
                 tracing::warn!(%error, "could not read pending grant revokes for permissions inventory");
                 Refusal::new("permissions_unavailable", "pending grant revokes could not be read")
+                    .with_cause(crate::causes::store(error.trouble()))
             })?
             .unwrap_or_default();
         let pending = PendingRevokes::new(pending);
@@ -1489,6 +1494,7 @@ impl Handler {
                     store.went_back_notice().map_err(|error| {
                         tracing::warn!(%error, "could not read went-back notice for permissions inventory");
                         Refusal::new("permissions_unavailable", "went-back notice could not be read")
+                            .with_cause(crate::causes::store(error.trouble()))
                     })
                 })
                 .transpose()?

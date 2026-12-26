@@ -94,7 +94,9 @@ impl Recording {
         let request = serde_json::to_vec(request).unwrap();
         let reply = match self.handler.handle_stamped(route, &request).await {
             HandlerOutcome::Response(reply) => reply,
-            HandlerOutcome::Error { code, message } => {
+            // Keep only the code and message in these samples; the frame can also have a detail.
+            HandlerOutcome::Error { code, message }
+            | HandlerOutcome::ErrorWithDetail { code, message, .. } => {
                 serde_json::to_vec(&json!({"code": code, "message": message})).unwrap()
             }
             other => panic!("{name}: {other:?}"),

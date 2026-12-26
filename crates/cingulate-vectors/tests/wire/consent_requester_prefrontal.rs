@@ -91,7 +91,9 @@ async fn checked_in_refusals_replay_from_disk_without_writes() {
                 .unwrap();
         let before = fixture.rows();
         match fixture.handler.handle_stamped(&route, &request).await {
-            HandlerOutcome::Error { code, message } => {
+            // Keep only the code and message in these samples; the frame can also have a detail.
+            HandlerOutcome::Error { code, message }
+            | HandlerOutcome::ErrorWithDetail { code, message, .. } => {
                 assert_eq!(
                     json!({"code": code, "message": message}),
                     expected,

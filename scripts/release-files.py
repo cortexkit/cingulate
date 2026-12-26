@@ -28,6 +28,8 @@ PROGRAMS = {
 MANIFEST = "release-manifest.json"
 # The docs site publishes this page from the release.
 PAGE = "module-cingulate.md"
+CAUSES = "causes-cingulate.json"
+CAUSES_SAMPLE = Path("test-vectors/causes-cingulate-v1") / CAUSES
 ARTIFACT = "release-files"
 WORKFLOW = ".github/workflows/release.yml"
 
@@ -84,26 +86,30 @@ def check_archives(folder: Path, commit: str) -> None:
 
 
 def assemble(built: Path, output: Path, commit: str) -> None:
-    """Copy the packages of all systems and add the manifest and the docs page."""
+    """Copy the packages of all systems and add the manifest, docs page and causes."""
     check_commit(commit)
     require_only(built, with_sums(archives()))
     output.mkdir(parents=True)
     for path in built.iterdir():
         shutil.copyfile(path, output / path.name)
     (output / MANIFEST).write_bytes(manifest())
-    (output / PAGE).write_bytes(page())
-    (output / f"{PAGE}.sha256").write_text(f"{digest(output / PAGE)}  {PAGE}\n", encoding="ascii")
+    for name, contents in ((PAGE, page()), (CAUSES, (ROOT / CAUSES_SAMPLE).read_bytes())):
+        (output / name).write_bytes(contents)
+        (output / f"{name}.sha256").write_text(f"{digest(output / name)}  {name}\n", encoding="ascii")
     check(output, commit)
 
 
 def check(folder: Path, commit: str) -> None:
     """The folder holds the release of the checked-out commit and nothing else."""
     check_commit(commit)
-    require_only(folder, with_sums([*archives(), PAGE]) | {MANIFEST})
+    require_only(folder, with_sums([*archives(), PAGE, CAUSES]) | {MANIFEST})
     check_archives(folder, commit)
     check_sum(folder / PAGE)
     if (folder / PAGE).read_bytes() != page():
         raise ValueError(f"{PAGE} differs from docs/module/cingulate.md")
+    check_sum(folder / CAUSES)
+    if (folder / CAUSES).read_bytes() != (ROOT / CAUSES_SAMPLE).read_bytes():
+        raise ValueError(f"{CAUSES} differs from {CAUSES_SAMPLE}")
     if (folder / MANIFEST).read_bytes() != manifest():
         raise ValueError(f"{MANIFEST} differs from what this commit says")
     for path in sorted(folder.iterdir()):

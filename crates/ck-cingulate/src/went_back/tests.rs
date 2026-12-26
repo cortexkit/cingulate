@@ -289,7 +289,11 @@ async fn call(
         HandlerOutcome::Response(bytes) => {
             Ok(serde_json::from_slice::<Value>(&bytes).unwrap()["result"].clone())
         }
-        HandlerOutcome::Error { code, message } => Err(json!({"code": code, "message": message})),
+        // Keep only the code and message here; the frame can also have a detail.
+        HandlerOutcome::Error { code, message }
+        | HandlerOutcome::ErrorWithDetail { code, message, .. } => {
+            Err(json!({"code": code, "message": message}))
+        }
         other => panic!("unexpected outcome {other:?}"),
     }
 }

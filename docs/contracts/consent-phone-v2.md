@@ -503,6 +503,30 @@ page, like the settings of every module. See the
 [filer contract](consent-requester-v2.md#everyday-cards-0770) and the
 [served samples](../../test-vectors/card-check-setting-v1/README.md).
 
+## Why something failed
+
+Some errors include a `detail.causes` list. The outer `code` and English `message` are unchanged. Apps can
+use the cause's `code` to explain the problem in the person's language, or its `group` for a general explanation
+if the app doesn't know the code yet. Keep the English message for troubleshooting. A refusal without a cause
+has no `detail`. A successful reply that says an answer or a permission was refused does not gain any fields.
+
+| Code | Group | When it is used |
+|---|---|---|
+| `app_too_old` | `update` | The app did not declare a feature it needs for this call. |
+| `database_damaged` | `disk` | Approvals cannot use its damaged database. |
+| `database_foreign` | `disk` | The file where Approvals expects its database belongs to another service. |
+| `database_in_use` | `wait` | Another program is using the Approvals database. |
+| `database_newer` | `update` | The database needs a newer version of Approvals. |
+| `database_unavailable` | `disk` | Approvals could not open or write to the database for another reason. |
+| `disk_full` | `disk` | There is no space to write to the database. |
+| `modules_unknown` | `wait` | Approvals could not get the module list it needs for Permissions. |
+| `not_verified` | `permission` | The check that it was you did not complete, so history deletion never started (`started: "no"`). |
+| `permission_too_large` | `limit` | One permission is too long to be confirmed, or it took the place of too many earlier ones. Removing it and allowing it again helps. |
+| `settings_unreadable` | `settings` | Reserved for health reporting when Approvals cannot read its settings; not sent with a refusal. |
+| `too_many_permissions` | `limit` | The selected permissions are too large to prepare together. |
+
+`ck-cingulate --causes` prints the same `causes-cingulate.json` list that ships with the release.
+
 ## consent.watch_pending
 
 `consent.watch_pending` replaces polling `consent.list_pending`. It is a

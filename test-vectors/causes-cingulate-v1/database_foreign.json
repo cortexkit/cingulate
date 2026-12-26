@@ -1,0 +1,12 @@
+{
+  "code": "consent_unavailable",
+  "detail": {
+    "causes": [
+      {
+        "code": "database_foreign",
+        "group": "disk"
+      }
+    ]
+  },
+  "message": "consent store is not open"
+}

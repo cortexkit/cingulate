@@ -1,0 +1,12 @@
+{
+  "code": "consent_unavailable",
+  "detail": {
+    "causes": [
+      {
+        "code": "database_newer",
+        "group": "update"
+      }
+    ]
+  },
+  "message": "consent store is not open"
+}

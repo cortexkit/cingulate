@@ -1,0 +1,209 @@
+use std::{future::pending, path::Path, sync::Arc};
+
+use async_trait::async_trait;
+use cingulate_store::ConsentStore;
+use ck_cingulate::{
+    Handler, Options, PermissionsCallError, PermissionsCatalog, PermissionsRuntime, Stamp,
+    WatchSink,
+};
+use cortexkit_causes::Causes;
+use rusqlite::Connection;
+use serde_json::{json, Value};
+use subc_client_rs::HandlerOutcome;
+use subc_protocol::ModuleHelloAckBody;
+
+use crate::{
+    permissions_sign,
+    support::{self, descriptor, operator, owner, Fixture, TestClock, NOW},
+};
+
+pub const CORPUS: &str = "causes-cingulate-v1";
+
+pub async fn call(handler: &Handler, stamp: &Stamp, method: &str, params: Value) -> HandlerOutcome {
+    let body = json!({"method":method, "params":params});
+    handler
+        .handle_stamped(stamp, body.to_string().as_bytes())
+        .await
+}
+
+async fn start(path: &Path) -> Handler {
+    let handler = Handler::new(Options {
+        data_home: path.parent().unwrap().to_str().unwrap().into(),
+        clock: Arc::new(TestClock::new(NOW)),
+        sweep_timer: false,
+        ..Options::default()
+    });
+    handler
+        .hello_ack(&ModuleHelloAckBody {
+            negotiated_ver: 1,
+            subc_ops: vec![],
+            subc_capabilities: vec![],
+            storage: Some(serde_json::to_value(descriptor(path)).unwrap()),
+            machine_id: None,
+            resume_token: None,
+        })
+        .await;
+    handler
+}
+
+struct NoItems;
+
+#[async_trait]
+impl WatchSink for NoItems {
+    async fn emit(&self, _: Vec<u8>) -> Result<(), String> {
+        panic!("a refusal before the first item must not send an item")
+    }
+
+    async fn ended(&self) {
+        pending().await
+    }
+}
+
+async fn closed_stores() -> [(&'static str, HandlerOutcome); 5] {
+    let dir = tempfile::tempdir().unwrap();
+    // Each store needs its own directory because the lease also lives there.
+    let path = |name| {
+        let parent = dir.path().join(name);
+        std::fs::create_dir(&parent).unwrap();
+        parent.join("cards.sqlite")
+    };
+    let damaged = path("damaged");
+    std::fs::write(&damaged, b"not a database").unwrap();
+    let newer = path("newer");
+    drop(ConsentStore::open(&descriptor(&newer), NOW).unwrap());
+    Connection::open(&newer)
+        .unwrap()
+        .execute_batch(
+            "UPDATE cortexkit_schema_version SET version=version+1
+         WHERE version=(SELECT max(version) FROM cortexkit_schema_version);
+         UPDATE store_floor SET step=(SELECT max(version) FROM cortexkit_schema_version);",
+        )
+        .unwrap();
+    let foreign = path("foreign");
+    let mut other_owner = descriptor(&foreign);
+    other_owner.module_id = "other-module".into();
+    drop(cortexkit_store::open_sqlite(&other_owner).unwrap());
+    let unavailable = path("unavailable");
+    std::fs::create_dir(&unavailable).unwrap();
+    let busy = path("busy");
+    let _held = ConsentStore::open(&descriptor(&busy), NOW).unwrap();
+
+    async fn file_card(path: &Path) -> HandlerOutcome {
+        call(
+            &start(path).await,
+            &owner(),
+            "consent.request",
+            support::request_body(),
+        )
+        .await
+    }
+    let busy = start(&busy)
+        .await
+        .handle_watch_stamped(
+            &operator(),
+            br#"{"method":"consent.watch_pending","params":{}}"#,
+            &NoItems,
+        )
+        .await;
+
+    [
+        ("database_damaged", file_card(&damaged).await),
+        ("database_foreign", file_card(&foreign).await),
+        ("database_in_use", busy),
+        ("database_newer", file_card(&newer).await),
+        ("database_unavailable", file_card(&unavailable).await),
+    ]
+}
+
+async fn disk_full() -> HandlerOutcome {
+    let fixture = Fixture::open(None).await;
+    // The trigger makes filing a card need more pages even if the file had
+    // some free space inside it. SQLite itself returns the full-disk error.
+    fixture
+        .sql()
+        .execute_batch(
+            "CREATE TABLE filler (body BLOB);
+         CREATE TRIGGER fill_disk BEFORE INSERT ON elicitation_records
+         BEGIN INSERT INTO filler VALUES (zeroblob(1048576)); END;",
+        )
+        .unwrap();
+    fixture.handler.limit_database_pages().await.unwrap();
+    call(
+        &fixture.handler,
+        &owner(),
+        "consent.request",
+        support::request_body(),
+    )
+    .await
+}
+
+struct SilentCatalog;
+
+#[async_trait]
+impl PermissionsRuntime for SilentCatalog {
+    async fn catalog(&self) -> Result<PermissionsCatalog, String> {
+        pending().await
+    }
+
+    async fn call(&self, _: &str, _: &str, _: Value) -> Result<Value, PermissionsCallError> {
+        panic!("cannot call a provider without reading the catalog")
+    }
+}
+
+pub async fn generate() -> Vec<(String, Vec<u8>)> {
+    let list = ck_cingulate::causes::LIST.to_list();
+    list.check().unwrap();
+
+    let fixture = Fixture::open(None).await;
+    fixture
+        .handler
+        .set_permissions_runtime(Arc::new(SilentCatalog));
+    let phone = Stamp::from_bind(&support::answer_routes::phone_bind());
+    let app_too_old = call(
+        &fixture.handler,
+        &phone,
+        "consent.preview_open",
+        json!({"elicitationId":"el-1"}),
+    )
+    .await;
+    let not_verified = call(
+        &fixture.handler,
+        &phone,
+        "consent.history_delete",
+        json!({}),
+    )
+    .await;
+    tokio::time::pause();
+    let modules_unknown = call(&fixture.handler, &phone, "permissions.list_all", json!({})).await;
+    tokio::time::resume();
+
+    let [single, batch] = permissions_sign::prepare_size_refusals().await;
+    let cases = closed_stores().await.into_iter().chain([
+        ("app_too_old", app_too_old),
+        ("disk_full", disk_full().await),
+        ("modules_unknown", modules_unknown),
+        ("not_verified", not_verified),
+        ("permission_too_large", single),
+        ("too_many_permissions", batch),
+    ]);
+    let mut files = vec![(list.file_name(), list.to_json().into_bytes())];
+    for (name, outcome) in cases {
+        let HandlerOutcome::ErrorWithDetail {
+            code,
+            message,
+            detail,
+        } = outcome
+        else {
+            panic!("{name}: expected an error with a cause, got {outcome:?}");
+        };
+        let causes = Causes::from_detail(&detail).unwrap_or_else(|| panic!("{name}: {detail}"));
+        assert_eq!(causes.len(), 1, "{name}: {detail}");
+        assert_eq!(causes[0].code, name);
+        list.allows(&causes[0])
+            .unwrap_or_else(|error| panic!("{name}: {error}"));
+        let reply = json!({"code":code,"message":message,"detail":detail});
+        let bytes = format!("{}\n", serde_json::to_string_pretty(&reply).unwrap()).into_bytes();
+        files.push((format!("{name}.json"), bytes));
+    }
+    files
+}

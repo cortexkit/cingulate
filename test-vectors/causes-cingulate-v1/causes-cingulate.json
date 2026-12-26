@@ -1,0 +1,66 @@
+{
+  "schema": "cortexkit.causes/v1",
+  "owner": "cingulate",
+  "causes": [
+    {
+      "code": "app_too_old",
+      "group": "update",
+      "about": "The app does not understand this request. Update the app and try again."
+    },
+    {
+      "code": "database_damaged",
+      "group": "disk",
+      "about": "The Approvals database is damaged. Follow the Approvals guide to restore it or start with a new one."
+    },
+    {
+      "code": "database_foreign",
+      "group": "disk",
+      "about": "The database in the Approvals folder belongs to a different service. Check the Approvals logs before moving or restoring any files."
+    },
+    {
+      "code": "database_in_use",
+      "group": "wait",
+      "about": "Another program is using the Approvals database. Give it a moment to finish, then try again."
+    },
+    {
+      "code": "database_newer",
+      "group": "update",
+      "about": "A newer version of Approvals changed the database. Install the latest version to use it."
+    },
+    {
+      "code": "database_unavailable",
+      "group": "disk",
+      "about": "Approvals could not open or write to its database. If it keeps happening, check the Approvals logs."
+    },
+    {
+      "code": "disk_full",
+      "group": "disk",
+      "about": "There is not enough disk space for the Approvals database. Free up some space."
+    },
+    {
+      "code": "modules_unknown",
+      "group": "wait",
+      "about": "Approvals could not get the list of services on this computer. Try again in a moment."
+    },
+    {
+      "code": "not_verified",
+      "group": "permission",
+      "about": "The check that it was you did not finish, so no history was deleted. Try again and complete the check."
+    },
+    {
+      "code": "permission_too_large",
+      "group": "limit",
+      "about": "A permission is too long to be confirmed, or it took the place of too many earlier ones. Remove it and allow it again, with less in it if you can."
+    },
+    {
+      "code": "settings_unreadable",
+      "group": "settings",
+      "about": "Approvals could not read its settings and will ask you to verify it is you for everyday approvals. Check that the settings file can be read."
+    },
+    {
+      "code": "too_many_permissions",
+      "group": "limit",
+      "about": "There are too many permissions to confirm at once. Choose fewer and try again."
+    }
+  ]
+}

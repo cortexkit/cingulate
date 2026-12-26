@@ -1,0 +1,12 @@
+{
+  "code": "permissions_unavailable",
+  "detail": {
+    "causes": [
+      {
+        "code": "modules_unknown",
+        "group": "wait"
+      }
+    ]
+  },
+  "message": "permissions catalog is unavailable"
+}

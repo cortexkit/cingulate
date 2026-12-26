@@ -1,0 +1,12 @@
+{
+  "code": "elicitation_request_too_large",
+  "detail": {
+    "causes": [
+      {
+        "code": "permission_too_large",
+        "group": "limit"
+      }
+    ]
+  },
+  "message": "this permission can't be confirmed: invalid_field at replaces"
+}

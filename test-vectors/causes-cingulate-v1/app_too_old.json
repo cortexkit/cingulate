@@ -1,0 +1,12 @@
+{
+  "code": "elicitation_transient_preview_required",
+  "detail": {
+    "causes": [
+      {
+        "code": "app_too_old",
+        "group": "update"
+      }
+    ]
+  },
+  "message": "consent.preview_open requires clientFeatures transient-preview"
+}

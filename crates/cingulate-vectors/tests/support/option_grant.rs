@@ -174,7 +174,7 @@ impl Scene {
         let reply = if reply.header.ty == FrameType::Response {
             body
         } else {
-            json!({"error": {"code": body["code"], "message": body["message"]}})
+            json!({"error": crate::support::historical_refusal(body)})
         };
         exchange(self.route, method, params, reply)
     }
@@ -222,7 +222,9 @@ async fn module(
     let request = serde_json::to_vec(&json!({"method": method, "params": params})).unwrap();
     let reply = match handler.handle_stamped(caller, &request).await {
         HandlerOutcome::Response(bytes) => serde_json::from_slice(&bytes).unwrap(),
-        HandlerOutcome::Error { code, message } => {
+        // Keep only the code and message in these samples; the frame can also have a detail.
+        HandlerOutcome::Error { code, message }
+        | HandlerOutcome::ErrorWithDetail { code, message, .. } => {
             json!({"error": {"code": code, "message": message}})
         }
         other => panic!("{method}: unexpected outcome {other:?}"),

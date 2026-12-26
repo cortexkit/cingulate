@@ -1,0 +1,13 @@
+{
+  "code": "elicitation_presence_required",
+  "detail": {
+    "causes": [
+      {
+        "code": "not_verified",
+        "group": "permission",
+        "started": "no"
+      }
+    ]
+  },
+  "message": "the history is deleted only after \"Verify it's you\""
+}

@@ -218,6 +218,11 @@ pub fn historical_reply_bytes(bytes: Vec<u8>) -> Vec<u8> {
     }
 }
 
+/// Older refusal samples record only the code and message. The error frame can also have a detail.
+pub fn historical_refusal(body: Value) -> Value {
+    json!({"code":body["code"], "message":body["message"]})
+}
+
 pub struct TestClock(AtomicI64);
 impl TestClock {
     pub fn new(ms: i64) -> Self {
@@ -482,7 +487,11 @@ impl Fixture {
                 assert_eq!(envelope.as_object().unwrap().len(), 1);
                 Ok(envelope.get("result").expect("wrapped result").clone())
             }
-            HandlerOutcome::Error { code, message } => Err(json!({"code":code,"message":message})),
+            // Keep only the code and message in these samples; the frame can also have a detail.
+            HandlerOutcome::Error { code, message }
+            | HandlerOutcome::ErrorWithDetail { code, message, .. } => {
+                Err(json!({"code":code,"message":message}))
+            }
             other => panic!("{method}: {other:?}"),
         }
     }

@@ -359,7 +359,8 @@ impl Handler {
             return Err(Refusal::new(
                 "elicitation_presence_required",
                 "the history is deleted only after \"Verify it's you\"",
-            ));
+            )
+            .with_cause(crate::causes::not_verified()));
         }
         let now_ms = self.inner.options.clock.now_ms();
         let (deleted, generation) = self

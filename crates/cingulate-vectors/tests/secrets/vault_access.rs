@@ -496,7 +496,9 @@ async fn capture(
     let request = serde_json::to_vec(&json!({"method":method,"params":params})).unwrap();
     let bytes = match f.handler.handle_stamped(stamp, &request).await {
         HandlerOutcome::Response(bytes) => bytes,
-        HandlerOutcome::Error { code, message } => {
+        // Keep only the code and message in these samples; the frame can also have a detail.
+        HandlerOutcome::Error { code, message }
+        | HandlerOutcome::ErrorWithDetail { code, message, .. } => {
             serde_json::to_vec(&json!({"code":code,"message":message})).unwrap()
         }
         other => panic!("{method}: {other:?}"),

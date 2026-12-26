@@ -199,7 +199,11 @@ async fn refusals() -> Value {
     let request = json!({"method": QUERY, "params": params});
     let bytes = serde_json::to_vec(&request).unwrap();
     let reply = match stopped.handle_stamped(&route("module"), &bytes).await {
-        HandlerOutcome::Error { code, message } => json!({"code": code, "message": message}),
+        // Keep only the code and message in these samples; the frame can also have a detail.
+        HandlerOutcome::Error { code, message }
+        | HandlerOutcome::ErrorWithDetail { code, message, .. } => {
+            json!({"code": code, "message": message})
+        }
         other => panic!("answered without a store: {other:?}"),
     };
     scene.steps.push(json!({

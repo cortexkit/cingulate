@@ -618,6 +618,10 @@ async fn assert_signed_card_refused(
             .await
             .unwrap_err();
         assert_eq!(error.code, code, "{choice}");
+        assert!(
+            error.cause.is_none(),
+            "a feature cannot make this route eligible"
+        );
     }
     let record = handler
         .inner
@@ -672,13 +676,14 @@ async fn assert_paired_app_statement(
         "elicitation_not_found"
     );
     answer["elicitationId"] = json!(id);
+    let refusal = handler
+        .dispatch(&stamp, "consent.answer", answer.clone())
+        .await
+        .unwrap_err();
+    assert_eq!(refusal.code, refusal_code);
     assert_eq!(
-        handler
-            .dispatch(&stamp, "consent.answer", answer.clone())
-            .await
-            .unwrap_err()
-            .code,
-        refusal_code
+        refusal.cause.as_ref().map(|cause| cause.code.as_str()),
+        Some("app_too_old")
     );
     let hidden_change = first_pending_change(&handler, &stamp, json!({"cursor":cursor})).await;
     assert_eq!(hidden_change["card"]["elicitationId"], ordinary_id);

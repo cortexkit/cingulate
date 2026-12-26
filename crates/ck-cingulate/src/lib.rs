@@ -42,6 +42,7 @@ mod access;
 mod app_features;
 pub mod build_info;
 pub mod card_settled;
+pub mod causes;
 mod grant_card;
 pub use grant_card::computer_name;
 mod secret_use;
@@ -856,6 +857,24 @@ impl Stamp {
                 || self.is_alfonso_desktop()
                 || self.paired_answering_device().is_some())
     }
+
+    /// An update cannot make a route eligible to answer a card that it cannot approve.
+    fn answer_route_eligible(&self, record: &ElicitationRecord) -> bool {
+        let request = &record.request;
+        if let Some(grant) = &request.grant {
+            return self.is_vault_statement_approver() && grant.payloads().is_ok();
+        }
+        if request.vault_access.is_some() || request.vault_recovery_passkey.is_some() {
+            return self.is_alfonso_desktop() || self.is_paired_vault_approver();
+        }
+        if request.sandbox_escape.is_some() {
+            return self.is_alfonso_desktop() || self.paired_answering_device().is_some();
+        }
+        if request.kind == "config_plan" {
+            return self.config_plan_answer_route().is_some();
+        }
+        !request.is_secret_card() || self.is_vault_statement_approver()
+    }
     fn owner(&self) -> String {
         if self.label() == "reserved:callosum" {
             return json!([self.label(), ""]).to_string();
@@ -1169,6 +1188,7 @@ fn refusal_outcome(stamp: &Stamp, body: &[u8], error: Refusal) -> HandlerOutcome
         method = ?diagnostic_token(method),
         code = error.code,
         reason = ?error.reason,
+        cause = error.cause.as_ref().map(|cause| cause.code.as_str()),
         principal = ?diagnostic_token(stamp.label()),
         kind = ?kind.map(diagnostic_token),
         scope_kind = ?scope_kind.as_ref().and_then(|kind| kind.as_str()),
@@ -1178,9 +1198,16 @@ fn refusal_outcome(stamp: &Stamp, body: &[u8], error: Refusal) -> HandlerOutcome
         elicitation_id = ?elicitation_id.map(diagnostic_token),
         "request refused"
     );
-    HandlerOutcome::Error {
-        code: error.code.into(),
-        message: error.message,
+    match error.cause {
+        Some(cause) => HandlerOutcome::ErrorWithDetail {
+            code: error.code.into(),
+            message: error.message,
+            detail: cortexkit_causes::Causes::from(*cause).add_to_detail(None),
+        },
+        None => HandlerOutcome::Error {
+            code: error.code.into(),
+            message: error.message,
+        },
     }
 }
 
@@ -1430,11 +1457,15 @@ fn hide_config_plan_files(plan: &mut Map<String, Value>) {
 const STORE_ERROR: &str = "elicitation_store_error";
 
 fn store_error(error: cingulate_store::Error) -> Refusal {
-    let mut refusal = Refusal::new(error.code(), error.to_string());
-    if let cingulate_store::Error::Refused(error) = error {
-        refusal.reason = error.reason;
+    let refusal = Refusal::new(error.code(), error.to_string());
+    match error {
+        cingulate_store::Error::Refused(error) => Refusal {
+            reason: error.reason,
+            cause: error.cause,
+            ..refusal
+        },
+        error => refusal.with_cause(causes::store(error.trouble())),
     }
-    refusal
 }
 fn text<'a>(params: &'a Value, key: &str) -> Result<&'a str, Refusal> {
     params
@@ -1725,7 +1756,7 @@ impl Handler {
         let guard = self.inner.store.lock().await;
         let store = guard
             .as_ref()
-            .ok_or_else(|| Refusal::new("consent_unavailable", "consent store is not open"))?;
+            .ok_or_else(|| self.store_not_open("consent_unavailable"))?;
         for id in ids {
             let pending = store
                 .get_phone(&id, now)
@@ -1739,14 +1770,20 @@ impl Handler {
     }
 
     fn available(&self) -> Result<(), Refusal> {
-        if self.store_health().is_open() {
+        let health = self.store_health();
+        if health.is_open() {
             Ok(())
         } else {
-            Err(Refusal::new(
-                "consent_unavailable",
-                "consent store is not open",
-            ))
+            Err(Self::closed_store("consent_unavailable", &health))
         }
+    }
+
+    fn closed_store(code: &'static str, health: &store_health::StoreHealth) -> Refusal {
+        Refusal::new(code, "consent store is not open").with_cause(causes::store(health.trouble()))
+    }
+
+    fn store_not_open(&self, code: &'static str) -> Refusal {
+        Self::closed_store(code, &self.store_health())
     }
 
     async fn with_store<T>(
@@ -1756,7 +1793,7 @@ impl Handler {
         let guard = self.inner.store.lock().await;
         let store = guard
             .as_ref()
-            .ok_or_else(|| Refusal::new("consent_unavailable", "consent store is not open"))?;
+            .ok_or_else(|| self.store_not_open("consent_unavailable"))?;
         let result = f(store);
         self.note_writes(store);
         result.map_err(|error| {
@@ -1765,6 +1802,11 @@ impl Handler {
             }
             store_error(error)
         })
+    }
+
+    #[cfg(feature = "test-seams")]
+    pub async fn limit_database_pages(&self) -> Result<(), Refusal> {
+        self.with_store(ConsentStore::limit_database_pages).await
     }
 
     /// Inspect the current card under the store lock. Even a refused read can
@@ -2487,7 +2529,7 @@ impl Handler {
         let guard = self.inner.store.lock().await;
         let store = guard
             .as_ref()
-            .ok_or_else(|| Refusal::new("consent_unavailable", "consent store is not open"))?;
+            .ok_or_else(|| self.store_not_open("consent_unavailable"))?;
         let now = self.inner.options.clock.now_ms();
         let secret_use = feature_declared(&params, "secret-use-approval");
         let shown = Shown::new(stamp, &params, option_group);
@@ -2526,7 +2568,13 @@ impl Handler {
                     stamp.card_visible(&record, &params)
                 };
                 if !admitted {
-                    return Err(Refusal::new(
+                    let refusal =
+                        if method == "consent.answer" && stamp.answer_route_eligible(&record) {
+                            causes::missing_client_feature
+                        } else {
+                            Refusal::new
+                        };
+                    return Err(refusal(
                         if method == "consent.answer" {
                             if !transient_preview_visible(&record.request, &params) {
                                 "elicitation_transient_preview_required"
@@ -2614,7 +2662,7 @@ impl Handler {
                         .as_ref()
                         .is_some_and(cingulate_decode::ConfigPlan::requires_files_feature)
                 {
-                    return Err(Refusal::new(
+                    return Err(causes::missing_client_feature(
                         "elicitation_invalid_choice",
                         "approving this config_plan requires clientFeatures config-plan-files; without it the card is Decline-only",
                     ));
@@ -2624,7 +2672,7 @@ impl Handler {
                     && record.request.covers_signing_in()?
                     && !feature_declared(&params, SECRET_SIGN_IN)
                 {
-                    return Err(Refusal::new(
+                    return Err(causes::missing_client_feature(
                         "elicitation_invalid_choice",
                         "allowing a sign-in with a saved login requires clientFeatures secret-sign-in; without it the card is Decline-only",
                     ));
@@ -2633,7 +2681,7 @@ impl Handler {
                     && record.request.offers_local_hour()?
                     && !feature_declared(&params, SECRET_HOUR)
                 {
-                    return Err(Refusal::new(
+                    return Err(causes::missing_client_feature(
                         "elicitation_invalid_choice",
                         "allowing a card with an hour from the yes requires clientFeatures secret-hour; without it the card is Decline-only",
                     ));
@@ -2649,7 +2697,7 @@ impl Handler {
                     && params.get("signature_b64url").is_some()
                 {
                     if !feature_declared(&params, secret_use::FEATURE) {
-                        return Err(Refusal::new(
+                        return Err(causes::missing_client_feature(
                             "elicitation_secret_use_envelope_required",
                             "signed secret-use answers require clientFeatures secret-use-envelope",
                         ));
@@ -2849,7 +2897,7 @@ impl Handler {
                     .iter()
                     .any(|option| option.id == choice && option.group == Some(OptionGroup::Danger))
                 {
-                    return Err(Refusal::new(
+                    return Err(causes::missing_client_feature(
                         "elicitation_option_group_required",
                         format!("choice {choice} is in the danger option group; declare clientFeatures option-group"),
                     ));
@@ -2926,7 +2974,7 @@ impl Handler {
         };
         let store = guard
             .as_ref()
-            .ok_or_else(|| Refusal::new("consent_unavailable", "consent store is not open"))?;
+            .ok_or_else(|| self.store_not_open("consent_unavailable"))?;
         let mut events = if matches!(
             method,
             "consent.get"
@@ -3571,7 +3619,7 @@ impl Handler {
             let guard = self.inner.store.lock().await;
             let store = guard
                 .as_ref()
-                .ok_or_else(|| Refusal::new("consent_unavailable", "consent store is not open"))?;
+                .ok_or_else(|| self.store_not_open("consent_unavailable"))?;
             let now = self.inner.options.clock.now_ms();
             let events = store.sweep(now).map_err(store_error)?;
             let result = store.get_owned_inputs(owner, id, now).map_err(store_error);
@@ -3933,7 +3981,7 @@ mod tests {
             .handle_stamped(&stamp, &serde_json::to_vec(&request).unwrap())
             .await;
         assert!(
-            matches!(result, HandlerOutcome::Error { ref code, .. } if code == "consent_unavailable")
+            matches!(result, HandlerOutcome::ErrorWithDetail { ref code, .. } if code == "consent_unavailable")
         );
         let log = String::from_utf8(bytes.lock().unwrap().clone()).unwrap();
         assert_eq!(log.lines().count(), 1, "{log}");
@@ -3941,6 +3989,7 @@ mod tests {
             "INFO",
             "consent.request",
             "consent_unavailable",
+            "database_unavailable",
             "reserved:aft",
             "secret_use",
             "head",
@@ -3956,7 +4005,7 @@ mod tests {
         bytes.lock().unwrap().clear();
         let body = br#"{"method":"consent.answer","params":{"elicitationId":"el-123","choiceId":"SENTINEL_PRIVATE"}}"#;
         let result = handler.handle_stamped(&stamp, body).await;
-        assert!(matches!(result, HandlerOutcome::Error { .. }));
+        assert!(matches!(result, HandlerOutcome::ErrorWithDetail { .. }));
         let log = String::from_utf8(bytes.lock().unwrap().clone()).unwrap();
         assert_eq!(log.lines().count(), 1, "{log}");
         assert!(log.contains("el-123"));
@@ -3988,7 +4037,7 @@ mod tests {
                     .await
             };
             assert!(
-                matches!(result, HandlerOutcome::Error { code: ref actual, .. } if actual == code)
+                matches!(result, HandlerOutcome::Error { code: ref actual, .. } | HandlerOutcome::ErrorWithDetail { code: ref actual, .. } if actual == code)
             );
             let log = String::from_utf8(bytes.lock().unwrap().clone()).unwrap();
             assert_eq!(log.lines().count(), 1, "{log}");

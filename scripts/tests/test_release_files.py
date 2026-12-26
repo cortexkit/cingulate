@@ -44,11 +44,20 @@ class ReleaseFilesTests(unittest.TestCase):
             FILES.assemble(build(self.root / "built"), output, COMMIT)
         return output
 
-    def test_a_release_holds_every_package_the_manifest_and_the_page(self):
-        names = {path.name for path in self.assemble().iterdir()}
+    def test_a_release_holds_every_package_the_manifest_the_page_and_causes(self):
+        output = self.assemble()
+        names = {path.name for path in output.iterdir()}
         zips = {f"ck-cingulate-{system}.zip" for system in FILES.PROGRAMS}
-        beside = {"module-cingulate.md", "module-cingulate.md.sha256", "release-manifest.json"}
+        beside = {"module-cingulate.md", "module-cingulate.md.sha256", "release-manifest.json",
+                  "causes-cingulate.json", "causes-cingulate.json.sha256"}
         self.assertEqual(names, zips | {f"{name}.sha256" for name in zips} | beside)
+        self.assertEqual((output / FILES.CAUSES).read_bytes(), (ROOT / FILES.CAUSES_SAMPLE).read_bytes())
+
+    def test_a_causes_list_with_the_wrong_checksum_refuses(self):
+        output = self.assemble()
+        (output / "causes-cingulate.json.sha256").write_text("0" * 64 + "  causes-cingulate.json\n")
+        with self.assertRaisesRegex(ValueError, "causes-cingulate.json: the checksum"):
+            FILES.check(output, COMMIT)
 
     def test_an_incomplete_build_or_one_of_another_commit_refuses(self):
         for breakage in ["missing", "extra", "other commit", "sum"]:
@@ -66,18 +75,18 @@ class ReleaseFilesTests(unittest.TestCase):
 
     def test_a_changed_file_refuses(self):
         output = self.assemble()
-        for name in ["release-manifest.json", "module-cingulate.md"]:
+        for name in ["release-manifest.json", "module-cingulate.md", "causes-cingulate.json"]:
             with self.subTest(name):
                 path = output / name
                 before = path.read_bytes()
                 path.write_bytes(before + b" ")
-                # A page with a fitting checksum is still not this commit's page.
-                if name == "module-cingulate.md":
+                # A file with a fitting checksum is still not this commit's file.
+                if name != "release-manifest.json":
                     write_sum(path)
                 with self.assertRaisesRegex(ValueError, "differs"):
                     FILES.check(output, COMMIT)
                 path.write_bytes(before)
-                if name == "module-cingulate.md":
+                if name != "release-manifest.json":
                     write_sum(path)
         with self.assertRaisesRegex(ValueError, "doesn't name commit"):
             FILES.check(output, OTHER)

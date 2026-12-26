@@ -849,6 +849,13 @@ impl ConsentStore {
         self.db.with_conn(|conn| Ok(f(conn)))?
     }
 
+    #[cfg(feature = "test-seams")]
+    pub fn limit_database_pages(&self) -> Result<()> {
+        // SQLite clamps this limit to the file's current size and reports
+        // SQLITE_FULL when the store needs any more pages.
+        self.read(|conn| Ok(conn.pragma_update(None, "max_page_count", 1)?))
+    }
+
     fn transaction<T>(&self, f: impl FnOnce(&Transaction<'_>) -> Result<T>) -> Result<T> {
         self.read(|conn| {
             let tx = Transaction::new_unchecked(conn, TransactionBehavior::Immediate)?;

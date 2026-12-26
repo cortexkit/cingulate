@@ -32,6 +32,10 @@ impl StoreHealth {
         self.open
     }
 
+    pub(super) fn trouble(&self) -> StoreTrouble {
+        self.trouble.unwrap_or(StoreTrouble::Unavailable)
+    }
+
     pub(super) fn is_damaged(&self) -> bool {
         self.trouble == Some(StoreTrouble::Damaged)
     }

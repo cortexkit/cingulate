@@ -263,7 +263,9 @@ async fn filer_vectors() -> BTreeMap<String, Vec<u8>> {
             HandlerOutcome::Response(bytes) => {
                 crate::support::historical_reply(serde_json::from_slice(&bytes).unwrap())
             }
-            HandlerOutcome::Error { code, message } => {
+            // Keep only the code and message in these samples; the frame can also have a detail.
+            HandlerOutcome::Error { code, message }
+            | HandlerOutcome::ErrorWithDetail { code, message, .. } => {
                 json!({"error": {"code": code, "message": message}})
             }
             other => panic!("{method}: {other:?}"),

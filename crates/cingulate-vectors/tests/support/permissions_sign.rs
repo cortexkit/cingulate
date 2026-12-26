@@ -20,6 +20,7 @@ use cortexkit_fleet_records::{
     Context, Deny, Grant, Kind, Record,
 };
 use serde_json::{json, Value};
+use subc_client_rs::HandlerOutcome;
 use subc_protocol::manifest::{
     Concurrency, ManagementOperation, ManagementOperationKind, ProviderRole,
 };
@@ -193,7 +194,7 @@ impl Scene {
         }
     }
 
-    fn waiting(&self, permission: &Permission) -> Vec<Value> {
+    fn waiting(&self, permission: &Permission<'_>) -> Vec<Value> {
         let rows = permission.rows();
         self.list(permission.module, rows.clone());
         self.holds(&rows, &permission.container(), Some(json!({GMAIL:"Gmail"})));
@@ -306,16 +307,16 @@ fn params(action: &str, rows: &[Value]) -> Value {
     json!({"action":action,"clientFeatures":[FEATURE],"targets":targets})
 }
 
-struct Permission {
+struct Permission<'a> {
     id: u8,
     module: &'static str,
-    agents: Vec<&'static str>,
+    agents: Vec<&'a str>,
     address: &'static str,
     replaces: Vec<String>,
 }
 
-impl Permission {
-    fn new(id: u8, agents: &[&'static str], address: &'static str) -> Self {
+impl<'a> Permission<'a> {
+    fn new(id: u8, agents: &[&'a str], address: &'static str) -> Self {
         Self {
             id,
             module: "plexus",
@@ -399,6 +400,49 @@ impl Permission {
             })
             .collect()
     }
+}
+
+/// Each reply comes from preparing valid, waiting permissions on the phone.
+#[allow(dead_code)] // Only the cause samples use the raw refusals.
+pub async fn prepare_size_refusals() -> [HandlerOutcome; 2] {
+    async fn prepare(scene: &Scene, rows: &[Value]) -> HandlerOutcome {
+        let body = json!({"method":PREPARE, "params":params("confirm", rows)});
+        scene
+            .fixture
+            .handler
+            .handle_stamped(&scene.phone, body.to_string().as_bytes())
+            .await
+    }
+
+    let scene = Scene::new().await;
+    // The confirmation needs to replace the old permission as well as all
+    // the permissions the old one already replaced. Only 16 ids fit.
+    let mut permission = Permission::new(1, &["agent-cedar"], "anna@example.com");
+    permission.replaces = (0x10..0x20)
+        .map(|id| format!("{id:02x}").repeat(16))
+        .collect();
+    let single = prepare(&scene, &scene.waiting(&permission)).await;
+
+    let scene = Scene::new().await;
+    // Each permission fits by itself. Preparing them together would make a
+    // reply too large for the app to send back with its signatures.
+    let agents: Vec<_> = (0..64)
+        .map(|index| format!("agent-{index}-{}", "x".repeat(100)))
+        .collect();
+    let agents: Vec<_> = agents.iter().map(String::as_str).collect();
+    let rows: Vec<_> = (1..=24)
+        .map(|id| {
+            scene
+                .waiting(&Permission::new(id, &agents, "anna@example.com"))
+                .remove(0)
+        })
+        .collect();
+    assert!(matches!(
+        prepare(&scene, &rows[..2]).await,
+        HandlerOutcome::Response(_)
+    ));
+    let batch = prepare(&scene, &rows).await;
+    [single, batch]
 }
 
 struct Refusal {

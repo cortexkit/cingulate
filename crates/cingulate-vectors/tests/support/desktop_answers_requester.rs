@@ -156,7 +156,9 @@ async fn in_process_call(
     .unwrap_or_else(|_| panic!("{method} on {route_name}: no handler reply within 5 s"));
     let reply = match outcome {
         HandlerOutcome::Response(bytes) => serde_json::from_slice(&bytes).unwrap(),
-        HandlerOutcome::Error { code, message } => {
+        // Keep only the code and message in these samples; the frame can also have a detail.
+        HandlerOutcome::Error { code, message }
+        | HandlerOutcome::ErrorWithDetail { code, message, .. } => {
             json!({"error": {"code": code, "message": message}})
         }
         other => panic!("{method} on {route_name}: unexpected outcome {other:?}"),

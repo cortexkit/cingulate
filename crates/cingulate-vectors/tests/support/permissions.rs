@@ -245,7 +245,11 @@ pub async fn call(
         HandlerOutcome::Response(bytes) => {
             Ok(serde_json::from_slice::<Value>(&bytes).unwrap()["result"].clone())
         }
-        HandlerOutcome::Error { code, message } => Err(json!({"code":code,"message":message})),
+        // Keep only the code and message in these samples; the frame can also have a detail.
+        HandlerOutcome::Error { code, message }
+        | HandlerOutcome::ErrorWithDetail { code, message, .. } => {
+            Err(json!({"code":code,"message":message}))
+        }
         other => panic!("unexpected outcome {other:?}"),
     }
 }
@@ -283,7 +287,8 @@ pub async fn request_revoke(
     let body: Value = serde_json::from_slice(&reply.body).unwrap();
     match reply.header.ty {
         FrameType::Response => Ok(body["result"].clone()),
-        FrameType::Error => Err(body),
+        // Keep only the code and message in these samples; the frame can also have a detail.
+        FrameType::Error => Err(json!({"code":body["code"], "message":body["message"]})),
         other => panic!("unexpected permissions reply: {other:?}"),
     }
 }

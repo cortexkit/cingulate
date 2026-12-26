@@ -304,6 +304,11 @@ impl Scene {
             reply.header.ty
         );
         let body: Value = serde_json::from_slice(&reply.body).unwrap();
+        let body = if reply.header.ty == FrameType::Error {
+            crate::support::historical_refusal(body)
+        } else {
+            body
+        };
         self.steps.push(json!({
             "story": self.story,
             "route": route,

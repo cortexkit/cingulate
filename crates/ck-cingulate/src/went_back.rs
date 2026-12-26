@@ -491,10 +491,7 @@ impl Handler {
         let noticed_at_ms = seen_time_ms(params)?;
         let guard = self.inner.store.lock().await;
         let Some(store) = guard.as_ref() else {
-            return Err(Refusal::new(
-                "permissions_unavailable",
-                "consent store is not open",
-            ));
+            return Err(self.store_not_open("permissions_unavailable"));
         };
         store.mark_went_back_seen(noticed_at_ms).map_err(|error| {
             tracing::warn!(%error, "could not end the went-back notice");
@@ -502,6 +499,7 @@ impl Handler {
                 "permissions_unavailable",
                 "went-back notice could not be updated",
             )
+            .with_cause(crate::causes::store(error.trouble()))
         })?;
         Ok(json!({}))
     }

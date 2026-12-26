@@ -958,7 +958,8 @@ async fn failure_before_the_first_item_stays_an_error_reply() {
         .outcome()
         .await;
     assert!(
-        matches!(&outcome, HandlerOutcome::Error { code, .. } if code == "elicitation_store_error"),
+        matches!(&outcome, HandlerOutcome::ErrorWithDetail { code, detail, .. }
+            if code == "elicitation_store_error" && detail["causes"][0]["code"] == "database_unavailable"),
         "{outcome:?}"
     );
 }
