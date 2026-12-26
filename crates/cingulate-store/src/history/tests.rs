@@ -309,7 +309,10 @@ fn a_permission_request_says_who_answered_and_from_where() {
         })
     );
     assert_eq!(rows[0].4["choice"]["label"], "Don't allow");
-    assert_eq!(rows[1].4["choice"]["label"], "Allow for this task");
+    assert_eq!(
+        rows[1].4["choice"]["label"],
+        "Always allow commands in garden"
+    );
 }
 
 /// A Fonso can pass the question on and still say no itself while it waits.

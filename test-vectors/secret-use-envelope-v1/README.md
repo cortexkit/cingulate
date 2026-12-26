@@ -43,8 +43,8 @@ bindings, never the signature. Its acceptance is not the vault's acceptance.
 - `older-reader-signed-answer.json`: a reader with only `secret-use-approval`
   cannot use the signed route and the card stays pending.
 - `fleet-answer-refusals.json`: fleet envelopes refuse a 32-hex pairing
-  fingerprint, uppercase hex, incorrect `once` or `session` expiry, and
-  `hour` or `permanent` duration.
+  fingerprint, uppercase hex, an incorrect `once` or `session` expiry, an `hour`
+  that the statement doesn't offer, and the `permanent` duration.
 
 Every invalid-answer refusal leaves its card pending. Each refusal file includes
 the filing and the exact answer request/reply needed to replay it.

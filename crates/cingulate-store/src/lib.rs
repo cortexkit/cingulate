@@ -2157,8 +2157,8 @@ impl ConsentStore {
 
 /// An open card with this key and content that the same service filed for the same
 /// Fonso in another session of the same project, such as an earlier run of a program,
-/// if that session has ended. It moves to the session that asks now, so that the person isn't asked
-/// the same twice and the answer goes to the one who waits.
+/// if that session has ended. It moves to the session that asks now, so that the person
+/// isn't asked the same twice and the answer goes to the one who waits.
 fn left_behind(
     conn: &Connection,
     identity: &RequestIdentity,
@@ -2181,11 +2181,9 @@ fn left_behind(
         params![cards.from, cards.to, dedup_key],
     )?;
     let Some(mut card) = open.into_iter().find(|card| {
-        card.detached
-            && card.session_ended
+        card.session_ended
             && card.project_id == identity.project_id
             && card.expires_at_ms.is_none_or(|expiry| expiry > now_ms)
-            && card.subject.agent_id == identity.subject.agent_id
             && card.subject.via_worker == identity.subject.via_worker
             && card.quick_session == identity.quick_session
             && same_content(card, request, &identity.subject)

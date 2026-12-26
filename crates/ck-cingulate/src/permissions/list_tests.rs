@@ -579,7 +579,7 @@ async fn a_late_confirmation_checks_when_the_list_started_and_when_the_grant_was
     // The confirmations come after the list, or while it's still on its way.
     for during in [false, true] {
         let (_dir, fixture) = Fixture::durable().await;
-        for id in ["removed", "given-again"] {
+        for id in ["removed", "given-again", "back-by-then"] {
             fixture
                 .handler
                 .queue_grant_revoke(MODULE, id, None, false)
@@ -590,6 +590,8 @@ async fn a_late_confirmation_checks_when_the_list_started_and_when_the_grant_was
             for id in ["removed", "given-again"] {
                 fixture.confirmation(id, "revoked", 20).await;
             }
+            // Removed before the list was asked for, so the list knows better.
+            fixture.confirmation("back-by-then", "revoked", 5).await;
         };
         let started = Arc::new(tokio::sync::Notify::new());
         let resume = Arc::new(tokio::sync::Notify::new());
@@ -598,7 +600,8 @@ async fn a_late_confirmation_checks_when_the_list_started_and_when_the_grant_was
             resume.clone(),
             json!({"grants":[{"id":"removed","granted_at_ms":0},
                              {"id":"given-again","granted_at_ms":25},
-                             {"id":"new","granted_at_ms":5}]}),
+                             {"id":"new","granted_at_ms":5},
+                             {"id":"back-by-then","granted_at_ms":0}]}),
         ));
         // Both removals took effect at 20, during the read from 10 to 30.
         advance(Duration::from_millis(10)).await;
@@ -620,7 +623,11 @@ async fn a_late_confirmation_checks_when_the_list_started_and_when_the_grant_was
         assert_eq!(read["read_at_ms"], 30);
         let rows = read["grants"].as_array().unwrap();
         let ids: Vec<_> = rows.iter().map(|row| row["id"].clone()).collect();
-        assert_eq!(ids, ["given-again", "new"], "during={during}");
+        assert_eq!(
+            ids,
+            ["given-again", "new", "back-by-then"],
+            "during={during}"
+        );
     }
 }
 

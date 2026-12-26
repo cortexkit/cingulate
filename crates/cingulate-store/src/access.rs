@@ -341,8 +341,8 @@ impl AccessRecord {
                     .iter()
                     .filter(|id| **id != "escalate")
                     .map(|id| {
-                        let (label, effect) = Self::shown_choice(id);
-                        json!({"id": id, "label": label, "effect": effect})
+                        let (label, effect) = self.shown_choice(id);
+                        json!({"id": id, "label": replace_sentence_hidden(&label), "effect": effect})
                     })
                     .collect::<Vec<_>>()),
             );
@@ -368,11 +368,48 @@ impl AccessRecord {
         }
     }
     /// The label and the effect of an answer, as apps show it.
-    pub(crate) fn shown_choice(id: &str) -> (&'static str, &'static str) {
+    pub(crate) fn shown_choice(&self, id: &str) -> (String, &'static str) {
         match id {
-            "allow_once" => ("Allow once", "grant"),
-            "allow_scope" => ("Allow for this task", "grant"),
-            _ => ("Don't allow", "decline"),
+            "allow_once" => ("Allow once".into(), "grant"),
+            "allow_scope" => (self.lasting_choice(), "grant"),
+            _ => ("Don't allow".into(), "decline"),
+        }
+    }
+
+    /// What the answer allows beyond this one call, and until when. A main agent's session
+    /// has no end, so the permission stays until the person removes it. A worker's ends
+    /// with the worker. The full path stands above the choices, on the card itself.
+    fn lasting_choice(&self) -> String {
+        let AccessRequest::ToolPermission {
+            operation,
+            paths,
+            pattern,
+            command,
+            ..
+        } = &self.request
+        else {
+            return "Allow".into();
+        };
+        let folder = covered_folder(pattern).map(short_name);
+        let file = paths.contains(pattern).then(|| short_name(pattern));
+        let what = match (operation.as_str(), folder, file) {
+            ("exec", ..) if matches!(pattern.as_str(), "*" | "**") => "every command".into(),
+            ("exec", ..) if command.as_deref() == Some(pattern) => "this command".into(),
+            ("exec", Some(folder), _) => format!("commands in {folder}"),
+            ("exec", ..) => format!("commands like {}", shortened(pattern)),
+            ("read", Some(folder), _) => format!("reading in {folder}"),
+            ("read", _, Some(file)) => format!("reading {file}"),
+            ("write", Some(folder), _) => format!("changes in {folder}"),
+            ("write", _, Some(file)) => format!("changes to {file}"),
+            // Any other pattern stands in the facts, under this name.
+            ("read", ..) => "reading everything under “Covers”".into(),
+            ("write", ..) => "changes to everything under “Covers”".into(),
+            _ => "everything under “Covers”".into(),
+        };
+        if self.identity.scope_kind == "worker" {
+            format!("Allow {what} until this worker ends")
+        } else {
+            format!("Always allow {what}")
         }
     }
 
@@ -997,6 +1034,31 @@ impl ConsentStore {
                 .map(Option::flatten)
         })
     }
+}
+
+/// The last part of a path, short enough for a button.
+fn short_name(path: &str) -> String {
+    let separator = if path.starts_with('/') { '/' } else { '\\' };
+    let name = path.rsplit(separator).find(|part| !part.is_empty());
+    match name {
+        // A Windows drive.
+        Some(drive) if drive.ends_with(':') => format!("{drive}{separator}"),
+        Some(name) => shortened(name),
+        None => path.to_owned(),
+    }
+}
+
+/// A long text loses its middle, because names often differ only at their end.
+fn shortened(text: &str) -> String {
+    const MAX_CHARS: usize = 40;
+    let chars: Vec<char> = text.chars().collect();
+    if chars.len() <= MAX_CHARS {
+        return text.to_owned();
+    }
+    let kept = MAX_CHARS / 2;
+    let start: String = chars[..kept - 1].iter().collect();
+    let end: String = chars[chars.len() - kept..].iter().collect();
+    format!("{start}…{end}")
 }
 
 #[cfg(test)]

@@ -1,0 +1,26 @@
+{
+  "method": "consent.request",
+  "params": {
+    "grant": {
+      "alternatives": [
+        {
+          "payload_b64url": "eyJjb21wdXRlcnMiOlsiMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIiXSwiZGVjaXNpb24iOiJ1c2UiLCJleHBpcmVzX2F0X21zIjoxNzAwMDAzNjAwMDAwLCJncmFudF9pZCI6IjM5MzkzOTM5MzkzOTM5MzkzOTM5MzkzOTM5MzkzOTM5IiwiaXNzdWVyIjoiY2xhdXN0cnVtIiwia2luZCI6ImdyYW50LXBheWxvYWQvdjIiLCJyZXBsYWNlcyI6W10sInJvd3MiOlt7ImFjdGlvbnMiOlt7ImRlZmluaXRpb25fZGlnZXN0IjoiNjg4MzAyNjlmM2RiZWFlMGZiOTVjODlhMzUyMmI3MDNhOWRkZTRjZmQ2NzNjOTlkYjY2Nzk1NGYzZTRmOGJiZSIsImVmZmVjdCI6InNlbmQiLCJpZCI6InVzZSIsImxhYmVsIjoiVXNlIHRoaXMgc2VjcmV0In1dLCJob2xkZXIiOnsiYWdlbnRfaWQiOiJhZ2VudC1BIiwia2luZCI6ImFnZW50Iiwid29ya2VycyI6ZmFsc2V9LCJzdWJqZWN0Ijp7ImRlc3RpbmF0aW9uIjp7ImtpbmQiOiJhZ2VudF9hcGlfa2V5IiwidXNlIjp7Imhvc3QiOiJhcGkuZXhhbXBsZS50ZXN0IiwibG9jYXRpb24iOiJhdXRob3JpemF0aW9uX2JlYXJlciIsInBhdGhfcHJlZml4IjoiIn19LCJpZCI6ImtleSIsImtpbmQiOiJzZWNyZXQifX1dfQ",
+          "record_b64url": "eyJjb21wdXRlcnMiOlsiMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIiXSwiZGVsaXZlcl91bnRpbF9tcyI6MTcwMDAwMDYwMDAwMCwiZmxlZXRfaWQiOiIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMiIsImlkIjoiMzkzOTM5MzkzOTM5MzkzOTM5MzkzOTM5MzkzOTM5MzkiLCJpc3N1ZWRfYXRfbXMiOjE3MDAwMDAwMDAwMDAsImlzc3VlciI6ImNsYXVzdHJ1bSIsImtpbmQiOiJmbGVldC1ncmFudC92MSIsInBheWxvYWRfZGlnZXN0IjoiNjllOTFhMjhhNTAwMWI3ZWQ5OGRjZTA3MjIwYWZmNTk0NmUyZTk4YzQ4NTE3OWFkNjZmNjgyYThjZWU2ODU5NiJ9"
+        }
+      ],
+      "local_choices": [
+        "once",
+        "hour",
+        "session"
+      ],
+      "local_statement_b64url": "eyJhZ2VudF9pZCI6ImFnZW50LUEiLCJjb3ZlcmFnZSI6InNjb3BlIiwiZHVyYXRpb25zIjpbIm9uY2UiLCJob3VyIiwic2Vzc2lvbiJdLCJtZW1iZXJfaWQiOiJmZWQtY29tcHV0ZXI6MTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTEiLCJtb2RlIjoiZmxlZXQiLCJyZXF1ZXN0X2V4cGlyZXNfYXRfbXMiOjE3MDAwMDA2MDAwMDAsInJlcXVlc3RfaWQiOiIwMUhGN1lBVDAwMDAwMDAwMDAwMDAwMDAwMSIsInNjb3BlIjp7ImVwb2NoIjo3LCJraW5kIjoiaGVhZCIsIm93bmVyIjoicmVzZXJ2ZWQ6cHJlZnJvbnRhbC1jb3JlIiwicmVmIjoiSCJ9LCJzZWNyZXQiOnsiaW5jYXJuYXRpb24iOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDE0OSIsImtpbmQiOiJhZ2VudF9hcGlfa2V5IiwibmFtZSI6ImtleSJ9LCJ1c2UiOnsiaG9zdCI6ImFwaS5leGFtcGxlLnRlc3QiLCJsb2NhdGlvbiI6ImF1dGhvcml6YXRpb25fYmVhcmVyIiwicGF0aF9wcmVmaXgiOiIifSwidiI6ImNrLXNlY3JldC11c2Utc3RhdGVtZW50L3Y0In0"
+    },
+    "kind": "grant"
+  },
+  "reply": {
+    "error": {
+      "code": "elicitation_invalid_request",
+      "message": "grant.local_choices: hour can't stand beside an alternative that lasts an hour"
+    }
+  }
+}

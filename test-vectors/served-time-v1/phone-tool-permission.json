@@ -50,7 +50,7 @@
             {
               "effect": "grant",
               "id": "allow_scope",
-              "label": "Allow for this task"
+              "label": "Always allow reading inventory.txt"
             },
             {
               "effect": "decline",
@@ -133,7 +133,7 @@
             {
               "effect": "grant",
               "id": "allow_scope",
-              "label": "Allow for this task"
+              "label": "Always allow reading inventory.txt"
             },
             {
               "effect": "decline",
@@ -231,7 +231,7 @@
           {
             "effect": "grant",
             "id": "allow_scope",
-            "label": "Allow for this task"
+            "label": "Always allow reading inventory.txt"
           },
           {
             "effect": "decline",
@@ -302,7 +302,7 @@
           {
             "effect": "grant",
             "id": "allow_scope",
-            "label": "Allow for this task"
+            "label": "Always allow reading inventory.txt"
           },
           {
             "effect": "decline",
@@ -376,7 +376,7 @@
               {
                 "effect": "grant",
                 "id": "allow_scope",
-                "label": "Allow for this task"
+                "label": "Always allow reading inventory.txt"
               },
               {
                 "effect": "decline",
@@ -536,7 +536,7 @@
         {
           "effect": "grant",
           "id": "allow_scope",
-          "label": "Allow for this task"
+          "label": "Always allow reading inventory.txt"
         },
         {
           "effect": "decline",

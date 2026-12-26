@@ -6,6 +6,8 @@
   agent may then also press the website's sign-in button without asking again.
   `AgentSecret` has the new member `sign_in`. **Say it on your card,** and declare
   `secret-sign-in` when you do. Earlier versions refuse such a statement.
+  A `v4` statement may also offer `hour` in `durations`: the hour starts with the person's
+  yes. An app that shows it declares `secret-hour`.
 
 - **0.2.0:** An API key's rule may name a port, and its host may be an IP address,
   in every version of the use and flow statements. `Rule` has the new member `port`

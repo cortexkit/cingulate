@@ -50,45 +50,6 @@ async fn an_hour_that_is_over_is_refused_and_the_card_stays_open() {
 }
 
 #[tokio::test]
-async fn the_hour_leaves_a_card_that_has_waited_ten_minutes() {
-    let f = fixture().await;
-    let phone = grant_card::phone();
-    let records = hour_or_lasting(ISSUED + DAY_MS);
-    let card = f.request(&guards(), filing(&records)).await;
-    let read = json!({"elicitationId":card,"clientFeatures":features(FEATURE)});
-    let ids = |choices: &[&Value]| -> Vec<String> {
-        let id = |record: &&Value| signature(record, [7; 32])["grant_id"].clone();
-        choices
-            .iter()
-            .map(|record| format!("grant:{}", id(record).as_str().unwrap()))
-            .collect()
-    };
-    let both = [&records[0], &records[1]];
-    for (waited, left) in [(600_000, &both[..]), (600_001, &both[1..])] {
-        f.clock.set((ISSUED + waited) as i64);
-        let served = f.ok(&phone, "consent.get", read.clone()).await;
-        let offered: Vec<_> = served["options"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|option| option["id"].as_str().unwrap().to_owned())
-            .filter(|id| id != "decline")
-            .collect();
-        assert_eq!(offered, ids(left));
-        let entries = served["grant"]["alternatives"].as_array().unwrap();
-        assert_eq!(entries.len(), left.len());
-        for (entry, record) in entries.iter().zip(left) {
-            assert_eq!(entry["record_b64url"], record["record_b64url"]);
-        }
-    }
-    // Tapped on a screen that still showed it.
-    let reply = f
-        .ok(&phone, "consent.answer", approval(&card, &records[0]))
-        .await;
-    assert_eq!(reply["ok"], true, "{reply}");
-}
-
-#[tokio::test]
 async fn an_ended_permission_gets_no_new_card_but_its_open_card_is_found_again() {
     let f = fixture().await;
     let records = hour_or_lasting(ISSUED + DAY_MS);

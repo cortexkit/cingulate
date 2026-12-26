@@ -393,11 +393,15 @@ impl ConsentStore {
     /// it can, not only after the usual day. Changes nothing once it is confirmed.
     pub fn send_grant_revoke_again(&self, module: &str, revoke_id: &str) -> Result<()> {
         self.transaction(|tx| {
-            tx.execute(
-                "UPDATE grant_revokes SET last_published_at_ms=NULL \
-                 WHERE revoke_id=?1 AND module=?2 AND confirmed_at_ms IS NULL",
+            let open: bool = tx.query_row(
+                "SELECT EXISTS(SELECT 1 FROM grant_revokes \
+                 WHERE revoke_id=?1 AND module=?2 AND confirmed_at_ms IS NULL)",
                 [revoke_id, module],
+                |row| row.get(0),
             )?;
+            if open {
+                ask_anew(tx, &self.revoke_id_source, revoke_id)?;
+            }
             Ok(())
         })
     }
@@ -410,12 +414,16 @@ impl ConsentStore {
         const HOUR: i64 = 3_600_000;
         self.transaction(|tx| {
             for revoke_id in revoke_ids {
-                tx.execute(
-                    "UPDATE grant_revokes SET confirmed_at_ms=NULL,confirmed_outcome=NULL,last_published_at_ms=NULL \
+                let ignored: bool = tx.query_row(
+                    "SELECT EXISTS(SELECT 1 FROM grant_revokes \
                      WHERE revoke_id=?1 AND confirmed_outcome IN ('revoked','not_found') \
-                     AND last_published_at_ms<=?2",
+                     AND last_published_at_ms<=?2)",
                     params![revoke_id, now_ms.saturating_sub(HOUR)],
+                    |row| row.get(0),
                 )?;
+                if ignored {
+                    ask_anew(tx, &self.revoke_id_source, revoke_id)?;
+                }
             }
             Ok(())
         })
@@ -729,11 +737,7 @@ fn enqueue(
         }
         return Ok(row);
     }
-    let seq = crate::numbers::next_id(tx)?;
-    // The suffix is sampled outside the database, so that a late confirmation
-    // can't match another removal even if the clock and the store both go back.
-    let suffix = id_source()?;
-    let revoke_id = format!("rvk_{seq}_{suffix:016x}");
+    let revoke_id = new_id(tx, id_source)?;
     let row = tx.query_row(
         "INSERT INTO grant_revokes(revoke_id,module,grant_id,granted_at_ms,requested_at_ms,fleet,device_check) \
          VALUES (?1,?2,?3,?4,?5,?6,?7) RETURNING revoke_id,module,grant_id,granted_at_ms,requested_at_ms,last_published_at_ms,fleet,device_check",
@@ -749,6 +753,30 @@ fn enqueue(
         )?;
     }
     Ok(row)
+}
+
+fn new_id(tx: &Connection, id_source: &RevokeIdSource) -> Result<String> {
+    let seq = crate::numbers::next_id(tx)?;
+    // The suffix is sampled outside the database, so that a late confirmation
+    // can't match another removal even if the clock and the store both go back.
+    let suffix = id_source()?;
+    Ok(format!("rvk_{seq}_{suffix:016x}"))
+}
+
+/// Make an unfinished removal on all computers due again, under a new id. A holder may
+/// repeat its first answer for an id that it knows, and then nothing would change.
+fn ask_anew(tx: &Connection, id_source: &RevokeIdSource, revoke_id: &str) -> Result<()> {
+    let anew = new_id(tx, id_source)?;
+    tx.execute(
+        "UPDATE grant_revokes SET revoke_id=?2,confirmed_at_ms=NULL,confirmed_outcome=NULL, \
+         applied_at_ms=NULL,last_published_at_ms=NULL WHERE revoke_id=?1",
+        [revoke_id, &anew],
+    )?;
+    tx.execute(
+        "UPDATE fleet_revoke_rows SET revoke_id=?2 WHERE revoke_id=?1",
+        [revoke_id, &anew],
+    )?;
+    Ok(())
 }
 
 fn save_fleet_row(

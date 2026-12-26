@@ -316,29 +316,38 @@ pub(crate) fn subject_names(
     Ok(Some(names))
 }
 
+/// The choices that count on this computer only, in the order of the card. Their time
+/// runs from the person's yes, which the envelope is signed with.
+const LOCAL_CHOICES: [(&str, &str); 3] = [
+    ("once", "Once"),
+    ("hour", "For an hour"),
+    ("session", "For a day"),
+];
+
 fn choices(value: Option<&Value>) -> Result<Vec<String>, Refusal> {
     let Some(value) = value else {
         return Ok(vec![]);
     };
     let array = value
         .as_array()
-        .filter(|a| (1..=2).contains(&a.len()))
-        .ok_or_else(|| invalid("grant.local_choices", "expected one or two local choices"))?;
+        .filter(|a| (1..=LOCAL_CHOICES.len()).contains(&a.len()))
+        .ok_or_else(|| invalid("grant.local_choices", "expected one to three local choices"))?;
     let mut seen = Vec::new();
     for (index, item) in array.iter().enumerate() {
         let choice = item
             .as_str()
-            .filter(|id| matches!(*id, "once" | "session") && !seen.contains(id))
+            .filter(|id| LOCAL_CHOICES.iter().any(|(known, _)| known == id) && !seen.contains(id))
             .ok_or_else(|| {
                 invalid(
                     &format!("grant.local_choices[{index}]"),
-                    "expected a distinct once or session choice",
+                    "expected a distinct once, hour or session choice",
                 )
             })?;
         seen.push(choice);
     }
-    Ok(["once", "session"]
-        .into_iter()
+    Ok(LOCAL_CHOICES
+        .iter()
+        .map(|(id, _)| *id)
         .filter(|id| seen.contains(id))
         .map(str::to_owned)
         .collect())
@@ -517,13 +526,32 @@ fn alternative_options(
             "grant_id": payload.grant_id(), "duration": duration, "workers": workers,
         })));
     }
+    let local_hour = grant.local_choices.iter().any(|id| id == "hour");
+    if local_hour
+        && variants
+            .iter()
+            .any(|(duration, _)| *duration == GrantDuration::Hour)
+    {
+        return Err(invalid(
+            "grant.local_choices",
+            "hour can't stand beside an alternative that lasts an hour",
+        ));
+    }
     if let Some(encoded) = &grant.local_statement_b64url {
         validate_local_statement(encoded, &grant.local_choices, first)?;
     }
     backed.sort_by_key(|(variant, _)| *variant);
-    Ok(grant.local_choices.iter().map(|id| json!({
-        "id": id, "label": if id == "once" { "Once" } else { "For a day" }, "detail": HEAD_ONLY, "effect": "grant",
-    })).chain(backed.into_iter().map(|(_, option)| option)).collect())
+    let local = LOCAL_CHOICES
+        .iter()
+        .filter(|(id, _)| grant.local_choices.iter().any(|choice| choice == id));
+    Ok(local
+        .map(|(id, label)| {
+            json!({
+                "id": id, "label": label, "detail": HEAD_ONLY, "effect": "grant",
+            })
+        })
+        .chain(backed.into_iter().map(|(_, option)| option))
+        .collect())
 }
 
 /// Read the statement of the local choices, which must be a fleet statement for

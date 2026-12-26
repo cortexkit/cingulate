@@ -18,7 +18,7 @@ async fn permission_served_vectors_regenerate_byte_for_byte() {
 fn permission_manifest_pins_and_covers_exact_bytes() {
     check_manifest(
         &access::root(),
-        "5258887ba48da7f5d4bc970fe4493088cc00d6b58fcc2bf3b5f68edc2d97765a",
+        "9225b3123f4aacc3b905f7769f6f3d161acafdc0b85aef563111b794ad295007",
         105,
     );
     check_manifest(
@@ -170,7 +170,7 @@ async fn access_escalated_phone_decodes_and_allow_once_settles() {
             card["options"],
             serde_json::json!([
                 {"id":"allow_once","label":"Allow once","effect":"grant"},
-                {"id":"allow_scope","label":"Allow for this task","effect":"grant"},
+                {"id":"allow_scope","label":"Allow reading y until this worker ends","effect":"grant"},
                 {"id":"deny","label":"Don't allow","effect":"decline"}
             ])
         );
@@ -215,11 +215,18 @@ async fn access_escalated_phone_decodes_and_allow_once_settles() {
 async fn access_escalated_phone_terminal_gets_preserve_visibility_and_choices() {
     let files = access::generate().await;
     let pending = served(&files, "get");
+    // The label of the lasting answer names the path, and each card has its own.
+    let choices = |card: &Value| -> Vec<_> {
+        let options = card["options"].as_array().unwrap().iter();
+        options
+            .map(|option| (option["id"].clone(), option["effect"].clone()))
+            .collect()
+    };
     for ending in ["worker-withdraw", "head-deny"] {
         let reply = served(&files, &format!("get-after-{ending}"));
         let card = &reply["result"];
         assert_eq!(card["state"], "withdrawn");
-        assert_eq!(card["options"], pending["result"]["options"]);
+        assert_eq!(choices(card), choices(&pending["result"]));
         assert!(card.get("answeredChoiceId").is_none());
         assert_eq!(card["requesterName"], "Agent Foundational Toolkit");
         assert_eq!(card["subject"], pending["result"]["subject"]);

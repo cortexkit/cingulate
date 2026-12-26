@@ -65,7 +65,7 @@
             {
               "effect": "grant",
               "id": "allow_scope",
-              "label": "Allow for this task"
+              "label": "Always allow reading plan.md"
             },
             {
               "effect": "decline",
@@ -145,7 +145,7 @@
               {
                 "effect": "grant",
                 "id": "allow_scope",
-                "label": "Allow for this task"
+                "label": "Always allow reading plan.md"
               },
               {
                 "effect": "decline",
@@ -289,7 +289,7 @@
             {
               "effect": "grant",
               "id": "allow_scope",
-              "label": "Allow for this task"
+              "label": "Always allow changes to notes.md"
             },
             {
               "effect": "decline",
@@ -369,7 +369,7 @@
               {
                 "effect": "grant",
                 "id": "allow_scope",
-                "label": "Allow for this task"
+                "label": "Always allow changes to notes.md"
               },
               {
                 "effect": "decline",
@@ -517,7 +517,7 @@
             {
               "effect": "grant",
               "id": "allow_scope",
-              "label": "Allow for this task"
+              "label": "Always allow every command"
             },
             {
               "effect": "decline",
@@ -601,7 +601,7 @@
               {
                 "effect": "grant",
                 "id": "allow_scope",
-                "label": "Allow for this task"
+                "label": "Always allow every command"
               },
               {
                 "effect": "decline",
@@ -825,7 +825,7 @@
             {
               "effect": "grant",
               "id": "allow_scope",
-              "label": "Allow for this task"
+              "label": "Allow reading seeds.csv until this worker ends"
             },
             {
               "effect": "decline",
@@ -917,7 +917,7 @@
               {
                 "effect": "grant",
                 "id": "allow_scope",
-                "label": "Allow for this task"
+                "label": "Allow reading seeds.csv until this worker ends"
               },
               {
                 "effect": "decline",
@@ -1188,7 +1188,7 @@
               {
                 "effect": "grant",
                 "id": "allow_scope",
-                "label": "Allow for this task"
+                "label": "Always allow reading repeat.md"
               },
               {
                 "effect": "decline",
@@ -1272,7 +1272,7 @@
               {
                 "effect": "grant",
                 "id": "allow_scope",
-                "label": "Allow for this task"
+                "label": "Always allow reading repeat.md"
               },
               {
                 "effect": "decline",
@@ -1419,7 +1419,7 @@
               {
                 "effect": "grant",
                 "id": "allow_scope",
-                "label": "Allow for this task"
+                "label": "Always allow reading withdrawn.md"
               },
               {
                 "effect": "decline",
@@ -1770,7 +1770,7 @@
             {
               "effect": "grant",
               "id": "allow_scope",
-              "label": "Allow for this task"
+              "label": "Always allow changes to irrigation.conf"
             },
             {
               "effect": "decline",
@@ -1848,7 +1848,7 @@
               {
                 "effect": "grant",
                 "id": "allow_scope",
-                "label": "Allow for this task"
+                "label": "Always allow changes to irrigation.conf"
               },
               {
                 "effect": "decline",
@@ -1932,7 +1932,7 @@
               {
                 "effect": "grant",
                 "id": "allow_scope",
-                "label": "Allow for this task"
+                "label": "Always allow changes to irrigation.conf"
               },
               {
                 "effect": "decline",

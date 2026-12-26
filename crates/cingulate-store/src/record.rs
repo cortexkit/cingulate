@@ -259,8 +259,8 @@ impl ElicitationRecord {
         object.remove("grantLocalAnswer");
         object.remove("answeredUptimeMs");
         object.remove("detached");
-        object.remove("session_ended");
-        object.remove("project_id");
+        object.remove("sessionEnded");
+        object.remove("projectId");
         object.remove("asker");
         object.remove("head");
         object.remove("quickSession");

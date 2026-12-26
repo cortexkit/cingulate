@@ -193,7 +193,14 @@ pub(super) fn finished(kind: &str, choice: &Value, refused: bool) -> Option<Fini
         }
         (_, Some("hour")) => ("Allowed for an hour", true),
         (_, Some("session")) => ("Allowed for a day", true),
-        _ if id == "allow_scope" => ("Allowed for this task", true),
+        // Entries from before 0.87.0 say "Allow for this task" for every session.
+        _ if id == "allow_scope" => match label {
+            Some(label) if label.starts_with("Always allow") => ("Always allowed", true),
+            Some(label) if label.ends_with("until this worker ends") => {
+                ("Allowed for this worker", true)
+            }
+            _ => ("Allowed for this task", true),
+        },
         (_, Some("permanent" | "lasting")) => ("Always allowed", true),
         _ if id == "always_programs"
             || label.is_some_and(|label| label.starts_with("Always allow")) =>

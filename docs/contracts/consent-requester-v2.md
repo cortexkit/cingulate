@@ -1979,8 +1979,12 @@ with only the differences allowed by [the payload contract](grant-payload-v2.md#
 A worker's own request uses a local `secret_use` card, not a grant card with
 alternatives.
 
-The filer may add `grant.local_choices`, a nonempty array containing `once`,
-`session`, or both, without duplicates. `grant.local_statement_b64url` is
+The filer may add `grant.local_choices`, a nonempty array of `once`, `session` and,
+since 0.87.0, `hour`, without duplicates. File `hour`, there or in a statement's
+`durations`, only when `catalog.list` advertises `secret-hour/v1` and
+`consent.app_features` with `secret-hour` names at least one app and none that lacks it.
+[That hour counts from the yes](consent-phone-v2.md#an-hour-from-the-yes-0870), and a
+card can't have it beside an alternative that ends an hour after the question. `grant.local_statement_b64url` is
 required exactly when `local_choices` is present. It contains the unchanged
 canonical vault statement, in unpadded base64url, scoped to this head alone and
 binding the same head, secret and destination as the rows. It MUST be
@@ -2003,11 +2007,6 @@ since 0.70.0 it must be `keep_existing`, the only batch that apps have a page
 for. The batch is limited to 64 rows, 64 distinct listed computers and 262,144
 decoded payload bytes.
 
-(0.87.0) An hour's permission ends an hour after `issued_at_ms`, not after the person's
-yes. `grant-card-waits/v1` in `capabilities.provides` means that Approvals leaves that
-choice out once the card is older than ten minutes. File a card that waits longer only
-when it's listed.
-
 Omitting `expires_in_ms` uses the earliest `deliver_until_ms` across the
 entries, also capped by the statement's expiry if there is a local statement.
 A passed deadline or explicit expiry beyond any of these bounds is refused.
@@ -2018,7 +2017,7 @@ as `grant.alternatives[1].payload_b64url.rows[0].holder` or
 For a signed fleet alternative, `consent.get`, `consent.await` and
 `consent.answers` return `answered_choice_id: "grant:<grant_id>"` and the
 chosen `grant_container_b64url`. Only that record is queued for publication.
-For a local choice, `answered_choice_id` is `once` or `session`; a paired
+For a local choice, `answered_choice_id` is `once`, `session` or `hour`; a paired
 answer also returns `secret_use_envelope_b64url` and
 `secret_use_signature_b64url`. The trusted local Desktop's unsigned route
 returns neither. The filing vault verifies the signed answer before granting
@@ -2523,7 +2522,7 @@ statements; a fleet filing from another requester is refused with
 `elicitation_requester_refused`. The vault separately checks that `member_id`
 is itself and that the mode matches.
 
-A fleet v4 statement may list only `once` and `session` in `durations`. A fleet
+A fleet v4 statement may list only `once`, `session` and, since 0.87.0, `hour` in `durations`. A fleet
 local v2 statement (sudo or SSH) must offer exactly `["once"]`. Other durations
 refuse filing as `statement_invalid`, like other statement shape failures. Legacy
 statement versions keep their existing duration rules, including `hour` for v1 SSH.
@@ -2551,7 +2550,8 @@ An envelope for either fleet statement names the device consent key by its SHA-2
 fingerprint (64 lowercase hex characters, as for a `grantSignatures` signer).
 Cingulate does not compare this value with the route's 32-hex pairing fingerprint;
 the vault looks up and verifies the key. `grant_expires_at_ms` must equal
-`issued_at_ms + 600000` for `once` or `issued_at_ms + 86400000` for `session`.
+`issued_at_ms + 600000` for `once`, `issued_at_ms + 3600000` for `hour` or
+`issued_at_ms + 86400000` for `session`.
 The requested duration must appear in the statement. A local v2 sudo or SSH statement
 offers only `once`; `hour` and `permanent` are never fleet envelope durations.
 The same rules apply to signed local choices on grant cards. An invalid fleet

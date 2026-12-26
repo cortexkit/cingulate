@@ -187,8 +187,13 @@ impl Envelope {
         }
         let ttl = match self.duration.as_str() {
             "once" => 600_000,
+            "hour" => 3_600_000,
             "session" => 86_400_000,
-            _ => return Err(invalid("fleet envelope duration must be once or session")),
+            _ => {
+                return Err(invalid(
+                    "fleet envelope duration must be once, hour or session",
+                ))
+            }
         };
         if self.issued_at_ms.checked_add(ttl) != Some(self.grant_expires_at_ms) {
             return Err(invalid(

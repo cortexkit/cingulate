@@ -1464,7 +1464,7 @@ async fn a_permission_ask_refuses_a_signed_list() {
 async fn escalated_phone_answers_keep_choices_and_remain_readable() {
     let options = json!([
         {"id":"allow_once","label":"Allow once","effect":"grant"},
-        {"id":"allow_scope","label":"Allow for this task","effect":"grant"},
+        {"id":"allow_scope","label":"Allow commands in work until this worker ends","effect":"grant"},
         {"id":"deny","label":"Don't allow","effect":"decline"}
     ]);
     for choice in ["allow_once", "allow_scope", "deny"] {
@@ -2437,6 +2437,22 @@ async fn open_requests_ask_about_their_sessions_at_once_and_then_every_15_second
     assert_eq!(f.get(&worker).await["state"], "pending:head");
     assert_eq!(f.notice_purposes(&id), ["user_ask"]);
     assert_eq!(f.notice_purposes(&worker), ["head_ask"]);
+}
+
+#[tokio::test]
+async fn the_check_for_ended_sessions_reaches_the_requests_beyond_its_first_page() {
+    let f = Fixture::new(true).await;
+    for call in 0..17 {
+        let mut asked = request(Some("allow"));
+        asked["call_key"] = json!(format!("call-{call}"));
+        f.ask(&stamp("aft", ScopeKind::Worker), asked).await;
+    }
+    let filing = *f.runtime.head_probes.lock().unwrap();
+    // One pass takes 16 requests, and the next one goes on after them.
+    for asked in [16, 17] {
+        f.handler.timer_tick().await.unwrap();
+        assert_eq!(*f.runtime.head_probes.lock().unwrap() - filing, asked);
+    }
 }
 
 #[tokio::test]

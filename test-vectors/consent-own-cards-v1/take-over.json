@@ -92,7 +92,8 @@
       "request": {
         "method": "consent.detach",
         "params": {
-          "elicitation_id": "el_1"
+          "elicitation_id": "el_1",
+          "session_ended": true
         }
       },
       "route": "first_program",

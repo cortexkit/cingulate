@@ -491,8 +491,8 @@ pub fn refused_statements() -> Vec<(&'static str, String)> {
             text(with(&agent(1), json!({"durations": []}))),
         ),
         (
-            "a-fleet-statement-for-an-hour",
-            text(with(&agent(4), json!({"durations": ["once", "hour"]}))),
+            "a-fleet-statement-until-revoked",
+            text(with(&agent(4), json!({"durations": ["once", "permanent"]}))),
         ),
         (
             "a-sudo-password-for-an-hour",

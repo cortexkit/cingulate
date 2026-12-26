@@ -8860,7 +8860,7 @@
         "reply": {
           "error": {
             "code": "elicitation_invalid_request",
-            "message": "grant.local_choices: expected one or two local choices"
+            "message": "grant.local_choices: expected one to three local choices"
           }
         }
       },
@@ -8897,7 +8897,7 @@
         "reply": {
           "error": {
             "code": "elicitation_invalid_request",
-            "message": "grant.local_choices[1]: expected a distinct once or session choice"
+            "message": "grant.local_choices[1]: expected a distinct once, hour or session choice"
           }
         }
       },
@@ -8924,7 +8924,7 @@
               }
             ],
             "local_choices": [
-              "hour"
+              "permanent"
             ],
             "local_statement_b64url": "eyJhZ2VudF9pZCI6ImFnZW50LUEiLCJjb3ZlcmFnZSI6InNjb3BlIiwiZHVyYXRpb25zIjpbIm9uY2UiLCJzZXNzaW9uIl0sIm1lbWJlcl9pZCI6ImZlZC1jb21wdXRlcjoxMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsIm1vZGUiOiJmbGVldCIsInJlcXVlc3RfZXhwaXJlc19hdF9tcyI6MTgwMDAwMDMwMDAwMCwicmVxdWVzdF9pZCI6IjAxSEY3WUFUMDAwMDAwMDAwMDAwMDAwMDAxIiwic2NvcGUiOnsiZXBvY2giOjEsImtpbmQiOiJoZWFkIiwib3duZXIiOiJyZXNlcnZlZDpwcmVmcm9udGFsLWNvcmUiLCJyZWYiOiJIIn0sInNlY3JldCI6eyJpbmNhcm5hdGlvbiI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIiwia2luZCI6ImFnZW50X2FwaV9rZXkiLCJuYW1lIjoiZ2l0aHViLXRva2VuIn0sInVzZSI6eyJsb2NhdGlvbiI6ImF1dGhvcml6YXRpb25fYmVhcmVyIiwicnVsZXMiOlt7Imhvc3QiOiIqLmdpdGh1Yi5jb20iLCJwYXRoX3ByZWZpeCI6Ii9yZXBvcyJ9XX0sInYiOiJjay1zZWNyZXQtdXNlLXN0YXRlbWVudC92NCJ9"
           },
@@ -8933,7 +8933,7 @@
         "reply": {
           "error": {
             "code": "elicitation_invalid_request",
-            "message": "grant.local_choices[0]: expected a distinct once or session choice"
+            "message": "grant.local_choices[0]: expected a distinct once, hour or session choice"
           }
         }
       },

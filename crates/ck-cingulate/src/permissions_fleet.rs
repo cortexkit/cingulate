@@ -157,6 +157,9 @@ mod module_warning_tests {
                 for id in ["a", "b"] {
                     let mut row = json!({"id":id,"fleet":{"row_key":"a new kind"},"revoke":{}});
                     warnings.sanitize(module, &mut row);
+                    // The person still learns that the permission may count elsewhere.
+                    let note = row.as_object_mut().unwrap().remove("removal_note");
+                    assert!(note.is_some_and(|note| note.is_string()), "read {read}");
                     assert_eq!(row, json!({"id":id}), "read {read}");
                 }
             }

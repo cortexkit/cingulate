@@ -305,7 +305,7 @@ fn durations_and_coverage_are_those_of_the_version() {
         (AGENT_V1, json!([])),
         (AGENT_V1, json!(["day"])),
         (AGENT_V1, json!(["version"])),
-        (AGENT_V4, json!(["once", "hour"])),
+        (AGENT_V4, json!(["once", "permanent"])),
         (LOCAL_V1, json!(["permanent"])),
         (LOCAL_V1, json!(["once", "once"])),
         (LOCAL_V2, json!(["session"])),
@@ -345,7 +345,7 @@ fn a_stored_card_may_break_todays_rules_but_an_app_never_reads_it() {
         ),
         (
             AGENT_V4,
-            json!({"durations": ["hour"]}),
+            json!({"durations": ["permanent"]}),
             StatementError::Durations,
         ),
         (

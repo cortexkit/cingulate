@@ -282,7 +282,7 @@ fn secret_use_envelope_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "secret-use-envelope-v1";
     pin(
         name,
-        "9c7924dfcf3120f2f36943b8295d7721bd76444395b6fed9e9332f682d53ab31",
+        "0f6460c8d4bbfdf875f1c7ca2747e6dbfbe18e9ac6b4fa69d3a5790327f0e0ca",
     );
     coverage(name, 15);
 }
@@ -731,7 +731,7 @@ fn phone_ordinary_cards_manifest_covers_exact_bytes() {
     let name = "phone-ordinary-cards-v1";
     pin(
         name,
-        "bdafdd6979d71fba320d5945e3c3586ff9065080e49ae6bc5ae43eeb6d6797f7",
+        "89b90cf0fb6d70c5c3272906638068491d5e0829275b39d8634f345c187dc9ad",
     );
     coverage(name, 7);
 }
@@ -741,7 +741,7 @@ fn answer_history_manifest_covers_exact_bytes() {
     let name = "answer-history-v1";
     pin(
         name,
-        "ab32f9756ee155d16137060d19f6ed39f4b0b13542c023e56cecf3c99a6128d3",
+        "9a475655581cc6cdaeae9875addbc63f67edfd27e814c0f39cefb87b50b4f200",
     );
     coverage(name, 8);
 }
@@ -761,7 +761,7 @@ fn served_time_manifest_covers_exact_bytes() {
     let name = "served-time-v1";
     pin(
         name,
-        "cfe3e2fa7d1543a6183798f2667dc97fb7ca8005ca5c3ff5d5e9dc19508161e8",
+        "bfb236803116ed512e9529cbd08f1cea3e8a085b51df9c8cc9f982262e69aede",
     );
     coverage(name, 3);
 }
@@ -771,7 +771,7 @@ fn windows_paths_manifest_covers_exact_bytes() {
     let name = "windows-paths-v1";
     pin(
         name,
-        "b29d09e2defb83e072de697181f9893891b86bd09dd8cbf73151084139167296",
+        "8fd1cc0ee93010d351bac3b515ab11a778283fa73ab1acfef3a0782b0d68aa65",
     );
     coverage(name, 7);
 }
@@ -782,6 +782,16 @@ fn secret_rule_port_manifest_is_pinned_and_covers_exact_bytes() {
     pin(
         name,
         "4fd447fcbff75e9ac42d8dbf44315298dab7101432f5f159d00a81e028b58d8e",
+    );
+    coverage(name, 4);
+}
+
+#[test]
+fn secret_hour_manifest_is_pinned_and_covers_exact_bytes() {
+    let name = "secret-hour-v1";
+    pin(
+        name,
+        "78b3e09023c5688652bd2a9000cece5ddff557e2655cdc76d9b5674622d48fe2",
     );
     coverage(name, 4);
 }
@@ -801,7 +811,7 @@ fn vault_statements_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "vault-statements-v1";
     pin(
         name,
-        "dc0050ada07853fd1024e60b93d1d138abc40e4033c2a067ff00c0e177f42dfc",
+        "2d254312ded6cffba41d7407f59a3bb64b38bd00c26eabb6ad1ea5a058a622d8",
     );
     coverage(name, 4);
 }

@@ -135,7 +135,7 @@ pub fn envelope(body: &Value, duration: &str) -> String {
         "items":items,
         "decision":"allow",
         "duration":duration,
-        "grant_expires_at_ms":if fleet { NOW + match duration { "once" => 600_000, "session" => 86_400_000, _ => 0 } } else { 0 },
+        "grant_expires_at_ms":if fleet { NOW + match duration { "once" => 600_000, "hour" => 3_600_000, "session" => 86_400_000, _ => 0 } } else { 0 },
         "device_fingerprint":if fleet { fingerprint(consent_key().verifying_key().to_encoded_point(false).as_bytes()) } else { DEVICE.to_owned() },
         "issued_at_ms":NOW
     }))
@@ -320,7 +320,8 @@ pub async fn fleet_answer_refusals() -> Value {
             "hour",
             "grant_expires_at_ms",
             json!(NOW + 3_600_000),
-            "duration",
+            // This statement doesn't offer an hour.
+            "statement or envelope",
         ),
         (
             "permanent",

@@ -21,11 +21,14 @@ New:
 
 Cards and answers:
 
+- When a Fonso asks for a file outside its project, the second button says what you allow and for how long: "Always
+  allow reading in pictures", or "Allow reading in pictures until this worker ends". It said "Allow for this task",
+  although a main Fonso keeps the permission, and for the whole folder, until you remove it.
 - If you cancel "Verify it's you" for a tool request or a settings card, it's never allowed. Before, it was if your
   setting for everyday approvals changed to a tap in that moment.
-- "For an hour" leaves the card of a saved key ten minutes after it was asked. That hour counts from the question,
-  so later the choice would give you less than it says. The others stay. New capability `grant-card-waits/v1`: such
-  a card may wait a whole day.
+- "For an hour" on the card of a saved key can count from your yes. Until now the hour ran while the card waited, so a
+  late yes gave you less. It starts when the vault and all your apps know it. New capability `secret-hour/v1`; samples
+  in `secret-hour-v1`; `cingulate-statements` 0.3.0 reads such statements.
 - An answered card says whether the choice counts on all your computers or only on this one. Before, that
   depended on the app that showed the card, so a phone could say something else than the history.
 - Sending the same answer again still works when another device shared the permission first, for answers

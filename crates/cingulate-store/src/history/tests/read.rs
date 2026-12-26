@@ -278,8 +278,19 @@ fn every_app_shows_the_same_word_for_an_answer() {
             true,
         ),
         (
-            json!({"effect":"grant","id":"allow_scope"}),
+            json!({"effect":"grant","id":"allow_scope","label":"Allow for this task"}),
             "Allowed for this task",
+            true,
+        ),
+        (
+            json!({"effect":"grant","id":"allow_scope","label":"Always allow reading in garden"}),
+            "Always allowed",
+            true,
+        ),
+        (
+            json!({"effect":"grant","id":"allow_scope",
+                "label":"Allow reading in garden until this worker ends"}),
+            "Allowed for this worker",
             true,
         ),
         (

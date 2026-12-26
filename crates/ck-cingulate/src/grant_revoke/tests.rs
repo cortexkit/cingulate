@@ -373,7 +373,8 @@ async fn a_bots_main_row_and_its_row_for_starting_test_runs_are_removed_by_their
         assert_eq!(sent, expected, "{name}");
 
         let waiting = || handler.with_store(ConsentStore::pending_grant_revokes);
-        // The other row of the bot isn't marked as waiting for its removal.
+        // The other row of the bot isn't marked as waiting for its removal. The page shows
+        // when the person asked, also where a later time went out.
         let only = BTreeMap::from([("claustrum".to_owned(), [(id.clone(), asked_at)].into())]);
         assert_eq!(waiting().await.unwrap(), only, "{name}");
         let mut confirmation = case["confirmation"].clone();

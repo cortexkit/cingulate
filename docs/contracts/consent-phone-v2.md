@@ -201,7 +201,7 @@ statement. List, watch, get and answer all enforce the feature:
 
 | Kind | Feature |
 |---|---|
-| Secret use and secret-bearing flow installs | `secret-use-approval`, plus `secret-sign-in` to allow [signing in with a saved login](#signing-in-with-a-saved-login-0870) |
+| Secret use and secret-bearing flow installs | `secret-use-approval`, plus `secret-sign-in` to allow [signing in with a saved login](#signing-in-with-a-saved-login-0870) and `secret-hour` to allow a card with [an hour from the yes](#an-hour-from-the-yes-0870) |
 | Config plan | `config-plan`, plus `config-plan-files` to receive and approve [settings files, a safety level or replaced settings](#settings-files-safety-level-and-replaced-settings-0700) |
 | Vault access | `vault-access-approval` |
 | Vault recovery passkey | `vault-recovery-passkey` |
@@ -277,7 +277,16 @@ is not a stand-in for the asker's name. A supplied escalation note appears under
 session, as on other cards: "Cedar in project Garden". Tool cards have no `target`
 or expiry field.
 `options` are exactly `allow_once` and `allow_scope` (effect `grant`) and
-`deny` (effect `decline`); `default` is `deny`, never auto-submitted. Phone cards
+`deny` (effect `decline`); `default` is `deny`, never auto-submitted. Show the served
+`label` of each: `allow_once` is "Allow once", `deny` "Don't allow". (0.87.0) The label of
+`allow_scope` says what the answer covers and until when: "Always allow reading in
+pictures" for a main agent, whose permission stays until the person removes it, and
+"Allow reading in pictures until this worker ends" for a worker. For writing it says
+"changes in pictures", for a single file "reading plan.md". For commands it says "this
+command", "commands in garden", "commands like wc *" or "every command". Any other pattern
+stands in the facts, and the label points there: "reading everything under “Covers”". A
+name or pattern over 40 characters loses its middle. Before, the label was "Allow for this
+task" for all. Phone cards
 never offer `escalate`. Grants apply to `asker` only, including an escalated worker.
 
 Informational macOS cards carry `folder`, `program`, `steps`, `options: []` and
@@ -335,9 +344,7 @@ and code. For an ask that was presented to the user:
 
 - A user answer projects `state: "answered"`, with top-level `answeredChoiceId`
   equal to the chosen option id (`allow_once`, `allow_scope`, or `deny`) and
-  `answeredAtMs`. The three options remain exactly as on the pending card:
-  `allow_once` / "Allow once", `allow_scope` / "Allow for this task", and
-  `deny` / "Don't allow", including their unchanged effects.
+  `answeredAtMs`. The three options remain exactly as on the pending card.
 - Any non-user ending, including worker or scope-owner withdrawal, head-scope
   termination, or the escalating head's denial, projects `state: "withdrawn"`
   without `answeredChoiceId`. Tool options remain present; informational macOS
@@ -622,7 +629,7 @@ An entry has these members. One without a value is left out.
 
 `choice.answer` is the word for the row, the same in every app: "Not allowed",
 "Allowed in part", "Allowed once", "Allowed for an hour", "Allowed for a day",
-"Allowed for this task", "Always allowed", "Allowed", "Allowed again", "Removed"
+"Allowed for this task", "Allowed for this worker", "Always allowed", "Allowed", "Allowed again", "Removed"
 or "Deleted", and for a card that isn't
 about allowing something the label of the chosen option. `choice.standing: true`
 says that the answer left a permission behind that outlasts the one call.
@@ -1513,13 +1520,6 @@ On an alternatives card an offered option has one of these IDs, in this order:
 | `grant:<grant_id>` (lasting with workers) | Until you revoke it | Covers the Fonso and all its workers. |
 | `decline` | Decline | Absent |
 
-(0.87.0) The hour's option leaves the card, together with its entry in
-`grant.alternatives`, when less than 50 minutes of it are left, because the hour counts
-from the question. The other choices stay in their order, and at least one alternative
-does. No watch item comes for that, since only time has passed. An answer from a screen
-that still shows the option counts until the hour is over. `waited` in the samples shows
-a card when it's new and five hours later.
-
 Match by ID, never by order or label. The backed options also carry `grant_id`,
 `duration` (`hour` or `lasting`), and boolean `workers` on the option itself.
 Each affirmative option has `effect: "grant"`; decline has `effect:
@@ -1536,7 +1536,7 @@ leaving the card pending. Cingulate does not verify the signature. The device as
 you" once for the card, however many records it holds. If the person cancels, send
 no answer.
 
-For `once` or `session`, paired devices sign the canonical
+For `once`, `session` or `hour`, paired devices sign the canonical
 `ck-secret-use-envelope/v1` for the one unchanged `ck-secret-use-statement/v4`
 in `local_statement_b64url`, using the fleet consent-key fingerprint and expiry
 rules under [signed secret-use answers](#signed-secret-use-answers-and-fleet-statements-0550).
@@ -1919,7 +1919,7 @@ advertises `secret-use-statement-fleet/v1`. Only `reserved:claustrum` may file
 fleet statements; a fleet filing from another requester is refused with
 `elicitation_requester_refused`.
 
-A fleet v4 statement may list only `once` and `session` in `durations`. A fleet
+A fleet v4 statement may list only `once`, `session` and, since 0.87.0, `hour` in `durations`. A fleet
 local v2 statement (sudo or SSH) must offer exactly `["once"]`; Cingulate refuses
 other durations at filing. Legacy statement versions keep their existing duration
 rules, including `hour` for v1 SSH.
@@ -1956,16 +1956,43 @@ only Decline. Then say that the app needs an update.
 
 [Samples](../../test-vectors/secret-sign-in-v1/README.md) on all three routes.
 
+### An hour from the yes (0.87.0)
+
+On a computer that shares permissions, "For an hour" was a permission that the vault
+prepared with the question. So its hour ran while the card waited. `hour` can now be a
+choice for this computer, like `once` and `session`:
+
+- **On a `grant` card**, `local_choices` contains `hour`. The option is
+  `{"id": "hour", "label": "For an hour", "effect": "grant"}` with the same `detail` as
+  the other two, between `once` and `session`. The card then has no
+  `grant:<grant_id>` option with `duration: "hour"`.
+- **On a `secret_use` card**, the v4 statement's `durations` contain `hour`.
+
+The answer has the form of `once` and `session`, with `duration: "hour"` and
+`grant_expires_at_ms` = `issued_at_ms` + 3,600,000 in the envelope. `issued_at_ms` is the
+moment of the yes.
+
+Declare `secret-hour` in `clientFeatures` in addition to the card's own features.
+Approvals advertises `secret-hour/v1`. Without the feature, list, watch and get serve the
+card unchanged, and Decline works. Any other answer refuses `elicitation_invalid_choice`,
+and the card stays open. An app that reads what it signs in full already refuses the
+unknown duration, so it offers only Decline. Then say that the app needs an update.
+
+A card that was filed with a prepared hour keeps it until the hour is over.
+
+[Samples](../../test-vectors/secret-hour-v1/README.md) on all three routes.
+
 #### The envelope of a fleet statement
 
 For either fleet statement version, set the envelope's `device_fingerprint` to
 the 64 lowercase hex SHA-256 of the device's consent public key, the same
 fingerprint used for a `grantSignatures` signer. It is not the answering
-route's 32-hex pairing fingerprint. Only `once` and `session` are valid fleet
+route's 32-hex pairing fingerprint. Only `once`, `session` and, since 0.87.0,
+[`hour`](#an-hour-from-the-yes-0870) are valid fleet
 envelope durations: `grant_expires_at_ms` must equal `issued_at_ms` plus 600,000
-ms for `once` or 86,400,000 ms for `session`. The duration must still be offered
-by the statement (a local v2 sudo or SSH statement offers only `once`). `hour` and
-`permanent` use grant alternatives, not fleet envelopes. A fingerprint or expiry
+ms for `once`, 3,600,000 ms for `hour` or 86,400,000 ms for `session`. The duration must still be offered
+by the statement (a local v2 sudo or SSH statement offers only `once`).
+`permanent` uses a grant alternative, not a fleet envelope. A fingerprint or expiry
 that violates these rules refuses `elicitation_invalid_answer`. Cingulate checks
 the fingerprint's shape, not whether the vault trusts that key. Legacy envelope
 rules and the unsigned Desktop path do not change.

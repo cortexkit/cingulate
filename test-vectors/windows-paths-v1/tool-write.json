@@ -52,7 +52,7 @@
               {
                 "effect": "grant",
                 "id": "allow_scope",
-                "label": "Allow for this task"
+                "label": "Always allow changes to everything under “Covers”"
               },
               {
                 "effect": "decline",
@@ -152,7 +152,7 @@
             {
               "effect": "grant",
               "id": "allow_scope",
-              "label": "Allow for this task"
+              "label": "Always allow changes to everything under “Covers”"
             },
             {
               "effect": "decline",
@@ -272,7 +272,7 @@
               {
                 "effect": "grant",
                 "id": "allow_scope",
-                "label": "Allow for this task"
+                "label": "Always allow changes to everything under “Covers”"
               },
               {
                 "effect": "decline",
@@ -372,7 +372,7 @@
             {
               "effect": "grant",
               "id": "allow_scope",
-              "label": "Allow for this task"
+              "label": "Always allow changes to everything under “Covers”"
             },
             {
               "effect": "decline",

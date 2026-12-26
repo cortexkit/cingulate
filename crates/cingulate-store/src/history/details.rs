@@ -137,6 +137,7 @@ pub(super) fn duration<'a>(record: &'a ElicitationRecord, choice: &str) -> Optio
     match choice {
         // The choices of a grant card that the vault remembers itself.
         "once" if grant.alternatives() => Some("once"),
+        "hour" if grant.alternatives() => Some("hour"),
         "session" if grant.alternatives() => Some("session"),
         _ => {
             let mut options = record.request.options.iter();
@@ -422,7 +423,7 @@ fn grant_card(grant: &GrantRequest, choice: &str, details: &mut Vec<Pair>) -> Re
             .and_then(|id| payloads.iter().position(|payload| payload.grant_id() == id));
         if chosen.is_none() {
             coverage = Some(match choice {
-                "once" | "session" => Coverage::FonsoAlone,
+                "once" | "hour" | "session" => Coverage::FonsoAlone,
                 _ => Coverage::NotChosen,
             });
         }

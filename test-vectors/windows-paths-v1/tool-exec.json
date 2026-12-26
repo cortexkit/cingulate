@@ -57,7 +57,7 @@
               {
                 "effect": "grant",
                 "id": "allow_scope",
-                "label": "Allow for this task"
+                "label": "Always allow commands like wc *"
               },
               {
                 "effect": "decline",
@@ -161,7 +161,7 @@
             {
               "effect": "grant",
               "id": "allow_scope",
-              "label": "Allow for this task"
+              "label": "Always allow commands like wc *"
             },
             {
               "effect": "decline",
@@ -285,7 +285,7 @@
               {
                 "effect": "grant",
                 "id": "allow_scope",
-                "label": "Allow for this task"
+                "label": "Always allow commands like wc *"
               },
               {
                 "effect": "decline",
@@ -389,7 +389,7 @@
             {
               "effect": "grant",
               "id": "allow_scope",
-              "label": "Allow for this task"
+              "label": "Always allow commands like wc *"
             },
             {
               "effect": "decline",

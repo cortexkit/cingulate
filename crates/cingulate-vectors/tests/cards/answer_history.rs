@@ -75,7 +75,7 @@ fn the_pages_show_each_case() {
         .collect();
     assert_eq!(
         standing.into_iter().collect::<Vec<_>>(),
-        ["Allowed for this task", "Allowed in part"]
+        ["Allowed in part", "Always allowed"]
     );
     let device = support::answer_routes::DEVICE;
     assert_eq!(
@@ -93,9 +93,9 @@ fn the_pages_show_each_case() {
     assert_eq!(
         words.into_iter().collect::<Vec<_>>(),
         [
-            "Allowed for this task",
             "Allowed in part",
             "Allowed once",
+            "Always allowed",
             "Not allowed"
         ]
     );

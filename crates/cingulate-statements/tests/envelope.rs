@@ -200,6 +200,14 @@ fn each_duration_sets_the_end_of_the_grant() {
         assert_eq!(envelope["duration"], word);
         assert_eq!(envelope["grant_expires_at_ms"], end, "{word}");
     }
+    // Also on a computer that shares permissions, the hour starts with the yes.
+    let fleet = entry(AGENT_V4, 0, |statement| {
+        statement["durations"] = json!(["once", "hour"]);
+    });
+    let fleet = card(&[fleet]).unwrap();
+    let envelope = json(&Envelope::secret_use(&fleet, &[0], Duration::Hour, FLEET, NOW).unwrap());
+    assert_eq!(envelope["duration"], "hour");
+    assert_eq!(envelope["grant_expires_at_ms"], NOW + 3_600_000);
 }
 
 #[test]

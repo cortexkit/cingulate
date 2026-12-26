@@ -35,6 +35,8 @@ mod local_secret_cards;
 #[allow(dead_code)]
 #[path = "support/phone.rs"]
 mod phone;
+#[path = "support/secret_hour.rs"]
+mod secret_hour;
 #[path = "support/secret_rule_port.rs"]
 mod secret_rule_port;
 #[path = "support/secret_sign_in.rs"]
@@ -66,6 +68,7 @@ mod secrets {
     mod local_secret_use;
     mod multi_host_secrets;
     mod secret_fleet_readers;
+    mod secret_hour;
     mod secret_rule_port;
     mod secret_sign_in;
     mod secret_use;

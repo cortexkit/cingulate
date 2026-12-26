@@ -46,7 +46,7 @@ fn assert_refused(refusal: Refusal, message: &str) {
 fn a_stored_card_stays_answerable_although_a_new_one_would_refuse() {
     for (name, member, value, message) in [
         ("use-v1-api-key", "coverage", json!("everyone"), GENERIC),
-        ("use-v4-api-key", "durations", json!(["hour"]), GENERIC),
+        ("use-v4-api-key", "durations", json!(["permanent"]), GENERIC),
         (
             "use-v1-login",
             "use",

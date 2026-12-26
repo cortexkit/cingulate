@@ -104,7 +104,7 @@
         "reply": {
           "error": {
             "code": "elicitation_invalid_answer",
-            "message": "elicitation_invalid_answer: fleet envelope duration must be once or session"
+            "message": "elicitation_invalid_answer: invalid secret approval statement or envelope"
           }
         }
       },
@@ -126,7 +126,7 @@
         "reply": {
           "error": {
             "code": "elicitation_invalid_answer",
-            "message": "elicitation_invalid_answer: fleet envelope duration must be once or session"
+            "message": "elicitation_invalid_answer: fleet envelope duration must be once, hour or session"
           }
         }
       },

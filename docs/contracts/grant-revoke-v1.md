@@ -48,7 +48,7 @@ subject module differs from the pending revoke's `module`.
 | `module` | The holder, the same id as the `permissions/v1` row's `module`. |
 | `grant_id` | The `permissions/v1` row `id` the operator revoked. |
 | `granted_at_ms?` | The row's `granted_at_ms` from Cingulate's last read of the holder, when it has one. Informational only. Absent when Cingulate has not read the row since it started, so a revoke to a holder that is down is never blocked on it. |
-| `requested_at_ms` | Cingulate's clock when it accepted the revoke. **(0.87.0)** Never earlier than `granted_at_ms` in the same event: the person saw that permission, so the request is newer, even if the clock was ahead when it was given. |
+| `requested_at_ms` | Cingulate's clock when it accepted the revoke. **(0.87.0)** Never earlier than `granted_at_ms` in the same event: the person saw that permission, so the request is newer, even if the clock was ahead when it was given. A permission given again before such a request arrives is then removed as well, and the person is asked once more. |
 
 ### Apply rule
 
@@ -295,11 +295,12 @@ any other.
 `fleet`, finds nothing of its own and confirms `not_found`. Such a confirmation doesn't
 settle the revoke: if it carries neither `fleet_revoke` nor `fleet_error`, and the guard
 doesn't advertise the capability when Approvals reads it, the row stays pending. Approvals
-sends the revoke again, with the same `revoke_id`, once the guard advertises the
-capability. Such an answer can also be read after the guard's next update. So if a guard
-still lists the exact permission an hour or more after Approvals sent the revoke, although
-it confirmed `revoked` or `not_found` with neither member, the revoke is pending again and
-goes out once more.
+sends the revoke again once the guard advertises the capability. Such an answer can also be
+read after the guard's next update. So if a guard still lists the exact permission an hour
+or more after Approvals sent the revoke, although it confirmed `revoked` or `not_found`
+with neither member, the revoke is pending again and goes out once more. In both cases it
+gets a new `revoke_id`, because a guard may repeat its first confirmation for one that it
+knows.
 
 **(0.87.0)** After a `fleet_error`, another request queues a new revoke only while the
 guard lists the permission again, for example after a restore.

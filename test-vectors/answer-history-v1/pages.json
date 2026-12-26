@@ -102,10 +102,10 @@
                 "surface": "operator_app"
               },
               "choice": {
-                "answer": "Allowed for this task",
+                "answer": "Always allowed",
                 "effect": "grant",
                 "id": "allow_scope",
-                "label": "Allow for this task",
+                "label": "Always allow changes to plan.md",
                 "standing": true
               },
               "facts": [
@@ -551,10 +551,10 @@
                 "surface": "operator_app"
               },
               "choice": {
-                "answer": "Allowed for this task",
+                "answer": "Always allowed",
                 "effect": "grant",
                 "id": "allow_scope",
-                "label": "Allow for this task",
+                "label": "Always allow changes to plan.md",
                 "standing": true
               },
               "facts": [

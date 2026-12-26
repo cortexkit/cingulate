@@ -299,9 +299,13 @@ pub(crate) fn read(version: Version, value: &Value) -> Read {
         || if local {
             durations == [Duration::Once]
         } else {
-            durations
-                .iter()
-                .all(|duration| matches!(duration, Duration::Once | Duration::Session))
+            // Lasting permissions are signed permissions of their own.
+            durations.iter().all(|duration| {
+                matches!(
+                    duration,
+                    Duration::Once | Duration::Hour | Duration::Session
+                )
+            })
         };
     let broken = if !ulid(&statement.request_id) {
         Some(StatementError::RequestId)

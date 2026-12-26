@@ -902,8 +902,10 @@ async fn a_module_that_went_back_to_an_older_version_does_not_settle_a_removal_e
     let row = find_row(&module_entry(&listed, MODULE)["grants"], "shared").clone();
     assert_accepted_as_pending(&revoke_all_of_row(&fixture, &row, true).await);
     let first = fixture.publisher.calls.lock().unwrap()[0].clone();
+    // An answer to the removal that was sent last.
     let confirm = || async {
-        let confirmation = json!({"revoke_id":first.revoke_id,"grant_id":"shared",
+        let last = fixture.publisher.calls.lock().unwrap().last().cloned();
+        let confirmation = json!({"revoke_id":last.unwrap().revoke_id,"grant_id":"shared",
             "outcome":"not_found","applied_at_ms":NOW_MS});
         let confirmation = serde_json::to_vec(&confirmation).unwrap();
         fixture
@@ -926,10 +928,7 @@ async fn a_module_that_went_back_to_an_older_version_does_not_settle_a_removal_e
     // Back on the newer version: it gets the same removal again, within a minute.
     fixture.handler.set_permissions_runtime(module(true));
     tokio::time::sleep(Duration::from_secs(61)).await;
-    assert_eq!(
-        fixture.publisher.calls.lock().unwrap().as_slice(),
-        [first.clone(), first.clone()]
-    );
+    asked_anew(&fixture, &first);
     assert!(!confirm().await, "now the answer counts");
 }
 
@@ -937,8 +936,8 @@ async fn a_module_that_went_back_to_an_older_version_does_not_settle_a_removal_e
 async fn an_answer_that_took_nothing_away_does_not_end_a_removal_everywhere() {
     let statuses = new_statuses();
     let still_there = vec![fleet_row("shared", "shared", 70)];
-    let runtime = runtime(still_there, true, true, true, Bus::Listed, &statuses);
-    let fixture = open_fixture(runtime).await;
+    let service = |rows| runtime(rows, true, true, true, Bus::Listed, &statuses);
+    let fixture = open_fixture(service(still_there)).await;
     let page = || async {
         let listed = list(&fixture.handler, json!({})).await;
         find_row(&module_entry(&listed, MODULE)["grants"], "shared").clone()
@@ -964,10 +963,57 @@ async fn an_answer_that_took_nothing_away_does_not_end_a_removal_everywhere() {
     assert!(page().await.get("revoke_pending").is_some());
     fixture.handler.start_grant_revoke_tasks_for_test();
     tokio::time::sleep(Duration::from_secs(61)).await;
-    assert_eq!(
-        fixture.publisher.calls.lock().unwrap().as_slice(),
-        [first.clone(), first]
-    );
+    asked_anew(&fixture, &first);
+
+    // Now the service does it, and the page follows the second request.
+    let second = fixture.publisher.calls.lock().unwrap()[1].clone();
+    let confirmation = json!({"revoke_id":second.revoke_id,"grant_id":"shared",
+        "outcome":"revoked","applied_at_ms":NOW_MS,
+        "fleet_revoke":{"id":"7".repeat(32),"digest":"4".repeat(64)}});
+    let confirmation = serde_json::to_vec(&confirmation).unwrap();
+    fixture
+        .handler
+        .ingest_grant_revoke_confirmation(MODULE, &confirmation)
+        .await
+        .unwrap();
+    fixture.handler.set_permissions_runtime(service(vec![]));
+    let kept = page().await;
+    assert_eq!(kept["revoke"]["scope"], "all_computers");
+    assert!(kept["revoke"].get("failed").is_none(), "{kept}");
+}
+
+/// The same removal went out a second time, under an id of its own: a guard may
+/// repeat its first answer for one that it knows.
+fn asked_anew(fixture: &DurableFixture, first: &cingulate_store::GrantRevoke) {
+    let sent = fixture.publisher.calls.lock().unwrap().clone();
+    assert_eq!(sent.len(), 2);
+    assert_ne!(sent[1].revoke_id, first.revoke_id);
+    let mut second = sent[1].clone();
+    second.revoke_id.clone_from(&first.revoke_id);
+    assert_eq!(&second, first);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_removal_everywhere_that_failed_can_be_asked_for_again() {
+    for back in [false, true] {
+        let fixture = kept_all_computers_fixture("failed").await;
+        if back {
+            // The guard was restored from a backup and has the permission again.
+            let row = fleet_row("shared-kept-all", "sharedkeptall", 20);
+            let statuses = new_statuses();
+            let restored = runtime(vec![row], true, true, true, Bus::Listed, &statuses);
+            fixture.handler.set_permissions_runtime(restored);
+        }
+        let listed = list(&fixture.handler, json!({})).await;
+        let row = find_row(&module_entry(&listed, MODULE)["grants"], "shared-kept-all").clone();
+        assert_accepted_as_pending(&revoke_all_of_row(&fixture, &row, true).await);
+        let sent = fixture.publisher.calls.lock().unwrap().clone();
+        assert_eq!(sent.len(), if back { 2 } else { 1 }, "back: {back}");
+        if let [first, second] = &sent[..] {
+            assert_ne!(first.revoke_id, second.revoke_id);
+            assert_eq!(first.fleet, second.fleet);
+        }
+    }
 }
 
 #[tokio::test(start_paused = true)]

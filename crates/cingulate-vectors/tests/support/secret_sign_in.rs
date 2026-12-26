@@ -75,7 +75,7 @@ fn sign_in() -> Value {
     )
 }
 
-fn only_use() -> Value {
+pub fn only_use() -> Value {
     action(
         "use",
         "Use this secret",
@@ -85,30 +85,43 @@ fn only_use() -> Value {
 
 /// The payload as the vault writes it. The library that would refuse the wrong
 /// ones isn't asked here, so that the refusals come from Approvals.
-fn payload(statement: &Value, actions: Value) -> Vec<u8> {
+fn payload(
+    statement: &Value,
+    actions: Value,
+    grant_id: &str,
+    workers: bool,
+    expires_at_ms: Option<i64>,
+) -> Vec<u8> {
     serde_jcs::to_vec(&json!({
         "kind":"grant-payload/v2",
-        "grant_id":GRANT_ID,
+        "grant_id":grant_id,
         "issuer":"claustrum",
         "decision":"use",
         "rows":[{
-            "holder":{"kind":"agent","agent_id":statement["agent_id"],"workers":false},
+            "holder":{"kind":"agent","agent_id":statement["agent_id"],"workers":workers},
             "subject":{"kind":"secret","id":statement["secret"]["name"],"destination":{
                 "kind":statement["secret"]["kind"],"use":statement["use"],
             }},
             "actions":actions,
         }],
         "computers":[machine_id()],
-        "expires_at_ms":null,
+        "expires_at_ms":expires_at_ms,
         "replaces":[],
     }))
     .unwrap()
 }
 
-fn card_filing(statement: &Value, actions: Value) -> Value {
-    let payload = payload(statement, actions);
+/// One permission that a card offers beside its local choices.
+pub fn alternative(
+    statement: &Value,
+    actions: Value,
+    grant_id: &str,
+    workers: bool,
+    expires_at_ms: Option<i64>,
+) -> Value {
+    let payload = payload(statement, actions, grant_id, workers, expires_at_ms);
     let record = Record::Grant(Grant {
-        id: GRANT_ID.into(),
+        id: grant_id.into(),
         fleet_id: "12".repeat(16),
         issuer: "claustrum".into(),
         computers: Computers::Listed(vec![machine_id()]),
@@ -116,11 +129,15 @@ fn card_filing(statement: &Value, actions: Value) -> Value {
         issued_at_ms: NOW as u64,
         deliver_until_ms: NOW as u64 + 600_000,
     });
+    json!({
+        "record_b64url":URL_SAFE_NO_PAD.encode(record.canonical_bytes().unwrap()),
+        "payload_b64url":URL_SAFE_NO_PAD.encode(payload),
+    })
+}
+
+fn card_filing(statement: &Value, actions: Value) -> Value {
     json!({"kind":"grant","grant":{
-        "alternatives":[{
-            "record_b64url":URL_SAFE_NO_PAD.encode(record.canonical_bytes().unwrap()),
-            "payload_b64url":URL_SAFE_NO_PAD.encode(payload),
-        }],
+        "alternatives":[alternative(statement, actions, GRANT_ID, false, None)],
         "local_choices":["once","session"],
         "local_statement_b64url":URL_SAFE_NO_PAD.encode(serde_jcs::to_vec(statement).unwrap()),
     }})

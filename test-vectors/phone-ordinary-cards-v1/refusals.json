@@ -256,7 +256,7 @@
             {
               "effect": "grant",
               "id": "allow_scope",
-              "label": "Allow for this task"
+              "label": "Always allow reading ledger.csv"
             },
             {
               "effect": "decline",
@@ -561,7 +561,7 @@
                 {
                   "effect": "grant",
                   "id": "allow_scope",
-                  "label": "Allow for this task"
+                  "label": "Always allow reading ledger.csv"
                 },
                 {
                   "effect": "decline",

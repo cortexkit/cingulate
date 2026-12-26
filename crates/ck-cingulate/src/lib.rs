@@ -456,6 +456,9 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 // Both signed forms of a secret's use accept a port or an IP address.
                 // The vault waits for this before it sends such a rule.
                 "secret-rule-port/v1".into(),
+                // "For an hour" can count from the person's yes on a computer that shares
+                // permissions. The vault waits for this before it offers it.
+                "secret-hour/v1".into(),
                 // A permission for a saved login may also cover pressing the sign-in
                 // button. The vault waits for this before it files one.
                 "secret-sign-in/v1".into(),
@@ -472,7 +475,6 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 "consent-get-by-key/v1".into(),
                 own_cards::CAPABILITY.into(),
                 "consent-take-over/v1".into(),
-                "grant-card-waits/v1".into(),
                 "sandbox-escape-approval/v1".into(),
                 "sandbox-escape-always/v1".into(),
                 "sandbox-escape-card-presence/v1".into(),
@@ -1310,6 +1312,7 @@ const SERVED_TIME_FEATURE: &str = "served-time";
 
 const CONFIG_PLAN_FILES: &str = "config-plan-files";
 const SECRET_SIGN_IN: &str = "secret-sign-in";
+const SECRET_HOUR: &str = "secret-hour";
 
 /// The optional parts of a card that the reading app declared it can show.
 /// `surface_options` leaves the others out of every operator projection.
@@ -1322,11 +1325,10 @@ struct Shown {
     config_plan_files: bool,
     /// The reader is a paired phone or the app on a paired computer.
     paired: bool,
-    now_ms: i64,
 }
 
 impl Shown {
-    fn new(stamp: &Stamp, params: &Value, option_group: bool, now_ms: i64) -> Self {
+    fn new(stamp: &Stamp, params: &Value, option_group: bool) -> Self {
         Self {
             option_group,
             sandbox_escape_always: feature_declared(params, SANDBOX_ESCAPE_ALWAYS),
@@ -1334,7 +1336,6 @@ impl Shown {
             option_grants: feature_declared(params, option_grants::FEATURE),
             config_plan_files: feature_declared(params, CONFIG_PLAN_FILES),
             paired: stamp.paired_answering_device().is_some(),
-            now_ms,
         }
     }
 }
@@ -2448,7 +2449,7 @@ impl Handler {
             .ok_or_else(|| Refusal::new("consent_unavailable", "consent store is not open"))?;
         let now = self.inner.options.clock.now_ms();
         let secret_use = feature_declared(&params, "secret-use-approval");
-        let shown = Shown::new(stamp, &params, option_group, now);
+        let shown = Shown::new(stamp, &params, option_group);
         let mut sandbox_always = None;
         let mut verified_presence = stamp.verified_phone_presence(&params);
         let paired_app = stamp.paired_app_device().is_some();
@@ -2585,6 +2586,15 @@ impl Handler {
                     return Err(Refusal::new(
                         "elicitation_invalid_choice",
                         "allowing a sign-in with a saved login requires clientFeatures secret-sign-in; without it the card is Decline-only",
+                    ));
+                }
+                if choice.is_some_and(|choice| choice != "decline")
+                    && record.request.offers_local_hour()?
+                    && !feature_declared(&params, SECRET_HOUR)
+                {
+                    return Err(Refusal::new(
+                        "elicitation_invalid_choice",
+                        "allowing a card with an hour from the yes requires clientFeatures secret-hour; without it the card is Decline-only",
                     ));
                 }
                 if method == "consent.answer"

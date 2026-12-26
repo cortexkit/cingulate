@@ -345,7 +345,7 @@ fn request(record: &AccessRecord) -> Option<Row> {
         return None;
     }
     let id = record.outcome.as_deref()?;
-    let (label, effect) = AccessRecord::shown_choice(id);
+    let (label, effect) = record.shown_choice(id);
     let attempt = record
         .attempts
         .iter()
@@ -381,7 +381,7 @@ fn request(record: &AccessRecord) -> Option<Row> {
         .into(),
         choice: Choice {
             id: line(id),
-            label: Some(label.into()),
+            label: Some(label),
             effect: Some(effect.into()),
             ..Choice::default()
         },

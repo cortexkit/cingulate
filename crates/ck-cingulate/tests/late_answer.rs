@@ -429,16 +429,26 @@ async fn a_card_that_nobody_waits_for_moves_to_the_next_run_of_the_same_fonso() 
     }
     let ended = json!({"elicitation_id":first,"session_ended":true});
     let detached = f.ok(&run(1), "consent.detach", ended).await;
-    assert!(detached.get("session_ended").is_none());
+    for private in ["session_ended", "project_id"] {
+        assert!(detached.get(private).is_none(), "{private}");
+    }
+    let shown = f
+        .ok(&phone(), "consent.get", json!({"elicitationId":first}))
+        .await;
+    for private in ["sessionEnded", "projectId"] {
+        assert!(shown.get(private).is_none(), "{private}");
+    }
 
     let mut others = question();
     others["prompt"] = json!("Another question?");
+    let mut of_another = in_session("plexus", 20, "run:4", "agent-other");
+    of_another.scope.as_mut().unwrap().project_id = Some("pj-garden".into());
     let elsewhere = [
         file(run(3), others).await,
         // The card names the project that the person allows it for.
         file(run_in(7, Some("pj-vault")), question()).await,
         file(run_in(8, None), question()).await,
-        file(in_session("plexus", 20, "run:4", "agent-other"), question()).await,
+        file(of_another, question()).await,
         file(
             in_session("cerebellum", 21, "run:5", "agent-alf"),
             question(),

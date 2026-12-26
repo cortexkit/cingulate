@@ -5,7 +5,7 @@
 
 use std::{collections::HashSet, fmt};
 
-use cingulate_statements::Scope;
+use cingulate_statements::{Duration, Scope};
 use serde::{de, Deserialize, Deserializer, Serialize};
 use serde_json::{Map, Value};
 
@@ -1035,6 +1035,20 @@ impl ConsentRequest {
             .payloads()?
             .iter()
             .any(cingulate_grant::GrantPayload::requires_sign_in_feature))
+    }
+
+    /// Whether the card offers an hour that counts from the person's yes, on a computer
+    /// that shares permissions. Only an app that declares `secret-hour` can sign that.
+    pub fn offers_local_hour(&self) -> Result<bool, Refusal> {
+        if let Some(body) = &self.secret_use {
+            return Ok(body.statements()?.iter().any(|statement| {
+                statement.is_fleet() && statement.statement().durations().contains(&Duration::Hour)
+            }));
+        }
+        Ok(
+            matches!(&self.grant, Some(GrantRequest::Alternatives(grant))
+            if grant.local_choices.iter().any(|choice| choice == "hour")),
+        )
     }
 
     pub fn is_secret_card(&self) -> bool {

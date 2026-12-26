@@ -2166,6 +2166,121 @@ fn access_migration_applies_to_version_three_without_changing_existing_cards() {
 }
 
 #[test]
+fn the_lasting_answer_to_a_tool_request_names_what_it_covers_and_until_when() {
+    let long = "a-very-long-folder-name-that-only-differs-in-the-end-2026-12";
+    let (long_folder, long_name) = (
+        format!("/work/{long}/**"),
+        "Always allow reading in a-very-long-folder-…s-in-the-end-2026-12",
+    );
+    let scratch = Scratch::new();
+    let (store, _) = scratch.open(100);
+    for (index, (kind, operation, pattern, label)) in [
+        (
+            "head",
+            "read",
+            "/work/garden/pictures/**",
+            "Always allow reading in pictures",
+        ),
+        (
+            "head",
+            "write",
+            "/work/garden/pictures/**",
+            "Always allow changes in pictures",
+        ),
+        (
+            "head",
+            "read",
+            "/work/garden/plan.md",
+            "Always allow reading plan.md",
+        ),
+        (
+            "head",
+            "write",
+            "/work/garden/plan.md",
+            "Always allow changes to plan.md",
+        ),
+        (
+            "worker",
+            "read",
+            "/work/garden/**",
+            "Allow reading in garden until this worker ends",
+        ),
+        (
+            "head",
+            "read",
+            r"C:\Users\zoe\garden\**",
+            "Always allow reading in garden",
+        ),
+        ("head", "read", "/**", "Always allow reading in /"),
+        ("head", "read", r"C:\**", r"Always allow reading in C:\"),
+        (
+            "head",
+            "read",
+            "/work/garden/*.md",
+            "Always allow reading everything under “Covers”",
+        ),
+        (
+            "head",
+            "write",
+            "/work/garden/*.md",
+            "Always allow changes to everything under “Covers”",
+        ),
+        ("head", "exec", "wc -l plan.md", "Always allow this command"),
+        ("head", "exec", "wc *", "Always allow commands like wc *"),
+        ("head", "exec", "*", "Always allow every command"),
+        (
+            "worker",
+            "exec",
+            "*",
+            "Allow every command until this worker ends",
+        ),
+        ("head", "read", long_folder.as_str(), long_name),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let scope = |scope_ref: &str| cingulate_store::ScopeIdentity {
+            scope_ref: scope_ref.into(),
+            scope_epoch: 1,
+            agent_id: Some("agent".into()),
+        };
+        let worker = kind == "worker";
+        let identity = cingulate_store::AccessIdentity {
+            principal: "reserved:aft".into(),
+            scope_owner: Some("reserved:prefrontal".into()),
+            asker: scope("asker"),
+            scope_kind: kind.into(),
+            harness: "test".into(),
+            head: worker.then(|| scope("head")),
+            project: None,
+            worker_title: None,
+        };
+        let path = if pattern.starts_with("C:") {
+            r"C:\Users\zoe\garden\plan.md"
+        } else {
+            "/work/garden/plan.md"
+        };
+        let mut request = json!({
+            "kind":"tool_permission", "call_key":index.to_string(), "tool":"read",
+            "operation":operation, "paths":[path], "reason":"Read file",
+            "args_hash":"hash", "pattern":pattern
+        });
+        if worker {
+            request["head_policy"] = json!("allow");
+        }
+        if operation == "exec" {
+            request["command"] = json!("wc -l plan.md");
+        }
+        let request = cingulate_decode::AccessRequest::decode(request).unwrap();
+        let record = store.access_create(identity, request, 100).unwrap().record;
+        let options = record.phone_wire(None, None)["options"].clone();
+        let lasting = options.as_array().unwrap().iter();
+        let lasting = lasting.clone().find(|option| option["id"] == "allow_scope");
+        assert_eq!(lasting.unwrap()["label"], label);
+    }
+}
+
+#[test]
 fn development_local_operator_permission_answer_requires_explicit_authority() {
     let scratch = Scratch::new();
     let (store, _) = scratch.open(100);
