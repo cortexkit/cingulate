@@ -22,6 +22,8 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 - A notice of an open card now follows its new deadline even when Approvals was already sending notices.
 - Approvals keeps checking for ended sessions even when earlier checks are slow or a newer version filed a request.
 - A macOS folder card stays open when another session asks for it while Approvals checks whether the first one ended.
+- When a settings card opens again, the service that filed it now finds that card by its key
+  even if a newer card with the same key was withdrawn.
 - Removing a permission no longer says it was already gone when the message bus reconnects during the removal.
 - An answer no longer disappears for the service that asked when its permission missed the delivery deadline and
   was then signed again without the card. The service's list of answers would have stopped at it for a day.

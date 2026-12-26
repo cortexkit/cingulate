@@ -2709,8 +2709,9 @@ See the [served samples](../../test-vectors/config-plan-waiting-v1/README.md).
 
 ### Find a card by its key (0.77.0)
 
-`consent.get {"dedup_key": "…"}` returns the newest card that you filed under that
-key: the open one if there is one, or else a settled one for 24 hours. It works for
+`consent.get {"dedup_key": "…"}` returns your open card under that key, even if
+`consent.report_unverified` reopened it after a later filing was withdrawn (0.87.0).
+If none is open, it looks up the newest filing, retained for 24 hours after settlement. It works for
 every requester and kind, counts per owner like the key itself, and needs
 `consent-get-by-key/v1` in Approvals' `capabilities.provides`. Send either
 `elicitation_id` or `dedup_key`; both or neither refuses

@@ -65,6 +65,46 @@ async fn a_replaced_settings_card_leads_to_the_one_that_asks_now() {
 }
 
 #[tokio::test]
+async fn the_key_finds_a_reopened_plan_before_a_newer_withdrawn_one() {
+    let mut f = support::Fixture::open(None).await;
+    let filer = config_plan::filer();
+    let key = json!({"dedup_key":config_plan_local::DEDUP_KEY});
+    let first = f.request(&filer, config_plan_waiting::filing()).await;
+    let answer = config_plan_local::signed_answer(&first, "approve", false);
+    assert_eq!(
+        f.ok(&config_plan::phone(), "consent.answer", answer).await["ok"],
+        true
+    );
+    let mut changed = config_plan_waiting::filing();
+    changed["config_plan"]["base_revision"] = json!("43");
+    let second = f.request(&filer, changed).await;
+    assert_ne!(first, second);
+    f.ok(&filer, "consent.withdraw", json!({"elicitation_id":second}))
+        .await;
+    assert_eq!(
+        f.ok(&filer, "consent.get", key.clone()).await["elicitation_id"],
+        second
+    );
+    f.ok(
+        &filer,
+        "consent.report_unverified",
+        json!({"elicitation_id":first,"answer_seq":1,"code":"signature"}),
+    )
+    .await;
+
+    for restart in [false, true] {
+        if restart {
+            f.restart(None).await;
+        }
+        let by_id = f
+            .ok(&filer, "consent.get", json!({"elicitation_id":first}))
+            .await;
+        assert_eq!(by_id["state"], "pending");
+        assert_eq!(f.ok(&filer, "consent.get", key.clone()).await, by_id);
+    }
+}
+
+#[tokio::test]
 async fn a_requester_finds_only_its_own_newest_card_by_key() {
     let f = support::Fixture::open(None).await;
     let filer = config_plan::filer();

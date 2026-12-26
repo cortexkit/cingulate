@@ -1142,15 +1142,15 @@ impl ConsentStore {
         })
     }
 
-    /// The id of the newest card that this owner filed under the key. If one is
-    /// open, that's the one, because a new filing closes an older open card.
+    /// Prefer the open card. An earlier settings card can reopen after a newer
+    /// one was withdrawn. With no open card, use the most recent filing.
     pub fn newest_under_key(&self, owner: &str, dedup_key: &str) -> Result<Option<String>> {
         self.read(|conn| {
             Ok(conn
                 .query_row(
                     "SELECT elicitation_id FROM elicitation_records \
                      WHERE owner=?1 AND dedup_key=?2 \
-                     ORDER BY CAST(substr(elicitation_id,4) AS INTEGER) DESC LIMIT 1",
+                     ORDER BY (state='pending') DESC, CAST(substr(elicitation_id,4) AS INTEGER) DESC LIMIT 1",
                     params![owner, dedup_key],
                     |row| row.get(0),
                 )
