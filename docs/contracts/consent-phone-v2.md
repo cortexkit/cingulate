@@ -722,7 +722,8 @@ history of answers on this computer?" Without the check the call is refused with
 
 - All entries go, and the kept names of devices. One new entry stays: kind
   `history_deleted`, summary "History deleted", with the time and the device.
-  A name requested before deletion is not saved when it arrives afterwards.
+  A late reply to an answer or a name lookup started before deletion doesn't
+  put a name back. A repeat answer (`alreadyAnswered: true`) fetches no device name.
 - The content of settled cards that their requester has acknowledged goes as well.
   Until 24 hours after settlement, `consent.outcomes` still serves the card's id
   and settlement time with `state: "expired"`, without the answer (0.87.0).

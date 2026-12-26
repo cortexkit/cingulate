@@ -784,6 +784,119 @@ async fn a_permission_card_names_the_project_of_the_asking_session() {
     }
 }
 
+#[derive(Default)]
+struct DeviceNames(Mutex<Vec<String>>);
+
+#[async_trait]
+impl ck_cingulate::PermissionsRuntime for DeviceNames {
+    async fn catalog(&self) -> Result<ck_cingulate::PermissionsCatalog, String> {
+        unreachable!()
+    }
+
+    async fn call(
+        &self,
+        module: &str,
+        method: &str,
+        params: Value,
+    ) -> Result<Value, ck_cingulate::PermissionsCallError> {
+        assert_eq!((module, method), ("callosum", "callosum.device_names"));
+        let id = params["fingerprints"][0].as_str().unwrap();
+        self.0.lock().unwrap().push(id.to_owned());
+        Ok(json!({"names":{(id):{"name":"Phone","class":"phone"}}}))
+    }
+}
+
+fn named_phone(byte: &str) -> Stamp {
+    Stamp {
+        harness: format!("fed-phone:{}", byte.repeat(16)),
+        production_peer_build: true,
+        ..phone()
+    }
+}
+
+async fn delete_on_other_phone(f: &Fixture) {
+    let reply = f
+        .ok(
+            &named_phone("22"),
+            "consent.history_delete",
+            json!({"userPresence":"verified"}),
+        )
+        .await;
+    assert_eq!(reply["deleted"], 1);
+}
+
+async fn kept_device_names(f: &Fixture) -> Vec<String> {
+    // With the clock paused the timer fires only once the name tasks are idle.
+    tokio::time::sleep(Duration::from_millis(1)).await;
+    let db = rusqlite::Connection::open(&f.path).unwrap();
+    let mut query = db
+        .prepare("SELECT fingerprint FROM device_names ORDER BY fingerprint")
+        .unwrap();
+    query
+        .query_map([], |row| row.get(0))
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap()
+}
+
+#[tokio::test(start_paused = true)]
+async fn deleting_history_while_an_answer_waits_for_an_agent_name_forgets_its_device() {
+    #[derive(Default)]
+    struct Paused {
+        started: tokio::sync::Notify,
+        resume: tokio::sync::Notify,
+    }
+    #[async_trait]
+    impl Resolver for Paused {
+        async fn resolve(&self, _: &str) -> Result<Option<ResolvedAgent>, String> {
+            self.started.notify_one();
+            self.resume.notified().await;
+            Ok(None)
+        }
+    }
+    let resolver = Arc::new(Paused::default());
+    let f = Fixture::with_options(
+        true,
+        Options {
+            resolver: resolver.clone(),
+            ..Options::default()
+        },
+    )
+    .await;
+    f.handler
+        .set_permissions_runtime(Arc::new(DeviceNames::default()));
+    let id = f.ask(&stamp("aft", ScopeKind::Head), request(None)).await;
+    let device = named_phone("11");
+    let answer = json!({"elicitationId":id,"choiceId":"deny"});
+    let (reply, ()) = tokio::join!(f.ok(&device, "consent.answer", answer), async {
+        tokio::time::timeout(Duration::from_secs(1), resolver.started.notified())
+            .await
+            .unwrap();
+        delete_on_other_phone(&f).await;
+        resolver.resume.notify_one();
+    });
+    assert_eq!(reply["ok"], true);
+    assert_eq!(kept_device_names(&f).await, ["22".repeat(16)]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_repeat_answer_after_history_deletion_does_not_look_up_the_device_again() {
+    let f = Fixture::new(true).await;
+    let names = Arc::new(DeviceNames::default());
+    f.handler.set_permissions_runtime(names.clone());
+    let id = f.ask(&local_requester(), consent_card()).await;
+    let device = named_phone("11");
+    let answer = json!({"elicitationId":id,"choiceId":"deny"});
+    let reply = f.ok(&device, "consent.answer", answer.clone()).await;
+    assert_eq!(reply["alreadyAnswered"], false);
+    assert_eq!(kept_device_names(&f).await, ["11".repeat(16)]);
+    delete_on_other_phone(&f).await;
+    let repeat = f.ok(&device, "consent.answer", answer).await;
+    assert_eq!(repeat["alreadyAnswered"], true);
+    assert_eq!(kept_device_names(&f).await, ["22".repeat(16)]);
+    assert_eq!(*names.0.lock().unwrap(), ["11".repeat(16), "22".repeat(16)]);
+}
+
 /// The module that knows the names, which may still be starting.
 struct LateNames(std::sync::atomic::AtomicBool);
 

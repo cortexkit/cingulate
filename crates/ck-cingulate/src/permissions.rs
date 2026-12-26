@@ -1033,11 +1033,12 @@ impl Handler {
             module,
             all_computers,
         };
+        let generation = self.inner.history_generation.load(Ordering::Relaxed);
         self.record_removed_permission(stamp, removed, verified)
             .await;
         // All the entries of this removal name the same device.
         if let Some(device) = device_to_remember.take() {
-            self.keep_answering_device(device);
+            self.keep_answering_device(device, generation);
         }
     }
 }

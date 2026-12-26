@@ -1958,6 +1958,17 @@ impl Handler {
         let app = (method == "consent.list_pending")
             .then(|| app_features::named(stamp, &params))
             .flatten();
+        // An answer can commit and then wait for display names. If the person
+        // deletes the history meanwhile, its device name must not come back.
+        let answering = (method == "consent.answer")
+            .then(|| stamp.answering_device())
+            .flatten()
+            .map(|device| {
+                (
+                    device,
+                    self.inner.history_generation.load(Ordering::Relaxed),
+                )
+            });
         let mut reply = self
             .dispatch_with_context_inner(stamp, method, params, ctx, confirm_card)
             .await
@@ -1966,9 +1977,9 @@ impl Handler {
                     self.store_health().suspect();
                 }
             })?;
-        if method == "consent.answer" && reply["ok"] == true {
-            if let Some(device) = stamp.answering_device() {
-                self.keep_answering_device(device);
+        if let Some((device, generation)) = answering {
+            if reply["ok"] == true && reply["alreadyAnswered"] == false {
+                self.keep_answering_device(device, generation);
             }
         }
         if served_time {

@@ -269,10 +269,9 @@ impl Handler {
 
     /// Keep the name of a device that has just answered, in case it is unpaired
     /// before anybody reads the history. Nothing waits for this.
-    pub(super) fn keep_answering_device(&self, fingerprint: &str) {
+    pub(super) fn keep_answering_device(&self, fingerprint: &str, generation: u64) {
         let handler = self.clone();
         let fingerprints = [fingerprint.to_owned()].into();
-        let generation = self.inner.history_generation.load(Ordering::Relaxed);
         tokio::spawn(async move { handler.paired_device_names(&fingerprints, generation).await });
     }
 
@@ -317,18 +316,19 @@ impl Handler {
             ));
         }
         let now_ms = self.inner.options.clock.now_ms();
-        let deleted = self
+        let (deleted, generation) = self
             .with_store(|store| {
                 let deleted = store.delete_history(person(stamp, true), now_ms)?;
-                self.inner
+                let previous = self
+                    .inner
                     .history_generation
                     .fetch_add(1, Ordering::Relaxed);
-                Ok(deleted)
+                Ok((deleted, previous.wrapping_add(1)))
             })
             .await?;
         // The names were deleted, too. The entry that stays names this device.
         if let Some(device) = stamp.answering_device() {
-            self.keep_answering_device(device);
+            self.keep_answering_device(device, generation);
         }
         Ok(json!({ "deleted": deleted }))
     }
