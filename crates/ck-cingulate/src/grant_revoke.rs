@@ -80,6 +80,7 @@ struct Inventory {
 pub(super) struct LastRead {
     catalog_order: u64,
     order: u64,
+    started_ms: i64,
     pub(super) read_at_ms: i64,
     pub(super) rows: Vec<Value>,
     pub(super) incomplete: bool,
@@ -116,7 +117,7 @@ impl State {
         module: &str,
         catalog_order: u64,
         order: u64,
-        read_at_ms: i64,
+        (started_ms, read_at_ms): (i64, i64),
         rows: &[Value],
         incomplete: bool,
     ) {
@@ -139,6 +140,7 @@ impl State {
             LastRead {
                 catalog_order,
                 order,
+                started_ms,
                 read_at_ms,
                 rows: rows.to_vec(),
                 incomplete,
@@ -164,12 +166,18 @@ impl State {
     ) {
         let mut inventory = self.inventory.lock().expect("grant inventory lock");
         if let Some(read) = inventory.reads.get_mut(module) {
-            // Bus delivery can lag behind a more recent, authoritative read.
-            if applied_at_ms.is_some_and(|applied| applied < read.read_at_ms) {
+            // A list requested before the removal can arrive afterwards. Only
+            // a later request or a grant given again proves the row is newer.
+            if applied_at_ms.is_some_and(|applied| applied < read.started_ms) {
                 return;
             }
             read.rows.retain(|row| {
                 row["id"] != id
+                    || applied_at_ms.is_some_and(|applied| {
+                        row["granted_at_ms"]
+                            .as_i64()
+                            .is_some_and(|given| given > applied)
+                    })
                     || fleet.is_some_and(|fleet| {
                         row["fleet"]["grant_id"] != fleet.grant_id
                             || row["fleet"]["row_key"] != fleet.row_key

@@ -21,6 +21,7 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 - The list of open cards waits at most half a second for names, even when it needs both Fonso and computer names.
 - When another Fonso asks for the same macOS folder, the list no longer shows the first Fonso's name on the card.
 - A slow reply no longer puts a removed permission back on the list shown when its service is offline.
+  This also works when the service confirms the removal after the list arrives. A permission given again stays.
 - A notice of an open card now follows its new deadline even when Approvals was already sending notices.
 - Approvals keeps checking for ended sessions even when earlier checks are slow or a newer version filed a request.
 - A macOS folder card stays open when another session asks for it while Approvals checks whether the first one ended.

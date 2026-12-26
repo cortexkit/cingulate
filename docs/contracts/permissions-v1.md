@@ -674,7 +674,9 @@ Approvals declares `permissions-last-read/v1`. A reader that sends
 - Rows at or past `expires_at_ms` are omitted, as are rows removed since the
   read: a direct `revoked` or `not_found` reply, or a confirmed stored removal.
   A list requested before the removal cannot put that row back in `last_read`.
-  A removal that predates the read does not hide a row in the newer listing.
+  For a late confirmation, compare `applied_at_ms` with the start of the list request,
+  not the arrival of its reply. A removal that predates the request doesn't hide a row
+  in that list, nor does it hide a permission given again (`granted_at_ms` after `applied_at_ms`).
   A change by another path may not be known yet; removing an already-gone row
   is harmless, and the holder confirms `not_found`.
 - With `agent_id`, only rows with that top-level `agent_id` are shown. Only an

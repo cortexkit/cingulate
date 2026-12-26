@@ -303,7 +303,7 @@ async fn provider_list(
                     module,
                     catalog_order,
                     order,
-                    now_ms,
+                    (started_ms, now_ms),
                     &rows,
                     incomplete,
                 );
