@@ -48,7 +48,7 @@ subject module differs from the pending revoke's `module`.
 | `module` | The holder, the same id as the `permissions/v1` row's `module`. |
 | `grant_id` | The `permissions/v1` row `id` the operator revoked. |
 | `granted_at_ms?` | The row's `granted_at_ms` from Cingulate's last read of the holder, when it has one. Informational only. Absent when Cingulate has not read the row since it started, so a revoke to a holder that is down is never blocked on it. |
-| `requested_at_ms` | Cingulate's clock when it accepted the revoke. |
+| `requested_at_ms` | Cingulate's clock when it accepted the revoke. **(0.87.0)** Never earlier than `granted_at_ms` in the same event: the person saw that permission, so the request is newer, even if the clock was ahead when it was given. |
 
 ### Apply rule
 

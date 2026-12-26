@@ -187,13 +187,17 @@ pub enum Confirmation {
 }
 
 fn read_pending(row: &Row<'_>) -> rusqlite::Result<PendingRevoke> {
+    let granted_at_ms: Option<i64> = row.get(3)?;
+    let requested_at_ms: i64 = row.get(4)?;
     Ok(PendingRevoke {
         event: GrantRevoke {
             revoke_id: row.get(0)?,
             module: row.get(1)?,
             grant_id: row.get(2)?,
-            granted_at_ms: row.get(3)?,
-            requested_at_ms: row.get(4)?,
+            granted_at_ms,
+            // A holder keeps a permission that is newer than the request. The person
+            // saw this one, so it is older, even if the clock was ahead when it was given.
+            requested_at_ms: requested_at_ms.max(granted_at_ms.unwrap_or(requested_at_ms)),
             fleet: decode_json(row.get::<_, Option<String>>(6)?, 6)?,
             check: row.get::<_, bool>(7)?.then_some(RevokeCheck::Device),
         },

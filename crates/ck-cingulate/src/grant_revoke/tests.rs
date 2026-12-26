@@ -454,6 +454,33 @@ async fn fleet_confirmation_binds_signed_removal_to_its_snapshot() {
     assert_eq!(read().await.unwrap()[0].record.as_ref(), Some(&recorded));
 }
 
+/// The clock was a day ahead when the permission was given, and is right again.
+#[tokio::test]
+async fn a_removal_counts_for_a_permission_dated_later_than_the_request() {
+    let (_dir, handler, clock, publisher) = setup().await;
+    let given = clock.now_ms() + 86_400_000;
+    let snapshot = FleetRevokeRow {
+        module: "plexus".into(),
+        row_id: "row".into(),
+        grant_id: "a".repeat(32),
+        row_key: "computer|connection:example|*".into(),
+        row: json!({"id":"row","granted_at_ms":given}),
+        revoke_id: None,
+        confirmed: false,
+        record: None,
+        completion: None,
+        fleet_error_code: None,
+        requested_at_ms: None,
+    };
+    handler
+        .queue_grant_revoke("plexus", "row", Some((&snapshot, true)), false)
+        .await
+        .unwrap();
+    let sent = publisher.calls.lock().unwrap()[0].clone();
+    assert_eq!(sent.granted_at_ms, Some(given));
+    assert_eq!(sent.requested_at_ms, given, "or its holder keeps it");
+}
+
 #[tokio::test(start_paused = true)]
 async fn republish_retries_unpublished_revokes_then_waits_24_hours_after_ack() {
     let (_dir, handler, clock, publisher) = setup().await;
