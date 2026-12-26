@@ -897,7 +897,8 @@ under a principal other than `reserved:callosum`.
 
 Before it confirms, `permissions.revoke` reads the holder's current rows: for
 `{module, id}` that module's rows, and for `targets` the rows of each target's
-module. (0.70.0) If a holder cannot be read, a
+module. Each pass reads up to four modules at once, then checks the targets in
+request order. The removals themselves run one by one. (0.70.0) If a holder cannot be read, a
 [last-read row](#permissions-last-read-0700) can stand in for the live row.
 The target row decides the confirmation:
 

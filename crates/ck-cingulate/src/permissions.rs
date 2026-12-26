@@ -561,8 +561,8 @@ struct PreparedRevoke {
 /// it still cannot be read after the check, the request cannot validate it.
 #[allow(clippy::too_many_arguments)]
 async fn preflight(
-    runtime: &dyn PermissionsRuntime,
-    inner: &Inner,
+    runtime: &Arc<dyn PermissionsRuntime>,
+    inner: &Arc<Inner>,
     providers: &BTreeMap<String, Provider>,
     names: &BTreeMap<String, String>,
     scoped: &ScopedRevoke<'_>,
@@ -571,7 +571,54 @@ async fn preflight(
     no_bus: bool,
     catalog_order: u64,
 ) -> Result<Vec<PreparedRevoke>, Value> {
+    // Read each holder once, up to four at a time. The order in which they
+    // answer must not decide which target's problem the person sees first.
+    let mut modules = scoped
+        .targets
+        .iter()
+        .map(|target| target.module)
+        .collect::<BTreeSet<_>>()
+        .into_iter();
+    let mut calls = tokio::task::JoinSet::new();
     let mut inventories = BTreeMap::new();
+    loop {
+        while calls.len() < 4 {
+            let Some(module) = modules.next() else { break };
+            let Some(&provider) = providers.get(module) else {
+                continue;
+            };
+            if scoped.all && !(provider.fleet && provider.durable && !no_bus) {
+                continue;
+            }
+            let (module, runtime, inner) = (module.to_owned(), runtime.clone(), inner.clone());
+            calls.spawn(async move {
+                let rows = match provider_list(
+                    runtime.as_ref(),
+                    &inner,
+                    &module,
+                    provider,
+                    json!({}),
+                    catalog_order,
+                )
+                .await
+                {
+                    Ok(list) => (Some(list.rows), false),
+                    Err(_) if provider.durable && !no_bus => (
+                        inner.grant_revokes.last_read(&module).map(|read| read.rows),
+                        true,
+                    ),
+                    Err(_) => (None, false),
+                };
+                (module, rows)
+            });
+        }
+        let Some(result) = calls.join_next().await else {
+            break;
+        };
+        if let Ok((module, rows)) = result {
+            inventories.insert(module, rows);
+        }
+    }
     let mut prepared = Vec::new();
     for target in &scoped.targets {
         let Some(&provider) = providers.get(target.module) else {
@@ -595,33 +642,12 @@ async fn preflight(
         if !provider.ready && !(provider.durable && !no_bus) {
             return Err(json!({"outcome":"module_unreachable"}));
         }
-        if let std::collections::btree_map::Entry::Vacant(slot) = inventories.entry(target.module) {
-            let rows = match provider_list(
-                runtime,
-                inner,
-                target.module,
-                provider,
-                json!({}),
-                catalog_order,
-            )
-            .await
-            {
-                Ok(list) => (Some(list.rows), false),
-                Err(_) if provider.durable && !no_bus => (
-                    inner
-                        .grant_revokes
-                        .last_read(target.module)
-                        .map(|read| read.rows),
-                    true,
-                ),
-                Err(_) => (None, false),
-            };
-            slot.insert(rows);
-        }
+        let Some((rows, remembered)) = inventories.get(target.module) else {
+            return Err(json!({"outcome":"module_unreachable"}));
+        };
         let name = names
             .get(target.module)
             .map_or(target.module, String::as_str);
-        let (rows, remembered) = &inventories[target.module];
         let matching = rows
             .as_ref()
             .and_then(|rows| rows.iter().find(|row| row["id"] == target.id));
@@ -710,7 +736,7 @@ impl Handler {
     async fn revoke_scoped(
         &self,
         stamp: &Stamp,
-        runtime: &dyn PermissionsRuntime,
+        runtime: &Arc<dyn PermissionsRuntime>,
         providers: &BTreeMap<String, Provider>,
         names: &BTreeMap<String, String>,
         scoped: ScopedRevoke<'_>,
@@ -858,7 +884,7 @@ impl Handler {
                     .await?;
                 }
                 let outcome = revoke_here(
-                    runtime,
+                    runtime.as_ref(),
                     &self.inner,
                     provider,
                     target.module,
@@ -1063,7 +1089,7 @@ impl Handler {
             return self
                 .revoke_scoped(
                     stamp,
-                    runtime.as_ref(),
+                    &runtime,
                     &providers,
                     &display_names,
                     scoped,

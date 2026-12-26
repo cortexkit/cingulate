@@ -610,6 +610,75 @@ async fn slow_old_provider_reply_cannot_replace_the_newer_successful_read() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn both_removal_checks_read_each_service_once_and_four_at_a_time() {
+    #[derive(Default)]
+    struct Slow {
+        active: AtomicUsize,
+        peak: AtomicUsize,
+        calls: AtomicUsize,
+    }
+    #[async_trait]
+    impl PermissionsRuntime for Slow {
+        async fn catalog(&self) -> Result<PermissionsCatalog, String> {
+            unreachable!()
+        }
+        async fn call(
+            &self,
+            module: &str,
+            method: &str,
+            _: Value,
+        ) -> Result<Value, PermissionsCallError> {
+            assert_eq!(method, "permissions.list");
+            self.calls.fetch_add(1, Ordering::SeqCst);
+            let active = self.active.fetch_add(1, Ordering::SeqCst) + 1;
+            self.peak.fetch_max(active, Ordering::SeqCst);
+            tokio::time::sleep(Duration::from_secs(1)).await;
+            self.active.fetch_sub(1, Ordering::SeqCst);
+            Ok(
+                json!({"grants":[{"id":"one","scope_label":module},{"id":"two","scope_label":module}]}),
+            )
+        }
+    }
+    let fixture = Fixture::new();
+    let slow = Arc::new(Slow::default());
+    let runtime: Arc<dyn PermissionsRuntime> = slow.clone();
+    let provider = *fixture.runtime.provider.lock().unwrap();
+    let modules = ["e", "d", "c", "b", "a", "e"];
+    let providers = modules
+        .into_iter()
+        .map(|id| (id.to_owned(), provider))
+        .collect();
+    let targets: Vec<_> = modules
+        .iter()
+        .enumerate()
+        .map(|(i, module)| json!({"module": module,"id": if i == 5 { "two" } else { "one" }}))
+        .collect();
+    let params = json!({"scope":"this_computer","targets":targets});
+    let scoped = ScopedRevoke::parse(&params).unwrap();
+    for before in [true, false] {
+        let prepared = preflight(
+            &runtime,
+            &fixture.handler.inner,
+            &providers,
+            &BTreeMap::new(),
+            &scoped,
+            &[],
+            before,
+            false,
+            0,
+        )
+        .await
+        .unwrap();
+        assert_eq!(slow.peak.swap(0, Ordering::SeqCst), 4);
+        assert_eq!(slow.calls.swap(0, Ordering::SeqCst), 5);
+        assert_eq!(prepared.len(), modules.len());
+        for (row, module) in prepared.iter().zip(modules) {
+            assert_eq!(row.row.as_ref().unwrap()["scope_label"], module);
+        }
+    }
+}
+
+#[tokio::test(start_paused = true)]
 async fn scoped_recheck_can_use_its_own_first_read_when_the_holder_stops() {
     let (_dir, fixture) = Fixture::durable().await;
     let grant_id = "1".repeat(32);
@@ -629,9 +698,10 @@ async fn scoped_recheck_can_use_its_own_first_read_when_the_holder_stops() {
     let providers = BTreeMap::from([(MODULE.into(), provider)]);
     let names = BTreeMap::new();
     let order = fixture.handler.inner.grant_revokes.inventory_order();
+    let runtime: Arc<dyn PermissionsRuntime> = fixture.runtime.clone();
     let check = |before| {
         preflight(
-            fixture.runtime.as_ref(),
+            &runtime,
             &fixture.handler.inner,
             &providers,
             &names,
@@ -948,8 +1018,9 @@ async fn incomplete_live_rows_keep_removal_and_device_check_rules() {
     let scoped = ScopedRevoke::parse(&params).unwrap();
     let providers = BTreeMap::from([(MODULE.into(), *fixture.runtime.provider.lock().unwrap())]);
     let order = fixture.handler.inner.grant_revokes.inventory_order();
+    let runtime: Arc<dyn PermissionsRuntime> = fixture.runtime.clone();
     let prepared = preflight(
-        fixture.runtime.as_ref(),
+        &runtime,
         &fixture.handler.inner,
         &providers,
         &BTreeMap::new(),

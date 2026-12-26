@@ -4,6 +4,7 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## Unreleased
 
+- Removing permissions of several services together now checks up to four services at once.
 - Backup and Restore now finds the Approvals database even when it has a name other than `store.db`.
 - Deleting the history also forgets device names that were still on their way from Connected Devices.
 - After the computer's clock moves back, new cards no longer show old Fonso and project names for hours.
