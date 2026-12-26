@@ -673,6 +673,7 @@ Approvals declares `permissions-last-read/v1`. A reader that sends
   read with no rows to show; it is not a live answer from the holder.
 - Rows at or past `expires_at_ms` are omitted, as are rows removed since the
   read: a direct `revoked` or `not_found` reply, or a confirmed stored removal.
+  A list requested before the removal cannot put that row back in `last_read`.
   A removal that predates the read does not hide a row in the newer listing.
   A change by another path may not be known yet; removing an already-gone row
   is harmless, and the holder confirms `not_found`.

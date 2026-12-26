@@ -68,6 +68,8 @@ pub(super) struct State {
 struct Inventory {
     last_complete_catalog: Option<(u64, BTreeSet<String>)>,
     reads: BTreeMap<String, LastRead>,
+    // A removal can finish before even the first inventory read returns.
+    removed_at: BTreeMap<String, u64>,
     // When each listed permission was given, by module and row id, for the
     // removal of a permission that no other computer shares. Only the page
     // fills it, so a read made for a removal doesn't change that event.
@@ -103,6 +105,9 @@ impl State {
         inventory
             .page_granted_at_ms
             .retain(|module, _| modules.contains(module));
+        inventory
+            .removed_at
+            .retain(|module, removed| *removed > order || modules.contains(module));
         inventory.last_complete_catalog = Some((order, modules));
     }
 
@@ -118,12 +123,17 @@ impl State {
         let mut inventory = self.inventory.lock().expect("grant inventory lock");
         if inventory.excludes(catalog_order, module)
             || inventory
+                .removed_at
+                .get(module)
+                .is_some_and(|removed| *removed > order)
+            || inventory
                 .reads
                 .get(module)
                 .is_some_and(|read| read.order > order)
         {
             return;
         }
+        inventory.removed_at.remove(module);
         inventory.reads.insert(
             module.into(),
             LastRead {
@@ -166,6 +176,9 @@ impl State {
                     })
             });
         }
+        inventory
+            .removed_at
+            .insert(module.to_owned(), self.inventory_order());
     }
 
     pub(super) fn observe_page(

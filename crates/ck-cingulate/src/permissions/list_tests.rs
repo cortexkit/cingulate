@@ -542,6 +542,39 @@ async fn last_read_version_changes_for_rows_but_not_for_read_time() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn a_list_already_in_flight_cannot_bring_back_a_removed_permission() {
+    let (_dir, fixture) = Fixture::durable().await;
+    fixture.rows(json!([{"id":"removed"}, {"id":"kept"}]));
+    fixture.list(json!({})).await;
+    let started = Arc::new(tokio::sync::Notify::new());
+    let resume = Arc::new(tokio::sync::Notify::new());
+    fixture.answer(Answer::Delayed(
+        started.clone(),
+        resume.clone(),
+        json!({"grants":[{"id":"removed"},{"id":"kept"}]}),
+    ));
+    tokio::join!(fixture.list(json!({})), async {
+        started.notified().await;
+        fixture
+            .handler
+            .inner
+            .grant_revokes
+            .forget_removed_row(MODULE, "removed", None, None);
+        resume.notify_one();
+    });
+    fixture.ready(false);
+    let stale = fixture.list(last_read_params()).await;
+    assert_eq!(remembered(&stale)["grants"].as_array().unwrap().len(), 1);
+    assert_eq!(remembered(&stale)["grants"][0]["id"], "kept");
+    fixture.ready(true);
+    fixture.rows(json!([{"id":"removed","granted_at_ms":12}]));
+    fixture.list(json!({})).await;
+    fixture.ready(false);
+    let fresh = fixture.list(last_read_params()).await;
+    assert_eq!(remembered(&fresh)["grants"][0]["granted_at_ms"], 12);
+}
+
+#[tokio::test(start_paused = true)]
 async fn slow_old_provider_reply_cannot_replace_the_newer_successful_read() {
     let (_dir, fixture) = Fixture::durable().await;
     let started = Arc::new(tokio::sync::Notify::new());
