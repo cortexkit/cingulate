@@ -587,23 +587,30 @@ mod tests {
             )
             .unwrap();
         let settled = f.db().access_notices(102).unwrap().pop().unwrap();
+        let body = f.db().access_notice_body(&settled).unwrap().unwrap();
         assert_eq!((settled.purpose.as_str(), settled.round), ("settled", 0));
         f.db()
             .report_unverified("callosum-owner", &id, 1, "signature", 102)
             .unwrap();
         assert_eq!(f.db().access_notices(102).unwrap().len(), 1);
         f.db()
-            .access_notice_result(&settled, "transport", 102)
+            .access_notice_result(&settled, &body, "transport", 102)
             .unwrap();
         assert!(f.db().access_notices(102).unwrap().is_empty());
-        f.db().access_notice_result(&settled, "ok", 1000).unwrap();
+        f.db()
+            .access_notice_result(&settled, &body, "ok", 1000)
+            .unwrap();
         let escalated = f.db().access_notices(1000).unwrap().pop().unwrap();
         assert_eq!(
             (escalated.purpose.as_str(), escalated.round),
             ("escalated", 1)
         );
-        assert_eq!(escalated.body["round"], 1);
-        assert!(settled.body.get("round").is_none());
+        let next = f.db().access_notice_body(&escalated).unwrap().unwrap();
+        assert_eq!(serde_json::from_str::<Value>(&next).unwrap()["round"], 1);
+        assert!(serde_json::from_str::<Value>(&body)
+            .unwrap()
+            .get("round")
+            .is_none());
         f.db()
             .answer_config_plan(
                 &id,
@@ -619,9 +626,11 @@ mod tests {
             .unwrap();
         let second = f.db().access_notices(1001).unwrap().pop().unwrap();
         assert_eq!((second.purpose.as_str(), second.round), ("settled", 1));
-        f.db().access_notice_result(&settled, "ok", 1002).unwrap();
-        assert!(f.db().access_notice_pending(&second).unwrap());
-        assert!(!f.db().access_notice_pending(&settled).unwrap());
+        f.db()
+            .access_notice_result(&settled, &body, "ok", 1002)
+            .unwrap();
+        assert!(f.db().access_notice_body(&second).unwrap().is_some());
+        assert!(f.db().access_notice_body(&settled).unwrap().is_none());
         drop(f.store.take());
         f.open();
         let record = f.db().get_owned("callosum-owner", &id, 1002).unwrap();

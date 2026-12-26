@@ -569,11 +569,6 @@ pub struct AccessMutation {
 pub struct Notice {
     pub elicitation_id: String,
     pub purpose: String,
-    pub body: Value,
-    /// The stored body exactly as queued. Sending these bytes keeps the key
-    /// order that pinned wire formats specify; `body` is the same JSON parsed.
-    /// The store empties it as soon as the notice is finished.
-    pub body_json: String,
     pub attempts: i64,
     pub round: u64,
     /// Core answered this notice with an error the last time.
@@ -587,7 +582,7 @@ pub(crate) const OPEN_REQUESTS_PAGE: &str = "SELECT elicitation_id,record_json F
      AND (NOT ?3 OR state='pending:head') \
      ORDER BY elicitation_id LIMIT ?2";
 pub(crate) const DUE_NOTICES: &str =
-    "SELECT elicitation_id,purpose,body_json,attempts,round,last_error IS 'failed' \
+    "SELECT elicitation_id,purpose,attempts,round,last_error IS 'failed' \
      FROM access_notices AS current \
      WHERE status='pending' AND retry_at_ms<=?1 AND NOT EXISTS \
      (SELECT 1 FROM access_notices AS earlier WHERE earlier.elicitation_id=current.elicitation_id \
@@ -930,8 +925,19 @@ impl ConsentStore {
 }
 
 impl ConsentStore {
-    pub fn access_notice_pending(&self, notice: &Notice) -> Result<bool> {
-        self.read(|conn| Ok(conn.query_row("SELECT status='pending' FROM access_notices WHERE elicitation_id=?1 AND purpose=?2 AND round=?3", params![notice.elicitation_id,notice.purpose,notice.round], |r| r.get(0)).optional()?.unwrap_or(false)))
+    /// Fetch the exact bytes just before sending. The card may have been refreshed
+    /// or closed while the notices ahead of it were sent.
+    pub fn access_notice_body(&self, notice: &Notice) -> Result<Option<String>> {
+        self.read(|conn| {
+            Ok(conn
+                .query_row(
+                    "SELECT body_json FROM access_notices WHERE elicitation_id=?1 AND purpose=?2 \
+                     AND round=?3 AND status='pending'",
+                    params![notice.elicitation_id, notice.purpose, notice.round],
+                    |r| r.get(0),
+                )
+                .optional()?)
+        })
     }
     /// Whether any notice is due, without reading it.
     pub fn access_notice_due(&self, now: i64) -> Result<bool> {
@@ -946,33 +952,16 @@ impl ConsentStore {
     pub fn access_notices(&self, now: i64) -> Result<Vec<Notice>> {
         self.read(|conn| {
             let mut stmt = conn.prepare(DUE_NOTICES)?;
-            let rows = stmt
-                .query_map([now], |r| {
-                    Ok((
-                        r.get::<_, String>(0)?,
-                        r.get::<_, String>(1)?,
-                        r.get::<_, String>(2)?,
-                        r.get::<_, i64>(3)?,
-                        r.get::<_, u64>(4)?,
-                        r.get::<_, bool>(5)?,
-                    ))
-                })?
-                .collect::<std::result::Result<Vec<_>, _>>()?;
-            rows.into_iter()
-                .map(
-                    |(elicitation_id, purpose, raw, attempts, round, failed_before)| {
-                        Ok(Notice {
-                            elicitation_id,
-                            purpose,
-                            body: serde_json::from_str(&raw)?,
-                            body_json: raw,
-                            attempts,
-                            round,
-                            failed_before,
-                        })
-                    },
-                )
-                .collect()
+            let rows = stmt.query_map([now], |r| {
+                Ok(Notice {
+                    elicitation_id: r.get(0)?,
+                    purpose: r.get(1)?,
+                    attempts: r.get(2)?,
+                    round: r.get(3)?,
+                    failed_before: r.get(4)?,
+                })
+            })?;
+            Ok(rows.collect::<rusqlite::Result<_>>()?)
         })
     }
     /// Persist delivery results independently of the ask. `transport` (nobody
@@ -985,6 +974,7 @@ impl ConsentStore {
     pub fn access_notice_result(
         &self,
         notice: &Notice,
+        sent_body: &str,
         result: &str,
         now: i64,
     ) -> Result<Option<AccessRecord>> {
@@ -993,7 +983,16 @@ impl ConsentStore {
             let missing = matches!(result, "unknown_session" | "session_not_live");
             let status = if retry { "pending" } else if result == "ok" { "delivered" } else if missing && matches!(notice.purpose.as_str(), "settled" | crate::LATE_ANSWER_PURPOSE) { "unclaimed" } else { "refused" };
             let backoff = crate::maintenance_backoff_ms(notice.attempts.clamp(0, 8) as u32);
-            tx.execute("UPDATE access_notices SET status=?3,body_json=CASE ?3 WHEN 'pending' THEN body_json ELSE '' END,attempts=attempts+1,retry_at_ms=?4,last_error=?5 WHERE elicitation_id=?1 AND purpose=?2 AND status='pending' AND round=?6", params![notice.elicitation_id,notice.purpose,status,now.saturating_add(backoff),if result == "ok" { None } else { Some(result) }, notice.round])?;
+            // A reply to an earlier deadline must not consume the renewed notice.
+            let changed = tx.execute(
+                "UPDATE access_notices SET status=?3,body_json=CASE ?3 WHEN 'pending' THEN body_json ELSE '' END, \
+                 attempts=attempts+1,retry_at_ms=?4,last_error=?5 WHERE elicitation_id=?1 AND purpose=?2 \
+                 AND status='pending' AND round=?6 AND body_json=?7",
+                params![notice.elicitation_id,notice.purpose,status,now.saturating_add(backoff),if result == "ok" { None } else { Some(result) }, notice.round, sent_body],
+            )?;
+            if changed == 0 {
+                return Ok(None);
+            }
             let Some(mut record) = load(tx, &notice.elicitation_id)? else { return Ok(None); };
             if missing && notice.purpose == "head_ask" && record.state == "pending:head" {
                 settle(tx, &mut record, "access_head_gone", now)?;

@@ -123,7 +123,14 @@ async fn no_notification_names_a_callers_id() {
             let [notice] = notices.as_slice() else {
                 panic!("{} {kind}: {} notices", admission.principal, notices.len());
             };
-            let subject = notice.body["fields"]["subject"].as_str().unwrap();
+            let raw = guard
+                .as_ref()
+                .unwrap()
+                .access_notice_body(notice)
+                .unwrap()
+                .unwrap();
+            let body: Value = serde_json::from_str(&raw).unwrap();
+            let subject = body["fields"]["subject"].as_str().unwrap();
             assert_eq!(subject, expected, "{} {kind}", admission.principal);
             assert!(!subject.contains("reserved:"));
         }

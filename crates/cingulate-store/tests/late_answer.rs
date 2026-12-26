@@ -644,6 +644,9 @@ fn shared_outbox_migration_upgrades_version_four_keeping_rows_and_order() {
             (id.as_str(), "consent_answered")
         ]
     );
-    assert_eq!(notices[2].body_json, scratch.late_notices()[0].1);
+    assert_eq!(
+        store.access_notice_body(&notices[2]).unwrap().unwrap(),
+        scratch.late_notices()[0].1
+    );
     let _ = params![];
 }

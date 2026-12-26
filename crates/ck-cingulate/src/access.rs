@@ -935,13 +935,13 @@ impl Handler {
             return Ok(());
         }
         for notice in self.with_store(|store| store.access_notices(now)).await? {
-            if !self
-                .with_store(|store| store.access_notice_pending(&notice))
+            let Some(body) = self
+                .with_store(|store| store.access_notice_body(&notice))
                 .await?
-            {
+            else {
                 continue;
-            }
-            let result = self.access_runtime().notice_json(&notice.body_json).await;
+            };
+            let result = self.access_runtime().notice_json(&body).await;
             let code = match &result {
                 NoticeResult::Delivered => "ok",
                 NoticeResult::Refused(code) => {
@@ -959,7 +959,9 @@ impl Handler {
                 NoticeResult::Transport(_) => "transport",
             };
             let record = self
-                .with_store(|store| store.access_notice_result(&notice, code, clock.now_ms()))
+                .with_store(|store| {
+                    store.access_notice_result(&notice, &body, code, clock.now_ms())
+                })
                 .await?;
             if let Some(record) = record {
                 self.wake(&record.elicitation_id);

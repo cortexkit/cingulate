@@ -2452,7 +2452,11 @@ fn person_notice_subject_is_bounded_by_characters_and_keeps_attested_project() {
             .into_iter()
             .find(|notice| notice.elicitation_id == record.elicitation_id)
             .unwrap();
-        assert_eq!(notice.body["fields"]["subject"], expected);
+        let raw = store.access_notice_body(&notice).unwrap().unwrap();
+        assert_eq!(
+            serde_json::from_str::<Value>(&raw).unwrap()["fields"]["subject"],
+            expected
+        );
         assert!(expected.chars().count() <= 200);
     }
 }
@@ -2486,12 +2490,16 @@ fn person_notice_backfill_survives_two_starts() {
     assert_eq!(notices.len(), 1);
     assert_eq!(notices[0].elicitation_id, pending.elicitation_id);
     assert_eq!(notices[0].purpose, "escalated");
+    let raw = store.access_notice_body(&notices[0]).unwrap().unwrap();
+    let body: Value = serde_json::from_str(&raw).unwrap();
     assert_eq!(
-        notices[0].body["asker"],
+        body["asker"],
         json!({"scope_ref":"sc_asker","scope_epoch":3})
     );
-    assert!(notices[0].body.get("head").is_none());
-    store.access_notice_result(&notices[0], "ok", 102).unwrap();
+    assert!(body.get("head").is_none());
+    store
+        .access_notice_result(&notices[0], &raw, "ok", 102)
+        .unwrap();
     drop(store);
     let (store, _) = scratch.open(103);
     assert!(store.access_notices(103).unwrap().is_empty());

@@ -1426,7 +1426,8 @@ notice with an error other than the refusals below, only that notice waits, with
 same backoff, and the pass goes on. Both retry from the durable outbox. A notice that
 tells of a closed card or request (`settled`, `withdrawn`, `consent_answered`) is
 given up when it couldn't be delivered within 24 hours of the closing. A notice of an
-open one has no such limit.
+open one has no such limit. A waiting notice uses the card's latest deadline. If the
+deadline changes during delivery, the new notice still waits for delivery.
 A notice that is finished keeps its row without its text, and the row goes 30 days
 after its card or permission request was closed. The permission request itself stays.
 This scheduling is not an ask deadline or timed settlement. `unknown_session`

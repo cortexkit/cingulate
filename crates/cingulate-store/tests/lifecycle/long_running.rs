@@ -238,7 +238,8 @@ fn permission_requests_stay_when_their_notices_are_removed() {
     let ask = |key: &str| file_request(&store, key).unwrap().record.elicitation_id;
     let (closed, open) = (ask("closed"), ask("open"));
     for notice in store.access_notices(1).unwrap() {
-        store.access_notice_result(&notice, "ok", 1).unwrap();
+        let body = store.access_notice_body(&notice).unwrap().unwrap();
+        store.access_notice_result(&notice, &body, "ok", 1).unwrap();
     }
     store.access_withdraw("reserved:aft", &closed, 5).unwrap();
     let conn = scratch.sql();
@@ -663,7 +664,10 @@ fn a_permission_request_from_a_newer_version_leaves_the_others_usable() {
     // The requester's retry is refused, not answered with a card nobody sees.
     assert_eq!(file("newer").unwrap_err().code(), "elicitation_store_error");
     // Its notice can still be finished.
-    store.access_notice_result(&notices[0], "ok", 1).unwrap();
+    let body = store.access_notice_body(&notices[0]).unwrap().unwrap();
+    store
+        .access_notice_result(&notices[0], &body, "ok", 1)
+        .unwrap();
     assert_eq!(store.access_notices(1).unwrap().len(), 1);
 }
 
@@ -697,20 +701,50 @@ fn a_waiting_notice_follows_its_card_when_it_is_refreshed() {
     let mut keyed = request();
     keyed.dedup_key = Some("again".into());
     let filed = store.create(&owner, keyed.clone(), 0).unwrap().record;
-    let deadline = |store: &ConsentStore, now: i64| {
-        store.access_notices(now).unwrap()[0].body["fields"]["expires_at_ms"].clone()
+    let notice = store.access_notices(0).unwrap().remove(0);
+    let deadline = || {
+        let raw = store.access_notice_body(&notice).unwrap().unwrap();
+        serde_json::from_str::<Value>(&raw).unwrap()["fields"]["expires_at_ms"].clone()
     };
-    assert_eq!(deadline(&store, 0), json!(60_000));
+    assert_eq!(deadline(), json!(60_000));
     let refreshed = store.create(&owner, keyed.clone(), 50_000).unwrap();
     assert_eq!(refreshed.record.elicitation_id, filed.elicitation_id);
-    assert_eq!(deadline(&store, 50_000), json!(110_000));
+    assert_eq!(deadline(), json!(110_000));
 
     // Once sent, a refresh neither sends it again nor brings its text back.
-    let notice = store.access_notices(50_000).unwrap().remove(0);
-    store.access_notice_result(&notice, "ok", 50_000).unwrap();
+    let body = store.access_notice_body(&notice).unwrap().unwrap();
+    store
+        .access_notice_result(&notice, &body, "ok", 50_000)
+        .unwrap();
     store.create(&owner, keyed, 60_000).unwrap();
     assert!(store.access_notices(60_000).unwrap().is_empty());
     assert_eq!(notices(&scratch.sql())[0].2, "");
+}
+
+#[test]
+fn a_reply_for_the_old_deadline_leaves_the_new_notice_waiting() {
+    let scratch = Scratch::new();
+    let (store, _) = scratch.open(0);
+    let owner = identity("direct", "s");
+    let mut keyed = request();
+    keyed.dedup_key = Some("again".into());
+    store.create(&owner, keyed.clone(), 0).unwrap();
+    let notice = store.access_notices(0).unwrap().remove(0);
+    let sent = store.access_notice_body(&notice).unwrap().unwrap();
+    store.create(&owner, keyed, 1_000).unwrap();
+    for reply in ["transport", "ok"] {
+        store
+            .access_notice_result(&notice, &sent, reply, 1_000)
+            .unwrap();
+        let due = store.access_notices(1_000).unwrap();
+        assert_eq!(due.len(), 1);
+        assert_eq!(due[0].attempts, 0);
+        let body = store.access_notice_body(&due[0]).unwrap().unwrap();
+        assert_eq!(
+            serde_json::from_str::<Value>(&body).unwrap()["fields"]["expires_at_ms"],
+            61_000
+        );
+    }
 }
 
 #[test]
@@ -722,8 +756,9 @@ fn work_put_off_by_a_clock_that_was_ahead_is_due_again() {
     let owner = identity("direct", "s");
     store.create(&owner, request(), now + hours).unwrap();
     let notice = store.access_notices(now + hours).unwrap().remove(0);
+    let body = store.access_notice_body(&notice).unwrap().unwrap();
     store
-        .access_notice_result(&notice, "transport", now + hours)
+        .access_notice_result(&notice, &body, "transport", now + hours)
         .unwrap();
     let conn = scratch.sql();
     conn.execute(
@@ -749,7 +784,7 @@ fn work_put_off_by_a_clock_that_was_ahead_is_due_again() {
     assert_eq!(due(now), (1, true, 1));
     // From now on the ordinary waiting times count again.
     store
-        .access_notice_result(&notice, "transport", now)
+        .access_notice_result(&notice, &body, "transport", now)
         .unwrap();
     store.grant_revoke_published(&id, now).unwrap();
     assert_eq!(due(now + 1), (0, true, 0));

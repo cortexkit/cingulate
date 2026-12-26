@@ -291,7 +291,10 @@ mod tests {
         );
         let notices = store.access_notices(100).unwrap();
         assert_eq!(notices.len(), 1);
-        assert_eq!(notices[0].body_json, expected);
+        assert_eq!(
+            store.access_notice_body(&notices[0]).unwrap().unwrap(),
+            expected
+        );
 
         // Upgraded stores recreate missing notices through the same builder.
         store
@@ -303,7 +306,10 @@ mod tests {
         store.backfill_person_notices().unwrap();
         let notices = store.access_notices(100).unwrap();
         assert_eq!(notices.len(), 1);
-        assert_eq!(notices[0].body_json, expected);
+        assert_eq!(
+            store.access_notice_body(&notices[0]).unwrap().unwrap(),
+            expected
+        );
 
         let asker = identity.asker;
         let withdrawn = record.person_notice("withdrawn", asker.as_ref()).unwrap();
@@ -526,7 +532,8 @@ mod tests {
                     panic!("{kind}, {stage}: {} notices", notices.len());
                 };
                 assert_eq!(notice.purpose, "escalated", "{kind}, {stage}");
-                let fields = &notice.body["fields"];
+                let raw = store.access_notice_body(notice).unwrap().unwrap();
+                let fields = &serde_json::from_str::<Value>(&raw).unwrap()["fields"];
                 let card_kind = match kind {
                     "secret_use" | "sandbox_escape" | "config_plan" | "flow_install" => kind,
                     _ => "consent",
