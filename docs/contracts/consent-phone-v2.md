@@ -632,8 +632,8 @@ An entry has these members. One without a value is left out.
 
 `choice.answer` is the word for the row, the same in every app: "Not allowed",
 "Allowed in part", "Allowed once", "Allowed for an hour", "Allowed for a day",
-"Allowed for this task", "Allowed for this worker", "Always allowed", "Allowed", "Allowed again", "Removed"
-or "Deleted", and for a card that isn't
+"Allowed for this run" (0.88.0, the option `allow_run`), "Allowed for this task", "Allowed for this worker",
+"Always allowed", "Allowed", "Allowed again", "Removed" or "Deleted", and for a card that isn't
 about allowing something the label of the chosen option. `choice.standing: true`
 says that the answer left a permission behind that outlasts the one call.
 Since 0.87.0, a new entry still says "Allowed in part" when shortening it

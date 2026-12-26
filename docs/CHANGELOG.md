@@ -11,6 +11,7 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
   several it says "3 files or folders in /example", and "change" instead of "write".
 - Agent Coordination can ask which cards still wait, for example before it rings for an old one after a time offline.
   New operation `consent.open_cards`, new capability `consent-open-cards/v1`.
+- When one approval covers several steps of a run, the history says "Allowed for this run" (option `allow_run`).
 - Connected Devices can ask the person an ordinary question, for example whether a computer that comes back to the
   account may use its permissions again. A yes always needs "Verify it's you". New capability
   `card-requester-callosum/v1`.

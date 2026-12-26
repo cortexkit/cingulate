@@ -268,6 +268,11 @@ fn every_app_shows_the_same_word_for_an_answer() {
         ),
         (json!({"effect":"grant","id":"once"}), "Allowed once", false),
         (
+            json!({"effect":"grant","id":"allow_run","label":"Allow $1 more"}),
+            "Allowed for this run",
+            false,
+        ),
+        (
             json!({"effect":"grant","id":"allow","duration":"hour"}),
             "Allowed for an hour",
             true,

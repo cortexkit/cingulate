@@ -191,6 +191,8 @@ pub(super) fn finished(kind: &str, choice: &Value, refused: bool) -> Option<Fini
         _ if is("once") || matches!(id, "allow_once" | "run_once" | "once") => {
             ("Allowed once", false)
         }
+        // One answer for several steps of a run that cost money.
+        _ if id == "allow_run" => ("Allowed for this run", false),
         (_, Some("hour")) => ("Allowed for an hour", true),
         (_, Some("session")) => ("Allowed for a day", true),
         // Entries from before 0.87.0 say "Allow for this task" for every session.
