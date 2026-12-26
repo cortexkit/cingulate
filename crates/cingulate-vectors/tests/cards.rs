@@ -24,6 +24,8 @@ mod cerebellum_agent_permission;
 mod consent_app_features;
 #[path = "support/consent_outcomes_refs.rs"]
 mod consent_outcomes_refs;
+#[path = "support/consent_own_cards.rs"]
+mod consent_own_cards;
 #[path = "support/consent_phone_settled.rs"]
 mod consent_phone_settled;
 #[path = "support/consent_sign_in.rs"]
@@ -74,6 +76,7 @@ mod cards {
     mod consent_card_picks;
     mod consent_card_text;
     mod consent_outcomes_refs;
+    mod consent_own_cards;
     mod consent_phone_settled;
     mod consent_sign_in;
     mod consent_sign_in_v2;

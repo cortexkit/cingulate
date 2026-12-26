@@ -12,6 +12,11 @@ New:
   the button, and the card says so. The vault and all your apps have to know it first; until then, the browser
   asks twice as before. New capability `secret-sign-in/v1`; samples in `secret-sign-in-v1`.
 
+- A service can read and close all the cards it filed, also when the chat they were for isn't calling it. So an
+  "Always allow" that you give after the call has ended can be saved at once and shows on the Permissions page.
+  New capability `consent-own-cards/v1`; samples in `consent-own-cards-v1`. Browser and Computer Use hears of its
+  settled cards on the message bus (`event.cingulate.card_settled.v1.cerebellum`), as the other services do.
+
 Cards and answers:
 
 - An answered card says whether the choice counts on all your computers or only on this one. Before, that

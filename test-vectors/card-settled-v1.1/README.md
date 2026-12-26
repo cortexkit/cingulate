@@ -1,11 +1,12 @@
 # Card-settled bus pointers v1.1
 
-One answered card filed by each of `aft`, `plexus`, `basal` and `broca`, with
-the fixed example account `box_example`. Each card produces an `answers` pointer
-for its daemon-stamped filing module and an `outcomes` pointer for `prefrontal`.
-The sequence is the global `elicitation_answers` cursor shared by both feeds,
-not a per-reader row count. Withdrawals produce only outcomes; expired cards
-produce the same reader set as answered cards.
+One answered card filed by each of `aft`, `plexus`, `basal`, `broca` and, since
+0.87.0, `cerebellum`, with the fixed example account `box_example`. Each card
+produces an `answers` pointer for its daemon-stamped filing module and an
+`outcomes` pointer for `prefrontal`. The sequence is the global
+`elicitation_answers` cursor shared by both feeds, not a per-reader row count.
+Withdrawals produce only outcomes; expired cards produce the same reader set as
+answered cards.
 
 For each `<filer>.<reader>`, `.subject.txt` is the exact subject, `.headers.json`
 encodes the publish headers, and `.body.json` contains exact body bytes. None

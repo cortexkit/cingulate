@@ -66,6 +66,7 @@ pub use permissions::{PermissionsCallError, PermissionsCatalog, PermissionsRunti
 mod operator_app_tests;
 mod operator_summary;
 mod option_grants;
+mod own_cards;
 mod pending_list;
 use pending_list::Listed;
 mod pending_watch;
@@ -469,6 +470,7 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 "config-plan-no-expiry/v1".into(),
                 "config-plan-texts/v1".into(),
                 "consent-get-by-key/v1".into(),
+                own_cards::CAPABILITY.into(),
                 "sandbox-escape-approval/v1".into(),
                 "sandbox-escape-always/v1".into(),
                 "sandbox-escape-card-presence/v1".into(),
@@ -2293,6 +2295,9 @@ impl Handler {
             "consent.await" => integer(&params, "timeout_ms")?.min(120_000),
             _ => 0,
         };
+        let all_scopes = matches!(method, "consent.answers" | "consent.ack")
+            && own_cards::all_scopes(stamp, &params)?;
+        let mut card_owner = stamp.owner();
         // A nonexistent owner's id must not expire unrelated cards or leak
         // whether another owner has it, even when supplied params are malformed.
         if matches!(
@@ -2309,7 +2314,12 @@ impl Handler {
             let owner = self
                 .with_store(|store| store.owner(id.expect("owner id")))
                 .await?;
-            if owner.as_deref() != Some(stamp.owner().as_str()) {
+            if let Some(owner) = owner
+                .as_ref()
+                .filter(|owner| own_cards::may_act(stamp, method, owner))
+            {
+                card_owner = owner.clone();
+            } else if owner.as_deref() != Some(card_owner.as_str()) {
                 if owner.as_deref() == Some(json!(["reserved:callosum", ""]).to_string().as_str()) {
                     return Err(stamp.refuse());
                 }
@@ -2904,15 +2914,16 @@ impl Handler {
                     value
                 }
                 "consent.get" => {
-                    let owner = stamp.owner();
                     // The card that was open under the key can have expired just now.
                     let newest = match params["dedup_key"].as_str() {
-                        Some(key) => store.newest_under_key(&owner, key).map_err(store_error)?,
+                        Some(key) => store
+                            .newest_under_key(&card_owner, key)
+                            .map_err(store_error)?,
                         None => None,
                     };
                     let id = newest.as_deref().or(id).expect("get id");
                     store
-                        .get_owned_inputs(&owner, id, now)
+                        .get_owned_inputs(&card_owner, id, now)
                         .map_err(store_error)?
                         .requester_inputs_wire(self.block_until(id))
                 }
@@ -2923,9 +2934,12 @@ impl Handler {
                     json!({"released":true})
                 }
                 "consent.answers" => serde_json::to_value(
-                    store
-                        .answers(&stamp.owner(), cursor, now)
-                        .map_err(store_error)?,
+                    if all_scopes {
+                        store.answers_of_module(stamp.label(), cursor, now)
+                    } else {
+                        store.answers(&card_owner, cursor, now)
+                    }
+                    .map_err(store_error)?,
                 )
                 .expect("feed serialization"),
                 "consent.outcomes" => {
@@ -2933,7 +2947,12 @@ impl Handler {
                         .expect("feed serialization")
                 }
                 "consent.ack" => {
-                    store.ack(&stamp.owner(), cursor).map_err(store_error)?;
+                    if all_scopes {
+                        store.ack_of_module(stamp.label(), cursor)
+                    } else {
+                        store.ack(&card_owner, cursor)
+                    }
+                    .map_err(store_error)?;
                     json!({"ok":true})
                 }
                 "consent.report_execution" => self.project(
@@ -2954,7 +2973,7 @@ impl Handler {
                         .map(|_| text(&params, "reason"))
                         .transpose()?;
                     let mutation = store
-                        .withdraw_with_reason(&stamp.owner(), id.expect("withdraw id"), reason, now)
+                        .withdraw_with_reason(&card_owner, id.expect("withdraw id"), reason, now)
                         .map_err(store_error)?;
                     events.extend(mutation.settlements);
                     // A card that was already answered comes back unchanged,
@@ -2965,7 +2984,7 @@ impl Handler {
                 }
                 "consent.detach" => {
                     let mutation = store
-                        .detach(&stamp.owner(), id.expect("detach id"), now)
+                        .detach(&card_owner, id.expect("detach id"), now)
                         .map_err(store_error)?;
                     events.extend(mutation.settlements);
                     let mut value = self.project(&mutation.value, false);

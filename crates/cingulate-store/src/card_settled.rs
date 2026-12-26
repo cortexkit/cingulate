@@ -3,7 +3,15 @@ use serde::Serialize;
 
 use crate::{ConsentStore, Result, State};
 
-pub const CARD_SETTLED_READERS: [&str; 5] = ["aft", "plexus", "basal", "broca", "prefrontal"];
+/// A new reader also needs its row in `card_settled_counters`, which a migration adds.
+pub const CARD_SETTLED_READERS: [&str; 6] = [
+    "aft",
+    "plexus",
+    "basal",
+    "broca",
+    "prefrontal",
+    "cerebellum",
+];
 pub const CARD_SETTLED_PENDING_CAP: i64 = 16_384;
 
 /// A feed pointer only: card text and answer contents never enter the bus body.
@@ -147,9 +155,9 @@ impl ConsentStore {
         })
     }
 
-    pub fn card_settled_counts(&self) -> Result<[CardSettledCounts; 5]> {
+    pub fn card_settled_counts(&self) -> Result<[CardSettledCounts; CARD_SETTLED_READERS.len()]> {
         self.read(|conn| {
-            let mut counts = [CardSettledCounts::default(); 5];
+            let mut counts = [CardSettledCounts::default(); CARD_SETTLED_READERS.len()];
             for (index, reader) in CARD_SETTLED_READERS.iter().enumerate() {
                 counts[index] = conn.query_row(
                     "SELECT (SELECT COUNT(*) FROM card_settled_outbox WHERE reader=?1),published,dropped \

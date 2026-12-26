@@ -4,6 +4,7 @@ use cingulate_store::{storage_descriptor, ConsentStore, RequestIdentity, Subject
 use serde_json::json;
 
 pub const ACCOUNT: &str = "box_example";
+pub const FILERS: [&str; 5] = ["aft", "plexus", "basal", "broca", "cerebellum"];
 
 pub fn corpus() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test-vectors/card-settled-v1.1")
@@ -15,7 +16,7 @@ pub fn generate() -> BTreeMap<String, Vec<u8>> {
     let (store, _) =
         ConsentStore::open_with_number_floor(&descriptor, 100, std::sync::Arc::new(|| 0)).unwrap();
     let mut files = BTreeMap::new();
-    for filer in ["aft", "plexus", "basal", "broca"] {
+    for filer in FILERS {
         let principal = format!("reserved:{filer}");
         let identity = RequestIdentity {
             quick_session: false,

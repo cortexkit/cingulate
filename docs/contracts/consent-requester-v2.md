@@ -2708,6 +2708,32 @@ needn't ring for every change. The notice of a card that asks again after
 
 See the [served samples](../../test-vectors/config-plan-waiting-v1/README.md).
 
+### A module's own cards (0.87.0)
+
+The owner of a card is your module together with the session on whose route you filed it.
+Only on that route can you read the answer, so an answer that comes after the session's
+call has ended waits until the session calls you again. If `capabilities.provides`
+contains `consent-own-cards/v1`, you can also reach these cards on **your own route**: as
+`reserved:<module>`, without a scope and without a carried agent id.
+
+- `consent.answers {"since": n, "all_scopes": true}` returns the answers to every card of
+  your module. This reader has a position of its own, so keep its `cursor` apart from
+  those of the sessions.
+- `consent.ack {"cursor": n, "all_scopes": true}` acknowledges them. The answers are then
+  gone for the sessions' readers as well, so read in one of the two ways, not in both.
+- `consent.get`, `consent.withdraw` and `consent.detach` take the id of any card of your
+  module. `consent.await` still needs the session's route.
+
+Without `all_scopes` the two feed calls work as before. Any value but `true` is refused
+with `elicitation_invalid_request`, and a route with a scope with
+`elicitation_requester_refused`. The card of another module is refused with
+`elicitation_not_owner`, like an id that Approvals doesn't know. The answers stay readable
+for 24 hours, as everywhere, also if the session they were for has ended. An answer that a
+session has acknowledged doesn't come again here. To hear of an answer without asking again and again, listen to
+the message bus for the [settled-card event](../../test-vectors/card-settled-v1.1/README.md).
+
+See the [recorded samples](../../test-vectors/consent-own-cards-v1/README.md).
+
 ### Find a card by its key (0.77.0)
 
 `consent.get {"dedup_key": "…"}` returns your open card under that key, even if

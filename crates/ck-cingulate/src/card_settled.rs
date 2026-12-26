@@ -62,7 +62,7 @@ struct Counts {
 #[derive(Default)]
 pub(crate) struct Metrics {
     connected: AtomicBool,
-    readers: [Counts; 5],
+    readers: [Counts; CARD_SETTLED_READERS.len()],
 }
 
 impl Metrics {
@@ -195,7 +195,8 @@ impl Handler {
         let handle = tokio::spawn(async move {
             let mut publisher: Option<Box<dyn Publisher>> = None;
             let mut retry = Retry::default();
-            let mut readers: [ReaderRetry; 5] = std::array::from_fn(|_| ReaderRetry::default());
+            let mut readers: [ReaderRetry; CARD_SETTLED_READERS.len()] =
+                std::array::from_fn(|_| ReaderRetry::default());
             loop {
                 // Consume only writes preceding this pass. A settlement made
                 // during the pass must still wake the next read of the outbox.
@@ -287,7 +288,7 @@ impl Handler {
     async fn publish_pending(
         &self,
         publisher: &dyn Publisher,
-        readers: &mut [ReaderRetry; 5],
+        readers: &mut [ReaderRetry; CARD_SETTLED_READERS.len()],
     ) -> Result<bool, ()> {
         let mut full_page = false;
         for (index, state) in readers.iter_mut().enumerate() {
@@ -477,9 +478,9 @@ mod tests {
             metrics,
             json!({
                 "bus_connected": 1,
-                "bus_pending": 15,
-                "bus_published": 30,
-                "bus_dropped": 45,
+                "bus_pending": 21,
+                "bus_published": 42,
+                "bus_dropped": 63,
             })
         );
     }

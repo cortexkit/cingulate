@@ -9,10 +9,10 @@ fn card_settled_v1_1_production_bytes_and_checksums() {
     let mut files = card_settled::generate();
     assert_eq!(
         files.len(),
-        24,
+        30,
         "two messages per filer, each with subject, headers and body"
     );
-    for (index, filer) in ["aft", "plexus", "basal", "broca"].iter().enumerate() {
+    for (index, filer) in card_settled::FILERS.iter().enumerate() {
         for reader in [*filer, "prefrontal"] {
             let prefix = format!("{filer}.{reader}");
             assert_eq!(

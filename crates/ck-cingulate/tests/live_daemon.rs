@@ -710,6 +710,7 @@ async fn live_daemon_catalog_contains_consent_manifest() {
             "config-plan-no-expiry/v1",
             "config-plan-texts/v1",
             "consent-get-by-key/v1",
+            "consent-own-cards/v1",
             "sandbox-escape-approval/v1",
             "sandbox-escape-always/v1",
             "sandbox-escape-card-presence/v1",

@@ -654,7 +654,7 @@ fn no_more_lines_are_left_out_than_one_after_the_other() {
         let line = |n: usize| Pair {
             label: format!("Row {n}"),
             value: "ü\"\n".repeat(n * 7 % (SHORTEST_CUT / 4)),
-            code: n % 3 == 0,
+            code: n.is_multiple_of(3),
         };
         (0..count).map(line).collect()
     };

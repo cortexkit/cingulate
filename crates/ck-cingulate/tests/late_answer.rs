@@ -320,6 +320,56 @@ async fn late_answer_reaches_the_stamped_session_once_in_pinned_key_order() {
 }
 
 #[tokio::test]
+async fn a_module_reads_the_answers_of_all_its_sessions_and_of_no_other_module() {
+    let f = Fixture::new().await;
+    let own = Stamp::from_principal(Some(&principal("cerebellum")));
+    let mut other = stamped("cerebellum", 5);
+    other.bind_session = "another session".into();
+    let mut ids = Vec::new();
+    for stamp in [&cerebellum(), &other, &plexus()] {
+        let filed = f.ok(stamp, "consent.request", card()).await;
+        ids.push(filed["elicitation_id"].as_str().unwrap().to_owned());
+    }
+    for id in &ids {
+        f.answer(id, "allow_once").await;
+    }
+    let read = |stamp: Stamp, params: Value| {
+        let f = &f;
+        async move {
+            let page = f.ok(&stamp, "consent.answers", params).await;
+            let records = page["records"].as_array().unwrap();
+            let ids: Vec<_> = records
+                .iter()
+                .map(|record| record["elicitation_id"].as_str().unwrap().to_owned())
+                .collect();
+            (ids, page["cursor"].clone())
+        }
+    };
+    let all = json!({"since":0,"all_scopes":true});
+    let (found, cursor) = read(own.clone(), all.clone()).await;
+    assert_eq!(found, ids[..2]);
+    // The sessions' readers have positions of their own.
+    assert_eq!(
+        read(cerebellum(), json!({"since":0})).await.0,
+        [ids[0].clone()]
+    );
+    f.ok(
+        &own,
+        "consent.ack",
+        json!({"cursor":cursor,"all_scopes":true}),
+    )
+    .await;
+    for stamp in [cerebellum(), other] {
+        assert!(read(stamp, json!({"since":0})).await.0.is_empty());
+    }
+    assert_eq!(read(plexus(), json!({"since":0})).await.0, ids[2..]);
+    // A plain local program is no module.
+    let direct = Stamp::from_principal(Some(&Principal::Direct));
+    let refused = f.call(&direct, "consent.answers", all).await;
+    assert_eq!(refused, Err("elicitation_requester_refused".into()));
+}
+
+#[tokio::test]
 async fn plexus_late_answer_notice_names_plexus_as_requester() {
     let f = Fixture::new().await;
     let id = f.ok(&plexus(), "consent.request", card()).await["elicitation_id"]

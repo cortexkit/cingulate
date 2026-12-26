@@ -1965,16 +1965,22 @@ impl ConsentStore {
 
     /// Each feed's rows and global high-water are one consistent read snapshot.
     pub fn answers(&self, owner: &str, since: i64, now_ms: i64) -> Result<Feed> {
-        self.feed(Some(owner), since, now_ms)
+        self.feed(FeedOf::Owner(owner), since, now_ms)
+    }
+
+    /// The answers to all cards of a module, whatever session it filed them for. This
+    /// reader has a position of its own.
+    pub fn answers_of_module(&self, module: &str, since: i64, now_ms: i64) -> Result<Feed> {
+        self.feed(FeedOf::Module(&ModuleCards::new(module)), since, now_ms)
     }
 
     /// Caller restricts this feed to reserved:prefrontal. Owner acks do not
     /// hide outcomes, but retention deletes acknowledged outcomes after 24 hours.
     pub fn outcomes(&self, since: i64, now_ms: i64) -> Result<Feed> {
-        self.feed(None, since, now_ms)
+        self.feed(FeedOf::Everybody, since, now_ms)
     }
 
-    fn feed(&self, owner: Option<&str>, since: i64, now_ms: i64) -> Result<Feed> {
+    fn feed(&self, of: FeedOf<'_>, since: i64, now_ms: i64) -> Result<Feed> {
         if since < 0 {
             return Err(refuse(
                 "elicitation_invalid_request",
@@ -1985,15 +1991,20 @@ impl ConsentStore {
             continue_above(conn, since)?;
             let tx = conn.unchecked_transaction()?;
             let mut cursor = last_position(&tx)?;
-            let (feed, reader, sql) = match owner {
-                Some(owner) => ("answers", owner, OWNER_FEED),
-                None => ("outcomes", "", OUTCOMES_FEED),
+            let (feed, reader, sql) = match of {
+                FeedOf::Owner(owner) => ("answers", owner, OWNER_FEED),
+                FeedOf::Module(cards) => ("answers", cards.reader.as_str(), MODULE_FEED),
+                FeedOf::Everybody => ("outcomes", "", OUTCOMES_FEED),
             };
             let mark = FeedMark::load(&tx, feed, reader)?;
             let since = mark.limit(since);
             let received = mark.received.max(since);
             let mut stmt = tx.prepare(sql)?;
-            let mut rows = stmt.query(params![since, owner])?;
+            let mut rows = match of {
+                FeedOf::Owner(owner) => stmt.query(params![since, owner])?,
+                FeedOf::Module(cards) => stmt.query(params![since, cards.from, cards.to])?,
+                FeedOf::Everybody => stmt.query([since])?,
+            };
             let mut records = Vec::new();
             let mut bytes = 0;
             let mut last_cursor = since;
@@ -2007,7 +2018,7 @@ impl ConsentStore {
                     .and_then(|raw| unreadable::decode::<ElicitationRecord>(&id, &raw));
                 let tombstone = || json!({"elicitation_id":id,"state":"expired","settled_at":at});
                 let mut value = match retained {
-                    Some(record) if owner.is_none() => record.outcome_wire(),
+                    Some(record) if matches!(of, FeedOf::Everybody) => record.outcome_wire(),
                     Some(mut record) => match load_containers(&tx, &mut record) {
                         Ok(()) => record.requester_read_wire(None),
                         // One of its permissions is missing, or a newer release
@@ -2083,6 +2094,51 @@ impl ConsentStore {
             Ok(())
         })
     }
+
+    /// Acknowledge what `answers_of_module` gave, for every session of the module.
+    pub fn ack_of_module(&self, module: &str, cursor: i64) -> Result<()> {
+        let cards = ModuleCards::new(module);
+        self.transaction(|tx| {
+            let cursor = FeedMark::load(tx, "answers", &cards.reader)?.limit(cursor);
+            tx.execute(
+                "UPDATE elicitation_records SET acknowledged=1 WHERE acknowledged=0 \
+                 AND elicitation_id IN (SELECT elicitation_id FROM elicitation_answers \
+                 WHERE owner>=?1 AND owner<?2 AND cursor<=?3)",
+                params![cards.from, cards.to, cursor],
+            )?;
+            Ok(())
+        })
+    }
+}
+
+/// Whose settled cards a feed lists.
+#[derive(Clone, Copy)]
+enum FeedOf<'a> {
+    Owner(&'a str),
+    Module(&'a ModuleCards),
+    Everybody,
+}
+
+/// The owners of a module's cards. An owner is the JSON list of the module and the
+/// session it filed for, so they all begin with the same text up to the comma.
+struct ModuleCards {
+    from: String,
+    /// The first text after all of them: a minus sign follows the comma in ASCII.
+    to: String,
+    /// The name of this reader, which is nobody's owner.
+    reader: String,
+}
+
+impl ModuleCards {
+    fn new(module: &str) -> Self {
+        let reader = json!([module]).to_string();
+        let start = &reader[..reader.len() - 1];
+        Self {
+            from: format!("{start},"),
+            to: format!("{start}-"),
+            reader,
+        }
+    }
 }
 
 // The two feeds are separate statements: with both conditions in one, SQLite
@@ -2091,9 +2147,13 @@ const OWNER_FEED: &str = "SELECT r.elicitation_id,a.settled_at_ms,r.record_json,
      FROM elicitation_answers a JOIN elicitation_records r USING(elicitation_id) \
      WHERE a.owner=?2 AND a.cursor>?1 AND r.acknowledged=0 \
      AND r.state IN ('answered','expired') ORDER BY a.cursor";
+const MODULE_FEED: &str = "SELECT r.elicitation_id,a.settled_at_ms,r.record_json,a.cursor \
+     FROM elicitation_answers a JOIN elicitation_records r USING(elicitation_id) \
+     WHERE a.owner>=?2 AND a.owner<?3 AND a.cursor>?1 AND r.acknowledged=0 \
+     AND r.state IN ('answered','expired') ORDER BY a.cursor";
 const OUTCOMES_FEED: &str = "SELECT r.elicitation_id,a.settled_at_ms,r.record_json,a.cursor \
      FROM elicitation_answers a JOIN elicitation_records r USING(elicitation_id) \
-     WHERE ?2 IS NULL AND a.cursor>?1 AND r.sandbox_escape=0 AND r.vault_access=0 \
+     WHERE a.cursor>?1 AND r.sandbox_escape=0 AND r.vault_access=0 \
      AND r.vault_recovery_passkey=0 AND r.grant_card=0 ORDER BY a.cursor";
 // The plus sign keeps SQLite from the index of all cards of an owner, which also holds
 // the closed ones.

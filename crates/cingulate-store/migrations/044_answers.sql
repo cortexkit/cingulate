@@ -30,3 +30,19 @@ WHEN NOT EXISTS (SELECT 1 FROM elicitation_records WHERE owner=OLD.owner)
 BEGIN
     DELETE FROM answer_feed_positions WHERE feed='answers' AND owner=OLD.owner;
 END;
+
+-- Browser and Computer Use hears of its settled cards, too. The program knows the
+-- readers, so the table doesn't list them any more.
+CREATE TABLE card_settled_outbox_any_reader (
+    elicitation_id TEXT NOT NULL,
+    reader TEXT NOT NULL,
+    feed TEXT NOT NULL CHECK(feed IN ('answers','outcomes')),
+    seq INTEGER NOT NULL,
+    PRIMARY KEY(elicitation_id,reader,seq)
+);
+INSERT INTO card_settled_outbox_any_reader(elicitation_id,reader,feed,seq)
+    SELECT elicitation_id,reader,feed,seq FROM card_settled_outbox;
+DROP TABLE card_settled_outbox;
+ALTER TABLE card_settled_outbox_any_reader RENAME TO card_settled_outbox;
+CREATE INDEX card_settled_pending ON card_settled_outbox(reader,seq);
+INSERT OR IGNORE INTO card_settled_counters(reader) VALUES ('cerebellum');
