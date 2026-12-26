@@ -7,8 +7,9 @@ use std::{
     time::{Duration, Instant},
 };
 
-use cingulate_store::{can_use_newer, MIGRATIONS, MIGRATION_NAMESPACE};
-use ck_cingulate::{Clock, SystemClock, MODULE_ID};
+use cingulate_store::{can_use_newer, StoreTrouble, MIGRATIONS, MIGRATION_NAMESPACE};
+use ck_cingulate::{causes, Clock, SystemClock, MODULE_ID};
+use cortexkit_causes::Cause;
 use cortexkit_doctor::{
     module::{self, CheckError, FixOutcome, PreflightError},
     store::{NotRead, Store, READ_PRAGMAS},
@@ -242,6 +243,7 @@ fn stale_revokes(conn: &Connection, now_ms: i64) -> rusqlite::Result<Option<Find
     let mut oldest = 0;
     let mut holders = Vec::new();
     let mut omitted = 0;
+    let mut waiting = Vec::new();
     let mut query = conn.prepare(
         "SELECT module, COUNT(*), MIN(requested_at_ms) FROM grant_revokes
          WHERE confirmed_at_ms IS NULL AND requested_at_ms >= 0 AND requested_at_ms < ?1
@@ -263,6 +265,7 @@ fn stale_revokes(conn: &Connection, now_ms: i64) -> rusqlite::Result<Option<Find
             omitted += 1;
             continue;
         }
+        waiting.push(causes::removals_waiting(&holder, n));
         holders.push(holder);
     }
     if count == 0 {
@@ -281,12 +284,15 @@ fn stale_revokes(conn: &Connection, now_ms: i64) -> rusqlite::Result<Option<Find
     if omitted != 0 {
         details.push(evidence("holders_omitted", EvidenceValue::Count(omitted)));
     }
-    Ok(Some(finding(
+    // A finding has at most eight causes, the one that has waited longest first.
+    waiting.truncate(8);
+    let stale = finding(
         "revokes.stale",
         Severity::Warning,
         "Some permission removals have waited over 6 days for their module. They take effect when it runs again: start each module shown with `ck module start`. If you uninstalled it, there's nothing to do.",
         details,
-    )))
+    );
+    Ok(Some(because(stale, waiting)))
 }
 
 fn expired_outbox(conn: &Connection, now_ms: i64) -> rusqlite::Result<Option<Finding>> {
@@ -307,7 +313,7 @@ fn expired_outbox(conn: &Connection, now_ms: i64) -> rusqlite::Result<Option<Fin
         |row| Ok((row.get(0)?, row.get(1)?)),
     )?;
     Ok(oldest.map(|oldest| {
-        finding(
+        let expired = finding(
             "fleet_outbox.expired",
             Severity::Warning,
             "Some permissions you approved for your other computers expired before they were sent. Make sure those computers are online, then approve again when asked.",
@@ -315,7 +321,8 @@ fn expired_outbox(conn: &Connection, now_ms: i64) -> rusqlite::Result<Option<Fin
                 evidence("count", EvidenceValue::Count(count)),
                 evidence("oldest_deliver_until_ms", EvidenceValue::TimestampMs(oldest)),
             ],
-        )
+        );
+        because(expired, vec![causes::permissions_expired(count)])
     }))
 }
 
@@ -345,11 +352,21 @@ fn permissions(dir: &Path, db: Option<(&Path, &Metadata)>) -> Result<Option<Find
             EvidenceValue::Code(format!("{:04o}", mode(metadata))),
         ));
     }
-    Ok(Some(finding(
+    let open = finding(
         "permissions.not_owner_only",
         Severity::Warning,
         "Other accounts on this computer can read Approvals' store. Run `chmod -R go-rwx` on the folder shown so only you can read it.",
         details,
+    );
+    let folder = dir.to_str().ok_or(CheckError)?;
+    let named = because(open, vec![causes::database_open_to_others(Some(folder))]);
+    if !named.causes().is_empty() {
+        return Ok(Some(named));
+    }
+    // The folder's name looks like a secret. The sentence can do without it.
+    Ok(Some(because(
+        named,
+        vec![causes::database_open_to_others(None)],
     )))
 }
 
@@ -368,16 +385,17 @@ fn locked(error: &rusqlite::Error) -> bool {
 }
 
 fn missing() -> Finding {
-    finding(
+    let missing = finding(
         "store.missing",
         Severity::Info,
         "Approvals hasn't started on this computer yet, so there's no store to check.",
         vec![],
-    )
+    );
+    because(missing, vec![causes::never_started()])
 }
 
 fn store_newer(stored: i64, latest: u32) -> Finding {
-    finding(
+    let newer = finding(
         "store.newer_than_program",
         Severity::Error,
         "Approvals' store was upgraded by a newer build, so this build won't start on it. Run `ck upgrade` to install the newest release.",
@@ -385,16 +403,18 @@ fn store_newer(stored: i64, latest: u32) -> Finding {
             evidence("stored_version", EvidenceValue::Version(stored.to_string())),
             evidence("newest_known_version", EvidenceValue::Version(latest.to_string())),
         ],
-    )
+    );
+    because(newer, vec![causes::store(StoreTrouble::Newer)])
 }
 
 fn store_corrupt() -> Finding {
-    finding(
+    let corrupt = finding(
         "store.corrupt",
         Severity::Error,
         "Approvals' store failed its integrity check. The Approvals page in CortexKit's guide says how to start with a new one. Your permissions stay.",
         vec![],
-    )
+    );
+    because(corrupt, vec![causes::store(StoreTrouble::Damaged)])
 }
 
 fn evidence(name: &str, value: EvidenceValue) -> Evidence {
@@ -410,4 +430,10 @@ fn finding(id: &str, severity: Severity, summary: &str, evidence: Vec<Evidence>)
         Fix::none(false),
     )
     .expect("valid diagnostic finding")
+}
+
+/// The finding with its causes, so that an app can say it in the person's language. The
+/// library refuses values that look like a secret; the English summary has to do then.
+fn because(finding: Finding, causes: Vec<Cause>) -> Finding {
+    finding.clone().with_causes(causes).unwrap_or(finding)
 }

@@ -28,6 +28,18 @@
       "about": "A newer version of Approvals changed the database. Install the latest version to use it."
     },
     {
+      "code": "database_open_to_others",
+      "group": "other",
+      "about": "Other accounts on this computer can read the folder with the Approvals database. Take that right away from them.",
+      "values": [
+        {
+          "name": "folder",
+          "type": "name",
+          "optional": true
+        }
+      ]
+    },
+    {
       "code": "database_unavailable",
       "group": "disk",
       "about": "Approvals could not open or write to its database. If it keeps happening, check the Approvals logs."
@@ -43,6 +55,11 @@
       "about": "Approvals could not get the list of services on this computer. Try again in a moment."
     },
     {
+      "code": "never_started",
+      "group": "not_found",
+      "about": "Approvals has not started on this computer yet, so there is nothing to check. There is nothing to do."
+    },
+    {
       "code": "not_verified",
       "group": "permission",
       "about": "The check that it was you did not finish, so no history was deleted. Try again and complete the check."
@@ -51,6 +68,33 @@
       "code": "permission_too_large",
       "group": "limit",
       "about": "A permission is too long to be confirmed, or it took the place of too many earlier ones. Remove it and allow it again, with less in it if you can."
+    },
+    {
+      "code": "permissions_expired",
+      "group": "connection",
+      "about": "Permissions for other computers expired before they could be sent. Make sure those computers are online, and allow it again when asked.",
+      "values": [
+        {
+          "name": "count",
+          "type": "count"
+        }
+      ]
+    },
+    {
+      "code": "removals_waiting",
+      "group": "connection",
+      "about": "Permissions were removed over six days ago, but the service that keeps them has not run since. They end when it runs again. If it was uninstalled, there is nothing to do.",
+      "values": [
+        {
+          "name": "module",
+          "type": "thing",
+          "of": "module"
+        },
+        {
+          "name": "count",
+          "type": "count"
+        }
+      ]
     },
     {
       "code": "settings_unreadable",

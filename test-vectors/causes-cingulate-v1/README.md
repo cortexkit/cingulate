@@ -8,7 +8,9 @@ language. The English `message` remains useful for troubleshooting.
 The samples cover opening a damaged, foreign, busy, newer or unavailable database; filing a card when the disk has
 no space; a module list that does not answer; a missing app feature; a single permission that is too large to
 confirm; a batch that is too large to confirm at once; and an attempt to delete the history without verifying that
-it's you. `settings_unreadable` is published for a future health report and is not sent in an error reply.
+it's you. Five causes of the list have no sample, because no error reply has them. `settings_unreadable` is for a future
+health report. `database_open_to_others`, `never_started`, `permissions_expired` and `removals_waiting` come with the
+findings of `ck doctor`.
 
 Regenerate with `cargo run --locked -p cingulate-vectors --example generate_causes_vectors`. Add `-- --check` to compare
 without changing any files. `SHA256SUMS` records the bytes in this folder.

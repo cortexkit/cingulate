@@ -36,7 +36,22 @@ fn checked(home: &Path, mode: Mode) -> Vec<Finding> {
     assert!(findings
         .iter()
         .all(|finding| finding.fix().class() == FixClass::None));
+    let list = causes::LIST.to_list();
+    for finding in &findings {
+        // The library words what it can't read. All other findings are Approvals' own.
+        let ours = !matches!(finding.id().as_str(), "store.in_use" | "store.not_checked");
+        assert_eq!(!finding.causes().is_empty(), ours, "{finding:?}");
+        for cause in finding.causes() {
+            list.allows(cause).unwrap();
+        }
+    }
     findings
+}
+
+fn codes(finding: &Finding) -> Vec<&str> {
+    (finding.causes().iter())
+        .map(|cause| cause.code.as_str())
+        .collect()
 }
 
 fn one<'a>(findings: &'a [Finding], id: &str, severity: Severity) -> &'a Finding {
@@ -64,6 +79,7 @@ fn missing_store_ignores_the_unsupervised_fallback_and_creates_nothing() {
     let (store, _) = ConsentStore::open(&fallback, NOW).unwrap();
     let findings = checked(home.path(), Mode::Quick);
     one(&findings, "store.missing", Severity::Info);
+    assert_eq!(codes(&findings[0]), ["never_started"]);
     assert_eq!(findings.len(), 1);
     assert!(!home.path().join("cortexkit/cingulate").exists());
     drop(store);
@@ -377,6 +393,7 @@ fn a_damaged_store_of_a_stopped_module_is_reported() {
     let before = snapshot(dir);
     let findings = checked(home.path(), Mode::Full);
     let finding = one(&findings, "store.corrupt", Severity::Error);
+    assert_eq!(codes(finding), ["database_damaged"]);
     assert!(finding
         .summary()
         .contains("The Approvals page in CortexKit's guide"));
@@ -488,6 +505,7 @@ fn recorded_version_that_refuses_real_startup_is_reported_as_ahead() {
     drop(db);
     let findings = checked(home.path(), Mode::Quick);
     let finding = one(&findings, "store.newer_than_program", Severity::Error);
+    assert_eq!(codes(finding), ["database_newer"]);
     assert!(finding.summary().contains("Run `ck upgrade`"));
     assert_eq!(
         value(finding, "stored_version"),
@@ -505,7 +523,8 @@ fn recorded_version_that_refuses_real_startup_is_reported_as_ahead() {
 #[test]
 fn permissions_reports_exact_paths_and_modes_without_changing_them() {
     use std::os::unix::fs::PermissionsExt;
-    let home = tempfile::tempdir().unwrap();
+    // On a Mac the usual folder for temporary files has a name that looks like a secret.
+    let home = tempfile::tempdir_in("/tmp").unwrap();
     let (store, path) = seed(home.path());
     drop(store);
     let path = path.canonicalize().unwrap();
@@ -531,6 +550,45 @@ fn permissions_reports_exact_paths_and_modes_without_changing_them() {
             mode
         );
     }
+    assert_eq!(
+        finding.causes(),
+        [causes::database_open_to_others(dir.to_str())]
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn a_folder_that_looks_like_a_secret_is_left_out_and_the_cause_stays() {
+    use std::os::unix::fs::PermissionsExt;
+    let temp = tempfile::tempdir_in("/tmp").unwrap();
+    let home = temp.path().join("0123456789abcdef".repeat(4));
+    fs::create_dir(&home).unwrap();
+    let (store, path) = seed(&home);
+    drop(store);
+    fs::set_permissions(path.parent().unwrap(), fs::Permissions::from_mode(0o720)).unwrap();
+    let findings = checked(&home, Mode::Quick);
+    let finding = one(&findings, "permissions.not_owner_only", Severity::Warning);
+    assert_eq!(finding.causes(), [causes::database_open_to_others(None)]);
+}
+
+/// A sentence can't have every folder, but it can do without one.
+#[test]
+fn a_folder_that_no_sentence_can_have_is_left_out_of_its_cause() {
+    let named = |folder: &str| causes::database_open_to_others(Some(folder)).to_json_value();
+    assert_eq!(
+        named("/home/zoe/data")["values"],
+        serde_json::json!({"folder": "/home/zoe/data"})
+    );
+    for folder in ["x".repeat(401), "/home/a\nb".into()] {
+        let cause = named(&folder);
+        assert_eq!(cause["code"], "database_open_to_others");
+        assert!(cause.get("values").is_none(), "{cause}");
+    }
+    // The library refuses a cause with a name that looks like a secret, and the finding stays.
+    let plain = missing();
+    let folder = format!("/home/{}", "0123456789abcdef".repeat(4));
+    let secret = causes::database_open_to_others(Some(&folder));
+    assert_eq!(because(plain.clone(), vec![secret]), plain);
 }
 
 fn revoke(conn: &Connection, id: u32, holder: &str, at: i64, confirmed: Option<i64>) {
@@ -583,6 +641,13 @@ fn stale_revoke_evidence_counts_only_unconfirmed_rows_older_than_six_days() {
         &EvidenceValue::Code("hippocampus".into())
     );
     assert_eq!(finding.evidence().len(), 4);
+    assert_eq!(
+        finding.causes(),
+        [
+            causes::removals_waiting("entorhinal", 2),
+            causes::removals_waiting("hippocampus", 1),
+        ]
+    );
     assert!(finding.summary().contains("`ck module start`"));
     assert!(finding.summary().contains("take effect when it runs again"));
     assert!(finding.summary().contains("If you uninstalled it"));
@@ -625,6 +690,10 @@ fn stale_revoke_evidence_bounds_and_accounts_for_omitted_holders() {
         value(finding, "holder_1"),
         &EvidenceValue::Code("holder-01".into())
     );
+    let first: Vec<_> = (1..=8)
+        .map(|i| causes::removals_waiting(&format!("holder-{i:02}"), 1))
+        .collect();
+    assert_eq!(finding.causes(), first);
     assert!(finding
         .evidence()
         .iter()
@@ -666,6 +735,7 @@ fn expired_outbox_evidence_uses_only_unsent_grants_past_the_deadline() {
         value(finding, "oldest_deliver_until_ms"),
         &EvidenceValue::TimestampMs((NOW - 50) as u64)
     );
+    assert_eq!(finding.causes(), [causes::permissions_expired(3)]);
 }
 
 #[test]
