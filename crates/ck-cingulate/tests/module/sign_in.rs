@@ -671,6 +671,50 @@ async fn the_modules_recorded_requests_file_change_and_close_one_card() {
     assert_eq!(card["withdrawnReason"], "access_added");
 }
 
+/// The module's store was restored from a backup and has forgotten its request. It asks
+/// anew under the same key, and the person sees one card.
+#[tokio::test]
+async fn a_request_that_the_module_forgot_leaves_one_card_and_is_told_apart() {
+    let f = Fixture::open(Some("m1")).await;
+    let filed = recorded(include_str!(
+        "../fixtures/service-more-access-v1/card-filed.json"
+    ));
+    let first = filed["params"].clone();
+    let forgotten = f.request(&service(), first.clone()).await;
+    let read_back = read(&f, &forgotten).await;
+    assert_eq!(read_back["scope"], first["scope"]);
+    assert!(first["scope"]["request_id"].is_string());
+
+    let mut again = first.clone();
+    again["scope"]["request_id"] = json!("access-1111111111111111");
+    let id = f.request(&service(), again.clone()).await;
+    assert_ne!(id, forgotten);
+    assert_eq!(read(&f, &forgotten).await["state"], "withdrawn");
+    let shown = list(&f, &paired_phone()).await;
+    let shown = shown["records"].as_array().unwrap();
+    assert_eq!(shown.len(), 1);
+    assert_eq!(shown[0]["elicitationId"], id);
+    assert_eq!(f.request(&service(), again.clone()).await, id);
+
+    let by_key = || async {
+        let key = json!({"dedup_key": first["dedup_key"]});
+        ok(&f.handler, &service(), "consent.get", key).await
+    };
+    let declined = json!({"elicitationId": id, "choiceId": first["default"]});
+    ok(&f.handler, &paired_phone(), "consent.answer", declined).await;
+    let answered = by_key().await;
+    assert_eq!(answered["elicitation_id"], id);
+    assert_eq!(answered["state"], "answered");
+    assert_eq!(answered["scope"], again["scope"]);
+    assert!(answered["created_at_ms"].is_i64());
+
+    again["scope"]["request_id"] = json!("access-2222222222222222");
+    let newest = f.request(&service(), again.clone()).await;
+    let open = by_key().await;
+    assert_eq!(open["elicitation_id"], newest);
+    assert_eq!(open["scope"], again["scope"]);
+}
+
 /// The same for sign-ins at Google and Slack, whose button has no address.
 #[tokio::test]
 async fn recorded_requests_for_google_and_slack_file_change_and_close_a_card() {
