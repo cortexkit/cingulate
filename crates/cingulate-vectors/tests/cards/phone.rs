@@ -52,7 +52,7 @@ fn phone_sha256sums_cover_and_match_every_file() {
     let sums = fs::read(root.join("SHA256SUMS")).unwrap();
     assert_eq!(
         format!("{:x}", Sha256::digest(&sums)),
-        "3696d0e428a95962bf27875816091a041174e1cb67474c378503997f01fa4f9b"
+        "f8efb31784115378dafa9aaf0d405136a35e735b5d79e5d130fefc8a4fecb484"
     );
     let mut seen = BTreeSet::new();
     for line in std::str::from_utf8(&sums).unwrap().lines() {

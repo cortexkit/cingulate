@@ -18,7 +18,7 @@ async fn permission_served_vectors_regenerate_byte_for_byte() {
 fn permission_manifest_pins_and_covers_exact_bytes() {
     check_manifest(
         &access::root(),
-        "adc2079d721c962ed0554a8d6cc29203a9a2ecf48e52192a3556d1c05c576085",
+        "5258887ba48da7f5d4bc970fe4493088cc00d6b58fcc2bf3b5f68edc2d97765a",
         105,
     );
     check_manifest(

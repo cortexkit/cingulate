@@ -188,7 +188,7 @@ fn local_secret_cards_served_v1_2_manifest_is_pinned_and_covers_exact_bytes() {
 fn local_secret_cards_served_v1_3_manifest_is_pinned_and_covers_exact_bytes() {
     assert_manifest(
         local_secret_cards::CORPUS,
-        "3e5abe39da382681f391bc8efa6cdfc47557c3552e2638a7a0de12cd71da2411",
+        "d5688afc1ef7291bc964ea01ae14383df910e80dc064f7ffe2206bfa2b5d58e8",
     );
 }
 

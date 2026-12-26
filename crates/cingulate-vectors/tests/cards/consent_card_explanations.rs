@@ -59,7 +59,7 @@ fn explanation_checksums_cover_exactly_the_served_corpus() {
     let sums = fs::read(root.join("SHA256SUMS")).unwrap();
     assert_eq!(
         format!("{:x}", Sha256::digest(&sums)),
-        "5e799c2bc36cbc9bfe62e45ab67f11591a32e1ef9de0d9caac0fca068ff42104"
+        "90f972f23019656d6fedd27bd4327eabb7ec3b48c79a24e5ce4d6f4a964afaf3"
     );
     let mut seen = BTreeSet::new();
     for line in std::str::from_utf8(&sums).unwrap().lines() {

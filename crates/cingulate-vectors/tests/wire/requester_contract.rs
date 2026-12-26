@@ -29,7 +29,7 @@ fn requester_sha256sums_cover_and_match_every_file() {
     let sums = fs::read(root.join("SHA256SUMS")).unwrap();
     assert_eq!(
         format!("{:x}", Sha256::digest(&sums)),
-        "ac4cd5b4de7df4d5e240d559edf0335b79ca17c4785b4a3037cef7677400aeee"
+        "d16ef0411e3462cc1f613b10b8c3b9760c97990aafc7e23bedc200ae047cf8c1"
     );
     let mut names = BTreeSet::new();
     for line in std::str::from_utf8(&sums).unwrap().lines() {
@@ -136,7 +136,7 @@ async fn flow_decision_body_validity_belongs_to_requester_not_envelope_decoder()
 async fn basal_requests_need_no_phone_harness_but_remain_owner_bound() {
     use ck_cingulate::Stamp;
     use subc_client_rs::{RouteBindRequest, RouteHandle};
-    use subc_protocol::{BindIdentity, Principal, RouteTarget};
+    use subc_protocol::{scope::ScopeKind, BindIdentity, Principal, RouteTarget};
     let bind = RouteBindRequest::new(
         RouteHandle::detached(1, 1),
         RouteTarget::ManagementSurface {
@@ -162,7 +162,7 @@ async fn basal_requests_need_no_phone_harness_but_remain_owner_bound() {
     assert_eq!(
         fixture
             .call(
-                &stamp("reserved:basal"),
+                &worker::stamp("basal", ScopeKind::Head),
                 "consent.get",
                 json!({"elicitation_id":id})
             )
@@ -374,7 +374,7 @@ fn requester_v2_sha256sums_cover_and_match_every_file() {
     let sums = fs::read(root.join("SHA256SUMS")).unwrap();
     assert_eq!(
         format!("{:x}", Sha256::digest(&sums)),
-        "488cd97a715e029d0a0ca20e2e3c42352740a091f6bfde41758b598b78ce841d"
+        "3673c03951a5973989af69fabd2fac2ee065ffbbd26f434244f09f33c321521d"
     );
     let mut names = BTreeSet::new();
     for line in std::str::from_utf8(&sums).unwrap().lines() {

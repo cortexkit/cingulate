@@ -385,7 +385,7 @@ fn requester_manifest_hash_is_pinned() {
 fn consent_phone_settled_manifest_hash_is_pinned() {
     pin(
         "consent-phone-settled-v1",
-        "9a6f581379dcef4df6a6baf77c827f69241ae1c80185d5fd3b025a10a025b0de",
+        "14b47bddc9478a0c75da640cd6c04e20b0dbefc3599da2e491da86958ae7f070",
     );
 }
 
@@ -501,7 +501,7 @@ fn desktop_paired_vault_cards_manifest_covers_exact_bytes() {
     let name = "desktop-paired-vault-cards-v1";
     pin(
         name,
-        "bbcc4473876fb78c439195b1168875e5258d5be5656f432d2900b540710deb71",
+        "3506658463888b168126f44562393112d5954b555cb63c9809ec8ba7c765be7e",
     );
     coverage(name, 66);
 }
@@ -531,7 +531,7 @@ fn prefrontal_requester_manifest_covers_exact_bytes() {
     let name = "consent-requester-prefrontal-v1";
     pin(
         name,
-        "11bd697a3ddc209f55cd27ef87f78d8b9ca7803cef7d1ea89a36507a3cbad14d",
+        "828247aff090c354d7892bdda92ffd8e327845f776a88a4165bc5f4de12490a7",
     );
     coverage(name, 86);
 }
@@ -731,7 +731,7 @@ fn phone_ordinary_cards_manifest_covers_exact_bytes() {
     let name = "phone-ordinary-cards-v1";
     pin(
         name,
-        "b982e95d52991ac06d836700670da76376f37a6a8e3e916f871b65ddc3fd2514",
+        "bdafdd6979d71fba320d5945e3c3586ff9065080e49ae6bc5ae43eeb6d6797f7",
     );
     coverage(name, 7);
 }
