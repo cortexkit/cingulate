@@ -8,7 +8,7 @@
 use std::collections::BTreeSet;
 
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
-use cingulate_grant::{allowed_on_ordinary_cards, Decision, GrantPayload, PickedGrant};
+use cingulate_grant::{allowed_on_ordinary_cards, Decision, PickedGrant};
 use cortexkit_fleet_records::MAX_DIGESTS;
 use serde_json::{Map, Value};
 
