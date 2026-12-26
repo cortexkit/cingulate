@@ -17,6 +17,7 @@ mod about;
 mod completeness;
 mod delete;
 mod kinds;
+mod lifts;
 mod migration;
 mod options;
 mod read;
@@ -371,6 +372,11 @@ fn the_summary_of_a_request_says_what_it_would_do() {
             json!({"operation":"read","command":null,"paths":[]}),
             "Read a file",
         ),
+        (
+            // Only on Windows can two files have no folder in common.
+            json!({"operation":"write","command":null,"paths":["C:\\garden\\a","D:\\garden\\b"]}),
+            "Change 2 files",
+        ),
     ] {
         let f = Scratch::new();
         let id = f.ask("head", "call", |request| {
@@ -584,6 +590,11 @@ fn a_removed_permission_names_the_installed_module_even_without_a_label() {
         (Some("key-guard"), "key-guard"),
         (Some("Key Guard"), "Key Guard (key-guard)"),
     ] {
+        let all_computers = label.is_none();
+        let place = match all_computers {
+            true => "all_computers",
+            false => "this_computer",
+        };
         let mut row = json!({"holder":{"kind":"installed_module", "module_id":"key-guard"}, "scope_label":"Change messages", "subject_label":"Mail"});
         if let Some(name) = label {
             row["holder"]["label"] = json!(name);
@@ -595,7 +606,7 @@ fn a_removed_permission_names_the_installed_module_even_without_a_label() {
                     row: Some(&row),
                     module: "Agent Coordination",
                     module_id: "prefrontal",
-                    all_computers: false,
+                    all_computers,
                 },
                 HistoryPerson::default(),
                 1001,
@@ -612,11 +623,24 @@ fn a_removed_permission_names_the_installed_module_even_without_a_label() {
                 "details":[
                     {"l":{"c":"about"}}, {"l":{"c":"permission"}},
                     {"l":{"c":"kept_by"},"p":[{"c":"module","v":{"module":{"id":"prefrontal","name":"Agent Coordination"}}}]},
-                    {"l":{"c":"removed_on"},"p":[{"c":"this_computer"}]},
+                    {"l":{"c":"removed_on"},"p":[{"c":place}]},
                 ],
             })
         );
     }
+}
+
+/// A name is shown apart from the sentence, but it can still turn the text around.
+#[test]
+fn hidden_characters_are_replaced_in_every_value_of_a_phrase() {
+    let phrase = phrase::Phrase::with(
+        "sent_to",
+        json!({"places": ["a\u{202e}b"], "computer": {"id": "x", "name": "c\u{202e}d"}}),
+    );
+    assert_eq!(
+        json!(phrase)["v"],
+        json!({"places": ["a\u{fffd}b"], "computer": {"id": "x", "name": "c\u{fffd}d"}})
+    );
 }
 
 #[test]

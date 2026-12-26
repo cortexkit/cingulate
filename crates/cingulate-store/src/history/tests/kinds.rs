@@ -514,6 +514,15 @@ fn settings_file_operations_and_program_changes_keep_distinct_codes() {
         {"l":{"c":"settings_file"},"p":[{"c":"file_accepted","v":{"file":".cortexkit/example-module.jsonc","folder":"/home/example/repos"}}]},
         {"l":{"c":"settings_file"},"p":[{"c":"file_deletion_accepted","v":{"file":".cortexkit/another-module.jsonc","folder":"/home/example/repos/project"}}]},
     ]).as_array().unwrap()[..]);
+    for file in [
+        "config-plan-v2/change-all-sections.json",
+        "config-plan-v2/layer-file-only.json",
+    ] {
+        let params = sample(file, "/params");
+        let id = f.file(params.clone());
+        answer(&f, &id, &params, "approve");
+        super::completeness::assert_complete(&f.entry(&id), 0);
+    }
     for (file, phrase) in [
         (
             "config-plan-v4/flag-only.json",

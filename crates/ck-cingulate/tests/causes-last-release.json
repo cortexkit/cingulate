@@ -86,13 +86,13 @@
       "about": "Permissions were removed over six days ago, but the service that keeps them has not run since. They end when it runs again. If it was uninstalled, there is nothing to do.",
       "values": [
         {
+          "name": "count",
+          "type": "count"
+        },
+        {
           "name": "module",
           "type": "thing",
           "of": "module"
-        },
-        {
-          "name": "count",
-          "type": "count"
         }
       ]
     },

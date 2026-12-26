@@ -1,13 +1,302 @@
+//! Whether the facts beside an entry say the same as its English. The English is
+//! written a second time here from the facts alone, as an app will write it in another
+//! language. So a wrong code, a missing value or an order that is off gives another text.
 use serde_json::Value;
 
-/// Check the English and the stored phrases independently, including which side
-/// of each line is ours. A phrase on just one side can't cover the other side.
+fn text<'a>(values: &'a Value, member: &str) -> &'a str {
+    values[member]
+        .as_str()
+        .unwrap_or_else(|| panic!("no {member} in {values}"))
+}
+
+/// The name of a thing, or its id where no name is known.
+fn thing(thing: &Value) -> &str {
+    thing["name"].as_str().unwrap_or_else(|| text(thing, "id"))
+}
+
+fn computer(thing: &Value) -> String {
+    match thing["name"].as_str() {
+        Some(name) => name.to_owned(),
+        None => format!("{{computer:{}}}", text(thing, "id")),
+    }
+}
+
+fn list(values: &Value, member: &str, one: impl Fn(&Value) -> String) -> Vec<String> {
+    let values = values[member]
+        .as_array()
+        .unwrap_or_else(|| panic!("no {member} in {values}"));
+    values.iter().map(one).collect()
+}
+
+fn plain(value: &Value) -> String {
+    value.as_str().unwrap().to_owned()
+}
+
+fn label(phrase: &Value) -> String {
+    let values = &phrase["v"];
+    match text(phrase, "c") {
+        "command" => "Command",
+        "folder" => "Folder",
+        "folders" => "Folders",
+        "what_for" => "What for",
+        "always_programs" => "Always allowed programs",
+        "project" => "Project",
+        "also_in_worktrees" => "Also in its worktrees",
+        "setting" => "Setting",
+        "settings_file" => "Settings file",
+        "back_to_version" => "Goes back to version",
+        "new_program" => "New program",
+        "how_long" => "How long",
+        "computers" => "Computers",
+        "no_longer_counts" => "No longer counts",
+        "about" => "About",
+        "permission" => "Permission",
+        "kept_by" => "Kept by",
+        "removed_on" => "Removed on",
+        "action" => "Action",
+        "paths" => "Paths",
+        "reason" => "Reason",
+        "covers" => "Covers",
+        "holder_computer" => "This computer",
+        "holder_project" => text(values, "project"),
+        "holder_package" => text(values, "package"),
+        "holder_automation" => text(values, "automation"),
+        "holder_fonso" => return format!("{{agent:{}}}", text(&values["fonso"], "id")),
+        code => panic!("no label for {code}"),
+    }
+    .to_owned()
+}
+
+/// `None` for a denial, whose sentence the shared library writes.
+fn value(phrase: &Value) -> Option<String> {
+    let v = &phrase["v"];
+    let named = |member: &str| thing(&v[member]).to_owned();
+    let of_module = |what: &str| match v.get("module") {
+        Some(module) => format!("{}: {what}", thing(module)),
+        None => what.to_owned(),
+    };
+    let file = || (text(v, "file"), text(v, "folder"));
+    Some(match text(phrase, "c") {
+        "safety_level" => "Safety level".into(),
+        "all_settings" => of_module("all settings"),
+        "setting" => {
+            let title = v["title"].as_str().unwrap_or_else(|| text(v, "path"));
+            let project = (v["project"].as_str()).map(|name| format!(" (project {name})"));
+            of_module(&format!("{title}{}", project.unwrap_or_default()))
+        }
+        "module_declares" => of_module("what the module declares"),
+        "service_settings" => of_module("the CortexKit service"),
+        "reviewed_program" => of_module("the reviewed program"),
+        "settings_file_only" => of_module("settings file changed; no setting changed"),
+        "program_changed" => of_module("its program changed"),
+        "program" => of_module(&format!("program {}", text(v, "program"))),
+        "file_changes" => format!("Changes {} in {}", file().0, file().1),
+        "file_accepted" => format!("Accepts {} in {} as it is now", file().0, file().1),
+        "file_deletion_accepted" => {
+            format!("Accepts that {} in {} was deleted", file().0, file().1)
+        }
+        "may_read_entry" => format!("read {}", text(v, "entry")),
+        "may_read_category" => format!("read every entry of {}", text(v, "category")),
+        "may_see_entry" => format!("see that {} exists", text(v, "entry")),
+        "may_see_category" => format!("see every entry of {}", text(v, "category")),
+        "once" => "Once".into(),
+        "hour" => "For an hour".into(),
+        "day" => "For a day".into(),
+        "until_revoked" => "Until you revoke it".into(),
+        "sudo_on" => format!("Used by sudo on {}", computer(&v["computer"])),
+        "ssh_for" => format!(
+            "Used by SSH for {}@{}:{}",
+            text(v, "user"),
+            text(v, "host"),
+            v["port"]
+        ),
+        "sign_in" => "Sign in with this login".into(),
+        "sent_to" => format!("Sent only to {}", list(v, "places", plain).join(", ")),
+        "methods" => list(v, "methods", plain).join(", "),
+        "subject" => {
+            let kind = match text(v, "kind") {
+                "secret" => "Secret ",
+                _ => "",
+            };
+            let subject = format!("{kind}{}", thing(&v["subject"]));
+            match v.get("resource") {
+                Some(resource) => {
+                    format!("{subject} {} {}", text(v, "place"), text(resource, "name"))
+                }
+                None => subject,
+            }
+        }
+        code @ ("can_read" | "can_change" | "can_send") => {
+            let what = list(v, "what", |action| text(action, "name").to_owned()).join(", ");
+            format!("Can {}: {what}", &code["can_".len()..])
+        }
+        "automation_version" => format!("Version {} on {}", v["version"], computer(&v["computer"])),
+        "covers_workers" => "Covers the Fonso and all its workers".into(),
+        "covers_fonso_only" => "Covers only this Fonso, not its workers".into(),
+        "computers" => list(v, "computers", computer).join(", "),
+        "module" => named("module"),
+        "this_computer" => "This computer".into(),
+        "all_computers" => "All computers".into(),
+        "computer" => computer(&v["computer"]),
+        "reads_files" => "Reads files".into(),
+        "changes_files" => "Changes files".into(),
+        "runs_command" => "Runs a command".into(),
+        "folder_and_everything" => format!("{} and everything in it", text(v, "folder")),
+        "denial" => return None,
+        code => panic!("no value for {code}"),
+    })
+}
+
+/// `None` where the details say it all, and the summary only repeats them.
+fn summary(phrase: &Value) -> Option<String> {
+    let v = &phrase["v"];
+    let secret = || text(v, "secret");
+    let places = || list(v, "places", plain).join(", ");
+    Some(match text(phrase, "c") {
+        "run_outside_sandbox" => "Run a command outside the sandbox".into(),
+        "use_secret" => format!("Use \"{}\" for {}", secret(), places()),
+        "sign_in_with" => format!("Sign in to {} with \"{}\"", places(), secret()),
+        "use_secret_for_sudo" => format!("Use \"{}\" for sudo", secret()),
+        "use_secret_for_ssh" => {
+            let (user, host) = (text(v, "user"), text(v, "host"));
+            format!("Use \"{}\" for SSH to {user}@{host}", secret())
+        }
+        "use_secrets" => format!("Use {} saved secrets", v["count"]),
+        "install_package" => format!("Install {} v{}", text(v, "package"), v["version"]),
+        "install_automation" => format!("Install the automation \"{}\"", text(v, "automation")),
+        "let_program_use_vault" => {
+            format!("Let the new program {} use the vault", text(v, "program"))
+        }
+        "give_program_more_access" => {
+            format!("Give {} more access to the vault", text(v, "program"))
+        }
+        "recovery_file" => {
+            let computer = computer(&v["computer"]);
+            format!("Make a recovery passkey file for {computer}")
+        }
+        "change_settings" => {
+            let mut names = list(v, "modules", |module| thing(module).to_owned());
+            names.dedup();
+            format!("Change settings of {}", names.join(", "))
+        }
+        "change_service_settings" => "Change settings of the CortexKit service".into(),
+        "run_command" => {
+            let more = if v["more"] == true { "…" } else { "" };
+            format!("Run: {}{more}", text(v, "command"))
+        }
+        "use_files" => {
+            let action = match text(v, "operation") {
+                "read" => "Read",
+                "change" => "Change",
+                "run" => "Run",
+                other => panic!("no operation {other}"),
+            };
+            match (v["path"].as_str(), &v["count"], v["folder"].as_str()) {
+                (Some(path), _, _) => format!("{action} {path}"),
+                (None, count, _) if count == 0 => format!("{action} a file"),
+                (None, count, Some(folder)) => format!("{action} {count} files under {folder}"),
+                (None, count, None) => format!("{action} {count} files"),
+            }
+        }
+        "let_program_use_folder" => {
+            format!("Let {} access {}", text(v, "program"), text(v, "folder"))
+        }
+        "permissions" => {
+            let holders: Vec<_> = [("fonsos", "Fonso"), ("automations", "automation")]
+                .into_iter()
+                .filter_map(|(member, one)| match v.get(member)?.as_u64()? {
+                    1 => Some(format!("1 {one}")),
+                    many => Some(format!("{many} {one}s")),
+                })
+                .collect();
+            let whose = match holders.is_empty() {
+                true => String::new(),
+                false => format!(" for {}", holders.join(" and ")),
+            };
+            let place = match list(v, "computers", computer).as_slice() {
+                [one] => one.clone(),
+                many => format!("{} computers", many.len()),
+            };
+            format!("{} permissions{whose}, on {place}.", v["count"])
+        }
+        "history_deleted" => "History deleted".into(),
+        "one_permission" | "gave_permission" | "allowed_again" | "permission_removed" => {
+            return None
+        }
+        code => panic!("no summary for {code}"),
+    })
+}
+
+/// A shortened text ends with "…" and says the beginning of the whole one.
+fn same(english: &str, whole: &str) -> bool {
+    english == whole
+        || (english.strip_suffix('…')).is_some_and(|start| whole.starts_with(start.trim_end()))
+}
+
+fn assert_same_words(entry: &Value) {
+    let said = &entry["said"];
+    if let Some(whole) = (said.get("summary")).and_then(summary) {
+        assert!(same(text(entry, "summary"), &whole), "{whole}\n{entry:#}");
+    }
+    for member in ["details", "refused", "facts"] {
+        for (i, phrases) in said[member].as_array().into_iter().flatten().enumerate() {
+            let row = &entry[member][i];
+            let of_label = phrases.get("l").map(label);
+            if let Some(label) = &of_label {
+                assert_eq!(text(row, "label"), label, "{member}[{i}]: {entry:#}");
+            }
+            let Some(phrases) = phrases["p"].as_array() else {
+                continue;
+            };
+            let holder = (row["label"].as_str() == of_label.as_deref())
+                && phrases.iter().any(|phrase| phrase["c"] == "subject");
+            let said: Option<Vec<_>> = (phrases.iter())
+                // Among a permission's rights the English calls it "Can send: Sign in …".
+                .filter(|phrase| !(holder && phrase["c"] == "sign_in"))
+                .map(value)
+                .collect();
+            let english = text(row, "value");
+            match said {
+                Some(said) => {
+                    assert_eq!(english, said.join(" · "), "{member}[{i}]: {entry:#}");
+                }
+                None => assert_denial(english, &phrases[0]["v"]),
+            }
+        }
+    }
+}
+
+fn assert_denial(english: &str, v: &Value) {
+    let start = match text(&v["holder"], "c") {
+        "every_fonso" => "No Fonso may ".into(),
+        "holder_project" => format!("No Fonso in {} may ", label(&v["holder"])),
+        _ => format!("{} may not ", label(&v["holder"])),
+    };
+    assert!(english.starts_with(&start), "{english}: {v:#}");
+    assert!(english.contains(thing(&v["subject"])), "{english}: {v:#}");
+    let what = v["what"].as_array();
+    for action in what.into_iter().flatten() {
+        let label = text(action, "name").to_lowercase();
+        assert!(
+            english.to_lowercase().contains(&label),
+            "{english}: {label}"
+        );
+    }
+    if let (Some(resource), Some(_)) = (v.get("resource"), what) {
+        let place = format!(" {} {}", text(v, "place"), text(resource, "name"));
+        assert!(english.contains(&place), "{english}: {place}");
+    }
+}
+
+/// Check the English and the stored phrases, including which side of each line is
+/// ours. A phrase on just one side can't cover the other side.
 pub fn assert_complete(entry: &Value, capability_rows: usize) {
     let said = &entry["said"];
     if entry["shortened"] == true {
         assert!(entry.get("said").is_none());
         return;
     }
+    assert_same_words(entry);
     let kind = entry["kind"].as_str().unwrap();
     let summary = &entry["summary"];
     let action = entry["facts"][0]["value"].as_str().unwrap_or_default();

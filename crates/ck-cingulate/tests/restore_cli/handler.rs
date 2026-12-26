@@ -81,7 +81,8 @@ async fn restored_history_uses_the_old_computer_only_in_composed_fields() {
         "details":[{"label":"Permission", "value":"This computer"},{"label":"Removed on", "value":"This computer"}],
         "answered_by":{"kind":"person","surface":"operator_app"},
         "said":{"summary":{"c":"permission_removed"},"details":[{"l":{"c":"permission"}},
-            {"l":{"c":"removed_on"},"p":[{"c":"this_computer"}]}]}}).to_string());
+            {"l":{"c":"removed_on"},"p":[{"c":"this_computer"}]},
+            {"l":{"c":"removed_on"},"p":[{"c":"all_computers"}]}]}}).to_string());
     let source = open(&setup.source);
     source
         .enqueue_grant_revoke("holder", "not-for-this-computer", None, 100)
@@ -138,6 +139,10 @@ async fn restored_history_uses_the_old_computer_only_in_composed_fields() {
         stored("removed")["said"]["details"][1],
         json!({"l":{"c":"removed_on"},
         "p":[{"c":"computer","v":{"computer":{"id":machine,"name":"Study"}}}]})
+    );
+    assert_eq!(
+        stored("removed")["said"]["details"][2]["p"],
+        json!([{"c":"all_computers"}])
     );
     assert!(stored("already-here").get("said").is_none());
     drop(db);

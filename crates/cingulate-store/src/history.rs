@@ -511,7 +511,6 @@ fn shown(value: Value) -> Value {
 /// because its entry can't be composed, so then only `bare` is kept: what was
 /// chosen, and by whom.
 fn write(id: &str, full: Option<Entry>, mut bare: Entry) -> String {
-    let tried_full = full.is_some();
     if let Some(json) = full.and_then(fit) {
         return json;
     }
@@ -535,12 +534,7 @@ fn write(id: &str, full: Option<Entry>, mut bare: Entry) -> String {
     {
         bare.shortened |= cut(text, LONGEST_BARE_TEXT);
     }
-    let text = json(&bare);
-    if tried_full || bare.shortened || text.len() > LONGEST_ENTRY {
-        text
-    } else {
-        with_facts(text, &bare)
-    }
+    with_facts(json(&bare), &bare)
 }
 
 fn json(entry: &Entry) -> String {
