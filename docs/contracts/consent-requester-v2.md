@@ -1748,8 +1748,8 @@ Since 0.30.0, the Alfonso desktop app may answer on an unscoped, non-federated
 `direct` route the daemon stamped `operator_app: alfonso-desktop`. When the
 serving module advertises `sandbox-escape-card-presence/v1` in
 `capabilities.provides`, `run_once` and `always_programs` need "Verify it's
-you" only if the stored card was filed with `require_presence: true`
-(17 Dec 2026 ruling `ask_ffe8b6013de317b3`). Cingulate reads the flag from the
+you" only if the stored card was filed with `require_presence: true`.
+Cingulate reads the flag from the
 stored card at answer time. Repeating the `call_key` returns the original card
 unchanged. Older services without this capability prompt for every local
 Desktop approval, regardless of the flag.

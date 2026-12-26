@@ -452,8 +452,7 @@ adds, on a card with picks:
   asks the daemon for "Verify it's you" (Touch ID or the password, Windows Hello,
   polkit) while the answer call is open, so the call waits for the person.
   **(0.51.0)** See the [local Desktop sandbox-escape rule](#local-desktop-sandbox-escape-verify-its-you-0510)
-  for capability detection and when to show the "Verify it's you" hint (17 Dec 2026 ruling
-  `ask_ffe8b6013de317b3`).
+  for capability detection and when to show the "Verify it's you" hint.
 - **Phone.** Run "Verify it's you" (Face ID or the device passcode) before sending,
   then add `userPresence: "verified"`. Only a route the daemon stamps
   `peer_build: "production"` counts, so simulator and development builds cannot
@@ -1194,7 +1193,7 @@ only card metadata, never the command, folder, shell or reason.
 When the serving module lists `sandbox-escape-card-presence/v1` in
 `capabilities.provides`, Run once and Always allow on the daemon-stamped local
 `operator_app: alfonso-desktop` route ask for "Verify it's you" only when the
-card has `requirePresence: true` (17 Dec 2026 ruling `ask_ffe8b6013de317b3`). Show
+card has `requirePresence: true`. Show
 the "Verify it's you" hint exactly when that field is true. The sandbox guard (AFT) files the flag
 at the Careful and Locked safety levels. At Open and Balanced, the flag is
 absent and the verified Desktop press is enough. Cingulate decides at answer
