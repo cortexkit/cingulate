@@ -54,6 +54,7 @@ mod grant_revoke;
 pub use grant_revoke::GrantRevokePublisher;
 mod history;
 mod identity;
+mod late_names;
 pub use identity::EntorhinalResolver;
 mod permissions;
 mod permissions_deny_check;
@@ -1037,6 +1038,9 @@ struct Inner {
     history_generation: AtomicU64,
     /// Ticks after any store write, waking open watches to read the change log.
     changes: watch::Sender<()>,
+    late_names: StdMutex<late_names::LateNames>,
+    /// Ticks when a name that an app didn't get can be read; ends open watches.
+    names_found: watch::Sender<()>,
     /// Set once the module is stopping; open watches end and new ones are refused.
     stopping: watch::Sender<bool>,
     watch_slots: Arc<tokio::sync::Semaphore>,
@@ -1460,6 +1464,8 @@ impl Handler {
                 writes: AtomicU64::new(0),
                 history_generation: AtomicU64::new(0),
                 changes: watch::channel(()).0,
+                late_names: StdMutex::default(),
+                names_found: watch::channel(()).0,
                 stopping: watch::channel(false).0,
                 watch_slots: pending_watch::watch_slots(),
                 presence: StdMutex::new(BTreeMap::new()),
@@ -1672,6 +1678,7 @@ impl Handler {
         self.purge_previews().await?;
         self.execution_maintenance().await?;
         self.access_maintenance().await?;
+        self.look_for_late_names().await;
         Ok(())
     }
 

@@ -536,7 +536,9 @@ impl Handler {
         ids: BTreeSet<String>,
         deadline: tokio::time::Instant,
     ) -> BTreeMap<String, String> {
-        identity::resolve_names(self.inner.options.resolver.as_ref(), ids, deadline).await
+        let resolver = self.inner.options.resolver.as_ref();
+        let names = identity::resolve_names(resolver, ids.clone(), deadline).await;
+        self.complete_names(ids, names)
     }
 
     pub(super) async fn pending_access_names(

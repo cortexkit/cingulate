@@ -250,6 +250,7 @@ impl Handler {
         // read and the first wait still wakes this watch.
         let mut wake = self.inner.changes.subscribe();
         wake.borrow_and_update();
+        let mut names_found = self.inner.names_found.subscribe();
         let first = self
             .changes_after(cursor.as_ref().map_or(i64::MAX, |cursor| cursor.version))
             .await?;
@@ -358,10 +359,19 @@ impl Handler {
             if full {
                 continue;
             }
-            if wake.changed().await.is_err() {
-                return Ok(());
+            tokio::select! {
+                changed = wake.changed() => {
+                    if changed.is_err() {
+                        return Ok(());
+                    }
+                    wake.borrow_and_update();
+                }
+                _ = names_found.changed() => {
+                    // No card has changed, so only a new list shows the name.
+                    send(sink, emitted, reread()).await;
+                    return Ok(());
+                }
             }
-            wake.borrow_and_update();
         }
     }
 

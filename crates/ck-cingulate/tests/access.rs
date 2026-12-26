@@ -938,6 +938,94 @@ async fn a_late_name_does_not_follow_a_shared_folder_card_to_its_next_asker() {
 }
 
 #[tokio::test]
+async fn an_open_watch_lets_its_app_read_the_list_again_once_a_missing_name_is_known() {
+    let names = Arc::new(LateNames(false.into()));
+    let f = Fixture::with_options(
+        true,
+        Options {
+            resolver: names.clone(),
+            ..Options::default()
+        },
+    )
+    .await;
+    f.ask(&stamp("aft", ScopeKind::Head), request(None)).await;
+    let label = || async {
+        let list = f.ok(&phone(), "consent.list_pending", json!({})).await;
+        list["records"][0]["subject"]["label"].clone()
+    };
+    let (items, mut received) = tokio::sync::mpsc::unbounded_channel();
+    let sink = Arc::new(WatchItems {
+        items,
+        unsubscribed: watch::channel(false).0,
+    });
+    let watch = tokio::spawn({
+        let (handler, sink) = (f.handler.clone(), sink.clone());
+        async move {
+            let body = br#"{"method":"consent.watch_pending","params":{}}"#;
+            handler
+                .handle_watch_stamped(&phone(), body, sink.as_ref())
+                .await
+        }
+    });
+    assert_eq!(next_item(&mut received).await, json!({"type":"reread"}));
+    assert_eq!(label().await, "agent-head");
+
+    f.clock.0.send_modify(|now| *now += 5_000);
+    f.handler.timer_tick().await.unwrap();
+    names.0.store(true, std::sync::atomic::Ordering::Relaxed);
+    f.clock.0.send_modify(|now| *now += 9_999);
+    f.handler.timer_tick().await.unwrap();
+    tokio::task::yield_now().await;
+    assert!(received.try_recv().is_err(), "it isn't time to ask again");
+
+    f.clock.0.send_modify(|now| *now += 1);
+    f.handler.timer_tick().await.unwrap();
+    assert_eq!(next_item(&mut received).await, json!({"type":"reread"}));
+    assert_eq!(watch.await.unwrap(), HandlerOutcome::Streamed);
+    assert_eq!(label().await, "Lead");
+
+    // The service that knows the names is replaced by an update meanwhile.
+    names.0.store(false, std::sync::atomic::Ordering::Relaxed);
+    assert_eq!(label().await, "Lead");
+}
+
+#[tokio::test]
+async fn an_agent_without_a_name_is_looked_up_twelve_times_and_no_more() {
+    #[derive(Default)]
+    struct Nameless(std::sync::atomic::AtomicUsize);
+    #[async_trait]
+    impl Resolver for Nameless {
+        async fn resolve(&self, _: &str) -> Result<Option<ResolvedAgent>, String> {
+            self.0.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            Ok(None)
+        }
+    }
+    let names = Arc::new(Nameless::default());
+    let f = Fixture::with_options(
+        true,
+        Options {
+            resolver: names.clone(),
+            ..Options::default()
+        },
+    )
+    .await;
+    f.ask(&stamp("aft", ScopeKind::Head), request(None)).await;
+    f.ok(&phone(), "consent.list_pending", json!({})).await;
+    let asked = || names.0.load(std::sync::atomic::Ordering::Relaxed);
+    let before = asked();
+    for _ in 0..40 {
+        f.clock.0.send_modify(|now| *now += 60_000);
+        f.handler.timer_tick().await.unwrap();
+    }
+    assert_eq!(asked() - before, 12);
+    // Reading the card again asks once for the list and doesn't start over.
+    f.ok(&phone(), "consent.list_pending", json!({})).await;
+    f.clock.0.send_modify(|now| *now += 60_000);
+    f.handler.timer_tick().await.unwrap();
+    assert_eq!(asked() - before, 13);
+}
+
+#[tokio::test]
 async fn a_name_that_was_missing_changes_the_list_revision() {
     let names = Arc::new(LateNames(false.into()));
     let f = Fixture::with_options(

@@ -551,7 +551,10 @@ ends the stream with a final `reread` and a clean
 end, never an error reply. A watch keeps only its position in the store's change log,
 never a queue of changes. If more than 256 cards changed after that position
 while the reader was not keeping up, the watch sends `reread` and ends; the
-phone reconnects. The store keeps the newest 4096 change-log rows; a cursor
+phone reconnects. **(0.88.0)** The watch also sends `reread` and ends when an agent's
+name that a card lacked can be read, for example shortly after a start of the
+computer: the card itself hasn't changed, and only the list has the name.
+The store keeps the newest 4096 change-log rows; a cursor
 older than those gets `reread`.
 
 **What a reader may rely on:**
