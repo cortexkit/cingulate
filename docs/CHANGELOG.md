@@ -78,6 +78,7 @@ The store and releases:
 - The first start prepares the store once (schema 44). An older version then refuses to open it.
 - A card that a newer version filed no longer hides all other cards after the way back to an older version.
 - Backup and Restore finds the Approvals database even when it has a name other than `store.db`.
+- A problem report from `ck doctor` contains the log lines about the store, too. They were left out before.
 - Publishing a release checks older builds too, not just the latest 100, before choosing the files to publish.
 
 ## 0.86.0 (ck-cingulate), 0.19.57 (cingulate-vectors)

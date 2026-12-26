@@ -28,19 +28,17 @@ Approvals writes its log with `cortexkit-log` to `logs/` in its module data fold
 starts and logs to stderr, which the daemon captures. `--version`, `--manifest`
 and `doctor` never create a log folder or log file.
 
-Check that the embedded manifest matches the module's log statements, or
-regenerate it after changing them, from the repository root. The tool is
+Check that the embedded manifest matches the log statements of the module and its
+store, or regenerate it after changing them, from the repository root. The tool is
 `cortexkit-log-manifest` 0.3.4, which works with `cortexkit-log` 0.3.8; CI runs
 the same `--check` command.
 
 ```sh
 cargo install cortexkit-log-manifest --version 0.3.4 --locked
-cortexkit-log-manifest --crate crates/ck-cingulate --module-id cingulate \
-  --repository https://github.com/cortexkit/cingulate --log-glob 'logs/*.log' --check
+bash scripts/doctor-manifest.sh --check
 
 # Regenerate (without --check) writes crates/ck-cingulate/doctor-manifest.json:
-cortexkit-log-manifest --crate crates/ck-cingulate --module-id cingulate \
-  --repository https://github.com/cortexkit/cingulate --log-glob 'logs/*.log'
+bash scripts/doctor-manifest.sh
 ```
 
 ## Presence
