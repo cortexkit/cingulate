@@ -110,7 +110,8 @@ confirmation. `save_unconfirmed` is a direct reply, not a confirmation outcome.
    error, including a lost acknowledgement, leaves it for the outbox to retry with the same
    `revoke_id`. **(0.83.0)** Before, Approvals published first. A holder could then have removed the
    row before the direct call arrived, which answered `not_found`, so the person read
-   `already_gone` and the holder's `message` was lost.
+   `already_gone` and the holder's `message` was lost. The retry loop also waits for
+   outstanding direct calls for this removal. On restart there are none to wait for.
 
 | outcome | When |
 |---|---|

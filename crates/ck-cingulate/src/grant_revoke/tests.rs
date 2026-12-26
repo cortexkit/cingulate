@@ -77,6 +77,29 @@ async fn a_stored_removal_goes_out_when_its_request_ends_early() {
 }
 
 #[tokio::test]
+async fn retries_wait_for_every_direct_call_for_the_same_removal() {
+    let (_dir, handler, clock, publisher) = setup().await;
+    let hold = |checked| handler.store_grant_revoke("aft", "grt", None, checked);
+    let first = hold(false).await.unwrap();
+    let second = hold(true).await.unwrap();
+    handler
+        .republish_grant_revokes(clock.now_ms())
+        .await
+        .unwrap();
+    assert!(publisher.calls.lock().unwrap().is_empty());
+    second.send().await;
+    handler
+        .republish_grant_revokes(clock.now_ms())
+        .await
+        .unwrap();
+    assert!(publisher.calls.lock().unwrap().is_empty());
+    first.send().await;
+    let sent = publisher.calls.lock().unwrap();
+    assert_eq!(sent.len(), 1);
+    assert_eq!(sent[0].check, Some(RevokeCheck::Device));
+}
+
+#[tokio::test]
 async fn wrong_module_confirmation_is_dropped_and_unknown_outcome_confirms() {
     let (_dir, handler, _, publisher) = setup().await;
     handler

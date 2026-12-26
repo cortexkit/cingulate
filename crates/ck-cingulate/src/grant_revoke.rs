@@ -58,6 +58,8 @@ impl GrantRevokePublisher for BusClient {
 pub(super) struct State {
     pub(super) bus: watch::Sender<Option<Arc<BusClient>>>,
     publisher: StdMutex<Option<Arc<dyn GrantRevokePublisher>>>,
+    // Concurrent requests for the same removal share one outbox row.
+    held: StdMutex<BTreeMap<String, (usize, PendingRevoke)>>,
     inventory_order: AtomicU64,
     inventory: StdMutex<Inventory>,
 }
@@ -229,20 +231,42 @@ impl Inventory {
 /// A removal that is stored and not yet sent over the message bus. It goes out when this
 /// value is sent or dropped. If the program ends before, the outbox sends it later.
 #[must_use]
-pub(super) struct StoredRevoke(
-    Option<(
-        tokio::sync::oneshot::Sender<()>,
-        tokio::task::JoinHandle<()>,
-    )>,
-);
+pub(super) struct StoredRevoke(Option<(Handler, String)>);
 
 impl StoredRevoke {
+    fn release(&mut self) -> Option<tokio::task::JoinHandle<()>> {
+        let (handler, id) = self.0.take()?;
+        let state = &handler.inner.grant_revokes;
+        let row = {
+            let mut held = state.held.lock().expect("held removals lock");
+            let (count, _) = held.get_mut(&id).expect("stored removal is held");
+            *count -= 1;
+            if *count > 0 {
+                return None;
+            }
+            held.remove(&id)?.1
+        };
+        if row.last_published_at_ms.is_some() {
+            return None;
+        }
+        let publisher = state.publisher()?;
+        Some(tokio::spawn(async move {
+            handler.publish_grant_revoke(publisher.as_ref(), &row).await;
+        }))
+    }
+
     /// Send it and wait until the bus has it or the attempt has failed.
-    pub(super) async fn send(self) {
-        if let Some((release, sending)) = self.0 {
-            drop(release);
+    pub(super) async fn send(mut self) {
+        if let Some(sending) = self.release() {
             let _ = sending.await;
         }
+    }
+}
+
+impl Drop for StoredRevoke {
+    fn drop(&mut self) {
+        // A cancelled direct call still leaves an accepted removal.
+        drop(self.release());
     }
 }
 
@@ -286,37 +310,38 @@ impl Handler {
         let granted_at_ms = fleet
             .map(|(row, _)| row.row["granted_at_ms"].as_i64())
             .unwrap_or_else(|| self.inner.grant_revokes.granted_at_ms(module, id));
-        let row = self
-            .with_store(|store| {
-                store.enqueue_revoke(
-                    module,
-                    id,
-                    granted_at_ms,
-                    self.inner.options.clock.now_ms(),
-                    fleet,
-                    checked.then_some(RevokeCheck::Device),
-                )
-            })
-            .await
-            .map_err(|error| {
-                tracing::warn!(%error, "could not enqueue grant revoke");
-                Refusal::new(
-                    "permissions_unavailable",
-                    "grant revoke could not be stored",
-                )
-            })?;
-        let publisher =
-            (self.inner.grant_revokes.publisher()).filter(|_| row.last_published_at_ms.is_none());
-        Ok(StoredRevoke(publisher.map(|publisher| {
-            let handler = self.clone();
-            let (release, released) = tokio::sync::oneshot::channel::<()>();
-            let sending = tokio::spawn(async move {
-                // Dropping the sender releases it, also when the request is cancelled.
-                let _ = released.await;
-                handler.publish_grant_revoke(publisher.as_ref(), &row).await;
-            });
-            (release, sending)
-        })))
+        self.with_store(|store| {
+            let row = store.enqueue_revoke(
+                module,
+                id,
+                granted_at_ms,
+                self.inner.options.clock.now_ms(),
+                fleet,
+                checked.then_some(RevokeCheck::Device),
+            )?;
+            // Register before releasing the store, even while the bus is down:
+            // a reconnect can start a retry before the holder answers.
+            let mut held = self
+                .inner
+                .grant_revokes
+                .held
+                .lock()
+                .expect("held removals lock");
+            // A repeat may add a device check. Send the newest row even if
+            // the first direct call is the last one to finish.
+            let id = row.event.revoke_id.clone();
+            let count = held.get(&id).map_or(1, |(count, _)| count + 1);
+            held.insert(id.clone(), (count, row));
+            Ok(StoredRevoke(Some((self.clone(), id))))
+        })
+        .await
+        .map_err(|error| {
+            tracing::warn!(%error, "could not enqueue grant revoke");
+            Refusal::new(
+                "permissions_unavailable",
+                "grant revoke could not be stored",
+            )
+        })
     }
 
     /// The person asked again to remove a permission on all computers. Send
@@ -423,6 +448,16 @@ impl Handler {
         };
         for row in &rows {
             if row.event.fleet.is_some() && !fleet_guards.contains(&row.event.module) {
+                continue;
+            }
+            if self
+                .inner
+                .grant_revokes
+                .held
+                .lock()
+                .expect("held removals lock")
+                .contains_key(&row.event.revoke_id)
+            {
                 continue;
             }
             self.publish_grant_revoke(publisher.as_ref(), row).await;

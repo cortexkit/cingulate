@@ -4,6 +4,7 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## Unreleased
 
+- Removing a permission no longer says it was already gone when the message bus reconnects during the removal.
 - "Always allow on eligible public sites" can count on all your computers with a tap, like the permission for
   one website, if your setting for everyday approvals is a tap (`everyday` in `cingulate-grant` 0.6.5).
 - When you allow a saved login, the Fonso can sign in with it without asking a second time before it presses
