@@ -1502,6 +1502,55 @@ fn answers_and_outcomes_order_filter_and_global_high_water_survive_ack_and_resta
 }
 
 #[test]
+fn a_feed_page_reads_no_card_behind_the_first_that_does_not_fit() {
+    let scratch = Scratch::new();
+    let (store, _) = scratch.open(100);
+    let owner = identity("direct", "s");
+    let mut ids = Vec::new();
+    for _ in 0..5 {
+        let card = store.create(&owner, request(), 100).unwrap().record;
+        store
+            .answer(&card.elicitation_id, "allow_once", 101)
+            .unwrap();
+        ids.push(card.elicitation_id);
+    }
+    let conn = scratch.sql();
+    // Two of them fit a page.
+    conn.execute(
+        "UPDATE elicitation_records SET record_json=json_set(record_json,'$.request.prompt',?1)",
+        ["x".repeat(1_300_000)],
+    )
+    .unwrap();
+    let convert = |id: &str, kind: &str| {
+        let sql = format!(
+            "UPDATE elicitation_records SET record_json=CAST(record_json AS {kind}) WHERE elicitation_id=?1"
+        );
+        assert_eq!(conn.execute(&sql, [id]).unwrap(), 1);
+    };
+    for own in [true, false] {
+        let page = || {
+            if own {
+                store.answers(&owner.owner, 0, 101)
+            } else {
+                store.outcomes(0, 101)
+            }
+        };
+        let first = page().unwrap();
+        assert_eq!(first.records.len(), 2);
+        assert_eq!((first.cursor, first.continuation), (2, Some(2)));
+        // Bytes in the place of a text can't be converted, so the page fails for
+        // exactly the cards that it reads.
+        let read = ids.iter().filter(|id| {
+            convert(id, "BLOB");
+            let failed = page().is_err();
+            convert(id, "TEXT");
+            failed
+        });
+        assert_eq!(read.count(), 3);
+    }
+}
+
+#[test]
 fn ack_is_cumulative_owner_scoped_and_includes_withdrawals_only_up_to_cursor() {
     let scratch = Scratch::new();
     let (store, _) = scratch.open(100);

@@ -2036,24 +2036,24 @@ impl ConsentStore {
         }
         self.read(|conn| {
             let tx = conn.unchecked_transaction()?;
+            let mut cursor = tx.query_row(
+                "SELECT COALESCE((SELECT seq FROM sqlite_sequence WHERE name='elicitation_answers'),0)",
+                [], |row| row.get(0),
+            )?;
             let mut stmt = tx.prepare(if owner.is_some() {
                 OWNER_FEED
             } else {
                 OUTCOMES_FEED
             })?;
-            let rows = stmt.query_map(params![since, owner], |row| Ok((
-                 row.get::<_, String>(0)?, row.get::<_, i64>(1)?, row.get::<_, Option<String>>(2)?, row.get::<_, i64>(3)?,
-            )))?.collect::<std::result::Result<Vec<_>, _>>()?;
-            drop(stmt);
-            let mut cursor = tx.query_row(
-                "SELECT COALESCE((SELECT seq FROM sqlite_sequence WHERE name='elicitation_answers'),0)",
-                [], |row| row.get(0),
-            )?;
+            let mut rows = stmt.query(params![since, owner])?;
             let mut records = Vec::new();
             let mut bytes = 0;
             let mut last_cursor = since;
             let mut continuation = None;
-            for (id, at, raw, row_cursor) in rows {
+            // One row at a time: behind this page, any number of large cards can wait.
+            while let Some(row) = rows.next()? {
+                let (id, at, raw, row_cursor): (String, i64, Option<String>, i64) =
+                    (row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?);
                 let retained = raw
                     .filter(|_| now_ms.saturating_sub(at) < RETENTION_MS)
                     .and_then(|raw| unreadable::decode::<ElicitationRecord>(&id, &raw));
@@ -2087,6 +2087,8 @@ impl ConsentStore {
                 last_cursor = row_cursor;
                 records.push(value);
             }
+            drop(rows);
+            drop(stmt);
             tx.commit()?;
             Ok(Feed { records, cursor, continuation })
         })
