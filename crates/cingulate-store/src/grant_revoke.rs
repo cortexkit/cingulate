@@ -96,6 +96,7 @@ pub struct PendingRevoke {
 #[derive(Debug, PartialEq, Eq)]
 pub struct UnconfirmedRevoke {
     pub event: GrantRevoke,
+    pub last_published_at_ms: Option<i64>,
     /// When the person last asked for it. A repeated request keeps the event,
     /// and with it the event's own request time.
     pub last_requested_at_ms: i64,
@@ -609,8 +610,10 @@ impl ConsentStore {
             FROM grant_revokes WHERE confirmed_at_ms IS NULL";
         self.read(|conn| {
             let read = |row: &Row<'_>| {
+                let pending = read_pending(row)?;
                 Ok(UnconfirmedRevoke {
-                    event: read_pending(row)?.event,
+                    event: pending.event,
+                    last_published_at_ms: pending.last_published_at_ms,
                     last_requested_at_ms: row.get(8)?,
                 })
             };

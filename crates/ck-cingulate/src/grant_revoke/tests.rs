@@ -100,6 +100,58 @@ async fn retries_wait_for_every_direct_call_for_the_same_removal() {
 }
 
 #[tokio::test]
+async fn a_replacement_waits_for_the_direct_call_on_the_same_row() {
+    let (_dir, handler, clock, publisher) = setup().await;
+    handler
+        .queue_grant_revoke("aft", "grt", None, false)
+        .await
+        .unwrap();
+    let first = publisher.calls.lock().unwrap()[0].clone();
+
+    // The permission was given again after the first request. The second
+    // request reuses the pending event while its direct call is in progress.
+    clock.0.store(200, Ordering::Relaxed);
+    let held = handler
+        .store_grant_revoke("aft", "grt", None, false)
+        .await
+        .unwrap();
+    let confirmation = json!({"revoke_id":first.revoke_id, "grant_id":"grt",
+        "outcome":"kept_regranted", "applied_at_ms":150});
+    handler
+        .record_grant_revoke_confirmation("aft", &serde_json::to_vec(&confirmation).unwrap())
+        .await
+        .unwrap();
+    let pending = handler
+        .with_store(|store| store.grant_revokes_due(i64::MAX))
+        .await
+        .unwrap();
+    assert_eq!(pending.len(), 1);
+    let replacement = &pending[0].event;
+    assert_ne!(replacement.revoke_id, first.revoke_id);
+    assert_eq!(replacement.requested_at_ms, 200);
+    handler
+        .republish_grant_revokes(clock.now_ms())
+        .await
+        .unwrap();
+    assert_eq!(publisher.calls.lock().unwrap().len(), 1);
+
+    held.send().await;
+    assert_eq!(
+        publisher.calls.lock().unwrap().len(),
+        2,
+        "release sends the replacement without waiting for a retry"
+    );
+    handler
+        .republish_grant_revokes(clock.now_ms())
+        .await
+        .unwrap();
+    assert_eq!(
+        publisher.calls.lock().unwrap().as_slice(),
+        [first, replacement.clone()]
+    );
+}
+
+#[tokio::test]
 async fn wrong_module_confirmation_is_dropped_and_unknown_outcome_confirms() {
     let (_dir, handler, _, publisher) = setup().await;
     handler

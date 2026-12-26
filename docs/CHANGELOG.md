@@ -29,6 +29,7 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 - When a settings card opens again, the service that filed it now finds that card by its key
   even if a newer card with the same key was withdrawn.
 - Removing a permission no longer says it was already gone when the message bus reconnects during the removal.
+  The same holds when you remove a permission you gave again and the first removal is confirmed late.
 - An answer no longer disappears for the service that asked when its permission missed the delivery deadline and
   was then signed again without the card. The service's list of answers would have stopped at it for a day.
 - If a signed permission was already lost or can't be read, the service still gets its other answers.

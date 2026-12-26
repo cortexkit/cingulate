@@ -2,7 +2,7 @@
 use super::*;
 use cingulate_store::{
     Confirmation, FleetRevoke, FleetRevokeRow, GrantRevoke, PendingRevoke, RevokeCheck,
-    RevokeConfirmation,
+    RevokeConfirmation, UnconfirmedRevoke,
 };
 use cortexkit_bus_client::{BusClient, EventItem, EventReader};
 use std::{collections::BTreeSet, sync::atomic::AtomicU64};
@@ -58,10 +58,40 @@ impl GrantRevokePublisher for BusClient {
 pub(super) struct State {
     pub(super) bus: watch::Sender<Option<Arc<BusClient>>>,
     publisher: StdMutex<Option<Arc<dyn GrantRevokePublisher>>>,
-    // Concurrent requests for the same removal share one outbox row.
-    held: StdMutex<BTreeMap<String, (usize, PendingRevoke)>>,
+    // The service sees its own row id, even if a confirmation has replaced
+    // the event that the direct call was waiting for.
+    held: StdMutex<BTreeMap<Target, Hold>>,
+    // A repeat may add a device check to the event while the previous
+    // version is being sent. That is a new delivery, not a duplicate.
+    sending: StdMutex<BTreeSet<(String, bool)>>,
     inventory_order: AtomicU64,
     inventory: StdMutex<Inventory>,
+}
+
+type Target = (String, String); // module and provider row id
+
+#[derive(Default)]
+struct Hold {
+    calls: usize,
+    // A local removal must not release an old fleet event to a service
+    // that no longer supports it. Only include fleet events just reviewed.
+    fleet: BTreeSet<String>,
+}
+
+/// A retry and the release of a direct call can both find the same unsent event.
+struct Sending<'a> {
+    state: &'a State,
+    event: GrantRevoke,
+}
+
+impl Drop for Sending<'_> {
+    fn drop(&mut self) {
+        self.state
+            .sending
+            .lock()
+            .expect("sending removals lock")
+            .remove(&(self.event.revoke_id.clone(), self.event.check.is_some()));
+    }
 }
 
 #[derive(Default)]
@@ -87,6 +117,13 @@ pub(super) struct LastRead {
 }
 
 impl State {
+    fn is_held(&self, target: &Target) -> bool {
+        self.held
+            .lock()
+            .expect("held removals lock")
+            .contains_key(target)
+    }
+
     pub(super) fn inventory_order(&self) -> u64 {
         self.inventory_order.fetch_add(1, Ordering::Relaxed)
     }
@@ -252,27 +289,30 @@ impl Inventory {
 /// A removal that is stored and not yet sent over the message bus. It goes out when this
 /// value is sent or dropped. If the program ends before, the outbox sends it later.
 #[must_use]
-pub(super) struct StoredRevoke(Option<(Handler, String)>);
+pub(super) struct StoredRevoke(Option<(Handler, Target)>);
 
 impl StoredRevoke {
     fn release(&mut self) -> Option<tokio::task::JoinHandle<()>> {
-        let (handler, id) = self.0.take()?;
+        let (handler, target) = self.0.take()?;
         let state = &handler.inner.grant_revokes;
-        let row = {
+        let released = {
             let mut held = state.held.lock().expect("held removals lock");
-            let (count, _) = held.get_mut(&id).expect("stored removal is held");
-            *count -= 1;
-            if *count > 0 {
+            let hold = held.get_mut(&target).expect("stored removal is held");
+            hold.calls -= 1;
+            if hold.calls > 0 {
                 return None;
             }
-            held.remove(&id)?.1
+            held.remove(&target)?
         };
-        if row.last_published_at_ms.is_some() {
-            return None;
-        }
         let publisher = state.publisher()?;
         Some(tokio::spawn(async move {
-            handler.publish_grant_revoke(publisher.as_ref(), &row).await;
+            handler
+                .publish_waiting(publisher.as_ref(), target, |row| {
+                    row.last_published_at_ms.is_none()
+                        && (row.event.fleet.is_none()
+                            || released.fleet.contains(&row.event.revoke_id))
+                })
+                .await;
         }))
     }
 
@@ -339,20 +379,7 @@ impl Handler {
                 fleet,
                 checked.then_some(RevokeCheck::Device),
             )?;
-            // Register before releasing the store, even while the bus is down:
-            // a reconnect can start a retry before the holder answers.
-            let mut held = self
-                .inner
-                .grant_revokes
-                .held
-                .lock()
-                .expect("held removals lock");
-            // A repeat may add a device check. Send the newest row even if
-            // the first direct call is the last one to finish.
-            let id = row.event.revoke_id.clone();
-            let count = held.get(&id).map_or(1, |(count, _)| count + 1);
-            held.insert(id.clone(), (count, row));
-            Ok(StoredRevoke(Some((self.clone(), id))))
+            Ok(self.hold_removal(row.event))
         })
         .await
         .map_err(|error| {
@@ -362,6 +389,24 @@ impl Handler {
                 "grant revoke could not be stored",
             )
         })
+    }
+
+    /// Register before releasing the store, even while the bus is down:
+    /// a reconnect can start a retry before the service answers.
+    fn hold_removal(&self, event: GrantRevoke) -> StoredRevoke {
+        let target = (event.module, event.grant_id);
+        let mut held = self
+            .inner
+            .grant_revokes
+            .held
+            .lock()
+            .expect("held removals lock");
+        let hold = held.entry(target.clone()).or_default();
+        hold.calls += 1;
+        if event.fleet.is_some() {
+            hold.fleet.insert(event.revoke_id);
+        }
+        StoredRevoke(Some((self.clone(), target)))
     }
 
     /// The person asked again to remove a permission on all computers. Send
@@ -376,13 +421,15 @@ impl Handler {
         let granted_at_ms = snapshot.row["granted_at_ms"].as_i64();
         let row = self
             .with_store(|store| {
-                store.repeat_fleet_revoke(
-                    snapshot,
-                    kept_revoke_id,
-                    granted_at_ms,
-                    self.inner.options.clock.now_ms(),
-                    checked.then_some(RevokeCheck::Device),
-                )
+                store
+                    .repeat_fleet_revoke(
+                        snapshot,
+                        kept_revoke_id,
+                        granted_at_ms,
+                        self.inner.options.clock.now_ms(),
+                        checked.then_some(RevokeCheck::Device),
+                    )
+                    .map(|row| row.map(|row| self.hold_removal(row.event)))
             })
             .await
             .map_err(|error| {
@@ -392,20 +439,66 @@ impl Handler {
                     "grant revoke could not be stored",
                 )
             })?;
-        if let Some(row) = row.filter(|row| row.last_published_at_ms.is_none()) {
-            if let Some(publisher) = self.inner.grant_revokes.publisher() {
-                self.publish_grant_revoke(publisher.as_ref(), &row).await;
-            }
+        if let Some(stored) = row {
+            stored.send().await;
         }
         Ok(())
     }
 
+    /// Retry and confirmation reads can be overtaken by a direct call, a
+    /// replacement, or a successful publication. Check again before sending.
     async fn publish_grant_revoke(
         &self,
         publisher: &dyn GrantRevokePublisher,
         row: &PendingRevoke,
     ) {
-        let event = &row.event;
+        let target = (row.event.module.clone(), row.event.grant_id.clone());
+        self.publish_waiting(publisher, target, |pending| {
+            pending.event.revoke_id == row.event.revoke_id
+                && pending.last_published_at_ms == row.last_published_at_ms
+        })
+        .await;
+    }
+
+    /// Claim current events under the store lock, never while awaiting the bus.
+    async fn publish_waiting(
+        &self,
+        publisher: &dyn GrantRevokePublisher,
+        target: Target,
+        eligible: impl Fn(&UnconfirmedRevoke) -> bool,
+    ) {
+        let state = &self.inner.grant_revokes;
+        let rows = self
+            .with_store(|store| {
+                if state.is_held(&target) {
+                    return Ok(Vec::new());
+                }
+                let rows = store.pending_permission_revokes_for(&target.0, &target.1)?;
+                let mut sending = state.sending.lock().expect("sending removals lock");
+                Ok(rows
+                    .into_iter()
+                    .filter(eligible)
+                    .filter(|row| {
+                        sending.insert((row.event.revoke_id.clone(), row.event.check.is_some()))
+                    })
+                    .map(|row| Sending {
+                        state,
+                        event: row.event,
+                    })
+                    .collect())
+            })
+            .await;
+        // A failed read leaves the events in the outbox for the next retry.
+        let Ok(rows) = rows else { return };
+        for row in rows {
+            if state.is_held(&target) {
+                break;
+            }
+            self.send_grant_revoke(publisher, &row.event).await;
+        }
+    }
+
+    async fn send_grant_revoke(&self, publisher: &dyn GrantRevokePublisher, event: &GrantRevoke) {
         let result = tokio::time::timeout(PUBLISH_TIMEOUT, publisher.publish(event)).await;
         match result {
             Ok(Ok(())) => {
@@ -468,16 +561,6 @@ impl Handler {
         };
         for row in &rows {
             if row.event.fleet.is_some() && !fleet_guards.contains(&row.event.module) {
-                continue;
-            }
-            if self
-                .inner
-                .grant_revokes
-                .held
-                .lock()
-                .expect("held removals lock")
-                .contains_key(&row.event.revoke_id)
-            {
                 continue;
             }
             self.publish_grant_revoke(publisher.as_ref(), row).await;
