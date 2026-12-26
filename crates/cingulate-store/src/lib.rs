@@ -2107,7 +2107,9 @@ impl ConsentStore {
         }
         self.transaction(|tx| {
             tx.execute(
-                "UPDATE elicitation_records SET acknowledged=1 WHERE owner=?1 \
+                // A repeat must not write: every written row wakes all open watches, even
+                // if its value stays the same.
+                "UPDATE elicitation_records SET acknowledged=1 WHERE owner=?1 AND acknowledged=0 \
                  AND elicitation_id IN (SELECT elicitation_id FROM elicitation_answers \
                  WHERE owner=?1 AND cursor<=?2)",
                 params![owner, cursor],

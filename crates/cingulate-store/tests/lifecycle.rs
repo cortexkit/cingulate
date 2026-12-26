@@ -1589,6 +1589,21 @@ fn ack_is_cumulative_owner_scoped_and_includes_withdrawals_only_up_to_cursor() {
 }
 
 #[test]
+fn acknowledging_the_same_answers_again_wakes_no_watch() {
+    let scratch = Scratch::new();
+    let (store, _) = scratch.open(100);
+    let owner = identity("direct", "s");
+    let card = store.create(&owner, request(), 100).unwrap().record;
+    store
+        .answer(&card.elicitation_id, "allow_once", 101)
+        .unwrap();
+    store.ack(&owner.owner, 1).unwrap();
+    let writes = store.write_count();
+    store.ack(&owner.owner, 1).unwrap();
+    assert_eq!(store.write_count(), writes);
+}
+
+#[test]
 fn retention_exact_bound_builds_tombstones_at_read_time_without_changing_the_log() {
     let scratch = Scratch::new();
     let (store, _) = scratch.open(100);
