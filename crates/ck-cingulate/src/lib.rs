@@ -471,6 +471,7 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 "config-plan-texts/v1".into(),
                 "consent-get-by-key/v1".into(),
                 own_cards::CAPABILITY.into(),
+                "consent-take-over/v1".into(),
                 "sandbox-escape-approval/v1".into(),
                 "sandbox-escape-always/v1".into(),
                 "sandbox-escape-card-presence/v1".into(),

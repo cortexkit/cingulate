@@ -17,6 +17,10 @@ New:
   New capability `consent-own-cards/v1`; samples in `consent-own-cards-v1`. Browser and Computer Use hears of its
   settled cards on the message bus (`event.cingulate.card_settled.v1.cerebellum`), as the other services do.
 
+- When a Fonso's program ends while its question is open, and its next program asks the same, the open card goes
+  over to the new one. You aren't asked twice, and your answer reaches the program that waits. New capability
+  `consent-take-over/v1`; a sample in `consent-own-cards-v1`.
+
 Cards and answers:
 
 - An answered card says whether the choice counts on all your computers or only on this one. Before, that

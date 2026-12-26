@@ -6,7 +6,10 @@ use std::fs;
 use ck_cingulate::{Clock, Stamp};
 use serde_json::{json, Value};
 use subc_client_rs::{RouteBindRequest, RouteHandle};
-use subc_protocol::{scope::ScopeKind, BindIdentity, RouteTarget};
+use subc_protocol::{
+    scope::{ScopeAttributes, ScopeKind, ScopeStamp},
+    BindIdentity, RouteTarget,
+};
 
 use crate::support::{self, answer_routes, worker, Fixture};
 
@@ -27,9 +30,27 @@ fn own_route(module: &str) -> Stamp {
     )
 }
 
+/// Service Connections, called by a program that a Fonso runs.
+fn program(run: &str) -> Stamp {
+    let target = RouteTarget::ManagementSurface {
+        module_id: ck_cingulate::MODULE_ID.into(),
+    };
+    let identity = BindIdentity::new("plexus", "sample-session");
+    let scope = ScopeStamp::new(worker::principal("prefrontal"), run, 1, ScopeKind::Head)
+        .with_attributes(ScopeAttributes::new().with_agent_id(Some("agent-alf".into())))
+        .with_owner_authorized(true);
+    Stamp::from_bind(
+        &RouteBindRequest::new(RouteHandle::detached(1, 1), target, identity)
+            .with_principal(worker::principal("plexus"))
+            .with_scope(scope),
+    )
+}
+
 fn route(name: &str) -> Stamp {
     match name {
         "session" => worker::stamp("cerebellum", ScopeKind::Head),
+        "first_program" => program("run:1"),
+        "next_program" => program("run:2"),
         "module" => own_route("cerebellum"),
         "other_module" => own_route("plexus"),
         "phone" => Stamp::from_bind(&answer_routes::phone_bind()),
@@ -228,7 +249,62 @@ async fn limits() -> (String, Vec<u8>) {
     scene.finish("limits")
 }
 
+async fn take_over() -> (String, Vec<u8>) {
+    let mut scene = Scene::start().await;
+    let mut question = card();
+    question["dedup_key"] = json!("sample-call");
+    let first = "first_program";
+    let filed = scene
+        .call("a program asks", first, "consent.request", question.clone())
+        .await;
+    let id = filed["result"]["elicitation_id"].clone();
+    let reference = json!({"elicitation_id": id});
+    scene
+        .call(
+            "the program ends",
+            first,
+            "consent.detach",
+            reference.clone(),
+        )
+        .await;
+    let next = "next_program";
+    scene
+        .call(
+            "the next program asks the same",
+            next,
+            "consent.request",
+            question,
+        )
+        .await;
+    scene
+        .call(
+            "the first one can't read it now",
+            first,
+            "consent.get",
+            reference.clone(),
+        )
+        .await;
+    let answer = json!({"elicitationId": id, "choiceId": "allow_always"});
+    scene
+        .call("the person answers", "phone", "consent.answer", answer)
+        .await;
+    scene
+        .call(
+            "the next program has the answer",
+            next,
+            "consent.get",
+            reference,
+        )
+        .await;
+    scene.finish("take-over")
+}
+
 /// Without the README and the checksums.
 pub async fn generate() -> Vec<(String, Vec<u8>)> {
-    vec![late_yes().await, by_id().await, limits().await]
+    vec![
+        late_yes().await,
+        by_id().await,
+        limits().await,
+        take_over().await,
+    ]
 }

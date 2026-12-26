@@ -34,6 +34,16 @@ fn a_module_reaches_its_own_cards_only() {
     assert_eq!(card["result"]["state"], "pending");
     let card = reply("by-id.json", "the module takes the card back");
     assert_eq!(card["result"]["state"], "withdrawn");
+    let reply_of = |story| reply("take-over.json", story);
+    assert_eq!(
+        reply_of("the next program asks the same"),
+        reply_of("a program asks"),
+        "the same card"
+    );
+    let old = reply_of("the first one can't read it now");
+    assert_eq!(old["code"], "elicitation_not_owner");
+    let card = reply_of("the next program has the answer");
+    assert_eq!(card["result"]["answered_choice_id"], "allow_always");
     for story in [
         "without all_scopes only cards filed on this route",
         "another module's answers",

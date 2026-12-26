@@ -1545,6 +1545,26 @@ The target bytes are pinned in
 Cingulate's implementation must produce them byte for byte, and core decodes
 them.
 
+### The same question from another session (0.87.0)
+
+A program that a Fonso runs is a session of its own. When it ends while its card is open,
+you detach the card, and the person can still answer. If the Fonso then runs another
+program that asks the same, a second card would open next to the first.
+
+If `capabilities.provides` contains `consent-take-over/v1`, file it as usual with the same
+`dedup_key`. Approvals gives you the open card, now under the new session, if
+
+- your module filed it for the same Fonso (or for the same Fonso's worker),
+- the content is the same, by the rules of a refresh,
+- it is detached, so nobody waits for it, and its time hasn't run out.
+
+The card keeps its id, so nothing moves under the person's finger. The new filing's
+deadline counts. The answer goes to the new session, and no `consent_answered` notice goes
+to the old one, which can't read the card any more (`elicitation_not_owner`).
+
+If the first session still waits, or the content differs, you get a new card. This holds
+for `kind: "consent"` only.
+
 ### Cards about a saved secret (0.78.0)
 
 **(0.84.0)** While permissions count only on their own computer, the module that needs

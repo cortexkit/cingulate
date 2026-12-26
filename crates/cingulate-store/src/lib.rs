@@ -963,6 +963,10 @@ impl ConsentStore {
                     .optional()?,
                 None => None,
             };
+            let left_behind = match (&matched, &dedup_key) {
+                (None, Some(key)) => left_behind(tx, identity, key, &request, now_ms)?,
+                _ => None,
+            };
             let mut settlements = Vec::new();
             let mut replaces = Vec::new();
             let matched = match matched {
@@ -974,7 +978,7 @@ impl ConsentStore {
                     }
                     old
                 }
-                None => None,
+                None => left_behind,
             };
             if let Some(mut old) = matched {
                 if old.expires_at_ms.is_some_and(|expiry| expiry <= now_ms) {
@@ -2109,6 +2113,50 @@ impl ConsentStore {
             Ok(())
         })
     }
+}
+
+/// An open card with this key and content that the same service filed for the same
+/// Fonso in another session, such as an earlier run of a program, if nobody waits for
+/// it any more. It moves to the session that asks now, so that the person isn't asked
+/// the same twice and the answer goes to the one who waits.
+fn left_behind(
+    conn: &Connection,
+    identity: &RequestIdentity,
+    dedup_key: &str,
+    request: &ConsentRequest,
+    now_ms: i64,
+) -> Result<Option<ElicitationRecord>> {
+    if request.kind != "consent"
+        || !identity.requester.starts_with("reserved:")
+        || identity.subject.agent_id.is_none()
+    {
+        return Ok(None);
+    }
+    let cards = ModuleCards::new(&identity.requester);
+    let open: Vec<ElicitationRecord> = readable(
+        conn,
+        "SELECT elicitation_id,record_json FROM elicitation_records \
+         WHERE owner>=?1 AND owner<?2 AND dedup_key=?3 AND state='pending' \
+         ORDER BY elicitation_id",
+        params![cards.from, cards.to, dedup_key],
+    )?;
+    let Some(mut card) = open.into_iter().find(|card| {
+        card.detached
+            && card.expires_at_ms.is_none_or(|expiry| expiry > now_ms)
+            && card.subject.agent_id == identity.subject.agent_id
+            && card.subject.via_worker == identity.subject.via_worker
+            && card.quick_session == identity.quick_session
+            && same_content(card, request, &identity.subject)
+    }) else {
+        return Ok(None);
+    };
+    conn.execute(
+        "UPDATE elicitation_records SET owner=?2 WHERE elicitation_id=?1",
+        [&card.elicitation_id, &identity.owner],
+    )?;
+    card.asker = identity.asker.clone();
+    card.head = identity.head.clone();
+    Ok(Some(card))
 }
 
 /// Whose settled cards a feed lists.

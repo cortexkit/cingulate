@@ -57,6 +57,9 @@ fn principal(id: &str) -> Principal {
 
 /// A route stamped with the agent session `sc_head_alf`, epoch 3.
 fn stamped(module: &str, handle: u16) -> Stamp {
+    in_session(module, handle, "sc_head_alf", "agent-alf")
+}
+fn in_session(module: &str, handle: u16, session: &str, agent: &str) -> Stamp {
     Stamp::from_bind(
         &RouteBindRequest::new(
             RouteHandle::detached(handle, 1),
@@ -67,8 +70,8 @@ fn stamped(module: &str, handle: u16) -> Stamp {
         )
         .with_principal(principal(module))
         .with_scope(
-            ScopeStamp::new(principal("prefrontal"), "sc_head_alf", 3, ScopeKind::Head)
-                .with_attributes(ScopeAttributes::new().with_agent_id(Some("agent-alf".into())))
+            ScopeStamp::new(principal("prefrontal"), session, 3, ScopeKind::Head)
+                .with_attributes(ScopeAttributes::new().with_agent_id(Some(agent.into())))
                 .with_owner_authorized(true),
         ),
     )
@@ -323,8 +326,7 @@ async fn late_answer_reaches_the_stamped_session_once_in_pinned_key_order() {
 async fn a_module_reads_the_answers_of_all_its_sessions_and_of_no_other_module() {
     let f = Fixture::new().await;
     let own = Stamp::from_principal(Some(&principal("cerebellum")));
-    let mut other = stamped("cerebellum", 5);
-    other.bind_session = "another session".into();
+    let other = in_session("cerebellum", 5, "sc_other", "agent-other");
     let mut ids = Vec::new();
     for stamp in [&cerebellum(), &other, &plexus()] {
         let filed = f.ok(stamp, "consent.request", card()).await;
@@ -367,6 +369,66 @@ async fn a_module_reads_the_answers_of_all_its_sessions_and_of_no_other_module()
     let direct = Stamp::from_principal(Some(&Principal::Direct));
     let refused = f.call(&direct, "consent.answers", all).await;
     assert_eq!(refused, Err("elicitation_requester_refused".into()));
+}
+
+#[tokio::test]
+async fn a_card_that_nobody_waits_for_moves_to_the_next_run_of_the_same_fonso() {
+    let f = Fixture::new().await;
+    let run =
+        |number: u16| in_session("plexus", 10 + number, &format!("run:{number}"), "agent-alf");
+    let question = || {
+        let mut card = card();
+        card["dedup_key"] = json!("the same call");
+        card
+    };
+    let file = |stamp: Stamp, card: Value| {
+        let f = &f;
+        async move {
+            let filed = f.ok(&stamp, "consent.request", card).await;
+            filed["elicitation_id"].as_str().unwrap().to_owned()
+        }
+    };
+    let first = file(run(1), question()).await;
+    let reference = json!({"elicitation_id":first});
+    // The first run still waits, so another one gets a card of its own.
+    let second = file(run(2), question()).await;
+    assert_ne!(second, first);
+    f.ok(
+        &run(2),
+        "consent.withdraw",
+        json!({"elicitation_id":second}),
+    )
+    .await;
+    f.ok(&run(1), "consent.detach", reference.clone()).await;
+
+    let mut others = question();
+    others["prompt"] = json!("Another question?");
+    let elsewhere = [
+        file(run(3), others).await,
+        file(in_session("plexus", 20, "run:4", "agent-other"), question()).await,
+        file(
+            in_session("cerebellum", 21, "run:5", "agent-alf"),
+            question(),
+        )
+        .await,
+    ];
+    assert!(elsewhere.iter().all(|id| *id != first));
+
+    f.clock.0.send_replace(1500);
+    assert_eq!(file(run(6), question()).await, first);
+    let gone = f.call(&run(1), "consent.get", reference.clone()).await;
+    assert_eq!(gone, Err("elicitation_not_owner".into()));
+    let card = f.ok(&run(6), "consent.get", reference.clone()).await;
+    assert_eq!(card["state"], "pending");
+    assert_eq!(card["expires_at_ms"], 1500 + 60_000);
+    f.answer(&first, "allow_once").await;
+    let answer = f.ok(&run(6), "consent.get", reference).await;
+    assert_eq!(answer["answered_choice_id"], "allow_once");
+    f.deliver().await;
+    assert!(
+        f.late_sent().is_empty(),
+        "the run that waits has the answer"
+    );
 }
 
 #[tokio::test]
