@@ -1653,7 +1653,7 @@ local operator path.
 
 The `consent.request` params are a closed object containing `kind`,
 `sandbox_escape`, and optional `require_presence`. The nested object is also closed and contains all of the
-fields below. Unknown keys (including subject identity, card wording or options)
+fields below that aren't optional. Unknown keys (including subject identity, card wording or options)
 and invalid fields refuse `elicitation_invalid_request`.
 
 | `sandbox_escape` field | Rule |
@@ -1666,6 +1666,7 @@ and invalid fields refuse `elicitation_invalid_request`.
 | `background` | Boolean. |
 | `reason` | One line of text, at most 160 Unicode scalar values. |
 | `expires_in_ms` | Integer from 1 to 600,000 inclusive. |
+| `partly_read` (0.88.0) | Optional boolean. `true` says that the filer couldn't read every part of the command. Apps then show the fixed [note](consent-card-text-v1.md#sandbox-escape-card-text-0280) under it. Send it only if `capabilities.provides` contains `sandbox-escape-partly-read/v1`; an older version refuses the filing for the unknown key. `true` together with `always_programs` is refused, because that list would lack the programs in the part that nobody could read. |
 
 The requester record preserves the exact fields under `sandbox_escape` and
 reports the deadline in `expires_at_ms`. The answers are `run_once` (effect

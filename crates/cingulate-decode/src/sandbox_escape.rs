@@ -39,6 +39,10 @@ pub struct SandboxEscape {
     pub expires_in_ms: i64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub always_programs: Option<AlwaysPrograms>,
+    /// The filer couldn't read every part of the command, so the person is told that
+    /// it may use files that the card doesn't show.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub partly_read: Option<bool>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -180,6 +184,12 @@ impl SandboxEscape {
         }
         if let Some(always_programs) = &self.always_programs {
             always_programs.validate()?;
+            // The list would lack the programs in the part that nobody could read.
+            if self.partly_read == Some(true) {
+                return Err(Refusal::invalid(
+                    "sandbox_escape always_programs cannot be combined with partly_read",
+                ));
+            }
         }
         Ok(())
     }
@@ -219,6 +229,10 @@ pub(super) fn normalize(mut body: Value) -> Result<Value, Refusal> {
         .and_then(|fields| fields.remove("always_programs"))
         .map(AlwaysPrograms::decode)
         .transpose()?;
+    // Serde would take `null` for an absent member.
+    if (body.pointer("/sandbox_escape/partly_read")).is_some_and(|value| !value.is_boolean()) {
+        return Err(invalid("partly_read"));
+    }
     let Filing {
         mut sandbox_escape, ..
     } = serde_json::from_value(body).map_err(|_| invalid("fields"))?;

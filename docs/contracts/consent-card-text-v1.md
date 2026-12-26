@@ -103,6 +103,10 @@ Show the folder and shell labelled “Folder” and “Shell”. If `background`
 show “Keeps running after you answer.” Show `reason` separately as plain text
 labelled “Fonso's words”, never as card instructions. Show when the card expires.
 
+If the filer couldn't read every part of the command, the card has `commandNote`
+(0.88.0): “AFT couldn't read every part of this command, so it may use files that
+aren't shown here.” Show it directly under the command.
+
 The options are “Run once” and “Don't run”, with “Don't run” the default. See
 the [phone contract](consent-phone-v2.md#sandbox-escape-approvals-0280) for which
 surfaces may render and answer the card.

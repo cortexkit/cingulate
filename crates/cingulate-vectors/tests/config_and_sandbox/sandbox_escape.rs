@@ -228,6 +228,61 @@ async fn preserves_full_command_and_fixed_text_on_every_served_surface() {
 }
 
 #[tokio::test]
+async fn an_app_shows_that_a_command_was_not_fully_read_and_the_filer_reads_its_own_word() {
+    const NOTE: &str = "AFT couldn't read every part of this command, so it may use files that \
+                        aren't shown here.";
+    let f = fixture().await;
+    let aft = filer("aft");
+    for (key, partly_read) in [("all", None), ("no", Some(false)), ("yes", Some(true))] {
+        let mut request = filing(key);
+        if let Some(value) = partly_read {
+            request["sandbox_escape"]["partly_read"] = json!(value);
+        }
+        let id = f.request(&aft, request.clone()).await;
+        for surface in [production_phone(), desktop()] {
+            let list = json!({"clientFeatures":[FEATURE]});
+            let list = f.ok(&surface, "consent.list_pending", list).await;
+            let listed = list["records"].as_array().unwrap().iter();
+            let listed = listed
+                .filter(|card| card["elicitationId"] == *id)
+                .collect::<Vec<_>>();
+            assert_eq!(listed.len(), 1);
+            let card = f.ok(&surface, "consent.get", get(&id)).await;
+            for card in [listed[0], &card] {
+                let note = (partly_read == Some(true)).then(|| json!(NOTE));
+                assert_eq!(card.get("commandNote"), note.as_ref(), "{key}");
+                assert!(card["sandboxEscape"].get("partly_read").is_none());
+            }
+        }
+        let own = json!({"elicitation_id":id});
+        let record = f.ok(&aft, "consent.get", own).await;
+        assert_eq!(record["sandbox_escape"], request["sandbox_escape"]);
+        assert!(record.get("commandNote").is_none() && record.get("command_note").is_none());
+    }
+    for value in [json!(null), json!("yes"), json!(1)] {
+        let error = f
+            .call(
+                &aft,
+                "consent.request",
+                invalid_filing("partly_read", value),
+            )
+            .await
+            .unwrap_err();
+        assert_eq!(error["code"], "elicitation_invalid_request");
+        assert_eq!(error["message"], "invalid sandbox_escape partly_read");
+    }
+
+    let mut always = always_filing("always", false);
+    always["sandbox_escape"]["partly_read"] = json!(true);
+    let error = (f.call(&aft, "consent.request", always.clone()).await).unwrap_err();
+    assert_eq!(error["code"], "elicitation_invalid_request");
+    let both = "sandbox_escape always_programs cannot be combined with partly_read";
+    assert_eq!(error["message"], both);
+    always["sandbox_escape"]["partly_read"] = json!(false);
+    f.request(&aft, always).await;
+}
+
+#[tokio::test]
 async fn worker_uses_daemon_head_attribution_and_head_cannot_answer() {
     let f = fixture().await;
     let worker = from_worker();

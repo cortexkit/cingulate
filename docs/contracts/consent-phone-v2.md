@@ -1134,7 +1134,11 @@ not offer to answer it unless it is an approving device.
 Operator readbacks carry `sandboxEscape` with the
 [request fields](consent-requester-v2.md#sandbox-escape-requester-0280), using
 their original nested snake_case names. In `reason` and in every path, U+FFFD
-stands for a hidden, control or direction character (0.76.0). Render the complete `command` as plain
+stands for a hidden, control or direction character (0.76.0). If the card has the text
+`commandNote`, one line of at most 500 characters, show it as it is directly under the
+command (0.88.0). It says what the person should know about the command, today only that
+it [couldn't be read in full](consent-card-text-v1.md#sandbox-escape-card-text-0280). It
+changes nothing that a choice allows. Render the complete `command` as plain
 data in a fixed-width block, never shortened, and follow the
 [fixed card text](consent-card-text-v1.md#sandbox-escape-card-text-0280) for the
 subject, warning, folder, shell, background line, reason and deadline.

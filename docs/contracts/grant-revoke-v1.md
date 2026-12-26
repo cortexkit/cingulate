@@ -67,6 +67,12 @@ Comparing with the time the operator revoked, not with the row's earlier time, k
 `permissions/v1` upgrade rule: a row upgraded in place before the revoke is still revoked, the
 narrower outcome. A grant given again after the revoke is kept, so a late revoke can't remove it.
 
+The time matters only if a later grant can have the same `grant_id`. If a holder's row `id` names one
+grant and never another, for example because it is the `elicitation_id` of the card that created it,
+the holder SHOULD remove the row whatever its time says and confirm `revoked`. The person saw exactly
+this grant, and a clock that was ahead when it was given can't keep it. Card ids aren't given out
+again, even after the Approvals store is restored from backup (0.76.0).
+
 Both times come from the clock of the computer that holds the grant, because Cingulate and the holder
 run on the same computer. A holder MUST NOT compare with a time from another computer.
 

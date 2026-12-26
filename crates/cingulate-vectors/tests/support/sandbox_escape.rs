@@ -545,6 +545,27 @@ pub async fn always_cases() -> Value {
     json!(cases)
 }
 
+/// A command that its filer couldn't read in full.
+async fn partly_read_cases() -> Value {
+    let f = fixture().await;
+    let aft = filer("aft");
+    let mut request = filing("sample-partly-read");
+    request["sandbox_escape"]["partly_read"] = json!(true);
+    let file = capture(&f, &aft, "consent.request", request).await;
+    let id = file["reply"]["result"]["elicitation_id"].as_str().unwrap();
+    let phone_get = capture(&f, &production_phone(), "consent.get", get(id)).await;
+    let desktop_get = capture(&f, &desktop(), "consent.get", get(id)).await;
+    let own = json!({"elicitation_id":id});
+    let requester_get = capture(&f, &aft, "consent.get", own).await;
+    let mut both = always_filing("sample-partly-read-always", false);
+    both["sandbox_escape"]["partly_read"] = json!(true);
+    let both = capture(&f, &aft, "consent.request", both).await;
+    json!({
+        "file":file, "phone-get":phone_get, "desktop-get":desktop_get,
+        "requester-get":requester_get, "with-always-programs-refused":both
+    })
+}
+
 fn bytes(value: &Value) -> Vec<u8> {
     let mut out = serde_json::to_vec_pretty(value).unwrap();
     out.push(b'\n');
@@ -557,6 +578,7 @@ pub async fn generate() -> BTreeMap<&'static str, Vec<u8>> {
         ("README.md", fs::read(root.join("README.md")).unwrap()),
         ("cases.json", bytes(&cases().await)),
         ("always.json", bytes(&always_cases().await)),
+        ("partly-read.json", bytes(&partly_read_cases().await)),
         (
             "development.json",
             // This sample documents the removed development route. The pinned

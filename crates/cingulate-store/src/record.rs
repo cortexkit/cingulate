@@ -351,6 +351,12 @@ impl ElicitationRecord {
         if phone {
             if let Some(body) = object.get_mut("sandboxEscape") {
                 show_hidden_in_sandbox_escape(body);
+                let partly_read = (body.as_object_mut())
+                    .and_then(|body| body.remove("partly_read"))
+                    .is_some_and(|value| value == true);
+                if partly_read {
+                    object.insert("commandNote".into(), json!(PARTLY_READ_NOTE));
+                }
             }
         }
         // Historical cards without a restart summary cannot show the full
@@ -578,6 +584,10 @@ impl ElicitationRecord {
         Some(serde_json::to_string(&notice).expect("notice serialization"))
     }
 }
+
+/// Shown under a command that its filer couldn't read in full.
+const PARTLY_READ_NOTE: &str = "AFT couldn't read every part of this command, so it may use files \
+                                that aren't shown here.";
 
 /// A folder can have a name that draws as another one, or on two lines. The
 /// person has to see that something is odd before allowing its programs. The

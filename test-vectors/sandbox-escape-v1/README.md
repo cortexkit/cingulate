@@ -17,6 +17,8 @@ and the [rendering rules](../../docs/contracts/consent-phone-v2.md#sandbox-escap
 | `development.json`: `desktop-get`, `desktop-run-once` | Development builds allow the local operator to answer. |
 | `always.json`: `file-with-worktrees`, `file-without-worktrees`, `get-with-feature`, `get-without-feature` | The optional program set and the feature that exposes it to the operator. |
 | `always.json`: `always-with-checkbox`, `always-without-checkbox`, `requester-get`, `requester-answers` | Approval with or without the checkbox, and the answer returned to the sandbox guard. The other cases show malformed project/program/worktree fields, invalid choices or checkbox fields, and refusals for device authority or expiry. |
+| `partly-read.json`: `file`, `phone-get`, `desktop-get`, `requester-get` | The filer couldn't read every part of the command. The apps get the text `commandNote` to show under it. |
+| `partly-read.json`: `with-always-programs-refused` | Such a card can't offer to allow programs for good. |
 
 See the [local Desktop corpus](../sandbox-escape-desktop-v1/README.md) for
 approvals with and without the computer's check, and for refusals when a

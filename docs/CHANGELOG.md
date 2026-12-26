@@ -4,6 +4,9 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## Unreleased
 
+- A card for a command outside the sandbox can say that the command couldn't be read in full: "AFT couldn't read every
+  part of this command, so it may use files that aren't shown here." New optional member `sandbox_escape.partly_read`,
+  new capability `sandbox-escape-partly-read/v1`, new card member `commandNote`.
 - The sentence on a file card names the file and no longer says "1 path": "Cedar wants to read /example/plan.md". For
   several it says "3 files or folders in /example", and "change" instead of "write".
 - Agent Coordination can ask which cards still wait, for example before it rings for an old one after a time offline.
