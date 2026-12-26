@@ -386,6 +386,55 @@ fn a_restored_store_gives_out_no_number_twice() {
 }
 
 #[test]
+fn a_reader_that_is_ahead_of_a_restored_store_misses_no_answer() {
+    let scratch = Scratch::new();
+    let open = |floor: i64| {
+        ConsentStore::open_with_number_floor(&scratch.descriptor, 100, Arc::new(move || floor))
+            .unwrap()
+            .0
+    };
+    let StorageBackend::Sqlite { path } = &scratch.descriptor.backend else {
+        unreachable!()
+    };
+    let backup = scratch.root.join("backup.db");
+    let owner = identity("direct", "s");
+    let settle = |store: &ConsentStore| {
+        let card = store.create(&owner, request(), 100).unwrap().record;
+        store
+            .answer(&card.elicitation_id, "allow_once", 100)
+            .unwrap();
+        card.elicitation_id
+    };
+
+    let store = open(5000);
+    settle(&store);
+    store.ack(&owner.owner, 5000).unwrap();
+    drop(store);
+    fs::copy(path, &backup).unwrap();
+    let store = open(9000);
+    settle(&store);
+    let seen = store.answers(&owner.owner, 5000, 100).unwrap().cursor;
+    assert_eq!(seen, 9000);
+    drop(store);
+
+    // The clock was wrong before the restore and is right now, so the next
+    // position is smaller than the one that the readers have kept.
+    fs::copy(&backup, path).unwrap();
+    let store = open(1000);
+    let missed = settle(&store);
+    let answers = store.answers(&owner.owner, seen, 100).unwrap();
+    let outcomes = store.outcomes(seen, 100).unwrap();
+    // Only outcomes show what the requester has acknowledged.
+    for (feed, records) in [(answers, 1), (outcomes, 2)] {
+        assert_eq!(feed.records.len(), records);
+        assert_eq!(feed.records.last().unwrap()["elicitation_id"], missed);
+        assert_eq!(feed.cursor, 5001);
+    }
+    let next = store.answers(&owner.owner, 5001, 100).unwrap();
+    assert!(next.records.is_empty());
+}
+
+#[test]
 fn numbers_keep_rising_when_the_clock_goes_back() {
     let scratch = Scratch::new();
     let open = |floor: i64| {

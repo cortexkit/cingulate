@@ -290,6 +290,11 @@ Success: `{records: RequesterRecord[], cursor: integer, continuation?: integer}`
   Positions only grow, and there are gaps of any size between them. A position is
   never given out twice, also not after the store was restored from a backup, so a
   saved cursor stays usable.
+* (0.87.0) A `since` above every position that the store has ever given out counts as
+  `0`. That happens when an older copy of the store was restored and the clock was set
+  back, too. The feed then starts again instead of staying silent until its positions
+  have caught up, so records that you have already processed can come a second time.
+  `consent.outcomes` does the same.
 * Each serialized page is below 3 MiB. On a partial page, `cursor` and
   `continuation` are the last returned row's position. Pass `continuation` as
   the next `since`; acknowledging that page cursor cannot discard unread rows.

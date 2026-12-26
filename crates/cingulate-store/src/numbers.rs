@@ -7,7 +7,8 @@
 //! restored store. So the next number is the current time in milliseconds, or one
 //! more than the last number if that is larger. After a restore it then lies above
 //! everything given out before. A clock that is set back does no harm, because the
-//! counter never goes down.
+//! counter never goes down. Only both together can repeat a number. An answer feed
+//! starts again for a reader that asks from a position its store hasn't reached.
 use std::sync::Arc;
 
 use rusqlite::{functions::FunctionFlags, params, Connection};

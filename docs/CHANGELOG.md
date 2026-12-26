@@ -17,6 +17,8 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
   Approvals would count it as sent.
 - After the clock is set back, an approved permission that waits for another try is sent within a minute. It could
   still take hours.
+- After a restore from Backup & Restore, a module gets new answers even if the clock was set back as well. If it
+  has read further than the restored store goes, its feed starts again. Before, it could stay empty for hours.
 - The first start prepares the store once (schema 44). An older version then refuses to open it.
 - A saved-secret card that a newer version filed no longer hides all other cards after the way back to an
   older version: only its computer has no name.

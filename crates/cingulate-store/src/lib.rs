@@ -2036,10 +2036,14 @@ impl ConsentStore {
         }
         self.read(|conn| {
             let tx = conn.unchecked_transaction()?;
-            let mut cursor = tx.query_row(
+            let mut cursor: i64 = tx.query_row(
                 "SELECT COALESCE((SELECT seq FROM sqlite_sequence WHERE name='elicitation_answers'),0)",
                 [], |row| row.get(0),
             )?;
+            // This store never gave out such a position, so an older copy has taken
+            // the place of the one that did. Its reader has to start again, or it
+            // misses what is settled until the positions have caught up.
+            let since = if since > cursor { 0 } else { since };
             let mut stmt = tx.prepare(if owner.is_some() {
                 OWNER_FEED
             } else {
