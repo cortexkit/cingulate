@@ -1,4 +1,5 @@
-//! The last names of paired devices, kept for the history of answers.
+//! The last names of paired devices and of computers, kept for the history of answers.
+//! A computer stands under its machine id, its fingerprint or both, as the entries name it.
 use std::collections::BTreeMap;
 
 use rusqlite::{params, OptionalExtension};

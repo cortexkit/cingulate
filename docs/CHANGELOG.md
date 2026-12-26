@@ -5,6 +5,7 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 ## Unreleased
 
 - Approvals keeps the facts behind new history entries so they can be translated later.
+- The history goes on naming a computer that you sold or unpaired. Before, an old answer could say "Unknown computer".
 - Approvals can bring the history of answers back from a backup onto a new computer. An answer given on the old
   computer says so by its name. Cards and notices stay out, so nothing happens a second time because of an old yes.
   If Approvals' database on this computer is damaged, the backup can take its place, and the damaged one is kept. New

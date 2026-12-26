@@ -1,7 +1,7 @@
 use std::{
     any::Any,
     future::pending,
-    sync::{Arc, OnceLock},
+    sync::{atomic::Ordering, Arc, OnceLock},
     time::Duration,
 };
 
@@ -318,6 +318,7 @@ impl Handler {
             crate::history::person(stamp, false)
         };
         let denials = self.history_denials(&records);
+        let generation = self.inner.history_generation.load(Ordering::Relaxed);
         let results = self
             .with_store(|store| {
                 store.publish_records(
@@ -336,6 +337,7 @@ impl Handler {
             })
             .await?;
         self.inner.fleet_records.wake();
+        self.keep_names_of_answer(stamp.answering_device(), generation);
         let records: Vec<_> = results
             .into_iter()
             .map(|result| {

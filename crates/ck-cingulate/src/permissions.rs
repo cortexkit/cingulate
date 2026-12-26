@@ -1047,7 +1047,7 @@ impl Handler {
             .await;
         // All the entries of this removal name the same device.
         if let Some(device) = device_to_remember.take() {
-            self.keep_answering_device(device, generation);
+            self.keep_names_of_answer(Some(device), generation);
         }
     }
 }

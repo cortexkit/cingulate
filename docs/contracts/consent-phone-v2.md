@@ -668,6 +668,10 @@ it.
 it gave out. `deviceKind` is `computer` or `phone`, and is left out when that isn't
 known. `deviceRemoved: true` says that the device isn't paired any more.
 
+A computer in the summary or the details is called by the name that Connected Devices
+gives out now. (0.89.0) One that isn't paired any more keeps the last name that it gave
+out, also after a restore. Before, it was "Unknown computer" and the start of its id.
+
 (0.89.0) After a [restore onto a new computer](restore-command-v1.md), an answer that was
 given on the lost computer itself has no `surface`. Its `device` is an id that stands for
 that computer, with `deviceName` and `deviceKind: "computer"`. An app shows it like any
