@@ -1,0 +1,12 @@
+{
+  "format": "engram-restore/v1",
+  "module": "example",
+  "run": "01JTESTACCT00000000000000N",
+  "computer": {"name": "Study", "machine_id": "01JTESTACCT00000000000000M"},
+  "made_at_ms": 1798286400000,
+  "this_computer": false,
+  "entries": [
+    {"id": "example/store", "path": "example_store", "read_at_ms": 1798286390000},
+    {"id": "example/files", "path": "example_files", "read_at_ms": 1798200000000}
+  ]
+}

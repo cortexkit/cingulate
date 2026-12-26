@@ -1,0 +1,5 @@
+{"result":"would_place","code":"would_place","sentence":"Two chats would come back.","comes_back":[{"what":"chats","count":2}],"here_now":[{"what":"chats","count":0}],"needs_bytes":4096}
+{"progress":{"done":1,"total":2,"what":"chats"}}
+{"result":"placed","code":"placed","sentence":"Two chats came back.","comes_back":[{"what":"chats","count":2}],"here_now":[{"what":"chats","count":0}],"needs_bytes":0,"undo":"/example/private/undo"}
+{"result":"nothing","code":"nothing","sentence":"There are no chats to bring back.","comes_back":[],"here_now":[],"needs_bytes":0}
+{"result":"refused","code":"update_required","sentence":"Update CortexKit first."}

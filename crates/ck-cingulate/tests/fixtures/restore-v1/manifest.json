@@ -1,0 +1,9 @@
+{
+  "restore": {
+    "how": "command",
+    "after": ["entorhinal"],
+    "copies": true,
+    "entries": {"example/local-history": "this_computer"},
+    "secrets": ["example-service."]
+  }
+}
