@@ -135,14 +135,4 @@ mod tests {
             );
         }
     }
-
-    #[test]
-    fn version_line_agrees_with_this_build_manifest() {
-        let manifest = crate::manifest();
-        let provenance = manifest.provenance.expect("manifest declares provenance");
-        assert_eq!(
-            version_line(),
-            version_line_for(env!("CARGO_PKG_VERSION"), &provenance)
-        );
-    }
 }

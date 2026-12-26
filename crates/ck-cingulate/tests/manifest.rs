@@ -24,12 +24,14 @@ fn manifest_reports_identity_and_build_provenance_without_daemon() {
     let output = run("--version");
     assert!(output.status.success(), "{output:?}");
     let version = String::from_utf8(output.stdout).unwrap();
+    let version = version.trim();
+    assert_eq!(version, ck_cingulate::build_info::version_line());
     let rest = version
-        .trim()
         .strip_prefix(&format!("ck-cingulate {}", env!("CARGO_PKG_VERSION")))
         .expect("version starts with module version");
     let provenance = &manifest["provenance"];
     if rest.is_empty() {
+        assert!(provenance["build_git_sha"].is_null());
         assert!(provenance["build_git_sha_absence_reason"]
             .as_str()
             .is_some());
@@ -38,6 +40,12 @@ fn manifest_reports_identity_and_build_provenance_without_daemon() {
             .strip_prefix(" (commit ")
             .and_then(|rest| rest.strip_suffix(')'))
             .expect("version ends with a commit suffix");
+        assert_eq!(sha.len(), 40, "{version}");
+        assert!(
+            sha.bytes()
+                .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f')),
+            "{version}"
+        );
         assert_eq!(provenance["build_git_sha"], sha);
     }
 }
