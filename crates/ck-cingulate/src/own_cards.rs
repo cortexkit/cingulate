@@ -29,7 +29,7 @@ pub(crate) fn all_scopes(stamp: &Stamp, params: &Value) -> Result<bool, Refusal>
 pub(crate) fn may_act(stamp: &Stamp, method: &str, owner: &str) -> bool {
     matches!(
         method,
-        "consent.get" | "consent.withdraw" | "consent.detach"
+        "consent.get" | "consent.withdraw" | "consent.detach" | "consent.report_execution"
     ) && on_own_route(stamp)
         && serde_json::from_str::<(String, String)>(owner)
             .is_ok_and(|(module, _)| module == stamp.label())

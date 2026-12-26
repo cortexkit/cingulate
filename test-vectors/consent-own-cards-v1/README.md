@@ -11,7 +11,7 @@ and the call ends before anybody answers. The last one is about `consent-take-ov
 
 | File | What it shows |
 |---|---|
-| `late-yes.json` | The person chooses "Always allow" minutes later. The module reads the answer without a session, saves it and acknowledges it. |
+| `late-yes.json` | The person chooses "Always allow" minutes later. The module reads the answer without a session, saves it, reports that this one use didn't happen, and acknowledges it. |
 | `by-id.json` | The module looks up the open card by its id and takes it back. |
 | `limits.json` | Without `all_scopes` the module gets only cards filed on its own route. A session, a value other than `true`, another module and `consent.await` don't get further. |
 | `take-over.json` | Service Connections files a card for a Fonso's program, and the program ends. The next program of the same Fonso asks the same and gets the open card. |

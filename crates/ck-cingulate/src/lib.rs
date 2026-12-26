@@ -2959,7 +2959,7 @@ impl Handler {
                 "consent.report_execution" => self.project(
                     &store
                         .report_execution(
-                            &stamp.owner(),
+                            &card_owner,
                             id.expect("report id"),
                             execution.expect("execution"),
                             reason,

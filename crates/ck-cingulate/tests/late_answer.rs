@@ -355,6 +355,15 @@ async fn a_module_reads_the_answers_of_all_its_sessions_and_of_no_other_module()
         read(cerebellum(), json!({"since":0})).await.0,
         [ids[0].clone()]
     );
+    for (id, allowed) in [(&ids[0], true), (&ids[2], false)] {
+        let report = json!({"elicitation_id":id,"execution":"executed"});
+        let reported = f.call(&own, "consent.report_execution", report).await;
+        assert_eq!(reported.is_ok(), allowed, "only for the module's own cards");
+    }
+    let card = f
+        .ok(&own, "consent.get", json!({"elicitation_id":ids[0]}))
+        .await;
+    assert_eq!(card["execution"], "executed");
     f.ok(
         &own,
         "consent.ack",

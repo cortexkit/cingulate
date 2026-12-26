@@ -153,7 +153,19 @@ async fn late_yes() -> (String, Vec<u8>) {
     let cursor = page["result"]["cursor"].clone();
     scene
         .call(
-            "the module has saved it",
+            "the module has saved it, but nobody waits for this one use",
+            "module",
+            "consent.report_execution",
+            json!({
+                "elicitation_id": id,
+                "execution": "approved_not_executed",
+                "reason": "nobody_waits",
+            }),
+        )
+        .await;
+    scene
+        .call(
+            "the module is done with it",
             "module",
             "consent.ack",
             json!({"cursor": cursor, "all_scopes": true}),

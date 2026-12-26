@@ -2741,8 +2741,11 @@ contains `consent-own-cards/v1`, you can also reach these cards on **your own ro
   those of the sessions.
 - `consent.ack {"cursor": n, "all_scopes": true}` acknowledges them. The answers are then
   gone for the sessions' readers as well, so read in one of the two ways, not in both.
-- `consent.get`, `consent.withdraw` and `consent.detach` take the id of any card of your
-  module. `consent.await` still needs the session's route.
+- `consent.get`, `consent.withdraw`, `consent.detach` and `consent.report_execution` take
+  the id of any card of your module. `consent.await` still needs the session's route.
+- When the session has ended and nobody has reported what became of its answer, Approvals
+  enters `approved_not_executed` with the reason `session_ended`. Your report replaces
+  that. You can send it for 24 hours after the answer, also after you've acknowledged it.
 
 Without `all_scopes` the two feed calls work as before. Any value but `true` is refused
 with `elicitation_invalid_request`, and a route with a scope with
