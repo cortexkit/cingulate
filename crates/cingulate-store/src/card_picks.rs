@@ -17,6 +17,34 @@ pub struct CardPicksAnswer<'a> {
     pub presence: PresenceProof<'a>,
 }
 
+/// What came of asking the person to "Verify it's you".
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PersonCheck {
+    NotAsked,
+    Passed,
+    Failed,
+}
+
+impl PersonCheck {
+    pub fn of(confirmed: bool) -> Self {
+        if confirmed {
+            Self::Passed
+        } else {
+            Self::Failed
+        }
+    }
+
+    /// Somebody who cancels the check says no. That holds even if no check is needed any
+    /// more, because the setting has changed meanwhile.
+    pub(crate) fn allows(self, required: bool) -> bool {
+        match self {
+            Self::NotAsked => !required,
+            Self::Passed => true,
+            Self::Failed => false,
+        }
+    }
+}
+
 /// Proof supplied by the serving module, never deserialized from answer params.
 #[derive(Clone, Copy, Default)]
 pub enum PresenceProof<'a> {

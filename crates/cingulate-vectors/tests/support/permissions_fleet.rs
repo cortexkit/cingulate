@@ -934,6 +934,9 @@ pub async fn assert_batching_and_malformed_rows() {
     assert_eq!(rows.len(), 66);
     assert_eq!(rows[65]["id"], "local-row");
     assert!(rows[65].get("fleet").is_none());
+    let note = rows[65]["removal_note"].as_str().unwrap();
+    assert!(note.starts_with("This may also count on your other computers."));
+    assert!(rows[64].get("removal_note").is_none());
     let calls = runtime.calls.lock().unwrap();
     let calls = calls
         .iter()

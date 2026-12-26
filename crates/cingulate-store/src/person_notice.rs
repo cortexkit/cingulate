@@ -263,6 +263,7 @@ mod tests {
                 agent_id: None,
             }),
             head: None,
+            project_id: None,
         }
     }
 

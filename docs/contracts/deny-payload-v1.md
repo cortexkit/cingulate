@@ -113,7 +113,7 @@ never `no`. Samples: [`grant-project-folders-v1`](../../test-vectors/grant-proje
 | --- | --- |
 | Holder | `every_agent` matches always. An agent matches by its ID; for a worker, the request names the agent it works for. A project matches by its folder: for a folder with `/`, byte for byte; for two Windows folders, since `cingulate-grant` 0.6.1, ignoring case, also in a small drive letter of the request (`C:\Src\App` covers `c:\src\app`, never `c:\src\app\sub`). A request without `project_root`, or whose `project_root` is not one plain absolute folder (such as `C:/demo` or `C:\a\..\b`), gives `cannot_tell` for a project. |
 | Subject | The same kind and ID. |
-| Action | Its ID is listed, or the row has no `actions`. |
+| Action | Its ID is listed, or the row has no `actions`. (0.6.6) For a secret, `use` also covers `sign_in`: signing in with a saved login uses it. |
 | Resource | See below. |
 
 | Resource in the row | Resource in the request | Answer |

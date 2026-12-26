@@ -456,6 +456,7 @@ impl Handler {
         snapshot: &FleetRevokeRow,
         kept_revoke_id: &str,
         checked: bool,
+        listed: bool,
     ) -> Result<(), Refusal> {
         let granted_at_ms = snapshot.row["granted_at_ms"].as_i64();
         let row = self
@@ -467,6 +468,7 @@ impl Handler {
                         granted_at_ms,
                         self.inner.options.clock.now_ms(),
                         checked.then_some(RevokeCheck::Device),
+                        listed,
                     )
                     .map(|row| row.map(|row| self.hold_removal(row.event)))
             })

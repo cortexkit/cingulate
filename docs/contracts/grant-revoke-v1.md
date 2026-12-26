@@ -296,7 +296,13 @@ any other.
 settle the revoke: if it carries neither `fleet_revoke` nor `fleet_error`, and the guard
 doesn't advertise the capability when Approvals reads it, the row stays pending. Approvals
 sends the revoke again, with the same `revoke_id`, once the guard advertises the
-capability.
+capability. Such an answer can also be read after the guard's next update. So if a guard
+still lists the exact permission an hour or more after Approvals sent the revoke, although
+it confirmed `revoked` or `not_found` with neither member, the revoke is pending again and
+goes out once more.
+
+**(0.87.0)** After a `fleet_error`, another request queues a new revoke only while the
+guard lists the permission again, for example after a restore.
 
 An old reader ignores the optional member and would perform only a local
 revoke. Guards MUST advertise `grant-revoke-fleet/v1` alongside `grant-revoke/v1`

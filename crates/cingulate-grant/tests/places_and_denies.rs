@@ -409,6 +409,40 @@ fn a_request_with_a_missing_fact_is_never_let_through() {
 }
 
 #[test]
+fn a_refused_login_cannot_sign_in_either() {
+    let refused = |action: &str| {
+        let mut row = row(
+            DenyHolder::EveryAgent,
+            (SubjectKind::Secret, "shop-login"),
+            None,
+        );
+        row.actions = Some(vec![DenyAction {
+            id: action.into(),
+            label: "Example action".into(),
+        }]);
+        deny(vec![row])
+    };
+    for (refused, asked, answer) in [
+        (refused("use"), "use", Covers::Yes),
+        (refused("use"), "sign_in", Covers::Yes),
+        (refused("sign_in"), "sign_in", Covers::Yes),
+        (refused("sign_in"), "use", Covers::No),
+    ] {
+        let request = AccessRequest {
+            agent_id: "agent-cedar",
+            project_root: None,
+            subject: RequestedSubject {
+                kind: SubjectKind::Secret,
+                id: "shop-login",
+            },
+            resource: None,
+            action_id: asked,
+        };
+        assert_eq!(covers(&refused, &request), answer, "{asked}");
+    }
+}
+
+#[test]
 fn a_longer_name_is_not_below_a_domain() {
     let website = place_deny(ResourceKind::Website, "domain:example.com");
     let email = place_deny(ResourceKind::Email, "domain:example.com");

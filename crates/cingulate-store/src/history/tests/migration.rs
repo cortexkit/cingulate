@@ -98,7 +98,7 @@ fn a_request_from_an_older_version_lacks_what_was_not_recorded() {
             person(None, "allow_once"),
             Some(PHONE),
             false,
-            false,
+            PersonCheck::NotAsked,
             1001,
         )
         .unwrap();

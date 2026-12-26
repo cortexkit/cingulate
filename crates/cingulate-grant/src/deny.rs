@@ -13,6 +13,7 @@ use super::{
     lines::refusal_line,
     paths, place,
     render::{fixed, named, render_computers, subject_name},
+    secret_use::SIGN_IN,
     CardComputer, CardResource, NamedId, Names, Refusal, Resource, ResourceKind, SubjectKind,
 };
 
@@ -437,10 +438,13 @@ fn row_covers(row: &DenyRow, request: &AccessRequest<'_>) -> Covers {
     let subject = Covers::certain(
         row.subject().kind == request.subject.kind && row.subject().id == request.subject.id,
     );
-    let action = Covers::certain(
-        row.actions()
-            .is_none_or(|actions| actions.iter().any(|action| action.id == request.action_id)),
-    );
+    // Signing in with a saved login uses it, so a refusal of its use covers that, too.
+    let signs_in = request.subject.kind == SubjectKind::Secret && request.action_id == SIGN_IN;
+    let action = Covers::certain(row.actions().is_none_or(|actions| {
+        actions
+            .iter()
+            .any(|action| action.id == request.action_id || (signs_in && action.id == "use"))
+    }));
     let resource = match (row.resource(), request.resource) {
         (None, _) => Covers::Yes,
         (Some(refused), Some(requested)) if refused.kind == requested.kind => {

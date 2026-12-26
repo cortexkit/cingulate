@@ -6,8 +6,8 @@ use std::collections::BTreeSet;
 use super::*;
 use cingulate_decode::{validate_note, AccessRequest, SignedThings};
 use cingulate_store::{
-    AccessAnswer, AccessIdentity, AccessMutation, AccessRecord, AnswerAttempt, ScopeIdentity,
-    PREFRONTAL_MODULE,
+    AccessAnswer, AccessIdentity, AccessMutation, AccessRecord, AnswerAttempt, PersonCheck,
+    ScopeIdentity, PREFRONTAL_MODULE,
 };
 use subc_client_rs::{
     consumer::{CallError, CallOptions, ConsumerOptions, SubcConsumer},
@@ -817,16 +817,18 @@ impl Handler {
                         } else {
                             None
                         };
-                        let presence_verified = if surface != "user" {
-                            false
+                        let check = if surface != "user" {
+                            PersonCheck::NotAsked
                         } else if presence_card.is_some() {
                             // The text of an ask never changes while it waits, and the
                             // answer below checks again that it still waits. The check
                             // points at the card on every desktop, because the card's
                             // title says only who asks.
-                            confirm_card.await
+                            PersonCheck::of(confirm_card.await)
+                        } else if stamp.verified_phone_presence(params) {
+                            PersonCheck::Passed
                         } else {
-                            stamp.verified_phone_presence(params)
+                            PersonCheck::NotAsked
                         };
                         let mutation = self
                             .with_store(|store| {
@@ -835,7 +837,7 @@ impl Handler {
                                     answer,
                                     stamp.answering_device(),
                                     operator_surface,
-                                    presence_verified,
+                                    check,
                                     self.inner.options.clock.now_ms(),
                                 )
                             })

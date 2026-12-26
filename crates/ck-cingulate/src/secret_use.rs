@@ -132,6 +132,7 @@ impl Handler {
             asker: None,
             head: None,
             quick_session: stamp.quick_session(),
+            project_id: None,
         })
     }
 

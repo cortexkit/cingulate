@@ -170,6 +170,15 @@ pub struct ElicitationRecord {
     /// no phone or feed projection shows it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub detached: bool,
+    /// The requester said with that that the agent's session has ended, so nobody waits
+    /// for a late answer either. Then the next session that asks the same can have the
+    /// card. Requester-private like `detached`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub session_ended: bool,
+    /// The project of the session that asked, as the daemon stamped it. A person may
+    /// have read its name on the card. No projection shows the id.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project_id: Option<String>,
     /// Persist whether the card settled after its requester detached so later
     /// outcome reads do not infer that timing from a clock or old request history.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -250,6 +259,8 @@ impl ElicitationRecord {
         object.remove("grantLocalAnswer");
         object.remove("answeredUptimeMs");
         object.remove("detached");
+        object.remove("session_ended");
+        object.remove("project_id");
         object.remove("asker");
         object.remove("head");
         object.remove("quickSession");

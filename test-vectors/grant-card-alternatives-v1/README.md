@@ -16,6 +16,9 @@ a device check, the device sends nothing to Approvals, so there is no
 cancellation exchange to record. A filer withdraws a pending phone card; its
 subsequent get and its watch item show the withdrawal.
 
+`waited` (0.87.0) is the same card when it's new and after five hours: the hour's
+option and its alternative are gone, because that hour counts from the question.
+
 The refusal cases cover filing (including legacy or local-program statements),
 signatures and local-envelope bindings. An older reader's list, get, answer and
 watch do not expose the alternatives card.

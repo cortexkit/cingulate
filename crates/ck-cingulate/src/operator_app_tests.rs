@@ -499,6 +499,36 @@ async fn desktop_permission_grant_needs_a_successful_daemon_check() {
 }
 
 #[tokio::test]
+async fn a_cancelled_check_stays_a_no_when_the_setting_changes_meanwhile() {
+    let (handler, _dir) = handler().await;
+    let request = json!({
+        "kind":"tool_permission","call_key":"read-1","tool":"files","operation":"read",
+        "paths":["/example/report"],"reason":"Read the report","args_hash":"hash",
+        "pattern":"/example/report","everyday":true
+    });
+    let id = file_card(&handler, &requester("aft", "agent-A"), request).await;
+    // Until the settings have been read, everyday cards ask for the check.
+    let to_tap = async {
+        let tap = handler.with_store(|store| store.set_everyday_check(false));
+        tap.await.unwrap();
+        false
+    };
+    let approval = json!({"elicitationId":id,"choiceId":"allow_once"});
+    let reply = handler
+        .dispatch_with_context(&desktop(), "consent.answer", approval.clone(), None, to_tap)
+        .await
+        .unwrap();
+    assert_eq!(reply["code"], "elicitation_presence_required");
+    assert_eq!(reply["elicitation"]["state"], "pending");
+    let unasked = async { panic!("a tap is enough now") };
+    let reply = handler
+        .dispatch_with_context(&desktop(), "consent.answer", approval, None, unasked)
+        .await
+        .unwrap();
+    assert_eq!(reply["ok"], true);
+}
+
+#[tokio::test]
 async fn desktop_stamp_accepts_ordinary_answer() {
     let (handler, _dir) = handler().await;
     let id = ordinary_card(&handler).await;

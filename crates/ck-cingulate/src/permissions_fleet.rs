@@ -17,6 +17,8 @@ const STATUS_BATCH: usize = 64;
 pub(super) const CONNECTED_DEVICES: &str = "callosum";
 /// Served in place of a guard's own code when a guard confirmed a removal on
 /// all computers without a removal record and without saying why.
+/// Shown before a removal of a permission whose `fleet` member this version can't read.
+const UNREADABLE_FLEET: &str = "This may also count on your other computers. This version of CortexKit can only remove it on this computer.";
 const NO_REMOVAL_RECORD: &str = "no_removal_record";
 
 /// Warnings about the rows of a module, each given once per module: a page
@@ -49,6 +51,7 @@ impl ModuleWarnings {
             });
         if malformed {
             fields.remove("fleet");
+            fields.insert("removal_note".into(), json!(UNREADABLE_FLEET));
             let first = self
                 .fleet
                 .lock()
@@ -400,6 +403,7 @@ impl Handler {
         let mut kept_by_module = BTreeMap::<_, Vec<_>>::new();
         let now = self.inner.options.clock.now_ms();
         let mut finished = Vec::new();
+        let mut ignored = Vec::new();
         for snapshot in page.kept {
             // After its own end a permission counts on no computer, whatever
             // the others last reported.
@@ -450,6 +454,12 @@ impl Handler {
             }
             for snapshot in kept_by_module.remove(module_id).unwrap_or_default() {
                 if grants.iter().any(|row| live_row_matches(row, &snapshot)) {
+                    if snapshot.confirmed
+                        && snapshot.record.is_none()
+                        && snapshot.fleet_error_code.is_none()
+                    {
+                        ignored.extend(snapshot.revoke_id);
+                    }
                     continue;
                 }
                 let replaced = grants.iter().any(|row| is_replacement(row, &snapshot));
@@ -467,6 +477,10 @@ impl Handler {
                         .push((snapshot, fleet, replaced));
                 }
             }
+        }
+        if !ignored.is_empty() {
+            self.with_store(|store| store.reopen_grant_revokes(&ignored, now))
+                .await?;
         }
         if !finished.is_empty() {
             self.with_store(|store| store.forget_fleet_revoke_rows(&finished))

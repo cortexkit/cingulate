@@ -33,6 +33,7 @@ pub fn generate() -> BTreeMap<String, Vec<u8>> {
             resolved_name: None,
             asker: None,
             head: None,
+            project_id: None,
         };
         let mut request = cingulate_decode::ConsentRequest::decode(
             serde_json::from_str(include_str!(

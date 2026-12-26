@@ -53,15 +53,15 @@ impl ConsentStore {
         answer: ConfigPlanAnswer<'_>,
         now_ms: i64,
     ) -> Result<Mutation<AnswerOutcome>> {
-        self.answer_config_plan_with_presence(id, answer, false, now_ms)
+        self.answer_config_plan_with_presence(id, answer, PersonCheck::NotAsked, now_ms)
     }
 
-    /// `presence_verified` comes from the serving module, not the answer body.
+    /// `check` comes from the serving module, not the answer body.
     pub fn answer_config_plan_with_presence(
         &self,
         id: &str,
         answer: ConfigPlanAnswer<'_>,
-        presence_verified: bool,
+        check: PersonCheck,
         now_ms: i64,
     ) -> Result<Mutation<AnswerOutcome>> {
         self.transaction(|tx| {
@@ -71,7 +71,7 @@ impl ConsentStore {
                     settlements: vec![],
                 });
             };
-            self.record_config_plan_answer(tx, id, record, answer, presence_verified, now_ms)
+            self.record_config_plan_answer(tx, id, record, answer, check, now_ms)
         })
     }
 
@@ -100,7 +100,7 @@ impl ConsentStore {
                 signature: None,
                 expected_round: record.notice_round,
             };
-            self.record_config_plan_answer(tx, id, record, answer, false, now_ms)
+            self.record_config_plan_answer(tx, id, record, answer, PersonCheck::NotAsked, now_ms)
         })
     }
 
@@ -110,7 +110,7 @@ impl ConsentStore {
         id: &str,
         mut record: ElicitationRecord,
         answer: ConfigPlanAnswer<'_>,
-        presence_verified: bool,
+        check: PersonCheck,
         now_ms: i64,
     ) -> Result<Mutation<AnswerOutcome>> {
         let ConfigPlanAnswer {
@@ -219,7 +219,7 @@ impl ConsentStore {
             });
         }
         let requires_presence = choice == "approve" && record.requires_presence();
-        if requires_presence && !presence_verified {
+        if choice == "approve" && !check.allows(requires_presence) {
             return Ok(Mutation {
                 value: AnswerOutcome::CardRefused {
                     record,
@@ -400,6 +400,7 @@ mod tests {
                         resolved_name: None,
                         asker: None,
                         head: None,
+                        project_id: None,
                     },
                     ConsentRequest::decode(sample["params"].clone()).unwrap(),
                     100,
@@ -770,6 +771,37 @@ mod tests {
             State::Pending,
             "a reopened card waits as long as the first time"
         );
+    }
+
+    #[test]
+    fn a_check_that_did_not_hold_approves_nothing() {
+        let mut f = Scratch::new();
+        f.open();
+        let id = f.file();
+        let approve = |check| {
+            let answer = ConfigPlanAnswer {
+                choice: "approve",
+                route: Some(ConfigPlanAnswerRoute::Paired("fake-phone")),
+                statement: Some(PAIRED_STATEMENT),
+                signature: Some("AQ"),
+                expected_round: 0,
+            };
+            f.db()
+                .answer_config_plan_with_presence(&id, answer, check, 101)
+                .unwrap()
+                .value
+        };
+        assert!(matches!(
+            approve(PersonCheck::Failed),
+            AnswerOutcome::CardRefused {
+                refusal: CardAnswerRefusal::PresenceRequired,
+                ..
+            }
+        ));
+        assert!(matches!(
+            approve(PersonCheck::NotAsked),
+            AnswerOutcome::Answered(_)
+        ));
     }
 
     #[test]

@@ -58,6 +58,10 @@ impl Handler {
                 asker: None,
                 head: None,
                 quick_session: false,
+                project_id: stamp
+                    .scope
+                    .as_ref()
+                    .and_then(|scope| scope.project_id.clone()),
             });
         }
         // These cards are the filing module's own, not an agent's.
@@ -98,6 +102,10 @@ impl Handler {
                 asker: None,
                 head: None,
                 quick_session: stamp.quick_session(),
+                project_id: stamp
+                    .scope
+                    .as_ref()
+                    .and_then(|scope| scope.project_id.clone()),
             });
         }
         if let (Some(body), VAULT) = (&request.secret_use, stamp.label()) {
@@ -319,6 +327,10 @@ impl Handler {
                     agent_id: None,
                 })
             }),
+            project_id: stamp
+                .scope
+                .as_ref()
+                .and_then(|scope| scope.project_id.clone()),
         })
     }
 }

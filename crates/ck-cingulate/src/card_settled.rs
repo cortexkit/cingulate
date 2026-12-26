@@ -401,6 +401,7 @@ mod tests {
                     resolved_name: None,
                     asker: None,
                     head: None,
+                    project_id: None,
                 },
                 request,
                 100,

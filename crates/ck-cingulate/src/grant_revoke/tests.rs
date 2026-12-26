@@ -342,8 +342,8 @@ async fn a_bots_main_row_and_its_row_for_starting_test_runs_are_removed_by_their
         let row = rows.iter_mut().find(|row| row["id"] == id).unwrap();
         // In one recorded event, somebody asks before the permission was given. From the
         // list a person can only remove what is there, so the later time goes out.
-        let at = asked_at.max(row["granted_at_ms"].as_i64().unwrap());
-        expected["requested_at_ms"] = json!(at);
+        let granted_at = row["granted_at_ms"].as_i64().unwrap();
+        expected["requested_at_ms"] = json!(asked_at.max(granted_at));
         // Every recorded scenario has its own grants.
         if let Some(fleet) = expected.get("fleet") {
             row["fleet"]["grant_id"] = fleet["grant_id"].clone();
@@ -374,7 +374,7 @@ async fn a_bots_main_row_and_its_row_for_starting_test_runs_are_removed_by_their
 
         let waiting = || handler.with_store(ConsentStore::pending_grant_revokes);
         // The other row of the bot isn't marked as waiting for its removal.
-        let only = BTreeMap::from([("claustrum".to_owned(), [(id.clone(), at)].into())]);
+        let only = BTreeMap::from([("claustrum".to_owned(), [(id.clone(), asked_at)].into())]);
         assert_eq!(waiting().await.unwrap(), only, "{name}");
         let mut confirmation = case["confirmation"].clone();
         confirmation["revoke_id"] = sent["revoke_id"].clone();

@@ -307,7 +307,8 @@ impl Handler {
                 "consent.picked_grants takes only elicitationId, picksDigest, selections and clientFeatures",
             ));
         }
-        let shown = Shown::new(stamp, params, option_group_declared(params)?);
+        let now = self.inner.options.clock.now_ms();
+        let shown = Shown::new(stamp, params, option_group_declared(params)?, now);
         let id = text(params, "elicitationId")?;
         if !shown.option_grants {
             return Err(Refusal::new(

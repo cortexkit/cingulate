@@ -69,6 +69,7 @@ fn cerebellum() -> RequestIdentity {
         resolved_name: Some("ALF".into()),
         asker: Some(asker()),
         head: None,
+        project_id: None,
     }
 }
 
@@ -164,6 +165,8 @@ fn pinned_record(id: &str, state: State, choice: Option<&str>, at: i64) -> Elici
         late: true,
         asker: Some(asker()),
         head: None,
+        session_ended: false,
+        project_id: None,
     }
 }
 
@@ -217,7 +220,7 @@ fn late_answer_notice_says_what_was_asked_and_nothing_else_of_the_card() {
         .unwrap()
         .record
         .elicitation_id;
-    store.detach(&cerebellum().owner, &id, 101).unwrap();
+    store.detach(&cerebellum().owner, &id, false, 101).unwrap();
     store.answer(&id, "allow_once", 102).unwrap();
     let notices = scratch.late_notices();
     assert_eq!(notices.len(), 1);
@@ -275,7 +278,7 @@ fn detach_then_settle_queues_exactly_one_late_answer_notice() {
             .unwrap()
             .record
             .elicitation_id;
-        let detached = store.detach(&owner, &id, 101).unwrap();
+        let detached = store.detach(&owner, &id, false, 101).unwrap();
         assert!(detached.settlements.is_empty(), "{settle}");
         assert!(detached.value.detached, "{settle}");
         assert_eq!(detached.value.state, State::Pending, "{settle}");
@@ -317,7 +320,7 @@ fn detach_then_settle_queues_exactly_one_late_answer_notice() {
         );
         // A repeat detach returns the settled record, still marked, and
         // neither undoes the mark nor queues a second notice.
-        let repeat = store.detach(&owner, &id, 103).unwrap();
+        let repeat = store.detach(&owner, &id, false, 103).unwrap();
         assert!(repeat.value.detached, "{settle}");
         assert_ne!(repeat.value.state, State::Pending, "{settle}");
         assert!(repeat.settlements.is_empty(), "{settle}");
@@ -337,7 +340,7 @@ fn the_notice_says_that_a_restart_ended_a_card_with_a_temporary_preview() {
         .unwrap()
         .record
         .elicitation_id;
-    store.detach(&owner, &id, 101).unwrap();
+    store.detach(&owner, &id, false, 101).unwrap();
     store.withdraw_unavailable_previews(|_| false, 102).unwrap();
     let notices = scratch.late_notices();
     assert_eq!(notices.len(), 1);
@@ -352,8 +355,8 @@ fn repeated_detach_on_a_pending_card_returns_the_current_record() {
     let store = scratch.open(100).0;
     let owner = cerebellum().owner;
     let id = create(&store, 100);
-    let first = store.detach(&owner, &id, 101).unwrap().value;
-    let second = store.detach(&owner, &id, 102).unwrap().value;
+    let first = store.detach(&owner, &id, false, 101).unwrap().value;
+    let second = store.detach(&owner, &id, false, 102).unwrap().value;
     assert_eq!(first, second);
     assert!(second.detached);
     assert_eq!(second.state, State::Pending);
@@ -374,7 +377,7 @@ fn settle_then_detach_returns_the_settled_record_unmarked() {
             // transaction settles it first, so it settled while still held.
             100 + 60_000
         };
-        let reply = store.detach(&owner, &id, detach_at).unwrap();
+        let reply = store.detach(&owner, &id, false, detach_at).unwrap();
         assert!(!reply.value.detached, "{settle}");
         assert_eq!(
             reply.value.state,
@@ -417,7 +420,9 @@ fn never_detached_card_queues_no_late_answer_notice() {
     consent.title = "Changed content withdraws the old card".into();
     store.create(&cerebellum(), consent, 101).unwrap();
     store.answer(&held_then_detached, "deny", 101).unwrap();
-    store.detach(&owner, &held_then_detached, 102).unwrap();
+    store
+        .detach(&owner, &held_then_detached, false, 102)
+        .unwrap();
     let swept = store.sweep(1000 + 60_000).unwrap();
     assert!(swept.iter().any(|record| record.elicitation_id == expired));
     for id in [
@@ -443,7 +448,7 @@ fn detach_is_raiser_only_and_kind_consent_only() {
     let other = json!(["reserved:plexus", "agent-session"]).to_string();
     for (owner, card) in [(&other, id.as_str()), (&cerebellum().owner, "el_999")] {
         assert_eq!(
-            store.detach(owner, card, 101).unwrap_err().code(),
+            store.detach(owner, card, false, 101).unwrap_err().code(),
             "elicitation_not_owner"
         );
     }
@@ -466,7 +471,10 @@ fn detach_is_raiser_only_and_kind_consent_only() {
         .record
         .elicitation_id;
     assert_eq!(
-        store.detach(&basal.owner, &flow, 101).unwrap_err().code(),
+        store
+            .detach(&basal.owner, &flow, false, 101)
+            .unwrap_err()
+            .code(),
         "elicitation_requester_refused"
     );
     // Neither refused detach call set the `detached` flag on its card.
@@ -487,7 +495,7 @@ fn concurrent_detach_and_answer_classify_every_card_exactly_once() {
                 (store.clone(), barrier.clone(), id.clone(), owner.clone());
             std::thread::spawn(move || {
                 barrier.wait();
-                store.detach(&owner, &id, 101).unwrap().value
+                store.detach(&owner, &id, false, 101).unwrap().value
             })
         };
         let answer = {
@@ -594,7 +602,7 @@ fn shared_outbox_migration_upgrades_version_four_keeping_rows_and_order() {
     // After migration 5 the shared outbox also accepts a late-answer notice
     // for a generic consent card.
     let id = create(&store, 100);
-    store.detach(&cerebellum().owner, &id, 101).unwrap();
+    store.detach(&cerebellum().owner, &id, false, 101).unwrap();
     store.answer(&id, "allow_once", 102).unwrap();
     assert_eq!(scratch.late_notices().len(), 1);
     let notices = store.access_notices(1000).unwrap();

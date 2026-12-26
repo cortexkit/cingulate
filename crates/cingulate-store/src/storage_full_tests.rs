@@ -25,6 +25,7 @@ fn an_answer_that_does_not_fit_on_the_disk_is_refused_and_leaves_the_card_waitin
         resolved_name: None,
         asker: None,
         head: None,
+        project_id: None,
     };
     let request = ConsentRequest::decode(
         serde_json::from_str(include_str!(

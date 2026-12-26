@@ -9,8 +9,8 @@ use cingulate_decode::{
     grant_prompt, CardSignatures, FlowGrant, FlowInstallSecrets, GrantRequest, GrantSignature,
     Refusal, SignedThings,
 };
-use cingulate_grant::{render, GrantPayload, Holder, Name, Names};
-use cingulate_store::ElicitationRecord;
+use cingulate_grant::{render, GrantCard, GrantPayload, Holder, Name, Names};
+use cingulate_store::{ElicitationRecord, State};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use tokio::time::Instant;
@@ -329,6 +329,38 @@ pub(super) fn with_subject_names(names: &Names, filed: Option<&BTreeMap<String, 
     names
 }
 
+/// "For an hour" ends an hour after the permission was prepared, not after the yes. So
+/// it leaves the card after ten minutes, while the other choices stay. An answer from a
+/// screen that still shows it counts until the hour is over.
+fn leave_out_short_hour(value: &mut Value, cards: &[(GrantPayload, GrantCard)], now_ms: i64) {
+    const LEAST_LEFT_MS: i64 = 50 * 60_000;
+    let short: Vec<bool> = cards
+        .iter()
+        .map(|(payload, _)| {
+            (payload.expires_at_ms()).is_some_and(|at| at.saturating_sub(now_ms) < LEAST_LEFT_MS)
+        })
+        .collect();
+    // Apps can't read a card without any alternative.
+    if short.iter().all(|short| *short) {
+        return;
+    }
+    let mut kept = short.iter().map(|short| !short);
+    let alternatives = value["grant"]["alternatives"].as_array_mut();
+    alternatives
+        .expect("served alternatives")
+        .retain(|_| kept.next().unwrap_or(true));
+    let gone = |option: &Value| {
+        let of_option =
+            |(payload, _): &(GrantPayload, GrantCard)| option["grant_id"] == payload.grant_id();
+        cards
+            .iter()
+            .position(of_option)
+            .is_some_and(|index| short[index])
+    };
+    let options = value["options"].as_array_mut().expect("served options");
+    options.retain(|option| !gone(option));
+}
+
 pub(super) fn project(
     mut value: Value,
     record: &ElicitationRecord,
@@ -359,6 +391,9 @@ pub(super) fn project(
                 }
                 GrantRequest::Batch(_) => value["grant"]["records"][index]["card"] = card,
             }
+        }
+        if alternatives && record.state == State::Pending {
+            leave_out_short_hour(&mut value, &cards, shown.now_ms);
         }
     }
     // Served rows are a convenience; the reader renders the payload itself.

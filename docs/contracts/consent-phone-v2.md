@@ -1513,6 +1513,13 @@ On an alternatives card an offered option has one of these IDs, in this order:
 | `grant:<grant_id>` (lasting with workers) | Until you revoke it | Covers the Fonso and all its workers. |
 | `decline` | Decline | Absent |
 
+(0.87.0) The hour's option leaves the card, together with its entry in
+`grant.alternatives`, when less than 50 minutes of it are left, because the hour counts
+from the question. The other choices stay in their order, and at least one alternative
+does. No watch item comes for that, since only time has passed. An answer from a screen
+that still shows the option counts until the hour is over. `waited` in the samples shows
+a card when it's new and five hours later.
+
 Match by ID, never by order or label. The backed options also carry `grant_id`,
 `duration` (`hour` or `lasting`), and boolean `workers` on the option itself.
 Each affirmative option has `effect: "grant"`; decline has `effect:

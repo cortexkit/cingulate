@@ -383,8 +383,12 @@ async fn a_module_reads_the_answers_of_all_its_sessions_and_of_no_other_module()
 #[tokio::test]
 async fn a_card_that_nobody_waits_for_moves_to_the_next_run_of_the_same_fonso() {
     let f = Fixture::new().await;
-    let run =
-        |number: u16| in_session("plexus", 10 + number, &format!("run:{number}"), "agent-alf");
+    let run_in = |number: u16, project: Option<&str>| {
+        let mut stamp = in_session("plexus", 10 + number, &format!("run:{number}"), "agent-alf");
+        stamp.scope.as_mut().unwrap().project_id = project.map(str::to_owned);
+        stamp
+    };
+    let run = |number| run_in(number, Some("pj-garden"));
     let question = || {
         let mut card = card();
         card["dedup_key"] = json!("the same call");
@@ -408,12 +412,32 @@ async fn a_card_that_nobody_waits_for_moves_to_the_next_run_of_the_same_fonso() 
         json!({"elicitation_id":second}),
     )
     .await;
+    // The Fonso hears of the answer later, so its card stays its own.
     f.ok(&run(1), "consent.detach", reference.clone()).await;
+    let second = file(run(2), question()).await;
+    assert_ne!(second, first);
+    f.ok(
+        &run(2),
+        "consent.withdraw",
+        json!({"elicitation_id":second}),
+    )
+    .await;
+    for wrong in [json!(false), json!("yes")] {
+        let params = json!({"elicitation_id":first,"session_ended":wrong});
+        let refused = f.call(&run(1), "consent.detach", params).await;
+        assert_eq!(refused, Err("elicitation_invalid_request".into()));
+    }
+    let ended = json!({"elicitation_id":first,"session_ended":true});
+    let detached = f.ok(&run(1), "consent.detach", ended).await;
+    assert!(detached.get("session_ended").is_none());
 
     let mut others = question();
     others["prompt"] = json!("Another question?");
     let elsewhere = [
         file(run(3), others).await,
+        // The card names the project that the person allows it for.
+        file(run_in(7, Some("pj-vault")), question()).await,
+        file(run_in(8, None), question()).await,
         file(in_session("plexus", 20, "run:4", "agent-other"), question()).await,
         file(
             in_session("cerebellum", 21, "run:5", "agent-alf"),

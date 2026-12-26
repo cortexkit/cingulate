@@ -276,7 +276,7 @@ async fn take_over() -> (String, Vec<u8>) {
             "the program ends",
             first,
             "consent.detach",
-            reference.clone(),
+            json!({"elicitation_id": id, "session_ended": true}),
         )
         .await;
     let next = "next_program";

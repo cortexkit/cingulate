@@ -551,6 +551,8 @@ struct PreparedRevoke {
     /// The revoke an all-computers removal of this row already queued, kept
     /// with the row until the removal completes.
     queued: Option<String>,
+    /// The module lists the row itself right now.
+    listed: bool,
     check: Option<NeedsCheck>,
     remembered: bool,
     /// The permission as it was read, for the history.
@@ -683,6 +685,7 @@ async fn preflight(
             prepared.push(PreparedRevoke {
                 snapshot: None,
                 queued: None,
+                listed: false,
                 check: deny_check::classify(deny_check::TargetRow::Unreadable, name),
                 remembered: false,
                 row: None,
@@ -714,6 +717,7 @@ async fn preflight(
             prepared.push(PreparedRevoke {
                 snapshot: Some(fleet.snapshot(target.module, target.id, row.clone())),
                 queued,
+                listed: matching.is_some() && !*remembered,
                 check,
                 remembered: *remembered,
                 row: read,
@@ -728,6 +732,7 @@ async fn preflight(
             prepared.push(PreparedRevoke {
                 snapshot: None,
                 queued: None,
+                listed: false,
                 check,
                 remembered: *remembered,
                 row: read,
@@ -939,7 +944,8 @@ impl Handler {
                     .await;
             let mut stored = None;
             if let (Some(queued), Some(row)) = (&prepared.queued, row) {
-                self.repeat_fleet_revoke(row, queued, checked).await?;
+                self.repeat_fleet_revoke(row, queued, checked, prepared.listed)
+                    .await?;
             } else if provider.durable && !no_bus {
                 stored = Some(
                     self.store_grant_revoke(&module, &id, row.map(|row| (row, all)), checked)
@@ -1265,6 +1271,7 @@ impl Handler {
                 prepared: PreparedRevoke {
                     snapshot: fleet,
                     queued: None,
+                    listed: false,
                     check,
                     remembered: remembered_row.is_some(),
                     row: read_row.cloned(),

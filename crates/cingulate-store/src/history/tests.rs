@@ -9,8 +9,8 @@ use super::*;
 use crate::{
     storage_descriptor, test_support::ScratchDir, AccessAnswer, AccessIdentity, AnswerOutcome,
     AnswerProvenance, CardPicksAnswer, ConfigPlanAnswer, ConfigPlanAnswerRoute, ConsentStore,
-    GrantApproval, PresenceProof, RequestIdentity, ScopeIdentity, Subject, MIGRATION_NAMESPACE,
-    RETENTION_MS,
+    GrantApproval, PersonCheck, PresenceProof, RequestIdentity, ScopeIdentity, Subject,
+    MIGRATION_NAMESPACE, RETENTION_MS,
 };
 
 mod about;
@@ -190,6 +190,7 @@ fn identity() -> RequestIdentity {
         asker: None,
         head: None,
         quick_session: false,
+        project_id: None,
     }
 }
 
@@ -245,7 +246,7 @@ fn a_permission_request_says_who_answered_and_from_where() {
             person(None, "deny"),
             Some(PHONE),
             false,
-            false,
+            PersonCheck::NotAsked,
             1001,
         )
         .unwrap();
@@ -255,7 +256,7 @@ fn a_permission_request_says_who_answered_and_from_where() {
             person(Some("operator_app"), "allow_scope"),
             None,
             true,
-            true,
+            PersonCheck::Passed,
             1002,
         )
         .unwrap();

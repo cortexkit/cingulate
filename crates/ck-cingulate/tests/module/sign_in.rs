@@ -364,6 +364,7 @@ fn adding_or_removing_the_button_replaces_the_card() {
         asker: None,
         head: None,
         quick_session: false,
+        project_id: None,
     };
     let file = |body: Value| {
         let request = cingulate_decode::ConsentRequest::decode(body).unwrap();

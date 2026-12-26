@@ -11,7 +11,7 @@ use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
-use crate::{CardAnswerRefusal, ConsentStore, Result, PREFRONTAL_PRINCIPAL};
+use crate::{CardAnswerRefusal, ConsentStore, PersonCheck, Result, PREFRONTAL_PRINCIPAL};
 
 /// What people read in place of a name when a session without an agent asks.
 pub const QUICK_SESSION: &str = "Quick session";
@@ -727,7 +727,7 @@ impl ConsentStore {
         answer: AccessAnswer,
         now: i64,
     ) -> Result<Option<AccessMutation>> {
-        self.access_answer_with_presence(id, answer, None, false, false, now)
+        self.access_answer_with_presence(id, answer, None, false, PersonCheck::NotAsked, now)
     }
 
     /// Operator authority and verified presence come from the serving module,
@@ -739,7 +739,7 @@ impl ConsentStore {
         answer: AccessAnswer,
         device: Option<&str>,
         operator_authorized: bool,
-        presence_verified: bool,
+        check: PersonCheck,
         now: i64,
     ) -> Result<Option<AccessMutation>> {
         self.transaction(|tx| {
@@ -786,7 +786,7 @@ impl ConsentStore {
                 Some(CardAnswerRefusal::ChoiceNotOffered.code())
             } else if !record.answers().contains(&answer.answer.as_str()) {
                 Some("elicitation_invalid_choice")
-            } else if requires_presence && !presence_verified {
+            } else if grant && !check.allows(requires_presence) {
                 Some("elicitation_presence_required")
             } else {
                 None

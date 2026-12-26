@@ -11,8 +11,8 @@ use std::{
 use cingulate_decode::ConsentRequest;
 use cingulate_store::{
     storage_descriptor, AnswerOutcome, AnswerProvenance, CardAnswerRefusal, CardPicksAnswer,
-    ConsentStore, ElicitationRecord, PresenceProof, RequestIdentity, State, StorageBackend,
-    StorageDescriptor, MIGRATION_NAMESPACE, RETENTION_MS,
+    ConsentStore, ElicitationRecord, PersonCheck, PresenceProof, RequestIdentity, State,
+    StorageBackend, StorageDescriptor, MIGRATION_NAMESPACE, RETENTION_MS,
 };
 use rusqlite::{params, types::ValueRef, Connection, OptionalExtension};
 use serde_json::{json, Value};
@@ -461,6 +461,7 @@ fn identity(principal: &str, session: &str) -> RequestIdentity {
         resolved_name: None,
         asker: None,
         head: None,
+        project_id: None,
     }
 }
 
@@ -2099,6 +2100,8 @@ fn access_migration_applies_to_version_three_without_changing_existing_cards() {
         late: false,
         asker: None,
         head: None,
+        session_ended: false,
+        project_id: None,
     };
     old.with_conn(|conn| {
         conn.execute("INSERT INTO elicitation_records(elicitation_id,owner,record_json,state,expires_at_ms) VALUES (?1,?2,?3,'pending',50000)",params![legacy.elicitation_id,identity("direct","s").owner,serde_json::to_string(&legacy).unwrap()])?;
@@ -2200,14 +2203,14 @@ fn development_local_operator_permission_answer_requires_explicit_authority() {
         answered_by: None,
     };
     let refused = store
-        .access_answer_with_presence(&id, answer(), None, false, false, 101)
+        .access_answer_with_presence(&id, answer(), None, false, PersonCheck::NotAsked, 101)
         .unwrap()
         .unwrap();
     assert_eq!(refused.code.as_deref(), Some("access_wrong_leg"));
     assert!(!refused.changed);
     assert_eq!(refused.record.state, "pending:user");
     let accepted = store
-        .access_answer_with_presence(&id, answer(), None, true, false, 102)
+        .access_answer_with_presence(&id, answer(), None, true, PersonCheck::NotAsked, 102)
         .unwrap()
         .unwrap();
     assert_eq!(accepted.code, None);
@@ -2272,7 +2275,7 @@ fn no_deadline_survives_future_sweep_refresh_restart_and_late_answer() {
     assert!(requester.get("expires_in_ms").is_none());
     assert!(requester.get("block_until_ms").is_none());
     store
-        .detach(&owner.owner, &original.elicitation_id, future)
+        .detach(&owner.owner, &original.elicitation_id, false, future)
         .unwrap();
     drop(store);
     let (store, events) = scratch.open(future + 1);

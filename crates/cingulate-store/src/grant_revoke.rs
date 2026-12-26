@@ -290,6 +290,7 @@ impl ConsentStore {
         granted_at_ms: Option<i64>,
         requested_at_ms: i64,
         check: Option<RevokeCheck>,
+        listed: bool,
     ) -> Result<Option<PendingRevoke>> {
         self.transaction(|tx| {
             // A confirmed revoke's own row is deleted after 30 days.
@@ -316,14 +317,15 @@ impl ConsentStore {
                     let released = tx.execute(
                         "UPDATE fleet_revoke_rows SET revoke_id=NULL,record_id=NULL,record_digest=NULL \
                          WHERE module=?1 AND row_id=?2 AND grant_id=?3 AND row_key=?4 AND revoke_id=?5 \
-                         AND (?6 OR (record_id IS NULL AND fleet_error_code IS NULL))",
+                         AND (?6 OR (record_id IS NULL AND (fleet_error_code IS NULL OR ?7)))",
                         params![
                             snapshot.module,
                             snapshot.row_id,
                             snapshot.grant_id,
                             snapshot.row_key,
                             kept_revoke_id,
-                            check_required
+                            check_required,
+                            listed
                         ],
                     )?;
                     if released == 0 && !check_required {
@@ -396,6 +398,25 @@ impl ConsentStore {
                  WHERE revoke_id=?1 AND module=?2 AND confirmed_at_ms IS NULL",
                 [revoke_id, module],
             )?;
+            Ok(())
+        })
+    }
+
+    /// The guards still list these permissions, although they confirmed the removals and
+    /// named neither a record nor a reason. Such an answer can come from an older version
+    /// that didn't understand the removal, so ask again. At most once per hour, in case
+    /// the guard has listed the permission just before it removed it, or never does.
+    pub fn reopen_grant_revokes(&self, revoke_ids: &[String], now_ms: i64) -> Result<()> {
+        const HOUR: i64 = 3_600_000;
+        self.transaction(|tx| {
+            for revoke_id in revoke_ids {
+                tx.execute(
+                    "UPDATE grant_revokes SET confirmed_at_ms=NULL,confirmed_outcome=NULL,last_published_at_ms=NULL \
+                     WHERE revoke_id=?1 AND confirmed_outcome IN ('revoked','not_found') \
+                     AND last_published_at_ms<=?2",
+                    params![revoke_id, now_ms.saturating_sub(HOUR)],
+                )?;
+            }
             Ok(())
         })
     }

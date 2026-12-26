@@ -1473,6 +1473,8 @@ or its program ended.
 
 ### `consent.detach {id}`
 
+(0.87.0) Also takes [`session_ended: true`](#the-same-question-from-another-session-0870).
+
 Admitted only from the principal that raised the card, and only for kind
 `consent` or for [cards about a saved secret](#cards-about-a-saved-secret-0780). Other kinds refuse `elicitation_requester_refused`; an unknown id or a
 card raised by another principal answers with the existing not-found and owner
@@ -1554,9 +1556,10 @@ program that asks the same, a second card would open next to the first.
 If `capabilities.provides` contains `consent-take-over/v1`, file it as usual with the same
 `dedup_key`. Approvals gives you the open card, now under the new session, if
 
-- your module filed it for the same Fonso (or for the same Fonso's worker),
+- your module filed it for the same Fonso (or for the same Fonso's worker) in the same
+  project,
 - the content is the same, by the rules of a refresh,
-- it is detached, so nobody waits for it, and its time hasn't run out.
+- you detached it with `session_ended: true`, and its time hasn't run out.
 
 The card keeps its id, so nothing moves under the person's finger. The new filing's
 deadline counts. The answer goes to the new session, and no `consent_answered` notice goes
@@ -1564,6 +1567,12 @@ to the old one, which can't read the card any more (`elicitation_not_owner`).
 
 If the first session still waits, or the content differs, you get a new card. This holds
 for `kind: "consent"` only.
+
+`consent.detach {"elicitation_id": …, "session_ended": true}` says that the session is
+over, so that nobody waits for a late notice either. Leave the member out when a Fonso's
+chat goes on without the answer: it hears of the answer later, and its card stays its own.
+Any value but `true` is refused with `elicitation_invalid_request`. A repeated detach can
+add the member.
 
 ### Cards about a saved secret (0.78.0)
 
@@ -1574,6 +1583,13 @@ the rules above as soon as the agent's call ends without an answer, for example 
 command gave up. The `consent_answered` notice goes to the chat on that route, and
 `requester` is the module's id. Without it, a person allows the key and the agent never
 hears of it. An earlier Approvals refuses the call with `elicitation_requester_refused`.
+
+**(0.87.0)** If the agent asks again while the vault's request is still open, file the same
+statements again. You get the open card, and with it the detach mark goes, because a call
+waits for it again. After an answer you get the answered card. After your own
+`consent.withdraw` you get a new card. Before, the withdrawn one came back until the
+request ended, so the key was refused each time, and a card that you had detached stayed
+detached.
 
 Once permissions count on all computers, the vault (`reserved:claustrum`) files the cards
 for saved secrets itself, on a route that belongs to no chat. Its signed statement names
@@ -1986,6 +2002,11 @@ holders and per-record computers are allowed. The payloads share one decision;
 since 0.70.0 it must be `keep_existing`, the only batch that apps have a page
 for. The batch is limited to 64 rows, 64 distinct listed computers and 262,144
 decoded payload bytes.
+
+(0.87.0) An hour's permission ends an hour after `issued_at_ms`, not after the person's
+yes. `grant-card-waits/v1` in `capabilities.provides` means that Approvals leaves that
+choice out once the card is older than ten minutes. File a card that waits longer only
+when it's listed.
 
 Omitting `expires_in_ms` uses the earliest `deliver_until_ms` across the
 entries, also capped by the statement's expiry if there is a local statement.

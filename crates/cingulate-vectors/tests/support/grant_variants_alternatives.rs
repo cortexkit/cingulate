@@ -45,13 +45,17 @@ fn destination_use(host: &str) -> Value {
 }
 
 fn statement() -> Value {
+    statement_until(LOCAL_EXPIRY)
+}
+
+fn statement_until(request_expires_at_ms: u64) -> Value {
     json!({
         "v":"ck-secret-use-statement/v4", "mode":"fleet", "request_id":REQUEST,
         "member_id":format!("fed-computer:{LOCAL}"), "agent_id":"agent-A",
         "scope":{"owner":"reserved:prefrontal-core","kind":"head","ref":"H","epoch":1},
         "coverage":"scope", "secret":{"name":"github-token","kind":"agent_api_key","incarnation":"00".repeat(16)},
         "use":destination_use("*.github.com"),
-        "durations":["once","session"], "request_expires_at_ms":LOCAL_EXPIRY,
+        "durations":["once","session"], "request_expires_at_ms":request_expires_at_ms,
     })
 }
 
@@ -114,6 +118,23 @@ async fn reordered_filing() -> (Value, Value) {
     )
     .await;
     (file, get)
+}
+
+/// A card that waits up to a day, when it's new and five hours later: "For an hour" would
+/// have ended by then.
+async fn waited() -> Value {
+    const END: u64 = NOW + 86_400_000;
+    let f = fixture().await;
+    let phone = grant_card::phone();
+    let mut card = filing();
+    card["grant"]["alternatives"] = json!(alternatives().map(|input| entry(input, END)));
+    card["grant"]["local_statement_b64url"] = json!(encoded(&statement_until(END)));
+    let file = capture(&f, &guards(), "consent.request", card).await;
+    let read = json!({"elicitationId":id(&file),"clientFeatures":features(FEATURE)});
+    let new = capture(&f, &phone, "consent.get", read.clone()).await;
+    f.clock.set(NOW as i64 + 18_000_000);
+    let later = capture(&f, &phone, "consent.get", read).await;
+    json!({"file":file, "new":new, "after_five_hours":later})
 }
 
 async fn served_and_gating() -> Value {
@@ -823,7 +844,7 @@ async fn vault_refiles_after_rejection() -> Value {
 pub async fn generate() -> BTreeMap<&'static str, Vec<u8>> {
     grant_card::vector_files(
         CORPUS,
-        json!({"kind":CORPUS, "served":served_and_gating().await,
+        json!({"kind":CORPUS, "served":served_and_gating().await, "waited":waited().await,
         "answers":answers().await, "signature_refusals":signature_refusals().await,
         "filing_refusals":invalid_filings().await, "vault_refiles_after_rejection":vault_refiles_after_rejection().await}),
     )

@@ -1022,7 +1022,9 @@ provider may add:
 ```
 
 `computers` contains 1–64 distinct machine ids, sorted lexicographically.
-Cingulate warns and discards malformed `fleet` metadata but keeps the local row.
+Cingulate warns and discards malformed `fleet` metadata but keeps the local row. (0.87.0)
+It then sets `removal_note`, so that the person reads before a removal that the permission
+may also count on other computers and is only removed on this one.
 A replacement keeps the provider `id` and has a new `grant_id`. (0.82.0) A row under
 another `id` is another permission, even with the same `row_key`: the key names no
 action, so the permission to use a plugin and the one to use a single tool of it

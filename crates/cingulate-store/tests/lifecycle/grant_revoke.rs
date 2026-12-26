@@ -183,6 +183,7 @@ fn checked_all_computers_removal_upgrades_or_replaces_an_unchecked_revoke() {
             Some(80),
             102,
             Some(RevokeCheck::Device),
+            false,
         )
         .unwrap()
         .unwrap();
@@ -197,7 +198,8 @@ fn checked_all_computers_removal_upgrades_or_replaces_an_unchecked_revoke() {
             &unchecked.event.revoke_id,
             Some(80),
             103,
-            Some(RevokeCheck::Device)
+            Some(RevokeCheck::Device),
+            false,
         )
         .unwrap()
         .is_none());
@@ -240,6 +242,7 @@ fn checked_all_computers_removal_upgrades_or_replaces_an_unchecked_revoke() {
             Some(80),
             105,
             Some(RevokeCheck::Device),
+            false,
         )
         .unwrap()
         .unwrap();
@@ -270,7 +273,8 @@ fn checked_all_computers_removal_upgrades_or_replaces_an_unchecked_revoke() {
             &fresh.event.revoke_id,
             Some(80),
             107,
-            Some(RevokeCheck::Device)
+            Some(RevokeCheck::Device),
+            false,
         )
         .unwrap()
         .is_none());
@@ -292,7 +296,7 @@ fn an_all_computers_removal_confirmed_without_a_record_is_queued_again_on_reques
         let kept = || store.fleet_revoke_rows().unwrap().pop().unwrap();
         let repeat = |revoke_id: &str| {
             store
-                .repeat_fleet_revoke(&kept(), revoke_id, Some(80), 200, None)
+                .repeat_fleet_revoke(&kept(), revoke_id, Some(80), 200, None, false)
                 .unwrap()
         };
         assert!(!kept().confirmed);
@@ -330,10 +334,14 @@ fn an_all_computers_removal_with_the_guards_own_error_is_not_queued_again() {
         json!({"fleet_error":{"code":"signer_refused"}}),
     );
     let kept = store.fleet_revoke_rows().unwrap().pop().unwrap();
-    assert!(store
-        .repeat_fleet_revoke(&kept, &first, Some(80), 200, None)
-        .unwrap()
-        .is_none());
+    let repeat = |listed| store.repeat_fleet_revoke(&kept, &first, Some(80), 200, None, listed);
+    assert!(repeat(false).unwrap().is_none());
+    // The guard has the permission again, for example after a restore.
+    let fresh = repeat(true).unwrap().unwrap().event;
+    assert_ne!(fresh.revoke_id, first);
+    let kept = store.fleet_revoke_rows().unwrap().pop().unwrap();
+    assert_eq!(kept.revoke_id, Some(fresh.revoke_id));
+    assert!(kept.fleet_error_code.is_none());
 }
 
 #[test]

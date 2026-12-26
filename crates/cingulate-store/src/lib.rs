@@ -62,7 +62,9 @@ pub use access::{
     ScopeIdentity, QUICK_SESSION,
 };
 pub use app_features::{AppFeatures, AppKind, APP_SEEN_MS, MAX_FEATURE_CHARS};
-pub use card_picks::{option_requires_presence, CardAnswerRefusal, CardPicksAnswer, PresenceProof};
+pub use card_picks::{
+    option_requires_presence, CardAnswerRefusal, CardPicksAnswer, PersonCheck, PresenceProof,
+};
 pub use card_size::MAX_SERVED_CARD_BYTES;
 pub use config_plan::{ConfigPlanAnswer, ConfigPlanAnswerRoute};
 pub use device_names::DeviceName;
@@ -444,6 +446,8 @@ pub struct RequestIdentity {
     /// The requesting worker's daemon-stamped parent, never a body-supplied session.
     pub head: Option<ScopeIdentity>,
     pub quick_session: bool,
+    /// The project of the session that asks, as the daemon stamped it.
+    pub project_id: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -950,10 +954,24 @@ impl ConsentStore {
                         )
                         .optional()?;
                     if let Some(id) = existing {
-                        if let Some(old) = load(tx, &id)? {
+                        if let Some(mut old) = load(tx, &id)? {
                             if check_owner(tx, &identity.owner, &id).is_ok()
                                 && old.request.secret_use.as_ref() == Some(body)
                             {
+                                if old.state == State::Withdrawn {
+                                    // The filer took it back, not the person, so asking
+                                    // again needs a new card.
+                                    tx.execute(
+                                        "DELETE FROM secret_use_requests WHERE elicitation_id=?1",
+                                        [&id],
+                                    )?;
+                                    continue;
+                                }
+                                if old.state == State::Pending && old.detached {
+                                    // A new call waits for the card, see the refresh below.
+                                    old.detached = false;
+                                    save(tx, &old)?;
+                                }
                                 return Ok(CreateResult {
                                     record: old,
                                     created: false,
@@ -1022,6 +1040,7 @@ impl ConsentStore {
                     // detach mark, or an answer delivered in that call would
                     // also be sent as a late-answer notice.
                     old.detached = false;
+                    old.session_ended = false;
                     card_size::check(
                         [old.phone(None), old.requester_read_wire(None)],
                         option_grants::served_bytes(&old.request)?,
@@ -1096,6 +1115,8 @@ impl ConsentStore {
                 execution_reason: None,
                 withdrawn_reason: None,
                 detached: false,
+                session_ended: false,
+                project_id: identity.project_id.clone(),
                 late: false,
                 asker: identity.asker.clone(),
                 head: identity.head.clone(),
@@ -1790,11 +1811,13 @@ impl ConsentStore {
     /// transactions, each card is either settled while held (no notice) or
     /// settled after detach (one notice). A settled card is returned unchanged,
     /// a repeat returns the current record, and a repeat never undoes the mark;
-    /// only an in-place dedup refresh in `create` clears it.
+    /// only an in-place dedup refresh in `create` clears it. The same holds for
+    /// `session_ended`, which a repeat can add.
     pub fn detach(
         &self,
         owner: &str,
         id: &str,
+        session_ended: bool,
         now_ms: i64,
     ) -> Result<Mutation<ElicitationRecord>> {
         self.transaction(|tx| {
@@ -1814,8 +1837,9 @@ impl ConsentStore {
                     // The card was already due, so it settled while still held.
                     expire(tx, &mut record, now_ms)?;
                     settlements.push(record.clone());
-                } else if !record.detached {
+                } else if !record.detached || (session_ended && !record.session_ended) {
                     record.detached = true;
+                    record.session_ended |= session_ended;
                     save(tx, &record)?;
                 }
             }
@@ -2132,8 +2156,8 @@ impl ConsentStore {
 }
 
 /// An open card with this key and content that the same service filed for the same
-/// Fonso in another session, such as an earlier run of a program, if nobody waits for
-/// it any more. It moves to the session that asks now, so that the person isn't asked
+/// Fonso in another session of the same project, such as an earlier run of a program,
+/// if that session has ended. It moves to the session that asks now, so that the person isn't asked
 /// the same twice and the answer goes to the one who waits.
 fn left_behind(
     conn: &Connection,
@@ -2158,6 +2182,8 @@ fn left_behind(
     )?;
     let Some(mut card) = open.into_iter().find(|card| {
         card.detached
+            && card.session_ended
+            && card.project_id == identity.project_id
             && card.expires_at_ms.is_none_or(|expiry| expiry > now_ms)
             && card.subject.agent_id == identity.subject.agent_id
             && card.subject.via_worker == identity.subject.via_worker

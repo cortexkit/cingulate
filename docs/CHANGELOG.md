@@ -15,12 +15,17 @@ New:
   "Always allow" that you give after the call has ended can be saved at once and shows on the Permissions page.
   New capability `consent-own-cards/v1`; samples in `consent-own-cards-v1`. Browser and Computer Use hears of its
   settled cards on the message bus (`event.cingulate.card_settled.v1.cerebellum`), as the other services do.
-- When a Fonso's program ends while its question is open, and its next program asks the same, the open card goes
-  over to the new one. You aren't asked twice, and your answer reaches the program that waits. New capability
+- When a Fonso's program ends while its question is open, and its next program in the same project asks the same, the
+  open card goes over to the new one. You aren't asked twice, and your answer reaches the program that waits. New capability
   `consent-take-over/v1`; a sample in `consent-own-cards-v1`.
 
 Cards and answers:
 
+- If you cancel "Verify it's you" for a tool request or a settings card, it's never allowed. Before, it was if your
+  setting for everyday approvals changed to a tap in that moment.
+- "For an hour" leaves the card of a saved key ten minutes after it was asked. That hour counts from the question,
+  so later the choice would give you less than it says. The others stay. New capability `grant-card-waits/v1`: such
+  a card may wait a whole day.
 - An answered card says whether the choice counts on all your computers or only on this one. Before, that
   depended on the app that showed the card, so a phone could say something else than the history.
 - Sending the same answer again still works when another device shared the permission first, for answers
@@ -68,13 +73,21 @@ Permissions for all computers:
   than the removal and stayed.
 - If you remove a permission on all computers and its service then goes back to an older version that can't do
   that, the removal stays open and is done after the next update. Before, it counted as done, and the permission
-  could come back.
+  could come back. The same holds if Approvals reads the older version's answer only after the update.
+- If a removal on all computers failed and the service has the permission again, for example after a restore, you
+  can remove it again. Before, Approvals only said so.
+- A shared permission of a kind that this version doesn't know yet says, before you remove it, that it may also
+  count on your other computers.
+- A "Don't allow" for the use of a saved login also stops signing in with it.
 
 For the services that ask:
 
 - One answer with a signed permission that is missing or can't be read no longer stops the list of the others.
   It comes without its content, as it would after a day.
 - An answer whose permission was signed again after its delivery deadline still comes with that permission.
+- A service that took back the card of a saved key can ask for the same key again. Before, it got the withdrawn card
+  until the vault's request ended, so the Fonso was refused without anybody being asked.
+- When a Fonso asks for the same key again while the card waits, the answer comes back once and not twice.
 - After a restore from a backup, a service misses no answer, even if the clock was set back as well or a reply
   gets lost. Approvals remembers how far each service has read. An answer can come a second time.
 - `consent.get` by key finds a settings card that opened again, even if a newer one was withdrawn.

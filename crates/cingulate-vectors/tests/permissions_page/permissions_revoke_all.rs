@@ -934,6 +934,43 @@ async fn a_module_that_went_back_to_an_older_version_does_not_settle_a_removal_e
 }
 
 #[tokio::test(start_paused = true)]
+async fn an_answer_that_took_nothing_away_does_not_end_a_removal_everywhere() {
+    let statuses = new_statuses();
+    let still_there = vec![fleet_row("shared", "shared", 70)];
+    let runtime = runtime(still_there, true, true, true, Bus::Listed, &statuses);
+    let fixture = open_fixture(runtime).await;
+    let page = || async {
+        let listed = list(&fixture.handler, json!({})).await;
+        find_row(&module_entry(&listed, MODULE)["grants"], "shared").clone()
+    };
+    let row = page().await;
+    assert_accepted_as_pending(&revoke_all_of_row(&fixture, &row, true).await);
+    let first = fixture.publisher.calls.lock().unwrap()[0].clone();
+    // An older version gave this answer, and the module was updated before it is read.
+    let confirmation = json!({"revoke_id":first.revoke_id,"grant_id":"shared",
+        "outcome":"not_found","applied_at_ms":NOW_MS});
+    let confirmation = serde_json::to_vec(&confirmation).unwrap();
+    fixture
+        .handler
+        .ingest_grant_revoke_confirmation(MODULE, &confirmation)
+        .await
+        .unwrap();
+
+    // The list can be older than the answer, so not at once.
+    page().await;
+    assert!(page().await.get("revoke_pending").is_none());
+    fixture.set_now(NOW_MS + 3_600_000);
+    page().await;
+    assert!(page().await.get("revoke_pending").is_some());
+    fixture.handler.start_grant_revoke_tasks_for_test();
+    tokio::time::sleep(Duration::from_secs(61)).await;
+    assert_eq!(
+        fixture.publisher.calls.lock().unwrap().as_slice(),
+        [first.clone(), first]
+    );
+}
+
+#[tokio::test(start_paused = true)]
 async fn a_kept_row_with_a_replacement_does_not_offer_removal_everywhere() {
     // A grant under another id is no replacement, although it has the same row key: the
     // key names no action, so a plugin and a single tool of it can share one.

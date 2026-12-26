@@ -17,7 +17,7 @@ use async_trait::async_trait;
 use cingulate_decode::{ConsentRequest, OptionGroup, Refusal, SignedBy};
 use cingulate_store::{
     requester_name, storage_descriptor, AnswerOutcome, ConfigPlanAnswerRoute, ConsentStore,
-    ElicitationRecord, State, StorageDescriptor, PREFRONTAL_PRINCIPAL,
+    ElicitationRecord, PersonCheck, PresenceProof, State, StorageDescriptor, PREFRONTAL_PRINCIPAL,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
@@ -472,6 +472,7 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 "consent-get-by-key/v1".into(),
                 own_cards::CAPABILITY.into(),
                 "consent-take-over/v1".into(),
+                "grant-card-waits/v1".into(),
                 "sandbox-escape-approval/v1".into(),
                 "sandbox-escape-always/v1".into(),
                 "sandbox-escape-card-presence/v1".into(),
@@ -1321,10 +1322,11 @@ struct Shown {
     config_plan_files: bool,
     /// The reader is a paired phone or the app on a paired computer.
     paired: bool,
+    now_ms: i64,
 }
 
 impl Shown {
-    fn new(stamp: &Stamp, params: &Value, option_group: bool) -> Self {
+    fn new(stamp: &Stamp, params: &Value, option_group: bool, now_ms: i64) -> Self {
         Self {
             option_group,
             sandbox_escape_always: feature_declared(params, SANDBOX_ESCAPE_ALWAYS),
@@ -1332,6 +1334,7 @@ impl Shown {
             option_grants: feature_declared(params, option_grants::FEATURE),
             config_plan_files: feature_declared(params, CONFIG_PLAN_FILES),
             paired: stamp.paired_answering_device().is_some(),
+            now_ms,
         }
     }
 }
@@ -2296,6 +2299,12 @@ impl Handler {
             "consent.await" => integer(&params, "timeout_ms")?.min(120_000),
             _ => 0,
         };
+        let session_ended = method == "consent.detach"
+            && match params.get("session_ended") {
+                None => false,
+                Some(Value::Bool(true)) => true,
+                Some(_) => return Err(invalid("session_ended must be true or omitted")),
+            };
         let all_scopes = matches!(method, "consent.answers" | "consent.ack")
             && own_cards::all_scopes(stamp, &params)?;
         let mut card_owner = stamp.owner();
@@ -2439,7 +2448,7 @@ impl Handler {
             .ok_or_else(|| Refusal::new("consent_unavailable", "consent store is not open"))?;
         let now = self.inner.options.clock.now_ms();
         let secret_use = feature_declared(&params, "secret-use-approval");
-        let shown = Shown::new(stamp, &params, option_group);
+        let shown = Shown::new(stamp, &params, option_group, now);
         let mut sandbox_always = None;
         let mut verified_presence = stamp.verified_phone_presence(&params);
         let paired_app = stamp.paired_app_device().is_some();
@@ -2985,7 +2994,7 @@ impl Handler {
                 }
                 "consent.detach" => {
                     let mutation = store
-                        .detach(&card_owner, id.expect("detach id"), now)
+                        .detach(&card_owner, id.expect("detach id"), session_ended, now)
                         .map_err(store_error)?;
                     events.extend(mutation.settlements);
                     let mut value = self.project(&mutation.value, false);
@@ -3314,7 +3323,13 @@ impl Handler {
                                     .transpose()?
                                     .unwrap_or(0),
                             },
-                            verified_presence,
+                            match card_answer.presence {
+                                PresenceProof::Desktop { confirmed, .. } => {
+                                    PersonCheck::of(confirmed)
+                                }
+                                _ if verified_presence => PersonCheck::Passed,
+                                _ => PersonCheck::NotAsked,
+                            },
                             now,
                         )
                     } else if let Some(signature) = &grant_signature {
