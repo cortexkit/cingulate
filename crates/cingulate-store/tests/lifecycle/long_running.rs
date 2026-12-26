@@ -651,13 +651,42 @@ fn a_permission_request_from_a_newer_version_leaves_the_others_usable() {
     let open = store.access_pending().unwrap();
     assert_eq!(open.len(), 1);
     assert_eq!(open[0].elicitation_id, known);
-    assert_eq!(store.access_pending_page(None, 16).unwrap().len(), 1);
+    assert_eq!(
+        store
+            .access_pending_page(None, 16, false)
+            .unwrap()
+            .records
+            .len(),
+        1
+    );
     assert!(store.access_get(&newer).unwrap().is_none());
     // The requester's retry is refused, not answered with a card nobody sees.
     assert_eq!(file("newer").unwrap_err().code(), "elicitation_store_error");
     // Its notice can still be finished.
     store.access_notice_result(&notices[0], "ok", 1).unwrap();
     assert_eq!(store.access_notices(1).unwrap().len(), 1);
+}
+
+#[test]
+fn an_unreadable_page_does_not_hide_the_next_session_from_either_check() {
+    let scratch = Scratch::new();
+    let (store, _) = scratch.open(0);
+    let user = file_request(&store, "user").unwrap().record.elicitation_id;
+    let newer = file_request(&store, "newer").unwrap().record.elicitation_id;
+    let known = file_request(&store, "known").unwrap().record.elicitation_id;
+    let db = scratch.sql();
+    db.execute("UPDATE access_asks SET state='pending:head', record_json=json_set(record_json,'$.state','pending:head') WHERE elicitation_id<>?1", [&user]).unwrap();
+    add_unknown_member(&db, "access_asks", &newer);
+    for heads_only in [true, false] {
+        let start = (!heads_only).then_some(user.as_str());
+        let page = store.access_pending_page(start, 1, heads_only).unwrap();
+        assert!(page.records.is_empty());
+        assert_eq!(page.after.as_deref(), Some(newer.as_str()));
+        let next = store
+            .access_pending_page(page.after.as_deref(), 1, heads_only)
+            .unwrap();
+        assert_eq!(next.records[0].elicitation_id, known);
+    }
 }
 
 #[test]

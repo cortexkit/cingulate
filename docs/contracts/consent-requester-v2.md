@@ -1210,7 +1210,8 @@ checks the stamped asking session itself, including worker scopes, for every
 pending answer leg. Definitive asker loss settles as `access_asker_gone`,
 retracts the user card and queues the usual `settled` notice. Each open ask is
 checked soon after its filing and then at most every 15 seconds. The probes are
-paged and time-bounded; unknown liveness, errors and timeouts keep asks pending
+paged and time-bounded. Each pass resumes after the last row examined, including rows
+that only a newer version can read. Unknown liveness, errors and timeouts keep asks pending
 with bounded exponential backoff. Neither sweep compares an ask's age or a
 reply deadline. No answer leg expires.
 

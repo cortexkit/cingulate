@@ -584,6 +584,7 @@ pub(crate) const OPEN_REQUESTS: &str = "SELECT elicitation_id,record_json FROM a
      WHERE state>='pending:' AND state<'pending;' ORDER BY elicitation_id";
 pub(crate) const OPEN_REQUESTS_PAGE: &str = "SELECT elicitation_id,record_json FROM access_asks \
      WHERE state>='pending:' AND state<'pending;' AND elicitation_id>COALESCE(?1,'') \
+     AND (NOT ?3 OR state='pending:head') \
      ORDER BY elicitation_id LIMIT ?2";
 pub(crate) const DUE_NOTICES: &str =
     "SELECT elicitation_id,purpose,body_json,attempts,round,last_error IS 'failed' \
@@ -591,6 +592,13 @@ pub(crate) const DUE_NOTICES: &str =
      WHERE status='pending' AND retry_at_ms<=?1 AND NOT EXISTS \
      (SELECT 1 FROM access_notices AS earlier WHERE earlier.elicitation_id=current.elicitation_id \
       AND earlier.round<current.round AND earlier.status='pending') ORDER BY rowid";
+
+pub struct AccessPage {
+    pub records: Vec<AccessRecord>,
+    /// Continue after the last row examined, even if none was readable.
+    /// A short page reached the end and starts the next pass at the beginning.
+    pub after: Option<String>,
+}
 
 fn load(conn: &Connection, id: &str) -> Result<Option<AccessRecord>> {
     let raw: Option<String> = conn
@@ -701,8 +709,26 @@ impl ConsentStore {
         &self,
         after: Option<&str>,
         limit: usize,
-    ) -> Result<Vec<AccessRecord>> {
-        self.read(|conn| crate::readable(conn, OPEN_REQUESTS_PAGE, params![after, limit as i64]))
+        heads_only: bool,
+    ) -> Result<AccessPage> {
+        self.read(|conn| {
+            let mut query = conn.prepare(OPEN_REQUESTS_PAGE)?;
+            let mut rows = query.query(params![after, limit as i64, heads_only])?;
+            let mut records = Vec::new();
+            let mut last = None;
+            let mut count = 0;
+            while let Some(row) = rows.next()? {
+                let id: String = row.get(0)?;
+                let raw: String = row.get(1)?;
+                records.extend(crate::unreadable::decode::<AccessRecord>(&id, &raw));
+                last = Some(id);
+                count += 1;
+            }
+            Ok(AccessPage {
+                records,
+                after: last.filter(|_| count == limit),
+            })
+        })
     }
     pub fn access_answer(
         &self,

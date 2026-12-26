@@ -33,6 +33,7 @@ impl Clock for TestClock {
 struct Runtime {
     life: Mutex<ScopeLife>,
     head_probes: Mutex<usize>,
+    head_delay: Mutex<Duration>,
     asker_life: Mutex<Result<ScopeLife, String>>,
     ended_askers: Mutex<Vec<String>>,
     asker_delay: Mutex<Duration>,
@@ -63,6 +64,10 @@ impl AwaitHook for WaitHook {
 impl AccessRuntime for Runtime {
     async fn describe(&self, _: &ScopeIdentity) -> Result<ScopeLife, String> {
         *self.head_probes.lock().unwrap() += 1;
+        let delay = *self.head_delay.lock().unwrap();
+        if !delay.is_zero() {
+            tokio::time::sleep(delay).await;
+        }
         Ok(self.life.lock().unwrap().clone())
     }
     async fn describe_asker(&self, scope: &ScopeIdentity) -> Result<ScopeLife, String> {
@@ -290,6 +295,7 @@ impl Fixture {
         let runtime = Arc::new(Runtime {
             life: Mutex::new(ScopeLife::Live(head())),
             head_probes: Mutex::new(0),
+            head_delay: Mutex::default(),
             asker_life: Mutex::new(Ok(ScopeLife::Live(head()))),
             ended_askers: Mutex::default(),
             asker_delay: Mutex::new(Duration::ZERO),
@@ -2170,17 +2176,12 @@ async fn shared_macos_card_stays_until_the_session_that_asked_last_ends() {
     }
     assert_eq!(ids[0], ids[1]);
     let id = &ids[0];
-    // An empty page wraps the probe's cursor, so two ticks visit every ask.
-    let two_ticks = || async {
-        f.handler.timer_tick().await.unwrap();
-        f.handler.timer_tick().await.unwrap();
-    };
     f.runtime
         .ended_askers
         .lock()
         .unwrap()
         .push("first-session".into());
-    two_ticks().await;
+    f.handler.timer_tick().await.unwrap();
     let card = f.get(id).await;
     assert_eq!(card["state"], "pending:user");
     assert_eq!(card["asker"]["scope_ref"], "second-session");
@@ -2192,7 +2193,7 @@ async fn shared_macos_card_stays_until_the_session_that_asked_last_ends() {
         .push("second-session".into());
     // The card's session is asked about every 15 seconds.
     f.clock.0.send_replace(20_000);
-    two_ticks().await;
+    f.handler.timer_tick().await.unwrap();
     assert_eq!(f.get(id).await["outcome"], "access_asker_gone");
 }
 
@@ -2288,7 +2289,7 @@ async fn access_asker_uncertain_keeps_pending_with_bounded_backoff() {
             assert_eq!(f.runtime.asker_probes.lock().unwrap().len(), attempt + 1);
             now += delay;
             f.clock.0.send_replace(now);
-            // An empty page wraps the cursor; the following pass revisits the ask.
+            // A second pass at the same time must still respect the backoff.
             for _ in 0..2 {
                 f.handler.timer_tick().await.unwrap();
             }
@@ -2296,6 +2297,27 @@ async fn access_asker_uncertain_keeps_pending_with_bounded_backoff() {
             assert_eq!(f.get(&id).await["state"], "pending:user");
         }
     }
+}
+
+#[tokio::test(start_paused = true)]
+async fn slow_heads_do_not_keep_the_last_worker_waiting_forever() {
+    let f = Fixture::new(true).await;
+    let mut ids = Vec::new();
+    for n in 0..5 {
+        let mut params = request(Some("allow"));
+        params["call_key"] = json!(format!("worker-{n}"));
+        ids.push(f.ask(&stamp("aft", ScopeKind::Worker), params).await);
+    }
+    ids.sort();
+    *f.runtime.head_delay.lock().unwrap() = Duration::from_secs(2);
+    f.handler.timer_tick().await.unwrap();
+    // Let the first four checks age out before the next pass.
+    f.clock.0.send_replace(20_000);
+    *f.runtime.head_delay.lock().unwrap() = Duration::ZERO;
+    *f.runtime.life.lock().unwrap() = ScopeLife::Gone;
+    f.handler.timer_tick().await.unwrap();
+    assert_eq!(f.get(&ids[4]).await["outcome"], "access_head_gone");
+    assert_eq!(f.get(&ids[0]).await["state"], "pending:head");
 }
 
 #[tokio::test(start_paused = true)]

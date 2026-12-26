@@ -55,6 +55,7 @@ impl RecentlyChecked {
 #[derive(Default)]
 pub(super) struct Maintenance {
     after: Option<String>,
+    head_after: Option<String>,
     retry_at_ms: i64,
     attempts: u32,
     askers: RecentlyChecked,
@@ -978,7 +979,7 @@ impl Handler {
     pub(super) async fn access_maintenance(&self) -> Result<(), Refusal> {
         // Manual ticks share the cursor and retry delay with the timer.
         if let Ok(mut state) = self.inner.access_maintenance.try_lock() {
-            self.access_head_maintenance(&mut state.heads).await?;
+            self.access_head_maintenance(&mut state).await?;
             self.access_asker_maintenance(&mut state).await?;
         }
         // Not awaited: core can take seconds to answer, and the next tick has
@@ -987,27 +988,33 @@ impl Handler {
         Ok(())
     }
 
-    async fn access_head_maintenance(&self, checked: &mut RecentlyChecked) -> Result<(), Refusal> {
+    async fn access_head_maintenance(&self, state: &mut Maintenance) -> Result<(), Refusal> {
         let now = self.inner.options.clock.now_ms();
-        checked.forget_old(now);
+        state.heads.forget_old(now);
+        let page = self
+            .with_store(|store| {
+                store.access_pending_page(state.head_after.as_deref(), ASKER_BATCH_SIZE, true)
+            })
+            .await?;
         let deadline = tokio::time::Instant::now() + ASKER_PASS_BUDGET;
-        for record in self.with_store(ConsentStore::access_pending).await? {
+        for record in page.records {
             let Some(head) = &record.identity.head else {
                 continue;
             };
-            if record.state != "pending:head" || checked.contains(&record.elicitation_id, head) {
+            if state.heads.contains(&record.elicitation_id, head) {
+                state.head_after = Some(record.elicitation_id);
                 continue;
             }
             let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
             if remaining.is_zero() {
-                break;
+                return Ok(());
             }
             let life = tokio::time::timeout(
                 remaining.min(ASKER_PROBE_BUDGET),
                 self.access_runtime().describe(head),
             )
             .await;
-            checked.add(&record.elicitation_id, head, now);
+            state.heads.add(&record.elicitation_id, head, now);
             if matches!(life, Ok(Ok(ScopeLife::Gone))) {
                 if let Some(record) = self
                     .with_store(|store| {
@@ -1021,7 +1028,9 @@ impl Handler {
                     self.wake(&record.elicitation_id);
                 }
             }
+            state.head_after = Some(record.elicitation_id);
         }
+        state.head_after = page.after;
         Ok(())
     }
 
@@ -1031,17 +1040,16 @@ impl Handler {
             return Ok(());
         }
         state.askers.forget_old(now);
-        let records = self
-            .with_store(|store| store.access_pending_page(state.after.as_deref(), ASKER_BATCH_SIZE))
+        let page = self
+            .with_store(|store| {
+                store.access_pending_page(state.after.as_deref(), ASKER_BATCH_SIZE, false)
+            })
             .await?;
-        if records.is_empty() {
-            state.after = None;
-            return Ok(());
-        }
         let deadline = tokio::time::Instant::now() + ASKER_PASS_BUDGET;
         let mut unavailable = false;
         let mut asked = false;
-        for record in records {
+        let mut interrupted = false;
+        for record in page.records {
             let asker = &record.identity.asker;
             if state.askers.contains(&record.elicitation_id, asker) {
                 state.after = Some(record.elicitation_id);
@@ -1049,6 +1057,7 @@ impl Handler {
             }
             let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
             if remaining.is_zero() {
+                interrupted = true;
                 break;
             }
             let life = tokio::time::timeout(
@@ -1077,6 +1086,9 @@ impl Handler {
                 Ok(Ok(ScopeLife::Unknown)) | Ok(Err(_)) | Err(_) => unavailable = true,
             }
             state.after = Some(record.elicitation_id);
+        }
+        if !interrupted {
+            state.after = page.after;
         }
         if unavailable {
             state.retry_at_ms =
