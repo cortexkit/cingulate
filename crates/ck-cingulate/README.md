@@ -176,7 +176,7 @@ The separate in-process handler tests continue to prove handler concurrency.
 
 Engram backs up a module only when its data folder holds `engram-catalog.json`.
 The module writes its own catalog from the store descriptor on every start, so
-the file lands beside `store.db` (the parent of the descriptor's SQLite path)
+the file lands beside the SQLite database and names its actual file (normally `store.db`)
 and a fresh machine needs no hand step before its first backup. The catalog
 names one portable `whole-db` entry: Engram snapshots the live database through
 the SQLite backup API, which already covers the `-wal` and `-shm` sidecars and

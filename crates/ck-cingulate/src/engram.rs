@@ -13,7 +13,7 @@
 use std::{
     fs::OpenOptions,
     io::{self, Write},
-    path::{Path, PathBuf},
+    path::Path,
     time::{SystemTime, UNIX_EPOCH},
 };
 
@@ -36,54 +36,38 @@ pub enum CatalogWrite {
 /// The catalog is a typed document, serialised in field order, so the same
 /// content always produces the same bytes on every start and every machine.
 #[derive(Serialize)]
-struct Catalog {
+struct Catalog<'a> {
     schema_version: u8,
     module_id: &'static str,
-    entries: [Entry; 1],
+    entries: [Entry<'a>; 1],
 }
 
 #[derive(Serialize)]
-struct Entry {
+struct Entry<'a> {
     entry_id: &'static str,
     class: &'static str,
     mechanism: &'static str,
-    path: &'static str,
+    path: &'a str,
     writer_interaction: &'static str,
 }
 
-/// `path` is relative to the module's data folder, which is also where this
-/// catalog lives: the folder that holds `store.db`.
-const STORE_ENTRY: Entry = Entry {
-    entry_id: "cingulate/store",
-    class: "portable",
-    mechanism: "whole-db",
-    path: "store.db",
-    writer_interaction: "backup-api-live",
-};
-
-/// The exact bytes Engram should find. Deterministic by construction.
-fn catalog_bytes() -> Vec<u8> {
+/// Engram reads the filename relative to the folder holding the catalog.
+fn catalog_bytes(filename: &str) -> Vec<u8> {
     let catalog = Catalog {
         schema_version: 1,
         module_id: crate::MODULE_ID,
-        entries: [STORE_ENTRY],
+        entries: [Entry {
+            entry_id: "cingulate/store",
+            class: "portable",
+            mechanism: "whole-db",
+            path: filename,
+            writer_interaction: "backup-api-live",
+        }],
     };
     let mut bytes = serde_json::to_vec_pretty(&catalog)
         .expect("the backup catalog is a fixed document that always serialises");
     bytes.push(b'\n');
     bytes
-}
-
-/// The folder holding both `store.db` and the catalog. It comes from the
-/// descriptor's own SQLite path rather than a hard-coded home so the two files
-/// can never land in different folders, whichever supervisor supplied the
-/// store. A non-SQLite backend has no SQLite file to describe, so it has no
-/// catalog to write.
-fn data_folder(descriptor: &StorageDescriptor) -> Option<PathBuf> {
-    match &descriptor.backend {
-        StorageBackend::Sqlite { path } => Path::new(path).parent().map(Path::to_path_buf),
-        _ => None,
-    }
 }
 
 /// Write the catalog for this start, logging but never failing.
@@ -92,24 +76,37 @@ fn data_folder(descriptor: &StorageDescriptor) -> Option<PathBuf> {
 /// written would be worse than a missed backup, so the failure is a warning
 /// that names the path and the error and startup goes on.
 pub fn bootstrap_catalog(descriptor: &StorageDescriptor) {
-    let Some(folder) = data_folder(descriptor) else {
+    let StorageBackend::Sqlite { path } = &descriptor.backend else {
         return;
     };
-    if let Err(error) = write_catalog(&folder) {
+    let database = Path::new(path);
+    if let Err(error) = write_catalog(database) {
         tracing::warn!(
-            path = %folder.join(CATALOG_FILE).display(),
+            path = %database.with_file_name(CATALOG_FILE).display(),
             %error,
             "engram backup catalog not written; Engram will skip this module's store"
         );
     }
 }
 
-/// Write `CATALOG_FILE` inside `data_dir` unless it already holds exactly the
+/// Write `CATALOG_FILE` beside the database unless it already holds exactly the
 /// expected bytes. The folder is created owner-only and the file is written
 /// atomically, so a reader never sees a partial catalog.
-pub fn write_catalog(data_dir: &Path) -> io::Result<CatalogWrite> {
+pub fn write_catalog(database: &Path) -> io::Result<CatalogWrite> {
+    let data_dir = database
+        .parent()
+        .ok_or_else(|| invalid_input("database has no parent folder"))?;
+    let filename = database
+        .file_name()
+        .and_then(|name| name.to_str())
+        .ok_or_else(|| invalid_input("database has no filename"))?;
+    if filename.eq_ignore_ascii_case(CATALOG_FILE) {
+        return Err(invalid_input(
+            "database and catalog need different filenames",
+        ));
+    }
     let path = data_dir.join(CATALOG_FILE);
-    let bytes = catalog_bytes();
+    let bytes = catalog_bytes(filename);
     if std::fs::read(&path).is_ok_and(|existing| existing == bytes) {
         return Ok(CatalogWrite::Unchanged);
     }

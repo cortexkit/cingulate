@@ -50,6 +50,10 @@ impl Start {
     /// store descriptor this data home resolves to.
     async fn start(&self) -> Handler {
         let descriptor = storage_descriptor(None, self.data_home());
+        self.start_with(descriptor).await
+    }
+
+    async fn start_with(&self, descriptor: cingulate_store::StorageDescriptor) -> Handler {
         let handler = Handler::new(Options {
             sweep_timer: false,
             data_home: self.data_home().to_owned(),
@@ -90,6 +94,36 @@ async fn startup_on_an_empty_data_folder_creates_the_catalog() {
     // Windows has no mode bits; the catalog's privacy there is the folder's ACL.
     #[cfg(unix)]
     assert_eq!(mode(&start.catalog()), 0o600);
+}
+
+#[tokio::test]
+async fn the_catalog_names_the_database_in_the_supervisors_descriptor() {
+    let start = Start::new();
+    let database = start.folder().join("cards.sqlite");
+    let mut descriptor = storage_descriptor(None, start.data_home());
+    descriptor.backend = cingulate_store::StorageBackend::Sqlite {
+        path: database.to_str().unwrap().into(),
+    };
+    let handler = start.start_with(descriptor).await;
+    assert_eq!(handler.health_report().status, HealthStatus::Ok);
+    assert!(database.is_file());
+    assert_eq!(
+        fs::read_to_string(start.catalog()).unwrap(),
+        EXPECTED.replace("store.db", "cards.sqlite")
+    );
+}
+
+#[test]
+fn the_catalog_cannot_replace_the_database_itself() {
+    let start = Start::new();
+    fs::create_dir_all(start.folder()).unwrap();
+    fs::write(start.catalog(), b"existing database").unwrap();
+    let mut descriptor = storage_descriptor(None, start.data_home());
+    descriptor.backend = cingulate_store::StorageBackend::Sqlite {
+        path: start.catalog().to_str().unwrap().into(),
+    };
+    ck_cingulate::engram::bootstrap_catalog(&descriptor);
+    assert_eq!(fs::read(start.catalog()).unwrap(), b"existing database");
 }
 
 #[tokio::test]
