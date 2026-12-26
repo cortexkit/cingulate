@@ -774,6 +774,32 @@ async fn a_changed_tick_needs_a_new_signature() {
     assert_eq!(containers.len(), 2);
 }
 
+/// In 0.86 a renewal without the card cleared the card id on a delivery row.
+#[tokio::test]
+async fn an_answer_that_lost_one_of_its_permissions_is_not_served_with_the_rest() {
+    let c = Cards::open().await;
+    let id = c.file(install()).await;
+    let ticks = json!({"gmail": ["cedar"], "chat": ["cedar"]});
+    let picked = c.picked(&id, &ticks).await;
+    let grants: Vec<_> = picked["grants"].as_array().unwrap().iter().collect();
+    let answer = c.params(&id, "install", Some(&ticks), c.device.sign(&grants));
+    assert_eq!(c.answer(answer).await["ok"], true);
+    let lost = c.f.db().execute(
+        "UPDATE grant_card_outbox SET elicitation_id='', answered_sha256=NULL \
+         WHERE grant_id=(SELECT max(grant_id) FROM grant_card_outbox)",
+        [],
+    );
+    assert_eq!(lost.unwrap(), 1);
+    let feed = c.requester("consent.answers", json!({"since": 0})).await;
+    assert_eq!(
+        feed["records"],
+        json!([{"elicitation_id": id, "state": "expired", "settled_at": NOW}])
+    );
+    let read = json!({"elicitation_id": id});
+    c.f.unchanged_error(&carrier(), "consent.get", read, "elicitation_store_error")
+        .await;
+}
+
 #[tokio::test]
 async fn one_signature_over_what_was_ticked_before_is_refused() {
     let c = Cards::open().await;

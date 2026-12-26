@@ -2937,10 +2937,19 @@ impl Handler {
                     signature_list::mark(&mut value, &record, &list_modules, shown);
                     value
                 }
-                "consent.get" => store
-                    .get_owned_inputs(&stamp.owner(), id.expect("get id"), now)
-                    .map_err(store_error)?
-                    .requester_inputs_wire(self.block_until(id.expect("get id"))),
+                "consent.get" => {
+                    let owner = stamp.owner();
+                    // The card that was open under the key can have expired just now.
+                    let newest = match params["dedup_key"].as_str() {
+                        Some(key) => store.newest_under_key(&owner, key).map_err(store_error)?,
+                        None => None,
+                    };
+                    let id = newest.as_deref().or(id).expect("get id");
+                    store
+                        .get_owned_inputs(&owner, id, now)
+                        .map_err(store_error)?
+                        .requester_inputs_wire(self.block_until(id))
+                }
                 "consent.release_inputs" => {
                     store
                         .release_inputs(&stamp.owner(), id.expect("release id"))

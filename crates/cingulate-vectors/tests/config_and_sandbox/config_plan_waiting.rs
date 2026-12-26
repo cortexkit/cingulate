@@ -105,6 +105,38 @@ async fn the_key_finds_a_reopened_plan_before_a_newer_withdrawn_one() {
 }
 
 #[tokio::test]
+async fn the_key_does_not_find_a_reopened_plan_that_expires_with_the_read() {
+    let f = support::Fixture::open(None).await;
+    let filer = config_plan::filer();
+    let mut filing = config_plan_waiting::filing();
+    filing["expires_in_ms"] = json!(60_000);
+    let first = f.request(&filer, filing.clone()).await;
+    let answer = config_plan_local::signed_answer(&first, "approve", false);
+    assert_eq!(
+        f.ok(&config_plan::phone(), "consent.answer", answer).await["ok"],
+        true
+    );
+    filing["config_plan"]["base_revision"] = json!("43");
+    let second = f.request(&filer, filing).await;
+    f.ok(&filer, "consent.withdraw", json!({"elicitation_id":second}))
+        .await;
+    f.ok(
+        &filer,
+        "consent.report_unverified",
+        json!({"elicitation_id":first,"answer_seq":1,"code":"signature"}),
+    )
+    .await;
+    let key = json!({"dedup_key":config_plan_local::DEDUP_KEY});
+    let read = f.ok(&filer, "consent.get", key.clone()).await;
+    assert_eq!(read["elicitation_id"], first);
+    f.clock.set(support::NOW + 60_000);
+    for _ in 0..2 {
+        let read = f.ok(&filer, "consent.get", key.clone()).await;
+        assert_eq!(read["elicitation_id"], second);
+    }
+}
+
+#[tokio::test]
 async fn a_requester_finds_only_its_own_newest_card_by_key() {
     let f = support::Fixture::open(None).await;
     let filer = config_plan::filer();

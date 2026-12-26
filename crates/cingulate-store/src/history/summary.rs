@@ -5,14 +5,16 @@ use std::collections::{BTreeMap, BTreeSet};
 use cingulate_decode::{
     grant_prompt,
     hidden_characters::{is_sentence_hidden, is_strict_name_hidden},
-    option_grant_payloads, AccessRequest, ConfigFieldText, ConfigPlan, ConsentRequest, SecretUse,
+    AccessRequest, ConfigFieldText, ConfigPlan, ConsentRequest, SecretUse,
 };
 use cingulate_grant::{render, rule_text, GrantPayload, Holder};
 use cingulate_statements::{AccessChange, Body, Destination, LocalProgram, Statement};
 
 use super::{
     computer,
-    details::{placeholders, signed_options, statement, Result, Unreadable},
+    details::{
+        placeholders, signed_options, signed_payloads, statement, Named, Result, Unreadable,
+    },
     line, PLACEHOLDERS,
 };
 use crate::{access::common_folder, ElicitationRecord};
@@ -26,10 +28,7 @@ pub(super) fn of_card(record: &ElicitationRecord, choice: &str) -> Result<String
     let signed = signed_options(record, choice)?;
     let text = if !signed.is_empty() {
         // The title only says what was asked, for this computer.
-        let names = signed
-            .iter()
-            .filter_map(|grant| grant.body.subject_names.as_ref());
-        permissions(option_grant_payloads(&signed)?, names, false)
+        permissions(signed_payloads(&signed)?, false)
     } else if let Some(body) = &request.secret_use {
         secret_use(body)?
     } else if request.sandbox_escape.is_some() {
@@ -58,7 +57,9 @@ pub(super) fn of_card(record: &ElicitationRecord, choice: &str) -> Result<String
                 .unwrap_or(0);
             payloads.swap(0, place);
         }
-        permissions(payloads, grant.subject_names(), grant.alternatives())
+        let names = grant.subject_names();
+        let named = payloads.into_iter().map(|one| (one, names)).collect();
+        permissions(named, grant.alternatives())
     } else if let Some(plan) = &request.config_plan {
         config_plan(plan, request.field_texts.as_deref().unwrap_or_default())
     } else if let Some(package) = &request.package {
@@ -109,16 +110,11 @@ pub(crate) fn asked(request: &ConsentRequest) -> Option<String> {
 }
 
 /// The line of a permission card, with the forms that names replace later.
-pub(super) fn permissions<'a>(
-    payloads: Vec<GrantPayload>,
-    filed: impl IntoIterator<Item = &'a BTreeMap<String, String>>,
-    alternatives: bool,
-) -> String {
-    let names = placeholders(&payloads, filed);
-    let cards: Vec<_> = payloads
+pub(super) fn permissions(named: Vec<Named<'_>>, alternatives: bool) -> String {
+    let cards: Vec<_> = named
         .into_iter()
-        .map(|payload| {
-            let card = render(&payload, &names);
+        .map(|(payload, names)| {
+            let card = render(&payload, &placeholders(&payload, names));
             (payload, card)
         })
         .collect();

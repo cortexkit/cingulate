@@ -441,8 +441,9 @@ fn a_reader_that_is_ahead_of_a_restored_store_misses_no_answer() {
     drop(store);
 
     // Another owner can bring the global position past the lost one before
-    // either reader returns. Try polling with and without a delayed ack.
-    for late_ack in [false, true] {
+    // either reader returns. Try polling with and without a delayed ack, and with
+    // a lost cursor that lies among the new positions.
+    for (late_ack, seen) in [(false, seen), (true, seen), (true, 6500)] {
         fs::copy(&backup, path).unwrap();
         let store = open(6000);
         let missed = settle(&store);
@@ -465,6 +466,23 @@ fn a_reader_that_is_ahead_of_a_restored_store_misses_no_answer() {
         let outcomes = store.outcomes(seen, 100).unwrap();
         assert_eq!(outcomes.records.len(), 3);
         assert_eq!(outcomes.records[1]["elicitation_id"], missed);
+        drop(store);
+
+        // These pages can get lost on their way. The readers come back as before.
+        let store = open(9001);
+        assert_eq!(store.answers(&owner.owner, seen, 100).unwrap(), answers);
+        assert_eq!(store.outcomes(seen, 100).unwrap(), outcomes);
+        store.ack(&owner.owner, seen).unwrap();
+        assert_eq!(store.answers(&owner.owner, seen, 100).unwrap(), answers);
+        // Now one arrives, and what it brought can be acknowledged.
+        assert!(store
+            .answers(&owner.owner, answers.cursor, 100)
+            .unwrap()
+            .records
+            .is_empty());
+        store.ack(&owner.owner, answers.cursor).unwrap();
+        let again = store.answers(&owner.owner, 0, 100).unwrap();
+        assert!(again.records.is_empty());
     }
 }
 
@@ -856,8 +874,8 @@ fn work_put_off_by_a_clock_that_was_ahead_is_due_again() {
     let revoke = store
         .enqueue_grant_revoke("plexus", "grant", None, now + hours)
         .unwrap();
-    let id = revoke.event.revoke_id;
-    store.grant_revoke_published(&id, now + hours).unwrap();
+    let event = revoke.event;
+    store.grant_revoke_published(&event, now + hours).unwrap();
     let due = |now: i64| {
         store.sweep(now).unwrap();
         (
@@ -873,6 +891,6 @@ fn work_put_off_by_a_clock_that_was_ahead_is_due_again() {
     store
         .access_notice_result(&notice, &body, "transport", now)
         .unwrap();
-    store.grant_revoke_published(&id, now).unwrap();
+    store.grant_revoke_published(&event, now).unwrap();
     assert_eq!(due(now + 1), (0, true, 0));
 }

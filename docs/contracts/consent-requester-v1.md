@@ -289,13 +289,17 @@ Success: `{records: RequesterRecord[], cursor: integer, continuation?: integer}`
   withdrawals also consume positions. Individual records carry no row cursor.
   Positions grow within a store and may have gaps of any size. A restore can
   take them back, especially if the clock was also set back.
-* (0.87.0) `since` counts only up to the highest cursor this copy of the store
-  remembers serving to **this owner** on a nonempty page. Other owners' reads
-  do not advance that mark. `consent.outcomes` has its own mark. A missing mark
-  means the global position at upgrade, or 0 for a new store. The owner's mark
-  goes when its last card goes; the outcomes mark stays. If saving a mark fails,
-  the page is still served. After such a failure or a restore you may get a
-  record you already processed; handle repeats without acting twice.
+* (0.87.0) For **this owner**, the store remembers two positions: the last `cursor`
+  it sent with records, and the highest one with which you came back. A `since`
+  counts as it is if it is the first of them or not above the second. Any other
+  `since` counts as the second. So a cursor from before a restore cannot skip a
+  record, even if the reply with that record gets lost and you ask again.
+  Other owners' reads change neither position, and `consent.outcomes` has its own
+  two. Without them the global position at upgrade counts, or 0 for a new store.
+  They go when the owner's last card goes; those for outcomes stay. If saving them
+  fails, the page is still served. After such a failure, a restore, or a poll with
+  an older cursor you may get a record you already processed; handle repeats
+  without acting twice.
 * Each serialized page is below 3 MiB. On a partial page, `cursor` and
   `continuation` are the last returned row's position. Pass `continuation` as
   the next `since`; acknowledging that page cursor cannot discard unread rows.
@@ -334,11 +338,12 @@ Ack as soon as the answer is durably saved; reporting the effect may happen late
 `consent.report_execution` still accepts an acknowledged answered card while its
 record is retained. Ack neither reports execution nor extends retention.
 An acknowledged row is removed once the 24 hours have passed, an unacknowledged
-one 30 days after the settlement. Since 0.87.0 an acknowledgement is accepted
-only up to the same owner mark as `since`. In particular an empty page alone
-cannot advance acknowledgement over withdrawals. A future cursor never
-pre-acknowledges later settlements. Send only the `consent.answers` cursor of
-pages you processed, not a notification's `seq` or the `consent.outcomes` cursor.
+one 30 days after the settlement. Since 0.87.0 an acknowledged `cursor`
+counts by the same two positions as `since`. In particular the cursor of an empty
+page doesn't acknowledge withdrawals that settled after your last record. A future
+cursor never pre-acknowledges later settlements. Send only the `consent.answers`
+cursor of pages you processed, not a notification's `seq` or the
+`consent.outcomes` cursor.
 
 ## `consent.await`: wait without granting on timeout
 

@@ -632,8 +632,10 @@ leaves no room for the `refused` lines.
 For permissions given together, on a card or without one, a `Computers` line in
 `details` follows each consecutive group that counts on the same computers.
 When they all count on the same computers there is one such line.
-The summary and details use the subject id in place of a filed name that
-the permission card would ignore.
+A long list can be shortened like every other text. The card of an automation has
+no such line: each of its permissions says where that version of the automation runs.
+The summary and details name a subject as the card did for that permission, with the
+subject id in place of a filed name that the card would ignore.
 
 `code: true` on a line of `facts`, `details` or `refused` says that its `value` is a
 command, to be shown in a fixed typeface. Approvals sets it only where it wrote the

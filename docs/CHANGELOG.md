@@ -16,7 +16,8 @@ Cards and answers:
 
 - An answered card says whether the choice counts on all your computers or only on this one. Before, that
   depended on the app that showed the card, so a phone could say something else than the history.
-- Sending the same answer again still works when another device shared the permission first.
+- Sending the same answer again still works when another device shared the permission first, for answers
+  given from this version on.
 - The list of open cards waits at most half a second for names, even when it needs both Fonso and computer names.
 - A macOS folder card that two sessions asked for stays open when the first one ends, and never shows the first
   Fonso's name for the second one.
@@ -31,14 +32,16 @@ History:
 - It says "Allowed in part" even when the list of what you left out didn't fit.
 - It looks up all Fonso names of a page at once. Many Fonsos that are gone no longer hide the names of the others.
 - When you remove a permission of a module you installed, it shows the module's id beside its name.
-- It uses a name only if the card showed it, too, and not a very long or invisible one.
-- A removal is in the history even if you close the page before the service has answered, and it is in it once.
+- It names what a permission is for exactly as the card did, so not with a name too long or invisible to show.
+- A removal is in the history even if you close the page before the service has answered, and it is in it once,
+  also if two pages ask for it at the same moment.
 - After you delete the history, the name of a device doesn't come back through a late or repeated answer.
 
 Removing permissions:
 
 - Removing a permission no longer says it was already gone when the message bus is quicker than the service.
-- A slow reply no longer puts a removed permission back on the list shown when its service is offline.
+- A slow reply no longer puts a removed permission back on the list shown when its service is offline, and a
+  removal no longer hides the other permissions that came with that reply.
 - Removing permissions of several services together checks up to four services at once and asks for your
   device's name only once.
 - If a permission ends while you prepare to confirm it, Approvals says that it changed, not that it's too large.
@@ -56,12 +59,13 @@ Permissions for all computers:
 
 For the services that ask:
 
-- One answer whose signed permission is lost or can't be read no longer stops the list of the others. It comes
-  without its content, as it would after a day.
-- After a restore from a backup, a service misses no answer, even if the clock was set back as well. Approvals
-  remembers how far each service has read. An answer can come a second time.
+- One answer whose signed permissions are lost in whole or in part, or can't be read, no longer stops the list
+  of the others. It comes without its content, as it would after a day.
+- After a restore from a backup, a service misses no answer, even if the clock was set back as well or a reply
+  gets lost. Approvals remembers how far each service has read. An answer can come a second time.
 - `consent.get` by key finds a settings card that opened again, even if a newer one was withdrawn.
-- After the history was deleted, `consent.outcomes` still says for a day that a card was closed.
+- After the history was deleted, `consent.outcomes` still says until a day after a card was closed that it was.
+- The key that a service files a card under goes together with the card's content, a day after it was closed.
 - `consent.app_features` refuses when Approvals can't save what an app has just named, instead of answering
   with an older list.
 - A list page stays below 3 MiB even when an app names many features.

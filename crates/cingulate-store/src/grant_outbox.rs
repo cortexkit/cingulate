@@ -10,6 +10,7 @@ pub struct PendingGrant {
     pub container: Vec<u8>,
     pub retry_at_ms: i64,
     pub failed_attempts: u32,
+    pub deliver_until_ms: Option<i64>,
 }
 
 pub enum GrantOutboxResult {
@@ -60,10 +61,10 @@ impl ConsentStore {
         self.transaction(|tx| {
             expire(tx, now_ms)?;
             Ok(tx.query_row(
-                "SELECT grant_id, container, retry_at_ms, failed_attempts FROM grant_card_outbox \
+                "SELECT grant_id, container, retry_at_ms, failed_attempts, deliver_until_ms FROM grant_card_outbox \
                  WHERE state='unpublished' ORDER BY retry_at_ms, grant_id LIMIT 1",
                 [],
-                |row| Ok(PendingGrant { id: row.get(0)?, container: row.get(1)?, retry_at_ms: row.get(2)?, failed_attempts: row.get(3)? }),
+                |row| Ok(PendingGrant { id: row.get(0)?, container: row.get(1)?, retry_at_ms: row.get(2)?, failed_attempts: row.get(3)?, deliver_until_ms: row.get(4)? }),
             ).optional()?)
         })
     }

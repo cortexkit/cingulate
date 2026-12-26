@@ -59,9 +59,12 @@ pub(crate) fn permissions<'a>(
             about::holders(payload, &mut ids);
         }
         let mut lines = Vec::new();
-        let refs: Vec<_> = payloads.iter().collect();
-        details::permissions(&refs, Some(&names), None, &mut lines);
-        let text = summary::permissions(payloads, Some(&names), false);
+        let named: Vec<_> = payloads
+            .into_iter()
+            .map(|one| (one, Some(&names)))
+            .collect();
+        details::permissions(&named, None, &mut lines);
+        let text = summary::permissions(named, false);
         Entry {
             summary: summary::short(&text),
             details: lines,

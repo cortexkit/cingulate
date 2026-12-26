@@ -91,6 +91,42 @@ fn history_uses_only_subject_names_that_the_permission_card_shows() {
 }
 
 #[test]
+fn each_permission_of_a_card_keeps_the_name_that_it_showed() {
+    let f = Scratch::new();
+    let mut section = section("gmail", 2, "plexus", 1000);
+    section["grant"]["subject_names"] = json!({PACKAGE: "Google Mail"});
+    let mut card = install_card(vec![section]);
+    let mut grant = Permission::new(1, "plexus", 1000).filed();
+    grant["subject_names"] = json!({PACKAGE: "Gmail"});
+    card["options"][0]["grant"] = grant;
+    card["options"][0]["local_label"] = json!("Install on this computer");
+    let id = f.file(card);
+    let selections = json!({"gmail":["marble"]});
+    let signatures = sign(&f, &id, "install", Some(&selections));
+    let digest = json!("picks-1");
+    let answer = CardPicksAnswer {
+        selections: Some(&selections),
+        digest: Some(&digest),
+        ..CardPicksAnswer::default()
+    };
+    f.db()
+        .answer_signed_options(
+            &id,
+            "install",
+            phone(),
+            None,
+            None,
+            answer,
+            &signatures,
+            1001,
+        )
+        .unwrap();
+    let details = f.entry(&id)["details"].clone();
+    assert_eq!(details[0]["value"], "Gmail · Can send: Send an email");
+    assert_eq!(details[1]["value"], "Google Mail · Can read: Read");
+}
+
+#[test]
 fn an_app_reads_the_signed_label_without_loading_the_permission() {
     let f = Scratch::new();
     let id = f.file(always());

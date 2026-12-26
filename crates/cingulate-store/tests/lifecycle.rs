@@ -1492,6 +1492,19 @@ fn a_feed_page_reads_no_card_behind_the_first_that_does_not_fit() {
         let first = page().unwrap();
         assert_eq!(first.records.len(), 2);
         assert_eq!((first.cursor, first.continuation), (2, Some(2)));
+        // Reading all pages works a second time, after the last one was served.
+        for _ in 0..2 {
+            let (mut since, mut read) = (0, 0);
+            for _ in 0..3 {
+                let page = match own {
+                    true => store.answers(&owner.owner, since, 101),
+                    false => store.outcomes(since, 101),
+                };
+                let page = page.unwrap();
+                (since, read) = (page.cursor, read + page.records.len());
+            }
+            assert_eq!((since, read), (5, 5));
+        }
         // Bytes in the place of a text can't be converted, so the page fails for
         // exactly the cards that it reads.
         let read = ids.iter().filter(|id| {

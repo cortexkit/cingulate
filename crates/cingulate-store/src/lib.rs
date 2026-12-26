@@ -1994,8 +1994,9 @@ impl ConsentStore {
                 Some(owner) => ("answers", owner, OWNER_FEED),
                 None => ("outcomes", "", OUTCOMES_FEED),
             };
-            let served = served_position(&tx, feed, reader)?;
-            let since = since.min(served);
+            let mark = FeedMark::load(&tx, feed, reader)?;
+            let since = mark.limit(since);
+            let received = mark.received.max(since);
             let mut stmt = tx.prepare(sql)?;
             let mut rows = stmt.query(params![since, owner])?;
             let mut records = Vec::new();
@@ -2050,12 +2051,12 @@ impl ConsentStore {
             tx.commit()?;
             // Write separately: a full disk may cause a repeat, but must not
             // keep a reader from getting the answers it came for.
-            if !records.is_empty() && cursor > served {
+            let served = if records.is_empty() { mark.served } else { cursor };
+            if served != mark.served || received != mark.received {
                 if let Err(error) = conn.execute(
-                    "INSERT INTO answer_feed_positions (feed,owner,position) VALUES (?1,?2,?3) \
-                     ON CONFLICT(feed,owner) DO UPDATE SET position=excluded.position \
-                     WHERE position<excluded.position",
-                    params![feed, reader, cursor],
+                    "INSERT INTO answer_feed_positions (feed,owner,served,received) VALUES (?1,?2,?3,?4) \
+                     ON CONFLICT(feed,owner) DO UPDATE SET served=excluded.served, received=excluded.received",
+                    params![feed, reader, served, received],
                 ) {
                     tracing::warn!(%error, "could not remember the feed position; answers may repeat");
                 }
@@ -2076,7 +2077,7 @@ impl ConsentStore {
             ));
         }
         self.transaction(|tx| {
-            let cursor = cursor.min(served_position(tx, "answers", owner)?);
+            let cursor = FeedMark::load(tx, "answers", owner)?.limit(cursor);
             tx.execute(
                 // A repeat must not write: every written row wakes all open watches, even
                 // if its value stays the same.
@@ -2595,15 +2596,40 @@ fn close_notices(conn: &Connection, id: &str, now_ms: i64) -> Result<()> {
     Ok(())
 }
 
-/// A restored reader cannot have read beyond the last page served to it
-/// in this copy, even if other settlements have caught up with its cursor.
-fn served_position(conn: &Connection, feed: &str, owner: &str) -> Result<i64> {
-    Ok(conn.query_row(
-        "SELECT COALESCE((SELECT position FROM answer_feed_positions WHERE feed=?1 AND owner=?2), \
-                         (SELECT position FROM answer_feed_positions WHERE feed='baseline' AND owner=''))",
-        params![feed, owner],
-        |row| row.get(0),
-    )?)
+/// How far this copy of the store has got with one reader of a feed.
+struct FeedMark {
+    /// The last cursor it was sent with records.
+    served: i64,
+    /// The highest cursor with which it has come back.
+    received: i64,
+}
+
+impl FeedMark {
+    fn load(conn: &Connection, feed: &str, owner: &str) -> Result<Self> {
+        Ok(conn.query_row(
+            "SELECT served, received FROM answer_feed_positions \
+             WHERE (feed=?1 AND owner=?2) OR (feed='baseline' AND owner='') \
+             ORDER BY feed='baseline' LIMIT 1",
+            params![feed, owner],
+            |row| {
+                Ok(Self {
+                    served: row.get(0)?,
+                    received: row.get(1)?,
+                })
+            },
+        )?)
+    }
+
+    /// Any other cursor comes from an empty page or from before a restore, even if
+    /// newer settlements have caught up with it. It doesn't prove that the last page
+    /// arrived: the reply can have been lost.
+    fn limit(&self, cursor: i64) -> i64 {
+        if cursor == self.served {
+            cursor
+        } else {
+            cursor.min(self.received)
+        }
+    }
 }
 
 /// The global high-water position, also for an empty page.
@@ -2684,7 +2710,7 @@ fn prune(conn: &Connection, now_ms: i64, change_log_rows: i64) -> Result<()> {
     // Only cards that still have their content. SQLite counts a row as written
     // even when the value stays the same, and that count wakes every open watch.
     conn.execute(
-        "UPDATE elicitation_records SET record_json=NULL \
+        "UPDATE elicitation_records SET record_json=NULL, dedup_key=NULL \
          WHERE settled_at_ms<=?1 AND record_json IS NOT NULL",
         [day_old],
     )?;

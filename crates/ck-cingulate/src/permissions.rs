@@ -931,6 +931,7 @@ impl Handler {
             prepared,
         } in removals
         {
+            let one_at_a_time = self.inner.grant_revokes.removing.lock().await;
             let row = prepared.snapshot.as_ref();
             let repeated = prepared.queued.is_some()
                 || self
@@ -986,6 +987,7 @@ impl Handler {
                 )
                 .await;
             }
+            drop(one_at_a_time);
             if let Some(stored) = stored {
                 stored.send().await;
             }

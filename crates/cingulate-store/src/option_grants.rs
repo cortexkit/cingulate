@@ -51,11 +51,12 @@ pub(super) fn load(
         return Ok(None);
     };
     let mut containers = Vec::new();
-    for grant in record
+    let taken = record
         .request
         .taken_option_grants(choice, record.selections.as_ref())
-        .map_err(Error::Refused)?
-    {
+        .map_err(Error::Refused)?;
+    let count = taken.len();
+    for grant in taken {
         let container = conn
             .query_row(
                 "SELECT container FROM grant_card_outbox WHERE elicitation_id=?1 AND grant_id=?2",
@@ -68,6 +69,11 @@ pub(super) fn load(
             section: grant.section,
             container,
         }));
+    }
+    // An answer signs all of them or none. If only some are left, the others were
+    // lost, and the requester must not take the rest for the whole answer.
+    if !containers.is_empty() && containers.len() < count {
+        return Err(rusqlite::Error::QueryReturnedNoRows.into());
     }
     Ok((!containers.is_empty()).then_some(containers))
 }

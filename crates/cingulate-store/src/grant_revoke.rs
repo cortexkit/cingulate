@@ -355,12 +355,15 @@ impl ConsentStore {
     }
 
     /// Call only after JetStream acknowledges storing the event.
-    pub fn grant_revoke_published(&self, revoke_id: &str, now_ms: i64) -> Result<()> {
+    /// The receipt counts only for the event as it was sent. A repeated request can
+    /// have added a device check to it meanwhile, and that one still has to go out.
+    pub fn grant_revoke_published(&self, event: &GrantRevoke, now_ms: i64) -> Result<()> {
         self.transaction(|tx| {
             tx.execute(
                 "UPDATE grant_revokes SET last_published_at_ms=?2 WHERE revoke_id=?1 \
-                 AND (last_published_at_ms IS NULL OR last_published_at_ms<?2)",
-                params![revoke_id, now_ms],
+                 AND (last_published_at_ms IS NULL OR last_published_at_ms<?2) \
+                 AND device_check=?3",
+                params![event.revoke_id, now_ms, event.check.is_some()],
             )?;
             Ok(())
         })

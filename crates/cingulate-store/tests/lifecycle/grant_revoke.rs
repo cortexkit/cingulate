@@ -20,9 +20,7 @@ fn delayed_confirmation_after_restore_does_not_clear_new_revoke() {
     let first = store
         .enqueue_grant_revoke("plexus", "grant", Some(80), 100)
         .unwrap();
-    store
-        .grant_revoke_published(&first.event.revoke_id, 101)
-        .unwrap();
+    store.grant_revoke_published(&first.event, 101).unwrap();
     drop(store);
 
     // Restore the two tables to their state before the first revoke was queued.
@@ -90,9 +88,7 @@ fn checked_revoke_is_kept_across_reopen_and_upgrades_an_unchecked_pending_revoke
         .enqueue_revoke("plexus", "deny", Some(80), 100, None, None)
         .unwrap();
     assert_eq!(unchecked.event.check, None);
-    store
-        .grant_revoke_published(&unchecked.event.revoke_id, 101)
-        .unwrap();
+    store.grant_revoke_published(&unchecked.event, 101).unwrap();
     let checked = store
         .enqueue_revoke(
             "plexus",
@@ -117,9 +113,11 @@ fn checked_revoke_is_kept_across_reopen_and_upgrades_an_unchecked_pending_revoke
         .unwrap()
         .get("check")
         .is_none());
-    store
-        .grant_revoke_published(&checked.event.revoke_id, 103)
-        .unwrap();
+    // The receipt for the event without the check can arrive only now.
+    store.grant_revoke_published(&unchecked.event, 102).unwrap();
+    assert_eq!(store.grant_revokes_due(0).unwrap().len(), 1);
+    store.grant_revoke_published(&checked.event, 103).unwrap();
+    assert!(store.grant_revokes_due(0).unwrap().is_empty());
     drop(store);
 
     let (store, _) = scratch.open(110);
@@ -174,9 +172,7 @@ fn checked_all_computers_removal_upgrades_or_replaces_an_unchecked_revoke() {
             None,
         )
         .unwrap();
-    store
-        .grant_revoke_published(&unchecked.event.revoke_id, 101)
-        .unwrap();
+    store.grant_revoke_published(&unchecked.event, 101).unwrap();
     assert_eq!(kept_revoke(), unchecked.event.revoke_id);
 
     // Still pending without the check: the same revoke gains it and is due again.
@@ -398,9 +394,7 @@ fn grant_revoke_outbox_survives_reopen_and_dedupes_until_confirmation() {
         store.grant_revokes_due(0).unwrap().as_slice(),
         std::slice::from_ref(&first)
     );
-    store
-        .grant_revoke_published(&first.event.revoke_id, 105)
-        .unwrap();
+    store.grant_revoke_published(&first.event, 105).unwrap();
     drop(store);
 
     let (store, _) = scratch.open(110);
@@ -707,9 +701,7 @@ fn kept_regranted_after_renewal_queues_a_replacement_for_the_newest_request() {
     let first = store
         .enqueue_grant_revoke("plexus", "grant", Some(80), 100)
         .unwrap();
-    store
-        .grant_revoke_published(&first.event.revoke_id, 101)
-        .unwrap();
+    store.grant_revoke_published(&first.event, 101).unwrap();
     let renewed = store
         .enqueue_grant_revoke("plexus", "grant", Some(180), 200)
         .unwrap();
@@ -837,9 +829,7 @@ fn renewal_that_adds_the_check_replaces_check_required_with_a_checked_revoke() {
     let first = store
         .enqueue_revoke("plexus", "deny", Some(80), 100, None, None)
         .unwrap();
-    store
-        .grant_revoke_published(&first.event.revoke_id, 101)
-        .unwrap();
+    store.grant_revoke_published(&first.event, 101).unwrap();
     let renewed = store
         .enqueue_revoke(
             "plexus",

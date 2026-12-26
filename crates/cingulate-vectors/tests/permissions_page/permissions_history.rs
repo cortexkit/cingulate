@@ -334,6 +334,73 @@ async fn the_module_is_called_before_it_hears_of_the_removal_over_the_bus() {
     }
 }
 
+/// Two pages can ask for the same removal at once. If the second call overtook the
+/// first, each would find that the other one had removed it.
+#[tokio::test]
+async fn two_removals_at_once_leave_one_entry() {
+    use tokio::sync::Notify;
+
+    #[derive(Default)]
+    struct Overtaking {
+        calls: usize,
+        removed: bool,
+    }
+    struct Service {
+        module: Runtime,
+        state: Mutex<Overtaking>,
+        second: Notify,
+    }
+
+    #[async_trait]
+    impl PermissionsRuntime for Service {
+        async fn catalog(&self) -> Result<PermissionsCatalog, String> {
+            self.module.catalog().await
+        }
+
+        async fn call(
+            &self,
+            module: &str,
+            method: &str,
+            params: Value,
+        ) -> Result<Value, PermissionsCallError> {
+            if method != "permissions.revoke" {
+                return self.module.call(module, method, params).await;
+            }
+            let first = {
+                let mut state = self.state.lock().unwrap();
+                state.calls += 1;
+                state.calls == 1
+            };
+            if first {
+                // Give the second call time to overtake this one.
+                let wait = std::time::Duration::from_millis(200);
+                let _ = tokio::time::timeout(wait, self.second.notified()).await;
+            }
+            let gone = std::mem::replace(&mut self.state.lock().unwrap().removed, true);
+            if !first {
+                self.second.notify_one();
+            }
+            Ok(json!({"outcome": if gone { "not_found" } else { "revoked" }}))
+        }
+    }
+
+    let target = json!({"module":"plexus","id":"mail"});
+    for params in [
+        target.clone(),
+        json!({"scope":"this_computer","targets":[target]}),
+    ] {
+        let service = Arc::new(Service {
+            module: Runtime::new(vec![mail_module(json!([mail("mail")]))]),
+            state: Mutex::default(),
+            second: Notify::new(),
+        });
+        let f = DurableFixture::open(service.clone(), false).await;
+        tokio::join!(revoke(&f, params.clone()), revoke(&f, params));
+        assert_eq!(service.state.lock().unwrap().calls, 2);
+        assert_eq!(entries(&f).await.len(), 1);
+    }
+}
+
 #[tokio::test]
 async fn closing_the_page_during_the_call_still_records_the_removal_before_publication() {
     use subc_client_rs::test_support::ModuleHarness;

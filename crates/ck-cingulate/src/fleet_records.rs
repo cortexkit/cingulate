@@ -224,6 +224,10 @@ impl Handler {
                 row.retry_at_ms.saturating_sub(now) as u64,
             )));
         }
+        // Reading it can take a while on a busy disk or across a sleep.
+        if (row.deliver_until_ms).is_some_and(|deadline| clock.now_ms() > deadline) {
+            return Ok(Some(Duration::ZERO));
+        }
         let id = row.id;
         let value = BucketValue::from_container(row.container);
         let failed_attempts = row.failed_attempts;

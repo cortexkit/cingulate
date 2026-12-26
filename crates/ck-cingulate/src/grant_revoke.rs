@@ -64,6 +64,10 @@ pub(super) struct State {
     // A repeat may add a device check to the event while the previous
     // version is being sent. That is a new delivery, not a duplicate.
     sending: StdMutex<BTreeSet<(String, bool)>>,
+    // Two overlapping calls for the same row can each find that the other one
+    // removed it, and then neither writes it into the history. Removals are rare
+    // and take moments, so they simply wait for each other.
+    pub(super) removing: tokio::sync::Mutex<()>,
     inventory_order: AtomicU64,
     inventory: StdMutex<Inventory>,
 }
@@ -98,12 +102,38 @@ impl Drop for Sending<'_> {
 struct Inventory {
     last_complete_catalog: Option<(u64, BTreeSet<String>)>,
     reads: BTreeMap<String, LastRead>,
-    // A removal can finish before even the first inventory read returns.
-    removed_at: BTreeMap<String, u64>,
+    // Removals that a list requested before them can still contain. A removal can
+    // finish before even the first inventory read returns.
+    removed: BTreeMap<String, Vec<Removal>>,
     // When each listed permission was given, by module and row id, for the
     // removal of a permission that no other computer shares. Only the page
     // fills it, so a read made for a removal doesn't change that event.
     page_granted_at_ms: BTreeMap<String, BTreeMap<String, i64>>,
+}
+
+struct Removal {
+    order: u64,
+    id: String,
+    applied_at_ms: Option<i64>,
+    fleet: Option<FleetRevoke>,
+}
+
+impl Removal {
+    /// Whether it took this row of a list requested at `started_ms`. Only a later
+    /// request or a grant given again proves that the row is newer.
+    fn took(&self, row: &Value, started_ms: i64) -> bool {
+        row["id"] == self.id.as_str()
+            && self.applied_at_ms.is_none_or(|applied| {
+                applied >= started_ms
+                    && row["granted_at_ms"]
+                        .as_i64()
+                        .is_none_or(|given| given <= applied)
+            })
+            && self.fleet.as_ref().is_none_or(|fleet| {
+                row["fleet"]["grant_id"] == fleet.grant_id
+                    && row["fleet"]["row_key"] == fleet.row_key
+            })
+    }
 }
 
 #[derive(Clone)]
@@ -143,9 +173,9 @@ impl State {
         inventory
             .page_granted_at_ms
             .retain(|module, _| modules.contains(module));
-        inventory
-            .removed_at
-            .retain(|module, removed| *removed > order || modules.contains(module));
+        inventory.removed.retain(|module, removed| {
+            modules.contains(module) || removed.iter().any(|removal| removal.order > order)
+        });
         inventory.last_complete_catalog = Some((order, modules));
     }
 
@@ -161,17 +191,19 @@ impl State {
         let mut inventory = self.inventory.lock().expect("grant inventory lock");
         if inventory.excludes(catalog_order, module)
             || inventory
-                .removed_at
-                .get(module)
-                .is_some_and(|removed| *removed > order)
-            || inventory
                 .reads
                 .get(module)
                 .is_some_and(|read| read.order > order)
         {
             return;
         }
-        inventory.removed_at.remove(module);
+        let removed = inventory.removed.entry(module.into()).or_default();
+        removed.retain(|removal| removal.order > order);
+        let rows = rows
+            .iter()
+            .filter(|row| !removed.iter().any(|removal| removal.took(row, started_ms)))
+            .cloned()
+            .collect();
         inventory.reads.insert(
             module.into(),
             LastRead {
@@ -179,7 +211,7 @@ impl State {
                 order,
                 started_ms,
                 read_at_ms,
-                rows: rows.to_vec(),
+                rows,
                 incomplete,
             },
         );
@@ -201,29 +233,19 @@ impl State {
         applied_at_ms: Option<i64>,
         fleet: Option<&FleetRevoke>,
     ) {
+        let removal = Removal {
+            order: self.inventory_order(),
+            id: id.into(),
+            applied_at_ms,
+            fleet: fleet.cloned(),
+        };
         let mut inventory = self.inventory.lock().expect("grant inventory lock");
         if let Some(read) = inventory.reads.get_mut(module) {
-            // A list requested before the removal can arrive afterwards. Only
-            // a later request or a grant given again proves the row is newer.
-            if applied_at_ms.is_some_and(|applied| applied < read.started_ms) {
-                return;
-            }
-            read.rows.retain(|row| {
-                row["id"] != id
-                    || applied_at_ms.is_some_and(|applied| {
-                        row["granted_at_ms"]
-                            .as_i64()
-                            .is_some_and(|given| given > applied)
-                    })
-                    || fleet.is_some_and(|fleet| {
-                        row["fleet"]["grant_id"] != fleet.grant_id
-                            || row["fleet"]["row_key"] != fleet.row_key
-                    })
-            });
+            let started_ms = read.started_ms;
+            read.rows.retain(|row| !removal.took(row, started_ms));
         }
-        inventory
-            .removed_at
-            .insert(module.to_owned(), self.inventory_order());
+        let removed = inventory.removed.entry(module.into()).or_default();
+        removed.push(removal);
     }
 
     pub(super) fn observe_page(
@@ -504,10 +526,7 @@ impl Handler {
             Ok(Ok(())) => {
                 if let Err(error) = self
                     .with_store(|store| {
-                        store.grant_revoke_published(
-                            &event.revoke_id,
-                            self.inner.options.clock.now_ms(),
-                        )
+                        store.grant_revoke_published(event, self.inner.options.clock.now_ms())
                     })
                     .await
                 {

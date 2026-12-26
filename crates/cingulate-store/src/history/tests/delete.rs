@@ -184,6 +184,21 @@ fn a_deleted_answer_leaves_only_a_tombstone_until_a_day_after_settlement() {
 }
 
 #[test]
+fn the_key_of_a_withdrawn_card_goes_with_its_content() {
+    let f = Scratch::new();
+    let mut card = marked("Snowdrop");
+    card["dedup_key"] = json!("Snowdrop-key");
+    let id = f.file(card);
+    f.db().withdraw("owner", &id, 1001).unwrap();
+    let expires = 1001 + RETENTION_MS;
+    f.db().sweep(expires).unwrap();
+    f.db().delete_history(PERSON, expires).unwrap();
+    assert!(!holds(&on_disk(&f), "Snowdrop"));
+    // The settlement itself stays for a requester that hasn't acknowledged it.
+    assert!(f.db().owner(&id).unwrap().is_some());
+}
+
+#[test]
 fn settled_requests_stay_when_nobody_deletes_the_history() {
     let f = Scratch::new();
     let id = marked_ask(&f, "kept");

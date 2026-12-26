@@ -92,7 +92,7 @@ pub(super) fn of_card(record: &ElicitationRecord, choice: &str) -> Result<Asked>
         }
         for grant in &flow.grants {
             let payload = grant.body.payload()?;
-            let card = render(&payload, &placeholders([&payload], None));
+            let card = render(&payload, &placeholders(&payload, None));
             details.extend(rows(&payload, &card.rows, None));
         }
     }
@@ -100,14 +100,7 @@ pub(super) fn of_card(record: &ElicitationRecord, choice: &str) -> Result<Asked>
         secret_use(body, record.secret_use_answer.as_ref(), &mut asked)?;
     }
     let signed = signed_options(record, choice)?;
-    // A new line for the computers only where they differ from the ones before.
-    for same_computers in
-        signed_payloads(&signed)?.chunk_by(|(a, _), (b, _)| a.computers() == b.computers())
-    {
-        let payloads: Vec<_> = same_computers.iter().map(|(payload, _)| payload).collect();
-        let names = same_computers.iter().filter_map(|(_, names)| *names);
-        permissions(&payloads, names, None, &mut asked.details);
-    }
+    permissions(&signed_payloads(&signed)?, None, &mut asked.details);
     Ok(asked)
 }
 
@@ -122,9 +115,12 @@ pub(super) fn signed_options(record: &ElicitationRecord, choice: &str) -> Result
         .taken_option_grants(choice, record.selections.as_ref())?)
 }
 
+/// A permission and the names that were filed with it. Two permissions on one card
+/// can name the same subject differently, and the card shows each with its own.
+pub(super) type Named<'a> = (GrantPayload, Option<&'a FiledNames>);
 type FiledNames = BTreeMap<String, String>;
 
-fn signed_payloads(signed: &[OptionGrant]) -> Result<Vec<(GrantPayload, Option<&FiledNames>)>> {
+pub(super) fn signed_payloads(signed: &[OptionGrant]) -> Result<Vec<Named<'_>>> {
     signed
         .iter()
         .map(|grant| Ok((grant.body.payload()?, grant.body.subject_names.as_ref())))
@@ -432,27 +428,27 @@ fn grant_card(grant: &GrantRequest, choice: &str, details: &mut Vec<Pair>) -> Re
         }
         payloads = payloads.drain(chosen.unwrap_or(0)..).take(1).collect();
     }
-    let payloads: Vec<_> = payloads.iter().collect();
-    permissions(&payloads, grant.subject_names(), coverage, details);
+    let names = grant.subject_names();
+    let named: Vec<_> = payloads.into_iter().map(|one| (one, names)).collect();
+    permissions(&named, coverage, details);
     Ok(())
 }
 
 /// The rows of permissions, and the computers on which they count.
-pub(super) fn permissions<'a>(
-    payloads: &[&GrantPayload],
-    filed: impl IntoIterator<Item = &'a FiledNames>,
+pub(super) fn permissions(
+    named: &[Named<'_>],
     coverage: Option<Coverage>,
     details: &mut Vec<Pair>,
 ) {
-    let names = placeholders(payloads.iter().copied(), filed);
     // Keep filing order. A single combined list would lose which permission
     // counts on which computer when the records have different destinations.
-    for group in payloads.chunk_by(|a, b| a.computers() == b.computers()) {
-        for payload in group {
-            let card = render(payload, &names);
+    for group in named.chunk_by(|(a, _), (b, _)| a.computers() == b.computers()) {
+        for (payload, names) in group {
+            let card = render(payload, &placeholders(payload, *names));
             details.extend(rows(payload, &card.rows, coverage));
         }
-        let computers: Vec<_> = group[0].computers().iter().map(|id| computer(id)).collect();
+        let computers = group[0].0.computers().iter();
+        let computers: Vec<_> = computers.map(|id| computer(id)).collect();
         details.push(pair("Computers", computers.join(", ")));
     }
 }
@@ -467,32 +463,27 @@ pub(super) enum Coverage {
 
 /// Names for `render`: the ones that the filing brought along, and for computers
 /// and Fonsos the forms that are replaced when the history is read.
-pub(super) fn placeholders<'a, 'b>(
-    payloads: impl IntoIterator<Item = &'a GrantPayload>,
-    filed: impl IntoIterator<Item = &'b FiledNames>,
-) -> Names {
+pub(super) fn placeholders(payload: &GrantPayload, filed: Option<&FiledNames>) -> Names {
     let name = |name: String| Name {
         name,
         source: "history".into(),
     };
     let mut names = Names::default();
-    for payload in payloads {
-        let mut machines = payload.computers().to_vec();
-        for row in payload.rows() {
-            match row.holder() {
-                Holder::Agent { agent_id, .. } => {
-                    names.agents.insert(agent_id.clone(), name(agent(agent_id)));
-                }
-                Holder::Flow { machine_id, .. } => machines.push(machine_id.clone()),
-                _ => {}
+    let mut machines = payload.computers().to_vec();
+    for row in payload.rows() {
+        match row.holder() {
+            Holder::Agent { agent_id, .. } => {
+                names.agents.insert(agent_id.clone(), name(agent(agent_id)));
             }
-            let destination = row.subject().destination.as_ref();
-            machines.extend(destination.and_then(|place| place.machine_id.clone()));
+            Holder::Flow { machine_id, .. } => machines.push(machine_id.clone()),
+            _ => {}
         }
-        for id in machines {
-            let shown = name(computer(&id));
-            names.computers.insert(id, shown);
-        }
+        let destination = row.subject().destination.as_ref();
+        machines.extend(destination.and_then(|place| place.machine_id.clone()));
+    }
+    for id in machines {
+        let shown = name(computer(&id));
+        names.computers.insert(id, shown);
     }
     for (id, filed) in filed.into_iter().flatten() {
         if grant_name_fits(filed) {

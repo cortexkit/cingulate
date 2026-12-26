@@ -2046,7 +2046,8 @@ after a replacement. For older answers it compares the bytes it still has.
 For any other value Cingulate logs an error and marks the local
 row `conflict`. Outages leave the row `unpublished`, with a
 retry time and exponential backoff that survive restart. When selecting a delivery,
-Approvals uses one clock reading for both the retry time and `deliver_until_ms`.
+Approvals uses one clock reading for both the retry time and `deliver_until_ms`,
+and it checks the deadline again just before the attempt.
 The deadline itself is in time. After it, the row becomes `expired` and no new
 attempt starts: every receiver would refuse the record. `ck doctor` reports it. The outbox retains
 each row independently of card retention, including published, conflicted and

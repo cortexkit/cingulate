@@ -564,8 +564,3 @@ fn comparable_offer(grant: &Value) -> Value {
     }
     grant
 }
-
-/// The payloads of permissions, for whoever says in words what they allow.
-pub fn option_grant_payloads(grants: &[OptionGrant]) -> Result<Vec<GrantPayload>, Refusal> {
-    grants.iter().map(|grant| grant.body.payload()).collect()
-}

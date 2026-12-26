@@ -576,39 +576,52 @@ async fn a_list_already_in_flight_cannot_bring_back_a_removed_permission() {
 
 #[tokio::test(start_paused = true)]
 async fn a_late_confirmation_checks_when_the_list_started_and_when_the_grant_was_given() {
-    let (_dir, fixture) = Fixture::durable().await;
-    for id in ["removed", "given-again"] {
-        fixture
-            .handler
-            .queue_grant_revoke(MODULE, id, None, false)
-            .await
-            .unwrap();
+    // The confirmations come after the list, or while it's still on its way.
+    for during in [false, true] {
+        let (_dir, fixture) = Fixture::durable().await;
+        for id in ["removed", "given-again"] {
+            fixture
+                .handler
+                .queue_grant_revoke(MODULE, id, None, false)
+                .await
+                .unwrap();
+        }
+        let confirm = || async {
+            for id in ["removed", "given-again"] {
+                fixture.confirmation(id, "revoked", 20).await;
+            }
+        };
+        let started = Arc::new(tokio::sync::Notify::new());
+        let resume = Arc::new(tokio::sync::Notify::new());
+        fixture.answer(Answer::Delayed(
+            started.clone(),
+            resume.clone(),
+            json!({"grants":[{"id":"removed","granted_at_ms":0},
+                             {"id":"given-again","granted_at_ms":25},
+                             {"id":"new","granted_at_ms":5}]}),
+        ));
+        // Both removals took effect at 20, during the read from 10 to 30.
+        advance(Duration::from_millis(10)).await;
+        tokio::join!(fixture.list(json!({})), async {
+            started.notified().await;
+            advance(Duration::from_millis(20)).await;
+            if during {
+                confirm().await;
+            }
+            resume.notify_one();
+        });
+        advance(Duration::from_millis(10)).await;
+        if !during {
+            confirm().await;
+        }
+        fixture.ready(false);
+        let reply = fixture.list(last_read_params()).await;
+        let read = remembered(&reply);
+        assert_eq!(read["read_at_ms"], 30);
+        let rows = read["grants"].as_array().unwrap();
+        let ids: Vec<_> = rows.iter().map(|row| row["id"].clone()).collect();
+        assert_eq!(ids, ["given-again", "new"], "during={during}");
     }
-    let started = Arc::new(tokio::sync::Notify::new());
-    let resume = Arc::new(tokio::sync::Notify::new());
-    fixture.answer(Answer::Delayed(
-        started.clone(),
-        resume.clone(),
-        json!({"grants":[{"id":"removed","granted_at_ms":0},
-                         {"id":"given-again","granted_at_ms":25}]}),
-    ));
-    // Both removals took effect at 20, during the read from 10 to 30.
-    advance(Duration::from_millis(10)).await;
-    tokio::join!(fixture.list(json!({})), async {
-        started.notified().await;
-        advance(Duration::from_millis(20)).await;
-        resume.notify_one();
-    });
-    advance(Duration::from_millis(10)).await;
-    for id in ["removed", "given-again"] {
-        fixture.confirmation(id, "revoked", 20).await;
-    }
-    fixture.ready(false);
-    let reply = fixture.list(last_read_params()).await;
-    let read = remembered(&reply);
-    assert_eq!(read["read_at_ms"], 30);
-    assert_eq!(read["grants"].as_array().unwrap().len(), 1);
-    assert_eq!(read["grants"][0]["id"], "given-again");
 }
 
 #[tokio::test(start_paused = true)]
