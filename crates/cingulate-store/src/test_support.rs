@@ -22,6 +22,10 @@ impl ScratchDir {
 
 impl Drop for ScratchDir {
     fn drop(&mut self) {
-        self.0.take().unwrap().close().unwrap();
+        let closed = self.0.take().unwrap().close();
+        // A second panic while a failed test unwinds would end the whole test program.
+        if !std::thread::panicking() {
+            closed.unwrap();
+        }
     }
 }
