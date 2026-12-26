@@ -30,6 +30,7 @@ mod about;
 mod delete;
 mod details;
 pub(crate) mod given;
+pub(crate) mod phrase;
 mod read;
 mod removal;
 pub(super) mod restore;
@@ -38,6 +39,7 @@ pub(crate) mod summary;
 mod tests;
 
 pub(crate) use delete::forget_requests;
+use phrase::{Line, Said, Summary};
 pub use read::{
     HistoryDevice, HistoryEntry, HistoryFilter, HistoryNames, HistoryPage, HistoryPosition,
 };
@@ -45,6 +47,9 @@ pub use removal::{HistoryPerson, RemovedPermission};
 
 /// The longest entry in bytes of JSON.
 const LONGEST_ENTRY: usize = 8 * 1024;
+/// The longest entry with the facts behind its texts. They're kept whole or not at all,
+/// so they never say less than the texts beside them.
+const LONGEST_WITH_FACTS: usize = 16 * 1024;
 /// No text is cut below this many bytes; whole lines are left out instead.
 const SHORTEST_CUT: usize = 100;
 /// The longest text in an entry that says only what was chosen and by whom.
@@ -55,7 +60,7 @@ struct Entry {
     v: u8,
     kind: String,
     /// One line that says what was asked, for a list of many entries.
-    summary: String,
+    summary: Summary,
     #[serde(skip_serializing_if = "Option::is_none")]
     requester: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -86,13 +91,46 @@ struct Entry {
 
 /// One line of an entry: what it is, and what it says.
 #[derive(Debug, Clone, Default, Serialize)]
-struct Pair {
-    label: String,
-    value: String,
+pub(crate) struct Pair {
+    pub(crate) label: String,
+    pub(crate) value: String,
     /// The value is a command, which an app shows in a fixed typeface. Set only for
     /// a command that Approvals itself put here, never by what a label says.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
-    code: bool,
+    pub(crate) code: bool,
+    #[serde(skip)]
+    pub(crate) phrases: Line,
+}
+
+impl Pair {
+    pub(crate) fn new(label: impl Into<String>, value: impl Into<String>, phrases: Line) -> Self {
+        Self {
+            label: label.into(),
+            value: value.into(),
+            code: false,
+            phrases,
+        }
+    }
+
+    pub(crate) fn labeled(
+        label: &'static str,
+        code: &'static str,
+        value: impl Into<String>,
+    ) -> Self {
+        Self::new(
+            label,
+            value,
+            Line {
+                l: Some(phrase::Phrase::new(code)),
+                p: Vec::new(),
+            },
+        )
+    }
+
+    pub(crate) fn with_value(mut self, phrase: phrase::Phrase) -> Self {
+        self.phrases.p.push(phrase);
+        self
+    }
 }
 
 #[derive(Debug, Clone, Default, Serialize)]
@@ -266,7 +304,7 @@ fn card(record: &ElicitationRecord) -> Option<Row> {
     let bare = Entry {
         v: 1,
         kind: record.request.kind.clone(),
-        summary: summary::short(&record.request.title),
+        summary: Summary::new(summary::short(&record.request.title), None),
         choice: Choice {
             id: line(id),
             label: option.map(|option| sentence(record.taken_label(option))),
@@ -323,7 +361,7 @@ fn card(record: &ElicitationRecord) -> Option<Row> {
             .map(|fact| Pair {
                 label: sentence(&fact.label),
                 value: sentence(&fact.value),
-                code: false,
+                ..Pair::default()
             })
             .collect(),
         details: asked.details,
@@ -410,14 +448,11 @@ fn request(record: &AccessRecord) -> Option<Row> {
         title: Some(sentence(title)),
         prompt: Some(sentence(&prompt)),
         facts: facts
-            .iter()
-            .filter_map(|fact| {
-                Some(Pair {
-                    label: sentence(fact["label"].as_str()?),
-                    value: sentence(fact["value"].as_str()?),
-                    // All of these lines are composed by Approvals.
-                    code: fact["label"] == AccessRecord::COMMAND_LABEL,
-                })
+            .into_iter()
+            .map(|mut fact| {
+                fact.label = sentence(&fact.label);
+                fact.value = sentence(&fact.value);
+                fact
             })
             .collect(),
         ..bare.clone()
@@ -476,6 +511,7 @@ fn shown(value: Value) -> Value {
 /// because its entry can't be composed, so then only `bare` is kept: what was
 /// chosen, and by whom.
 fn write(id: &str, full: Option<Entry>, mut bare: Entry) -> String {
+    let tried_full = full.is_some();
     if let Some(json) = full.and_then(fit) {
         return json;
     }
@@ -499,11 +535,30 @@ fn write(id: &str, full: Option<Entry>, mut bare: Entry) -> String {
     {
         bare.shortened |= cut(text, LONGEST_BARE_TEXT);
     }
-    json(&bare)
+    let text = json(&bare);
+    if tried_full || bare.shortened || text.len() > LONGEST_ENTRY {
+        text
+    } else {
+        with_facts(text, &bare)
+    }
 }
 
 fn json(entry: &Entry) -> String {
     serde_json::to_string(entry).expect("history entry serialization")
+}
+
+fn with_facts(mut text: String, entry: &Entry) -> String {
+    const MEMBER: &str = ",\"said\":";
+    if let Some(said) = Said::of(entry) {
+        let said = serde_json::to_string(&said).expect("history phrase serialization");
+        if text.len() + MEMBER.len() + said.len() <= LONGEST_WITH_FACTS {
+            text.pop(); // Put the member inside the entry's closing brace.
+            text.push_str(MEMBER);
+            text.push_str(&said);
+            text.push('}');
+        }
+    }
+    text
 }
 
 /// Shorten an entry to `LONGEST_ENTRY`. What was refused goes first, the longest
@@ -512,7 +567,7 @@ fn json(entry: &Entry) -> String {
 fn fit(mut entry: Entry) -> Option<String> {
     let whole = json(&entry);
     if whole.len() <= LONGEST_ENTRY {
-        return Some(whole);
+        return Some(with_facts(whole, &entry));
     }
     entry.shortened = true;
     fn values(facts: &mut [Pair]) -> Vec<&mut String> {

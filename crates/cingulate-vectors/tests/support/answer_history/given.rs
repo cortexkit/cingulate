@@ -266,5 +266,21 @@ pub(super) async fn case() -> Value {
     assert_eq!(entries[1]["kind"], "permission_given");
     assert_eq!(entries[5]["answeredBy"], json!({"kind":"person"}));
     assert!(entries[0]["summary"].as_str().unwrap().contains("Cedar"));
+    let one_lift = entries
+        .iter()
+        .find(|entry| entry["answeredAtMs"] == DAY_1 + 3000)
+        .unwrap();
+    let lifted = scene.f.history_entry(one_lift["id"].as_str().unwrap());
+    assert_eq!(
+        lifted["said"],
+        json!({
+            "summary": {"c": "allowed_again", "v": {"count": 1}},
+            "details": [{"l": {"c": "no_longer_counts"}, "p": [{"c": "denial", "v": {
+                "holder": {"c": "holder_fonso", "v": {"fonso": {"id": "agent-cedar"}}},
+                "kind": "connection", "subject": {"id": "mail-1", "name": "Gmail"},
+                "what": [{"id": "mail.read", "name": "Read messages"}],
+            }}]}],
+        })
+    );
     scene.finish("given")
 }

@@ -10,6 +10,17 @@ use crate::hidden_characters::REPLACEMENT;
 /// A line, not a page: the card itself lists every row and destination.
 const MAX_CHARS: usize = 300;
 
+/// What the summary counts. When there's just one permission, its row has the details.
+pub enum Scope<'a> {
+    One,
+    Many {
+        count: usize,
+        fonsos: usize,
+        automations: usize,
+        computers: Vec<&'a str>,
+    },
+}
+
 /// `cards` are the rendered payloads of one card. With `alternatives` they
 /// offer the same permission for different times, so the first one stands for all.
 /// `hidden` says which characters of a folder's name have to be replaced.
@@ -18,6 +29,16 @@ pub fn line(
     alternatives: bool,
     hidden: fn(char) -> bool,
 ) -> String {
+    line_with_scope(cards, alternatives, hidden).0
+}
+
+/// What `line` returns, and with it the counts and the computers that it names, for
+/// whoever wants to say the same in another language.
+pub fn line_with_scope(
+    cards: &[(GrantPayload, GrantCard)],
+    alternatives: bool,
+    hidden: fn(char) -> bool,
+) -> (String, Scope<'_>) {
     let cards = if alternatives { &cards[..1] } else { cards };
     let computers: BTreeSet<_> = cards
         .iter()
@@ -33,7 +54,7 @@ pub fn line(
         .flat_map(|(payload, _)| payload.rows().iter().map(|row| row.holder()))
         .collect();
     let mut rows = cards.iter().flat_map(|(_, card)| &card.rows);
-    let text = match (rows.next(), rows.next()) {
+    let (text, scope) = match (rows.next(), rows.next()) {
         (Some(row), None) => {
             let whom = match holders[0] {
                 Holder::Computer => "For the whole computer".into(),
@@ -49,14 +70,29 @@ pub fn line(
                 ),
                 _ => what(row, resource),
             };
-            format!("{what}. {whom}{place}.")
+            (format!("{what}. {whom}{place}."), Scope::One)
         }
-        _ => format!("{} permissions{}{place}.", holders.len(), whose(&holders)),
+        _ => {
+            let count = holders.len();
+            let (whose, fonsos, automations) = whose(&holders);
+            (
+                format!("{count} permissions{whose}{place}."),
+                Scope::Many {
+                    count,
+                    fonsos,
+                    automations,
+                    computers: computers.into_iter().map(|(id, _)| id.as_str()).collect(),
+                },
+            )
+        }
     };
     if text.chars().count() <= MAX_CHARS {
-        return text;
+        return (text, scope);
     }
-    text.chars().take(MAX_CHARS - 1).chain(['…']).collect()
+    (
+        text.chars().take(MAX_CHARS - 1).chain(['…']).collect(),
+        scope,
+    )
 }
 
 fn name(holder: &Holder, row: &CardRow, hidden: fn(char) -> bool) -> String {
@@ -123,7 +159,7 @@ fn what(row: &CardRow, kind: Option<ResourceKind>) -> String {
 
 /// Counts the holders by kind. Nothing is said for a kind that has no plain
 /// word here; the rows on the card name each holder anyway.
-fn whose(holders: &[&Holder]) -> String {
+fn whose(holders: &[&Holder]) -> (String, usize, usize) {
     let mut agents = BTreeSet::new();
     let mut flows = BTreeSet::new();
     for holder in holders {
@@ -138,7 +174,7 @@ fn whose(holders: &[&Holder]) -> String {
             } => {
                 flows.insert((machine_id, flow_id));
             }
-            _ => return String::new(),
+            _ => return (String::new(), 0, 0),
         }
     }
     let count = |count: usize, one: &str, many: &str| match count {
@@ -153,7 +189,11 @@ fn whose(holders: &[&Holder]) -> String {
     .into_iter()
     .flatten()
     .collect();
-    format!(" for {}", parts.join(" and "))
+    (
+        format!(" for {}", parts.join(" and ")),
+        agents.len(),
+        flows.len(),
+    )
 }
 
 #[cfg(test)]

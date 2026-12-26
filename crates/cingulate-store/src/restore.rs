@@ -59,7 +59,7 @@ impl<'a> Backup<'a> {
             Origin::Elsewhere {
                 machine_id, name, ..
             } => Some(history::OldComputer {
-                token: format!("{{computer:{machine_id}}}"),
+                id: machine_id,
                 // As long as the fingerprint of a paired device, which it stands for.
                 device: format!(
                     "{:x}",

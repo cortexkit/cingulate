@@ -1,7 +1,12 @@
 //! Deleting the history: its entries, and the content of what they are about.
 use rusqlite::{params, Connection};
 
-use super::{insert, removal::own_id, write, Choice, Entry, HistoryPerson, Row};
+use super::{
+    insert,
+    phrase::{Phrase, Summary},
+    removal::own_id,
+    write, Choice, Entry, HistoryPerson, Row,
+};
 use crate::{ConsentStore, Result, RETENTION_MS};
 
 impl ConsentStore {
@@ -44,7 +49,7 @@ impl ConsentStore {
             let entry = Entry {
                 v: 1,
                 kind: "history_deleted".into(),
-                summary: "History deleted".into(),
+                summary: Summary::new("History deleted", Phrase::new("history_deleted")),
                 choice: Choice {
                     id: "delete".into(),
                     label: Some("Deleted".into()),

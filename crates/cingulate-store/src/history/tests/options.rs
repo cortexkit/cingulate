@@ -45,6 +45,22 @@ fn a_signed_choice_is_told_by_its_permission() {
         )
         .unwrap();
     let entry = f.entry(&id);
+    completeness::assert_complete(&entry, 0);
+    assert_eq!(
+        entry["said"],
+        json!({
+            "summary": {"c": "one_permission"},
+            "details": [
+                {"l": {"c": "holder_fonso", "v": {"fonso": {"id": "agent-cedar"}}}, "p": [
+                    {"c": "subject", "v": {"kind": "package", "subject": {"id": PACKAGE, "name": "Gmail"}}},
+                    {"c": "can_send", "v": {"what": [{"id": "send:anna@example.com", "name": "Send an email"}]}},
+                ]},
+                {"l": {"c": "computers"}, "p": [{"c": "computers", "v": {"computers": [
+                    {"id": input::STUDIO}, {"id": input::LAPTOP},
+                ]}}]},
+            ],
+        })
+    );
     assert_eq!(
         entry["choice"]["label"],
         "Always allow emails to anna@example.com"
@@ -164,6 +180,7 @@ fn a_place_has_the_word_that_fits_it() {
     let row = permission.rows.remove(0);
     for (kind, key, label) in [
         (ResourceKind::Email, "domain:example.org", None),
+        (ResourceKind::Email, "exact:anna@example.org", None),
         (ResourceKind::Website, "domain:example.com", None),
         (
             ResourceKind::Repository,
@@ -200,6 +217,20 @@ fn a_place_has_the_word_that_fits_it() {
         )
         .unwrap();
     let entry = f.entry(&id);
+    completeness::assert_complete(&entry, 0);
+    let email = entry["said"]["details"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["p"][0]["v"]["resource"]["id"] == "exact:anna@example.org")
+        .unwrap();
+    assert_eq!(
+        email["p"][0],
+        json!({"c":"subject","v":{
+            "kind":"package","subject":{"id":PACKAGE,"name":"Gmail"},
+            "resource":{"kind":"email","id":"exact:anna@example.org","name":"anna@example.org"},"place":"to",
+        }})
+    );
     let mut places: Vec<_> = (entry["details"].as_array().unwrap().iter())
         .filter_map(|row| row["value"].as_str().unwrap().split_once(" · "))
         .map(|(place, _)| place)
@@ -210,6 +241,7 @@ fn a_place_has_the_word_that_fits_it() {
         [
             "Gmail in example-org/garden",
             "Gmail on example.com and everything below it",
+            "Gmail to anna@example.org",
             "Gmail to anyone at example.org",
         ]
     );

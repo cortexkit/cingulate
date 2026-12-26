@@ -9,13 +9,16 @@ use cingulate_decode::{
 };
 use cingulate_grant::{render, rule_text, GrantPayload, Holder};
 use cingulate_statements::{AccessChange, Body, Destination, LocalProgram, Statement};
+use serde_json::json;
 
 use super::{
     computer,
     details::{
         placeholders, signed_options, signed_payloads, statement, Named, Result, Unreadable,
     },
-    line, PLACEHOLDERS,
+    line,
+    phrase::{thing, Phrase, Summary},
+    PLACEHOLDERS,
 };
 use crate::{access::common_folder, ElicitationRecord};
 
@@ -23,16 +26,19 @@ const MAX_CHARS: usize = 120;
 /// What a name takes, counted for the id that stands in its place.
 const NAME_CHARS: usize = 20;
 
-pub(super) fn of_card(record: &ElicitationRecord, choice: &str) -> Result<String> {
+pub(super) fn of_card(record: &ElicitationRecord, choice: &str) -> Result<Summary> {
     let request = &record.request;
     let signed = signed_options(record, choice)?;
-    let text = if !signed.is_empty() {
+    let mut summary = if !signed.is_empty() {
         // The title only says what was asked, for this computer.
         permissions(signed_payloads(&signed)?, false)
     } else if let Some(body) = &request.secret_use {
         secret_use(body)?
     } else if request.sandbox_escape.is_some() {
-        "Run a command outside the sandbox".into()
+        Summary::new(
+            "Run a command outside the sandbox",
+            Phrase::new("run_outside_sandbox"),
+        )
     } else if let Some(grant) = &request.grant {
         let mut payloads = grant.payloads()?;
         if grant.alternatives() {
@@ -63,31 +69,50 @@ pub(super) fn of_card(record: &ElicitationRecord, choice: &str) -> Result<String
     } else if let Some(plan) = &request.config_plan {
         config_plan(plan, request.field_texts.as_deref().unwrap_or_default())
     } else if let Some(package) = &request.package {
-        format!("Install {} v{}", package.package, package.version)
+        Summary::new(
+            format!("Install {} v{}", package.package, package.version),
+            Phrase::with(
+                "install_package",
+                json!({"package": package.package, "version": package.version}),
+            ),
+        )
     } else if request.kind == "flow_install" && request.target.kind == "flow" {
         // The version is part of the label, and an update has the same card.
-        format!("Install the automation \"{}\"", request.target.label)
+        Summary::new(
+            format!("Install the automation \"{}\"", request.target.label),
+            Phrase::with(
+                "install_automation",
+                json!({"automation": request.target.label}),
+            ),
+        )
     } else if let Some(body) = &request.vault_access {
         match statement(&body.statement_b64url)?.body() {
             Body::VaultAccess(access) => match &access.change {
-                AccessChange::Enroll { final_name, .. } => {
-                    format!("Let the new program {final_name} use the vault")
-                }
-                AccessChange::Grant(_) => {
-                    format!("Give {} more access to the vault", access.principal)
-                }
+                AccessChange::Enroll { final_name, .. } => Summary::new(
+                    format!("Let the new program {final_name} use the vault"),
+                    Phrase::with("let_program_use_vault", json!({"program": final_name})),
+                ),
+                AccessChange::Grant(_) => Summary::new(
+                    format!("Give {} more access to the vault", access.principal),
+                    Phrase::with(
+                        "give_program_more_access",
+                        json!({"program": access.principal}),
+                    ),
+                ),
             },
             _ => return Err(Unreadable),
         }
     } else if let Some(body) = &request.vault_recovery_passkey {
-        format!(
-            "Make a recovery passkey file for {}",
-            computer(&body.member_id()?)
+        let id = body.member_id()?;
+        Summary::new(
+            format!("Make a recovery passkey file for {}", computer(&id)),
+            Phrase::with("recovery_file", json!({"computer": thing(&id, None)})),
         )
     } else {
-        request.title.clone()
+        Summary::new(request.title.clone(), None)
     };
-    Ok(short(&text))
+    summary.text = short(&summary.text);
+    Ok(summary)
 }
 
 /// What was asked, for the chat that asked it. It can have several cards open and
@@ -95,9 +120,9 @@ pub(super) fn of_card(record: &ElicitationRecord, choice: &str) -> Result<String
 /// can't be read. Only cards whose call can end before the answer have such a line.
 pub(crate) fn asked(request: &ConsentRequest) -> Option<String> {
     let text = if let Some(body) = &request.secret_use {
-        secret_use(body).ok()?
+        secret_use(body).ok()?.text
     } else if let Some(grant) = &request.grant {
-        one_secret(&grant.asking_statement()?)
+        one_secret(&grant.asking_statement()?).text
     } else {
         let (title, target) = (&request.title, &request.target.label);
         if title.contains(target.as_str()) {
@@ -110,7 +135,7 @@ pub(crate) fn asked(request: &ConsentRequest) -> Option<String> {
 }
 
 /// The line of a permission card, with the forms that names replace later.
-pub(super) fn permissions(named: Vec<Named<'_>>, alternatives: bool) -> String {
+pub(super) fn permissions(named: Vec<Named<'_>>, alternatives: bool) -> Summary {
     let cards: Vec<_> = named
         .into_iter()
         .map(|(payload, names)| {
@@ -118,57 +143,113 @@ pub(super) fn permissions(named: Vec<Named<'_>>, alternatives: bool) -> String {
             (payload, card)
         })
         .collect();
-    grant_prompt::line(&cards, alternatives, |c| {
+    let (text, scope) = grant_prompt::line_with_scope(&cards, alternatives, |c| {
         is_strict_name_hidden(c) || is_sentence_hidden(c)
-    })
+    });
+    let phrase = match scope {
+        grant_prompt::Scope::One => Phrase::new("one_permission"),
+        grant_prompt::Scope::Many {
+            count,
+            fonsos,
+            automations,
+            computers,
+        } => {
+            let computers: Vec<_> = computers.into_iter().map(|id| thing(id, None)).collect();
+            let mut values = json!({"count": count, "computers": computers});
+            if fonsos != 0 {
+                values["fonsos"] = json!(fonsos);
+            }
+            if automations != 0 {
+                values["automations"] = json!(automations);
+            }
+            Phrase::with("permissions", values)
+        }
+    };
+    Summary::new(text, phrase)
 }
 
-pub(super) fn of_request(request: &AccessRequest) -> String {
-    let text = match request {
+pub(super) fn of_request(request: &AccessRequest) -> Summary {
+    let mut summary = match request {
         AccessRequest::ToolPermission {
             command: Some(command),
             ..
         } => {
             // Only the first line is shown, and the "…" says that there are more.
             let command = command.trim();
-            match command.split_once('\n') {
-                Some((first, _)) => format!("Run: {}…", first.trim_end()),
-                None => format!("Run: {command}"),
-            }
+            let (text, first, more) = match command.split_once('\n') {
+                Some((first, _)) => (
+                    format!("Run: {}…", first.trim_end()),
+                    first.trim_end(),
+                    true,
+                ),
+                None => (format!("Run: {command}"), command, false),
+            };
+            Summary::new(
+                text,
+                Phrase::with(
+                    "run_command",
+                    json!({
+                        "command": first.chars().take(400).collect::<String>(), "more": more,
+                    }),
+                ),
+            )
         }
         AccessRequest::ToolPermission {
             operation, paths, ..
         } => {
-            let action = match operation.as_str() {
-                "read" => "Read",
-                "write" => "Change",
-                "exec" => "Run",
-                other => other,
+            let (action, operation) = match operation.as_str() {
+                "read" => ("Read", Some("read")),
+                "write" => ("Change", Some("change")),
+                "exec" => ("Run", Some("run")),
+                other => (other, None),
             };
-            match paths.as_slice() {
-                [] => format!("{action} a file"),
-                [path] => format!("{action} {path}"),
+            let (text, mut values) = match paths.as_slice() {
+                [] => (format!("{action} a file"), json!({"count": 0})),
+                [path] => (format!("{action} {path}"), json!({"path": path})),
                 _ => match common_folder(paths) {
-                    Some(folder) => format!("{action} {} files under {folder}", paths.len()),
-                    None => format!("{action} {} files", paths.len()),
+                    Some(folder) => (
+                        format!("{action} {} files under {folder}", paths.len()),
+                        json!({"count": paths.len(), "folder": folder}),
+                    ),
+                    None => (
+                        format!("{action} {} files", paths.len()),
+                        json!({"count": paths.len()}),
+                    ),
                 },
-            }
+            };
+            Summary::new(
+                text,
+                operation.map(|operation| {
+                    values["operation"] = json!(operation);
+                    Phrase::with("use_files", values)
+                }),
+            )
         }
         AccessRequest::MacosPermission {
             folder, program, ..
-        } => format!("Let {program} access {folder}"),
+        } => Summary::new(
+            format!("Let {program} access {folder}"),
+            Phrase::with(
+                "let_program_use_folder",
+                json!({"program": program, "folder": folder}),
+            ),
+        ),
     };
-    short(&text)
+    summary.text = short(&summary.text);
+    summary
 }
 
-fn secret_use(body: &SecretUse) -> Result<String> {
+fn secret_use(body: &SecretUse) -> Result<Summary> {
     match body.items.as_slice() {
         [item] => Ok(one_secret(&statement(&item.statement_b64url)?)),
-        items => Ok(format!("Use {} saved secrets", items.len())),
+        items => Ok(Summary::new(
+            format!("Use {} saved secrets", items.len()),
+            Phrase::with("use_secrets", json!({"count": items.len()})),
+        )),
     }
 }
 
-fn one_secret(statement: &Statement) -> String {
+fn one_secret(statement: &Statement) -> Summary {
     match statement.body() {
         Body::AgentSecret(body) => {
             // Another port is another place, so the summary names it, too.
@@ -180,25 +261,45 @@ fn one_secret(statement: &Statement) -> String {
                     .map(|origin| origin.strip_prefix("https://").unwrap_or(origin).to_owned())
                     .collect(),
             };
-            let places = distinct(places.iter().map(String::as_str).collect());
-            if body.sign_in {
-                format!("Sign in to {places} with \"{}\"", body.secret.name)
+            let places = distinct(places.iter().map(String::as_str));
+            let where_to = places.join(", ");
+            let (text, code) = if body.sign_in {
+                (
+                    format!("Sign in to {where_to} with \"{}\"", body.secret.name),
+                    "sign_in_with",
+                )
             } else {
-                format!("Use \"{}\" for {places}", body.secret.name)
-            }
+                (
+                    format!("Use \"{}\" for {where_to}", body.secret.name),
+                    "use_secret",
+                )
+            };
+            Summary::new(
+                text,
+                Phrase::with(code, json!({"secret": body.secret.name, "places": places})),
+            )
         }
         Body::LocalProgram(body) => match &body.program {
-            LocalProgram::Sudo { secret, .. } => format!("Use \"{}\" for sudo", secret.name),
+            LocalProgram::Sudo { secret, .. } => Summary::new(
+                format!("Use \"{}\" for sudo", secret.name),
+                Phrase::with("use_secret_for_sudo", json!({"secret": secret.name})),
+            ),
             LocalProgram::Ssh {
                 key, user, host, ..
-            } => format!("Use \"{}\" for SSH to {user}@{host}", key.credential_id),
+            } => Summary::new(
+                format!("Use \"{}\" for SSH to {user}@{host}", key.credential_id),
+                Phrase::with(
+                    "use_secret_for_ssh",
+                    json!({"secret": key.credential_id, "user": user, "host": host}),
+                ),
+            ),
         },
         // No other statement can be on a card of this kind.
-        _ => "Use a saved secret".into(),
+        _ => Summary::new("Use a saved secret", None),
     }
 }
 
-fn config_plan(plan: &ConfigPlan, texts: &[ConfigFieldText]) -> String {
+fn config_plan(plan: &ConfigPlan, texts: &[ConfigFieldText]) -> Summary {
     let names: BTreeMap<&str, &str> = (texts.iter())
         .map(|text| (text.module_id.as_str(), text.module_name.as_str()))
         .collect();
@@ -209,24 +310,35 @@ fn config_plan(plan: &ConfigPlan, texts: &[ConfigFieldText]) -> String {
         )
         .chain((plan.launch_manifests.iter().flatten()).map(|row| &row.module_id))
         .chain((plan.replaces_unreadable_settings.iter()).map(|settings| &settings.module_id))
-        .map(|id| names.get(id.as_str()).copied().unwrap_or(id))
+        .map(String::as_str)
         .collect();
     if modules.is_empty() {
         // Only the CortexKit service's own settings belong to no module.
-        "Change settings of the CortexKit service".into()
+        Summary::new(
+            "Change settings of the CortexKit service",
+            Phrase::new("change_service_settings"),
+        )
     } else {
-        format!("Change settings of {}", distinct(modules))
+        let name = |id: &str| names.get(id).copied();
+        let shown = distinct(modules.iter().map(|&id| name(id).unwrap_or(id))).join(", ");
+        let modules: Vec<_> = distinct(modules)
+            .into_iter()
+            .map(|id| thing(id, name(id)))
+            .collect();
+        Summary::new(
+            format!("Change settings of {shown}"),
+            Phrase::with("change_settings", json!({"modules": modules})),
+        )
     }
 }
 
 /// Each name once, in the order in which they come.
-fn distinct(names: Vec<&str>) -> String {
+fn distinct<'a>(names: impl IntoIterator<Item = &'a str>) -> Vec<&'a str> {
     let mut seen = BTreeSet::new();
-    let names: Vec<_> = names
+    names
         .into_iter()
         .filter(|name| seen.insert(*name))
-        .collect();
-    names.join(", ")
+        .collect()
 }
 
 /// One line of at most `MAX_CHARS`, with a name's length for each id that a name

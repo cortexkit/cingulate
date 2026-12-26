@@ -1,11 +1,11 @@
 use rusqlite::{params, Connection, OptionalExtension};
 use serde_json::{json, Map, Value};
 
-use super::read::composed;
+use super::{line, read::composed};
 use crate::Result;
 
 pub(crate) struct OldComputer<'a> {
-    pub token: String,
+    pub id: &'a str,
     pub device: String,
     pub name: &'a str,
 }
@@ -124,9 +124,10 @@ fn translate(entry: &mut Map<String, Value>, computer: &OldComputer<'_>) -> bool
             named = true;
         }
     }
+    let token = format!("{{computer:{}}}", computer.id);
     composed(entry, |text| {
-        if text.contains(&computer.token) {
-            *text = text.replace(&computer.token, computer.name);
+        if text.contains(&token) {
+            *text = text.replace(&token, computer.name);
         }
     });
     if entry.get("kind").and_then(Value::as_str) == Some("permission_removed") {
@@ -138,5 +139,49 @@ fn translate(entry: &mut Map<String, Value>, computer: &OldComputer<'_>) -> bool
             }
         }
     }
+    if let Some(said) = entry.get_mut("said") {
+        name_computers(said, computer);
+        if let Some(Value::Array(details)) = said.get_mut("details") {
+            for detail in details {
+                if detail["l"]["c"] == "removed_on" {
+                    for phrase in detail
+                        .get_mut("p")
+                        .and_then(Value::as_array_mut)
+                        .into_iter()
+                        .flatten()
+                    {
+                        if phrase["c"] == "this_computer" {
+                            *phrase = json!({"c": "computer", "v": {"computer": {"id": computer.id, "name": line(computer.name)}}});
+                        }
+                    }
+                }
+            }
+        }
+    }
     named
+}
+
+fn name_computers(value: &mut Value, computer: &OldComputer<'_>) {
+    let name = |thing: &mut Value| {
+        if thing["id"] == computer.id {
+            thing["name"] = json!(line(computer.name));
+        }
+    };
+    // Only the named computer fields can refer to this computer. A module or
+    // subject may have the same id spelling without being a computer.
+    match value {
+        Value::Array(values) => values
+            .iter_mut()
+            .for_each(|value| name_computers(value, computer)),
+        Value::Object(values) => {
+            for (key, value) in values {
+                match (key.as_str(), value) {
+                    ("computer", value) => name(value),
+                    ("computers", Value::Array(things)) => things.iter_mut().for_each(name),
+                    (_, value) => name_computers(value, computer),
+                }
+            }
+        }
+        _ => {}
+    }
 }

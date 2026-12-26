@@ -600,6 +600,10 @@ the same list. An app uses it when `capabilities.provides` contains `answer-hist
 `consent.list_pending` may call it: the local desktop app, a paired desktop and a
 paired phone. Every other route is refused with `elicitation_operator_required`.
 
+From 0.89.0, new history entries also keep the facts behind the English words that
+Approvals writes, so apps can translate them in the future. Approvals doesn't send
+these facts to apps yet. Entries that are too large keep only the English text.
+
 ```
 consent.history {limit?: 1..100, before?: "<cursor>",
                  answered_by?: "person" | "fonso", agent_id?: "<id>"}

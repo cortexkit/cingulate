@@ -71,12 +71,17 @@ async fn restored_history_uses_the_old_computer_only_in_composed_fields() {
         "saved",
         &json!({"v":1,"kind":"grant","summary":format!("Allowed on {token}"),
         "prompt":format!("The person typed {token}"), "details":[{"label":"On", "value":token}],
-        "choice":{"id":"allow"},"answered_by":{"kind":"person","surface":"operator_app"}})
+        "choice":{"id":"allow"},"answered_by":{"kind":"person","surface":"operator_app"},
+        "said":{"summary":{"c":"permissions","v":{"count":2,"computers":[{"id":machine},{"id":"other"}]}},
+                "details":[{"l":{"c":"holder_fonso","v":{"fonso":{"id":machine}}},
+                   "p":[{"c":"automation_version","v":{"version":3,"computer":{"id":machine}}}]}]}})
         .to_string(),
     );
     entry(&setup.source, "removed", &json!({"v":1,"kind":"permission_removed","summary":"Removed a permission",
         "details":[{"label":"Permission", "value":"This computer"},{"label":"Removed on", "value":"This computer"}],
-        "answered_by":{"kind":"person","surface":"operator_app"}}).to_string());
+        "answered_by":{"kind":"person","surface":"operator_app"},
+        "said":{"summary":{"c":"permission_removed"},"details":[{"l":{"c":"permission"}},
+            {"l":{"c":"removed_on"},"p":[{"c":"this_computer"}]}]}}).to_string());
     let source = open(&setup.source);
     source
         .enqueue_grant_revoke("holder", "not-for-this-computer", None, 100)
@@ -108,10 +113,40 @@ async fn restored_history_uses_the_old_computer_only_in_composed_fields() {
     assert_eq!(live.went_back_notice().unwrap(), None);
     drop(live);
 
+    let db = Connection::open(&setup.live).unwrap();
+    let stored = |id: &str| -> Value {
+        let raw: String = db
+            .query_row(
+                "SELECT entry_json FROM answer_history WHERE elicitation_id=?1",
+                [id],
+                |row| row.get(0),
+            )
+            .unwrap();
+        serde_json::from_str(&raw).unwrap()
+    };
+    let said = stored("saved")["said"].clone();
+    assert_eq!(
+        said["summary"]["v"]["computers"],
+        json!([{"id":machine,"name":"Study"},{"id":"other"}])
+    );
+    assert_eq!(
+        said["details"][0]["p"][0]["v"]["computer"],
+        json!({"id":machine,"name":"Study"})
+    );
+    assert_eq!(said["details"][0]["l"]["v"]["fonso"], json!({"id":machine}));
+    assert_eq!(
+        stored("removed")["said"]["details"][1],
+        json!({"l":{"c":"removed_on"},
+        "p":[{"c":"computer","v":{"computer":{"id":machine,"name":"Study"}}}]})
+    );
+    assert!(stored("already-here").get("said").is_none());
+    drop(db);
+
     let handler = handler(&setup).await;
     let reply = app(&handler, "consent.history", json!({})).await;
     let entries = reply["entries"].as_array().unwrap();
     assert_eq!(entries.len(), 3);
+    assert!(entries.iter().all(|entry| entry.get("said").is_none()));
     assert_eq!(entries[0]["kind"], "permission_removed");
     assert_eq!(entries[0]["details"][0]["value"], "This computer");
     assert_eq!(entries[0]["details"][1]["value"], "Study");

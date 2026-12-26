@@ -14,6 +14,7 @@ use crate::{
 };
 
 mod about;
+mod completeness;
 mod delete;
 mod kinds;
 mod migration;
@@ -306,6 +307,14 @@ fn a_permission_request_says_who_answered_and_from_where() {
             ],
             "choice": {"id":"allow_once","label":"Allow once","effect":"grant"},
             "answered_by": {"kind":"fonso","agent_id":"agent-cedar"},
+            "said": {
+                "summary":{"c":"run_command","v":{"command":"npm test","more":false}},
+                "facts":[
+                    {"l":{"c":"action"},"p":[{"c":"runs_command"}]},
+                    {"l":{"c":"folder"}}, {"l":{"c":"command"}}, {"l":{"c":"reason"}},
+                    {"l":{"c":"covers"},"p":[{"c":"folder_and_everything","v":{"folder":"/Users/zoe/garden"}}]},
+                ],
+            },
         })
     );
     assert_eq!(rows[0].4["choice"]["label"], "Don't allow");
@@ -372,8 +381,33 @@ fn the_summary_of_a_request_says_what_it_would_do() {
         f.db()
             .access_answer(&id, person(None, "deny"), 1001)
             .unwrap();
-        assert_eq!(f.entry(&id)["summary"], expected);
+        let entry = f.entry(&id);
+        assert_eq!(entry["summary"], expected);
+        completeness::assert_complete(&entry, 0);
     }
+}
+
+#[test]
+fn a_retained_macos_answer_keeps_the_program_and_folder() {
+    let f = Scratch::new();
+    let id = f.ask("head", "macos", |request| {
+        *request = json!({"kind":"macos_permission","folder":"/protected","program":"Terminal","steps":"Open System Settings"});
+    });
+    // macOS cards are now informational, but the history can compose a retained answer.
+    let mut record = f.db().access_get(&id).unwrap().unwrap();
+    record.state = "settled".into();
+    record.settled_at_ms = Some(1001);
+    record.outcome = Some("deny".into());
+    let entry = super::request(&record).unwrap();
+    let entry = serde_json::from_str(&entry.entry_json).unwrap();
+    completeness::assert_complete(&entry, 0);
+    assert_eq!(
+        entry["said"],
+        json!({
+            "summary":{"c":"let_program_use_folder","v":{"program":"Terminal","folder":"/protected"}},
+            "facts":[{"l":{"c":"folder"}},{"l":{"c":"reason"}}],
+        })
+    );
 }
 
 #[test]
@@ -550,7 +584,7 @@ fn a_removed_permission_names_the_installed_module_even_without_a_label() {
         (Some("key-guard"), "key-guard"),
         (Some("Key Guard"), "Key Guard (key-guard)"),
     ] {
-        let mut row = json!({"holder":{"kind":"installed_module", "module_id":"key-guard"}});
+        let mut row = json!({"holder":{"kind":"installed_module", "module_id":"key-guard"}, "scope_label":"Change messages", "subject_label":"Mail"});
         if let Some(name) = label {
             row["holder"]["label"] = json!(name);
         }
@@ -560,6 +594,7 @@ fn a_removed_permission_names_the_installed_module_even_without_a_label() {
                     summary: "Removed: Change messages",
                     row: Some(&row),
                     module: "Agent Coordination",
+                    module_id: "prefrontal",
                     all_computers: false,
                 },
                 HistoryPerson::default(),
@@ -567,6 +602,20 @@ fn a_removed_permission_names_the_installed_module_even_without_a_label() {
             )
             .unwrap();
         assert_eq!(f.shown()[0]["subject"]["label"], expected);
+        let rows = f.rows();
+        let entry = &rows.last().unwrap().4;
+        completeness::assert_complete(entry, 0);
+        assert_eq!(
+            entry["said"],
+            json!({
+                "summary":{"c":"permission_removed"},
+                "details":[
+                    {"l":{"c":"about"}}, {"l":{"c":"permission"}},
+                    {"l":{"c":"kept_by"},"p":[{"c":"module","v":{"module":{"id":"prefrontal","name":"Agent Coordination"}}}]},
+                    {"l":{"c":"removed_on"},"p":[{"c":"this_computer"}]},
+                ],
+            })
+        );
     }
 }
 
@@ -591,17 +640,75 @@ fn a_large_entry_is_shortened_and_the_answer_is_recorded() {
         let length = entry.to_string().len();
         assert!((6000..=LONGEST_ENTRY).contains(&length), "{length}");
         assert_eq!(entry["shortened"], true);
+        assert!(entry.get("said").is_none());
         assert!(entry["facts"][0]["label"].is_string());
     }
+}
+
+#[test]
+fn facts_over_the_limit_leave_the_whole_english_entry() {
+    let entry = Entry {
+        summary: Summary::new("Recorded answer", phrase::Phrase::new("one_permission")),
+        prompt: Some("p".repeat(7 * 1024)),
+        details: vec![
+            Pair::labeled("Setting", "setting", "Changed setting").with_value(
+                phrase::Phrase::with("setting", json!({"path":"x".repeat(10 * 1024)})),
+            ),
+        ],
+        ..Entry::default()
+    };
+    let text = json(&entry);
+    let facts = serde_json::to_string(&Said::of(&entry).unwrap()).unwrap();
+    assert!((7 * 1024..LONGEST_ENTRY).contains(&text.len()));
+    assert!(text.len() + facts.len() > LONGEST_WITH_FACTS);
+    assert_eq!(fit(entry).unwrap(), text);
+}
+
+#[test]
+fn stored_facts_do_not_reach_an_app() {
+    let f = Scratch::new();
+    let id = f.ask("head", "run", |_| {});
+    f.db()
+        .access_answer(&id, person(None, "deny"), 1001)
+        .unwrap();
+    let entry = f.entry(&id);
+    assert_eq!(
+        entry["said"]["summary"],
+        json!({"c":"run_command","v":{"command":"npm test","more":false}})
+    );
+    let shown = &f.shown()[0];
+    assert_eq!(shown["id"], id);
+    assert_eq!(shown["summary"], entry["summary"]);
+    assert_eq!(shown["facts"], entry["facts"]);
+    assert!(shown.get("said").is_none());
+}
+
+#[test]
+fn a_command_phrase_keeps_the_first_line_and_replaces_hidden_characters() {
+    let f = Scratch::new();
+    let first = format!("echo a\u{202e}{}", "ü".repeat(410));
+    let id = f.ask("head", "long command", |request| {
+        request["command"] = json!(format!("{first}\nthen wait"));
+    });
+    f.db()
+        .access_answer(&id, person(None, "deny"), 1001)
+        .unwrap();
+    let entry = f.entry(&id);
+    assert_eq!(
+        entry["said"]["summary"],
+        json!({"c":"run_command","v":{
+            "command":format!("echo a\u{fffd}{}", "ü".repeat(393)),"more":true,
+        }})
+    );
 }
 
 #[test]
 fn the_least_important_and_longest_texts_are_cut_first() {
     let facts = |values: &[usize]| -> Vec<Pair> {
         let fact = |length: &usize| Pair {
-            code: false,
             label: "x".into(),
             value: "a".repeat(*length),
+            ..Pair::default()
         };
         values.iter().map(fact).collect()
     };
@@ -659,6 +766,7 @@ fn no_more_lines_are_left_out_than_one_after_the_other() {
             label: format!("Row {n}"),
             value: "ü\"\n".repeat(n * 7 % (SHORTEST_CUT / 4)),
             code: n.is_multiple_of(3),
+            ..Pair::default()
         };
         (0..count).map(line).collect()
     };
@@ -668,7 +776,7 @@ fn no_more_lines_are_left_out_than_one_after_the_other() {
         for refused in COUNTS {
             for (details, facts) in COUNTS.iter().flat_map(|a| COUNTS.map(|b| (*a, b))) {
                 let mut entry = Entry {
-                    summary: "s".repeat(summary),
+                    summary: Summary::new("s".repeat(summary), None),
                     refused: lines(refused),
                     details: lines(details),
                     facts: lines(facts),

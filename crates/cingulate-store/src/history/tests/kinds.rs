@@ -268,6 +268,13 @@ fn every_kind_of_card_says_what_it_asked_for() {
         kinds.insert(card.request.kind.clone());
 
         let entry = f.entry(&id);
+        super::completeness::assert_complete(
+            &entry,
+            card.request
+                .capabilities
+                .as_ref()
+                .map_or(0, |capabilities| capabilities.rows.len()),
+        );
         assert_eq!(entry["title"], card.request.title);
         assert_eq!(entry["prompt"], card.request.prompt);
         assert_eq!(entry["target"], json!(card.request.target));
@@ -319,6 +326,71 @@ fn every_kind_of_card_says_what_it_asked_for() {
         all.sort_unstable();
         all
     });
+}
+
+#[test]
+fn saved_secrets_and_signed_permissions_keep_their_fact_values() {
+    let f = Scratch::new();
+    for (file, pointer, choice, summary, row) in [
+        (
+            "local-secret-cards-served-v1.3/sudo-vault-request.json",
+            "",
+            "allow",
+            json!({"c":"use_secret_for_sudo","v":{"secret":"sudo"}}),
+            json!({"p":[{"c":"sudo_on","v":{"computer":{"id":"fed-computer:22222222222222222222222222222222"}}}]}),
+        ),
+        (
+            "local-secret-cards-served-v1.3/ssh-vault-request.json",
+            "",
+            "allow",
+            json!({"c":"use_secret_for_ssh","v":{"secret":"signing:local-use-vector","user":"alice","host":"127.0.0.1"}}),
+            json!({"p":[{"c":"ssh_for","v":{"user":"alice","host":"127.0.0.1","port":22}}]}),
+        ),
+        (
+            "secret-sign-in-v1/worker-card.json",
+            "/paired-phone/file/params",
+            "allow",
+            json!({"c":"sign_in_with","v":{"secret":"example-login","places":["login.example.test"]}}),
+            json!({"p":[{"c":"sign_in"},{"c":"sent_to","v":{"places":["https://login.example.test"]}}]}),
+        ),
+        (
+            "grant-card-v2/cases.json",
+            "/cases/1/file/params",
+            "approve",
+            json!({"c":"permissions","v":{"count":2,"fonsos":1,"computers":[
+                {"id":"10000000000000000000000000000000"},{"id":"20000000000000000000000000000000"},
+            ]}}),
+            json!({"l":{"c":"holder_fonso","v":{"fonso":{"id":"agent-example"}}},"p":[
+                {"c":"subject","v":{"kind":"bot","subject":{"id":"github_app:20418"},"place":"in",
+                    "resource":{"kind":"repository","id":"github:example-org/repo-00","name":"example-org/repo-00"}}},
+                {"c":"can_read","v":{"what":[{"id":"github.group.read","name":"Read"},{"id":"github.checks.read","name":"Read check runs"}]}},
+                {"c":"can_change","v":{"what":[{"id":"github.group.change","name":"Change"}]}},
+                {"c":"can_send","v":{"what":[{"id":"github.group.send","name":"Send"}]}},
+            ]}),
+        ),
+        (
+            "grant-card-secrets-v1/cases.json",
+            "/cases/0/file/params",
+            "decline",
+            json!({"c":"one_permission"}),
+            json!({"l":{"c":"holder_automation","v":{"automation":"daily-fetch"}},"p":[
+                {"c":"subject","v":{"kind":"secret","subject":{"id":"github-token","name":"github-token"}}},
+                {"c":"can_send","v":{"what":[{"id":"use","name":"Use this secret"}]}},
+                {"c":"sent_to","v":{"places":["api.github.com/repos"]}},
+                {"c":"methods","v":{"methods":["GET","POST"]}},
+                {"c":"automation_version","v":{"version":7,"computer":{"id":"10000000000000000000000000000000"}}},
+            ]}),
+        ),
+    ] {
+        let params = sample(file, pointer);
+        let id = f.file(params.clone());
+        answer(&f, &id, &params, choice);
+        let entry = f.entry(&id);
+        assert_eq!(entry["said"]["summary"], summary, "{file}");
+        assert_eq!(entry["said"]["details"][0], row, "{file}");
+        assert!(!entry["said"].to_string().contains("{agent:"), "{file}");
+        assert!(!entry["said"].to_string().contains("{computer:"), "{file}");
+    }
 }
 
 /// The history outlives the card, so it names what was changed and keeps no value,
@@ -397,10 +469,71 @@ fn a_settings_card_with_texts_names_its_settings_without_their_values() {
         let entry = f.entry(&id);
         assert_eq!(entry["summary"], summary);
         assert_eq!(entry["details"], details);
+        super::completeness::assert_complete(&entry, 0);
+        let (example, other, title) = if params.get("field_texts").is_some() {
+            (
+                json!({"id":"example-module","name":"Example Tools"}),
+                json!({"id":"other-module","name":"Other Tools"}),
+                Some("Threads"),
+            )
+        } else {
+            (
+                json!({"id":"example-module"}),
+                json!({"id":"other-module"}),
+                None,
+            )
+        };
+        assert_eq!(
+            entry["said"]["summary"],
+            json!({"c":"change_settings","v":{"modules":[example,other]}})
+        );
+        let mut values = json!({"module":example,"path":"/threads","project":"garden"});
+        if let Some(title) = title {
+            values["title"] = json!(title);
+        }
+        assert_eq!(
+            entry["said"]["details"][1],
+            json!({"l":{"c":"setting"},"p":[{"c":"setting","v":values}]})
+        );
         let kept = format!("{entry}{}", json!(f.shown()));
         for value in ["plan-old", "plan-new", "text-from", "text-to"] {
             assert!(!kept.contains(value), "{value} in {kept}");
         }
+    }
+}
+
+#[test]
+fn settings_file_operations_and_program_changes_keep_distinct_codes() {
+    let f = Scratch::new();
+    let params = sample("config-plan-files-v1/phone-approve.json", "/filing/params");
+    let id = f.file(params.clone());
+    answer(&f, &id, &params, "approve");
+    let entry = f.entry(&id);
+    assert_eq!(entry["said"]["details"].as_array().unwrap()[3..], json!([
+        {"l":{"c":"settings_file"},"p":[{"c":"file_changes","v":{"file":".cortexkit/example-module.jsonc","folder":"/home/example/repos/project"}}]},
+        {"l":{"c":"settings_file"},"p":[{"c":"file_accepted","v":{"file":".cortexkit/example-module.jsonc","folder":"/home/example/repos"}}]},
+        {"l":{"c":"settings_file"},"p":[{"c":"file_deletion_accepted","v":{"file":".cortexkit/another-module.jsonc","folder":"/home/example/repos/project"}}]},
+    ]).as_array().unwrap()[..]);
+    for (file, phrase) in [
+        (
+            "config-plan-v4/flag-only.json",
+            json!({"c":"program_changed","v":{"module":{"id":"example-module"}}}),
+        ),
+        (
+            "config-plan-v4/program-only.json",
+            json!({"c":"program","v":{"module":{"id":"example-module"},"program":"bin/tool"}}),
+        ),
+    ] {
+        let params = sample(file, "/params");
+        let id = f.file(params.clone());
+        answer(&f, &id, &params, "approve");
+        let entry = f.entry(&id);
+        assert_eq!(
+            entry["said"]["details"],
+            json!([{"l":{"c":"setting"},"p":[phrase]}]),
+            "{file}"
+        );
+        super::completeness::assert_complete(&entry, 0);
     }
 }
 
@@ -428,6 +561,13 @@ fn a_saved_key_for_another_port_says_so() {
     f.answer(&id, "decline", 1001).unwrap();
     let entry = f.entry(&id);
     assert_eq!(entry["summary"], "Use \"key\" for x.test:8443");
+    assert_eq!(
+        entry["said"],
+        json!({
+            "summary":{"c":"use_secret","v":{"secret":"key","places":["x.test:8443"]}},
+            "details":[{"p":[{"c":"sent_to","v":{"places":["x.test:8443/repos/a"]}}]}],
+        })
+    );
     assert_eq!(
         entry["details"],
         pairs([("key", "Sent only to x.test:8443/repos/a")])
@@ -496,10 +636,12 @@ fn what_was_not_allowed_is_listed_apart() {
     };
     let how_long = json!({"label":"How long","value":"For a day"});
     let some = allow(&filing, &[1]);
+    super::completeness::assert_complete(&some, 0);
     assert_eq!(some["details"], json!([asked[1], how_long]));
     assert_eq!(some["refused"], json!([asked[0]]));
     assert_eq!(some["choice"]["duration"], "session");
     let all = allow(&filing, &[0, 1]);
+    super::completeness::assert_complete(&all, 0);
     assert_eq!(all["details"], json!([asked[0], asked[1], how_long]));
     assert_eq!(all["refused"], Value::Null);
 

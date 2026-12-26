@@ -277,6 +277,7 @@ async fn history_asks_once_for_all_names_and_never_for_status() {
                         summary: "Read files",
                         row: Some(&row),
                         module: "aft",
+                        module_id: "aft",
                         all_computers: false,
                     },
                     cingulate_store::HistoryPerson::default(),

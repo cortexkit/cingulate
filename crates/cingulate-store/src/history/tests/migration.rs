@@ -39,12 +39,15 @@ fn answers_from_before_are_taken_over_in_order_of_time() {
 
     // Filed in another order than answered, cards and requests mixed.
     let late = f.ask("head", "late", |_| {});
-    let card = f.file(consent());
+    let card = f.file(sample(
+        "sandbox-escape-v1/always.json",
+        "/file-with-worktrees/params",
+    ));
     let early = f.ask("worker", "early", |_| {});
     let broken = [f.file(consent()), f.ask("head", "broken", |_| {})];
     let no_json = f.ask("head", "no json", |_| {});
     f.db().access_answer(&early, fonso("deny"), 1003).unwrap();
-    f.answer(&card, "allow_once", 1004).unwrap();
+    f.answer(&card, "run_once", 1004).unwrap();
     f.answer(&broken[0], "allow_once", 1005).unwrap();
     for (id, now) in [(&broken[1], 1005), (&no_json, 1005), (&late, 1006)] {
         f.db()
@@ -64,6 +67,14 @@ fn answers_from_before_are_taken_over_in_order_of_time() {
     ));
     f.reopen(1010);
     assert_eq!(f.rows(), expected);
+    assert_eq!(
+        f.entry(&card)["said"]["summary"],
+        json!({"c":"run_outside_sandbox"})
+    );
+    assert_eq!(
+        f.entry(&early)["said"]["facts"][0],
+        json!({"l":{"c":"action"},"p":[{"c":"runs_command"}]})
+    );
 
     // The migration is over, so the next answer goes on after these.
     let next = f.file(consent());

@@ -1,10 +1,12 @@
 //! Entries for what a person did apart from answering a card. They stand in the
 //! same list, so nobody has to look in two places.
 use rusqlite::Connection;
-use serde_json::Value;
+use serde_json::{json, Value};
 
 use super::{
-    insert, line, sentence, summary, write, AnsweredBy, Choice, Entry, EntrySubject, Pair, Row,
+    insert, line,
+    phrase::{thing, Phrase, Summary},
+    sentence, summary, write, AnsweredBy, Choice, Entry, EntrySubject, Pair, Row,
 };
 use crate::{ConsentStore, Result};
 
@@ -36,6 +38,7 @@ pub struct RemovedPermission<'a> {
     pub row: Option<&'a Value>,
     /// The name of the module that kept it.
     pub module: &'a str,
+    pub module_id: &'a str,
     pub all_computers: bool,
 }
 
@@ -66,7 +69,10 @@ impl ConsentStore {
         let bare = Entry {
             v: 1,
             kind: "permission_removed".into(),
-            summary: summary::short(removed.summary),
+            summary: Summary::new(
+                summary::short(removed.summary),
+                Phrase::new("permission_removed"),
+            ),
             choice: Choice {
                 id: choice.into(),
                 label: Some("Removed".into()),
@@ -76,23 +82,38 @@ impl ConsentStore {
             answered_by: by.answered_by(),
             ..Entry::default()
         };
-        let text = |member: &str| Some(removed.row?.get(member)?.as_str()?.trim().to_owned());
+        let text = |member: &str| removed.row?.get(member)?.as_str().map(str::trim);
         let details = [
-            ("About", text("subject_label")),
-            ("Permission", text("scope_label")),
-            ("Kept by", Some(removed.module.to_owned())),
-            ("Removed on", Some(place.to_owned())),
+            ("About", "about", text("subject_label"), None),
+            ("Permission", "permission", text("scope_label"), None),
+            (
+                "Kept by",
+                "kept_by",
+                Some(removed.module),
+                Some(Phrase::with(
+                    "module",
+                    json!({"module": thing(removed.module_id, Some(removed.module))}),
+                )),
+            ),
+            (
+                "Removed on",
+                "removed_on",
+                Some(place),
+                Some(Phrase::new(choice)),
+            ),
         ];
         let full = Entry {
             subject: removed.row.and_then(holder),
             details: details
                 .into_iter()
-                .filter_map(|(label, value)| {
-                    Some(Pair {
-                        label: label.into(),
-                        value: sentence(&value.filter(|value| !value.is_empty())?),
-                        code: false,
-                    })
+                .filter_map(|(label, code, value, phrase)| {
+                    let mut pair = Pair::labeled(
+                        label,
+                        code,
+                        sentence(value.filter(|value| !value.is_empty())?),
+                    );
+                    pair.phrases.p.extend(phrase);
+                    Some(pair)
                 })
                 .collect(),
             ..bare.clone()

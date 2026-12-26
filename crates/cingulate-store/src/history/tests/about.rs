@@ -276,6 +276,7 @@ fn an_entry_that_goes_takes_its_fonsos_with_it() {
                 summary: "Removed: x",
                 row: Some(&removed),
                 module: "Service Connections",
+                module_id: "aft",
                 all_computers: false,
             },
             person,

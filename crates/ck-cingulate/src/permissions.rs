@@ -986,7 +986,7 @@ impl Handler {
                     &outcome,
                     prepared.row.as_ref(),
                     prepared.check.as_ref(),
-                    &name,
+                    (&module, &name),
                     all,
                     checked,
                     &mut device_to_remember,
@@ -1024,7 +1024,7 @@ impl Handler {
         outcome: &Value,
         row: Option<&Value>,
         check: Option<&NeedsCheck>,
-        module: &str,
+        (module_id, module): (&str, &str),
         all_computers: bool,
         verified: bool,
         device_to_remember: &mut Option<&str>,
@@ -1039,6 +1039,7 @@ impl Handler {
             summary: &deny_check::removed(row, check, module),
             row,
             module,
+            module_id,
             all_computers,
         };
         let generation = self.inner.history_generation.load(Ordering::Relaxed);

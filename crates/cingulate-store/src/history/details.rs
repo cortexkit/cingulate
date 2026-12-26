@@ -8,14 +8,21 @@ use cingulate_decode::{
     ConsentRequest, GrantDuration, GrantRequest, OptionGrant, Refusal, SandboxEscape, SecretUse,
     SecretUseAnswer,
 };
-use cingulate_grant::{render, CardRow, GrantPayload, Holder, Name, Names, ResourceKind};
+use cingulate_grant::{
+    render, rule_text, CardRow, Effect, GrantPayload, Holder, Name, NamedId, Names, Resource,
+    ResourceKind, Row as GrantRow, SecretDestination, SecretKind, SubjectKind,
+};
 use cingulate_statements::{
     AccessChange, AccessGrant, Body, Destination, LocalProgram, Operation, Selector, Statement,
     VaultAccess,
 };
-use serde_json::Value;
+use serde_json::{json, Value};
 
-use super::{agent, computer, line, lines, sentence, Pair};
+use super::{
+    agent, computer, line, lines,
+    phrase::{thing, Line, Phrase},
+    sentence, Pair,
+};
 use crate::ElicitationRecord;
 
 /// The statement or the permission of a card can't be read.
@@ -35,24 +42,16 @@ pub(super) struct Asked {
     pub refused: Vec<Pair>,
 }
 
-fn pair(label: impl Into<String>, value: impl Into<String>) -> Pair {
-    Pair {
-        label: label.into(),
-        value: value.into(),
-        code: false,
-    }
-}
-
 fn command(command: &str) -> Pair {
     Pair {
         code: true,
-        ..pair("Command", lines(command))
+        ..Pair::labeled("Command", "command", lines(command))
     }
 }
 
 /// Why, in the Fonso's own words, as the card shows them.
 fn what_for(words: &str) -> Option<Pair> {
-    (!words.trim().is_empty()).then(|| pair("What for", lines(words)))
+    (!words.trim().is_empty()).then(|| Pair::labeled("What for", "what_for", lines(words)))
 }
 
 pub(super) fn of_card(record: &ElicitationRecord, choice: &str) -> Result<Asked> {
@@ -66,7 +65,7 @@ pub(super) fn of_card(record: &ElicitationRecord, choice: &str) -> Result<Asked>
             capabilities
                 .rows
                 .iter()
-                .map(|row| pair(sentence(&row.label), sentence(&row.value))),
+                .map(|row| Pair::new(sentence(&row.label), sentence(&row.value), Line::default())),
         );
     }
     if let Some(body) = &request.sandbox_escape {
@@ -191,14 +190,26 @@ fn sandbox_escape(
     details: &mut Vec<Pair>,
 ) {
     details.push(command(&body.command));
-    details.push(pair("Folder", line(&body.cwd)));
+    details.push(Pair::labeled("Folder", "folder", line(&body.cwd)));
     details.extend(what_for(&body.reason));
     let always = body.always_programs.as_ref();
     if let Some(always) = always.filter(|_| choice == "always_programs") {
-        details.push(pair("Always allowed programs", paths(&always.programs)));
-        details.push(pair("Project", line(&always.project_root)));
+        details.push(Pair::labeled(
+            "Always allowed programs",
+            "always_programs",
+            paths(&always.programs),
+        ));
+        details.push(Pair::labeled(
+            "Project",
+            "project",
+            line(&always.project_root),
+        ));
         if let Some(worktrees) = always.worktrees.as_ref().filter(|_| include_worktrees) {
-            details.push(pair("Also in its worktrees", paths(worktrees)));
+            details.push(Pair::labeled(
+                "Also in its worktrees",
+                "also_in_worktrees",
+                paths(worktrees),
+            ));
         }
     }
 }
@@ -213,67 +224,110 @@ fn paths(paths: &[String]) -> String {
 fn config_plan(plan: &ConfigPlan, texts: &[ConfigFieldText], details: &mut Vec<Pair>) {
     // The texts of the changed settings name their modules. Other rows of the same
     // module use that name too, so that one entry doesn't call it by two names.
-    let module_name = |id: &str| {
-        let text = texts.iter().find(|text| text.module_id == id);
-        line(text.map_or(id, |text| &text.module_name))
+    let text_for = |id: &str| texts.iter().find(|text| text.module_id == id);
+    let module_name = |id: &str| line(text_for(id).map_or(id, |text| &text.module_name));
+    let module = |id: &str| thing(id, text_for(id).map(|text| text.module_name.as_str()));
+    let mut setting = |name: String, phrase| {
+        details.push(Pair::labeled("Setting", "setting", name).with_value(phrase))
     };
-    let mut setting = |name: String| details.push(pair("Setting", name));
     if plan.safety_level.is_some() {
-        setting("Safety level".into());
+        setting("Safety level".into(), Phrase::new("safety_level"));
     }
     if let Some(settings) = &plan.replaces_unreadable_settings {
-        setting(format!(
-            "{}: all settings",
-            module_name(&settings.module_id)
-        ));
+        setting(
+            format!("{}: all settings", module_name(&settings.module_id)),
+            Phrase::with(
+                "all_settings",
+                json!({"module": module(&settings.module_id)}),
+            ),
+        );
     }
     for (index, change) in plan.changes.iter().enumerate() {
         // When the card was filed, each text was checked to stand at the place of its
         // change.
-        let name = texts.get(index).map_or(&change.path, |text| &text.title);
+        let text = texts.get(index);
+        let name = text.map_or(&change.path, |text| &text.title);
         let name = format!("{}: {}", module_name(&change.module_id), line(name));
-        setting(match &change.project_id {
-            Some(project) => format!("{name} (project {})", line(project)),
-            None => name,
-        });
+        let mut values = json!({"module": module(&change.module_id), "path": change.path});
+        if let Some(text) = text {
+            values["title"] = json!(text.title);
+        }
+        if let Some(project) = &change.project_id {
+            values["project"] = json!(project);
+        }
+        setting(
+            match &change.project_id {
+                Some(project) => format!("{name} (project {})", line(project)),
+                None => name,
+            },
+            Phrase::with("setting", values),
+        );
     }
     for change in plan.policy_changes.iter().flatten() {
-        let what = match change.kind {
-            ConfigPolicyKind::Declaration => "what the module declares",
-            ConfigPolicyKind::SubcJsonc => "the CortexKit service",
-            ConfigPolicyKind::ReviewedProgram => "the reviewed program",
-            ConfigPolicyKind::LayerFile => "settings file changed; no setting changed",
+        let (what, code) = match change.kind {
+            ConfigPolicyKind::Declaration => ("what the module declares", "module_declares"),
+            ConfigPolicyKind::SubcJsonc => ("the CortexKit service", "service_settings"),
+            ConfigPolicyKind::ReviewedProgram => ("the reviewed program", "reviewed_program"),
+            ConfigPolicyKind::LayerFile => (
+                "settings file changed; no setting changed",
+                "settings_file_only",
+            ),
         };
-        setting(match &change.module_id {
-            Some(module) => format!("{}: {what}", module_name(module)),
-            None => what.into(),
-        });
+        setting(
+            match &change.module_id {
+                Some(module) => format!("{}: {what}", module_name(module)),
+                None => what.into(),
+            },
+            change.module_id.as_deref().map_or_else(
+                || Phrase::new(code),
+                |id| Phrase::with(code, json!({"module": module(id)})),
+            ),
+        );
     }
     for manifest in plan.launch_manifests.iter().flatten() {
-        let module = module_name(&manifest.module_id);
+        let name = module_name(&manifest.module_id);
+        let module = module(&manifest.module_id);
         if manifest.programs.is_empty() {
-            setting(format!("{module}: its program changed"));
+            setting(
+                format!("{name}: its program changed"),
+                Phrase::with("program_changed", json!({"module": module})),
+            );
         }
         for program in &manifest.programs {
-            setting(format!("{module}: program {}", line(&program.input)));
+            setting(
+                format!("{name}: program {}", line(&program.input)),
+                Phrase::with(
+                    "program",
+                    json!({"module": module, "program": program.input}),
+                ),
+            );
         }
     }
     for file in plan.files.iter().flatten() {
         let (name, folder) = (line(&file.file), line(&file.folder));
-        details.push(pair(
-            "Settings file",
-            match file.operation {
-                ConfigFileOperation::Write => format!("Changes {name} in {folder}"),
-                ConfigFileOperation::Adopt => format!("Accepts {name} in {folder} as it is now"),
-                ConfigFileOperation::Removed => {
-                    format!("Accepts that {name} in {folder} was deleted")
-                }
-            },
-        ));
+        let (text, code) = match file.operation {
+            ConfigFileOperation::Write => (format!("Changes {name} in {folder}"), "file_changes"),
+            ConfigFileOperation::Adopt => (
+                format!("Accepts {name} in {folder} as it is now"),
+                "file_accepted",
+            ),
+            ConfigFileOperation::Removed => (
+                format!("Accepts that {name} in {folder} was deleted"),
+                "file_deletion_accepted",
+            ),
+        };
+        details.push(
+            Pair::labeled("Settings file", "settings_file", text)
+                .with_value(Phrase::with(code, json!({"file": name, "folder": folder}))),
+        );
     }
     if let Some(apply) = &plan.apply {
         if let (ConfigOperation::Rollback, Some(revision)) = (apply.operation, &apply.rollback_to) {
-            details.push(pair("Goes back to version", line(revision)));
+            details.push(Pair::labeled(
+                "Goes back to version",
+                "back_to_version",
+                line(revision),
+            ));
         }
     }
 }
@@ -286,8 +340,9 @@ fn vault_access(access: &VaultAccess, details: &mut Vec<Pair>) {
             grants,
             ..
         } => {
-            details.push(pair(
+            details.push(Pair::labeled(
                 "New program",
+                "new_program",
                 match display_name {
                     Some(name) => format!("{} ({})", line(final_name), line(name)),
                     None => line(final_name),
@@ -303,19 +358,32 @@ fn vault_access(access: &VaultAccess, details: &mut Vec<Pair>) {
         ..
     } in grants
     {
-        let what = match (operation, selector) {
-            (Operation::Read, Selector::Exact(entry)) => format!("read {}", line(entry)),
-            (Operation::Read, Selector::Category(category)) => {
-                format!("read every entry of {}", line(category))
-            }
-            (Operation::List, Selector::Exact(entry)) => {
-                format!("see that {} exists", line(entry))
-            }
-            (Operation::List, Selector::Category(category)) => {
-                format!("see every entry of {}", line(category))
-            }
+        let (what, phrase) = match (operation, selector) {
+            (Operation::Read, Selector::Exact(entry)) => (
+                format!("read {}", line(entry)),
+                Phrase::with("may_read_entry", json!({"entry": entry})),
+            ),
+            (Operation::Read, Selector::Category(category)) => (
+                format!("read every entry of {}", line(category)),
+                Phrase::with("may_read_category", json!({"category": category})),
+            ),
+            (Operation::List, Selector::Exact(entry)) => (
+                format!("see that {} exists", line(entry)),
+                Phrase::with("may_see_entry", json!({"entry": entry})),
+            ),
+            (Operation::List, Selector::Category(category)) => (
+                format!("see every entry of {}", line(category)),
+                Phrase::with("may_see_category", json!({"category": category})),
+            ),
         };
-        details.push(pair(line(&access.principal), what));
+        details.push(Pair::new(
+            line(&access.principal),
+            what,
+            Line {
+                l: None,
+                p: vec![phrase],
+            },
+        ));
     }
 }
 
@@ -345,14 +413,16 @@ fn secret_use(body: &SecretUse, answer: Option<&SecretUseAnswer>, asked: &mut As
         secret(&statement(&item.statement_b64url)?, list);
     }
     // The words that apps show for the durations of a secret card.
-    let duration = match allowed.and_then(|answer| answer.duration.as_deref()) {
-        Some("once") => "Once",
-        Some("hour") => "For an hour",
-        Some("session") => "For a day",
-        Some("permanent") => "Until you revoke it",
+    let (duration, code) = match allowed.and_then(|answer| answer.duration.as_deref()) {
+        Some("once") => ("Once", "once"),
+        Some("hour") => ("For an hour", "hour"),
+        Some("session") => ("For a day", "day"),
+        Some("permanent") => ("Until you revoke it", "until_revoked"),
         _ => return Ok(()),
     };
-    asked.details.push(pair("How long", duration));
+    asked
+        .details
+        .push(Pair::labeled("How long", "how_long", duration).with_value(Phrase::new(code)));
     Ok(())
 }
 
@@ -371,23 +441,30 @@ fn secret(statement: &Statement, list: &mut Vec<Pair>) {
                     why = what_for(purpose);
                     // The command runs where the Fonso asked for it.
                     let place = body.asking_member_id.as_ref().unwrap_or(&body.member_id);
-                    pair(
+                    Pair::new(
                         line(&secret.name),
                         format!("Used by sudo on {}", computer(place)),
+                        Line::default(),
                     )
+                    .with_value(sudo_on(place))
                 }
                 LocalProgram::Ssh {
                     key,
                     user,
                     host,
                     port,
-                } => pair(
+                } => Pair::new(
                     line(&key.credential_id),
                     format!("Used by SSH for {}@{}:{port}", line(user), line(host)),
-                ),
+                    Line::default(),
+                )
+                .with_value(Phrase::with(
+                    "ssh_for",
+                    json!({"user": user, "host": host, "port": port}),
+                )),
             });
             list.push(command(&body.command));
-            list.push(pair("Folder", line(&body.workdir)));
+            list.push(Pair::labeled("Folder", "folder", line(&body.workdir)));
             list.extend(why);
             return;
         }
@@ -402,14 +479,32 @@ fn secret(statement: &Statement, list: &mut Vec<Pair>) {
         Destination::Login { origins } => (origins.clone(), None),
     };
     let mut value = format!("Sent only to {}", line(&targets.join(", ")));
+    let mut phrases = vec![sent_to(targets)];
     if let Some(methods) = methods {
         value = format!("{value} · {}", line(&methods.join(", ")));
+        phrases.push(Phrase::with("methods", json!({"methods": methods})));
     }
     // The words of a permission's row for the same right.
     if matches!(statement.body(), Body::AgentSecret(body) if body.sign_in) {
         value = format!("Sign in with this login · {value}");
+        phrases.insert(0, Phrase::new("sign_in"));
     }
-    list.push(pair(line(name), value));
+    list.push(Pair::new(
+        line(name),
+        value,
+        Line {
+            l: None,
+            p: phrases,
+        },
+    ));
+}
+
+fn sent_to(places: Vec<String>) -> Phrase {
+    Phrase::with("sent_to", json!({"places": places}))
+}
+
+fn sudo_on(id: &str) -> Phrase {
+    Phrase::with("sudo_on", json!({"computer": thing(id, None)}))
 }
 
 fn grant_card(grant: &GrantRequest, choice: &str, details: &mut Vec<Pair>) -> Result<()> {
@@ -448,9 +543,13 @@ pub(super) fn permissions(
             let card = render(payload, &placeholders(payload, *names));
             details.extend(rows(payload, &card.rows, coverage));
         }
-        let computers = group[0].0.computers().iter();
-        let computers: Vec<_> = computers.map(|id| computer(id)).collect();
-        details.push(pair("Computers", computers.join(", ")));
+        let computers = group[0].0.computers();
+        let shown: Vec<_> = computers.iter().map(|id| computer(id)).collect();
+        let computers: Vec<_> = computers.iter().map(|id| thing(id, None)).collect();
+        details.push(
+            Pair::labeled("Computers", "computers", shown.join(", "))
+                .with_value(Phrase::with("computers", json!({"computers": computers}))),
+        );
     }
 }
 
@@ -500,38 +599,77 @@ fn rows<'a>(
     rows: &'a [CardRow],
     coverage: Option<Coverage>,
 ) -> impl Iterator<Item = Pair> + 'a {
-    (payload.rows().iter().zip(rows)).map(move |(signed, row)| {
-        let place = match signed.resource().map(|resource| resource.kind) {
-            Some(ResourceKind::Email) => "to",
-            Some(ResourceKind::Website) => "on",
-            _ => "in",
-        };
-        permission(row, place, coverage)
-    })
+    (payload.rows().iter().zip(rows)).map(move |(signed, row)| permission(signed, row, coverage))
 }
 
-/// One row of a permission card: who holds it, and what it's for. `place` is the word
-/// before the place where it counts.
-fn permission(row: &CardRow, place: &str, coverage: Option<Coverage>) -> Pair {
+/// One row of a permission card: who holds it, and what it's for.
+fn permission(signed: &GrantRow, row: &CardRow, coverage: Option<Coverage>) -> Pair {
+    let place = signed
+        .resource()
+        .map_or("in", |resource| preposition(resource.kind));
     let mut parts = vec![match &row.resource {
         Some(resource) => format!("{} {place} {}", row.subject.name, resource.label),
         None => row.subject.name.clone(),
     }];
-    for (what, labels) in [
-        ("Can read", &row.reads),
-        ("Can change", &row.changes),
-        ("Can send", &row.sends),
+    let subject = signed.subject();
+    let mut phrases = vec![Phrase::with(
+        "subject",
+        subject_values(subject.kind, &subject.id, &row.subject, signed.resource()),
+    )];
+    for (what, labels, effect, code) in [
+        ("Can read", &row.reads, Effect::Read, "can_read"),
+        ("Can change", &row.changes, Effect::Change, "can_change"),
+        ("Can send", &row.sends, Effect::Send, "can_send"),
     ] {
         if !labels.is_empty() {
             parts.push(format!("{what}: {}", labels.join(", ")));
+            // The card lists groups before single actions within each effect.
+            let what: Vec<_> = signed
+                .groups()
+                .iter()
+                .map(|group| (group.effect, &group.id, &group.label))
+                .chain(
+                    signed
+                        .actions()
+                        .iter()
+                        .map(|action| (action.effect, &action.id, &action.label)),
+                )
+                .filter(|(signed_effect, _, _)| *signed_effect == effect)
+                .map(|(_, id, label)| thing(id, Some(label)))
+                .collect();
+            phrases.push(Phrase::with(code, json!({"what": what})));
         }
     }
     parts.extend(row.subject.destination_line.clone());
+    // The English row leaves sign-in to the summary. Keep it with the signed row
+    // here so it still belongs to the right login when there are several rows.
+    if subject.kind == SubjectKind::Secret
+        && signed.actions().iter().any(|action| action.id == "sign_in")
+    {
+        phrases.push(Phrase::new("sign_in"));
+    }
+    phrases.extend(subject.destination.as_ref().map(destination_phrase));
     parts.extend(row.methods.as_ref().map(|methods| methods.join(", ")));
+    phrases.extend(
+        signed
+            .methods()
+            .map(|methods| Phrase::with("methods", json!({"methods": methods}))),
+    );
     if let Some(flow) = &row.holder.flow {
         parts.push(format!(
             "Version {} on {}",
             flow.version, flow.computer.name
+        ));
+    }
+    if let Holder::Flow {
+        version,
+        machine_id,
+        ..
+    } = signed.holder()
+    {
+        phrases.push(Phrase::with(
+            "automation_version",
+            json!({"version": version, "computer": thing(machine_id, None)}),
         ));
     }
     let workers = match coverage {
@@ -540,11 +678,97 @@ fn permission(row: &CardRow, place: &str, coverage: Option<Coverage>) -> Pair {
         Some(Coverage::NotChosen) => None,
     };
     parts.extend(workers.map(|workers| {
+        phrases.push(Phrase::new(if workers {
+            "covers_workers"
+        } else {
+            "covers_fonso_only"
+        }));
         if workers {
             "Covers the Fonso and all its workers".to_owned()
         } else {
             "Covers only this Fonso, not its workers".to_owned()
         }
     }));
-    pair(line(&row.holder.name), line(&parts.join(" · ")))
+    let holder = match signed.holder() {
+        Holder::Agent { agent_id, .. } => fonso_holder(agent_id),
+        Holder::Computer => Phrase::new("holder_computer"),
+        Holder::Project { project_root } => project_holder(project_root),
+        Holder::Package { name } => Phrase::with("holder_package", json!({"package": name})),
+        Holder::Flow { flow_id, .. } => {
+            Phrase::with("holder_automation", json!({"automation": flow_id}))
+        }
+    };
+    Pair::new(
+        line(&row.holder.name),
+        line(&parts.join(" · ")),
+        Line {
+            l: Some(holder),
+            p: phrases,
+        },
+    )
+}
+
+pub(super) fn fonso_holder(id: &str) -> Phrase {
+    Phrase::with("holder_fonso", json!({"fonso": thing(id, None)}))
+}
+
+pub(super) fn project_holder(name: &str) -> Phrase {
+    Phrase::with("holder_project", json!({"project": name}))
+}
+
+fn preposition(kind: ResourceKind) -> &'static str {
+    match kind {
+        ResourceKind::Email => "to",
+        ResourceKind::Website => "on",
+        _ => "in",
+    }
+}
+
+pub(super) fn subject_values(
+    kind: SubjectKind,
+    id: &str,
+    shown: &NamedId,
+    resource: Option<&Resource>,
+) -> Value {
+    // "Secret" is part of the sentence, not part of the secret's name.
+    let name = match kind {
+        SubjectKind::Secret => Some(id),
+        _ if shown.name_source == "unknown" => None,
+        _ => Some(shown.name.as_str()),
+    };
+    let mut values = json!({"kind": kind, "subject": thing(id, name)});
+    if let Some(resource) = resource {
+        values["resource"] =
+            json!({"kind": resource.kind, "id": resource.key, "name": resource.label});
+        values["place"] = json!(preposition(resource.kind));
+    }
+    values
+}
+
+fn destination_phrase(destination: &SecretDestination) -> Phrase {
+    let value = &destination.r#use;
+    // Signed destinations have already passed the payload's checks for these fields.
+    match destination.kind {
+        SecretKind::AgentApiKey => {
+            let rule = |value: &Value| {
+                rule_text(
+                    value["host"].as_str().unwrap(),
+                    value["port"].as_u64().map(|port| port as u16),
+                    value["path_prefix"].as_str().unwrap(),
+                )
+            };
+            sent_to(value["rules"].as_array().map_or_else(
+                || vec![rule(value)],
+                |rules| rules.iter().map(rule).collect(),
+            ))
+        }
+        SecretKind::SiteLogin => {
+            let origin = |value: &Value| value.as_str().unwrap().to_owned();
+            sent_to(value["origins"].as_array().map_or_else(
+                || vec![origin(&value["origin"])],
+                |origins| origins.iter().map(origin).collect(),
+            ))
+        }
+        SecretKind::LocalProgram => sudo_on(destination.machine_id.as_deref().unwrap()),
+    }
 }

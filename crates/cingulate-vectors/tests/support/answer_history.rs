@@ -357,9 +357,19 @@ impl Scene {
     }
 
     fn finish(self, case: &str) -> Value {
+        let db = self.f.sql();
+        let mut query = db.prepare("SELECT entry_json FROM answer_history").unwrap();
+        let rows = query.query_map([], |row| row.get::<_, String>(0)).unwrap();
+        for row in rows {
+            let entry = serde_json::from_str(&row.unwrap()).unwrap();
+            completeness::assert_complete(&entry, 0);
+        }
         json!({"case":case,"steps":self.steps})
     }
 }
+
+#[path = "../../../cingulate-store/src/history/tests/completeness.rs"]
+mod completeness;
 
 fn browser(title: &str, prompt: &str, site: &str) -> Value {
     json!({

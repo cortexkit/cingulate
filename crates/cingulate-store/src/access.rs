@@ -11,7 +11,10 @@ use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
-use crate::{CardAnswerRefusal, ConsentStore, PersonCheck, Result, PREFRONTAL_PRINCIPAL};
+use crate::{
+    history::{phrase::Phrase, Pair},
+    CardAnswerRefusal, ConsentStore, PersonCheck, Result, PREFRONTAL_PRINCIPAL,
+};
 
 /// What people read in place of a name when a session without an agent asks.
 pub const QUICK_SESSION: &str = "Quick session";
@@ -310,7 +313,11 @@ impl AccessRecord {
                 };
                 object.insert("state".into(), json!(state));
             }
-            let (title, prompt, mut facts) = self.phone_description(asker_name);
+            let (title, prompt, facts) = self.phone_description(asker_name);
+            let mut facts: Vec<_> = facts
+                .into_iter()
+                .map(|fact| json!({"label": fact.label, "value": fact.value}))
+                .collect();
             if let Some(note) = &self.escalation_note {
                 facts.push(json!({"label": "Fonso's note", "value": note}));
             }
@@ -418,7 +425,7 @@ impl AccessRecord {
     pub(crate) fn phone_description(
         &self,
         asker_name: Option<&str>,
-    ) -> (&'static str, String, Vec<Value>) {
+    ) -> (&'static str, String, Vec<Pair>) {
         match &self.request {
             AccessRequest::ToolPermission {
                 operation,
@@ -464,35 +471,46 @@ impl AccessRecord {
                     format!("{actor} wants to {verb} {target}")
                 };
                 // Name the operation in plain words. An unknown token is shown as is.
-                let action = match operation.as_str() {
-                    "read" => "Reads files",
-                    "write" => "Changes files",
-                    "exec" => "Runs a command",
-                    _ => operation.as_str(),
+                let (action, phrase) = match operation.as_str() {
+                    "read" => ("Reads files", Some("reads_files")),
+                    "write" => ("Changes files", Some("changes_files")),
+                    "exec" => ("Runs a command", Some("runs_command")),
+                    _ => (operation.as_str(), None),
                 };
-                let mut facts = vec![json!({"label": "Action", "value": action})];
+                let mut action = Pair::labeled("Action", "action", action);
+                action.phrases.p.extend(phrase.map(Phrase::new));
+                let mut facts = vec![action];
                 if !paths.is_empty() {
                     // A command's one path is the folder it runs in.
-                    let label = if command.is_some() && paths.len() == 1 {
-                        "Folder"
+                    let (label, code) = if command.is_some() && paths.len() == 1 {
+                        ("Folder", "folder")
                     } else {
-                        "Paths"
+                        ("Paths", "paths")
                     };
-                    facts.push(json!({"label": label, "value": paths.join("\n")}));
+                    facts.push(Pair::labeled(label, code, paths.join("\n")));
                 }
                 if let Some(command) = command {
-                    facts.push(json!({"label": Self::COMMAND_LABEL, "value": command}));
+                    facts.push(Pair {
+                        code: true,
+                        ..Pair::labeled(Self::COMMAND_LABEL, "command", command)
+                    });
                 }
-                facts.push(json!({"label": "Reason", "value": reason}));
+                facts.push(Pair::labeled("Reason", "reason", reason));
                 // The pattern restates coverage the paths already show when it
                 // equals the only path, so it is omitted then. Otherwise it is
                 // the covered scope: a folder with everything in it, or the
                 // pattern as filed.
                 if !(paths.len() == 1 && paths[0] == *pattern) {
-                    let covers = covered_folder(pattern)
-                        .map(|dir| format!("{dir} and everything in it"))
-                        .unwrap_or_else(|| pattern.clone());
-                    facts.push(json!({"label": "Covers", "value": covers}));
+                    facts.push(match covered_folder(pattern) {
+                        Some(dir) => {
+                            Pair::labeled("Covers", "covers", format!("{dir} and everything in it"))
+                                .with_value(Phrase::with(
+                                    "folder_and_everything",
+                                    json!({"folder": dir}),
+                                ))
+                        }
+                        None => Pair::labeled("Covers", "covers", pattern),
+                    });
                 }
                 (title, prompt, facts)
             }
@@ -503,17 +521,17 @@ impl AccessRecord {
                 ..
             } => {
                 // The card names one folder; a joined value would name several.
-                let folder_label = if folder.lines().count() == 1 {
-                    "Folder"
+                let (label, code) = if folder.lines().count() == 1 {
+                    ("Folder", "folder")
                 } else {
-                    "Folders"
+                    ("Folders", "folders")
                 };
                 (
                     "macOS permission",
                     format!("{program} needs macOS permission to access {folder}"),
                     vec![
-                        json!({"label": folder_label, "value": folder}),
-                        json!({"label": "Reason", "value": steps}),
+                        Pair::labeled(label, code, folder),
+                        Pair::labeled("Reason", "reason", steps),
                     ],
                 )
             }

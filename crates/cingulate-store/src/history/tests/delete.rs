@@ -72,6 +72,10 @@ fn one_entry_says_that_the_history_was_deleted() {
     let rows = f.rows();
     assert_eq!(rows.len(), 1);
     assert!(rows[0].0.starts_with("hd_"));
+    assert_eq!(
+        rows[0].4["said"],
+        json!({"summary":{"c":"history_deleted"}})
+    );
     let deleted = |at: i64| {
         json!({
             "id": f.rows()[0].0,

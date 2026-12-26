@@ -1,12 +1,15 @@
 //! Permissions given and denials lifted without a card.
 use cingulate_decode::{SignedGrant, SignedLift};
-use cingulate_grant::{render_deny, Decision, DenyHolder, DenyPayload, Name, Names};
+use cingulate_grant::{render_deny, Decision, DenyHolder, DenyPayload, Name, Names, ResourceKind};
 use rusqlite::Connection;
+use serde_json::json;
 use std::collections::BTreeMap;
 
 use super::{
-    about, agent, details, insert, known, removal::own_id, sentence, summary, write, Choice, Entry,
-    HistoryPerson, Pair, Row,
+    about, agent, details, insert, known,
+    phrase::{thing, Phrase, Summary},
+    removal::own_id,
+    sentence, summary, write, Choice, Entry, HistoryPerson, Pair, Row,
 };
 use crate::Result;
 
@@ -36,7 +39,7 @@ pub(crate) fn permissions<'a>(
     let bare = Entry {
         v: 1,
         kind: "permission_given".into(),
-        summary: "Gave permission".into(),
+        summary: Summary::new("Gave permission", Phrase::new("gave_permission")),
         choice: Choice {
             id: "allow".into(),
             effect: Some("grant".into()),
@@ -64,9 +67,10 @@ pub(crate) fn permissions<'a>(
             .map(|one| (one, Some(&names)))
             .collect();
         details::permissions(&named, None, &mut lines);
-        let text = summary::permissions(named, false);
+        let mut summary = summary::permissions(named, false);
+        summary.text = summary::short(&summary.text);
         Entry {
-            summary: summary::short(&text),
+            summary,
             details: lines,
             ..bare.clone()
         }
@@ -86,11 +90,14 @@ pub(crate) fn lifts<'a>(
     let bare = Entry {
         v: 1,
         kind: "denial_lifted".into(),
-        summary: if count == 1 {
-            "Took back a \"Don't allow\" on all computers".into()
-        } else {
-            format!("Took back {count} \"Don't allow\" rules on all computers")
-        },
+        summary: Summary::new(
+            if count == 1 {
+                "Took back a \"Don't allow\" on all computers".to_owned()
+            } else {
+                format!("Took back {count} \"Don't allow\" rules on all computers")
+            },
+            Phrase::with("allowed_again", json!({"count": count})),
+        ),
         choice: Choice {
             id: "lift".into(),
             effect: Some("lift".into()),
@@ -126,10 +133,37 @@ pub(crate) fn lifts<'a>(
                 render_deny(denial.payload, &names)
                     .rows
                     .into_iter()
-                    .map(|row| Pair {
-                        label: "No longer counts".into(),
-                        value: sentence(&row.line),
-                        code: false,
+                    .zip(denial.payload.rows())
+                    .map(|(row, signed)| {
+                        let subject = signed.subject();
+                        let resource = signed.resource();
+                        let mut values = details::subject_values(
+                            subject.kind,
+                            &subject.id,
+                            &row.subject,
+                            resource,
+                        );
+                        if let Some(resource) = resource {
+                            values["place"] = json!(if resource.kind == ResourceKind::Email {
+                                "to"
+                            } else {
+                                "on"
+                            });
+                        }
+                        values["holder"] = json!(match signed.holder() {
+                            DenyHolder::Agent { agent_id } => details::fonso_holder(agent_id),
+                            DenyHolder::Project { project_root } =>
+                                details::project_holder(project_root),
+                            DenyHolder::EveryAgent => Phrase::new("every_fonso"),
+                        });
+                        if let Some(actions) = signed.actions() {
+                            values["what"] = json!(actions
+                                .iter()
+                                .map(|action| thing(&action.id, Some(&action.label)))
+                                .collect::<Vec<_>>());
+                        }
+                        Pair::labeled("No longer counts", "no_longer_counts", sentence(&row.line))
+                            .with_value(Phrase::with("denial", values))
                     }),
             );
         }
@@ -141,7 +175,7 @@ pub(crate) fn lifts<'a>(
         if count > 1 {
             text.push_str(&format!(" and {} more", count - 1));
         }
-        full.summary = summary::short(&text);
+        full.summary.text = summary::short(&text);
         full.details = details;
     }
     record(conn, "lift", now_ms, ids, Some(full), bare)
