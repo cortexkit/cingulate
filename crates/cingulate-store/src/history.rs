@@ -539,18 +539,31 @@ fn fit(mut entry: Entry) -> Option<String> {
         }
         entry = with_limit(SHORTEST_CUT);
     }
-    loop {
-        if entry.refused.pop().is_none()
-            && entry.details.pop().is_none()
-            && entry.facts.pop().is_none()
-        {
-            return None;
+    let without = |mut lines: usize| {
+        let mut entry = entry.clone();
+        for list in [&mut entry.refused, &mut entry.details, &mut entry.facts] {
+            let kept = list.len().saturating_sub(lines);
+            lines -= list.len() - kept;
+            list.truncate(kept);
         }
-        let short = json(&entry);
-        if short.len() <= LONGEST_ENTRY {
-            return Some(short);
+        json(&entry)
+    };
+    // The fewest lines without which it is short enough.
+    let (mut too_few, mut enough) = (
+        0,
+        entry.refused.len() + entry.details.len() + entry.facts.len(),
+    );
+    let mut short = Some(without(enough)).filter(|short| short.len() <= LONGEST_ENTRY)?;
+    while enough - too_few > 1 {
+        let middle = too_few + (enough - too_few) / 2;
+        let tried = without(middle);
+        if tried.len() <= LONGEST_ENTRY {
+            (enough, short) = (middle, tried);
+        } else {
+            too_few = middle;
         }
     }
+    Some(short)
 }
 
 /// Cut `text` to at most `limit` bytes, the "…" included. Says whether it did.

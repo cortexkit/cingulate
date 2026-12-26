@@ -596,6 +596,60 @@ fn the_least_important_and_longest_texts_are_cut_first() {
 }
 
 #[test]
+fn no_more_lines_are_left_out_than_one_after_the_other() {
+    let one_by_one = |mut entry: Entry| loop {
+        if entry.refused.pop().is_none()
+            && entry.details.pop().is_none()
+            && entry.facts.pop().is_none()
+        {
+            return None;
+        }
+        let short = json(&entry);
+        if short.len() <= LONGEST_ENTRY {
+            return Some(short);
+        }
+    };
+    // No value is so long that it would be cut first.
+    let lines = |count: usize| -> Vec<Pair> {
+        let line = |n: usize| Pair {
+            label: format!("Row {n}"),
+            value: "ü\"\n".repeat(n * 7 % (SHORTEST_CUT / 4)),
+            code: n % 3 == 0,
+        };
+        (0..count).map(line).collect()
+    };
+    const COUNTS: [usize; 4] = [0, 1, 5, 40];
+    let (mut shortened, mut impossible) = (0, 0);
+    for summary in [0, 5000, LONGEST_ENTRY - 400, LONGEST_ENTRY] {
+        for refused in COUNTS {
+            for (details, facts) in COUNTS.iter().flat_map(|a| COUNTS.map(|b| (*a, b))) {
+                let mut entry = Entry {
+                    summary: "s".repeat(summary),
+                    refused: lines(refused),
+                    details: lines(details),
+                    facts: lines(facts),
+                    ..Entry::default()
+                };
+                if json(&entry).len() <= LONGEST_ENTRY {
+                    continue;
+                }
+                let found = fit(entry.clone());
+                entry.shortened = true;
+                assert_eq!(found, one_by_one(entry), "{refused} {details} {facts}");
+                match found {
+                    Some(_) => shortened += 1,
+                    None => impossible += 1,
+                }
+            }
+        }
+    }
+    assert!(
+        shortened > 30 && impossible > 30,
+        "{shortened} {impossible}"
+    );
+}
+
+#[test]
 fn a_cut_text_never_ends_in_half_an_id() {
     let id = computer(&"5a".repeat(16));
     let mut text = format!("Used by sudo on {id}");
