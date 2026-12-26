@@ -893,7 +893,7 @@ pub trait Resolver: Send + Sync {
     /// Display names only. A missing name in the history says nothing about
     /// whether a Fonso may file a card.
     async fn history_names(&self, ids: BTreeSet<String>) -> BTreeMap<String, String> {
-        identity::resolve_names(self, ids).await
+        identity::resolve_names(self, ids, name_deadline()).await
     }
 
     /// Best-effort display name for a daemon-stamped project id; not an authorization input.
@@ -906,6 +906,11 @@ pub trait Resolver: Send + Sync {
         BTreeMap::new()
     }
 }
+
+fn name_deadline() -> tokio::time::Instant {
+    tokio::time::Instant::now() + access::NAMES_TIMEOUT
+}
+
 pub struct UnavailableResolver;
 #[async_trait]
 impl Resolver for UnavailableResolver {
@@ -2402,50 +2407,44 @@ impl Handler {
         } else {
             None
         };
-        let mut access_names = BTreeMap::new();
-        let flow_grant_reader =
-            stamp.is_vault_statement_approver() && feature_declared(&params, FLOW_INSTALL_GRANTS);
-        let option_grant_reader =
-            operator_surface && feature_declared(&params, option_grants::FEATURE);
-        let (grant_names, list_modules) = if stamp.grant_card_visible(&params, false, false)
-            || flow_grant_reader
-            || option_grant_reader
-        {
-            self.grant_card_names(
-                method,
-                operator_surface,
-                id,
-                grant_card::NameReader {
-                    grant_cards: stamp.grant_card_visible(&params, false, false),
-                    groups: stamp.grant_card_visible(&params, true, false),
-                    secrets: stamp.grant_card_visible(&params, false, true),
-                    alternatives: feature_declared(&params, GRANT_CARD_ALTERNATIVES),
-                    batch: feature_declared(&params, GRANT_CARD_BATCH),
-                    flow_install_grants: flow_grant_reader,
-                    option_grants: option_grant_reader,
-                },
-                stamp,
-                &params,
-            )
-            .await?
-        } else {
-            Default::default()
+        // A mixed list waits once for names, not once for each kind of card.
+        // The store is read again below, after the lookups, to serve the current cards.
+        let deadline = name_deadline();
+        let grants = async {
+            let flow_grant_reader = stamp.is_vault_statement_approver()
+                && feature_declared(&params, FLOW_INSTALL_GRANTS);
+            let option_grant_reader =
+                operator_surface && feature_declared(&params, option_grants::FEATURE);
+            if stamp.grant_card_visible(&params, false, false)
+                || flow_grant_reader
+                || option_grant_reader
+            {
+                self.grant_card_names(
+                    method,
+                    deadline,
+                    id,
+                    grant_card::NameReader {
+                        grant_cards: stamp.grant_card_visible(&params, false, false),
+                        groups: stamp.grant_card_visible(&params, true, false),
+                        secrets: stamp.grant_card_visible(&params, false, true),
+                        alternatives: feature_declared(&params, GRANT_CARD_ALTERNATIVES),
+                        batch: feature_declared(&params, GRANT_CARD_BATCH),
+                        flow_install_grants: flow_grant_reader,
+                        option_grants: option_grant_reader,
+                    },
+                    stamp,
+                    &params,
+                )
+                .await
+            } else {
+                Ok(Default::default())
+            }
         };
-        let secret_use_names = self
-            .secret_use_names(stamp, method, operator_surface, id, &params)
-            .await?;
-        if method == "consent.list_pending" {
-            // Resolve display names without holding the store lock, using the
-            // same agent resolver as generic worker consent subjects.
-            let mut open = self.with_store(|store| store.access_pending()).await?;
-            open.retain(|record| record.state == "pending:user");
-            let agents = open.iter().flat_map(access::access_named_agents).collect();
-            let names = self.agent_names(agents).await;
-            access_names.extend(open.iter().map(|record| {
-                let names = access::AccessPhoneNames::new(record, &names);
-                (record.elicitation_id.clone(), names)
-            }));
-        }
+        let ((grant_names, list_modules), secret_use_names, access_names) = tokio::try_join!(
+            grants,
+            self.secret_use_names(stamp, method, deadline, id, &params),
+            self.pending_access_names(method, deadline),
+        )?;
         let guard = self.inner.store.lock().await;
         let store = guard
             .as_ref()

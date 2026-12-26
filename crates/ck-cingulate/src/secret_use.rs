@@ -142,7 +142,7 @@ impl Handler {
         &self,
         stamp: &Stamp,
         method: &str,
-        operator_surface: bool,
+        deadline: tokio::time::Instant,
         id: Option<&str>,
         params: &Value,
     ) -> Result<VaultComputers, Refusal> {
@@ -166,7 +166,7 @@ impl Handler {
                 })
                 .await?
             }
-            "consent.answer" | "consent.get" if operator_surface => self
+            "consent.answer" | "consent.get" if stamp.operator_surface => self
                 .with_store(|store| store.get_phone(id.expect("operator card id"), now))
                 .await?
                 .into_iter()
@@ -189,7 +189,10 @@ impl Handler {
         if members.is_empty() && passkey_members.is_empty() {
             return Ok(names);
         }
-        if let Some(reply) = self.read_connected_computers(json!({})).await {
+        if let Some(reply) = self
+            .read_connected_computers_until(json!({}), deadline)
+            .await
+        {
             for computer in std::iter::once(reply.local).chain(reply.computers) {
                 let member_id = format!("fed-computer:{}", computer.fingerprint);
                 if passkey_members.remove(&member_id) {

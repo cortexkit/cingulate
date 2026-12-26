@@ -480,12 +480,39 @@ impl Handler {
             worker_title,
         })
     }
-    pub(super) async fn agent_names(&self, ids: BTreeSet<String>) -> BTreeMap<String, String> {
-        identity::resolve_names(self.inner.options.resolver.as_ref(), ids).await
+    pub(super) async fn agent_names(
+        &self,
+        ids: BTreeSet<String>,
+        deadline: tokio::time::Instant,
+    ) -> BTreeMap<String, String> {
+        identity::resolve_names(self.inner.options.resolver.as_ref(), ids, deadline).await
+    }
+
+    pub(super) async fn pending_access_names(
+        &self,
+        method: &str,
+        deadline: tokio::time::Instant,
+    ) -> Result<BTreeMap<String, AccessPhoneNames>, Refusal> {
+        if method != "consent.list_pending" {
+            return Ok(BTreeMap::new());
+        }
+        let mut open = self.with_store(|store| store.access_pending()).await?;
+        open.retain(|record| record.state == "pending:user");
+        let agents = open.iter().flat_map(access_named_agents).collect();
+        let names = self.agent_names(agents, deadline).await;
+        Ok(open
+            .into_iter()
+            .map(|record| {
+                let names = AccessPhoneNames::new(&record, &names);
+                (record.elicitation_id, names)
+            })
+            .collect())
     }
 
     pub(super) async fn access_phone_names(&self, record: &AccessRecord) -> AccessPhoneNames {
-        let names = self.agent_names(access_named_agents(record)).await;
+        let names = self
+            .agent_names(access_named_agents(record), name_deadline())
+            .await;
         AccessPhoneNames::new(record, &names)
     }
 

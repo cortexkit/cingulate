@@ -320,7 +320,14 @@ impl Handler {
             ..NameReader::default()
         };
         let (names, _) = self
-            .grant_card_names(PICKED, true, Some(id), reader, stamp, params)
+            .grant_card_names(
+                PICKED,
+                crate::name_deadline(),
+                Some(id),
+                reader,
+                stamp,
+                params,
+            )
             .await?;
         self.with_visible_card(stamp, params, id, |record| {
             if record.state != State::Pending {

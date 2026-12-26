@@ -13,6 +13,7 @@ use cingulate_grant::{render, GrantPayload, Holder, Name, Names};
 use cingulate_store::ElicitationRecord;
 use serde::Deserialize;
 use serde_json::{json, Value};
+use tokio::time::Instant;
 
 use crate::{option_grants, permissions_deny_check::hidden, signature_list, Handler, Shown, Stamp};
 
@@ -113,7 +114,7 @@ impl Handler {
     pub(super) async fn grant_card_names(
         &self,
         method: &str,
-        operator_surface: bool,
+        deadline: Instant,
         id: Option<&str>,
         reader: NameReader,
         stamp: &Stamp,
@@ -122,11 +123,12 @@ impl Handler {
         let now = self.inner.options.clock.now_ms();
         let records = match method {
             "consent.list_pending" => self.with_store(|store| store.pending_grants(now)).await?,
-            "consent.answer" | "consent.get" | option_grants::PICKED if operator_surface => self
-                .with_store(|store| store.get_phone(id.expect("operator card id"), now))
-                .await?
-                .into_iter()
-                .collect(),
+            "consent.answer" | "consent.get" | option_grants::PICKED if stamp.operator_surface => {
+                self.with_store(|store| store.get_phone(id.expect("operator card id"), now))
+                    .await?
+                    .into_iter()
+                    .collect()
+            }
             _ => return Ok(Default::default()),
         };
         let mut machine_ids = BTreeSet::new();
@@ -179,9 +181,9 @@ impl Handler {
             }
         }
         let (computers, agents, list_modules) = tokio::join!(
-            self.lookup_grant_computers(machine_ids),
-            self.lookup_grant_agents(agent_ids),
-            self.signature_list_modules(list_readers),
+            self.grant_computers_until(machine_ids, deadline),
+            self.grant_agents_until(agent_ids, deadline),
+            self.signature_list_modules(list_readers, deadline),
         );
         let names = Names {
             agents,
@@ -194,7 +196,16 @@ impl Handler {
         &self,
         agent_ids: BTreeSet<String>,
     ) -> BTreeMap<String, Name> {
-        let names = self.agent_names(agent_ids).await.into_iter();
+        self.grant_agents_until(agent_ids, crate::name_deadline())
+            .await
+    }
+
+    async fn grant_agents_until(
+        &self,
+        agent_ids: BTreeSet<String>,
+        deadline: Instant,
+    ) -> BTreeMap<String, Name> {
+        let names = self.agent_names(agent_ids, deadline).await.into_iter();
         names
             .filter(|(_, name)| fit_to_show(name))
             .map(|(id, name)| {
@@ -242,13 +253,22 @@ impl Handler {
         &self,
         machine_ids: BTreeSet<String>,
     ) -> (Names, Option<String>) {
+        self.grant_computers_until(machine_ids, crate::name_deadline())
+            .await
+    }
+
+    async fn grant_computers_until(
+        &self,
+        machine_ids: BTreeSet<String>,
+        deadline: Instant,
+    ) -> (Names, Option<String>) {
         if machine_ids.is_empty() {
             return (Names::default(), None);
         }
         let mut names = Names::default();
         let mut local = None;
         if let Some(reply) = self
-            .read_connected_computers(json!({"machine_ids":machine_ids}))
+            .read_connected_computers_until(json!({"machine_ids":machine_ids}), deadline)
             .await
         {
             local = Some(reply.local.machine_id.clone());
@@ -267,9 +287,18 @@ impl Handler {
     }
 
     pub(super) async fn read_connected_computers(&self, params: Value) -> Option<ComputersRead> {
+        self.read_connected_computers_until(params, crate::name_deadline())
+            .await
+    }
+
+    pub(super) async fn read_connected_computers_until(
+        &self,
+        params: Value,
+        deadline: Instant,
+    ) -> Option<ComputersRead> {
         let runtime = self.permissions_runtime();
-        let reply = tokio::time::timeout(
-            NAME_TIMEOUT,
+        let reply = tokio::time::timeout_at(
+            deadline,
             runtime.call("callosum", "callosum.computers_read", params),
         )
         .await

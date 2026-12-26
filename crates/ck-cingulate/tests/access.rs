@@ -848,6 +848,86 @@ impl Resolver for StalledNames {
 }
 
 #[tokio::test(start_paused = true)]
+async fn grant_vault_and_permission_names_share_one_wait_on_the_pending_list() {
+    #[derive(Default)]
+    struct StalledComputers(Mutex<Vec<Value>>);
+    #[async_trait]
+    impl ck_cingulate::PermissionsRuntime for StalledComputers {
+        async fn catalog(&self) -> Result<ck_cingulate::PermissionsCatalog, String> {
+            unreachable!()
+        }
+        async fn call(
+            &self,
+            module: &str,
+            method: &str,
+            params: Value,
+        ) -> Result<Value, ck_cingulate::PermissionsCallError> {
+            assert_eq!((module, method), ("callosum", "callosum.computers_read"));
+            self.0.lock().unwrap().push(params);
+            std::future::pending().await
+        }
+    }
+    let resolver = Arc::new(StalledNames::default());
+    let f = Fixture::with_options(
+        true,
+        Options {
+            resolver: resolver.clone(),
+            ..Options::default()
+        },
+    )
+    .await;
+    f.clock.0.send_replace(1_800_000_000_000);
+    let grant: Value = serde_json::from_str(include_str!(
+        "../../../test-vectors/grant-card-v1/cases.json"
+    ))
+    .unwrap();
+    let passkey: Value = serde_json::from_str(include_str!(
+        "../../../test-vectors/vault-recovery-passkey-served-v1/recovery-passkey-filing-request.json"
+    )).unwrap();
+    f.ask(
+        &Stamp::from_principal(Some(&principal("plexus"))),
+        grant["approvals"]["p256"]["file"]["params"].clone(),
+    )
+    .await;
+    f.ask(
+        &Stamp::from_principal(Some(&principal("claustrum"))),
+        passkey["params"].clone(),
+    )
+    .await;
+    let mut asker = stamp("aft", ScopeKind::Head);
+    asker.scope.as_mut().unwrap().attributes.agent_id = Some("agent-late".into());
+    f.ask(&asker, request(None)).await;
+
+    let computers = Arc::new(StalledComputers::default());
+    f.handler.set_permissions_runtime(computers.clone());
+    resolver.0.lock().unwrap().clear();
+    let mut app = phone();
+    app.harness = "fed-phone:0123456789abcdef0123456789abcdef".into();
+    app.production_peer_build = true;
+    let started = tokio::time::Instant::now();
+    let list = f
+        .ok(
+            &app,
+            "consent.list_pending",
+            json!({
+                "clientFeatures":["grant-card", "vault-recovery-passkey"]
+            }),
+        )
+        .await;
+    assert_eq!(started.elapsed(), Duration::from_millis(500));
+    assert_eq!(list["records"].as_array().unwrap().len(), 3);
+    assert!(resolver
+        .0
+        .lock()
+        .unwrap()
+        .iter()
+        .any(|id| id == "agent-late"));
+    let reads = computers.0.lock().unwrap();
+    assert!(reads.iter().any(|params| params["machine_ids"].is_array()));
+    assert!(reads.iter().any(|params| params == &json!({})));
+}
+
+#[tokio::test(start_paused = true)]
 async fn the_list_waits_once_for_all_names_of_open_requests() {
     let resolver = Arc::new(StalledNames::default());
     let f = Fixture::with_options(

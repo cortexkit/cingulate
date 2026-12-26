@@ -25,9 +25,9 @@ fn fresh(now: i64, at: i64) -> bool {
 pub(super) async fn resolve_names<R: Resolver + ?Sized>(
     resolver: &R,
     ids: BTreeSet<String>,
+    deadline: tokio::time::Instant,
 ) -> BTreeMap<String, String> {
     let mut names = BTreeMap::new();
-    let deadline = tokio::time::Instant::now() + access::NAMES_TIMEOUT;
     for id in ids {
         let Ok(result) = tokio::time::timeout_at(deadline, resolver.resolve(&id)).await else {
             break;

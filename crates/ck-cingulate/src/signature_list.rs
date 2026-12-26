@@ -3,7 +3,7 @@
 //! nor their versions, so the card has to say it before the person verifies who
 //! they are.
 
-use std::{collections::BTreeSet, time::Duration};
+use std::collections::BTreeSet;
 
 use cingulate_store::{ElicitationRecord, State};
 use serde_json::{json, Value};
@@ -14,9 +14,6 @@ pub(super) const CAPABILITY: &str = "signature-list/v1";
 /// Connected Devices checks every shared record before it hands it on, on the
 /// computer where it was approved, too.
 const CONNECTED_DEVICES: &str = "callosum";
-/// A card is worth more than the answer to this question, so it waits only as
-/// long as it waits for the names on it.
-const TIMEOUT: Duration = Duration::from_millis(500);
 
 /// The modules here that have to read the card's signed list, or `None` if no
 /// open choice of the card takes one. `option_grants` says whether the app knows
@@ -52,12 +49,13 @@ impl Handler {
     pub(super) async fn signature_list_modules(
         &self,
         needed: BTreeSet<String>,
+        deadline: tokio::time::Instant,
     ) -> BTreeSet<String> {
         if needed.is_empty() {
             return needed;
         }
         let runtime = self.permissions_runtime();
-        let Ok(Ok(catalog)) = tokio::time::timeout(TIMEOUT, runtime.catalog()).await else {
+        let Ok(Ok(catalog)) = tokio::time::timeout_at(deadline, runtime.catalog()).await else {
             return BTreeSet::new();
         };
         catalog
