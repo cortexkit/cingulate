@@ -425,6 +425,15 @@ on approval. Phone and desktop reads add, only when the card has them:
 - `cardPicks: {sections: [{key, kind, label, itemNoun?, providerModule?, reads?, min, max, options: [{id, label}]}]}`;
 - `picksDigest`, the requester's digest, as an opaque string.
 
+(0.89.0) An option can also have `name`, `detail`, `in`, `staysOut: true` and `more`, when a list has
+[two layers](consent-requester-v2.md#two-layers-in-a-pick-list-0890), for example mail accounts
+and their mailboxes. An app that draws the layers shows `name` instead of `label`, and the
+options with `in` under the one that they name. A tick on the outer option stands for all
+of them, now and later, except those with `staysOut`. It sends the ticked outer option,
+plus ticked ones with `staysOut`, and never the ones that the outer option covers. `more` is
+the number of options in it that aren't in the list; only the outer option includes them. `min` and
+`max` count the ids that are sent. An app that doesn't draw them shows the flat list by `label`.
+
 Draw every label as plain text. Pick nothing in advance, and keep Approve disabled
 until every section holds between `min` and `max` picks. When a section needs a
 choice, use its `itemNoun` (added in 0.39.0) for `Choose at least one <itemNoun>

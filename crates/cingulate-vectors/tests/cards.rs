@@ -12,6 +12,8 @@ mod answer_history;
 mod answer_uptime;
 #[path = "support/card_check_setting.rs"]
 mod card_check_setting;
+#[path = "support/card_pick_layers.rs"]
+mod card_pick_layers;
 #[path = "support/card_picks.rs"]
 mod card_picks;
 #[path = "support/card_settled.rs"]
@@ -68,6 +70,7 @@ mod cards {
     mod answer_history;
     mod answer_uptime;
     mod card_check_setting;
+    mod card_pick_layers;
     mod card_settled;
     mod cerebellum_agent_permission;
     mod consent;

@@ -447,6 +447,7 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 "consent-option-group/v1".into(),
                 "consent-single-use/v1".into(),
                 "consent-card-picks/v1".into(),
+                "card-pick-layers/v1".into(),
                 "card-presence/v1".into(),
                 "card-no-answer/v1".into(),
                 "card-applies-to/v1".into(),

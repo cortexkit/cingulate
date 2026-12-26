@@ -118,15 +118,45 @@ pub(crate) fn validate(value: &Value) -> Result<(), InvalidPicks> {
             return Err(Field("card_picks.sections.key"));
         }
         let mut ids = HashSet::new();
+        // The last option of the first layer. Those that lie in it follow it directly,
+        // so that an app can draw the list as it runs.
+        let mut outer = None;
         for option in options {
-            let option = closed_object(option, &["id", "label"])
-                .ok_or(Field("card_picks.sections.options"))?;
+            let option = closed_object(
+                option,
+                &["id", "label", "name", "detail", "in", "stays_out", "more"],
+            )
+            .ok_or(Field("card_picks.sections.options"))?;
             let id = token(option.get("id")).ok_or(Field("card_picks.sections.options.id"))?;
             if !ids.insert(id) {
                 return Err(Field("card_picks.sections.options.id"));
             }
-            if !label(option.get("label")) {
-                return Err(Field("card_picks.sections.options.label"));
+            for (field, required, path) in [
+                ("label", true, "card_picks.sections.options.label"),
+                ("name", false, "card_picks.sections.options.name"),
+                ("detail", false, "card_picks.sections.options.detail"),
+            ] {
+                if (required || option.contains_key(field)) && !label(option.get(field)) {
+                    return Err(Field(path));
+                }
+            }
+            let inner = option.contains_key("in");
+            if !inner {
+                outer = Some(id);
+            } else if outer.is_none() || token(option.get("in")) != outer {
+                return Err(Field("card_picks.sections.options.in"));
+            }
+            if option
+                .get("stays_out")
+                .is_some_and(|value| !inner || value != &Value::Bool(true))
+            {
+                return Err(Field("card_picks.sections.options.stays_out"));
+            }
+            if option
+                .get("more")
+                .is_some_and(|value| inner || value.as_u64().is_none_or(|more| more == 0))
+            {
+                return Err(Field("card_picks.sections.options.more"));
             }
         }
     }
@@ -388,6 +418,78 @@ mod tests {
             assert_eq!(
                 validate(&picks),
                 Err(InvalidPicks::Field("card_picks.sections.label"))
+            );
+        }
+    }
+
+    #[test]
+    fn an_option_in_another_follows_it_directly_and_goes_one_level_deep() {
+        let picks = |options: Value| {
+            let mut section = section("mail", 1);
+            section["options"] = options;
+            json!({"sections": [section]})
+        };
+        let option = |id: &str, more: Value| {
+            let mut option = json!({"id": id, "label": "Mail"});
+            let members = more.as_object().unwrap().clone();
+            option.as_object_mut().unwrap().extend(members);
+            option
+        };
+        let account = |id| {
+            let more = json!({"name": "iCloud", "detail": "ada@example.com", "more": 1});
+            option(id, more)
+        };
+        let inside = |id| option(id, json!({"in": "a", "name": "Inbox"}));
+        let junk = option("a2", json!({"in": "a", "stays_out": true}));
+        assert_eq!(
+            validate(&picks(json!([
+                account("a"),
+                inside("a1"),
+                junk,
+                account("b"),
+                option("c", json!({}))
+            ]))),
+            Ok(())
+        );
+        const IN: &str = "card_picks.sections.options.in";
+        const STAYS_OUT: &str = "card_picks.sections.options.stays_out";
+        const MORE: &str = "card_picks.sections.options.more";
+        for (options, path) in [
+            (json!([inside("a1"), account("a")]), IN),
+            (json!([account("a"), account("b"), inside("a1")]), IN),
+            (
+                json!([account("a"), inside("a1"), option("x", json!({"in": "a1"}))]),
+                IN,
+            ),
+            (json!([option("a", json!({"in": "a"}))]), IN),
+            (json!([account("a"), option("a1", json!({"in": null}))]), IN),
+            (json!([option("a", json!({"stays_out": true}))]), STAYS_OUT),
+            (
+                json!([
+                    account("a"),
+                    option("a1", json!({"in": "a", "stays_out": false}))
+                ]),
+                STAYS_OUT,
+            ),
+            (json!([option("a", json!({"more": 0}))]), MORE),
+            (json!([option("a", json!({"more": 1.0}))]), MORE),
+            (
+                json!([account("a"), option("a1", json!({"in": "a", "more": 1}))]),
+                MORE,
+            ),
+            (
+                json!([option("a", json!({"name": "two\nlines"}))]),
+                "card_picks.sections.options.name",
+            ),
+            (
+                json!([option("a", json!({"detail": null}))]),
+                "card_picks.sections.options.detail",
+            ),
+        ] {
+            assert_eq!(
+                validate(&picks(options.clone())),
+                Err(InvalidPicks::Field(path)),
+                "{options}"
             );
         }
     }

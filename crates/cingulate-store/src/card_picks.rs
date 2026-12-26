@@ -293,6 +293,14 @@ pub(super) fn phone_picks(picks: &Value) -> Value {
                     section.insert(operator.into(), value);
                 }
             }
+            let options = section.get_mut("options").and_then(Value::as_array_mut);
+            for option in options.into_iter().flatten() {
+                if let Some(option) = option.as_object_mut() {
+                    if let Some(value) = option.remove("stays_out") {
+                        option.insert("staysOut".into(), value);
+                    }
+                }
+            }
         }
     }
     picks

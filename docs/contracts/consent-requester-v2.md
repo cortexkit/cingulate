@@ -496,7 +496,7 @@ Each section is a closed object:
 | `reads` | Optional, same grammar as `kind`. Opaque; returned unchanged. |
 | `min`, `max` | Required integers with `0 <= min <= max <= options.length`. |
 | `grant` | Optional since 0.78.0: the [permissions that the device signs](#signed-permissions-on-an-ordinary-card-0780) for the ticked options. |
-| `options` | Required array of 1–500 closed objects `{id, label}`. `id` follows the `key` grammar and is unique within its section; `label` follows the section `label` rule. |
+| `options` | Required array of 1–500 closed objects `{id, label}`. `id` follows the `key` grammar and is unique within its section; `label` follows the section `label` rule. Since 0.89.0 an option can have [four more members](#two-layers-in-a-pick-list-0890). |
 
 The fields are stored with the card and returned on requester `consent.get` and
 `consent.await` (in snake_case, with display replacement of labels under the
@@ -514,6 +514,36 @@ fall back to the section label when it is absent. Operator `consent.get`,
 `consent.list_pending` and `consent.watch_pending` return it as `itemNoun`, with
 the same value. Both wire forms omit it when absent. Leave the noun out of the
 requester's `picks_digest`; it has no effect on validation of answers.
+
+<a id="two-layers-in-a-pick-list-0890"></a>
+
+### Two layers in a pick list (0.89.0)
+
+When `card-pick-layers/v1` is in `capabilities.provides`, an option can say that it lies in
+another one, for example a mailbox in its mail account. The list stays flat and in the order
+in which it's drawn:
+
+```json
+{"id":"s1","label":"iCloud · all mailboxes except Junk and Trash","detail":"ada@example.com","name":"iCloud"}
+{"id":"s2","label":"iCloud · Inbox","name":"Inbox","in":"s1"}
+{"id":"s3","label":"iCloud · Junk","name":"Junk","in":"s1","stays_out":true}
+```
+
+| Member | Rule |
+|---|---|
+| `name` | Optional, follows the `label` rule. What an app shows where the place in the list says the rest. |
+| `detail` | Optional, follows the `label` rule. A second line. |
+| `in` | Optional, the id of the option that this one lies in. That option has no `in` itself, and the ones that lie in it follow it directly. |
+| `stays_out` | `true` or omitted, only beside `in`. A tick on the outer option doesn't include this one. |
+| `more` | Optional whole number of 1 or more, never beside `in`. How many options that lie in this one the requester left out, because a card can have only 500. |
+
+- `label` says everything on its own. An app that doesn't know the other members shows only
+  it, and the [history](consent-phone-v2.md#history-of-answers-0780) keeps the labels of what was ticked.
+- The requester puts all five into its `picks_digest`.
+- An answer is a list of ids as before. Cingulate doesn't look at the layers when it checks an
+  answer: an app with the flat list can send an outer option together with ones that it
+  covers, and the requester passes over those. `max` has to leave room for them, so it's
+  best the number of options.
 
 Cingulate checks a card answer in this order and refuses at the first failure.
 A refusal records no settlement; the card stays pending and can be answered again.

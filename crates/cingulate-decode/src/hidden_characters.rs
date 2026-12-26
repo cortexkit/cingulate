@@ -211,7 +211,9 @@ fn replace_card_picks_labels(picks: &mut Value) {
             continue;
         };
         for option in options {
-            replace_json_member(option, "label");
+            for text in ["label", "name", "detail"] {
+                replace_json_member(option, text);
+            }
         }
     }
 }

@@ -675,6 +675,7 @@ async fn live_daemon_catalog_contains_consent_manifest() {
             "consent-option-group/v1",
             "consent-single-use/v1",
             "consent-card-picks/v1",
+            "card-pick-layers/v1",
             "card-presence/v1",
             "card-no-answer/v1",
             "card-applies-to/v1",

@@ -50,7 +50,10 @@ fn rich_consent_body() -> Value {
         "key":"calendars", "kind":"calendar", "label":"Calendars",
         "item_noun":"calendars", "provider_module":"calendar_module", "reads":"events.read",
         "min":0, "max":1,
-        "options":[{"id":"work", "label":"Work"}]
+        "options":[
+            {"id":"work", "label":"Work", "name":"Work account", "detail":"ada@example.com"},
+            {"id":"shifts", "label":"Work shifts", "in":"work"}
+        ]
     }]});
     ConsentRequest::decode(body.clone()).expect("rich consent body decodes");
     body
@@ -134,6 +137,8 @@ const COVERED: &[&str] = &[
     "preview.text",
     "card_picks.sections[].label",
     "card_picks.sections[].options[].label",
+    "card_picks.sections[].options[].name",
+    "card_picks.sections[].options[].detail",
     "inputs[].label",
     "explanation.label",
     "explanation.text",
@@ -701,6 +706,10 @@ const EXCLUDED_LEAVES: &[(&str, &str)] = &[
     (
         "card_picks.sections[].options[].id",
         "ASCII token [a-z0-9_.-]; answers select by this id",
+    ),
+    (
+        "card_picks.sections[].options[].in",
+        "the id of another option in the section",
     ),
 ];
 
