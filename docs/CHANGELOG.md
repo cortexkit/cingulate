@@ -4,6 +4,8 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## Unreleased
 
+## 0.87.0 (ck-cingulate), 0.19.58 (cingulate-vectors)
+
 New:
 
 - "Always allow on eligible public sites" can count on all your computers with a tap, like the permission for
