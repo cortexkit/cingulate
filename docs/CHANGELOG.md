@@ -15,6 +15,8 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 - A late reply about a permission signed before no longer stops the newly signed one from being sent.
 - A permission is no longer sent just after its delivery deadline. Every computer would refuse it, while
   Approvals would count it as sent.
+- After the clock is set back, an approved permission that waits for another try is sent within a minute. It could
+  still take hours.
 - The first start prepares the store once (schema 44). An older version then refuses to open it.
 - A saved-secret card that a newer version filed no longer hides all other cards after the way back to an
   older version: only its computer has no name.

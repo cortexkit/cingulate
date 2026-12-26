@@ -388,6 +388,24 @@ async fn no_attempt_starts_after_the_deadline_even_if_no_sweep_has_run() {
     assert_eq!(outbox(&dir).0, "expired");
 }
 
+#[tokio::test(start_paused = true)]
+async fn a_clock_that_was_set_back_does_not_stop_the_publisher_for_hours() {
+    let (dir, handler) = publisher().await;
+    approve(&handler).await;
+    // The hub was away while the clock was three hours ahead.
+    let db = cingulate_store::sqlite_store_path(dir.path().to_str().unwrap(), "ck-cingulate");
+    rusqlite::Connection::open(db)
+        .unwrap()
+        .execute(
+            "UPDATE grant_card_outbox SET retry_at_ms=?1",
+            [NOW + 3 * 60 * 60 * 1000],
+        )
+        .unwrap();
+    handler.start_records_publisher(Arc::new(FakeBucket::default()));
+    tokio::time::sleep(Duration::from_secs(60)).await;
+    assert_eq!(outbox(&dir).0, "published");
+}
+
 /// An unsigned record of a batch card. The payload has exactly `size` bytes, or
 /// its natural size without one.
 fn batch_entry(index: usize, size: Option<usize>) -> Value {

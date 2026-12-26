@@ -216,7 +216,7 @@ impl Handler {
             return Ok(None);
         };
         let now = clock.now_ms();
-        if row.retry_at_ms > now {
+        if cingulate_store::retry_waits(row.retry_at_ms, now) {
             return Ok(Some(Duration::from_millis(
                 row.retry_at_ms.saturating_sub(now) as u64,
             )));
