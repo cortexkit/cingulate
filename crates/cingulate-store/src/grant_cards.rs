@@ -269,10 +269,14 @@ pub(super) fn find_repeat(
     Ok(None)
 }
 
-fn load(conn: &Connection, record: &ElicitationRecord, id: &str) -> Result<Vec<u8>> {
+/// The container that was signed for one permission of an answered card.
+///
+/// Until 0.86, signing a permission again after its delivery deadline cleared the
+/// card id of its row. It still is the person's signature for the same permission.
+pub(super) fn container(conn: &Connection, card_id: &str, grant_id: &str) -> Result<Vec<u8>> {
     Ok(conn.query_row(
-        "SELECT container FROM grant_card_outbox WHERE elicitation_id=?1 AND grant_id=?2",
-        params![record.elicitation_id, id],
+        "SELECT container FROM grant_card_outbox WHERE grant_id=?2 AND elicitation_id IN (?1,'')",
+        [card_id, grant_id],
         |row| row.get(0),
     )?)
 }
@@ -328,7 +332,11 @@ pub(super) fn batch_wire(
             let id = payload.grant_id();
             Ok(BatchGrantContainer {
                 grant_id: id.to_owned(),
-                container_b64url: URL_SAFE_NO_PAD.encode(load(conn, record, id)?),
+                container_b64url: URL_SAFE_NO_PAD.encode(container(
+                    conn,
+                    &record.elicitation_id,
+                    id,
+                )?),
             })
         })
         .collect::<Result<_>>()?;

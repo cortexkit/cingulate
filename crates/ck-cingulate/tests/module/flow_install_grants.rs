@@ -1058,9 +1058,8 @@ async fn a_missing_or_unreadable_permission_does_not_hide_the_next_answer() {
         db.execute_batch("ALTER TABLE grant_card_outbox RENAME COLUMN unavailable TO container")
             .unwrap();
         let changed = if missing {
-            // In 0.86 a renewal without the card cleared the card id on the delivery row.
             db.execute(
-                "UPDATE grant_card_outbox SET elicitation_id='', answered_sha256=NULL \
+                "DELETE FROM grant_card_outbox \
                  WHERE grant_id=(SELECT min(grant_id) FROM grant_card_outbox)",
                 [],
             )

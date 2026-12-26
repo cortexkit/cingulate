@@ -59,8 +59,9 @@ Permissions for all computers:
 
 For the services that ask:
 
-- One answer whose signed permissions are lost in whole or in part, or can't be read, no longer stops the list
-  of the others. It comes without its content, as it would after a day.
+- One answer with a signed permission that is missing or can't be read no longer stops the list of the others.
+  It comes without its content, as it would after a day.
+- An answer whose permission was signed again after its delivery deadline still comes with that permission.
 - After a restore from a backup, a service misses no answer, even if the clock was set back as well or a reply
   gets lost. Approvals remembers how far each service has read. An answer can come a second time.
 - `consent.get` by key finds a settings card that opened again, even if a newer one was withdrawn.

@@ -2015,9 +2015,8 @@ impl ConsentStore {
                     Some(record) if owner.is_none() => record.outcome_wire(),
                     Some(mut record) => match load_containers(&tx, &mut record) {
                         Ok(()) => record.requester_read_wire(None),
-                        // A renewal in older stores could lose the link to a
-                        // permission. A card filed by a newer release may also
-                        // contain a payload this release doesn't understand.
+                        // One of its permissions is missing, or a newer release
+                        // filed it with a payload this one doesn't understand.
                         // Neither makes the other answers on this page unusable.
                         Err(Error::Sqlite(rusqlite::Error::QueryReturnedNoRows) | Error::Refused(_)) => {
                             unreadable::report_missing_permission(&id);
@@ -2226,11 +2225,7 @@ fn load_flow_grant_containers(
     body.grants
         .iter()
         .map(|grant| {
-            let bytes = conn.query_row(
-                "SELECT container FROM grant_card_outbox WHERE elicitation_id=?1 AND grant_id=?2",
-                params![record.elicitation_id, grant.grant_id],
-                |row| row.get(0),
-            )?;
+            let bytes = grant_cards::container(conn, &record.elicitation_id, &grant.grant_id)?;
             Ok((grant.request_id.clone(), grant.grant_id.clone(), bytes))
         })
         .collect()
@@ -2269,24 +2264,19 @@ fn load_grant_container(conn: &Connection, record: &ElicitationRecord) -> Result
     let Some(grant) = &record.request.grant else {
         return Ok(None);
     };
-    if record.state == State::Answered
-        && ((matches!(grant, cingulate_decode::GrantRequest::Single(_))
-            && record.answered_choice_id.as_deref() == Some("approve"))
-            || (grant.alternatives()
-                && record
-                    .answered_choice_id
-                    .as_deref()
-                    .is_some_and(|choice| choice.starts_with("grant:"))))
-    {
-        grant.payloads().map_err(Error::Refused)?;
-        Ok(Some(conn.query_row(
-            "SELECT container FROM grant_card_outbox WHERE elicitation_id=?1",
-            [&record.elicitation_id],
-            |row| row.get(0),
-        )?))
-    } else {
-        Ok(None)
+    let (State::Answered, Some(choice)) = (record.state, &record.answered_choice_id) else {
+        return Ok(None);
+    };
+    let single = matches!(grant, cingulate_decode::GrantRequest::Single(_)) && choice == "approve";
+    let picked = choice
+        .strip_prefix("grant:")
+        .filter(|_| grant.alternatives());
+    if !single && picked.is_none() {
+        return Ok(None);
     }
+    let payloads = grant.payloads().map_err(Error::Refused)?;
+    let id = picked.unwrap_or_else(|| payloads[0].grant_id());
+    grant_cards::container(conn, &record.elicitation_id, id).map(Some)
 }
 
 /// An open card, or a settled one within `RETENTION_MS`. That time counts from

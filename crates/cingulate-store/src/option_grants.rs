@@ -8,10 +8,13 @@
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
 use cingulate_decode::{option_signed_things, ConsentRequest, OptionGrant};
 use cingulate_grant::{render, Names};
-use rusqlite::{params, Connection, OptionalExtension};
+use rusqlite::Connection;
 use serde_json::{json, Value};
 
-use crate::{refuse, ElicitationRecord, Error, GrantApproval, OptionGrantContainer, Result, State};
+use crate::{
+    grant_cards, refuse, ElicitationRecord, Error, GrantApproval, OptionGrantContainer, Result,
+    State,
+};
 
 /// What an answer signs, in signing order; empty for an answer without signatures.
 pub(super) fn signed(
@@ -57,18 +60,17 @@ pub(super) fn load(
         .map_err(Error::Refused)?;
     let count = taken.len();
     for grant in taken {
-        let container = conn
-            .query_row(
-                "SELECT container FROM grant_card_outbox WHERE elicitation_id=?1 AND grant_id=?2",
-                params![record.elicitation_id, grant.grant_id],
-                |row| row.get(0),
-            )
-            .optional()?;
-        containers.extend(container.map(|container| OptionGrantContainer {
+        let container = match grant_cards::container(conn, &record.elicitation_id, &grant.grant_id)
+        {
+            Ok(container) => container,
+            Err(Error::Sqlite(rusqlite::Error::QueryReturnedNoRows)) => continue,
+            Err(error) => return Err(error),
+        };
+        containers.push(OptionGrantContainer {
             grant_id: grant.grant_id,
             section: grant.section,
             container,
-        }));
+        });
     }
     // An answer signs all of them or none. If only some are left, the others were
     // lost, and the requester must not take the rest for the whole answer.
