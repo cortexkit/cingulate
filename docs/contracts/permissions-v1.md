@@ -778,6 +778,56 @@ member is there. Read again after a few seconds.
 
 See the [samples](../../test-vectors/permissions-catalog-state-v1/README.md).
 
+### Went-back permissions (0.88.0)
+
+Somebody can put the whole CortexKit folder back to an older day, for example with
+Time Machine. All its databases go back together, so permissions that were taken away
+since then count again. Approvals notices this at its next start and keeps a notice
+until an app says that the person has seen it. Approvals declares
+`permissions-went-back/v1` in `capabilities.provides`.
+
+A `permissions.list_all` request whose `clientFeatures` contains
+`"permissions-went-back"` gets `went_back` beside `modules` while there's a notice:
+
+```json
+{"version":"<hex>","modules":[ ... ],"went_back":{"to_ms":1797796800000,"noticed_at_ms":1798304400000}}
+```
+
+- `to_ms` is the time that the permissions are from. `noticed_at_ms` is when Approvals
+  noticed it, and names this one notice. If the folder goes back again before anybody
+  looked, `to_ms` stays the older day and `noticed_at_ms` is new.
+- `version` covers `went_back`: it's then the SHA-256 of the RFC 8785 bytes of
+  `{"modules":…,"went_back":…}`. So a reader that polls with `since_version` gets a new
+  reply when the notice comes or goes. There's no other notification.
+- Without the feature, the reply and its `version` stay as they were, byte for byte.
+
+**Show** one line on the page: "Your permissions are from Sunday, 21:00. What you took
+away since then may count again.", with the day and time in the person's own time zone,
+and with the date from seven days on. On a page about another computer, name that
+computer instead. A button on the line opens what counts now, newest first by
+`granted_at_ms`, and then sends:
+
+```json
+{"method":"permissions.went_back_seen","params":{"noticed_at_ms":1798304400000}}
+```
+
+- The reply is `{}`, and the notice is gone for every app of the person. The number of
+  another notice changes nothing and gets `{}` too, so a page that is out of date can't
+  end a newer notice.
+- It changes no permission, so nobody is asked to verify it's them, and the history
+  doesn't mention it.
+- Only the person's apps may send it: the desktop app on this computer, a paired phone,
+  and the desktop app of a paired computer. Everybody else gets
+  `permissions_operator_required`, also a plain local program and a simulator, which may
+  read the list.
+- `params` holds exactly `noticed_at_ms`, a nonnegative integer. Anything else is
+  refused with `elicitation_invalid_request`.
+
+What Approvals can't notice: a program that copies everything on the computer back,
+and the folder of a single service put back alone.
+
+See the [went-back samples](../../test-vectors/permissions-went-back-v1/README.md).
+
 ### Serving email rule scope (0.51.0)
 
 `permissions.list_all` accepts optional `clientFeatures`, an array of strings.
@@ -1395,3 +1445,6 @@ For CALLO's Callosum expose profiles:
 - `permissions.revoke` reaches cingulate from the `phone` profile only. It is a
   mutating operation, and simulators carry query operations only (design.md,
   "Simulators can't answer").
+- `permissions.went_back_seen` reaches cingulate from the `phone` profile only,
+  for the same reason as `permissions.revoke` (it is a `mutate` operation, and
+  simulators must not close the notice).

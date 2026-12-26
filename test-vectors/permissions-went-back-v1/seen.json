@@ -1,0 +1,15 @@
+{
+  "method": "permissions.went_back_seen",
+  "reply": {},
+  "request": {
+    "noticed_at_ms": 1798059600000
+  },
+  "route": {
+    "harness": "fed-phone:0123456789abcdef0123456789abcdef",
+    "operator_app": null,
+    "operator_surface": true,
+    "principal": "reserved:callosum",
+    "production_peer_build": false
+  },
+  "tag": "permissions-went-back-v1"
+}

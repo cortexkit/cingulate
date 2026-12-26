@@ -48,6 +48,8 @@ pub use numbers::NumberFloor;
 mod person_notice;
 mod unreadable;
 pub use unreadable::report_unreadable;
+mod went_back;
+pub use went_back::{WentBackMark, WentBackNotice, WentBackState};
 mod principal;
 pub use principal::{requester_name, PREFRONTAL_MODULE, PREFRONTAL_PRINCIPAL, REQUESTER_NAMES};
 #[cfg(test)]
@@ -104,7 +106,7 @@ pub const MIGRATION_NAMESPACE: &str = "cingulate";
 /// How many change-log rows the store keeps for consent.watch_pending. A watch
 /// cursor older than the retained rows cannot be replayed and gets a reread.
 pub const CHANGE_LOG_ROWS: i64 = 4096;
-pub const MIGRATIONS: [Migration; 44] = [
+pub const MIGRATIONS: [Migration; 45] = [
     Migration {
         version: 1,
         statements: include_str!("../migrations/001_elicitation.sql"),
@@ -280,6 +282,10 @@ pub const MIGRATIONS: [Migration; 44] = [
     Migration {
         version: 44,
         statements: include_str!("../migrations/044_answers.sql"),
+    },
+    Migration {
+        version: 45,
+        statements: include_str!("../migrations/045_went_back.sql"),
     },
 ];
 

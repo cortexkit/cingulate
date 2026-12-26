@@ -14,6 +14,11 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 - After a start of the computer, an open card no longer keeps saying "A Fonso wants to …" until you open the list
   again: when the Fonso's name can be read, Approvals lets the apps read the list once more. And a card keeps its
   name while Fonsos and Projects is being updated.
+- When somebody puts the CortexKit folder back to an older day, for example with Time Machine, the Permissions page can
+  say so: "Your permissions are from Sunday, 21:00. What you took away since then may count again." Approvals notices
+  it with a small file outside that folder. New member `went_back` in `permissions.list_all` for readers with the
+  feature `permissions-went-back`, new operation `permissions.went_back_seen`, new capability
+  `permissions-went-back/v1`; samples in `permissions-went-back-v1`.
 
 ## 0.87.0 (ck-cingulate), 0.19.58 (cingulate-vectors)
 

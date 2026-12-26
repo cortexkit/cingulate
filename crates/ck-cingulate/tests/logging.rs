@@ -450,6 +450,15 @@ async fn supervised_start_writes_parseable_owner_only_log() {
 
     module.kill();
     daemon.stop().await;
+
+    // The program itself, not only the library, keeps the mark that shows a data
+    // folder from an older day.
+    let state = if cfg!(windows) {
+        root.join("home/cortexkit-state")
+    } else {
+        root.join("xdg-state/cortexkit")
+    };
+    assert!(state.join("cingulate/went-back.json").is_file());
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]

@@ -1,0 +1,162 @@
+{
+  "notice_still_open": {
+    "method": "permissions.list_all",
+    "reply": {
+      "modules": [
+        {
+          "grants": [
+            {
+              "agent_id": "agent-alf",
+              "granted_at_ms": 1797969600000,
+              "holder": {
+                "agent_id": "agent-alf",
+                "kind": "agent"
+              },
+              "id": "mail-given-later",
+              "module": "cerebellum",
+              "scope": "app",
+              "scope_label": "the app Mail",
+              "subject_label": "Mail"
+            },
+            {
+              "agent_id": "agent-alf",
+              "granted_at_ms": 1797710400000,
+              "holder": {
+                "agent_id": "agent-alf",
+                "kind": "agent"
+              },
+              "id": "textedit-earlier",
+              "module": "cerebellum",
+              "scope": "app",
+              "scope_label": "the app TextEdit",
+              "subject_label": "TextEdit"
+            }
+          ],
+          "module": "cerebellum",
+          "status": "ok"
+        },
+        {
+          "grants": [
+            {
+              "agent_id": "agent-dune",
+              "granted_at_ms": 1797624000000,
+              "holder": {
+                "agent_id": "agent-dune",
+                "kind": "agent"
+              },
+              "id": "send-mail",
+              "module": "plexus",
+              "scope": "target_rule",
+              "scope_label": "sending email to anyone",
+              "subject_label": "Send email"
+            }
+          ],
+          "module": "plexus",
+          "status": "ok"
+        }
+      ],
+      "version": "f05525d08a0b7cbfbb96f6ed497a4aba7ac4796788674dd890c4f416e34ff62c",
+      "went_back": {
+        "noticed_at_ms": 1798059600000,
+        "to_ms": 1797796800000
+      }
+    },
+    "request": {
+      "clientFeatures": [
+        "permissions-went-back"
+      ]
+    },
+    "route": {
+      "harness": "fed-phone:0123456789abcdef0123456789abcdef",
+      "operator_app": null,
+      "operator_surface": true,
+      "principal": "reserved:callosum",
+      "production_peer_build": false
+    }
+  },
+  "refusals": [
+    {
+      "error": {
+        "code": "elicitation_invalid_request",
+        "message": "permissions.went_back_seen takes only noticed_at_ms"
+      },
+      "method": "permissions.went_back_seen",
+      "request": {},
+      "route": {
+        "harness": "fed-phone:0123456789abcdef0123456789abcdef",
+        "operator_app": null,
+        "operator_surface": true,
+        "principal": "reserved:callosum",
+        "production_peer_build": false
+      }
+    },
+    {
+      "error": {
+        "code": "elicitation_invalid_request",
+        "message": "permissions.went_back_seen takes only noticed_at_ms"
+      },
+      "method": "permissions.went_back_seen",
+      "request": {
+        "extra": 1,
+        "noticed_at_ms": 1798059600000
+      },
+      "route": {
+        "harness": "fed-phone:0123456789abcdef0123456789abcdef",
+        "operator_app": null,
+        "operator_surface": true,
+        "principal": "reserved:callosum",
+        "production_peer_build": false
+      }
+    },
+    {
+      "error": {
+        "code": "elicitation_invalid_request",
+        "message": "noticed_at_ms must be a nonnegative integer"
+      },
+      "method": "permissions.went_back_seen",
+      "request": {
+        "noticed_at_ms": "1798059600000"
+      },
+      "route": {
+        "harness": "fed-phone:0123456789abcdef0123456789abcdef",
+        "operator_app": null,
+        "operator_surface": true,
+        "principal": "reserved:callosum",
+        "production_peer_build": false
+      }
+    },
+    {
+      "error": {
+        "code": "elicitation_invalid_request",
+        "message": "noticed_at_ms must be a nonnegative integer"
+      },
+      "method": "permissions.went_back_seen",
+      "request": {
+        "noticed_at_ms": -1
+      },
+      "route": {
+        "harness": "fed-phone:0123456789abcdef0123456789abcdef",
+        "operator_app": null,
+        "operator_surface": true,
+        "principal": "reserved:callosum",
+        "production_peer_build": false
+      }
+    },
+    {
+      "error": {
+        "code": "elicitation_invalid_request",
+        "message": "permissions params must be an object"
+      },
+      "method": "permissions.went_back_seen",
+      "request": null,
+      "route": {
+        "harness": "fed-phone:0123456789abcdef0123456789abcdef",
+        "operator_app": null,
+        "operator_surface": true,
+        "principal": "reserved:callosum",
+        "production_peer_build": false
+      }
+    }
+  ],
+  "tag": "permissions-went-back-v1"
+}

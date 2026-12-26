@@ -1,0 +1,21 @@
+{
+  "method": "permissions.list_all",
+  "reply": {
+    "unchanged": true,
+    "version": "f05525d08a0b7cbfbb96f6ed497a4aba7ac4796788674dd890c4f416e34ff62c"
+  },
+  "request": {
+    "clientFeatures": [
+      "permissions-went-back"
+    ],
+    "since_version": "f05525d08a0b7cbfbb96f6ed497a4aba7ac4796788674dd890c4f416e34ff62c"
+  },
+  "route": {
+    "harness": "fed-phone:0123456789abcdef0123456789abcdef",
+    "operator_app": null,
+    "operator_surface": true,
+    "principal": "reserved:callosum",
+    "production_peer_build": false
+  },
+  "tag": "permissions-went-back-v1"
+}

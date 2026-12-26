@@ -526,6 +526,7 @@ dependencies = [
  "libc",
  "p256",
  "rusqlite",
+ "rustix",
  "serde",
  "serde_jcs",
  "serde_json",

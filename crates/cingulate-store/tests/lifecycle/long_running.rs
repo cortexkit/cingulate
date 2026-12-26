@@ -722,8 +722,11 @@ fn a_database_from_a_newer_version_is_used_unless_that_version_says_no() {
     assert!(store.get_phone(&id, 1).unwrap().is_some());
     drop(store);
     let reopen = || ConsentStore::open(&scratch.descriptor, 1).map(drop);
-    conn.execute("UPDATE store_floor SET step=step+1", [])
-        .unwrap();
+    conn.execute(
+        "UPDATE store_floor SET step=(SELECT MAX(version) FROM cortexkit_schema_version)",
+        [],
+    )
+    .unwrap();
     assert!(matches!(
         reopen(),
         Err(cingulate_store::Error::Newer { .. })

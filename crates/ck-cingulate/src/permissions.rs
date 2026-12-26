@@ -1079,6 +1079,7 @@ impl Handler {
             "permissions.list_all" | REVOKE => {
                 Some(self.permissions(stamp, method, params, ctx).await)
             }
+            crate::went_back::SEEN => Some(self.went_back_seen(stamp, params).await),
             sign::PREPARE => Some(self.prepare_signature(stamp, params).await),
             _ => None,
         }
@@ -1115,6 +1116,8 @@ impl Handler {
             && checked_feature_declared(params, INCOMPLETE_FEATURE)?;
         let show_catalog_state = method == "permissions.list_all"
             && checked_feature_declared(params, CATALOG_STATE_FEATURE)?;
+        let show_went_back = method == "permissions.list_all"
+            && checked_feature_declared(params, crate::went_back::FEATURE)?;
         let signs =
             method == "permissions.list_all" && checked_feature_declared(params, sign::FEATURE)?;
         let scoped = if method == REVOKE && params.get("targets").is_some() {
@@ -1475,7 +1478,33 @@ impl Handler {
                 ))
             })
             .collect();
-        let canonical = serde_jcs::to_vec(&modules).map_err(|_| unavailable())?;
+        let went_back = if show_went_back {
+            self.inner
+                .store
+                .lock()
+                .await
+                .as_ref()
+                .map(|store| {
+                    store.went_back_notice().map_err(|error| {
+                        tracing::warn!(%error, "could not read went-back notice for permissions inventory");
+                        Refusal::new("permissions_unavailable", "went-back notice could not be read")
+                    })
+                })
+                .transpose()?
+                .flatten()
+        } else {
+            None
+        };
+        let canonical = match &went_back {
+            // Only a present `went_back` changes the version; without it the
+            // version is the SHA-256 of `modules` as before.
+            Some(notice) => serde_jcs::to_vec(&json!({
+                "modules": &modules,
+                "went_back": {"to_ms": notice.to_ms, "noticed_at_ms": notice.noticed_at_ms},
+            }))
+            .map_err(|_| unavailable())?,
+            None => serde_jcs::to_vec(&modules).map_err(|_| unavailable())?,
+        };
         let version = format!("{:x}", Sha256::digest(canonical));
         let mut reply = if since_version == Some(&version) {
             json!({"version":version,"unchanged":true})
@@ -1483,7 +1512,12 @@ impl Handler {
             for (index, time) in read_times {
                 modules[index]["last_read"]["read_at_ms"] = time;
             }
-            json!({"version":version,"modules":modules})
+            let mut reply = json!({"version":version,"modules":modules});
+            if let Some(notice) = went_back {
+                reply["went_back"] =
+                    json!({"to_ms": notice.to_ms, "noticed_at_ms": notice.noticed_at_ms});
+            }
+            reply
         };
         if let Some(read_at) = read_at {
             reply["fleet_status_read_at_ms"] = json!(read_at);

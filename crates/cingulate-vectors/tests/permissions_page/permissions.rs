@@ -695,6 +695,10 @@ fn permissions_manifest_has_query_and_mutate_without_claiming_provider_capabilit
     for (name, kind) in [
         ("permissions.list_all", ManagementOperationKind::Query),
         ("permissions.revoke", ManagementOperationKind::Mutate),
+        (
+            "permissions.went_back_seen",
+            ManagementOperationKind::Mutate,
+        ),
     ] {
         assert_eq!(
             operations.iter().find(|op| op.name == name).unwrap().kind,

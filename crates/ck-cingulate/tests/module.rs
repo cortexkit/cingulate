@@ -85,6 +85,7 @@ fn hello_manifest_declares_exactly_the_management_operations_for_paired_clients(
                     {"surface": "management", "name": "consent.history_delete", "audience": ["phone", "app"]},
                     {"surface": "management", "name": "permissions.list_all", "audience": ["phone", "app"]},
                     {"surface": "management", "name": "permissions.revoke", "audience": ["phone", "app"]},
+                    {"surface": "management", "name": "permissions.went_back_seen", "audience": ["phone", "app"]},
                     {"surface": "management", "name": "permissions.prepare", "audience": ["phone", "app"]},
                     {"surface": "management", "name": "fleet.setting_publish", "audience": ["phone", "app"]},
                     {"surface": "management", "name": "fleet.record_publish", "audience": ["phone", "app"]},
@@ -659,6 +660,7 @@ async fn manifest_envelope_health_and_unknown_ops() {
             "permissions-last-read/v1",
             "permissions-incomplete/v1",
             "permissions-revoke-all/v1",
+            "permissions-went-back/v1",
             "served-time/v1",
             "consent-detach-vault/v1",
             "consent-detach-secret-use/v1",
@@ -709,6 +711,7 @@ async fn manifest_envelope_health_and_unknown_ops() {
         ("consent.open_cards", false),
         ("permissions.list_all", false),
         ("permissions.revoke", true),
+        ("permissions.went_back_seen", true),
         ("permissions.prepare", false),
         ("fleet.setting_publish", true),
         ("fleet.record_publish", true),
@@ -921,6 +924,7 @@ fn route_bind_decodes_flow_attribute_without_declaring_flow_capability() {
             "permissions-last-read/v1",
             "permissions-incomplete/v1",
             "permissions-revoke-all/v1",
+            "permissions-went-back/v1",
             "served-time/v1",
             "consent-detach-vault/v1",
             "consent-detach-secret-use/v1",
@@ -1018,7 +1022,7 @@ async fn a_newer_or_damaged_store_says_what_the_person_has_to_do() {
         .execute_batch(
             "UPDATE cortexkit_schema_version SET version=version+1 \
              WHERE version=(SELECT max(version) FROM cortexkit_schema_version); \
-             UPDATE store_floor SET step=step+1;",
+             UPDATE store_floor SET step=(SELECT max(version) FROM cortexkit_schema_version);",
         )
         .unwrap();
     let damaged = Fixture::unopened();

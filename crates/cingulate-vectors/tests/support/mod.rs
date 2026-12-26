@@ -353,6 +353,7 @@ impl Fixture {
             await_hook: None,
             sweep_timer: false,
             data_home: dir.to_str().unwrap().into(),
+            went_back_dir: None,
             change_log_rows,
         })
     }

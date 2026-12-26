@@ -23,7 +23,8 @@ for example in \
   generate_grant_payload_vectors \
   generate_grant_places_vectors \
   generate_grant_project_folders_vectors \
-  generate_grant_repository_owners_vectors; do
+  generate_grant_repository_owners_vectors \
+  generate_permissions_went_back_vectors; do
   echo "== $example"
   cargo run -q -p cingulate-vectors --example "$example" --locked -- --check
 done

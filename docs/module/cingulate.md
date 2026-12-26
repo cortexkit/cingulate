@@ -103,7 +103,9 @@ to **Verify it's you**. You find the page here:
   signature.
 
 **What Approvals keeps on your computer.** One database with your open cards, the
-removals that still wait and a short history of every answer, and its log files. The
+removals that still wait and a short history of every answer, and its log files.
+In a folder of its own it keeps one small file, `went-back.json`, by which it notices
+that your CortexKit folder was put back to an older day. The
 content of a card is deleted 24 hours after it closes. Two things stay: the requests to
 read or change files and to run commands, and the history. For every answer, the history
 says when it was given, for which Fonso, what was asked, what the answer was, and from
@@ -201,9 +203,14 @@ Run these in a terminal on the computer where CortexKit runs:
 
   If you have an undamaged copy of `store.db` in a backup, put it into the folder
   before step 3, without the other two files.
-- **You restored the whole computer from a backup.** Look at the Permissions page:
-  what you've removed on this computer since that backup is allowed again. What you
-  removed on all your computers stays removed.
+- **You put the CortexKit folder or the whole computer back to an older day.** The
+  Permissions page then says from when your permissions are: "Your permissions are
+  from Sunday, 21:00. What you took away since then may count again." Press the
+  button beside it to see what counts now, newest first, and remove what you don't
+  want. Nothing is stopped meanwhile, and what you removed on all your computers
+  stays removed. If you don't see that line, look at the page all the same: an
+  older version of the app doesn't show it yet, and Approvals can't notice a restore
+  with a program that copies everything on the computer.
 - **`ck doctor` warns about file permissions.** On macOS or Linux, run
   `chmod -R go-rwx` on the folder it names, so that other accounts can't read it.
 - **`ck doctor` reports removals that wait.** They stay and take effect when the
@@ -217,12 +224,21 @@ Run these in a terminal on the computer where CortexKit runs:
 
 - **Module id:** `cingulate`.
 - **Database:** `store.db` (SQLite) in the module's data folder. It holds the open
-  cards, the permission requests, the history of answers (table `answer_history`) and
-  what your apps can show (table `app_features`).
+  cards, the permission requests, the history of answers (table `answer_history`),
+  what your apps can show (table `app_features`) and the mark of the
+  last ten minutes (table `went_back`).
   macOS and Linux:
   `~/.local/share/cortexkit/cingulate/`, or `$XDG_DATA_HOME/cortexkit/cingulate/` if
   that's set. Windows: usually `%LOCALAPPDATA%\cortexkit\cingulate\`. The CortexKit
   service tells Approvals the folder.
+- **Mark file:** `went-back.json` in `~/.local/state/cortexkit/cingulate/` on macOS and
+  Linux (in `$XDG_STATE_HOME` if that's set), and in
+  `%LOCALAPPDATA%\cortexkit-state\cingulate\` on Windows. It holds a number and a
+  time. Approvals counts the number up at each start and every ten minutes, first in
+  the database (table `went_back`) and then in this file. If the file is at least
+  three ahead at a start, or gone although it was written before, the database is
+  from an older day. On macOS, Time Machine leaves the folder out. If you delete the
+  file, the Permissions page shows the line once for nothing.
 - **Logs:** `logs/cingulate.YYYY-MM-DD.log` in the same folder, one file per UTC day,
   kept for 14 days. `ck module logs cingulate` shows them together with the output
   that the service captured. If the folder can't be opened, Approvals logs to that

@@ -1886,12 +1886,13 @@ fn pending_revision_migrates_existing_cards_without_rewriting_them() {
 
 fn revert_answer_migration(conn: &Connection) {
     conn.execute_batch(
-        "ALTER TABLE grant_card_outbox DROP COLUMN answered_sha256;
+        "DROP TABLE went_back;
+         ALTER TABLE grant_card_outbox DROP COLUMN answered_sha256;
          DROP TRIGGER forget_answer_reader;
          DROP INDEX elicitation_records_owner;
          DROP TABLE answer_feed_positions;
          DROP TABLE store_floor;
-         DELETE FROM cortexkit_schema_version WHERE namespace='cingulate' AND version=44;",
+         DELETE FROM cortexkit_schema_version WHERE namespace='cingulate' AND version>=44;",
     )
     .unwrap();
 }

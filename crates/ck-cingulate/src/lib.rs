@@ -81,16 +81,18 @@ mod signature_list;
 mod store_health;
 mod transient_preview;
 mod waiting_cards;
+mod went_back;
 mod worker_title;
 pub use pending_watch::{WatchSink, ITEM_LIMIT_BYTES, MAX_BACKLOG, MAX_WATCHES, WATCH_PENDING};
 pub use transient_preview::ChallengeSource;
+pub use went_back::went_back_state_dir;
 
 /// The module id the subc daemon registers. The backup catalog records the same
 /// id, so Engram backs up the store of the module that actually wrote it.
 pub const MODULE_ID: &str = "cingulate";
 const DISPLAY_NAME: &str = "Approvals";
 
-pub const OPERATIONS: [(&str, ManagementOperationKind); 29] = [
+pub const OPERATIONS: [(&str, ManagementOperationKind); 30] = [
     ("presence.report", ManagementOperationKind::Mutate),
     ("presence.get", ManagementOperationKind::Query),
     ("presence.watch", ManagementOperationKind::Query),
@@ -119,6 +121,7 @@ pub const OPERATIONS: [(&str, ManagementOperationKind); 29] = [
     (waiting_cards::QUERY, ManagementOperationKind::Query),
     ("permissions.list_all", ManagementOperationKind::Query),
     (permissions::REVOKE, ManagementOperationKind::Mutate),
+    (went_back::SEEN, ManagementOperationKind::Mutate),
     (permissions_sign::PREPARE, ManagementOperationKind::Query),
     (
         fleet_records::SETTING_PUBLISH,
@@ -291,7 +294,7 @@ struct PairedOperation {
 
 const PHONE_AND_APP: &[CallosumAudience] = &[CallosumAudience::Phone, CallosumAudience::App];
 
-const PAIRED_OPERATIONS: [PairedOperation; 14] = [
+const PAIRED_OPERATIONS: [PairedOperation; 15] = [
     PairedOperation {
         name: "consent.answer",
         audience: PHONE_AND_APP,
@@ -351,6 +354,12 @@ const PAIRED_OPERATIONS: [PairedOperation; 14] = [
         audience: PHONE_AND_APP,
         title: "Remove permissions",
         description: "Take back a permission after you confirm it.",
+    },
+    PairedOperation {
+        name: went_back::SEEN,
+        audience: PHONE_AND_APP,
+        title: "Mark the permissions notice as seen",
+        description: "Say you've seen that your permissions may be from an older backup.",
     },
     PairedOperation {
         name: permissions_sign::PREPARE,
@@ -506,6 +515,7 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 // Shared rows say beforehand whether they can be removed on all
                 // computers (`fleet.revoke_all`).
                 permissions::REVOKE_ALL_CAPABILITY.into(),
+                went_back::CAPABILITY.into(),
                 SERVED_TIME_CAPABILITY.into(),
                 // The vault may call `consent.detach` for its cards about a saved secret.
                 "consent-detach-vault/v1".into(),
@@ -944,6 +954,10 @@ pub struct Options {
     pub await_hook: Option<Arc<dyn AwaitHook>>,
     pub sweep_timer: bool,
     pub data_home: String,
+    /// Folder outside the data folder for the went-back mark file. Production
+    /// passes `went_back_state_dir()`; `None` (the default) leaves mark writing
+    /// off so tests never touch a real user state folder.
+    pub went_back_dir: Option<std::path::PathBuf>,
     /// Change-log rows the store keeps for consent.watch_pending replays.
     pub change_log_rows: i64,
 }
@@ -961,6 +975,7 @@ impl Default for Options {
             await_hook: None,
             sweep_timer: true,
             data_home,
+            went_back_dir: None,
             change_log_rows: cingulate_store::CHANGE_LOG_ROWS,
         }
     }
@@ -1053,6 +1068,7 @@ struct Inner {
     settings: StdMutex<settings::Settings>,
     /// What apps have just named, until it's in the store.
     named_features: StdMutex<app_features::Named>,
+    went_back: went_back::State,
 }
 impl Drop for Inner {
     fn drop(&mut self) {
@@ -1474,6 +1490,7 @@ impl Handler {
                 unlisted: pending_list::Unlisted::default(),
                 settings: StdMutex::default(),
                 named_features: StdMutex::default(),
+                went_back: went_back::State::default(),
             }),
         }
     }
@@ -1600,6 +1617,7 @@ impl Handler {
         };
         settlements.extend(unavailable);
         self.settlements(&settlements).await;
+        self.went_back_on_open(&store).await;
         {
             // The setting may have changed since the store was opened.
             let mut open = self.inner.store.lock().await;
@@ -1679,6 +1697,7 @@ impl Handler {
         self.execution_maintenance().await?;
         self.access_maintenance().await?;
         self.look_for_late_names().await;
+        self.went_back_on_tick().await;
         Ok(())
     }
 
