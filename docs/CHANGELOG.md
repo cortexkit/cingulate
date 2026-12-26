@@ -4,6 +4,8 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## Unreleased
 
+## 0.88.0 (ck-cingulate), 0.19.59 (cingulate-vectors)
+
 - A card for a command outside the sandbox can say that the command couldn't be read in full: "AFT couldn't read every
   part of this command, so it may use files that aren't shown here." New optional member `sandbox_escape.partly_read`,
   new capability `sandbox-escape-partly-read/v1`, new card member `commandNote`.
