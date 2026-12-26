@@ -18,13 +18,10 @@ use ck_cingulate::{
 use cortexkit_test_support::ScratchDir;
 use serde_json::{json, Value};
 use subc_client_rs::{
-    serve_with_handle, BindDecision, CallError, CallOptions, ConsumerIdentity, ConsumerOptions,
-    HandlerOutcome, ModuleHandle, ModuleHandler, RequestCtx, RouteBindRequest, RouteHandle,
-    ScopeSelector, SubcConsumer,
+    serve_with_handle, BindDecision, CallError, ConsumerOptions, HandlerOutcome, ModuleHandle,
+    ModuleHandler, RequestCtx, RouteBindRequest, RouteHandle, ScopeSelector, SubcConsumer,
 };
-use subc_daemon::{
-    handle_connection, ControlHandler, Registry, Router, ServerAuth, SupervisorHandle,
-};
+use subc_daemon::{handle_connection, ControlHandler, Registry, Router, SupervisorHandle};
 use subc_protocol::{
     manifest::{
         CapabilityDeclarations, Concurrency, ManagementOperation, ManagementOperationKind,
@@ -32,30 +29,20 @@ use subc_protocol::{
     },
     scope::{ScopeAttributes, ScopeCarrier, ScopeKind, ScopeParent, ScopeRecord},
     session::ModuleControlRequestFromModule,
-    BindIdentity, Flags, Frame, FrameType, ModuleHelloBody, Principal, Priority, RouteTarget,
-    PROTOCOL_VERSION,
-};
-use subc_transport::{
-    authenticate_client,
-    connection_file::{self, ConnectionInfo, Endpoint},
-    read_frame, write_frame,
+    BindIdentity, FrameType, ModuleHelloBody, Principal, PROTOCOL_VERSION,
 };
 use tokio::{
     net::{TcpListener, TcpStream},
     sync::{watch, Notify},
-    task::{JoinHandle, JoinSet},
+    task::JoinSet,
 };
 
 const DEADLINE: Duration = Duration::from_secs(5);
 const OWNER: &str = "prefrontal";
 
-struct Task(JoinHandle<()>);
-
-impl Drop for Task {
-    fn drop(&mut self) {
-        self.0.abort();
-    }
-}
+#[path = "support/daemon.rs"]
+mod daemon;
+use daemon::{bounded, call_options, control, target, Task};
 
 // All peers run in the test process instead of spawned binaries. The fixture
 // seeds supervisor spawn nonces for the scope owner and module callers, plus
@@ -74,64 +61,10 @@ struct Fixture {
     _scratch: ScratchDir,
 }
 
-async fn bounded<T>(future: impl std::future::Future<Output = T>) -> T {
-    tokio::time::timeout(DEADLINE, future)
-        .await
-        .expect("live daemon operation exceeded deadline")
-}
-
 fn principal(module_id: &str) -> Principal {
     Principal::Reserved {
         module_id: module_id.into(),
     }
-}
-
-fn call_options(module_id: Option<&str>) -> CallOptions {
-    CallOptions {
-        timeout: DEADLINE,
-        route_retry_deadline: DEADLINE,
-        consumer_identity: module_id.map(|id| ConsumerIdentity {
-            module_id: id.into(),
-            launch_nonce: format!("test-launch-{id}"),
-        }),
-        ..CallOptions::default()
-    }
-}
-
-fn target() -> RouteTarget {
-    RouteTarget::ManagementSurface {
-        module_id: "cingulate".into(),
-    }
-}
-
-async fn control(
-    stream: &mut TcpStream,
-    ty: FrameType,
-    corr: u64,
-    body: impl serde::Serialize,
-) -> Frame {
-    let frame = Frame::build(
-        ty,
-        Flags::new(false, Priority::Passive, false),
-        0,
-        0,
-        corr,
-        serde_json::to_vec(&body).unwrap(),
-    )
-    .unwrap();
-    bounded(async {
-        write_frame(stream, &frame).await.unwrap();
-        loop {
-            let reply = read_frame(stream)
-                .await
-                .unwrap()
-                .expect("owner connection ended");
-            if reply.header.corr == corr {
-                return reply;
-            }
-        }
-    })
-    .await
 }
 
 impl Fixture {
@@ -150,24 +83,9 @@ impl Fixture {
         for path in [&project, &data] {
             std::fs::create_dir_all(path).unwrap();
         }
-        let connection_path = scratch.path().join("runtime/subc.connection");
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = listener.local_addr().unwrap();
-        let info = ConnectionInfo {
-            schema: 1,
-            wire_version: Some(PROTOCOL_VERSION),
-            endpoints: vec![Endpoint {
-                host: address.ip().to_string(),
-                port: address.port(),
-            }],
-            key: connection_file::generate_key().unwrap(),
-            daemon_id: connection_file::generate_daemon_id().unwrap(),
-            pid: std::process::id(),
-            daemon_ver: "0.39.0".into(),
-        };
-        connection_file::write_atomic(&connection_path, &info).unwrap();
-        let published = connection_file::read_for_client(&connection_path).unwrap();
-        assert_eq!(published.pid, std::process::id());
+        let (connection_path, auth) = daemon::publish(scratch.path(), address);
 
         let supervisor = SupervisorHandle::new();
         for id in [
@@ -187,7 +105,6 @@ impl Fixture {
                 .with_supervisor(supervisor),
         );
         let router = Arc::new(Router::with_control_handler(control_handler));
-        let auth = ServerAuth::new(info.key.clone(), info.daemon_id, info.daemon_ver.clone());
         let mut tasks = vec![Task(tokio::spawn(async move {
             // Owning connection tasks here also cancels them if an assertion panics.
             let mut connections = JoinSet::new();
@@ -221,16 +138,7 @@ impl Fixture {
         ))
         .await
         .unwrap();
-        let runtime_consumer = bounded(SubcConsumer::connect(
-            &connection_path,
-            ConsumerOptions {
-                handshake_timeout: DEADLINE,
-                call_timeout: DEADLINE,
-                ..Default::default()
-            },
-        ))
-        .await
-        .unwrap();
+        let runtime_consumer = daemon::consumer(&connection_path).await;
         let runtime = Arc::new(DaemonAccessRuntime::with_consumer(
             module.clone(),
             runtime_consumer,
@@ -240,21 +148,9 @@ impl Fixture {
         tasks.push(Task(tokio::spawn(async move {
             serve.await.unwrap();
         })));
-        let consumer = bounded(SubcConsumer::connect(
-            &connection_path,
-            ConsumerOptions {
-                handshake_timeout: DEADLINE,
-                call_timeout: DEADLINE,
-                ..ConsumerOptions::default()
-            },
-        ))
-        .await
-        .unwrap();
+        let consumer = daemon::consumer(&connection_path).await;
 
-        let mut owner = bounded(TcpStream::connect(address)).await.unwrap();
-        authenticate_client(&mut owner, &published, DEADLINE)
-            .await
-            .unwrap();
+        let mut owner = daemon::connect_owner(&connection_path, address).await;
         let ack = control(
             &mut owner,
             FrameType::Hello,
@@ -354,13 +250,7 @@ impl Fixture {
         method: &str,
         params: Value,
     ) -> Result<Value, CallError> {
-        bounded(self.consumer.request(
-            route,
-            serde_json::to_vec(&json!({"method": method, "params": params})).unwrap(),
-            call_options(None),
-        ))
-        .await
-        .map(|bytes| serde_json::from_slice::<Value>(&bytes).unwrap()["result"].clone())
+        daemon::request(&self.consumer, route, method, params).await
     }
 
     fn stored<T: serde::de::DeserializeOwned>(&self, table: &str, id: &str) -> T {

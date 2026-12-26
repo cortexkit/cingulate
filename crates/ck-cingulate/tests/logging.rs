@@ -13,91 +13,23 @@ use std::{
 
 use cortexkit_log::{parse_line, ParsedLevel};
 use serde_json::{json, Value};
-use subc_client_rs::{
-    CallError, CallOptions, ConsumerIdentity, ConsumerOptions, RouteHandle, SubcConsumer,
-};
-use subc_daemon::{
-    handle_connection, ControlHandler, Registry, Router, ServerAuth, SupervisorHandle,
-};
+use subc_client_rs::{CallError, RouteHandle, SubcConsumer};
+use subc_daemon::{handle_connection, ControlHandler, Registry, Router, SupervisorHandle};
 use subc_protocol::{
-    manifest::ModuleManifest, BindIdentity, Flags, Frame, FrameType, ModuleHelloBody, Priority,
-    RouteTarget, PROTOCOL_VERSION,
-};
-use subc_transport::{
-    authenticate_client,
-    connection_file::{self, ConnectionInfo, Endpoint},
-    read_frame, write_frame,
+    manifest::ModuleManifest, BindIdentity, FrameType, ModuleHelloBody, PROTOCOL_VERSION,
 };
 use tokio::{
     net::{TcpListener, TcpStream},
-    task::{JoinHandle, JoinSet},
+    task::JoinSet,
 };
 
 const DEADLINE: Duration = Duration::from_secs(15);
 const STARTUP_BUDGET: Duration = Duration::from_secs(30);
 const OWNER: &str = "prefrontal";
 
-async fn bounded<T>(future: impl std::future::Future<Output = T>) -> T {
-    tokio::time::timeout(DEADLINE, future)
-        .await
-        .expect("operation exceeded deadline")
-}
-
-fn call_options(module_id: Option<&str>) -> CallOptions {
-    CallOptions {
-        timeout: DEADLINE,
-        route_retry_deadline: DEADLINE,
-        consumer_identity: module_id.map(|id| ConsumerIdentity {
-            module_id: id.into(),
-            launch_nonce: format!("test-launch-{id}"),
-        }),
-        ..CallOptions::default()
-    }
-}
-
-fn target() -> RouteTarget {
-    RouteTarget::ManagementSurface {
-        module_id: "cingulate".into(),
-    }
-}
-
-async fn control(
-    stream: &mut TcpStream,
-    ty: FrameType,
-    corr: u64,
-    body: impl serde::Serialize,
-) -> Frame {
-    let frame = Frame::build(
-        ty,
-        Flags::new(false, Priority::Passive, false),
-        0,
-        0,
-        corr,
-        serde_json::to_vec(&body).unwrap(),
-    )
-    .unwrap();
-    bounded(async {
-        write_frame(stream, &frame).await.unwrap();
-        loop {
-            let reply = read_frame(stream)
-                .await
-                .unwrap()
-                .expect("owner connection ended");
-            if reply.header.corr == corr {
-                return reply;
-            }
-        }
-    })
-    .await
-}
-
-struct Task(JoinHandle<()>);
-
-impl Drop for Task {
-    fn drop(&mut self) {
-        self.0.abort();
-    }
-}
+#[path = "support/daemon.rs"]
+mod daemon;
+use daemon::{bounded, call_options, control, target, Task};
 
 // In-process daemon over authenticated loopback TCP, like tests/live_daemon.rs.
 // The module under test runs as a separate child process started with --subc,
@@ -111,23 +43,9 @@ struct TestDaemon {
 
 impl TestDaemon {
     async fn start(scratch_root: &Path, module_nonce: &str) -> Self {
-        let connection_path = scratch_root.join("runtime/subc.connection");
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = listener.local_addr().unwrap();
-        let info = ConnectionInfo {
-            schema: 1,
-            wire_version: Some(PROTOCOL_VERSION),
-            endpoints: vec![Endpoint {
-                host: address.ip().to_string(),
-                port: address.port(),
-            }],
-            key: connection_file::generate_key().unwrap(),
-            daemon_id: connection_file::generate_daemon_id().unwrap(),
-            pid: std::process::id(),
-            daemon_ver: "0.39.0".into(),
-        };
-        connection_file::write_atomic(&connection_path, &info).unwrap();
-        let published = connection_file::read_for_client(&connection_path).unwrap();
+        let (connection_path, auth) = daemon::publish(scratch_root, address);
 
         let supervisor = SupervisorHandle::new();
         for id in [OWNER, "cingulate"] {
@@ -143,7 +61,6 @@ impl TestDaemon {
                 .with_supervisor(supervisor),
         );
         let router = Arc::new(Router::with_control_handler(control_handler));
-        let auth = ServerAuth::new(info.key.clone(), info.daemon_id, info.daemon_ver.clone());
         let tasks = vec![Task(tokio::spawn(async move {
             let mut connections = JoinSet::new();
             loop {
@@ -164,10 +81,7 @@ impl TestDaemon {
             }
         }))];
 
-        let mut owner = bounded(TcpStream::connect(address)).await.unwrap();
-        authenticate_client(&mut owner, &published, DEADLINE)
-            .await
-            .unwrap();
+        let mut owner = daemon::connect_owner(&connection_path, address).await;
         let ack = control(
             &mut owner,
             FrameType::Hello,
@@ -184,16 +98,7 @@ impl TestDaemon {
         .await;
         assert_eq!(ack.header.ty, FrameType::HelloAck, "owner HELLO: {ack:?}");
 
-        let consumer = bounded(SubcConsumer::connect(
-            &connection_path,
-            ConsumerOptions {
-                handshake_timeout: DEADLINE,
-                call_timeout: DEADLINE,
-                ..ConsumerOptions::default()
-            },
-        ))
-        .await
-        .unwrap();
+        let consumer = daemon::consumer(&connection_path).await;
 
         Self {
             connection_path,
@@ -209,13 +114,7 @@ impl TestDaemon {
         method: &str,
         params: Value,
     ) -> Result<Value, CallError> {
-        bounded(self.consumer.request(
-            route,
-            serde_json::to_vec(&json!({"method": method, "params": params})).unwrap(),
-            call_options(None),
-        ))
-        .await
-        .map(|bytes| serde_json::from_slice::<Value>(&bytes).unwrap()["result"].clone())
+        daemon::request(&self.consumer, route, method, params).await
     }
 
     // Opens a plain local route, waits until Approvals reports healthy (its store
