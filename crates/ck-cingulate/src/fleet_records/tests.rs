@@ -1314,7 +1314,7 @@ fn signed_payload(payload: &GrantPayload, issued_at_ms: i64, scalar: u8) -> Vec<
     let record = Record::Grant(Grant {
         id: payload.grant_id().into(),
         fleet_id: "12".repeat(16),
-        issuer: "plexus".into(),
+        issuer: payload.issuer().into(),
         computers: Computers::Listed(payload.computers().to_vec()),
         payload_digest: payload.payload_digest(),
         issued_at_ms: issued_at_ms as u64,
