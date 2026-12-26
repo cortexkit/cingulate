@@ -660,6 +660,10 @@ each target whose outcome is `revoked`, `stopping` or `pending`. A refusal, a
 declined question, a permission that was gone already and a removal that was asked
 for before add none. Removing a permission on all computers after removing it on
 this one is a new removal.
+Once confirmed and checked, a removal continues even if the caller disconnects.
+Approvals records it after the service answers (or as `pending` when only the
+stored removal is known), before waiting for the message bus. If Approvals itself stops between
+storing a removal and recording its history, the removal can go ahead without an entry.
 
 - `summary` is `Removed: ` and the permission's `scope_label`, and for a denial
   `Removed a "Don't allow": ` and its `scope_label`. When the permission couldn't be

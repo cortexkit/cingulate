@@ -335,6 +335,96 @@ async fn the_module_is_called_before_it_hears_of_the_removal_over_the_bus() {
 }
 
 #[tokio::test]
+async fn closing_the_page_during_the_call_still_records_the_removal_before_publication() {
+    use subc_client_rs::test_support::ModuleHarness;
+    use tokio::sync::Notify;
+
+    struct Delayed {
+        module: Runtime,
+        called: Notify,
+        answer: Notify,
+        publishing: Notify,
+        published: Notify,
+    }
+
+    #[async_trait]
+    impl PermissionsRuntime for Delayed {
+        async fn catalog(&self) -> Result<PermissionsCatalog, String> {
+            self.module.catalog().await
+        }
+
+        async fn call(
+            &self,
+            module: &str,
+            method: &str,
+            params: Value,
+        ) -> Result<Value, PermissionsCallError> {
+            if method == "permissions.revoke" {
+                self.called.notify_one();
+                self.answer.notified().await;
+            }
+            self.module.call(module, method, params).await
+        }
+    }
+
+    #[async_trait]
+    impl GrantRevokePublisher for Delayed {
+        async fn publish(&self, _: &cingulate_store::GrantRevoke) -> Result<(), String> {
+            self.publishing.notify_one();
+            self.published.notified().await;
+            Ok(())
+        }
+    }
+
+    let target = json!({"module":"plexus","id":"mail"});
+    for params in [
+        target.clone(),
+        json!({"scope":"this_computer","targets":[target]}),
+    ] {
+        let delayed = Arc::new(Delayed {
+            module: Runtime::new(vec![mail_module(json!([mail("mail")]))]),
+            called: Notify::new(),
+            answer: Notify::new(),
+            publishing: Notify::new(),
+            published: Notify::new(),
+        });
+        let f = DurableFixture::open(delayed.clone(), false).await;
+        f.handler.set_grant_revoke_publisher(delayed.clone());
+        let mut daemon = ModuleHarness::start(
+            |_| permissions::RoutedPermissions(f.handler.clone()),
+            [OperatorAnswer::Confirmed],
+        )
+        .await;
+        let route = daemon.bind_route(phone()).await;
+        let body = json!({"method":"permissions.revoke","params":params});
+        let corr = daemon
+            .send_request(route, serde_json::to_vec(&body).unwrap())
+            .await;
+        tokio::time::timeout(std::time::Duration::from_secs(5), async {
+            // Confirm on the device, then cancel while the service is answering.
+            daemon.next_frame().await.unwrap();
+            delayed.called.notified().await;
+            daemon.cancel_request(route, corr).await;
+            let reply = daemon.read_reply(route, corr).await;
+            assert_eq!(
+                serde_json::from_slice::<Value>(&reply.body).unwrap()["code"],
+                "cancelled"
+            );
+            delayed.answer.notify_one();
+            delayed.publishing.notified().await;
+            let history = entries(&f).await;
+            delayed.published.notify_one();
+            assert_eq!(history.len(), 1);
+            assert_eq!(history[0]["kind"], "permission_removed");
+            assert_eq!(history[0]["answeredBy"]["device"], PHONE);
+        })
+        .await
+        .expect("the stored removal must finish after cancellation");
+        daemon.shutdown().await;
+    }
+}
+
+#[tokio::test]
 async fn a_declined_check_and_an_unknown_module_have_no_entry() {
     let f = open(mail_module(json!([mail("mail"), denial()]))).await;
     for id in ["mail", "deny"] {

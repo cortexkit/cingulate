@@ -557,6 +557,27 @@ struct PreparedRevoke {
     row: Option<Value>,
 }
 
+/// Everything needed after the person confirmed and the targets were checked.
+/// None of it borrows the caller's route, which can close during the removal.
+struct ConfirmedRemoval {
+    module: String,
+    id: String,
+    name: String,
+    provider: Provider,
+    checked: bool,
+    prepared: PreparedRevoke,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum RemovalScope {
+    Single,
+    ThisComputer,
+    AllComputers,
+}
+
+/// Outcomes in request order, with the reviewed row key for shared permissions.
+type RemovalReplies = Result<Vec<(Value, Option<String>)>, Refusal>;
+
 /// A target missing from an unreadable holder gets the device check first. If
 /// it still cannot be read after the check, the request cannot validate it.
 #[allow(clippy::too_many_arguments)]
@@ -833,91 +854,144 @@ impl Handler {
             Ok(prepared) => prepared,
             Err(outcome) => return Ok(scoped.refuse(outcome)),
         };
-        let mut results = Vec::with_capacity(count);
+        let scope = if scoped.all {
+            RemovalScope::AllComputers
+        } else {
+            RemovalScope::ThisComputer
+        };
+        let removals = scoped
+            .targets
+            .iter()
+            .zip(prepared)
+            .zip(reviewed)
+            .map(|((target, prepared), reviewed)| ConfirmedRemoval {
+                module: target.module.to_owned(),
+                id: target.id.to_owned(),
+                provider: providers[target.module],
+                name: names
+                    .get(target.module)
+                    .map_or(target.module, String::as_str)
+                    .to_owned(),
+                // A row's effect is fixed under its id, so the read before the
+                // check decides which events include the device check.
+                checked: reviewed.check.is_some(),
+                prepared,
+            })
+            .collect();
+        let outcomes = self
+            .finish_removals(stamp, runtime, removals, scope, no_bus)
+            .await?;
+        let results: Vec<_> = scoped
+            .targets
+            .iter()
+            .zip(outcomes)
+            .map(|(target, (outcome, key))| target.result(outcome, key.as_deref()))
+            .collect();
+        Ok(json!({"results":results}))
+    }
+
+    /// Dropping the request on cancellation drops only the join handle. Once
+    /// accepted, a removal and its history must outlive the requesting page.
+    async fn finish_removals(
+        &self,
+        stamp: &Stamp,
+        runtime: &Arc<dyn PermissionsRuntime>,
+        removals: Vec<ConfirmedRemoval>,
+        scope: RemovalScope,
+        no_bus: bool,
+    ) -> RemovalReplies {
+        tokio::spawn(self.clone().apply_removals(
+            stamp.clone(),
+            runtime.clone(),
+            removals,
+            scope,
+            no_bus,
+        ))
+        .await
+        .map_err(|_| Refusal::new("permissions_unavailable", "removal task stopped"))?
+    }
+
+    async fn apply_removals(
+        self,
+        stamp: Stamp,
+        runtime: Arc<dyn PermissionsRuntime>,
+        removals: Vec<ConfirmedRemoval>,
+        scope: RemovalScope,
+        no_bus: bool,
+    ) -> RemovalReplies {
+        let all = scope == RemovalScope::AllComputers;
+        let mut results = Vec::with_capacity(removals.len());
         let mut device_to_remember = stamp.answering_device();
-        for ((target, prepared), reviewed) in scoped.targets.iter().zip(prepared).zip(&reviewed) {
-            let provider = providers[target.module];
+        for ConfirmedRemoval {
+            module,
+            id,
+            name,
+            provider,
+            checked,
+            prepared,
+        } in removals
+        {
             let row = prepared.snapshot.as_ref();
-            // A row's effect is fixed under its id, so the read before the
-            // check decides which events include the device check.
-            let checked = reviewed.check.is_some();
             let repeated = prepared.queued.is_some()
                 || self
-                    .removal_asked_before(
-                        target.module,
-                        target.id,
-                        prepared.row.as_ref(),
-                        scoped.all,
-                    )
+                    .removal_asked_before(&module, &id, prepared.row.as_ref(), all)
                     .await;
-            let outcome = if scoped.all {
-                match (&prepared.queued, row) {
-                    (Some(queued), Some(row)) => {
-                        self.repeat_fleet_revoke(row, queued, checked).await?
-                    }
-                    _ => {
-                        self.queue_grant_revoke(
-                            target.module,
-                            target.id,
-                            row.map(|row| (row, true)),
-                            checked,
-                        )
-                        .await?
-                    }
-                }
-                json!({"outcome":"pending"})
-            } else {
-                let mut stored = None;
-                if provider.durable && !no_bus {
-                    stored = Some(
-                        self.store_grant_revoke(
-                            target.module,
-                            target.id,
-                            row.map(|row| (row, false)),
-                            checked,
-                        )
+            let mut stored = None;
+            if let (Some(queued), Some(row)) = (&prepared.queued, row) {
+                self.repeat_fleet_revoke(row, queued, checked).await?;
+            } else if provider.durable && !no_bus {
+                stored = Some(
+                    self.store_grant_revoke(&module, &id, row.map(|row| (row, all)), checked)
                         .await?,
-                    );
-                } else if let Some(row) = row {
-                    self.with_store(|store| {
+                );
+            } else if let Some(row) = row {
+                let saved = self
+                    .with_store(|store| {
                         store.save_local_fleet_revoke(row, self.inner.options.clock.now_ms())
                     })
-                    .await?;
+                    .await;
+                if scope == RemovalScope::Single {
+                    // Legacy callers still get the direct call even if no consent store is open.
+                    if let Err(error) = saved {
+                        tracing::warn!(%error, module, "could not keep legacy fleet revoke row");
+                    }
+                } else {
+                    saved?;
                 }
-                let outcome = revoke_here(
+            }
+            let outcome = if all {
+                json!({"outcome":"pending"})
+            } else {
+                revoke_here(
                     runtime.as_ref(),
                     &self.inner,
                     provider,
-                    target.module,
-                    target.id,
+                    &module,
+                    &id,
                     no_bus,
                     prepared.remembered,
                 )
-                .await;
-                if let Some(stored) = stored {
-                    stored.send().await;
-                }
-                outcome
+                .await
             };
             if !repeated {
-                let name = names
-                    .get(target.module)
-                    .map_or(target.module, String::as_str);
                 self.record_removal(
-                    stamp,
+                    &stamp,
                     &outcome,
                     prepared.row.as_ref(),
                     prepared.check.as_ref(),
-                    name,
-                    scoped.all,
+                    &name,
+                    all,
                     checked,
                     &mut device_to_remember,
                 )
                 .await;
             }
-            results.push(target.result(outcome, row.map(|row| row.row_key.as_str())));
+            if let Some(stored) = stored {
+                stored.send().await;
+            }
+            results.push((outcome, prepared.snapshot.map(|row| row.row_key)));
         }
-        Ok(json!({"results":results}))
+        Ok(results)
     }
 
     async fn removal_asked_before(
@@ -1172,59 +1246,32 @@ impl Handler {
                 return Ok(json!({"outcome":"refused","code":"operator_confirmation_declined"}));
             }
             let read_row = current_row.or(remembered_row);
-            let repeated = self.removal_asked_before(module, id, read_row, false).await;
             // Keep a copy of the permission that this removal ends: other
             // computers may still have it.
             let fleet = read_row
                 .and_then(|row| Some(Fleet::from_row(row)?.snapshot(module, id, row.clone())));
-            let mut stored = None;
-            if provider.durable && !no_bus {
-                stored = Some(
-                    self.store_grant_revoke(
-                        module,
-                        id,
-                        fleet.as_ref().map(|row| (row, false)),
-                        check.is_some(),
-                    )
-                    .await?,
-                );
-            } else if let Some(row) = &fleet {
-                // Legacy callers still get the direct call even if no consent store is open.
-                if let Err(error) = self
-                    .with_store(|store| {
-                        store.save_local_fleet_revoke(row, self.inner.options.clock.now_ms())
-                    })
-                    .await
-                {
-                    tracing::warn!(%error, module, "could not keep legacy fleet revoke row");
-                }
-            }
-            let outcome = revoke_here(
-                runtime.as_ref(),
-                &self.inner,
+            let removal = ConfirmedRemoval {
+                module: module.to_owned(),
+                id: id.to_owned(),
+                name: display_names
+                    .get(module)
+                    .map_or(module, String::as_str)
+                    .to_owned(),
                 provider,
-                module,
-                id,
-                no_bus,
-                remembered_row.is_some(),
-            )
-            .await;
-            if let Some(stored) = stored {
-                stored.send().await;
-            }
-            if !repeated {
-                self.record_removal(
-                    stamp,
-                    &outcome,
-                    read_row,
-                    check.as_ref(),
-                    display_names.get(module).map_or(module, String::as_str),
-                    false,
-                    check.is_some(),
-                    &mut stamp.answering_device(),
-                )
-                .await;
-            }
+                checked: check.is_some(),
+                prepared: PreparedRevoke {
+                    snapshot: fleet,
+                    queued: None,
+                    check,
+                    remembered: remembered_row.is_some(),
+                    row: read_row.cloned(),
+                },
+            };
+            let (outcome, _) = self
+                .finish_removals(stamp, &runtime, vec![removal], RemovalScope::Single, no_bus)
+                .await?
+                .pop()
+                .expect("one removal");
             return Ok(outcome);
         }
 

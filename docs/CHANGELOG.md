@@ -12,6 +12,7 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 - Removing permissions of several services together now checks up to four services at once.
 - When you remove several permissions together, Approvals asks for your device's name only once.
 - A removal no longer appears twice in the history when Approvals can't read the record of another removal.
+- Closing the Permissions page while a service removes a permission no longer leaves the removal out of the history.
 - Backup and Restore now finds the Approvals database even when it has a name other than `store.db`.
 - Deleting the history also forgets device names that were still on their way from Connected Devices.
 - After you delete the history, Agent Coordination can still see when a card closed, but not the

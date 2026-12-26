@@ -301,8 +301,7 @@ impl Handler {
             .expect("grant revoke publisher lock") = Some(publisher);
     }
 
-    /// `checked` says the person passed the device check for this revoke, so
-    /// its event may remove a standing denial.
+    #[cfg(test)]
     pub(super) async fn queue_grant_revoke(
         &self,
         module: &str,
@@ -317,10 +316,10 @@ impl Handler {
         Ok(())
     }
 
-    /// Like `queue_grant_revoke`, but the removal goes out only when the result is sent
-    /// or dropped. A caller that also asks the holder directly does that first:
-    /// otherwise the event can win, and the holder answers that there is nothing to
-    /// remove.
+    /// `checked` says the person passed the device check for this revoke, so
+    /// its event may remove a standing denial. The removal goes out only when the
+    /// result is sent or dropped. Call the service that holds the permission first:
+    /// otherwise it can act on the event and then say there is nothing to remove.
     pub(super) async fn store_grant_revoke(
         &self,
         module: &str,
