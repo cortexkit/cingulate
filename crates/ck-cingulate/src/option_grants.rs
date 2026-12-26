@@ -25,7 +25,7 @@ use crate::{
     grant_card::{with_subject_names, NameReader},
     invalid, operator, option_group_declared,
     settings::CardCheck,
-    store_error, text, Handler, Reply, Shown, Stamp,
+    text, Handler, Reply, Shown, Stamp,
 };
 
 pub(crate) const CAPABILITY: &str = "option-grant/v1";
@@ -322,25 +322,7 @@ impl Handler {
         let (names, _) = self
             .grant_card_names(PICKED, true, Some(id), reader, stamp, params)
             .await?;
-        let now = self.inner.options.clock.now_ms();
-        let guard = self.inner.store.lock().await;
-        let store = guard
-            .as_ref()
-            .ok_or_else(|| Refusal::new("consent_unavailable", "consent store is not open"))?;
-        let events = match store.sweep(now) {
-            Ok(events) => events,
-            Err(error) => {
-                self.note_writes(store);
-                return Err(store_error(error));
-            }
-        };
-        self.previews().forget_settled(&events);
-        let result = (|| {
-            let record = store
-                .get_phone(id, now)
-                .map_err(store_error)?
-                .filter(|record| stamp.card_visible(record, params))
-                .ok_or_else(|| Refusal::new("elicitation_not_found", "elicitation not found"))?;
+        self.with_visible_card(stamp, params, id, |record| {
             if record.state != State::Pending {
                 return Err(Refusal::new(
                     "elicitation_not_pending",
@@ -375,11 +357,8 @@ impl Handler {
                 grants.push(value);
             }
             Ok(json!({"grants": grants, "picksDigest": record.request.picks_digest}))
-        })();
-        self.note_writes(store);
-        drop(guard);
-        self.settlements(&events).await;
-        result
+        })
+        .await
     }
 }
 

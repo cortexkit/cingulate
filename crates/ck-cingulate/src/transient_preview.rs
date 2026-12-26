@@ -13,8 +13,7 @@ use cingulate_store::{CardAnswerRefusal, ElicitationRecord, State};
 use serde_json::{json, Value};
 
 use crate::{
-    feature_declared, invalid, operator, option_group_declared, store_error, text, Handler, Reply,
-    Stamp,
+    feature_declared, invalid, operator, option_group_declared, text, Handler, Reply, Stamp,
 };
 
 /// The client feature a reader declares to see cards with a temporary preview.
@@ -253,25 +252,7 @@ impl Handler {
         let device = stamp.preview_device().ok_or_else(|| {
             Refusal::new("elicitation_operator_required", "operator surface required")
         })?;
-        let now = self.inner.options.clock.now_ms();
-        let guard = self.inner.store.lock().await;
-        let store = guard
-            .as_ref()
-            .ok_or_else(|| Refusal::new("consent_unavailable", "consent store is not open"))?;
-        let events = match store.sweep(now) {
-            Ok(events) => events,
-            Err(error) => {
-                self.note_writes(store);
-                return Err(store_error(error));
-            }
-        };
-        self.previews().forget_settled(&events);
-        let result = (|| {
-            let record = store
-                .get_phone(id, now)
-                .map_err(store_error)?
-                .filter(|record| stamp.card_visible(record, params))
-                .ok_or_else(|| Refusal::new("elicitation_not_found", "elicitation not found"))?;
+        self.with_visible_card(stamp, params, id, |record| {
             if record.request.preview_digest.is_none() {
                 return Err(
                     invalid("the card has no temporary preview").reason("no_transient_preview")
@@ -289,11 +270,8 @@ impl Handler {
             self.previews()
                 .open(&record, &device)
                 .ok_or_else(not_pending)
-        })();
-        self.note_writes(store);
-        drop(guard);
-        self.settlements(&events).await;
-        result
+        })
+        .await
     }
 
     /// The refusal for an approving answer on a pending card with a temporary

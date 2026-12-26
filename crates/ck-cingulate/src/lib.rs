@@ -1725,6 +1725,35 @@ impl Handler {
         })
     }
 
+    /// Inspect the current card under the store lock. Even a refused read can
+    /// expire other cards, so deliver those settlements after dropping the lock.
+    async fn with_visible_card(
+        &self,
+        stamp: &Stamp,
+        params: &Value,
+        id: &str,
+        read: impl FnOnce(ElicitationRecord) -> Reply,
+    ) -> Reply {
+        let now = self.inner.options.clock.now_ms();
+        let (events, result) = self
+            .with_store(|store| {
+                let events = store.sweep(now)?;
+                self.previews().forget_settled(&events);
+                let result = match store.get_phone(id, now) {
+                    Ok(Some(card)) if stamp.card_visible(&card, params) => read(card),
+                    Ok(_) => Err(Refusal::new(
+                        "elicitation_not_found",
+                        "elicitation not found",
+                    )),
+                    Err(error) => Err(store_error(error)),
+                };
+                Ok((events, result))
+            })
+            .await?;
+        self.settlements(&events).await;
+        result
+    }
+
     fn block_until(&self, id: &str) -> Option<i64> {
         self.inner
             .waiters
