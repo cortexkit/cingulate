@@ -322,6 +322,9 @@ fn restore_refuses_links_in_entries_and_undo_paths() {
 
     let setup = Setup::new(false);
     symlink(setup.folder.join("data"), setup.folder.join("alias")).unwrap();
+    let nested = setup.folder.join("data/nested");
+    create_private_dir(&nested).unwrap();
+    fs::copy(&setup.source, nested.join("store.db")).unwrap();
     for path in ["alias", "alias/nested"] {
         let mut bad = setup.handoff.clone();
         bad["entries"][0]["path"] = json!(path);
@@ -388,19 +391,24 @@ fn restore_refuses_damage_and_a_floor_it_cannot_read() {
     fs::write(setup.source.with_file_name("store.db-shm"), "left over").unwrap();
     assert_eq!(setup.check(0)["result"], "would_place");
     fs::remove_file(setup.source.with_file_name("store.db-shm")).unwrap();
+    // A page of a table that a restore never reads. Only quick_check sees that it's damaged.
     let sqlite = Connection::open(&setup.source).unwrap();
-    sqlite
-        .execute_batch("PRAGMA ignore_check_constraints=ON; UPDATE went_back SET singleton=2")
-        .unwrap();
-    assert_eq!(
-        setup.check(1)["code"],
-        "folder_unreadable",
-        "quick_check must find a fault outside the copied tables"
-    );
-    sqlite
-        .execute("UPDATE went_back SET singleton=1", [])
+    let (page, size): (usize, usize) = sqlite
+        .query_row(
+            "SELECT rootpage, page_size FROM sqlite_master, pragma_page_size \
+             WHERE name='elicitation_records'",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
         .unwrap();
     drop(sqlite);
+    let whole = fs::read(&setup.source).unwrap();
+    let mut damaged = whole.clone();
+    damaged[(page - 1) * size..page * size].fill(0xff);
+    fs::write(&setup.source, damaged).unwrap();
+    assert_eq!(setup.check(1)["code"], "folder_unreadable");
+    fs::write(&setup.source, whole).unwrap();
+    assert_eq!(setup.check(0)["result"], "would_place");
     Connection::open(&setup.source).unwrap().execute_batch(
         "UPDATE cortexkit_schema_version SET version=99 WHERE namespace='cingulate' AND version=45;",
     ).unwrap();
@@ -621,6 +629,9 @@ fn restore_keeps_newer_device_names_without_bringing_back_cards_or_app_features(
             .unwrap();
         assert_eq!(rows, 0, "{table}");
     }
+    // The names that the backup has are all here now, or newer.
+    drop(live);
+    assert_eq!(setup.check(0)["result"], "nothing");
 }
 
 #[test]

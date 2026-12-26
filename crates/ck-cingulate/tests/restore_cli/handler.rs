@@ -311,6 +311,20 @@ async fn same_computer_replays_the_newest_ids_without_stale_permissions_rows() {
     ));
     drop(here);
 
+    // The holder may have come back from an older copy since then, so a removal that it
+    // confirmed goes out again.
+    setup.place(0);
+    let here = open(&setup.live);
+    let due = here.grant_revokes_due(i64::MAX).unwrap();
+    assert_eq!(due.len(), 3);
+    assert_eq!(due[0].event, revoke);
+    assert!(matches!(
+        here.confirm_grant_revoke(HOLDER, &confirmation, SystemClock.now_ms())
+            .unwrap(),
+        Confirmation::Recorded
+    ));
+    drop(here);
+
     let handler = handler(&setup).await;
     handler.set_permissions_runtime(Arc::new(EmptyHolder));
     let page = app(&handler, "permissions.list_all", json!({})).await;
