@@ -300,28 +300,37 @@ async fn vault_revoke_replays_first_removal_and_distinguishes_the_scoped_and_dir
     assert!(fixture.publisher.calls.lock().unwrap().is_empty());
 }
 
-/// The vault with a bot that has two rows: its main one, and one for starting test
-/// runs, whose id is the main one's with a suffix.
+const START_ROW: &str =
+    include_str!("../../../ck-cingulate/tests/fixtures/claustrum-start-row-v1/cases.json");
+const DELETE_COMMENTS: &str =
+    include_str!("../../../ck-cingulate/tests/fixtures/claustrum-delete-comments-v1/cases.json");
+
+/// The vault with a bot that has its main row and further ones, for example for starting
+/// test runs, whose ids are the main one's with a suffix.
 struct VaultWithABot {
     catalog: Runtime,
     cases: BTreeMap<String, Value>,
+    /// The recorded removal and the list after it.
+    removal: (&'static str, &'static str),
     list: Mutex<&'static str>,
     calls: Mutex<Vec<Value>>,
 }
 
 impl VaultWithABot {
-    fn new() -> Arc<Self> {
-        let cases: Vec<Value> = serde_json::from_str(include_str!(
-            "../../../ck-cingulate/tests/fixtures/claustrum-start-row-v1/cases.json"
-        ))
-        .unwrap();
+    fn new(
+        recording: &str,
+        before: &'static str,
+        removal: (&'static str, &'static str),
+    ) -> Arc<Self> {
+        let cases: Vec<Value> = serde_json::from_str(recording).unwrap();
         let named = cases
             .into_iter()
             .map(|case| (case["case"].as_str().unwrap().to_owned(), case));
         Arc::new(Self {
             catalog: Runtime::new(vec![Provider::new(MODULE, json!([]))]),
             cases: named.collect(),
-            list: Mutex::new("list-before"),
+            removal,
+            list: Mutex::new(before),
             calls: Mutex::default(),
         })
     }
@@ -345,14 +354,8 @@ impl PermissionsRuntime for VaultWithABot {
         Ok(match (module, method) {
             (MODULE, LIST) => json!({"grants": self.rows(*self.list.lock().unwrap())}),
             (MODULE, REVOKE) => {
-                // The recorded removal that was asked with exactly these parameters.
-                let (case, next) = [
-                    ("remove-start-row", "list-after-removing-the-start-row"),
-                    ("remove-main-row", "list-after-removing-the-main-row"),
-                ]
-                .into_iter()
-                .find(|(case, _)| self.cases[*case]["request"]["params"] == params)
-                .unwrap_or_else(|| panic!("not recorded: {params}"));
+                let (case, next) = self.removal;
+                assert_eq!(self.cases[case]["request"]["params"], params);
                 *self.list.lock().unwrap() = next;
                 self.calls.lock().unwrap().push(json!(case));
                 self.cases[case]["reply"]["result"].clone()
@@ -363,9 +366,18 @@ impl PermissionsRuntime for VaultWithABot {
 }
 
 #[tokio::test]
-async fn starting_test_runs_is_removed_without_the_bots_other_rights_and_with_them() {
-    for (row, removed, left) in [(1, "remove-start-row", 1), (0, "remove-main-row", 0)] {
-        let vault = VaultWithABot::new();
+async fn a_right_of_its_own_is_removed_without_the_bots_other_rights_and_with_them() {
+    let start_row = ("remove-start-row", "list-after-removing-the-start-row");
+    let main_row = ("remove-main-row", "list-after-removing-the-main-row");
+    let comments = ("remove-delete-comments", "after-remove");
+    for (recording, before, removal, row, left) in [
+        (START_ROW, "list-before", start_row, 1, vec![0]),
+        // Removing the main row ends both, although only one id is sent.
+        (START_ROW, "list-before", main_row, 0, vec![]),
+        (DELETE_COMMENTS, "before-remove", comments, 1, vec![0, 2]),
+    ] {
+        let removed = removal.0;
+        let vault = VaultWithABot::new(recording, before, removal);
         let fixture = DurableFixture::open_with_machine(vault.clone(), false, Some(LOCAL)).await;
         let list = || async {
             let reply =
@@ -381,8 +393,9 @@ async fn starting_test_runs_is_removed_without_the_bots_other_rights_and_with_th
                 .map(|row| texts.iter().map(|text| row[*text].clone()).collect())
                 .collect()
         };
+        let recorded = vault.rows(before);
         let before = list().await;
-        assert_eq!(shown(&before), shown(&vault.rows("list-before")));
+        assert_eq!(shown(&before), shown(&recorded));
 
         let target = json!({"module": MODULE, "id": before[row]["id"]});
         let outcome = permissions::confirmed_phone_revoke(&fixture.handler, target)
@@ -391,9 +404,7 @@ async fn starting_test_runs_is_removed_without_the_bots_other_rights_and_with_th
         assert_eq!(outcome, json!({"outcome": "revoked"}), "{removed}");
         assert_eq!(*vault.calls.lock().unwrap(), [json!(removed)]);
 
-        // Removing the main row ends both, although only one id was sent.
-        let after = list().await;
-        assert_eq!(after.len(), left, "{removed}: {after:?}");
-        assert_eq!(shown(&after), shown(&before[..left]), "{removed}");
+        let left: Vec<_> = left.iter().map(|row| before[*row].clone()).collect();
+        assert_eq!(shown(&list().await), shown(&left), "{removed}");
     }
 }

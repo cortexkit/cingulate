@@ -316,21 +316,25 @@ async fn vault_recorded_requests_and_confirmations_settle_each_removal() {
     }
 }
 
-/// The vault lists a bot's permission to start test runs as a row of its own. That
-/// row's id is the id of the bot's main row with a suffix.
+/// The vault lists some of a bot's rights as rows of their own, for example starting
+/// test runs. Such a row's id is the id of the bot's main row with a suffix.
 #[tokio::test]
-async fn a_bots_main_row_and_its_row_for_starting_test_runs_are_removed_by_their_exact_ids() {
-    let cases: Vec<Value> = serde_json::from_str(include_str!(
-        "../../tests/fixtures/claustrum-start-row-v1/cases.json"
-    ))
-    .unwrap();
-    assert_eq!(cases[0]["case"], "list-before");
+async fn a_bots_main_row_and_its_further_rows_are_removed_by_their_exact_ids() {
+    let recorded = include_str!("../../tests/fixtures/claustrum-start-row-v1/cases.json");
+    remove_recorded_rows(recorded, "list-before", 5).await;
+    let recorded = include_str!("../../tests/fixtures/claustrum-delete-comments-v1/cases.json");
+    remove_recorded_rows(recorded, "before-remove", 1).await;
+}
+
+async fn remove_recorded_rows(recorded: &str, list: &str, removals: usize) {
+    let cases: Vec<Value> = serde_json::from_str(recorded).unwrap();
+    assert_eq!(cases[0]["case"], list);
     let listed = cases[0]["reply"]["result"]["grants"].as_array().unwrap();
     let events: Vec<_> = cases
         .iter()
         .filter(|case| case.get("event").is_some())
         .collect();
-    assert_eq!(events.len(), 5);
+    assert_eq!(events.len(), removals);
     for case in events {
         let name = &case["case"];
         let (_dir, handler, clock, publisher) = setup().await;
