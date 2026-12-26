@@ -495,6 +495,73 @@ fn a_resource_of_another_kind_is_never_a_certain_no() {
     }
 }
 
+/// Each part of a refusal has to fit the request, or it doesn't count.
+#[test]
+fn a_refusal_counts_only_for_its_own_holder_subject_and_action() {
+    let mut only_sending = row(
+        DenyHolder::Agent {
+            agent_id: "agent-cedar".into(),
+        },
+        (SubjectKind::Connection, "mail-1"),
+        None,
+    );
+    only_sending.actions = Some(vec![DenyAction {
+        id: "mail.send".into(),
+        label: "Send email".into(),
+    }]);
+    let refusal = deny(vec![only_sending]);
+    for (agent_id, kind, id, action_id, answer) in [
+        (
+            "agent-cedar",
+            SubjectKind::Connection,
+            "mail-1",
+            "mail.send",
+            Covers::Yes,
+        ),
+        (
+            "agent-birch",
+            SubjectKind::Connection,
+            "mail-1",
+            "mail.send",
+            Covers::No,
+        ),
+        (
+            "agent-cedar",
+            SubjectKind::Connection,
+            "mail-2",
+            "mail.send",
+            Covers::No,
+        ),
+        (
+            "agent-cedar",
+            SubjectKind::Ability,
+            "mail-1",
+            "mail.send",
+            Covers::No,
+        ),
+        (
+            "agent-cedar",
+            SubjectKind::Connection,
+            "mail-1",
+            "mail.read",
+            Covers::No,
+        ),
+    ] {
+        let request = AccessRequest {
+            agent_id,
+            project_root: None,
+            subject: RequestedSubject { kind, id },
+            resource: None,
+            action_id,
+        };
+        assert_eq!(
+            covers(&refusal, &request),
+            answer,
+            "{agent_id} {kind:?} {id} {action_id}"
+        );
+    }
+}
+
 /// A guard's own refusals are read like the shared ones.
 #[test]
 fn one_resource_alone_is_covered_as_in_a_refusal() {
@@ -531,10 +598,31 @@ fn one_resource_alone_is_covered_as_in_a_refusal() {
             Covers::No,
         ),
         (
+            Website,
+            "public",
+            "site:https://www.example.com",
+            Covers::Yes,
+        ),
+        // Nobody can say whether an address without a name is public.
+        (
+            Website,
+            "public",
+            "site:https://192.0.2.1",
+            Covers::CannotTell,
+        ),
+        (Website, "public", "site:http://localhost:3000", Covers::No),
+        (
             Repository,
             "github:example-org/a",
             "github:example-org/b",
             Covers::No,
+        ),
+        // Not written as a permission would have it, so perhaps the refused one.
+        (
+            Repository,
+            "github:example-org/a",
+            "github:Example-Org/A",
+            Covers::CannotTell,
         ),
         (Folder, "reports", "reports", Covers::Yes),
         (Folder, "reports", "other", Covers::CannotTell),

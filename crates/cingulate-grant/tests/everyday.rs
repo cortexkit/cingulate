@@ -1,6 +1,7 @@
 use cingulate_grant::{
-    everyday, resource_label, Action, Decision, Effect, GrantInput, GrantPayload, Holder, Resource,
-    ResourceKind, RowInput, SecretDestination, SecretKind, Subject, SubjectKind,
+    allowed_on_ordinary_cards, everyday, resource_label, Action, Decision, Effect, GrantInput,
+    GrantPayload, Holder, Resource, ResourceKind, RowInput, SecretDestination, SecretKind, Subject,
+    SubjectKind,
 };
 use serde_json::json;
 
@@ -207,7 +208,7 @@ fn rows_with_a_check() -> Vec<(&'static str, RowInput)> {
 }
 
 #[test]
-fn a_tap_is_enough_for_plugins_their_accounts_and_single_websites() {
+fn a_tap_is_enough_for_plugins_their_accounts_and_websites() {
     for row in everyday_rows() {
         let payload = payload(Decision::Use, vec![row]);
         assert!(everyday(&payload), "{}", payload.rows()[0].row_key());
@@ -242,5 +243,26 @@ fn only_a_permission_to_use_something_is_everyday() {
     ] {
         let rows = vec![everyday_rows().remove(0)];
         assert!(!everyday(&payload(decision, rows)), "{decision:?}");
+    }
+}
+
+/// Secrets, saved keys, bots and permissions of a plugin have cards of their own.
+#[test]
+fn an_ordinary_card_gives_no_secret_key_or_bot() {
+    let every_row = everyday_rows().into_iter().map(|row| ("everyday", row));
+    for (what, row) in every_row.chain(rows_with_a_check()) {
+        let payload = payload(Decision::Use, vec![row]);
+        let answer = allowed_on_ordinary_cards(&payload.rows()[0]);
+        let refused = match what {
+            "a bot" | "a saved key" | "a secret" => Some("invalid_field at subject.kind"),
+            "held by a plugin" => Some("invalid_field at holder.kind"),
+            _ => None,
+        };
+        assert_eq!(
+            answer.map_err(|refusal| refusal.to_string()),
+            refused.map_or(Ok(()), |text| Err(text.into())),
+            "{what}: {}",
+            payload.rows()[0].row_key()
+        );
     }
 }
