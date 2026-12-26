@@ -1261,14 +1261,16 @@ fn grant_input(id: &str, action: &str) -> GrantInput {
 }
 
 fn signed_input(input: GrantInput, issued_at_ms: i64, scalar: u8) -> Vec<u8> {
-    let id = &input.grant_id.clone();
-    let computers = input.computers.clone();
     let payload = GrantPayload::encode(input, issued_at_ms).unwrap();
+    signed_payload(&payload, issued_at_ms, scalar)
+}
+
+fn signed_payload(payload: &GrantPayload, issued_at_ms: i64, scalar: u8) -> Vec<u8> {
     let record = Record::Grant(Grant {
-        id: id.into(),
+        id: payload.grant_id().into(),
         fleet_id: "12".repeat(16),
         issuer: "plexus".into(),
-        computers: Computers::Listed(computers),
+        computers: Computers::Listed(payload.computers().to_vec()),
         payload_digest: payload.payload_digest(),
         issued_at_ms: issued_at_ms as u64,
         deliver_until_ms: (issued_at_ms + 60_000) as u64,
@@ -1646,6 +1648,35 @@ async fn a_new_signature_takes_the_place_of_one_that_was_never_delivered() {
     assert!(entries
         .iter()
         .all(|entry| entry["kind"] == "permission_given"));
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_requester_still_gets_its_answer_after_a_late_permission_is_signed_again() {
+    let dir = tempfile::tempdir().unwrap();
+    let clock = Arc::new(TestClock(tokio::time::Instant::now()));
+    let handler = open(&dir, clock.clone()).await;
+    let first = SignedGrant::decode(&approve(&handler).await).unwrap();
+    tokio::time::advance(Duration::from_secs(3600)).await;
+    handler.timer_tick().await.unwrap();
+    assert_eq!(outbox(&dir).0, "expired");
+
+    let again = signed_payload(&first.payload().unwrap(), clock.now_ms(), 1);
+    handler
+        .dispatch(&desktop(), RECORD_PUBLISH, publish_params(&[&again]))
+        .await
+        .unwrap();
+    let answers = handler
+        .dispatch(
+            &stamp("filer", Some("plexus"), None),
+            "consent.answers",
+            json!({"since": 0}),
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        answers["answers"][0]["grant_container_b64url"],
+        URL_SAFE_NO_PAD.encode(&again)
+    );
 }
 
 const LIFT_ID: &str = "abcdef03000000000000000000000000";

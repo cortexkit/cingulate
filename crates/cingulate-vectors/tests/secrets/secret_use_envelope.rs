@@ -437,6 +437,44 @@ async fn fleet_member_matches_paired_fingerprint_not_machine_id() {
     }
 }
 
+/// After the way back to an older version, a card may hold a statement that only the
+/// newer one reads. It must not take the other cards out of the list.
+#[tokio::test]
+async fn one_unreadable_statement_leaves_the_other_cards_in_the_list() {
+    let f = vault_fixture().await;
+    let [(_, first, _), (_, mut second, _), _] = flat_fleet_statements();
+    second["request_id"] = json!("01HF7YAT000000000000000002");
+    let newer = f.request(&vault(), vault_filing(&first)).await;
+    let other = f.request(&vault(), vault_filing(&second)).await;
+    let mut unknown = first.clone();
+    unknown["added_later"] = json!(true);
+    let changed = f
+        .sql()
+        .execute(
+            "UPDATE elicitation_records SET record_json=replace(record_json, ?1, ?2) \
+             WHERE elicitation_id=?3",
+            [
+                encoded(&first).as_str().unwrap(),
+                encoded(&unknown).as_str().unwrap(),
+                &newer,
+            ],
+        )
+        .unwrap();
+    assert_eq!(changed, 1);
+    let list = f
+        .call(
+            &operator(),
+            "consent.list_pending",
+            json!({"clientFeatures": ["secret-use-approval", FEATURE]}),
+        )
+        .await
+        .unwrap();
+    let card = (list["records"].as_array().unwrap().iter())
+        .find(|card| card["elicitationId"] == other)
+        .unwrap_or_else(|| panic!("{list}"));
+    assert_eq!(card["secretUse"]["computer"]["name"], "Study computer");
+}
+
 #[tokio::test]
 async fn older_reader_cannot_see_or_answer_fleet_cards_even_after_pruning() {
     use watch_pending::{Watch, INSTANCE};

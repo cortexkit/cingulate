@@ -9,6 +9,10 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 - When you allow a saved login, the Fonso can sign in with it without asking a second time before it presses
   the button, and the card says so. The vault and all your apps have to know it first; until then, the browser
   asks twice as before. New capability `secret-sign-in/v1`; samples in `secret-sign-in-v1`.
+- An answer no longer disappears for the service that asked when its permission missed the delivery deadline and
+  was then signed again without the card. The service's list of answers would have stopped at it for a day.
+- A saved-secret card that a newer version filed no longer hides all other cards after the way back to an
+  older version: only its computer has no name.
 - The contract says when an app may announce "Verify it's you" for a removal: for a "Don't allow", not for
   an ordinary permission. Alfonso showed the hint for both, although nobody was asked.
 

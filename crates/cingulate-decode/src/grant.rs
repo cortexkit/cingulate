@@ -110,8 +110,8 @@ fn invalid_answer(message: &str) -> Refusal {
     Refusal::new("elicitation_invalid_answer", message)
 }
 
-// Only check the DER form of the two integers; the guard checks the signature.
-fn ecdsa_der_shape(bytes: &[u8]) -> bool {
+// Only check the DER form of the two integers; the guard or the vault checks the signature.
+pub(crate) fn ecdsa_der_shape(bytes: &[u8]) -> bool {
     fn integer(bytes: &[u8]) -> Option<&[u8]> {
         let [0x02, len @ 1..=33, body @ ..] = bytes else {
             return None;

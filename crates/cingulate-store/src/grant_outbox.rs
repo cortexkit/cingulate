@@ -122,9 +122,11 @@ impl ConsentStore {
                 }
                 record.check_time(now_ms).map_err(|error| refusal(error.code, &error.message))?;
                 tx.execute(
-                    // No card belongs to it.
+                    // Usually no card belongs to it. If the late one was signed on a card, the
+                    // card's requester still reads its answer from this row.
                     "INSERT OR REPLACE INTO grant_card_outbox (grant_id, elicitation_id, container, deliver_until_ms) \
-                     VALUES (?1, '', ?2, json_extract(CAST(?2 AS TEXT), '$.record.deliver_until_ms'))",
+                     VALUES (?1, coalesce((SELECT elicitation_id FROM grant_card_outbox WHERE grant_id=?1), ''), \
+                     ?2, json_extract(CAST(?2 AS TEXT), '$.record.deliver_until_ms'))",
                     params![id, container],
                 )?;
                 match record {

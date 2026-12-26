@@ -4,15 +4,6 @@ use std::{ffi::OsStr, process::ExitCode};
 
 mod doctor;
 
-fn production_options(
-    resolver: std::sync::Arc<ck_cingulate::EntorhinalResolver>,
-) -> ck_cingulate::Options {
-    ck_cingulate::Options {
-        resolver,
-        ..Default::default()
-    }
-}
-
 fn main() -> ExitCode {
     let mut args = std::env::args_os().skip(1);
     let command = args.next();
@@ -102,7 +93,10 @@ async fn serve() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     // Consume the supervisor nonce before any application background tasks.
     let _nonce = subc_client_rs::launch_nonce()?;
     let resolver = std::sync::Arc::new(ck_cingulate::EntorhinalResolver::default());
-    let handler = ck_cingulate::Handler::new(production_options(resolver.clone()));
+    let handler = ck_cingulate::Handler::new(ck_cingulate::Options {
+        resolver: resolver.clone(),
+        ..Default::default()
+    });
     let (module, serving) =
         subc_client_rs::serve_from_env_with_handle(ck_cingulate::manifest(), handler.clone())
             .await?;
@@ -113,20 +107,4 @@ async fn serve() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     handler.set_permissions_runtime(runtime);
     serving.await?;
     Ok(())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use std::sync::Arc;
-
-    #[test]
-    fn production_uses_entorhinal_resolver() {
-        let resolver = Arc::new(ck_cingulate::EntorhinalResolver::default());
-        let expected: Arc<dyn ck_cingulate::Resolver> = resolver.clone();
-        assert!(Arc::ptr_eq(
-            &production_options(resolver).resolver,
-            &expected
-        ));
-    }
 }

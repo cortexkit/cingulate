@@ -346,7 +346,7 @@ impl SecretUse {
             let signature_bytes = URL_SAFE_NO_PAD
                 .decode(signature.expect("signed route"))
                 .map_err(|_| invalid_answer("signature_b64url must be unpadded base64url"))?;
-            if signature_bytes.len() > 72 || !ecdsa_der_shape(&signature_bytes) {
+            if signature_bytes.len() > 72 || !crate::grant::ecdsa_der_shape(&signature_bytes) {
                 return Err(invalid_answer(
                     "signature_b64url must be a P-256 DER signature of at most 72 bytes",
                 ));
@@ -473,34 +473,6 @@ impl SecretUse {
                 })
                 .collect(),
         })
-    }
-}
-
-// Check only the DER container and integer encoding. The vault verifies the
-// signature against the device's consent key after reading the answer.
-fn ecdsa_der_shape(bytes: &[u8]) -> bool {
-    fn integer(bytes: &[u8]) -> Option<&[u8]> {
-        let [0x02, len @ 1..=33, body @ ..] = bytes else {
-            return None;
-        };
-        let (value, rest) = body.split_at_checked(usize::from(*len))?;
-        let [first, tail @ ..] = value else {
-            return None;
-        };
-        if first & 0x80 != 0
-            || (*len == 33 && *first != 0)
-            || (*first == 0 && tail.first().is_some_and(|next| next & 0x80 == 0))
-        {
-            return None;
-        }
-        Some(rest)
-    }
-
-    match bytes {
-        [0x30, len @ 6..=70, body @ ..] if usize::from(*len) == body.len() => integer(body)
-            .and_then(integer)
-            .is_some_and(|rest| rest.is_empty()),
-        _ => false,
     }
 }
 

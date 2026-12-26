@@ -177,10 +177,12 @@ impl Handler {
         let mut passkey_members = BTreeSet::new();
         for record in records {
             if let Some(body) = record.request.secret_use.as_ref().filter(|_| statements) {
-                members.extend(body.fleet_member_id()?);
+                // A card that a newer version stored may not be readable after the
+                // way back. It has no name then, and the others keep theirs.
+                members.extend(body.fleet_member_id().ok().flatten());
             }
             if let Some(body) = &record.request.vault_recovery_passkey {
-                passkey_members.insert(body.member_id()?);
+                passkey_members.extend(body.member_id().ok());
             }
         }
         let mut names = VaultComputers::default();
