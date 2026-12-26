@@ -131,6 +131,18 @@ impl Problem {
             Self::DatedAhead(_) => "dated_ahead",
         }
     }
+
+    fn reply(self, targets: &[Target<'_>], indices: impl IntoIterator<Item = usize>) -> Value {
+        let named: Vec<_> = indices
+            .into_iter()
+            .map(|index| json!({"module":targets[index].module,"id":targets[index].id}))
+            .collect();
+        let mut reply = json!({"outcome":"refused","code":self.code(),"targets":named});
+        if let Self::DatedAhead(from_ms) = self {
+            reply["from_ms"] = json!(from_ms);
+        }
+        reply
+    }
 }
 
 /// The shared record that a listed row belongs to, as the row describes it.
@@ -535,20 +547,24 @@ impl Handler {
         let (action, targets) = parse(params)?;
         let read = match self.read_records(action, &targets).await? {
             Ok(read) => read,
-            Err((problem, named)) => {
-                let named: Vec<_> = named
-                    .into_iter()
-                    .map(|index| json!({"module":targets[index].module,"id":targets[index].id}))
-                    .collect();
-                let mut reply = json!({"outcome":"refused","code":problem.code(),"targets":named});
-                if let Problem::DatedAhead(from_ms) = problem {
-                    reply["from_ms"] = json!(from_ms);
-                }
-                return Ok(reply);
-            }
+            Err((problem, named)) => return Ok(problem.reply(&targets, named)),
         };
         let names = self.record_names(&read).await;
         let now = self.inner.options.clock.now_ms();
+        // A permission can end during the name lookup. Check at the time we
+        // will issue the confirmation and name every target of the ended records.
+        let ended: BTreeSet<_> = read
+            .iter()
+            .filter(|(_, read)| read.held.ended(now))
+            .map(|(digest, _)| digest.as_str())
+            .collect();
+        if !ended.is_empty() {
+            let indices = targets
+                .iter()
+                .enumerate()
+                .filter_map(|(i, target)| ended.contains(target.record_digest).then_some(i));
+            return Ok(Problem::Changed.reply(&targets, indices));
+        }
         let mut records = Vec::new();
         let mut denies = Vec::new();
         for (digest, read) in &read {

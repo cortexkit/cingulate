@@ -44,6 +44,7 @@ struct Modules {
     records: StdMutex<BTreeMap<(String, String), Result<Value, PermissionsCallError>>>,
     hanging_records: StdMutex<BTreeSet<String>>,
     list_delays: StdMutex<BTreeMap<String, Duration>>,
+    advance_on_names: StdMutex<Option<Arc<SetClock>>>,
     stopped: StdMutex<BTreeSet<String>>,
     /// What Connected Devices reports, by record id. `None`: it doesn't answer.
     states: StdMutex<Option<BTreeMap<String, Value>>>,
@@ -132,10 +133,15 @@ impl PermissionsRuntime for Modules {
                     .collect();
                 Ok(json!({"records":records}))
             }
-            "callosum.computers_read" => Ok(json!({
-                "self":{"machine_id":STUDIO,"fingerprint":STUDIO,"name":"Studio"},
-                "computers":[{"machine_id":LAPTOP,"fingerprint":LAPTOP,"name":"Laptop"}],
-            })),
+            "callosum.computers_read" => {
+                if let Some(clock) = self.advance_on_names.lock().unwrap().take() {
+                    clock.0.fetch_add(1, Ordering::SeqCst);
+                }
+                Ok(json!({
+                    "self":{"machine_id":STUDIO,"fingerprint":STUDIO,"name":"Studio"},
+                    "computers":[{"machine_id":LAPTOP,"fingerprint":LAPTOP,"name":"Laptop"}],
+                }))
+            }
             _ => Err(PermissionsCallError::Unreachable),
         }
     }
@@ -1159,6 +1165,21 @@ async fn a_denial_on_this_computer_is_still_removed_after_the_check() {
 }
 
 // Confirming.
+
+#[tokio::test]
+async fn every_target_of_a_permission_that_ends_during_name_lookup_is_reported_as_changed() {
+    let page = Page::new();
+    let mut permission = Permission::new(1);
+    permission.expires_at_ms = Some(NOW + 1);
+    permission.agents.push("agent-oak");
+    let mut rows = page.waiting("plexus", &permission);
+    rows.extend(page.waiting("plexus", &Permission::new(2)));
+    *page.modules.advance_on_names.lock().unwrap() = Some(page.clock.clone());
+    assert_eq!(
+        page.prepare("confirm", &rows).await.unwrap(),
+        json!({"outcome":"refused", "code":"row_changed", "targets":named(&[&rows[0], &rows[1]])}),
+    );
+}
 
 #[tokio::test]
 async fn a_confirmation_is_the_same_permission_with_an_id_made_from_the_old_record() {

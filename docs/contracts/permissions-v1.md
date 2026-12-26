@@ -1314,7 +1314,7 @@ table:
 |---|---|
 | `not_a_provider` | The module holds no permissions. |
 | `module_unreachable` | The module's list or its `permissions.record` can't be read now. |
-| `row_changed` | The row is gone, has another record, or isn't one that this action fits: for `confirm` one that waits, for `lift` a shared denial. Also when the permission has ended, and when the module's container can't be read, doesn't hold the row or is another module's. Read the list again. |
+| `row_changed` | The row is gone, has another record, or isn't one that this action fits: for `confirm` one that waits, for `lift` a shared denial. Also when the permission has ended, even while Approvals was looking up names, and when the module's container can't be read, doesn't hold the row or is another module's. Read the list again. |
 | `record_not_ready` | (0.82.0) Only for `lift`: the module lists the denial, but doesn't have its signed record yet. A denial counts on its own computer at once and gets its signature a little later, normally within seconds. Say that it can be lifted in a moment. |
 | `dated_ahead` | (0.85.0) Only for `lift`: the device that wrote the denial had a clock that was ahead. The denial counts at once, but a lift may not be older than its denial and would count only from that date on. The reply has `from_ms`, Unix milliseconds: from then on all `targets` can be lifted. Say from what time, and that a device has a wrong clock. |
 
