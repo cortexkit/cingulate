@@ -665,6 +665,7 @@ async fn manifest_envelope_health_and_unknown_ops() {
             "answer-history/v1",
             "fleet-record-publish-names/v1",
             "consent-app-features/v1",
+            "consent-open-cards/v1",
             "card-target-id/v1",
             "permissions-sign/v1",
             "permissions-sign-line/v1"
@@ -704,6 +705,7 @@ async fn manifest_envelope_health_and_unknown_ops() {
         ("consent.outcomes", false),
         ("consent.card_check", false),
         ("consent.app_features", false),
+        ("consent.open_cards", false),
         ("permissions.list_all", false),
         ("permissions.revoke", true),
         ("permissions.prepare", false),
@@ -738,7 +740,10 @@ async fn manifest_envelope_health_and_unknown_ops() {
                 "permissions_operator_required"
             } else if method.starts_with("fleet.") {
                 "elicitation_operator_required"
-            } else if matches!(method, "consent.card_check" | "consent.app_features") {
+            } else if matches!(
+                method,
+                "consent.card_check" | "consent.app_features" | "consent.open_cards"
+            ) {
                 "elicitation_requester_refused"
             } else {
                 "consent_unavailable"
@@ -921,6 +926,7 @@ fn route_bind_decodes_flow_attribute_without_declaring_flow_capability() {
             "answer-history/v1",
             "fleet-record-publish-names/v1",
             "consent-app-features/v1",
+            "consent-open-cards/v1",
             "card-target-id/v1",
             "permissions-sign/v1",
             "permissions-sign-line/v1"

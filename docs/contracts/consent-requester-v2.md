@@ -691,6 +691,35 @@ first, before you switch to a newer kind of card.** You can ask if the serving
 
 See the [served samples](../../test-vectors/consent-app-features-v1/README.md).
 
+## Which cards still wait (0.88.0)
+
+`consent.get` answers a module only about its own cards. Agent Coordination rings for the
+cards of every module, so it has a read of its own. It needs that after a time offline,
+before it rings for an old card. It may ask if the serving `cingulate` module's
+`capabilities.provides` in `catalog.list` contains `consent-open-cards/v1`.
+
+### `consent.open_cards {ids}`
+
+```json
+{"ids":["el_0000000000000042","acc_0000000000000007"]}
+```
+
+```json
+{"open":[{"id":"el_0000000000000042","expires_at_ms":1799830800000,"round":1}]}
+```
+
+`open` names the cards that still wait for the person, in the order asked.
+`expires_at_ms` is there if the card has a deadline. `round` is that of the card's last
+opening notice and is absent where the notice has none.
+
+An id that isn't in `open` was answered, has ended, is unknown, or waits for a worker's
+own agent. In all these cases, don't ring.
+
+- `ids` takes 1 to 64 different strings of 1 to 128 characters each. Anything else, any
+  other member included, is refused with `elicitation_invalid_request`.
+- Only `reserved:prefrontal` may ask, on a route of its own without a session scope.
+  Everybody else is refused with `elicitation_requester_refused`.
+
 ## No-answer display text (0.40.0)
 
 Every `consent.request` card kind except `grant` accepts optional top-level

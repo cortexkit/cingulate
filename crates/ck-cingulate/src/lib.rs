@@ -79,6 +79,7 @@ mod sign_in;
 mod signature_list;
 mod store_health;
 mod transient_preview;
+mod waiting_cards;
 mod worker_title;
 pub use pending_watch::{WatchSink, ITEM_LIMIT_BYTES, MAX_BACKLOG, MAX_WATCHES, WATCH_PENDING};
 pub use transient_preview::ChallengeSource;
@@ -88,7 +89,7 @@ pub use transient_preview::ChallengeSource;
 pub const MODULE_ID: &str = "cingulate";
 const DISPLAY_NAME: &str = "Approvals";
 
-pub const OPERATIONS: [(&str, ManagementOperationKind); 28] = [
+pub const OPERATIONS: [(&str, ManagementOperationKind); 29] = [
     ("presence.report", ManagementOperationKind::Mutate),
     ("presence.get", ManagementOperationKind::Query),
     ("presence.watch", ManagementOperationKind::Query),
@@ -114,6 +115,7 @@ pub const OPERATIONS: [(&str, ManagementOperationKind); 28] = [
     ("consent.outcomes", ManagementOperationKind::Query),
     (settings::QUERY, ManagementOperationKind::Query),
     (app_features::QUERY, ManagementOperationKind::Query),
+    (waiting_cards::QUERY, ManagementOperationKind::Query),
     ("permissions.list_all", ManagementOperationKind::Query),
     (permissions::REVOKE, ManagementOperationKind::Mutate),
     (permissions_sign::PREPARE, ManagementOperationKind::Query),
@@ -511,6 +513,7 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 history::CAPABILITY.into(),
                 fleet_records::PUBLISH_NAMES_CAPABILITY.into(),
                 app_features::CAPABILITY.into(),
+                waiting_cards::CAPABILITY.into(),
                 // A card's `target.id` names the plugin or service for its picture.
                 "card-target-id/v1".into(),
                 // A module lists permissions that wait for the check, and shared
@@ -2012,6 +2015,9 @@ impl Handler {
             settings::admit_query(stamp)?;
             self.available()?;
             return self.app_features(&params).await;
+        }
+        if method == waiting_cards::QUERY {
+            return self.waiting_cards(stamp, &params).await;
         }
         if method == fleet_records::SETTING_PUBLISH {
             return self.fleet_setting_publish(stamp, &params).await;

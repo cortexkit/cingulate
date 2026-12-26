@@ -3431,3 +3431,71 @@ async fn permission_asks_stream_on_the_phone_watch_once_they_reach_the_user() {
     sink.unsubscribed.send_replace(true);
     assert_eq!(watch.await.unwrap(), HandlerOutcome::Streamed);
 }
+
+#[tokio::test]
+async fn agent_coordination_hears_which_cards_still_wait_for_the_person() {
+    let f = Fixture::new(true).await;
+    let open = |ids: Vec<String>| {
+        let f = &f;
+        async move {
+            f.ok(&core(), "consent.open_cards", json!({ "ids": ids }))
+                .await["open"]
+                .clone()
+        }
+    };
+    let worker = stamp("aft", ScopeKind::Worker);
+    let asked = f.ask(&worker, request(Some("allow"))).await;
+    let mut card = consent_card();
+    card["expires_in_ms"] = json!(60_000);
+    let filed = f.ask(&stamp("plexus", ScopeKind::Head), card).await;
+    let ids = || vec![filed.clone(), "el_unknown".into(), asked.clone()];
+    let deadline = *f.clock.0.borrow() + 60_000;
+    let waits = json!({"id":filed, "expires_at_ms":deadline});
+
+    // The worker's question waits for its own agent, not for the person.
+    assert_eq!(open(ids()).await, json!([waits]));
+    assert_eq!(f.relay(&asked, "escalate").await["ok"], true);
+    assert_eq!(open(ids()).await, json!([waits, {"id":asked}]));
+
+    let mut other = consent_card();
+    other["prompt"] = json!("Another question?");
+    let other = f.ask(&stamp("plexus", ScopeKind::Head), other).await;
+    let all = || vec![filed.clone(), asked.clone(), other.clone()];
+    assert_eq!(open(all()).await.as_array().unwrap().len(), 3);
+    for answered in [&asked, &other] {
+        let answer = json!({"elicitationId":answered, "choiceId":"deny"});
+        f.ok(&phone(), "consent.answer", answer).await;
+    }
+    assert_eq!(open(all()).await, json!([waits]));
+    f.clock.0.send_replace(deadline);
+    assert_eq!(open(ids()).await, json!([]));
+
+    let one = json!({"ids":[filed]});
+    for other in [
+        stamp("aft", ScopeKind::Head),
+        stamp("prefrontal", ScopeKind::Head),
+        phone(),
+        local_requester(),
+        Stamp::from_principal(Some(&principal("plexus"))),
+    ] {
+        let refused = f.call(&other, "consent.open_cards", one.clone()).await;
+        assert_eq!(refused.unwrap_err(), "elicitation_requester_refused");
+    }
+    let many: Vec<_> = (0..65).map(|id| format!("el_{id}")).collect();
+    for wrong in [
+        json!({}),
+        json!({"ids":[]}),
+        json!({"ids":["a","a"]}),
+        json!({"ids":[7]}),
+        json!({"ids":[""]}),
+        json!({"ids":many}),
+        json!({"ids":["a"], "kind":"consent"}),
+    ] {
+        let refused = f.call(&core(), "consent.open_cards", wrong.clone()).await;
+        assert_eq!(
+            refused.unwrap_err(),
+            "elicitation_invalid_request",
+            "{wrong}"
+        );
+    }
+}

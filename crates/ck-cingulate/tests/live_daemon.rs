@@ -740,6 +740,7 @@ async fn live_daemon_catalog_contains_consent_manifest() {
             "answer-history/v1",
             "fleet-record-publish-names/v1",
             "consent-app-features/v1",
+            "consent-open-cards/v1",
             "card-target-id/v1",
             "permissions-sign/v1",
             "permissions-sign-line/v1"
@@ -775,6 +776,7 @@ async fn live_daemon_catalog_contains_consent_manifest() {
             "consent.history",
             "consent.history_delete",
             "consent.list_pending",
+            "consent.open_cards",
             "consent.outcomes",
             "consent.picked_grants",
             "consent.preview_open",

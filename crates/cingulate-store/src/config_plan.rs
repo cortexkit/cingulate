@@ -598,6 +598,9 @@ mod tests {
         );
         let next = f.db().access_notice_body(&escalated).unwrap().unwrap();
         assert_eq!(serde_json::from_str::<Value>(&next).unwrap()["round"], 1);
+        // Asking again rings again, so the module that rings hears the same round.
+        let waiting = f.db().waiting_cards(&[id.as_str()], 1001).unwrap();
+        assert_eq!((waiting.len(), waiting[0].round), (1, 1));
         assert!(serde_json::from_str::<Value>(&body)
             .unwrap()
             .get("round")

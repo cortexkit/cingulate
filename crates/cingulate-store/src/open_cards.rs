@@ -29,6 +29,22 @@ pub(crate) const OPEN_CARDS: &str =
      FROM access_asks WHERE state='pending:user' AND state>='pending:' AND state<'pending;' \
      ORDER BY 1,2";
 
+/// A card that still waits for the person, as the module needs it that rings for cards.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WaitingCard {
+    pub elicitation_id: String,
+    pub expires_at_ms: Option<i64>,
+    /// The `round` of the card's last opening notice, 0 where the notice has none.
+    pub round: u64,
+}
+
+/// A permission ask that waits for the head agent doesn't wait for the person.
+const WAITING_CARD: &str = "SELECT json_extract(record_json,'$.expiresAtMs'), \
+            COALESCE(json_extract(record_json,'$.noticeRound'),0) \
+     FROM elicitation_records WHERE elicitation_id=?1 AND state='pending' \
+     UNION ALL \
+     SELECT NULL,0 FROM access_asks WHERE elicitation_id=?1 AND state='pending:user'";
+
 /// Refuse another card if `count` says that its filer has too many open ones.
 pub(crate) fn check_room(tx: &Transaction<'_>, count: &str, params: &[&dyn ToSql]) -> Result<()> {
     let open: i64 = tx.query_row(count, params, |row| row.get(0))?;
@@ -55,6 +71,30 @@ impl ConsentStore {
                 })
             })?;
             Ok(rows.collect::<std::result::Result<_, _>>()?)
+        })
+    }
+
+    /// Those of the cards that still wait for the person, in the order asked.
+    pub fn waiting_cards(&self, ids: &[&str], now_ms: i64) -> Result<Vec<WaitingCard>> {
+        self.read(|conn| {
+            let mut query = conn.prepare(WAITING_CARD)?;
+            let mut waiting = Vec::new();
+            for id in ids {
+                let card = query
+                    .query_row([id], |row| {
+                        Ok(WaitingCard {
+                            elicitation_id: (*id).to_owned(),
+                            expires_at_ms: row.get(0)?,
+                            round: row.get(1)?,
+                        })
+                    })
+                    .optional()?;
+                // A card past its deadline stays pending until the next sweep.
+                waiting.extend(
+                    card.filter(|card| card.expires_at_ms.is_none_or(|expiry| expiry > now_ms)),
+                );
+            }
+            Ok(waiting)
         })
     }
 }
