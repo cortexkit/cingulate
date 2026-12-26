@@ -451,8 +451,9 @@ fn what_was_not_allowed_is_listed_apart() {
         ("spare\u{fffd}\u{fffd} key", "Sent only to y.test/repos/a"),
     ]);
 
-    let allow = |allowed: &[usize]| {
+    let allow = |filing: &Value, allowed: &[usize]| {
         let id = f.file(filing.clone());
+        let items = &filing["secret_use"]["items"];
         let hash = |item: &Value| {
             let bytes = URL_SAFE_NO_PAD
                 .decode(item["statement_b64url"].as_str().unwrap())
@@ -494,13 +495,26 @@ fn what_was_not_allowed_is_listed_apart() {
         entry
     };
     let how_long = json!({"label":"How long","value":"For a day"});
-    let some = allow(&[1]);
+    let some = allow(&filing, &[1]);
     assert_eq!(some["details"], json!([asked[1], how_long]));
     assert_eq!(some["refused"], json!([asked[0]]));
     assert_eq!(some["choice"]["duration"], "session");
-    let all = allow(&[0, 1]);
+    let all = allow(&filing, &[0, 1]);
     assert_eq!(all["details"], json!([asked[0], asked[1], how_long]));
     assert_eq!(all["refused"], Value::Null);
+
+    // Keeping even the allowed item's label would exceed the whole entry.
+    let mut large = filing.clone();
+    large["secret_use"]["items"][0] = secret(|statement| {
+        statement["secret"]["name"] = json!("x".repeat(LONGEST_ENTRY));
+    });
+    let shortened = allow(&large, &[0]);
+    assert_eq!(shortened["shortened"], true);
+    assert!(shortened.get("refused").is_none());
+    let shown = f.shown();
+    assert_eq!(shown[0]["choice"]["answer"], "Allowed in part");
+    assert!(shown[0]["choice"].get("partial").is_none());
+    assert_eq!(shown[1]["choice"]["answer"], "Allowed for a day");
 
     let declined = f.file(filing.clone());
     f.answer(&declined, "decline", 1001).unwrap();

@@ -130,6 +130,9 @@ struct Choice {
     /// The person's device signed at least one permission with this answer.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     signed: bool,
+    /// Shortening the entry can leave no room for any of the refused items.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    partial: bool,
 }
 
 #[derive(Debug, Clone, Default, Serialize)]
@@ -272,6 +275,10 @@ fn card(record: &ElicitationRecord) -> Option<Row> {
             signed: option.is_some_and(|option| option.effect == "grant")
                 && (record.option_grant_containers.is_some()
                     || details::signed(&record.request, id)),
+            partial: record.secret_use_answer.as_ref().is_some_and(|answer| {
+                answer.decision == "allow"
+                    && answer.items.iter().any(|item| item.decision == "decline")
+            }),
         },
         answered_by: AnsweredBy {
             kind: "person",

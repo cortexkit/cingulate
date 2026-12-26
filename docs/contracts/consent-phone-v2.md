@@ -626,6 +626,8 @@ An entry has these members. One without a value is left out.
 or "Deleted", and for a card that isn't
 about allowing something the label of the chosen option. `choice.standing: true`
 says that the answer left a permission behind that outlasts the one call.
+Since 0.87.0, a new entry still says "Allowed in part" when shortening it
+leaves no room for the `refused` lines.
 
 For permissions given together, on a card or without one, a `Computers` line in
 `details` follows each consecutive group that counts on the same computers.

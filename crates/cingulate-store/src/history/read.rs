@@ -234,7 +234,9 @@ fn wire(id: String, answered_at_ms: i64, stored: Map<String, Value>) -> Map<Stri
         .and_then(Value::as_str)
         .unwrap_or_default();
     let choice = stored.get("choice").unwrap_or(&Value::Null);
-    let finished = finished(kind, choice, stored.contains_key("refused"));
+    // Older entries say it only by listing what the person refused.
+    let partial = choice["partial"] == true || stored.contains_key("refused");
+    let finished = finished(kind, choice, partial);
     for (member, value) in stored {
         if !MEMBERS.contains(&member.as_str()) {
             continue;

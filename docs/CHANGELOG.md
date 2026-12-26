@@ -44,6 +44,7 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 - When you remove a permission of a module you installed, the history shows its id beside its name.
 - The history now leaves out long or invisible names when the permission card does.
 - If a permission ends while you prepare to confirm it, Approvals no longer says it's too large.
+- The history now says "Allowed in part" even when the list of what you left out didn't fit.
 
 ## 0.86.0 (ck-cingulate), 0.19.57 (cingulate-vectors)
 
