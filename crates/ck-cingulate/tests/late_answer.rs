@@ -3,30 +3,19 @@
 //! ordering of detach against an answer while a requester's await is in flight.
 
 use async_trait::async_trait;
-use cingulate_store::{Isolation, ScopeIdentity, StorageBackend, StorageDescriptor};
-use ck_cingulate::{AccessRuntime, AwaitHook, Clock, Handler, NoticeResult, Options, Stamp};
+use cingulate_store::ScopeIdentity;
+use ck_cingulate::{AccessRuntime, Handler, NoticeResult, Options, Stamp};
 use serde_json::{json, Value};
 use std::sync::{Arc, Mutex};
 use subc_client_rs::{HandlerOutcome, RouteBindRequest, RouteHandle};
 use subc_protocol::{
     scope::{ScopeAttributes, ScopeKind, ScopeStamp},
-    BindIdentity, ModuleHelloAckBody, Principal, RouteTarget,
+    BindIdentity, Principal, RouteTarget,
 };
-use tokio::sync::watch;
 
-struct TestClock(watch::Sender<i64>);
-#[async_trait]
-impl Clock for TestClock {
-    fn now_ms(&self) -> i64 {
-        *self.0.borrow()
-    }
-    async fn sleep_until(&self, until: i64) {
-        let mut rx = self.0.subscribe();
-        while *rx.borrow_and_update() < until {
-            rx.changed().await.unwrap();
-        }
-    }
-}
+#[path = "support/scratch.rs"]
+mod scratch;
+use scratch::{Scratch, TestClock, WaitHook};
 
 /// Records each notice exactly as the delivery loop hands it over.
 #[derive(Default)]
@@ -57,14 +46,6 @@ impl AccessRuntime for Runtime {
     }
     fn is_macos(&self) -> bool {
         true
-    }
-}
-
-struct WaitHook(watch::Sender<usize>);
-#[async_trait]
-impl AwaitHook for WaitHook {
-    async fn after_register(&self, _: &Handler, _: &str) {
-        self.0.send_modify(|n| *n += 1);
     }
 }
 
@@ -138,32 +119,14 @@ struct Fixture {
 }
 impl Fixture {
     async fn new() -> Self {
-        let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("store.sqlite");
         let runtime = Arc::new(Runtime::default());
-        let clock = Arc::new(TestClock(watch::channel(1000).0));
-        let hook = Arc::new(WaitHook(watch::channel(0).0));
-        let handler = Handler::new(Options {
-            clock: clock.clone(),
-            await_hook: Some(hook.clone()),
-            sweep_timer: false,
-            data_home: dir.path().to_str().unwrap().into(),
-            ..Default::default()
-        });
-        handler.set_access_runtime(runtime.clone());
-        let descriptor = StorageDescriptor {
-            module_id: "cingulate".into(),
-            storage_namespace: "main".into(),
-            isolation: Isolation::Module,
-            backend: StorageBackend::Sqlite {
-                path: path.to_str().unwrap().into(),
-            },
-        };
-        let ack: ModuleHelloAckBody = serde_json::from_value(
-            json!({"negotiated_ver":1,"subc_ops":[],"subc_capabilities":[],"storage":descriptor}),
-        )
-        .unwrap();
-        handler.hello_ack(&ack).await;
+        let Scratch {
+            handler,
+            path,
+            dir,
+            clock,
+            hook,
+        } = scratch::open(runtime.clone(), Options::default()).await;
         Self {
             _dir: dir,
             path,

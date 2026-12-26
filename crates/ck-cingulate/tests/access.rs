@@ -1,8 +1,8 @@
 use async_trait::async_trait;
-use cingulate_store::{Isolation, ScopeIdentity, StorageBackend, StorageDescriptor};
+use cingulate_store::ScopeIdentity;
 use ck_cingulate::{
-    AccessRuntime, AwaitHook, Clock, Handler, NoticeResult, Notifier, Options, ResolvedAgent,
-    Resolver, ScopeLife, Stamp,
+    AccessRuntime, Handler, NoticeResult, Notifier, Options, ResolvedAgent, Resolver, ScopeLife,
+    Stamp,
 };
 use serde_json::{json, Value};
 use std::sync::{Arc, Mutex};
@@ -10,26 +10,17 @@ use std::time::Duration;
 use subc_client_rs::{HandlerOutcome, RouteBindRequest, RouteHandle};
 use subc_protocol::{
     scope::{ScopeAttributes, ScopeKind, ScopeParent, ScopeStamp},
-    BindIdentity, ModuleHelloAckBody, Principal, RouteTarget,
+    BindIdentity, Principal, RouteTarget,
 };
 use tokio::sync::watch;
 
 #[path = "access/prefrontal.rs"]
 mod prefrontal;
 
-struct TestClock(watch::Sender<i64>);
-#[async_trait]
-impl Clock for TestClock {
-    fn now_ms(&self) -> i64 {
-        *self.0.borrow()
-    }
-    async fn sleep_until(&self, until: i64) {
-        let mut rx = self.0.subscribe();
-        while *rx.borrow_and_update() < until {
-            rx.changed().await.unwrap();
-        }
-    }
-}
+#[path = "support/scratch.rs"]
+mod scratch;
+use scratch::{Scratch, TestClock, WaitHook};
+
 struct Runtime {
     life: Mutex<ScopeLife>,
     head_probes: Mutex<usize>,
@@ -44,7 +35,6 @@ struct Runtime {
     notices: Mutex<Vec<Value>>,
     macos: bool,
 }
-struct WaitHook(watch::Sender<usize>);
 #[derive(Default)]
 struct PhoneNotices(Mutex<Vec<Value>>);
 #[async_trait]
@@ -52,12 +42,6 @@ impl Notifier for PhoneNotices {
     async fn notify(&self, pointer: Value) -> Result<(), String> {
         self.0.lock().unwrap().push(pointer);
         Ok(())
-    }
-}
-#[async_trait]
-impl AwaitHook for WaitHook {
-    async fn after_register(&self, _: &Handler, _: &str) {
-        self.0.send_modify(|n| *n += 1);
     }
 }
 #[async_trait]
@@ -290,8 +274,6 @@ impl Fixture {
         Self::with_options(macos, Options::default()).await
     }
     async fn with_options(macos: bool, options: Options) -> Self {
-        let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("store.sqlite");
         let runtime = Arc::new(Runtime {
             life: Mutex::new(ScopeLife::Live(head())),
             head_probes: Mutex::new(0),
@@ -305,31 +287,21 @@ impl Fixture {
             notices: Mutex::new(vec![]),
             macos,
         });
-        let clock = Arc::new(TestClock(watch::channel(1000).0));
-        let hook = Arc::new(WaitHook(watch::channel(0).0));
         let phone_notices = Arc::new(PhoneNotices::default());
-        let handler = Handler::new(Options {
-            clock: clock.clone(),
-            await_hook: Some(hook.clone()),
-            notifier: phone_notices.clone(),
-            sweep_timer: false,
-            data_home: dir.path().to_str().unwrap().into(),
-            ..options
-        });
-        handler.set_access_runtime(runtime.clone());
-        let descriptor = StorageDescriptor {
-            module_id: "cingulate".into(),
-            storage_namespace: "main".into(),
-            isolation: Isolation::Module,
-            backend: StorageBackend::Sqlite {
-                path: path.to_str().unwrap().into(),
+        let Scratch {
+            handler,
+            path,
+            dir,
+            clock,
+            hook,
+        } = scratch::open(
+            runtime.clone(),
+            Options {
+                notifier: phone_notices.clone(),
+                ..options
             },
-        };
-        let ack: ModuleHelloAckBody = serde_json::from_value(
-            json!({"negotiated_ver":1,"subc_ops":[],"subc_capabilities":[],"storage":descriptor}),
         )
-        .unwrap();
-        handler.hello_ack(&ack).await;
+        .await;
         // The store empties a finished notice, so the tests that look at its
         // exact text read a copy that is made when it is queued.
         rusqlite::Connection::open(&path)
@@ -2006,7 +1978,6 @@ async fn idempotent_call_key_survives_settlement_and_restart() {
     req["args_hash"] = json!("changed");
     assert_eq!(f.ask(&worker, req).await, id);
     f.deliver().await;
-    let path = f.path.clone();
     let reopened = Handler::new(Options {
         sweep_timer: false,
         data_home: f._dir.path().to_str().unwrap().into(),
@@ -2015,8 +1986,7 @@ async fn idempotent_call_key_survives_settlement_and_restart() {
     reopened.set_access_runtime(f.runtime.clone());
     let old = std::mem::replace(&mut f.handler, reopened);
     drop(old);
-    let ack: ModuleHelloAckBody = serde_json::from_value(json!({"negotiated_ver":1,"subc_ops":[],"subc_capabilities":[],"storage":StorageDescriptor { module_id:"cingulate".into(),storage_namespace:"main".into(),isolation:Isolation::Module,backend:StorageBackend::Sqlite { path:path.to_str().unwrap().into() } }})).unwrap();
-    f.handler.hello_ack(&ack).await;
+    f.handler.hello_ack(&scratch::ack(&f.path)).await;
     assert_eq!(f.ask(&worker, request(Some("allow"))).await, id);
     assert_eq!(f.get(&id).await["outcome"], "deny");
     assert_eq!(f.audit(&id)["attempts"].as_array().unwrap().len(), 1);
