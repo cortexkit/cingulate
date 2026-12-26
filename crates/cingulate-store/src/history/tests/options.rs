@@ -64,6 +64,33 @@ fn a_signed_choice_is_told_by_its_permission() {
 }
 
 #[test]
+fn history_uses_only_subject_names_that_the_permission_card_shows() {
+    let longest = "ü".repeat(64);
+    for (name, shown) in [
+        (longest.clone(), longest.as_str()),
+        (format!("{longest}ü"), PACKAGE),
+        ("Mail\u{200b}".to_owned(), PACKAGE),
+    ] {
+        let f = Scratch::new();
+        let mut grant = Permission::new(1, "plexus", 1000).filed();
+        grant["subject_names"] = json!({PACKAGE: name});
+        let id = f.file(json!({"kind":"grant", "grant":grant}));
+        f.answer(&id, "decline", 1001).unwrap();
+        let entry = f.entry(&id);
+        assert!(entry["summary"].as_str().unwrap().starts_with(shown));
+        assert_eq!(
+            entry["details"][0]["value"],
+            format!("{shown} · Can send: Send an email")
+        );
+        let original = f.db().get_owned(&identity().owner, &id, 1002).unwrap();
+        assert_eq!(
+            original.requester_wire(None)["grant"]["subject_names"][PACKAGE],
+            name
+        );
+    }
+}
+
+#[test]
 fn a_place_has_the_word_that_fits_it() {
     let f = Scratch::new();
     let mut permission = Permission::new(1, "plexus", 1000);

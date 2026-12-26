@@ -3,6 +3,8 @@ use std::{
     time::Duration,
 };
 
+pub(super) use cingulate_decode::hidden_characters::grant_name_fits as fit_to_show;
+use cingulate_decode::hidden_characters::MAX_NAME_CHARS;
 use cingulate_decode::{
     grant_prompt, CardSignatures, FlowGrant, FlowInstallSecrets, GrantRequest, GrantSignature,
     Refusal, SignedThings,
@@ -15,8 +17,6 @@ use serde_json::{json, Value};
 use crate::{option_grants, permissions_deny_check::hidden, signature_list, Handler, Shown, Stamp};
 
 pub(super) const NAME_TIMEOUT: Duration = Duration::from_millis(500);
-/// The longest name that apps show on a card.
-const MAX_NAME_CHARS: usize = 64;
 
 #[derive(Clone, Deserialize)]
 pub(super) struct Computer {
@@ -70,12 +70,6 @@ pub(super) fn payload_agent_ids(payload: &GrantPayload, agent_ids: &mut BTreeSet
             agent_ids.insert(agent_id.clone());
         }
     }
-}
-
-/// Apps refuse a card whose names are empty or hold hidden characters, so such
-/// a name counts as missing and the card shows the id.
-pub(super) fn fit_to_show(name: &str) -> bool {
-    !name.trim().is_empty() && name.chars().count() <= MAX_NAME_CHARS && !name.chars().any(hidden)
 }
 
 /// The person named this computer, so an odd or long name is made fit to show

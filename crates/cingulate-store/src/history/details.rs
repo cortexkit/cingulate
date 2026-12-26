@@ -2,6 +2,7 @@
 //! prompt and facts don't. Grant cards and secrets get the words their cards use.
 use std::collections::BTreeMap;
 
+use cingulate_decode::hidden_characters::grant_name_fits;
 use cingulate_decode::{
     ConfigFieldText, ConfigFileOperation, ConfigOperation, ConfigPlan, ConfigPolicyKind,
     ConsentRequest, GrantDuration, GrantRequest, OptionGrant, Refusal, SandboxEscape, SecretUse,
@@ -494,7 +495,7 @@ pub(super) fn placeholders<'a, 'b>(
         }
     }
     for (id, filed) in filed.into_iter().flatten() {
-        if !filed.trim().is_empty() {
+        if grant_name_fits(filed) {
             names.subjects.insert(id.clone(), name(filed.clone()));
         }
     }

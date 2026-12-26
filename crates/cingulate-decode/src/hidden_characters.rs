@@ -10,12 +10,37 @@
 //!   card naming an outside file, group or publisher is still shown and answered
 //!   while the person can see that something odd was in its text.
 
+use std::sync::LazyLock;
+
+use regex::Regex;
 use serde_json::Value;
 
 use crate::ConsentRequest;
 
 /// Shown in place of a hidden character in sentence text.
 pub const REPLACEMENT: char = '\u{fffd}';
+
+static CONTEXT_CONTROL: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]").expect("Unicode category regex"));
+
+/// Control characters, line separators, or invisible or bidirectional formatting.
+pub(crate) fn has_hidden_characters(text: &str) -> bool {
+    CONTEXT_CONTROL.is_match(text)
+}
+
+/// The longest name that apps show on a permission card.
+pub const MAX_NAME_CHARS: usize = 64;
+
+/// The card and its history fall back to the same id if the name isn't fit
+/// to show. Exclude the whole Unicode tag block, including unassigned codes.
+pub fn grant_name_fits(name: &str) -> bool {
+    !name.trim().is_empty()
+        && name.chars().count() <= MAX_NAME_CHARS
+        && !has_hidden_characters(name)
+        && !name
+            .chars()
+            .any(|ch| matches!(ch, '\u{e0000}'..='\u{e007f}'))
+}
 
 /// Bidi formatting characters and directional marks: U+061C, U+200E–U+200F,
 /// U+202A–U+202E and U+2066–U+2069.

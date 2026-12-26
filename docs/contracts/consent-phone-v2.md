@@ -630,6 +630,8 @@ says that the answer left a permission behind that outlasts the one call.
 For permissions given together, on a card or without one, a `Computers` line in
 `details` follows each consecutive group that counts on the same computers.
 When they all count on the same computers there is one such line.
+The summary and details use the subject id in place of a filed name that
+the permission card would ignore.
 
 `code: true` on a line of `facts`, `details` or `refused` says that its `value` is a
 command, to be shown in a fixed typeface. Approvals sets it only where it wrote the
