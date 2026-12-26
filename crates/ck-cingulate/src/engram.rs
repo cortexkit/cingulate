@@ -23,16 +23,6 @@ use serde::Serialize;
 /// Catalog file name Engram looks for inside a module's data folder.
 pub const CATALOG_FILE: &str = "engram-catalog.json";
 
-/// What one start did with the catalog.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CatalogWrite {
-    /// The file was missing or differed and was rewritten.
-    Written,
-    /// The file already held exactly these bytes; it was left untouched so its
-    /// modification time does not churn on every start.
-    Unchanged,
-}
-
 /// The catalog is a typed document, serialised in field order, so the same
 /// content always produces the same bytes on every start and every machine.
 #[derive(Serialize)]
@@ -92,7 +82,7 @@ pub fn bootstrap_catalog(descriptor: &StorageDescriptor) {
 /// Write `CATALOG_FILE` beside the database unless it already holds exactly the
 /// expected bytes. The folder is created owner-only and the file is written
 /// atomically, so a reader never sees a partial catalog.
-pub fn write_catalog(database: &Path) -> io::Result<CatalogWrite> {
+pub fn write_catalog(database: &Path) -> io::Result<()> {
     let data_dir = database
         .parent()
         .ok_or_else(|| invalid_input("database has no parent folder"))?;
@@ -108,13 +98,12 @@ pub fn write_catalog(database: &Path) -> io::Result<CatalogWrite> {
     let path = data_dir.join(CATALOG_FILE);
     let bytes = catalog_bytes(filename);
     if std::fs::read(&path).is_ok_and(|existing| existing == bytes) {
-        return Ok(CatalogWrite::Unchanged);
+        return Ok(());
     }
     // The store folder is owner-only; creating it here, before the store opens,
     // must not leave a listable folder behind for the files inside it.
     cortexkit_lease::create_private_dir(data_dir)?;
-    write_atomic(&path, &bytes)?;
-    Ok(CatalogWrite::Written)
+    write_atomic(&path, &bytes)
 }
 
 /// Same-folder temp file, fsync, then rename over the target: an interrupted
