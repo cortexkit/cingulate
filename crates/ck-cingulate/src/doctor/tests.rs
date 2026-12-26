@@ -393,7 +393,8 @@ fn a_store_of_a_newer_version_with_a_wal_is_reported() {
 
     ended_without_closing(
         home.path(),
-        "INSERT INTO cortexkit_schema_version VALUES ('cingulate', 10000, 0)",
+        "INSERT INTO cortexkit_schema_version VALUES ('cingulate', 10000, 0);
+         UPDATE store_floor SET step=10000;",
     );
     assert!(fs::metadata(dir.join("store.db-wal")).unwrap().len() > 0);
 
@@ -481,6 +482,9 @@ fn recorded_version_that_refuses_real_startup_is_reported_as_ahead() {
         .pragma_query_value(None, "user_version", |row| row.get(0))
         .unwrap();
     assert_eq!(header_version, 0);
+    // The newer version left a store that this one can use.
+    assert!(checked(home.path(), Mode::Quick).is_empty());
+    db.execute("UPDATE store_floor SET step=10000", []).unwrap();
     drop(db);
     let findings = checked(home.path(), Mode::Quick);
     let finding = one(&findings, "store.newer_than_program", Severity::Error);

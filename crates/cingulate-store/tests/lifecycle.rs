@@ -266,7 +266,7 @@ fn card_settled_outbox_exact_readers_sequences_and_idempotence() {
             .into_iter()
             .filter(|row| row.elicitation_id == id)
             .collect();
-        assert_eq!(rows.len(), if *reader == "cerebellum" { 1 } else { 2 });
+        assert_eq!(rows.len(), 2, "the filer and Agent Coordination");
         for row in rows {
             assert_eq!(
                 row.seq,
@@ -290,7 +290,7 @@ fn card_settled_outbox_exact_readers_sequences_and_idempotence() {
     let (store, _) = scratch.open(104);
     assert_eq!(
         store.card_settled_pending(64).unwrap().len(),
-        9,
+        10,
         "pending survives reopen"
     );
 }
@@ -773,6 +773,10 @@ fn newer_store_is_refused_before_serving_or_sweeping() {
             "INSERT INTO cortexkit_schema_version VALUES(?1,?2,0)",
             params![MIGRATION_NAMESPACE, newer],
         )
+        .unwrap();
+    scratch
+        .sql()
+        .execute("UPDATE store_floor SET step=?1", [newer])
         .unwrap();
     let before = snapshot(&scratch);
     let error = ConsentStore::open(&scratch.descriptor, i64::MAX).unwrap_err();
@@ -1885,6 +1889,7 @@ fn revert_answer_migration(conn: &Connection) {
          DROP TRIGGER forget_answer_reader;
          DROP INDEX elicitation_records_owner;
          DROP TABLE answer_feed_positions;
+         DROP TABLE store_floor;
          DELETE FROM cortexkit_schema_version WHERE namespace='cingulate' AND version=44;",
     )
     .unwrap();

@@ -39,7 +39,7 @@ fn presence_v1_checksum_manifest_pin() {
 fn presence_v2_checksum_manifest_pin() {
     assert_checksum_manifest_pin(
         &presence::root(),
-        "d2fce0c17a7da8723efe6f13080473465ebf23d3a7e4d56f70f18a36086c3cb3",
+        "59ef8cd0d6103ab8c9a67bea3d977401abb30cfbaf912057fc85d1cffa45a925",
     );
 }
 

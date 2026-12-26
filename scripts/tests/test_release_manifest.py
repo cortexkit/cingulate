@@ -31,14 +31,40 @@ class ReleaseManifestTests(unittest.TestCase):
 
     def test_manifest_names_the_schema_the_module_migrates_to(self):
         # The store applies the migrations its source includes, so the manifest
-        # must name the last of those, not just the last file in the folder.
+        # must know all of them, not just the files in the folder.
         source = (ROOT / "crates/cingulate-store/src/lib.rs").read_text(encoding="utf-8")
         applied = re.findall(r'include_str!\("\.\./migrations/(\d{3})_', source)
         self.assertEqual(json.loads(MANIFEST.manifest(ROOT)), {
             "requires_core": "0.25.37",
-            "stores": {"store.db": int(applied[-1])},
+            "stores": {"store.db": 44},
         })
         self.assertEqual(len(applied), int(applied[-1]))
+        files = len(list((ROOT / MANIFEST.MIGRATIONS).glob("*.sql")))
+        self.assertEqual(files, int(applied[-1]))
+
+    def test_the_format_changes_only_when_older_programs_cannot_go_on(self):
+        go_on = MANIFEST.CAN_GO_ON
+        raises = "UPDATE store_floor SET step={};"
+        for texts, expected in [
+            ([], 44),
+            ([go_on], 44),
+            ([raises.format(45)], 45),
+            ([raises.format(45), go_on], 45),
+            ([go_on, raises.format(46)], 46),
+            (["SELECT 1;"], None),
+            ([raises.format(44)], None),
+            ([raises.format(45) + "\n" + go_on], None),
+        ]:
+            with self.subTest(texts=texts), tempfile.TemporaryDirectory() as directory:
+                for number in range(1, 45):
+                    (Path(directory) / f"{number:03}_step.sql").touch()
+                for number, text in enumerate(texts, 45):
+                    (Path(directory) / f"{number:03}_step.sql").write_text(text, encoding="utf-8")
+                if expected is None:
+                    with self.assertRaises(ValueError):
+                        MANIFEST.read_store_format(Path(directory))
+                else:
+                    self.assertEqual(MANIFEST.read_store_format(Path(directory)), expected)
 
     def test_unusual_migration_folders_refuse(self):
         for names in [[], ["002_b.sql"], ["001_a.sql", "003_c.sql"],

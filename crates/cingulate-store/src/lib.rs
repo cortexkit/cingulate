@@ -281,6 +281,15 @@ pub const MIGRATIONS: [Migration; 44] = [
     },
 ];
 
+/// Whether a program that knows the steps up to `known` can use a store that a newer
+/// one has prepared. That one says in the store which step a program has to know.
+pub fn can_use_newer(conn: &Connection, known: u32) -> bool {
+    conn.query_row("SELECT step FROM store_floor", [], |row| {
+        row.get::<_, u32>(0)
+    })
+    .is_ok_and(|needed| needed <= known)
+}
+
 #[derive(Debug)]
 pub enum Error {
     Store(StoreError),
@@ -648,10 +657,17 @@ impl ConsentStore {
             );
         }
         if outcome.store_ahead() {
-            return Err(Error::Newer {
-                stored: outcome.recorded,
-                known: outcome.chain_max,
-            });
+            if !db.with_conn(|conn| Ok(can_use_newer(conn, outcome.chain_max)))? {
+                return Err(Error::Newer {
+                    stored: outcome.recorded,
+                    known: outcome.chain_max,
+                });
+            }
+            tracing::info!(
+                stored = outcome.recorded,
+                known = outcome.chain_max,
+                "a newer version prepared this database, and this version can use it"
+            );
         }
         db.with_conn(|conn| numbers::register(conn, number_floor))?;
         let store = Self {

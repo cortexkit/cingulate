@@ -1005,10 +1005,10 @@ async fn a_newer_or_damaged_store_says_what_the_person_has_to_do() {
     drop(ConsentStore::open(&newer.descriptor, 1000).unwrap());
     newer
         .db()
-        .execute(
+        .execute_batch(
             "UPDATE cortexkit_schema_version SET version=version+1 \
-             WHERE version=(SELECT max(version) FROM cortexkit_schema_version)",
-            [],
+             WHERE version=(SELECT max(version) FROM cortexkit_schema_version); \
+             UPDATE store_floor SET step=step+1;",
         )
         .unwrap();
     let damaged = Fixture::unopened();

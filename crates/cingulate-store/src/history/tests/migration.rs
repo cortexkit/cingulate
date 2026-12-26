@@ -8,6 +8,7 @@ fn before_38(f: &Scratch) {
          DROP TRIGGER forget_answer_reader;
          DROP INDEX elicitation_records_owner;
          DROP TABLE answer_feed_positions;
+         DROP TABLE store_floor;
          ALTER TABLE elicitation_records DROP COLUMN option_grants;
          DROP TABLE answer_history;
          DROP TABLE answer_history_agents;

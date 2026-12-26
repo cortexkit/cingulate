@@ -7,7 +7,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use cingulate_store::{MIGRATIONS, MIGRATION_NAMESPACE};
+use cingulate_store::{can_use_newer, MIGRATIONS, MIGRATION_NAMESPACE};
 use ck_cingulate::{Clock, SystemClock, MODULE_ID};
 use cortexkit_doctor::{
     module::{self, CheckError, FixOutcome, PreflightError},
@@ -202,7 +202,7 @@ fn inspect_store(
             [MIGRATION_NAMESPACE],
             |row| row.get(0),
         )?;
-        if recorded > i64::from(latest) {
+        if recorded > i64::from(latest) && !can_use_newer(&conn, latest) {
             ahead = true;
             findings.push(store_newer(recorded, latest));
         }

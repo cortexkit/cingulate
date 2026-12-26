@@ -46,3 +46,14 @@ DROP TABLE card_settled_outbox;
 ALTER TABLE card_settled_outbox_any_reader RENAME TO card_settled_outbox;
 CREATE INDEX card_settled_pending ON card_settled_outbox(reader,seq);
 INSERT OR IGNORE INTO card_settled_counters(reader) VALUES ('cerebellum');
+
+-- The last step that a program has to know to work with this database. After an update
+-- is undone, a program that knows it goes on with the database as it is, so that no
+-- answer given since then gets lost. Every later step says one of two things:
+--     UPDATE store_floor SET step=<its own number>;
+--     -- Programs that don't know this step can go on.
+CREATE TABLE store_floor (
+    singleton INTEGER PRIMARY KEY CHECK(singleton=1),
+    step INTEGER NOT NULL
+);
+INSERT INTO store_floor(singleton,step) VALUES (1,44);

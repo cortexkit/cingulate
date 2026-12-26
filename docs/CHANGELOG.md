@@ -92,6 +92,8 @@ For the services that ask:
 The store and releases:
 
 - The first start prepares the store once (schema 44). An older version then refuses to open it.
+- From this version on, going back can keep the database: a later version says in it whether this one can use it.
+  Then no answer given since the update is lost.
 - The help for a damaged store now says what works: start with a new one, your permissions stay. Before, it sent
   you to Backup & Restore, which can't put a service's data back into use yet.
 - A card that a newer version filed no longer hides all other cards after the way back to an older version.

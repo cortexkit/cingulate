@@ -45,6 +45,30 @@ impl GrantRevokePublisher for Publisher {
     }
 }
 
+/// The vault, in a version that can remove a permission on all computers.
+struct Vault;
+
+#[async_trait]
+impl permissions::PermissionsRuntime for Vault {
+    async fn catalog(&self) -> Result<permissions::PermissionsCatalog, String> {
+        let provides = [CAPABILITY, permissions_fleet::CAPABILITY];
+        let vault = json!({"module_id":"claustrum", "ready":true, "roles":[], "control_ops":[],
+            "capabilities":{"provides":provides, "requires":[], "must_never_reach":[]}});
+        Ok(permissions::PermissionsCatalog {
+            list: serde_json::from_value(json!({"generation":1, "modules":[vault]})).unwrap(),
+            complete: None,
+        })
+    }
+    async fn call(
+        &self,
+        _: &str,
+        _: &str,
+        _: Value,
+    ) -> Result<Value, permissions::PermissionsCallError> {
+        panic!("a recorded confirmation needs no call");
+    }
+}
+
 async fn setup() -> (tempfile::TempDir, Handler, Arc<TestClock>, Arc<Publisher>) {
     let dir = tempfile::tempdir().unwrap();
     let clock = Arc::new(TestClock(AtomicI64::new(100)));
@@ -216,6 +240,7 @@ async fn vault_recorded_requests_and_confirmations_settle_each_removal() {
     assert_eq!(cases.len(), 9);
     for (name, case) in cases {
         let (_dir, handler, clock, publisher) = setup().await;
+        handler.set_permissions_runtime(Arc::new(Vault));
         let request = &case["request"]["body"];
         let id = request["grant_id"].as_str().unwrap();
         let requested_at_ms = request["requested_at_ms"].as_i64().unwrap();
@@ -311,10 +336,14 @@ async fn a_bots_main_row_and_its_row_for_starting_test_runs_are_removed_by_their
         let (_dir, handler, clock, publisher) = setup().await;
         let mut expected = case["event"].clone();
         let id = expected["grant_id"].as_str().unwrap().to_owned();
-        let at = expected["requested_at_ms"].as_i64().unwrap();
-        clock.0.store(at, Ordering::Relaxed);
+        let asked_at = expected["requested_at_ms"].as_i64().unwrap();
+        clock.0.store(asked_at, Ordering::Relaxed);
         let mut rows = listed.clone();
         let row = rows.iter_mut().find(|row| row["id"] == id).unwrap();
+        // In one recorded event, somebody asks before the permission was given. From the
+        // list a person can only remove what is there, so the later time goes out.
+        let at = asked_at.max(row["granted_at_ms"].as_i64().unwrap());
+        expected["requested_at_ms"] = json!(at);
         // Every recorded scenario has its own grants.
         if let Some(fleet) = expected.get("fleet") {
             row["fleet"]["grant_id"] = fleet["grant_id"].clone();

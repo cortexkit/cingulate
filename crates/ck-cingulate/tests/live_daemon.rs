@@ -863,11 +863,15 @@ async fn live_daemon_scope_stamp_owns_card_and_separates_epochs() {
             .unwrap(),
         record
     );
+    // The module itself can look at the card, and another module can't.
     let unscoped = fixture.open(Some("plexus"), "carrier-a").await;
+    let own = fixture
+        .request(&unscoped, "consent.get", params.clone())
+        .await;
+    assert_eq!(own.unwrap(), record);
+    let other = fixture.open(Some("aft"), "carrier-a").await;
     refused(
-        fixture
-            .request(&unscoped, "consent.get", params.clone())
-            .await,
+        fixture.request(&other, "consent.get", params.clone()).await,
         "elicitation_not_owner",
     );
     refused(

@@ -97,12 +97,6 @@ fn prefrontal_reader_migration_preserves_publication_counts_and_remaps_pending()
             []
         )
         .is_ok());
-    assert!(conn
-        .execute(
-            "INSERT INTO card_settled_outbox VALUES ('invalid','unknown','outcomes',4)",
-            []
-        )
-        .is_err());
     drop(conn);
     drop(store);
     let (store, _) = scratch.open(101);

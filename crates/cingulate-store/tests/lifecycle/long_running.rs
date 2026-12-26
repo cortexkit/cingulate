@@ -700,6 +700,41 @@ fn a_card_that_expired_during_a_long_sleep_can_still_be_read_for_a_day() {
     assert_eq!(tombstone.records[0]["settled_at"], awake);
 }
 
+#[test]
+fn a_database_from_a_newer_version_is_used_unless_that_version_says_no() {
+    let scratch = Scratch::new();
+    let (store, _) = scratch.open(0);
+    let filed = store.create(&identity("reserved:aft", "s"), request(), 0);
+    let id = filed.unwrap().record.elicitation_id;
+    drop(store);
+    // A later release has prepared the database once more.
+    let conn = scratch.sql();
+    let step = conn
+        .execute(
+            "UPDATE cortexkit_schema_version SET version=version+1 \
+             WHERE namespace='cingulate' AND version=(SELECT MAX(version) \
+             FROM cortexkit_schema_version WHERE namespace='cingulate')",
+            [],
+        )
+        .unwrap();
+    assert_eq!(step, 1);
+    let (store, _) = scratch.open(1);
+    assert!(store.get_phone(&id, 1).unwrap().is_some());
+    drop(store);
+    let reopen = || ConsentStore::open(&scratch.descriptor, 1).map(drop);
+    conn.execute("UPDATE store_floor SET step=step+1", [])
+        .unwrap();
+    assert!(matches!(
+        reopen(),
+        Err(cingulate_store::Error::Newer { .. })
+    ));
+    conn.execute("DROP TABLE store_floor", []).unwrap();
+    assert!(matches!(
+        reopen(),
+        Err(cingulate_store::Error::Newer { .. })
+    ));
+}
+
 /// As a newer version would have stored it.
 fn add_unknown_member(conn: &Connection, table: &str, id: &str) {
     let changed = conn

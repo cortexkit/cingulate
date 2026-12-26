@@ -5,6 +5,10 @@
 format for it, so that `ck upgrade --undo` can put the old one back. Without the
 format in the manifest it copies nothing, and a store that has migrated forward
 can't be opened by the previous release.
+
+Putting the old store back loses what happened since the update. So the manifest
+names the last migration that a release has to know, not the last one there is: a
+release that can go on with the migrated store keeps it.
 """
 
 import json
@@ -16,6 +20,10 @@ import sys
 VERSION = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+$")
 MIGRATION = re.compile(r"^([0-9]{3})_[a-z0-9_]+\.sql$")
 MIGRATIONS = Path("crates/cingulate-store/migrations")
+# The migration that created `store_floor`. From the next one on, each says whether a
+# release that doesn't know it can go on.
+FIRST_FLOOR = 44
+CAN_GO_ON = "-- Programs that don't know this step can go on."
 
 
 def read_required_core(path: Path) -> str:
@@ -49,16 +57,27 @@ def read_required_core(path: Path) -> str:
 
 
 def read_store_format(migrations: Path) -> int:
-    """Return the store's schema version: the number of its last migration."""
+    """Return the number of the last migration that a release has to know."""
     numbers = []
+    needed = 0
     for path in sorted(migrations.glob("*.sql")):
         match = MIGRATION.fullmatch(path.name)
         if match is None:
             raise ValueError(f"{path} is not named like a migration")
-        numbers.append(int(match.group(1)))
+        number = int(match.group(1))
+        numbers.append(number)
+        if number <= FIRST_FLOOR:
+            needed = number
+            continue
+        lines = [line.strip() for line in path.read_text(encoding="utf-8").splitlines()]
+        raises = f"UPDATE store_floor SET step={number};" in lines
+        if raises == (CAN_GO_ON in lines):
+            raise ValueError(f"{path} must say whether a release that doesn't know it can go on")
+        if raises:
+            needed = number
     if not numbers or numbers != list(range(1, len(numbers) + 1)):
         raise ValueError(f"migrations in {migrations} must be numbered 001, 002, … without a gap")
-    return numbers[-1]
+    return needed
 
 
 def manifest(root: Path) -> str:

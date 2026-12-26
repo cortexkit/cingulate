@@ -15,6 +15,6 @@
   },
   "route": {
     "harness": "core",
-    "principal": "reserved:prefrontal-core"
+    "principal": "reserved:prefrontal"
   }
 }
