@@ -6,6 +6,7 @@ import shutil
 import tempfile
 import unittest
 from unittest import mock
+from urllib.parse import parse_qs, urlsplit
 from zipfile import ZipFile
 
 
@@ -84,11 +85,25 @@ class ReleaseFilesTests(unittest.TestCase):
     def run_of(self, artifacts, runs):
         def github(path):
             if "/artifacts?" in path:
-                return {"artifacts": artifacts}
+                query = parse_qs(urlsplit(path).query)
+                start = (int(query.get("page", ["1"])[0]) - 1) * 100
+                return {"artifacts": artifacts[start:start + 100]}
             return runs[int(path.rsplit("/", 1)[1])]
 
         with mock.patch.object(FILES, "github", github):
             return FILES.tested_run(COMMIT, "example/repository")
+
+    def test_an_older_build_can_be_the_only_match_or_make_the_release_ambiguous(self):
+        def artifact(run, commit):
+            return {"expired": False, "workflow_run": {"id": run, "head_sha": commit}}
+
+        success = {"event": "workflow_dispatch", "conclusion": "success", "path": FILES.WORKFLOW}
+        artifacts = [artifact(i, OTHER) for i in range(100)] + [artifact(100, COMMIT)]
+        runs = {0: success, 100: success}
+        self.assertEqual(self.run_of(artifacts, runs), 100)
+        artifacts[0] = artifact(0, COMMIT)
+        with self.assertRaisesRegex(ValueError, "all made files"):
+            self.run_of(artifacts, runs)
 
     def test_only_one_finished_run_of_this_commit_counts(self):
         def artifact(run, commit=COMMIT, expired=False):

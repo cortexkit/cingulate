@@ -120,12 +120,19 @@ def tested_run(commit: str, repository: str) -> int:
     files were tested, so that stops the release."""
     check_commit(commit)
     actions = f"repos/{repository}/actions"
-    artifacts = github(f"{actions}/artifacts?name={ARTIFACT}&per_page=100")["artifacts"]
-    ids = {
-        artifact["workflow_run"]["id"]
-        for artifact in artifacts
-        if not artifact["expired"] and artifact["workflow_run"]["head_sha"] == commit
-    }
+    ids = set()
+    page = 1
+    while True:
+        artifacts = github(f"{actions}/artifacts?name={ARTIFACT}&per_page=100&page={page}")["artifacts"]
+        ids.update(
+            artifact["workflow_run"]["id"]
+            for artifact in artifacts
+            if not artifact["expired"] and artifact["workflow_run"]["head_sha"] == commit
+        )
+        # A match on this page doesn't rule out another build of the same commit.
+        if len(artifacts) < 100:
+            break
+        page += 1
     runs = []
     for run_id in sorted(ids):
         run = github(f"{actions}/runs/{run_id}")
