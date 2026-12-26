@@ -10,47 +10,28 @@ if ! tracked="$(git ls-files -- .cortexkit)"; then
 fi
 
 offenders=""
-failed=0
 while IFS= read -r path; do
-  if [ -z "$path" ]; then
-    continue
-  fi
-  allowed=0
   case "$path" in
-    .cortexkit/WORKER.md|.cortexkit/release-notes/*|.cortexkit/rules/*)
-      allowed=1
+    ""|.cortexkit/WORKER.md|.cortexkit/release-notes/*|.cortexkit/rules/*)
+      continue
       ;;
-    *)
-      rest="${path#.cortexkit/}"
-      if [ "$rest" = "$path" ]; then
-        allowed=0
-      else
-        case "$rest" in
-          */*)
-            allowed=0
-            ;;
-          ?*.jsonc)
-            allowed=1
-            ;;
-          *)
-            allowed=0
-            ;;
-        esac
-      fi
+    .cortexkit/*)
+      # Only JSONC files directly under .cortexkit are allowed here.
+      case "${path#.cortexkit/}" in
+        */*) ;;
+        ?*.jsonc) continue ;;
+      esac
       ;;
   esac
-  if [ "$allowed" -eq 0 ]; then
-    if [ -z "$offenders" ]; then
-      offenders="$path"
-    else
-      offenders="$offenders
+  if [ -z "$offenders" ]; then
+    offenders="$path"
+  else
+    offenders="$offenders
 $path"
-    fi
-    failed=1
   fi
 done <<<"$tracked"
 
-if [ "$failed" -ne 0 ]; then
+if [ -n "$offenders" ]; then
   echo "REFUSING: tracked .cortexkit/ paths outside the allowlist:" >&2
   printf '%s\n' "$offenders" >&2
   exit 1
