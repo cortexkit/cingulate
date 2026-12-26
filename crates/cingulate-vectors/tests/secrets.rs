@@ -67,6 +67,7 @@ mod secrets {
     mod local_secret_cards;
     mod local_secret_use;
     mod multi_host_secrets;
+    mod secret_card_day;
     mod secret_fleet_readers;
     mod secret_hour;
     mod secret_rule_port;
