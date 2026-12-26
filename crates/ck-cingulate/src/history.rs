@@ -1,6 +1,7 @@
 //! `consent.history` and `consent.history_delete`: the answers that were given, for
 //! the apps.
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::atomic::Ordering;
 
 use cingulate_decode::{lowercase_hex, Refusal};
 use cingulate_store::{
@@ -94,8 +95,11 @@ pub(super) fn person(stamp: &Stamp, verified: bool) -> HistoryPerson<'_> {
 impl Handler {
     pub(super) async fn history(&self, params: &Value) -> Reply {
         let query = Query::parse(params)?;
-        let page = self
-            .with_store(|store| store.history(query.filter, query.before, query.limit))
+        let (page, generation) = self
+            .with_store(|store| {
+                let page = store.history(query.filter, query.before, query.limit)?;
+                Ok((page, self.inner.history_generation.load(Ordering::Relaxed)))
+            })
             .await?;
 
         // Names are looked up without the store lock.
@@ -109,7 +113,7 @@ impl Handler {
         let (agents, computers, devices) = tokio::join!(
             self.lookup_grant_agents(agents),
             self.history_computers(computers),
-            self.device_names(devices)
+            self.device_names(devices, generation)
         );
         let known = HistoryNames {
             agents: agents
@@ -181,11 +185,12 @@ impl Handler {
     async fn device_names(
         &self,
         fingerprints: BTreeSet<String>,
+        generation: u64,
     ) -> BTreeMap<String, HistoryDevice> {
         if fingerprints.is_empty() {
             return BTreeMap::new();
         }
-        let paired = self.paired_device_names(&fingerprints).await;
+        let paired = self.paired_device_names(&fingerprints, generation).await;
         let mut kept = self
             .with_store(|store| store.device_names(fingerprints.iter().map(String::as_str)))
             .await
@@ -211,6 +216,7 @@ impl Handler {
     async fn paired_device_names(
         &self,
         fingerprints: &BTreeSet<String>,
+        generation: u64,
     ) -> Option<BTreeMap<String, Option<DeviceName>>> {
         let named = self.ask_device_names(fingerprints).await?;
         let seen = (named.iter())
@@ -219,7 +225,14 @@ impl Handler {
         let now_ms = self.inner.options.clock.now_ms();
         // Without the copy the name is still shown, as long as the device is paired.
         let _ = self
-            .with_store(|store| store.keep_device_names(&seen, now_ms))
+            .with_store(|store| {
+                // Deletion and this check share the store lock. A late reply
+                // must not put a name back after its entry was deleted.
+                if self.inner.history_generation.load(Ordering::Relaxed) != generation {
+                    return Ok(());
+                }
+                store.keep_device_names(&seen, now_ms)
+            })
             .await;
         Some(named)
     }
@@ -259,7 +272,8 @@ impl Handler {
     pub(super) fn keep_answering_device(&self, fingerprint: &str) {
         let handler = self.clone();
         let fingerprints = [fingerprint.to_owned()].into();
-        tokio::spawn(async move { handler.paired_device_names(&fingerprints).await });
+        let generation = self.inner.history_generation.load(Ordering::Relaxed);
+        tokio::spawn(async move { handler.paired_device_names(&fingerprints, generation).await });
     }
 
     /// Write down a permission that the person removed. The removal already counts,
@@ -307,7 +321,13 @@ impl Handler {
         }
         let now_ms = self.inner.options.clock.now_ms();
         let deleted = self
-            .with_store(|store| store.delete_history(person(stamp, true), now_ms))
+            .with_store(|store| {
+                let deleted = store.delete_history(person(stamp, true), now_ms)?;
+                self.inner
+                    .history_generation
+                    .fetch_add(1, Ordering::Relaxed);
+                Ok(deleted)
+            })
             .await?;
         // The names were deleted, too. The entry that stays names this device.
         if let Some(device) = stamp.answering_device() {
@@ -352,6 +372,76 @@ mod tests {
 
     fn fingerprints(params: &Value) -> BTreeSet<String> {
         serde_json::from_value(params["fingerprints"].clone()).unwrap()
+    }
+
+    #[tokio::test]
+    async fn a_name_requested_before_deletion_does_not_return_to_the_store() {
+        #[derive(Default)]
+        struct Names {
+            started: tokio::sync::Notify,
+            resume: tokio::sync::Notify,
+        }
+        #[async_trait]
+        impl PermissionsRuntime for Names {
+            async fn catalog(&self) -> Result<PermissionsCatalog, String> {
+                unreachable!()
+            }
+            async fn call(
+                &self,
+                _: &str,
+                method: &str,
+                params: Value,
+            ) -> Result<Value, PermissionsCallError> {
+                assert_eq!(method, "callosum.device_names");
+                let id = params["fingerprints"][0].as_str().unwrap();
+                if id == "11".repeat(16) {
+                    self.started.notify_one();
+                    self.resume.notified().await;
+                }
+                Ok(json!({"names":{(id):{"name":"Phone","class":"phone"}}}))
+            }
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let handler = Handler::new(Options {
+            sweep_timer: false,
+            ..Options::default()
+        });
+        handler
+            .try_open(&cingulate_store::storage_descriptor(
+                None,
+                dir.path().to_str().unwrap(),
+            ))
+            .await
+            .unwrap();
+        let old = "11".repeat(16);
+        let current = "22".repeat(16);
+        let phone = Stamp {
+            principal: Some("reserved:callosum".into()),
+            harness: format!("fed-phone:{current}"),
+            production_peer_build: true,
+            ..Stamp::default()
+        };
+        let generation = handler.inner.history_generation.load(Ordering::Relaxed);
+        let runtime = Arc::new(Names::default());
+        handler.set_permissions_runtime(runtime.clone());
+        let devices = [old.clone()].into();
+        let (reply, ()) = tokio::join!(handler.paired_device_names(&devices, generation), async {
+            runtime.started.notified().await;
+            handler
+                .delete_history(&phone, &json!({"userPresence":"verified"}), None)
+                .await
+                .unwrap();
+            runtime.resume.notify_one();
+        });
+        assert!(reply.unwrap().contains_key(&old));
+        let page = handler.history(&json!({})).await.unwrap();
+        assert_eq!(page["entries"][0]["answeredBy"]["deviceName"], "Phone");
+        let names = handler
+            .with_store(|store| store.device_names([old.as_str(), current.as_str()]))
+            .await
+            .unwrap();
+        assert!(names.contains_key(&current));
+        assert!(!names.contains_key(&old));
     }
 
     #[tokio::test]

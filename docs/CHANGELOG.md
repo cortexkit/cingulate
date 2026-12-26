@@ -4,6 +4,7 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## Unreleased
 
+- Deleting the history also forgets device names that were still on their way from Connected Devices.
 - After the computer's clock moves back, new cards no longer show old Fonso and project names for hours.
 - A slow reply no longer puts a removed permission back on the list shown when its service is offline.
 - A notice of an open card now follows its new deadline even when Approvals was already sending notices.

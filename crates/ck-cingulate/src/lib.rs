@@ -1031,6 +1031,7 @@ struct Inner {
     bus_metrics: card_settled::Metrics,
     /// The store connection's write count at the last check; see `note_writes`.
     writes: AtomicU64,
+    history_generation: AtomicU64,
     /// Ticks after any store write, waking open watches to read the change log.
     changes: watch::Sender<()>,
     /// Set once the module is stopping; open watches end and new ones are refused.
@@ -1453,6 +1454,7 @@ impl Handler {
                 bus_task: StdMutex::new(None),
                 bus_metrics: card_settled::Metrics::default(),
                 writes: AtomicU64::new(0),
+                history_generation: AtomicU64::new(0),
                 changes: watch::channel(()).0,
                 stopping: watch::channel(false).0,
                 watch_slots: pending_watch::watch_slots(),
