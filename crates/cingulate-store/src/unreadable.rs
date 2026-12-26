@@ -11,15 +11,30 @@ use crate::{card_settled, close_notices, record_settlement, supersede_notices, R
 
 /// Say once per card that it was left out. Neither the content nor the decoder's
 /// message is logged, because the message can quote the content.
-pub fn report_unreadable(id: &str) {
+fn first_report(id: &str) -> bool {
     static REPORTED: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
-    if let Ok(mut reported) = REPORTED.lock() {
-        if reported.insert(id.to_owned()) {
-            tracing::warn!(
-                card = id,
-                "a stored card can't be read by this version and is left out; a newer version can show it"
-            );
-        }
+    REPORTED
+        .lock()
+        .is_ok_and(|mut reported| reported.insert(id.to_owned()))
+}
+
+pub fn report_unreadable(id: &str) {
+    if first_report(id) {
+        tracing::warn!(
+            card = id,
+            "a stored card can't be read by this version and is left out; a newer version can show it"
+        );
+    }
+}
+
+/// A requester can poll the same page many times. Log the card id once,
+/// never the signed permission or a decoder error that could quote it.
+pub(crate) fn report_missing_permission(id: &str) {
+    if first_report(id) {
+        tracing::error!(
+            card = id,
+            "a signed permission is missing or unreadable; serving the answer without content"
+        );
     }
 }
 

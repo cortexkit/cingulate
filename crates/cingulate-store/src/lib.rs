@@ -2008,16 +2008,22 @@ impl ConsentStore {
                 let retained = raw
                     .filter(|_| now_ms.saturating_sub(at) < RETENTION_MS)
                     .and_then(|raw| unreadable::decode::<ElicitationRecord>(&id, &raw));
+                let tombstone = || json!({"elicitation_id":id,"state":"expired","settled_at":at});
                 let mut value = match retained {
-                    Some(mut record) => {
-                        if owner.is_none() {
-                            record.outcome_wire()
-                        } else {
-                            load_containers(&tx, &mut record)?;
-                            record.requester_read_wire(None)
+                    Some(record) if owner.is_none() => record.outcome_wire(),
+                    Some(mut record) => match load_containers(&tx, &mut record) {
+                        Ok(()) => record.requester_read_wire(None),
+                        // A renewal in older stores could lose the link to a
+                        // permission. A card filed by a newer release may also
+                        // contain a payload this release doesn't understand.
+                        // Neither makes the other answers on this page unusable.
+                        Err(Error::Sqlite(rusqlite::Error::QueryReturnedNoRows) | Error::Refused(_)) => {
+                            unreadable::report_missing_permission(&id);
+                            tombstone()
                         }
-                    }
-                    None => json!({"elicitation_id":id,"state":"expired","settled_at":at}),
+                        Err(error) => return Err(error),
+                    },
+                    None => tombstone(),
                 };
                 // Both feeds keep package bodies. Their only readers are the card's
                 // requester (answers) and prefrontal (outcomes), which check an answered
@@ -2205,15 +2211,13 @@ fn load_flow_grant_containers(
             .answered_choice_id
             .as_deref()
             .is_some_and(|choice| chooses_grant(&record.request, choice));
-    let Some(body) = approved
-        .then(|| {
-            record
-                .request
-                .retained_flow_install_secrets()
-                .ok()
-                .flatten()
-        })
-        .flatten()
+    if !approved {
+        return Ok(Vec::new());
+    }
+    let Some(body) = record
+        .request
+        .retained_flow_install_secrets()
+        .map_err(Error::Refused)?
     else {
         return Ok(Vec::new());
     };
@@ -2272,6 +2276,7 @@ fn load_grant_container(conn: &Connection, record: &ElicitationRecord) -> Result
                     .as_deref()
                     .is_some_and(|choice| choice.starts_with("grant:"))))
     {
+        grant.payloads().map_err(Error::Refused)?;
         Ok(Some(conn.query_row(
             "SELECT container FROM grant_card_outbox WHERE elicitation_id=?1",
             [&record.elicitation_id],

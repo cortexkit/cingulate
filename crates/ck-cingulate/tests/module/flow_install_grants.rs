@@ -1029,6 +1029,79 @@ fn batch_digests(records: &[Value]) -> Vec<String> {
 }
 
 #[tokio::test]
+async fn a_missing_or_unreadable_permission_does_not_hide_the_next_answer() {
+    for missing in [true, false] {
+        let f = grant_fixture().await;
+        let filer = stamp("reserved:plexus");
+        let (batch, records) = batch_card();
+        let id = f.request(&filer, batch).await;
+        let mut answer = answer_params(&id, "approve", &BATCH_FEATURES, None);
+        answer["grantListSignature"] = list_signature(&batch_digests(&records), 1);
+        assert_eq!(
+            ok(&f.handler, &local_desktop(), "consent.answer", answer).await["ok"],
+            true
+        );
+        let next = f.request(&carrier(), body()).await;
+        assert_eq!(f.answer(&next, "allow_once").await["ok"], true);
+        let db = f.db();
+        // A genuine SQLite error loading the container must still fail the page.
+        db.execute_batch("ALTER TABLE grant_card_outbox RENAME COLUMN container TO unavailable")
+            .unwrap();
+        error(
+            &f.handler,
+            &filer,
+            "consent.answers",
+            json!({"since":0}),
+            "elicitation_store_error",
+        )
+        .await;
+        db.execute_batch("ALTER TABLE grant_card_outbox RENAME COLUMN unavailable TO container")
+            .unwrap();
+        let changed = if missing {
+            // In 0.86 a renewal without the card cleared the card id on the delivery row.
+            db.execute(
+                "UPDATE grant_card_outbox SET elicitation_id='', answered_sha256=NULL \
+                 WHERE grant_id=(SELECT min(grant_id) FROM grant_card_outbox)",
+                [],
+            )
+            .unwrap()
+        } else {
+            // Only the inner payload is unreadable, not the surrounding card.
+            db.execute(
+                "UPDATE elicitation_records SET record_json=replace(record_json,?1,'unknown') \
+                 WHERE elicitation_id=?2 AND instr(record_json,?1)>0",
+                [records[0]["payload_b64url"].as_str().unwrap(), &id],
+            )
+            .unwrap()
+        };
+        assert_eq!(changed, 1);
+        let feed = ok(&f.handler, &filer, "consent.answers", json!({"since":0})).await;
+        assert_eq!(feed["records"].as_array().unwrap().len(), 2);
+        assert_eq!(
+            feed["records"][0],
+            json!({"elicitation_id":id,"state":"expired","settled_at":f.clock.now_ms()})
+        );
+        assert_eq!(feed["records"][1]["elicitation_id"], next);
+        assert_eq!(feed["records"][1]["answered_choice_id"], "allow_once");
+        if missing {
+            for (method, params) in [
+                ("consent.get", json!({"elicitation_id":id})),
+                ("consent.await", json!({"elicitation_id":id,"timeout_ms":0})),
+            ] {
+                error(
+                    &f.handler,
+                    &filer,
+                    method,
+                    params,
+                    "elicitation_store_error",
+                )
+                .await;
+            }
+        }
+    }
+}
+
+#[tokio::test]
 async fn a_list_answer_stays_a_repeat_when_the_delivered_containers_change() {
     let (batch, records) = batch_card();
     let install = two_grants();

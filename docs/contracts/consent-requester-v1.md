@@ -313,6 +313,10 @@ Success: `{records: RequesterRecord[], cursor: integer, continuation?: integer}`
   evidence of the original choice or terminal state. It is removed 30 days after
   the settlement, acknowledged or not, so a requester that stays away longer
   finds nothing about that card in its feed.
+* (0.87.0) If a signed permission needed to read an answer is missing or
+  unreadable, `consent.answers` returns the same tombstone for that card alone,
+  even during the first day. It grants nothing. `consent.get` and `consent.await`
+  still fail for that card. A database failure still fails the page.
 * A card that an older version accepted and that alone exceeds a page comes
   without its content (0.76.0): `content_omitted: true`, the ids, times and
   `requester_ref`, and everything about its outcome. This holds for

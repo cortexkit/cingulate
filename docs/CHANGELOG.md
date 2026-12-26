@@ -25,6 +25,8 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 - Removing a permission no longer says it was already gone when the message bus reconnects during the removal.
 - An answer no longer disappears for the service that asked when its permission missed the delivery deadline and
   was then signed again without the card. The service's list of answers would have stopped at it for a day.
+- If a signed permission was already lost or can't be read, the service still gets its other answers.
+  The affected card appears without its content, as it would after a day.
 - Sending the same answer again still works when another device shared the permission first.
 - A late reply about a permission signed before no longer stops the newly signed one from being sent.
 - A permission is no longer sent just after its delivery deadline. Every computer would refuse it, while
