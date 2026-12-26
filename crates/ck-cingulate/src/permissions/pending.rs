@@ -31,7 +31,13 @@ impl PendingRevokes {
             .into_iter()
             .flatten()
             .filter(|revoke| ends(revoke, fields))
-            .map(|revoke| revoke.event.requested_at_ms)
+            // The event of a permission dated ahead carries that later time.
+            .map(|revoke| {
+                revoke
+                    .event
+                    .requested_at_ms
+                    .min(revoke.last_requested_at_ms)
+            })
             .max();
         if let Some(at) = requested_at_ms {
             fields.insert("revoke_pending".into(), json!({"requested_at_ms":at}));
@@ -66,10 +72,46 @@ fn ends(revoke: &UnconfirmedRevoke, row: &Map<String, Value>) -> bool {
             row["grant_id"] == fleet.grant_id && row["row_key"] == fleet.row_key
         }),
         // The id may have been used again since: a holder keeps a permission
-        // that was given after the person last asked to remove it.
+        // that was given after the person last asked to remove it. The event says
+        // up to when it counts, also for one given while the clock was ahead.
         None => row
             .get("granted_at_ms")
             .and_then(Value::as_i64)
-            .is_none_or(|granted| granted <= revoke.last_requested_at_ms),
+            .is_none_or(|granted| {
+                granted
+                    <= revoke
+                        .last_requested_at_ms
+                        .max(revoke.event.requested_at_ms)
+            }),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use cingulate_store::GrantRevoke;
+
+    #[test]
+    fn a_permission_dated_ahead_is_marked_with_the_time_of_the_request() {
+        let pending = PendingRevokes::new(vec![UnconfirmedRevoke {
+            event: GrantRevoke {
+                revoke_id: "rvk_1".into(),
+                module: "aft".into(),
+                grant_id: "row".into(),
+                granted_at_ms: Some(500),
+                requested_at_ms: 500,
+                fleet: None,
+                check: None,
+            },
+            last_published_at_ms: None,
+            last_requested_at_ms: 100,
+        }]);
+        let mark = |granted_at_ms| {
+            let mut row = json!({"id":"row","granted_at_ms":granted_at_ms});
+            pending.mark("aft", &mut row);
+            row["revoke_pending"].clone()
+        };
+        assert_eq!(mark(500), json!({"requested_at_ms":100}));
+        assert!(mark(501).is_null(), "given again after the request");
     }
 }
