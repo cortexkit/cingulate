@@ -6,7 +6,7 @@ use std::{
 };
 
 use cingulate_store::{
-    restore::{Backup, Counts, Origin},
+    restore::{answers, whole, Backup, Counts, Origin},
     ConsentStore, Isolation, StorageBackend, StorageDescriptor, StoreTrouble,
 };
 use ck_cingulate::{computer_name, Clock, SystemClock, MODULE_ID};
@@ -15,7 +15,7 @@ use cortexkit_lease::{create_private_dir, FileLeaseStore};
 use cortexkit_store::{acquire_store_lease, StoreLease};
 use rusqlite::{config::DbConfig, Connection, OpenFlags};
 
-use crate::doctor::{is_link, module_store_path};
+use crate::doctor::{has_sqlite_header, is_link, module_store_path};
 
 mod handoff;
 mod undo;
@@ -56,10 +56,11 @@ fn execute(
     home: Option<&Path>,
     copied: impl FnOnce(u64) -> io::Result<()>,
 ) -> Result<Outcome, Refusal> {
-    let (folder, check) = match call {
+    let (folder, check, replace) = match call {
+        Call::Here => return here(&Live::at(home)?),
         Call::Undo(folder) => return put_back(&folder, &Live::at(home)?),
-        Call::Check(folder) => (folder, true),
-        Call::Place(folder) => (folder, false),
+        Call::Check(folder) => (folder, true, false),
+        Call::Place { folder, replace } => (folder, false, replace),
     };
     let folder = folder
         .canonicalize()
@@ -100,41 +101,69 @@ fn execute(
     if source.starts_with(live.dir()) {
         return Err(Refusal::FolderUnreadable);
     }
-    if check || !incoming.changes {
-        let counts = live.check(&backup, &origin, incoming)?;
+    // Counted before the lock is taken, because asking whether SQLite's own locks are
+    // held releases those of this process.
+    let (counts, damaged) = match live.read(|conn| backup.count(Some(conn), &origin))? {
+        Here::Missing => (incoming, false),
+        Here::Read(counts) => (counts, false),
+        Here::Damaged => (incoming, true),
+    };
+    if check || !counts.changes {
         let needs_bytes = if check && counts.changes && undo::read(&undo_folder)?.is_none() {
             undo::bytes(live.dir()).map_err(Refusal::io)?
         } else {
             0
         };
-        return Ok(Outcome::merge(counts, &origin, check, needs_bytes, None));
+        let outcome = Outcome::merge(counts, &origin, check, needs_bytes, None);
+        return Ok(outcome.with_unreadable(damaged));
+    }
+    if damaged && !replace {
+        return Err(Refusal::WouldDelete);
     }
     let lease = live.lock()?;
     if let Some(copy_bytes) = undo::save(&undo_folder, live.dir())? {
         copied(copy_bytes).map_err(Refusal::io)?;
     }
+    if damaged {
+        undo::clear(live.dir()).map_err(Refusal::io)?;
+    }
     let store = ConsentStore::open_for_restore(lease).map_err(live_error)?;
     let counts = store
         .restore_backup(&backup, &origin, SystemClock.now_ms())
         .map_err(live_error)?;
-    Ok(Outcome::merge(
-        counts,
-        &origin,
-        false,
-        0,
-        Some(undo_text.to_owned()),
-    ))
+    Ok(
+        Outcome::merge(counts, &origin, false, 0, Some(undo_text.to_owned()))
+            .with_unreadable(damaged),
+    )
+}
+
+/// What a restore finds here. It also has to answer while the module runs.
+fn here(live: &Live) -> Result<Outcome, Refusal> {
+    let answers = match live.read(answers) {
+        Err(Refusal::InUse) => {
+            let conn = readonly(&uri(&live.path, "mode=ro")?);
+            Here::Read(answers(&conn.map_err(|_| Refusal::HereUnreadable)?).map_err(live_error)?)
+        }
+        read => read?,
+    };
+    let sentence = "A restore deletes no answers here.";
+    let outcome = Outcome::plain("nothing", sentence);
+    Ok(match answers {
+        Here::Missing => outcome.with_answers(0),
+        Here::Read(count) => outcome.with_answers(count),
+        Here::Damaged => outcome.with_unreadable(true),
+    })
 }
 
 fn put_back(folder: &Path, live: &Live) -> Result<Outcome, Refusal> {
     let folder = std::path::absolute(folder).map_err(|_| Refusal::HereUnreadable)?;
     let folder = undo::folder(&folder, &live.path, None, false)?;
     let Some(undo) = undo::read(&folder)? else {
-        return Ok(Outcome::undo("nothing", "There is nothing to undo."));
+        return Ok(Outcome::plain("nothing", "There is nothing to undo."));
     };
     let _lease = live.lock()?;
     undo::put_back(&undo, &folder, live.dir()).map_err(Refusal::io)?;
-    Ok(Outcome::undo(
+    Ok(Outcome::plain(
         "undone",
         "The store is back as it was before the restore.",
     ))
@@ -156,6 +185,10 @@ fn backup_connection(path: &Path) -> Result<Connection, Refusal> {
             return Err(damaged);
         }
     }
+    readonly(&uri(path, "mode=ro&immutable=1")?).map_err(|_| damaged)
+}
+
+fn uri(path: &Path, parameters: &str) -> Result<String, Refusal> {
     // URI syntax must not interpret a path's own '#' or '?' as parameters.
     let mut uri = String::from("file:");
     #[cfg(unix)]
@@ -164,7 +197,7 @@ fn backup_connection(path: &Path) -> Result<Connection, Refusal> {
         path.as_os_str().as_bytes()
     };
     #[cfg(windows)]
-    let bytes = path.to_str().ok_or(damaged)?.as_bytes();
+    let bytes = path.to_str().ok_or(Refusal::HereUnreadable)?.as_bytes();
     for &byte in bytes {
         if byte.is_ascii_alphanumeric() || b"/:-_.".contains(&byte) {
             uri.push(char::from(byte));
@@ -173,8 +206,9 @@ fn backup_connection(path: &Path) -> Result<Connection, Refusal> {
             write!(uri, "%{byte:02X}").expect("writing into a string");
         }
     }
-    uri.push_str("?mode=ro&immutable=1");
-    readonly(&uri).map_err(|_| damaged)
+    uri.push('?');
+    uri.push_str(parameters);
+    Ok(uri)
 }
 
 fn readonly(uri: &str) -> rusqlite::Result<Connection> {
@@ -190,6 +224,14 @@ fn readonly(uri: &str) -> rusqlite::Result<Connection> {
 
 struct Live {
     path: PathBuf,
+}
+
+/// What a read of the store that is here came to.
+enum Here<T> {
+    Missing,
+    Read(T),
+    /// SQLite can't read it or finds damage in it.
+    Damaged,
 }
 
 impl Live {
@@ -225,12 +267,12 @@ impl Live {
         .map_err(|error| live_error(error.into()))
     }
 
-    fn check(
+    /// Read the store without a lock and without a change to it, even with a WAL. This
+    /// also notices if somebody starts to use the store meanwhile.
+    fn read<T>(
         &self,
-        backup: &Backup<'_>,
-        origin: &Origin<'_>,
-        incoming: Counts,
-    ) -> Result<Counts, Refusal> {
+        read: impl FnOnce(&Connection) -> Result<T, cingulate_store::Error>,
+    ) -> Result<Here<T>, Refusal> {
         undo::regular(&self.path).map_err(Refusal::io)?;
         if FileLeaseStore::new(self.dir())
             .any_held()
@@ -238,14 +280,23 @@ impl Live {
         {
             return Err(Refusal::InUse);
         }
-        // The read-only check also detects store use that starts while we count.
-        // It never takes a lease or changes the live database, even with a WAL.
-        match Store::new(&self.path).read(|uri| {
-            let conn = readonly(uri)?;
-            backup.count(Some(&conn), origin)
-        }) {
-            Ok(Some(counts)) => counts.map_err(live_error),
-            Ok(None) => Ok(incoming),
+        let result = Store::new(&self.path).read(|uri| {
+            if !has_sqlite_header(&self.path).map_err(|_| Refusal::HereUnreadable)? {
+                return Ok(None);
+            }
+            let result = readonly(uri).map_err(Into::into).and_then(|conn| {
+                whole(&conn)?;
+                read(&conn)
+            });
+            match result {
+                Ok(value) => Ok(Some(value)),
+                Err(error) if error.trouble() == StoreTrouble::Damaged => Ok(None),
+                Err(error) => Err(live_error(error)),
+            }
+        });
+        match result {
+            Ok(None) => Ok(Here::Missing),
+            Ok(Some(value)) => Ok(value?.map_or(Here::Damaged, Here::Read)),
             Err(NotRead::InUse) => Err(Refusal::InUse),
             Err(_) => Err(Refusal::HereUnreadable),
         }
@@ -265,13 +316,26 @@ fn live_error(error: cingulate_store::Error) -> Refusal {
 struct Outcome {
     result: &'static str,
     sentence: String,
-    counts: Option<Counts>,
-    same_computer: bool,
+    comes_back: Vec<(&'static str, u64)>,
+    answers_here: Option<u64>,
+    unreadable: bool,
     needs_bytes: u64,
     undo: Option<String>,
 }
 
 impl Outcome {
+    fn plain(result: &'static str, sentence: &str) -> Self {
+        Self {
+            result,
+            sentence: sentence.into(),
+            comes_back: Vec::new(),
+            answers_here: None,
+            unreadable: false,
+            needs_bytes: 0,
+            undo: None,
+        }
+    }
+
     fn merge(
         counts: Counts,
         origin: &Origin<'_>,
@@ -289,51 +353,45 @@ impl Outcome {
             1 => "One answer comes back into the history.".into(),
             n => format!("{n} answers come back into the history."),
         };
+        let mut comes_back = vec![("answers", counts.answers)];
+        if matches!(origin, Origin::Here { .. }) {
+            comes_back.push(("removals", counts.removals));
+        }
         Self {
-            result,
-            sentence,
-            counts: Some(counts),
-            same_computer: matches!(origin, Origin::Here { .. }),
+            comes_back,
             needs_bytes,
             undo: undo.filter(|_| result == "placed"),
+            ..Self::plain(result, &sentence)
         }
+        .with_answers(counts.answers_here)
     }
 
-    fn undo(result: &'static str, sentence: &str) -> Self {
-        Self {
-            result,
-            sentence: sentence.into(),
-            counts: None,
-            same_computer: false,
-            needs_bytes: 0,
-            undo: None,
+    fn with_answers(mut self, here: u64) -> Self {
+        self.answers_here = Some(here);
+        self
+    }
+
+    /// A store that can't be read has no number of answers.
+    fn with_unreadable(mut self, unreadable: bool) -> Self {
+        if unreadable {
+            self.unreadable = true;
+            self.answers_here = None;
         }
+        self
     }
 
     fn answer(&self) -> Answer<'_> {
-        let mut comes_back = Vec::new();
+        let comes_back = self.comes_back.iter();
         let mut here_now = Vec::new();
-        if let Some(counts) = &self.counts {
-            comes_back.push(Count {
-                what: "answers",
-                count: counts.answers,
-            });
-            here_now.push(Count {
-                what: "answers",
-                count: counts.answers_here,
-            });
-            if self.same_computer {
-                comes_back.push(Count {
-                    what: "removals",
-                    count: counts.removals,
-                });
-            }
-        }
+        here_now.extend(self.answers_here.map(|count| Count::new("answers", count)));
+        here_now.extend(self.unreadable.then(Count::unreadable));
         Answer {
             result: self.result,
             code: self.result,
             sentence: self.sentence.clone(),
-            comes_back,
+            comes_back: comes_back
+                .map(|(what, count)| Count::new(what, *count))
+                .collect(),
             here_now,
             needs_bytes: self.needs_bytes,
             undo: self.undo.as_deref(),

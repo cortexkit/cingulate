@@ -7,7 +7,10 @@ fn interrupted_restore_child() {
     };
     let root = Path::new(&root);
     let result = execute(
-        Call::Place(root.join("handoff")),
+        Call::Place {
+            folder: root.join("handoff"),
+            replace: false,
+        },
         Some(&root.join("live")),
         |_| {
             // Exit without unwinding or returning a last answer line.
@@ -71,7 +74,15 @@ fn cut_off_after_marker_can_be_undone_and_retried() {
         "undone"
     );
     assert_eq!(fs::read(&live.path).unwrap(), saved);
-    let result = execute(Call::Place(folder), Some(&home), |_| Ok(())).unwrap();
-    assert_eq!(result.answer().comes_back[0].count, 1);
+    let result = execute(
+        Call::Place {
+            folder,
+            replace: false,
+        },
+        Some(&home),
+        |_| Ok(()),
+    )
+    .unwrap();
+    assert_eq!(result.answer().comes_back[0].count, Some(1));
     assert_eq!(result.result, "placed");
 }

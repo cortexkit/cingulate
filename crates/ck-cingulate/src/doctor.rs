@@ -144,7 +144,7 @@ pub(super) fn is_link(metadata: &Metadata) -> bool {
     metadata.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0
 }
 
-fn has_sqlite_header(path: &Path) -> Result<bool, CheckError> {
+pub(super) fn has_sqlite_header(path: &Path) -> Result<bool, CheckError> {
     let mut options = OpenOptions::new();
     options.read(true);
     #[cfg(unix)]

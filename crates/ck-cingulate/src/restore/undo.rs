@@ -161,13 +161,19 @@ fn save_files(
 }
 
 pub(super) fn put_back(undo: &Undo, folder: &Path, live_dir: &Path) -> io::Result<()> {
-    // Check every destination before changing any of them.
+    clear(live_dir)?;
+    for name in undo.files.keys() {
+        copy(&folder.join(name), &live_dir.join(name))?;
+    }
+    sync_dir(live_dir)
+}
+
+/// Remove the store's files. The copy in the undo folder has to be complete.
+pub(super) fn clear(live_dir: &Path) -> io::Result<()> {
+    // Check every one of them before removing any.
     bytes(live_dir)?;
     for name in STORE_FILES {
         remove(&live_dir.join(name))?;
-    }
-    for name in undo.files.keys() {
-        copy(&folder.join(name), &live_dir.join(name))?;
     }
     sync_dir(live_dir)
 }

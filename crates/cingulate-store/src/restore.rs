@@ -36,9 +36,7 @@ pub struct Backup<'a> {
 impl<'a> Backup<'a> {
     /// The caller opens the backup read-only, without applying migrations.
     pub fn read(conn: &'a Connection) -> Result<Self> {
-        if conn.query_row("PRAGMA quick_check", [], |row| row.get::<_, String>(0))? != "ok" {
-            return Err(rusqlite::Error::InvalidQuery.into());
-        }
+        whole(conn)?;
         let step = readable_step(conn)?;
         Ok(Self { conn, step })
     }
@@ -152,6 +150,11 @@ impl ConsentStore {
         )
     }
 
+    /// How many answers the history has here.
+    pub fn kept_answers(&self) -> Result<u64> {
+        self.read(answers)
+    }
+
     pub fn restore_backup(
         &self,
         backup: &Backup<'_>,
@@ -165,6 +168,22 @@ impl ConsentStore {
             Ok(counts)
         })
     }
+}
+
+/// Fails if SQLite finds damage anywhere in the store.
+pub fn whole(conn: &Connection) -> Result<()> {
+    let check: String = conn.query_row("PRAGMA quick_check", [], |row| row.get(0))?;
+    if check == "ok" {
+        return Ok(());
+    }
+    let corrupt = rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_CORRUPT);
+    Err(rusqlite::Error::SqliteFailure(corrupt, None).into())
+}
+
+/// How many answers the history of this store has.
+pub fn answers(conn: &Connection) -> Result<u64> {
+    let step = readable_step(conn)?;
+    Ok(history::visit(conn, step, None, false, None)?.count)
 }
 
 fn readable_step(conn: &Connection) -> Result<u32> {

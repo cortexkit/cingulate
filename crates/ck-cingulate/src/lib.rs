@@ -78,6 +78,7 @@ mod person_notice_tests;
 mod presence;
 mod request_identity;
 mod request_pools;
+mod restore_here;
 mod sign_in;
 mod signature_list;
 mod store_health;
@@ -94,7 +95,7 @@ pub use went_back::went_back_state_dir;
 pub const MODULE_ID: &str = "cingulate";
 const DISPLAY_NAME: &str = "Approvals";
 
-pub const OPERATIONS: [(&str, ManagementOperationKind); 30] = [
+pub const OPERATIONS: [(&str, ManagementOperationKind); 31] = [
     ("presence.report", ManagementOperationKind::Mutate),
     ("presence.get", ManagementOperationKind::Query),
     ("presence.watch", ManagementOperationKind::Query),
@@ -121,6 +122,7 @@ pub const OPERATIONS: [(&str, ManagementOperationKind); 30] = [
     (settings::QUERY, ManagementOperationKind::Query),
     (app_features::QUERY, ManagementOperationKind::Query),
     (waiting_cards::QUERY, ManagementOperationKind::Query),
+    (restore_here::QUERY, ManagementOperationKind::Query),
     ("permissions.list_all", ManagementOperationKind::Query),
     (permissions::REVOKE, ManagementOperationKind::Mutate),
     (went_back::SEEN, ManagementOperationKind::Mutate),
@@ -2052,6 +2054,9 @@ impl Handler {
             settings::admit_query(stamp)?;
             self.available()?;
             return self.app_features(&params).await;
+        }
+        if method == restore_here::QUERY {
+            return self.restore_here(stamp, &params).await;
         }
         if method == waiting_cards::QUERY {
             return self.waiting_cards(stamp, &params).await;

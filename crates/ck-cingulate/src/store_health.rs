@@ -32,6 +32,10 @@ impl StoreHealth {
         self.open
     }
 
+    pub(super) fn is_damaged(&self) -> bool {
+        self.trouble == Some(StoreTrouble::Damaged)
+    }
+
     pub(super) fn opened(&mut self) {
         *self = Self {
             open: true,

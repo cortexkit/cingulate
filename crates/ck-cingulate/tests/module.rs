@@ -713,6 +713,7 @@ async fn manifest_envelope_health_and_unknown_ops() {
         ("consent.card_check", false),
         ("consent.app_features", false),
         ("consent.open_cards", false),
+        ("restore.here", false),
         ("permissions.list_all", false),
         ("permissions.revoke", true),
         ("permissions.went_back_seen", true),
@@ -750,7 +751,10 @@ async fn manifest_envelope_health_and_unknown_ops() {
                 "elicitation_operator_required"
             } else if matches!(
                 method,
-                "consent.card_check" | "consent.app_features" | "consent.open_cards"
+                "consent.card_check"
+                    | "consent.app_features"
+                    | "consent.open_cards"
+                    | "restore.here"
             ) {
                 "elicitation_requester_refused"
             } else {

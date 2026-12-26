@@ -16,8 +16,9 @@ use crate::doctor::is_link;
 const LINE_BYTES: usize = 64 * 1024;
 
 pub(super) enum Call {
+    Here,
     Check(PathBuf),
-    Place(PathBuf),
+    Place { folder: PathBuf, replace: bool },
     Undo(PathBuf),
 }
 
@@ -28,23 +29,28 @@ pub(super) fn parse(args: &[OsString]) -> Option<(Call, Option<&OsString>)> {
         return None;
     }
     let (first, rest) = args.split_first()?;
-    let (call, rest) = if first == "--undo" {
+    let (mut call, rest) = if first == "--here" {
+        (Call::Here, rest)
+    } else if first == "--undo" {
         let (folder, rest) = rest.split_first()?;
         (Call::Undo(is_folder(folder).then(|| folder.into())?), rest)
     } else if let Some((_, rest)) = rest.split_first().filter(|(flag, _)| *flag == "--check") {
         (Call::Check(is_folder(first).then(|| first.into())?), rest)
     } else {
-        (Call::Place(is_folder(first).then(|| first.into())?), rest)
+        let folder = is_folder(first).then(|| first.into())?;
+        let replace = false;
+        (Call::Place { folder, replace }, rest)
     };
     let (run, rest) = match rest {
         [flag, id, rest @ ..] if flag == "--run" && is_folder(id) => (Some(id), rest),
         _ => (None, rest),
     };
-    match rest {
-        [] => Some((call, run)),
-        [flag] if flag == "--replace" && matches!(call, Call::Place(_)) => Some((call, run)),
-        _ => None,
+    match (rest, &mut call) {
+        ([], _) => {}
+        ([flag], Call::Place { replace, .. }) if flag == "--replace" => *replace = true,
+        _ => return None,
     }
+    Some((call, run))
 }
 
 #[derive(Deserialize)]
@@ -248,6 +254,7 @@ pub(super) enum Refusal {
     UpdateRequired,
     NoRoom,
     NoDestination,
+    WouldDelete,
     HereUnreadable,
     RunUnknown,
 }
@@ -272,6 +279,9 @@ impl Refusal {
             Self::UpdateRequired => "Update CortexKit first.",
             Self::NoRoom => "There is not enough room on the disk.",
             Self::NoDestination => "The data folder on this computer could not be found.",
+            Self::WouldDelete => {
+                "The data on this computer can't be read. The backup would take its place."
+            }
             Self::HereUnreadable => "The data on this computer could not be read.",
             Self::RunUnknown => "The service has not confirmed this restore run.",
         }
@@ -281,7 +291,22 @@ impl Refusal {
 #[derive(Serialize)]
 pub(super) struct Count {
     pub what: &'static str,
-    pub count: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub count: Option<u64>,
+}
+
+impl Count {
+    pub fn new(what: &'static str, count: u64) -> Self {
+        let count = Some(count);
+        Self { what, count }
+    }
+
+    /// The row for a store that is here and can't be read. The person agrees to that
+    /// in words, so it has no number.
+    pub fn unreadable() -> Self {
+        let what = "unreadable";
+        Self { what, count: None }
+    }
 }
 
 #[derive(Serialize)]
@@ -301,6 +326,8 @@ struct Refused<'a> {
     result: &'static str,
     code: Refusal,
     sentence: &'a str,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    here_now: Vec<Count>,
 }
 
 #[derive(Serialize)]
@@ -324,7 +351,7 @@ pub(super) fn answer(result: Result<Answer<'_>, Refusal>) -> ExitCode {
 }
 
 pub(super) fn wrong_call() -> ExitCode {
-    eprintln!("Use restore <folder> [--check] [--run <id>] --json, restore <folder> --replace --json, or restore --undo <undo folder> [--run <id>] --json.");
+    eprintln!("Use restore --here [--run <id>] --json, restore <folder> [--check] [--run <id>] --json, restore <folder> --replace --json, or restore --undo <undo folder> [--run <id>] --json.");
     ExitCode::from(2)
 }
 
@@ -333,6 +360,11 @@ fn refuse(code: Refusal, sentence: &str, status: u8) -> ExitCode {
         result: "refused",
         code,
         sentence,
+        // Nothing else is ever lost here.
+        here_now: match code {
+            Refusal::WouldDelete => vec![Count::unreadable()],
+            _ => Vec::new(),
+        },
     });
     ExitCode::from(status)
 }

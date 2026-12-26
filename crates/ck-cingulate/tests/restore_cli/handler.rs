@@ -365,3 +365,49 @@ async fn a_long_computer_name_takes_nothing_away_from_an_answer() {
     assert_eq!(first["summary"], format!("{name} ").repeat(30));
     assert!(first.get("shortened").is_none());
 }
+
+/// `ck` asks the running program before it asks the person, also when the program
+/// couldn't open its store.
+#[tokio::test]
+async fn the_running_program_says_what_a_restore_would_find() {
+    let ask = |principal| {
+        let bind = RouteBindRequest::new(
+            RouteHandle::detached(7, 11),
+            RouteTarget::ManagementSurface {
+                module_id: "cingulate".into(),
+            },
+            BindIdentity::new("ck", "restore"),
+        );
+        let stamp = Stamp::from_bind(&bind.with_principal(principal));
+        async move |handler: &Handler| {
+            let request = br#"{"method":"restore.here","params":{}}"#;
+            handler.handle_stamped(&stamp, request).await
+        }
+    };
+    let setup = Setup::new(false);
+    drop(open(&setup.live));
+    entry(&setup.live, "one", "{}");
+    for (what, damage) in [
+        (json!({"what":"answers","count":1}), false),
+        (json!({"what":"unreadable"}), true),
+    ] {
+        if damage {
+            fs::write(&setup.live, "not a database").unwrap();
+        }
+        let handler = handler(&setup).await;
+        let HandlerOutcome::Response(reply) = ask(Principal::Direct)(&handler).await else {
+            panic!("{what}: no reply");
+        };
+        let reply: Value = serde_json::from_slice(&reply).unwrap();
+        assert_eq!(reply["result"], json!({"here_now":[what]}));
+
+        let other = Principal::Reserved {
+            module_id: "plexus".into(),
+        };
+        let refused = ask(other)(&handler).await;
+        assert!(
+            matches!(refused, HandlerOutcome::Error { .. }),
+            "{refused:?}"
+        );
+    }
+}

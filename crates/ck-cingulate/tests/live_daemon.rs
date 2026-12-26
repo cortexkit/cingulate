@@ -799,6 +799,7 @@ async fn live_daemon_catalog_contains_consent_manifest() {
             "presence.get",
             "presence.report",
             "presence.watch",
+            "restore.here",
         ]
     );
     let route = fixture.open(None, "local").await;

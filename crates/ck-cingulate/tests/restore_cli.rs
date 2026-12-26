@@ -110,6 +110,10 @@ impl Setup {
         .unwrap()
     }
 
+    fn here(&self, status: i32) -> Value {
+        self.command(["--here", "--json"], status).pop().unwrap()
+    }
+
     fn undo(&self, folder: &Path, status: i32) -> Value {
         self.command(
             [
@@ -433,6 +437,7 @@ fn restore_refuses_an_unconfirmed_run_and_a_missing_destination() {
         vec![setup.folder.as_os_str(), OsStr::new("--check")],
         vec![setup.folder.as_os_str()],
         vec![OsStr::new("--undo"), setup.undo.as_os_str()],
+        vec![OsStr::new("--here")],
     ] {
         let args = args
             .into_iter()
@@ -559,16 +564,99 @@ fn a_running_module_refuses_check_place_and_undo() {
 }
 
 #[test]
-fn restore_refuses_an_unusable_live_store_after_saving_the_original() {
+fn here_counts_the_answers_and_changes_nothing() {
+    let setup = Setup::new(false);
+    let nothing_here = json!([{"what":"answers","count":0}]);
+    assert_eq!(setup.here(0)["here_now"], nothing_here);
+    assert!(!setup.home.exists());
+
+    let running = open(&setup.live);
+    entry(&setup.live, "one", "{}");
+    let found = setup.here(0);
+    members(&found, &example(3));
+    assert_eq!(found["result"], "nothing");
+    assert_eq!(found["here_now"], json!([{"what":"answers","count":1}]));
+    drop(running);
+    assert_eq!(setup.here(0), found);
+}
+
+#[test]
+fn a_backup_takes_the_place_of_a_store_that_cannot_be_read_only_after_a_yes() {
+    let unreadable = json!([{"what":"unreadable"}]);
+    let setup = Setup::new(true);
+    entry_at(&setup.source);
+    let source = open(&setup.source);
+    source
+        .enqueue_grant_revoke("holder", "taken-back", None, 100)
+        .unwrap();
+    drop(source);
+
+    drop(open(&setup.live));
+    let whole = fs::read(&setup.live).unwrap();
+    // A header and most pages are fine, but one page isn't.
+    let mut one_page = whole.clone();
+    let end = one_page.len();
+    one_page[end - 4096..].fill(0xff);
+    for damaged in [b"not a database".to_vec(), one_page] {
+        fs::write(&setup.live, &damaged).unwrap();
+        assert_eq!(setup.here(0)["here_now"], unreadable);
+        let checked = setup.check(0);
+        assert_eq!(checked["result"], "would_place");
+        assert_eq!(checked["here_now"], unreadable);
+        assert_eq!(checked["comes_back"][0]["count"], 1);
+
+        let refused = setup.place(1).pop().unwrap();
+        assert_eq!(refused["code"], "would_delete");
+        assert_eq!(refused["here_now"], unreadable);
+        assert_eq!(fs::read(&setup.live).unwrap(), damaged);
+        assert!(!setup.undo.exists());
+
+        let replace = [
+            setup.folder.as_os_str(),
+            "--replace".as_ref(),
+            "--json".as_ref(),
+        ];
+        let placed = setup.command(replace, 0).pop().unwrap();
+        assert_eq!(placed["result"], "placed");
+        assert_eq!(placed["here_now"], unreadable);
+        assert_eq!(ids(&setup.live), ["saved"]);
+        let here = open(&setup.live);
+        assert_eq!(here.grant_revokes_due(i64::MAX).unwrap().len(), 1);
+        assert_eq!(
+            here.went_back_notice().unwrap().unwrap().to_ms,
+            1798286390000
+        );
+        drop(here);
+        assert_eq!(
+            setup.here(0)["here_now"],
+            json!([{"what":"answers","count":1}])
+        );
+
+        assert_eq!(setup.undo(&setup.undo, 0)["result"], "undone");
+        assert_eq!(fs::read(&setup.live).unwrap(), damaged);
+        fs::remove_dir_all(&setup.undo).unwrap();
+    }
+}
+
+/// The file is a database, but not one of Approvals, so nobody can say what it holds.
+#[test]
+fn a_store_that_is_not_ours_is_left_alone() {
     let setup = Setup::new(false);
     entry_at(&setup.source);
     create_private_dir(setup.live.parent().unwrap()).unwrap();
-    fs::write(&setup.live, "not a database").unwrap();
-    assert_eq!(setup.place(1).pop().unwrap()["code"], "here_unreadable");
-    assert_eq!(
-        fs::read_to_string(setup.undo.join("store.db")).unwrap(),
-        "not a database"
-    );
+    let foreign = Connection::open(&setup.live).unwrap();
+    foreign.execute_batch("CREATE TABLE other (id)").unwrap();
+    drop(foreign);
+    let before = fs::read(&setup.live).unwrap();
+    assert_eq!(setup.here(1)["code"], "here_unreadable");
+    let replace = [
+        setup.folder.as_os_str(),
+        "--replace".as_ref(),
+        "--json".as_ref(),
+    ];
+    let refused = setup.command(replace, 1).pop().unwrap();
+    assert_eq!(refused["code"], "here_unreadable");
+    assert_eq!(fs::read(&setup.live).unwrap(), before);
 }
 
 #[cfg(unix)]
