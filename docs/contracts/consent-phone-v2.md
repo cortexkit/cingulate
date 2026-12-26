@@ -719,9 +719,9 @@ history of answers on this computer?" Without the check the call is refused with
 - All entries go, and the kept names of devices. One new entry stays: kind
   `history_deleted`, summary "History deleted", with the time and the device.
   A name requested before deletion is not saved when it arrives afterwards.
-- The content of settled cards that their requester has acknowledged goes as well,
-  so `consent.outcomes` serves such a card without its answer if its reader hadn't
-  got to it yet.
+- The content of settled cards that their requester has acknowledged goes as well.
+  Until 24 hours after settlement, `consent.outcomes` still serves the card's id
+  and settlement time with `state: "expired"`, without the answer (0.87.0).
 - Permission requests that were settled a day ago or more go, too.
 - An answer that its requester may still want to read stays until a day after it was
   given: a card without an acknowledgement, and any younger permission request.

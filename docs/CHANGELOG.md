@@ -14,6 +14,8 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 - A removal no longer appears twice in the history when Approvals can't read the record of another removal.
 - Backup and Restore now finds the Approvals database even when it has a name other than `store.db`.
 - Deleting the history also forgets device names that were still on their way from Connected Devices.
+- After you delete the history, Agent Coordination can still see when a card closed, but not the
+  deleted answer. That notice stays available for 24 hours from the time the card closed.
 - After the computer's clock moves back, new cards no longer show old Fonso and project names for hours.
 - The history looks up Fonso names once per page. Older entries for Fonsos that are gone no longer hold up the others.
 - The list of open cards waits at most half a second for names, even when it needs both Fonso and computer names.

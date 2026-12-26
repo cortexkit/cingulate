@@ -2670,32 +2670,38 @@ fn prune(conn: &Connection, now_ms: i64, change_log_rows: i64) -> Result<()> {
           AND (card.expires_at_ms<=?2 OR card.state='withdrawn')))",
         params![now_ms.saturating_sub(600_000), now_ms],
     )?;
+    let day_old = now_ms.saturating_sub(RETENTION_MS);
     // Only cards that still have their content. SQLite counts a row as written
     // even when the value stays the same, and that count wakes every open watch.
     conn.execute(
         "UPDATE elicitation_records SET record_json=NULL \
          WHERE settled_at_ms<=?1 AND record_json IS NOT NULL",
-        [now_ms.saturating_sub(RETENTION_MS)],
+        [day_old],
     )?;
     // Tells a session or a phone that a card was closed. After a day the card's
     // content is gone, and nobody could do anything with the notice.
     conn.execute(
         "UPDATE access_notices SET status='undelivered',body_json='' \
          WHERE status='pending' AND closed_at_ms<=?1",
-        [now_ms.saturating_sub(RETENTION_MS)],
+        [day_old],
     )?;
     let closed_before = now_ms.saturating_sub(CLOSED_RETENTION_MS);
+    // Deleting history can empty an acknowledged card early. Keep its
+    // outcomes tombstone until a day after settlement. Use the small partial
+    // index, not the date index that also covers a month of unread answers.
     // Delete answers explicitly: do not rely on foreign key enforcement, which
     // an out-of-band SQLite reader may disable when inspecting this database.
     conn.execute(
         "DELETE FROM elicitation_answers WHERE elicitation_id IN \
-         (SELECT elicitation_id FROM elicitation_records WHERE acknowledged=1 AND record_json IS NULL \
+         (SELECT elicitation_id FROM elicitation_records INDEXED BY elicitation_acknowledged_empty \
+          WHERE acknowledged=1 AND record_json IS NULL AND settled_at_ms<=?2 \
           UNION ALL SELECT elicitation_id FROM elicitation_records WHERE settled_at_ms<=?1)",
-        [closed_before],
+        [closed_before, day_old],
     )?;
     conn.execute(
-        "DELETE FROM elicitation_records WHERE acknowledged=1 AND record_json IS NULL",
-        [],
+        "DELETE FROM elicitation_records INDEXED BY elicitation_acknowledged_empty \
+         WHERE acknowledged=1 AND record_json IS NULL AND settled_at_ms<=?1",
+        [day_old],
     )?;
     // Many requesters can't acknowledge: their session has ended, or they only
     // ever read a card by its id.

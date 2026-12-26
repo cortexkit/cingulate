@@ -17,9 +17,18 @@ impl ConsentStore {
             let deleted = tx.execute("DELETE FROM answer_history", [])?;
             tx.execute("DELETE FROM answer_history_agents", [])?;
             tx.execute("DELETE FROM device_names", [])?;
+            // The outcomes feed still needs the settlement position and id for
+            // a day. Keep no card text, requester-supplied key or inputs with it.
             tx.execute(
-                "UPDATE elicitation_records SET record_json=NULL \
-                 WHERE acknowledged=1 AND state<>'pending' AND record_json IS NOT NULL",
+                "UPDATE elicitation_records SET record_json=NULL, dedup_key=NULL \
+                 WHERE acknowledged=1 AND state<>'pending' AND (record_json IS NOT NULL OR dedup_key IS NOT NULL)",
+                [],
+            )?;
+            tx.execute(
+                "UPDATE elicitation_answers SET sealed_inputs_json=NULL, sealed_answer_sha256=NULL \
+                 WHERE elicitation_id IN (SELECT elicitation_id FROM elicitation_records \
+                       WHERE acknowledged=1 AND record_json IS NULL) \
+                 AND (sealed_inputs_json IS NOT NULL OR sealed_answer_sha256 IS NOT NULL)",
                 [],
             )?;
             // Every open state starts with 'pending:', and ';' comes after ':'.

@@ -155,6 +155,35 @@ fn only_what_nobody_needs_any_more_is_deleted() {
 }
 
 #[test]
+fn a_deleted_answer_leaves_only_a_tombstone_until_a_day_after_settlement() {
+    let mut f = Scratch::new();
+    let mut card = marked("Snowdrop");
+    card["dedup_key"] = json!("Snowdrop-key");
+    let id = f.file(card);
+    f.answer(&id, "allow_once", 1001).unwrap();
+    let page = f.db().answers("owner", 0, 1002).unwrap();
+    f.db().ack("owner", page.cursor).unwrap();
+    // Mark the separate input columns as well as the card text.
+    f.sql("UPDATE elicitation_answers SET sealed_inputs_json='[\"Snowdrop-input\"]', sealed_answer_sha256='Snowdrop-digest'");
+    assert!(holds(&on_disk(&f), "Snowdrop"));
+    f.db().delete_history(PERSON, 1003).unwrap();
+    assert!(!holds(&on_disk(&f), "Snowdrop"));
+    assert!(f.db().get_phone(&id, 1003).unwrap().is_none());
+    assert!(f.db().answers("owner", 0, 1003).unwrap().records.is_empty());
+    let expires = 1001 + RETENTION_MS;
+    f.reopen(expires - 1);
+    let outcomes = f.db().outcomes(0, expires - 1).unwrap();
+    assert_eq!(outcomes.cursor, page.cursor);
+    assert_eq!(
+        outcomes.records,
+        [json!({"elicitation_id":id,"state":"expired","settled_at":1001})]
+    );
+    f.db().sweep(expires).unwrap();
+    assert!(f.db().outcomes(0, expires).unwrap().records.is_empty());
+    assert!(f.db().owner(&id).unwrap().is_none());
+}
+
+#[test]
 fn settled_requests_stay_when_nobody_deletes_the_history() {
     let f = Scratch::new();
     let id = marked_ask(&f, "kept");
