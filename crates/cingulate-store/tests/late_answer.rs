@@ -5,63 +5,22 @@
 use std::{
     fs,
     path::PathBuf,
-    sync::{
-        atomic::{AtomicU64, Ordering},
-        Arc, Barrier,
-    },
+    sync::{Arc, Barrier},
 };
 
 use cingulate_decode::{ConsentOption, ConsentRequest};
 use cingulate_store::{
-    ConsentStore, ElicitationRecord, Isolation, RequestIdentity, ScopeIdentity, State,
-    StorageBackend, StorageDescriptor, Subject, MIGRATIONS, MIGRATION_NAMESPACE,
+    ConsentStore, ElicitationRecord, RequestIdentity, ScopeIdentity, State, Subject, MIGRATIONS,
+    MIGRATION_NAMESPACE,
 };
-use rusqlite::{params, Connection};
+use rusqlite::params;
 use serde_json::{json, Value};
 
-static NEXT_TEMP: AtomicU64 = AtomicU64::new(0);
-
-struct Scratch {
-    root: PathBuf,
-    descriptor: StorageDescriptor,
-}
+#[path = "support/store.rs"]
+mod store;
+use store::{request, Scratch};
 
 impl Scratch {
-    fn new() -> Self {
-        let root = std::env::temp_dir().join(format!(
-            "cingulate-late-answer-{}-{}-{}",
-            std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
-                .as_nanos(),
-            NEXT_TEMP.fetch_add(1, Ordering::Relaxed),
-        ));
-        fs::create_dir(&root).unwrap();
-        let descriptor = StorageDescriptor {
-            module_id: "cingulate".into(),
-            storage_namespace: "test".into(),
-            isolation: Isolation::Module,
-            backend: StorageBackend::Sqlite {
-                path: root.join("late.db").to_str().unwrap().into(),
-            },
-        };
-        Self { root, descriptor }
-    }
-
-    fn sql(&self) -> Connection {
-        let StorageBackend::Sqlite { path } = &self.descriptor.backend else {
-            unreachable!()
-        };
-        Connection::open(path).unwrap()
-    }
-
-    fn open(&self, now: i64) -> ConsentStore {
-        ConsentStore::open_with_number_floor(&self.descriptor, now, std::sync::Arc::new(|| 0))
-            .unwrap()
-            .0
-    }
-
     /// Every outbox row as (elicitation_id, purpose, body_json, status).
     fn outbox(&self) -> Vec<(String, String, String, String)> {
         let conn = self.sql();
@@ -83,22 +42,6 @@ impl Scratch {
             .map(|(id, _, body, _)| (id, body))
             .collect()
     }
-}
-
-impl Drop for Scratch {
-    fn drop(&mut self) {
-        fs::remove_dir_all(&self.root).unwrap();
-    }
-}
-
-fn request() -> ConsentRequest {
-    ConsentRequest::decode(
-        serde_json::from_str(include_str!(
-            "../../../test-vectors/elicitation-request-v1/valid/app-grant-once.json"
-        ))
-        .unwrap(),
-    )
-    .unwrap()
 }
 
 fn asker() -> ScopeIdentity {
@@ -265,7 +208,7 @@ fn late_answer_notice_serializes_to_the_pinned_bytes() {
 #[test]
 fn late_answer_notice_says_what_was_asked_and_nothing_else_of_the_card() {
     let scratch = Scratch::new();
-    let store = scratch.open(100);
+    let store = scratch.open(100).0;
     let mut consent = request();
     consent.requester_ref = Some("tool-call-42".into());
     let id = store
@@ -322,7 +265,7 @@ fn what_was_asked_is_one_line_that_names_the_target_once() {
 fn detach_then_settle_queues_exactly_one_late_answer_notice() {
     for settle in ["answer", "expire", "withdraw", "replace"] {
         let scratch = Scratch::new();
-        let store = scratch.open(100);
+        let store = scratch.open(100).0;
         let owner = cerebellum().owner;
         let mut consent = request();
         consent.dedup_key = Some("call-42".into());
@@ -384,7 +327,7 @@ fn detach_then_settle_queues_exactly_one_late_answer_notice() {
 #[test]
 fn repeated_detach_on_a_pending_card_returns_the_current_record() {
     let scratch = Scratch::new();
-    let store = scratch.open(100);
+    let store = scratch.open(100).0;
     let owner = cerebellum().owner;
     let id = create(&store, 100);
     let first = store.detach(&owner, &id, 101).unwrap().value;
@@ -398,7 +341,7 @@ fn repeated_detach_on_a_pending_card_returns_the_current_record() {
 fn settle_then_detach_returns_the_settled_record_unmarked() {
     for settle in ["answer", "expire_at_detach"] {
         let scratch = Scratch::new();
-        let store = scratch.open(100);
+        let store = scratch.open(100).0;
         let owner = cerebellum().owner;
         let id = create(&store, 100);
         let detach_at = if settle == "answer" {
@@ -434,7 +377,7 @@ fn settle_then_detach_returns_the_settled_record_unmarked() {
 #[test]
 fn never_detached_card_queues_no_late_answer_notice() {
     let scratch = Scratch::new();
-    let store = scratch.open(100);
+    let store = scratch.open(100).0;
     let owner = cerebellum().owner;
     let answered = create(&store, 100);
     let withdrawn = create(&store, 100);
@@ -473,7 +416,7 @@ fn never_detached_card_queues_no_late_answer_notice() {
 #[test]
 fn detach_is_raiser_only_and_kind_consent_only() {
     let scratch = Scratch::new();
-    let store = scratch.open(100);
+    let store = scratch.open(100).0;
     let id = create(&store, 100);
     let other = json!(["reserved:plexus", "agent-session"]).to_string();
     for (owner, card) in [(&other, id.as_str()), (&cerebellum().owner, "el_999")] {
@@ -512,7 +455,7 @@ fn detach_is_raiser_only_and_kind_consent_only() {
 #[test]
 fn concurrent_detach_and_answer_classify_every_card_exactly_once() {
     let scratch = Scratch::new();
-    let store = Arc::new(scratch.open(100));
+    let store = Arc::new(scratch.open(100).0);
     let owner = cerebellum().owner;
     for round in 0..40 {
         let id = create(&store, 100);
@@ -597,7 +540,7 @@ fn shared_outbox_migration_upgrades_version_four_keeping_rows_and_order() {
     // The delivered notice keeps its row but not its text.
     assert_eq!(before[0].0, "acc_2");
     before[0].2.clear();
-    let store = scratch.open(100);
+    let store = scratch.open(100).0;
     assert_eq!(scratch.outbox(), before);
     let conn = scratch.sql();
     let detail: (i64, i64, Option<String>) = conn
