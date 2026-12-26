@@ -29,12 +29,14 @@ async fn an_app_shows_the_filed_text_unchanged_before_it_can_approve() {
         include_str!("../fixtures/service-card-previews-v1/short.json"),
         include_str!("../fixtures/service-card-previews-v1/unseen-characters.json"),
         include_str!("../fixtures/service-card-previews-v1/withheld-word.json"),
+        include_str!("../fixtures/service-card-previews-v1/reviewed-connection.json"),
     ] {
         let request: Value = serde_json::from_str(request).unwrap();
         let filed = &request["transient_preview"];
         for app in [local_desktop(), paired_desktop(), paired_phone()] {
             for choice in ["approve", "always_action"] {
                 let f = Fixture::open(Some("m1")).await;
+                card_check::set(&f.handler, "tap").await;
                 let id = f.request(&for_agent(), request.clone()).await;
 
                 let card = on_card(&f, &app, "consent.get", &id, json!({})).await;
@@ -70,19 +72,4 @@ async fn an_app_shows_the_filed_text_unchanged_before_it_can_approve() {
             }
         }
     }
-}
-
-/// For a connection whose texts may be stored, the same text is an ordinary preview.
-#[tokio::test]
-async fn a_stored_preview_is_served_as_filed() {
-    let request: Value = serde_json::from_str(include_str!(
-        "../fixtures/service-card-previews-v1/reviewed-connection.json"
-    ))
-    .unwrap();
-    let f = Fixture::open(Some("m1")).await;
-    let id = f.request(&for_agent(), request.clone()).await;
-    let card = on_card(&f, &paired_phone(), "consent.get", &id, json!({})).await;
-    assert!(request["preview"].is_object() || request["preview"].is_string());
-    assert_eq!(card["preview"], request["preview"]);
-    assert!(card.get("transientPreview").is_none());
 }
