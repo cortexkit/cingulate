@@ -4,6 +4,7 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## Unreleased
 
+- A macOS folder card stays open when another session asks for it while Approvals checks whether the first one ended.
 - Removing a permission no longer says it was already gone when the message bus reconnects during the removal.
 - "Always allow on eligible public sites" can count on all your computers with a tap, like the permission for
   one website, if your setting for everyday approvals is a tap (`everyday` in `cingulate-grant` 0.6.5).

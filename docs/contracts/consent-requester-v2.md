@@ -1246,7 +1246,8 @@ is offered only `deny` and `escalate`. Unavailable answers are omitted.
 no core park notice, no awaiting call (`consent.await` refuses `access_informational`).
 One open card per `(folder, program)` across AFT sessions; a repeat returns the
 open id, and the repeating session becomes the card's `asker` (0.76.0), so the
-card stays when an earlier session ends. AFT withdraws it when the folder becomes readable. After withdrawal a
+card stays when an earlier session ends, even if its liveness check is still in flight.
+AFT withdraws it when the folder becomes readable. After withdrawal a
 new request can create a new card.
 
 Success remains exactly `{elicitation_id: string}`, with an `acc_` id. For tool

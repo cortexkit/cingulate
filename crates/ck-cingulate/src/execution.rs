@@ -37,7 +37,8 @@ impl Handler {
         let mut asked = false;
         let mut interrupted = false;
         for record in page.records {
-            if state.askers.contains(&record.elicitation_id) {
+            let asker = record.asker.as_ref().expect("candidate asker");
+            if state.askers.contains(&record.elicitation_id, asker) {
                 state.after = Some(record.elicitation_id);
                 continue;
             }
@@ -48,8 +49,7 @@ impl Handler {
             }
             let life = tokio::time::timeout(
                 remaining.min(PROBE_BUDGET),
-                self.access_runtime()
-                    .describe_asker(record.asker.as_ref().expect("candidate asker")),
+                self.access_runtime().describe_asker(asker),
             )
             .await;
             asked = true;
@@ -63,7 +63,7 @@ impl Handler {
                     })
                     .await?;
                 }
-                Ok(Ok(ScopeLife::Live(_))) => state.askers.add(&record.elicitation_id, now),
+                Ok(Ok(ScopeLife::Live(_))) => state.askers.add(&record.elicitation_id, asker, now),
                 Ok(Ok(ScopeLife::Unknown)) | Ok(Err(_)) | Err(_) => unavailable = true,
             }
             state.after = Some(record.elicitation_id);

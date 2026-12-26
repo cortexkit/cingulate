@@ -879,12 +879,18 @@ impl ConsentStore {
             Ok(Some(record))
         })
     }
-    pub fn access_asker_gone(&self, id: &str, now: i64) -> Result<Option<AccessMutation>> {
+    pub fn access_asker_gone(
+        &self,
+        id: &str,
+        asker: &ScopeIdentity,
+        now: i64,
+    ) -> Result<Option<AccessMutation>> {
         self.transaction(|tx| {
             let Some(mut record) = load(tx, id)? else {
                 return Ok(None);
             };
-            if !record.pending() {
+            // A shared folder card may have passed to another session during the lookup.
+            if !record.pending() || &record.identity.asker != asker {
                 return Ok(None);
             }
             settle(tx, &mut record, "access_asker_gone", now)?;

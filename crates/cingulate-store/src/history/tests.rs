@@ -388,8 +388,15 @@ fn nothing_is_written_when_nobody_answered() {
     let fonso_gone = f.ask("worker", "b", |_| {});
     f.db().access_head_gone(&fonso_gone, 1011).unwrap().unwrap();
     let asker_gone = f.ask("head", "c", |_| {});
+    let asker = f
+        .db()
+        .access_get(&asker_gone)
+        .unwrap()
+        .unwrap()
+        .identity
+        .asker;
     f.db()
-        .access_asker_gone(&asker_gone, 1011)
+        .access_asker_gone(&asker_gone, &asker, 1011)
         .unwrap()
         .unwrap();
     assert_eq!(f.rows(), []);

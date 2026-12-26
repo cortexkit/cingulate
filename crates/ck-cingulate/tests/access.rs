@@ -2197,6 +2197,43 @@ async fn shared_macos_card_stays_until_the_session_that_asked_last_ends() {
 }
 
 #[tokio::test]
+async fn a_new_asker_of_a_folder_card_gets_its_own_liveness_check() {
+    let f = Fixture::new(true).await;
+    let mut session = stamp("aft", ScopeKind::Head);
+    let card = json!({"kind":"macos_permission","folder":"/shared","program":"Terminal","steps":"Open Settings"});
+    let id = f.ask(&session, card.clone()).await;
+    f.handler.timer_tick().await.unwrap();
+    session.scope.as_mut().unwrap().scope_epoch += 1;
+    assert_eq!(f.ask(&session, card).await, id);
+    *f.runtime.asker_life.lock().unwrap() = Ok(ScopeLife::Gone);
+    f.handler.timer_tick().await.unwrap();
+    f.handler.timer_tick().await.unwrap();
+    assert_eq!(f.get(&id).await["outcome"], "access_asker_gone");
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_late_reply_about_an_ended_session_cannot_close_the_next_sessions_folder_card() {
+    let f = Fixture::new(true).await;
+    let mut session = stamp("aft", ScopeKind::Head);
+    let card = json!({"kind":"macos_permission","folder":"/shared","program":"Terminal","steps":"Open Settings"});
+    let id = f.ask(&session, card.clone()).await;
+    f.runtime
+        .ended_askers
+        .lock()
+        .unwrap()
+        .push(session.scope.as_ref().unwrap().scope_ref.clone());
+    *f.runtime.asker_delay.lock().unwrap() = Duration::from_millis(100);
+    session.scope.as_mut().unwrap().scope_ref = "next-session".into();
+    let (tick, next) = tokio::join!(biased; f.handler.timer_tick(), async {
+        assert_eq!(f.runtime.asker_probes.lock().unwrap().len(), 1);
+        f.ask(&session, card).await
+    });
+    tick.unwrap();
+    assert_eq!(next, id);
+    assert_eq!(f.get(&id).await["state"], "pending:user");
+}
+
+#[tokio::test]
 async fn open_requests_ask_about_their_sessions_at_once_and_then_every_15_seconds() {
     let f = Fixture::new(true).await;
     let id = f.ask(&stamp("aft", ScopeKind::Head), request(None)).await;

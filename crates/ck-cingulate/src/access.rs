@@ -37,18 +37,18 @@ const SESSION_CHECK_MS: i64 = 15_000;
 /// The cards and requests whose session was asked about a moment ago. A new one
 /// isn't in here, so it is checked with the next tick.
 #[derive(Default)]
-pub(super) struct RecentlyChecked(HashMap<String, i64>);
+pub(super) struct RecentlyChecked(HashMap<String, (ScopeIdentity, i64)>);
 
 impl RecentlyChecked {
     pub(super) fn forget_old(&mut self, now: i64) {
         self.0
-            .retain(|_, at| (0..SESSION_CHECK_MS).contains(&now.saturating_sub(*at)));
+            .retain(|_, (_, at)| (0..SESSION_CHECK_MS).contains(&now.saturating_sub(*at)));
     }
-    pub(super) fn contains(&self, id: &str) -> bool {
-        self.0.contains_key(id)
+    pub(super) fn contains(&self, id: &str, scope: &ScopeIdentity) -> bool {
+        self.0.get(id).is_some_and(|(checked, _)| checked == scope)
     }
-    pub(super) fn add(&mut self, id: &str, now: i64) {
-        self.0.insert(id.to_owned(), now);
+    pub(super) fn add(&mut self, id: &str, scope: &ScopeIdentity, now: i64) {
+        self.0.insert(id.to_owned(), (scope.clone(), now));
     }
 }
 
@@ -995,7 +995,7 @@ impl Handler {
             let Some(head) = &record.identity.head else {
                 continue;
             };
-            if record.state != "pending:head" || checked.contains(&record.elicitation_id) {
+            if record.state != "pending:head" || checked.contains(&record.elicitation_id, head) {
                 continue;
             }
             let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
@@ -1007,7 +1007,7 @@ impl Handler {
                 self.access_runtime().describe(head),
             )
             .await;
-            checked.add(&record.elicitation_id, now);
+            checked.add(&record.elicitation_id, head, now);
             if matches!(life, Ok(Ok(ScopeLife::Gone))) {
                 if let Some(record) = self
                     .with_store(|store| {
@@ -1042,7 +1042,8 @@ impl Handler {
         let mut unavailable = false;
         let mut asked = false;
         for record in records {
-            if state.askers.contains(&record.elicitation_id) {
+            let asker = &record.identity.asker;
+            if state.askers.contains(&record.elicitation_id, asker) {
                 state.after = Some(record.elicitation_id);
                 continue;
             }
@@ -1052,7 +1053,7 @@ impl Handler {
             }
             let life = tokio::time::timeout(
                 remaining.min(ASKER_PROBE_BUDGET),
-                self.access_runtime().describe_asker(&record.identity.asker),
+                self.access_runtime().describe_asker(asker),
             )
             .await;
             asked = true;
@@ -1062,6 +1063,7 @@ impl Handler {
                         .with_store(|store| {
                             store.access_asker_gone(
                                 &record.elicitation_id,
+                                asker,
                                 self.inner.options.clock.now_ms(),
                             )
                         })
@@ -1070,7 +1072,7 @@ impl Handler {
                         self.access_changed(&mutation).await;
                     }
                 }
-                Ok(Ok(ScopeLife::Live(_))) => state.askers.add(&record.elicitation_id, now),
+                Ok(Ok(ScopeLife::Live(_))) => state.askers.add(&record.elicitation_id, asker, now),
                 // Not a check: the growing delay below decides about the next one.
                 Ok(Ok(ScopeLife::Unknown)) | Ok(Err(_)) | Err(_) => unavailable = true,
             }
