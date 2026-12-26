@@ -16,32 +16,17 @@ mod support;
 #[allow(dead_code)]
 mod watch_pending;
 
-use std::{fs, path::PathBuf};
+#[path = "support/output.rs"]
+mod output;
 
 #[tokio::main]
 async fn main() {
     let source = support::corpus(config_plan_texts::CORPUS);
-    let args: Vec<_> = std::env::args().skip(1).collect();
-    let (root, check) = match args.as_slice() {
-        [] => (source.clone(), false),
-        [flag] if flag == "--check" => (source.clone(), true),
-        [flag, path] if flag == "--output" => (PathBuf::from(path), false),
-        _ => panic!("usage: generate_config_plan_texts_vectors [--check | --output DIRECTORY]"),
-    };
-    let files = config_plan_texts::generate(&source).await;
-    if !check {
-        fs::create_dir_all(&root).unwrap();
-    }
-    for (name, bytes) in &files {
-        if check {
-            assert_eq!(fs::read(root.join(name)).unwrap(), *bytes, "{name}");
-        } else {
-            fs::write(root.join(name), bytes).unwrap();
-        }
-    }
-    println!(
-        "{} {} files from the Cingulate handler",
-        if check { "Checked" } else { "Generated" },
-        files.len()
-    );
+    output::config_plan(
+        &source,
+        "generate_config_plan_texts_vectors",
+        config_plan_texts::generate(&source),
+        output::ConfigPlanFiles::Complete("files from the Cingulate handler"),
+    )
+    .await;
 }
