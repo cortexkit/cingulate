@@ -54,10 +54,6 @@ pub async fn config_plan(
         [flag, path] if flag == "--output" => (PathBuf::from(path), false),
         _ => panic!("usage: {example} [--check | --output DIRECTORY]"),
     };
-    let with_frozen = matches!(contents, ConfigPlanFiles::WithFrozen(_));
-    if with_frozen {
-        fs::create_dir_all(&root).unwrap();
-    }
     let mut files = generate.await;
     let label = match contents {
         ConfigPlanFiles::WithFrozen(names) => {
@@ -73,21 +69,17 @@ pub async fn config_plan(
             files.insert("SHA256SUMS".into(), sums.into_bytes());
             "files from the Cingulate handler"
         }
-        ConfigPlanFiles::Complete(label) => {
-            if !check {
-                fs::create_dir_all(&root).unwrap();
-            }
-            label
-        }
+        ConfigPlanFiles::Complete(label) => label,
     };
+    if !check {
+        fs::create_dir_all(&root).unwrap();
+    }
     for (name, bytes) in &files {
         let path = root.join(name);
-        if !check {
-            fs::write(path, bytes).unwrap();
-        } else if with_frozen {
-            assert_eq!(fs::read(path).unwrap(), *bytes);
-        } else {
+        if check {
             assert_eq!(fs::read(path).unwrap(), *bytes, "{name}");
+        } else {
+            fs::write(path, bytes).unwrap();
         }
     }
     report(check, files.len(), label);
