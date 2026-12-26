@@ -2106,7 +2106,10 @@ after the hub acknowledges a new entry or returns identical bytes at that key.
 An existing different value is never overwritten. Since 0.78.0, a value with the
 same id and the same `payload_digest` counts as the same permission, signed on
 another device or at another moment: the hub's container stays and takes the place
-of the local one, also on requester reads. For new answers since 0.87.0, Approvals
+of the local one, also on requester reads. A requester can therefore read one container
+right after the answer and later another one, with another signature and, if the times
+of the record differ, another digest. The payload names the computers, so they are the
+same in both. For new answers since 0.87.0, Approvals
 recognises a repeat by the digest of each container as originally answered, even
 after a replacement. For older answers it compares the bytes it still has.
 For any other value Cingulate logs an error and marks the local

@@ -52,7 +52,7 @@ pub struct SignedGrant {
     pub grant_id: String,
     pub record_digest: String,
     /// Two containers with one id and one payload are the same permission, whoever
-    /// signed them and when.
+    /// signed them and when. The payload names the computers too.
     pub payload_digest: String,
     /// The container, in the form in which Approvals writes one itself.
     pub container: Vec<u8>,
