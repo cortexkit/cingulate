@@ -2516,7 +2516,14 @@ async fn execution_reports_and_outcomes_survive_ack_and_restart() {
         json!([])
     );
     for owner in [direct(), carrier(), stamp("reserved:basal")] {
-        ok(&f.handler, &owner, "consent.ack", json!({"cursor":cursor})).await;
+        let page = ok(&f.handler, &owner, "consent.answers", json!({"since":0})).await;
+        ok(
+            &f.handler,
+            &owner,
+            "consent.ack",
+            json!({"cursor":page["cursor"]}),
+        )
+        .await;
     }
     f.reopen(None).await;
     assert_eq!(

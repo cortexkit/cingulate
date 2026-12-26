@@ -409,13 +409,15 @@ fn a_reader_that_is_ahead_of_a_restored_store_misses_no_answer() {
 
     let store = open(5000);
     settle(&store);
-    store.ack(&owner.owner, 5000).unwrap();
+    let page = store.answers(&owner.owner, 0, 100).unwrap();
+    store.ack(&owner.owner, page.cursor).unwrap();
     drop(store);
     fs::copy(path, &backup).unwrap();
     let store = open(9000);
     settle(&store);
     let seen = store.answers(&owner.owner, 5000, 100).unwrap().cursor;
     assert_eq!(seen, 9000);
+    assert_eq!(store.outcomes(0, 100).unwrap().cursor, seen);
     drop(store);
 
     // The clock was wrong before the restore and is right now, so the next
@@ -436,6 +438,87 @@ fn a_reader_that_is_ahead_of_a_restored_store_misses_no_answer() {
     store.ack(&owner.owner, 5001).unwrap();
     let next = store.answers(&owner.owner, 0, 100).unwrap();
     assert!(next.records.is_empty());
+    drop(store);
+
+    // Another owner can bring the global position past the lost one before
+    // either reader returns. Try polling with and without a delayed ack.
+    for late_ack in [false, true] {
+        fs::copy(&backup, path).unwrap();
+        let store = open(6000);
+        let missed = settle(&store);
+        drop(store);
+        let store = open(9001);
+        let other = identity("direct", "other");
+        let card = store.create(&other, request(), 100).unwrap().record;
+        store
+            .answer(&card.elicitation_id, "allow_once", 100)
+            .unwrap();
+        assert_eq!(store.answers(&other.owner, 0, 100).unwrap().cursor, 9001);
+        if late_ack {
+            store.ack(&owner.owner, seen).unwrap();
+            assert!(store.get(&missed, 100).unwrap().is_some());
+        }
+        let answers = store.answers(&owner.owner, seen, 100).unwrap();
+        assert_eq!(answers.cursor, 9001);
+        assert_eq!(answers.records.len(), 1);
+        assert_eq!(answers.records[0]["elicitation_id"], missed);
+        let outcomes = store.outcomes(seen, 100).unwrap();
+        assert_eq!(outcomes.records.len(), 3);
+        assert_eq!(outcomes.records[1]["elicitation_id"], missed);
+    }
+}
+
+#[test]
+fn a_feed_position_survives_upgrade_and_only_a_nonempty_page_advances_it() {
+    let scratch = Scratch::new();
+    let owner = identity("direct", "reader");
+    let settle = |store: &ConsentStore| {
+        let id = store
+            .create(&owner, request(), 100)
+            .unwrap()
+            .record
+            .elicitation_id;
+        store.answer(&id, "allow_once", 101).unwrap();
+        id
+    };
+    let (store, _) = scratch.open(100);
+    let old = settle(&store);
+    drop(store);
+    revert_answer_migration(&scratch.sql());
+    let (store, _) = scratch.open(101);
+    let new = settle(&store);
+    // At migration the last position was 1. A reader with no mark may
+    // acknowledge that far, but must still see the newer settlement.
+    store.ack(&owner.owner, 2).unwrap();
+    assert!(store.get(&old, 101).unwrap().is_none());
+    assert!(store.get(&new, 101).unwrap().is_some());
+    let db = scratch.sql();
+    assert_eq!(store.answers("absent", 0, 101).unwrap().cursor, 2);
+    assert_eq!(count(&db, "answer_feed_positions"), 1);
+    db.execute_batch(
+        "CREATE TRIGGER fail_mark BEFORE INSERT ON answer_feed_positions
+                      BEGIN SELECT RAISE(ABORT, 'no room'); END;",
+    )
+    .unwrap();
+    let page = store.answers(&owner.owner, 2, 101).unwrap();
+    assert_eq!(page.records.len(), 1);
+    assert_eq!(page.records[0]["elicitation_id"], new);
+    db.execute_batch("DROP TRIGGER fail_mark").unwrap();
+    assert_eq!(store.answers(&owner.owner, 2, 101).unwrap(), page);
+    assert!(store
+        .answers(&owner.owner, 2, 101)
+        .unwrap()
+        .records
+        .is_empty());
+    assert_eq!(store.outcomes(1, 101).unwrap().records.len(), 1);
+    assert_eq!(count(&db, "answer_feed_positions"), 3);
+    let writes = store.write_count();
+    assert_eq!(store.answers(&owner.owner, 0, 101).unwrap(), page);
+    assert_eq!(store.write_count(), writes);
+    store.ack(&owner.owner, 2).unwrap();
+    store.sweep(101 + RETENTION_MS).unwrap();
+    assert_eq!(count(&db, "answer_feed_positions"), 2);
+    assert_eq!(count(&db, "answer_feed_positions WHERE feed='outcomes'"), 1);
 }
 
 #[test]

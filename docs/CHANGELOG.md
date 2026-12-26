@@ -33,9 +33,9 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
   still take hours.
 - An answered card says whether the choice counts on all your computers or only on this one. Before, that
   depended on the app that showed the card, so a phone could say something else than the history.
-- After a restore from Backup & Restore, a module gets new answers even if the clock was set back as well. If it
-  has read further than the restored store goes, its feed starts again. Before, it could stay empty for hours.
-  An acknowledgement from before the restore that arrives late hides none of them.
+- After a restore, Approvals remembers how far each service had read at the time of the backup.
+  A service can get an answer again, but another service's newer answers can no longer make it
+  skip an unread one when the clock was set back too. The same limit applies to acknowledgements.
 - A saved-secret card that a newer version filed no longer hides all other cards after the way back to an
   older version: only its computer has no name.
 - The card for a recovery passkey doesn't hide the other cards then, either. Only that card is left out.

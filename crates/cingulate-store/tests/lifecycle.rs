@@ -792,11 +792,19 @@ fn durable_ids_do_not_reuse_any_value_after_settlement_prune_and_restart() {
         let created = store.create(&owner, request(), 100).unwrap();
         assert_eq!(created.record.elicitation_id, format!("el_{}", i + 1));
         assert!(seen.insert(created.record.elicitation_id.clone()));
-        store
-            .withdraw(&owner.owner, &created.record.elicitation_id, 101)
-            .unwrap();
+        if i == 3 {
+            store
+                .answer(&created.record.elicitation_id, "allow_once", 101)
+                .unwrap();
+        } else {
+            store
+                .withdraw(&owner.owner, &created.record.elicitation_id, 101)
+                .unwrap();
+        }
     }
-    store.ack(&owner.owner, 4).unwrap();
+    let page = store.answers(&owner.owner, 0, 101).unwrap();
+    assert_eq!(page.cursor, 4);
+    store.ack(&owner.owner, page.cursor).unwrap();
     store.sweep(101 + RETENTION_MS).unwrap();
     assert!(rows(&scratch.sql(), "elicitation_records").is_empty());
     drop(store);
@@ -1395,8 +1403,11 @@ fn answers_and_outcomes_order_filter_and_global_high_water_survive_ack_and_resta
     assert_eq!(store.answers("no-owner", 0, 101).unwrap().cursor, 3);
     assert!(store.outcomes(3, 101).unwrap().records.is_empty());
     for owner in &owners {
-        store.ack(&owner.owner, 3).unwrap();
+        let page = store.answers(&owner.owner, 0, 101).unwrap();
+        store.ack(&owner.owner, page.cursor).unwrap();
     }
+    // The third reader got an empty page. That doesn't advance its mark.
+    assert!(store.get(&c.elicitation_id, 101).unwrap().is_some());
     assert!(store.get(&a.elicitation_id, 101).unwrap().is_none());
     assert_eq!(
         store
@@ -1417,11 +1428,10 @@ fn answers_and_outcomes_order_filter_and_global_high_water_survive_ack_and_resta
     assert_eq!(store.outcomes(0, 102).unwrap(), outcomes);
     store.sweep(101 + RETENTION_MS).unwrap();
     assert_eq!(store.outcomes(3, 101 + RETENTION_MS).unwrap().cursor, 3);
-    assert!(store
-        .outcomes(0, 101 + RETENTION_MS)
-        .unwrap()
-        .records
-        .is_empty());
+    assert_eq!(
+        store.outcomes(0, 101 + RETENTION_MS).unwrap().records,
+        [json!({"elicitation_id":c.elicitation_id,"state":"expired","settled_at":101})]
+    );
     drop(store);
     let (store, _) = scratch.open(102 + RETENTION_MS);
     let empty = store.outcomes(3, 102 + RETENTION_MS).unwrap();
@@ -1500,19 +1510,26 @@ fn ack_is_cumulative_owner_scoped_and_includes_withdrawals_only_up_to_cursor() {
     let (store, _) = scratch.open(100);
     let a = identity("direct", "a");
     let b = identity("direct", "b");
+    let answered = store.create(&a, request(), 100).unwrap().record;
+    store
+        .answer(&answered.elicitation_id, "allow_once", 100)
+        .unwrap();
     let first = store.create(&a, request(), 100).unwrap().record;
     let second = store.create(&b, request(), 100).unwrap().record;
     let third = store.create(&a, request(), 100).unwrap().record;
     store
         .withdraw(&a.owner, &first.elicitation_id, 101)
         .unwrap();
+    let page = store.answers(&a.owner, 0, 101).unwrap();
+    assert_eq!(page.cursor, 2);
     store
         .answer(&second.elicitation_id, "allow_once", 101)
         .unwrap();
     store
         .answer(&third.elicitation_id, "allow_once", 101)
         .unwrap();
-    store.ack(&a.owner, 2).unwrap();
+    store.ack(&a.owner, page.cursor).unwrap();
+    assert!(store.get(&answered.elicitation_id, 101).unwrap().is_none());
     assert!(store.get(&first.elicitation_id, 101).unwrap().is_none());
     assert!(store.get(&second.elicitation_id, 101).unwrap().is_some());
     assert!(store.get(&third.elicitation_id, 101).unwrap().is_some());
@@ -1541,9 +1558,10 @@ fn acknowledging_the_same_answers_again_wakes_no_watch() {
     store
         .answer(&card.elicitation_id, "allow_once", 101)
         .unwrap();
-    store.ack(&owner.owner, 1).unwrap();
+    let cursor = store.answers(&owner.owner, 0, 101).unwrap().cursor;
+    store.ack(&owner.owner, cursor).unwrap();
     let writes = store.write_count();
-    store.ack(&owner.owner, 1).unwrap();
+    store.ack(&owner.owner, cursor).unwrap();
     assert_eq!(store.write_count(), writes);
 }
 
@@ -1633,7 +1651,8 @@ fn prune_deletes_acknowledged_answers_explicitly_before_record_deletion() {
     store
         .answer(&record.elicitation_id, "allow_once", 101)
         .unwrap();
-    store.ack(&owner.owner, 1).unwrap();
+    let cursor = store.answers(&owner.owner, 0, 101).unwrap().cursor;
+    store.ack(&owner.owner, cursor).unwrap();
     // The trigger observes the order even though the shared-store connection
     // normally enables foreign keys: cascade must never do this deletion for us.
     scratch.sql().execute_batch("CREATE TRIGGER require_explicit_answer_delete BEFORE DELETE ON elicitation_records WHEN EXISTS (SELECT 1 FROM elicitation_answers WHERE elicitation_id=OLD.elicitation_id) BEGIN SELECT RAISE(ABORT,'answer must be deleted first'); END;").unwrap();
@@ -1652,7 +1671,8 @@ fn prune_delete_failure_rolls_back_nulling_and_explicit_answer_delete_together()
     store
         .answer(&record.elicitation_id, "allow_once", 101)
         .unwrap();
-    store.ack(&owner.owner, 1).unwrap();
+    let cursor = store.answers(&owner.owner, 0, 101).unwrap().cursor;
+    store.ack(&owner.owner, cursor).unwrap();
     scratch.sql().execute_batch("CREATE TRIGGER fail_prune BEFORE DELETE ON elicitation_records BEGIN SELECT RAISE(ABORT,'injected prune failure'); END;").unwrap();
     let before = snapshot(&scratch);
     assert!(store
@@ -1846,11 +1866,22 @@ fn pending_revision_migrates_existing_cards_without_rewriting_them() {
     assert_eq!(store.pending_revision().unwrap(), 1);
 }
 
-/// Take back migrations 37 onward, for tests that rebuild an older schema by hand.
-fn revert_long_running_store_migration(conn: &Connection) {
+fn revert_answer_migration(conn: &Connection) {
     conn.execute_batch(
         "ALTER TABLE grant_card_outbox DROP COLUMN answered_sha256;
-         ALTER TABLE elicitation_records DROP COLUMN option_grants;
+         DROP TRIGGER forget_answer_reader;
+         DROP INDEX elicitation_records_owner;
+         DROP TABLE answer_feed_positions;
+         DELETE FROM cortexkit_schema_version WHERE namespace='cingulate' AND version=44;",
+    )
+    .unwrap();
+}
+
+/// Take back migrations 37 onward, for tests that rebuild an older schema by hand.
+fn revert_long_running_store_migration(conn: &Connection) {
+    revert_answer_migration(conn);
+    conn.execute_batch(
+        "ALTER TABLE elicitation_records DROP COLUMN option_grants;
          DROP TABLE answer_history;
          DROP TABLE answer_history_agents;
          DROP TABLE device_names;

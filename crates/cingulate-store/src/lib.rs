@@ -279,7 +279,7 @@ pub const MIGRATIONS: [Migration; 44] = [
     },
     Migration {
         version: 44,
-        statements: include_str!("../migrations/044_grant_answer.sql"),
+        statements: include_str!("../migrations/044_answers.sql"),
     },
 ];
 
@@ -1989,15 +1989,13 @@ impl ConsentStore {
         self.read(|conn| {
             let tx = conn.unchecked_transaction()?;
             let mut cursor = last_position(&tx)?;
-            // This store never gave out such a position, so an older copy has taken
-            // the place of the one that did. Its reader has to start again, or it
-            // misses what is settled until the positions have caught up.
-            let since = if since > cursor { 0 } else { since };
-            let mut stmt = tx.prepare(if owner.is_some() {
-                OWNER_FEED
-            } else {
-                OUTCOMES_FEED
-            })?;
+            let (feed, reader, sql) = match owner {
+                Some(owner) => ("answers", owner, OWNER_FEED),
+                None => ("outcomes", "", OUTCOMES_FEED),
+            };
+            let served = served_position(&tx, feed, reader)?;
+            let since = since.min(served);
+            let mut stmt = tx.prepare(sql)?;
             let mut rows = stmt.query(params![since, owner])?;
             let mut records = Vec::new();
             let mut bytes = 0;
@@ -2043,6 +2041,18 @@ impl ConsentStore {
             drop(rows);
             drop(stmt);
             tx.commit()?;
+            // Write separately: a full disk may cause a repeat, but must not
+            // keep a reader from getting the answers it came for.
+            if !records.is_empty() && cursor > served {
+                if let Err(error) = conn.execute(
+                    "INSERT INTO answer_feed_positions (feed,owner,position) VALUES (?1,?2,?3) \
+                     ON CONFLICT(feed,owner) DO UPDATE SET position=excluded.position \
+                     WHERE position<excluded.position",
+                    params![feed, reader, cursor],
+                ) {
+                    tracing::warn!(%error, "could not remember the feed position; answers may repeat");
+                }
+            }
             Ok(Feed {
                 records,
                 cursor,
@@ -2059,11 +2069,7 @@ impl ConsentStore {
             ));
         }
         self.transaction(|tx| {
-            // This store never gave out such a position (see `feed`), so whoever sends it
-            // hasn't read the answers that are here.
-            if cursor > last_position(tx)? {
-                return Ok(());
-            }
+            let cursor = cursor.min(served_position(tx, "answers", owner)?);
             tx.execute(
                 // A repeat must not write: every written row wakes all open watches, even
                 // if its value stays the same.
@@ -2574,7 +2580,18 @@ fn close_notices(conn: &Connection, id: &str, now_ms: i64) -> Result<()> {
     Ok(())
 }
 
-/// The highest position in the answer feeds that this store has ever given out.
+/// A restored reader cannot have read beyond the last page served to it
+/// in this copy, even if other settlements have caught up with its cursor.
+fn served_position(conn: &Connection, feed: &str, owner: &str) -> Result<i64> {
+    Ok(conn.query_row(
+        "SELECT COALESCE((SELECT position FROM answer_feed_positions WHERE feed=?1 AND owner=?2), \
+                         (SELECT position FROM answer_feed_positions WHERE feed='baseline' AND owner=''))",
+        params![feed, owner],
+        |row| row.get(0),
+    )?)
+}
+
+/// The global high-water position, also for an empty page.
 fn last_position(conn: &Connection) -> Result<i64> {
     Ok(conn.query_row(
         "SELECT COALESCE((SELECT seq FROM sqlite_sequence WHERE name='elicitation_answers'),0)",
