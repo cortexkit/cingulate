@@ -118,11 +118,10 @@ fn the_catalog_cannot_replace_the_database_itself() {
     let start = Start::new();
     fs::create_dir_all(start.folder()).unwrap();
     fs::write(start.catalog(), b"existing database").unwrap();
-    let mut descriptor = storage_descriptor(None, start.data_home());
-    descriptor.backend = cingulate_store::StorageBackend::Sqlite {
-        path: start.catalog().to_str().unwrap().into(),
-    };
-    ck_cingulate::engram::bootstrap_catalog(&descriptor);
+    // Not `bootstrap_catalog`: its warning here could be the first one of this
+    // process, and then the test that reads the warning may not see its own.
+    let error = ck_cingulate::engram::write_catalog(&start.catalog()).unwrap_err();
+    assert_eq!(error.kind(), std::io::ErrorKind::InvalidInput);
     assert_eq!(fs::read(start.catalog()).unwrap(), b"existing database");
 }
 

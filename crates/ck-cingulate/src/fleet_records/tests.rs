@@ -205,8 +205,17 @@ async fn approval(handler: &Handler) -> (Vec<u8>, Value) {
     .unwrap();
     let example = &vectors["approvals"]["p256"];
     let guard = stamp("filer", Some("plexus"), None);
+    let mut request = example["file"]["params"].clone();
+    // The sample's record names a computer as its issuer, as only the first
+    // samples did. Nothing can publish such a record again.
+    let record = URL_SAFE_NO_PAD
+        .decode(request["grant"]["record_b64url"].as_str().unwrap())
+        .unwrap();
+    let mut record: Value = serde_json::from_slice(&record).unwrap();
+    record["issuer"] = "plexus".into();
+    request["grant"]["record_b64url"] = URL_SAFE_NO_PAD.encode(record.to_string()).into();
     let filed = handler
-        .dispatch(&guard, "consent.request", example["file"]["params"].clone())
+        .dispatch(&guard, "consent.request", request)
         .await
         .unwrap();
     let mut approve = example["approve"]["params"].clone();
