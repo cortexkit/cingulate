@@ -98,6 +98,68 @@ async fn a_card_that_is_not_everyday_ignores_the_setting() {
 }
 
 #[tokio::test]
+async fn a_yes_to_sending_private_content_follows_the_setting_only_on_everyday_cards() {
+    let f = Fixture::open(None).await;
+    for (recorded, everyday, choices) in [
+        (
+            include_str!("../fixtures/service-private-content-v1/private-content-card.json"),
+            false,
+            ["allow_run", "allow_24h"].as_slice(),
+        ),
+        (
+            include_str!(
+                "../fixtures/service-private-content-v1/private-content-card-project.json"
+            ),
+            false,
+            &["allow_run", "allow_24h", "allow_always"],
+        ),
+        (
+            include_str!(
+                "../fixtures/service-private-content-v1/private-content-card-everyday.json"
+            ),
+            true,
+            &["allow_run", "allow_24h"],
+        ),
+        (
+            include_str!(
+                "../fixtures/service-private-content-v1/private-content-card-project-everyday.json"
+            ),
+            true,
+            &["allow_run", "allow_24h", "allow_always"],
+        ),
+    ] {
+        let recorded: Value = serde_json::from_str(recorded).unwrap();
+        assert_eq!(recorded["method"], "consent.request");
+        let filing = &recorded["params"];
+        let offered = filing["options"].as_array().unwrap();
+        assert_eq!(offered.len(), choices.len() + 1);
+        for choice in choices {
+            for setting in ["tap", "tap_and_check"] {
+                let needs_check = everyday && setting == "tap_and_check";
+                f.set_card_check(setting).await;
+                let id = f.request(&direct(), filing.clone()).await;
+                let card = f.phone_card(&id).await;
+                assert_eq!(card["requirePresence"] == true, needs_check);
+                let tapped = f.phone_answer(&id, choice, false).await;
+                if needs_check {
+                    assert_eq!(tapped["code"], "elicitation_presence_required");
+                    assert_eq!(f.phone_answer(&id, choice, true).await["ok"], true);
+                } else {
+                    assert_eq!(tapped["ok"], true, "{choice}: {setting}");
+                }
+                let read = f.get(&id).await;
+                assert_eq!(read["answered_choice_id"], *choice);
+                assert_eq!(read["presence"] == "verified", needs_check);
+
+                // A no needs no check.
+                let id = f.request(&direct(), filing.clone()).await;
+                assert_eq!(f.phone_answer(&id, "deny", false).await["ok"], true);
+            }
+        }
+    }
+}
+
+#[tokio::test]
 async fn a_check_that_the_filing_asks_for_is_needed_under_every_setting() {
     let f = Fixture::open(None).await;
     let mut filing = everyday();
