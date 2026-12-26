@@ -13,6 +13,8 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
   was then signed again without the card. The service's list of answers would have stopped at it for a day.
 - Sending the same answer again still works when another device shared the permission first.
 - A late reply about a permission signed before no longer stops the newly signed one from being sent.
+- A permission is no longer sent just after its delivery deadline. Every computer would refuse it, while
+  Approvals would count it as sent.
 - The first start prepares the store once (schema 44). An older version then refuses to open it.
 - A saved-secret card that a newer version filed no longer hides all other cards after the way back to an
   older version: only its computer has no name.

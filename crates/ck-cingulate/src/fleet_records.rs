@@ -207,10 +207,15 @@ impl Handler {
         &self,
         bucket: &dyn RecordsBucket,
     ) -> Result<Option<Duration>, Refusal> {
-        let Some(row) = self.with_store(|store| store.next_pending_grant()).await? else {
+        let clock = &self.inner.options.clock;
+        // The time under the store's lock, which can take a while to get.
+        let Some(row) = self
+            .with_store(|store| store.next_pending_grant(clock.now_ms()))
+            .await?
+        else {
             return Ok(None);
         };
-        let now = self.inner.options.clock.now_ms();
+        let now = clock.now_ms();
         if row.retry_at_ms > now {
             return Ok(Some(Duration::from_millis(
                 row.retry_at_ms.saturating_sub(now) as u64,

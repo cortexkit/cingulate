@@ -360,10 +360,32 @@ async fn a_record_past_its_delivery_deadline_leaves_the_queue_for_good() {
     assert_eq!(outbox(&dir).0, "expired");
     let hub = hub.0.lock().unwrap();
     assert!(hub.values.is_empty());
-    assert!(
-        hub.grant_writes <= writes + 1,
-        "at most one try was under way"
+    assert_eq!(hub.grant_writes, writes);
+}
+
+#[tokio::test(start_paused = true)]
+async fn no_attempt_starts_after_the_deadline_even_if_no_sweep_has_run() {
+    let dir = tempfile::tempdir().unwrap();
+    let clock = Arc::new(TestClock(tokio::time::Instant::now()));
+    let handler = open(&dir, clock.clone()).await;
+    let container: Value = serde_json::from_slice(&approve(&handler).await).unwrap();
+    let deadline = container["record"]["deliver_until_ms"].as_i64().unwrap();
+    let hub = FakeBucket::default();
+    hub.0.lock().unwrap().down = true;
+    tokio::time::advance(Duration::from_millis((deadline - clock.now_ms()) as u64)).await;
+    handler.publish_next_grant(&hub).await.unwrap();
+    assert_eq!(
+        hub.0.lock().unwrap().grant_writes,
+        1,
+        "the deadline itself is in time"
     );
+
+    // The next attempt is due a second later, when the hub is back.
+    hub.0.lock().unwrap().down = false;
+    tokio::time::advance(Duration::from_secs(1)).await;
+    assert_eq!(handler.publish_next_grant(&hub).await.unwrap(), None);
+    assert_eq!(hub.0.lock().unwrap().grant_writes, 1);
+    assert_eq!(outbox(&dir).0, "expired");
 }
 
 /// An unsigned record of a batch card. The payload has exactly `size` bytes, or

@@ -733,7 +733,7 @@ fn grant_publishing_migration_preserves_existing_outbox_rows() {
     )
     .unwrap();
     let (store, _) = scratch.open(100);
-    let pending = store.next_pending_grant().unwrap().unwrap();
+    let pending = store.next_pending_grant(100).unwrap().unwrap();
     assert_eq!(pending.id, "pending");
     assert_eq!(pending.container, [0, 1]);
     assert_eq!((pending.retry_at_ms, pending.failed_attempts), (0, 0));
@@ -744,7 +744,7 @@ fn grant_publishing_migration_preserves_existing_outbox_rows() {
             cingulate_store::GrantOutboxResult::Conflict,
         )
         .unwrap();
-    assert!(store.next_pending_grant().unwrap().is_none());
+    assert!(store.next_pending_grant(100).unwrap().is_none());
     let conn = scratch.sql();
     let mut statement = conn.prepare("SELECT elicitation_id, container, state, published_at_ms FROM grant_card_outbox ORDER BY elicitation_id").unwrap();
     let entries: Vec<(String, Vec<u8>, String, Option<i64>)> = statement
@@ -781,14 +781,14 @@ fn a_late_delivery_result_cannot_finish_or_delay_a_new_signature() {
         Retry { at_ms: 120 },
     ] {
         store.finish_grant_attempt("g", &[1], result).unwrap();
-        let next = store.next_pending_grant().unwrap().unwrap();
+        let next = store.next_pending_grant(100).unwrap().unwrap();
         assert_eq!(next.container, [2]);
         assert_eq!((next.retry_at_ms, next.failed_attempts), (0, 0));
     }
     store
         .finish_grant_attempt("g", &[2], Published { at_ms: 130 })
         .unwrap();
-    assert!(store.next_pending_grant().unwrap().is_none());
+    assert!(store.next_pending_grant(100).unwrap().is_none());
 }
 
 #[test]
@@ -810,7 +810,7 @@ fn outbox_keeps_one_row_per_grant_and_several_per_card() {
         )
         .is_err());
     let (store, _) = scratch.open(100);
-    assert_eq!(store.next_pending_grant().unwrap().unwrap().id, "a");
+    assert_eq!(store.next_pending_grant(100).unwrap().unwrap().id, "a");
 }
 
 #[test]

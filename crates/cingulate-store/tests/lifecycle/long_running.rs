@@ -659,7 +659,7 @@ fn work_put_off_by_a_clock_that_was_ahead_is_due_again() {
         store.sweep(now).unwrap();
         (
             store.access_notices(now).unwrap().len(),
-            store.next_pending_grant().unwrap().unwrap().retry_at_ms <= now,
+            store.next_pending_grant(now).unwrap().unwrap().retry_at_ms <= now,
             store.grant_revokes_due(now - RETENTION_MS).unwrap().len(),
         )
     };

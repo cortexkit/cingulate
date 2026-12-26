@@ -54,9 +54,12 @@ pub(crate) fn expire(conn: &Connection, now_ms: i64) -> Result<()> {
 
 impl ConsentStore {
     /// Oldest eligible row first; a deferred row cannot block a new approval.
-    pub fn next_pending_grant(&self) -> Result<Option<PendingGrant>> {
-        self.read(|conn| {
-            Ok(conn.query_row(
+    /// Whatever is past its deadline leaves the queue here too, because the next
+    /// sweep can come later than the next attempt.
+    pub fn next_pending_grant(&self, now_ms: i64) -> Result<Option<PendingGrant>> {
+        self.transaction(|tx| {
+            expire(tx, now_ms)?;
+            Ok(tx.query_row(
                 "SELECT grant_id, container, retry_at_ms, failed_attempts FROM grant_card_outbox \
                  WHERE state='unpublished' ORDER BY retry_at_ms, grant_id LIMIT 1",
                 [],
