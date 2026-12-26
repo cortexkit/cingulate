@@ -5,6 +5,7 @@ and [phone v2](../../docs/contracts/consent-phone-v2.md) contracts. It is a
 complete revision of [v1](../tool-permission-v1/README.md), which is unchanged.
 Each `*-request.json` is a framed request; its `*-reply.json` is untouched real
 handler response bytes. `bind-stamps.json` supplies the trusted fixture identity.
+Agent Coordination's scope owner and relay principal use `prefrontal`.
 The clock is fixed at 1000 ms and every generation uses a fresh scratch store.
 The macOS fixture explicitly models macOS even on Linux.
 

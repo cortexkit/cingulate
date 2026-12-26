@@ -139,7 +139,7 @@ async fn the_kind_of_an_app_comes_from_its_route_and_only_apps_are_remembered() 
         (route(Principal::Direct, "local", Some("another-app")), None),
         (route(Principal::Direct, "local", None), None),
         (route(Principal::Direct, "fed-phone:x", None), None),
-        (module("prefrontal-core"), None),
+        (module("prefrontal"), None),
         (module("claustrum"), None),
         (operator(), None),
     ];

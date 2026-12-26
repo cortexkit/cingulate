@@ -57,7 +57,7 @@ impl TestDaemon {
 
         let control_handler = Arc::new(
             ControlHandler::new(Arc::new(Registry::default()))
-                .with_scope_authority_owners(vec!["prefrontal-core".into(), "prefrontal".into()])
+                .with_scope_authority_owners(vec!["prefrontal".into()])
                 .with_supervisor(supervisor),
         );
         let router = Arc::new(Router::with_control_handler(control_handler));

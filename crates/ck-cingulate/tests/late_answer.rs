@@ -67,14 +67,9 @@ fn stamped(module: &str, handle: u16) -> Stamp {
         )
         .with_principal(principal(module))
         .with_scope(
-            ScopeStamp::new(
-                principal("prefrontal-core"),
-                "sc_head_alf",
-                3,
-                ScopeKind::Head,
-            )
-            .with_attributes(ScopeAttributes::new().with_agent_id(Some("agent-alf".into())))
-            .with_owner_authorized(true),
+            ScopeStamp::new(principal("prefrontal"), "sc_head_alf", 3, ScopeKind::Head)
+                .with_attributes(ScopeAttributes::new().with_agent_id(Some("agent-alf".into())))
+                .with_owner_authorized(true),
         ),
     )
 }
@@ -100,7 +95,7 @@ fn phone() -> Stamp {
     )
 }
 fn core() -> Stamp {
-    Stamp::from_principal(Some(&principal("prefrontal-core")))
+    Stamp::from_principal(Some(&principal("prefrontal")))
 }
 fn card() -> Value {
     serde_json::from_str(include_str!(

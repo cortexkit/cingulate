@@ -102,7 +102,7 @@ async fn whoever_may_list_the_open_cards_may_read_the_history() {
         ),
         (
             "orchestrator",
-            route(module("prefrontal-core"), "core", None),
+            route(module("prefrontal"), "core", None),
             false,
         ),
         ("module", route(module("aft"), "aft", None), false),

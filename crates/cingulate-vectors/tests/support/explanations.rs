@@ -39,7 +39,7 @@ pub async fn generate() -> BTreeMap<String, Vec<u8>> {
     let mut files = BTreeMap::new();
     for (prefix, kind) in [("flow-install", "flow_install"), ("package", "package")] {
         let fixture = Fixture::open(None).await;
-        let core = stamp("reserved:prefrontal-core");
+        let core = stamp("reserved:prefrontal");
         let params = body(kind, true);
         files.insert(
             format!("{prefix}-request.json"),

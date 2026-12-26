@@ -124,14 +124,9 @@ async fn cases() -> Value {
     let aft = daemon
         .bind_route(
             bind(3, 5, "aft", principal("aft")).with_scope(
-                ScopeStamp::new(
-                    principal("prefrontal-core"),
-                    "sample-head",
-                    7,
-                    ScopeKind::Head,
-                )
-                .with_attributes(ScopeAttributes::new().with_agent_id(Some("agent-alf".into())))
-                .with_owner_authorized(true),
+                ScopeStamp::new(principal("prefrontal"), "sample-head", 7, ScopeKind::Head)
+                    .with_attributes(ScopeAttributes::new().with_agent_id(Some("agent-alf".into())))
+                    .with_owner_authorized(true),
             ),
         )
         .await;

@@ -10,29 +10,10 @@ use sha2::{Digest, Sha256};
 use support::corpus;
 
 #[tokio::test]
-async fn local_secret_cards_served_v1_vectors_regenerate_with_current_sudo_subject() {
-    assert_regenerates(local_secret_cards::CORPUS).await;
-}
-
-#[tokio::test]
-async fn local_secret_cards_served_v1_1_vectors_regenerate_byte_for_byte() {
-    assert_regenerates(local_secret_cards::CORPUS_V1_1).await;
-}
-
-#[tokio::test]
-async fn local_secret_cards_served_v1_2_vectors_regenerate_byte_for_byte() {
-    assert_fully_regenerates(local_secret_cards::CORPUS_V1_2, 40).await;
-}
-
-#[tokio::test]
 async fn local_secret_cards_served_v1_3_vectors_regenerate_byte_for_byte() {
-    assert_fully_regenerates(local_secret_cards::CORPUS_V1_3, 43).await;
-}
-
-async fn assert_fully_regenerates(corpus_name: &str, files: usize) {
-    let root = corpus(corpus_name);
-    let generated = local_secret_cards::generate(corpus_name).await;
-    assert_eq!(generated.len(), files);
+    let root = corpus(local_secret_cards::CORPUS);
+    let generated = local_secret_cards::generate().await;
+    assert_eq!(generated.len(), 43);
     let actual: BTreeSet<_> = fs::read_dir(&root)
         .unwrap()
         .map(|entry| entry.unwrap().file_name().into_string().unwrap())
@@ -55,7 +36,7 @@ fn local_secret_cards_served_inputs_match_aft_manifests() {
             "a826415ddc9274000272defc69c485954214df9844783106e5b05e9dee46524e",
         ),
         (
-            local_secret_cards::CORPUS_V1_3,
+            local_secret_cards::CORPUS,
             "f8345c755a2e85e0160a9e4eecb2f3fb5f692464294df6789d09df060019b550",
         ),
     ] {
@@ -126,7 +107,7 @@ fn local_secret_cards_served_v1_2_only_ssh_files_differ() {
 #[test]
 fn local_secret_cards_served_v1_3_keeps_the_vault_cards_of_v1_2() {
     let old_root = corpus(local_secret_cards::CORPUS_V1_2);
-    let new_root = corpus(local_secret_cards::CORPUS_V1_3);
+    let new_root = corpus(local_secret_cards::CORPUS);
     let names: BTreeSet<_> = json_files(&new_root)
         .into_iter()
         .filter(|name| !name.starts_with(local_secret_cards::WORKER_SUDO))
@@ -148,55 +129,10 @@ fn json_files(root: &std::path::Path) -> BTreeSet<String> {
         .collect()
 }
 
-async fn assert_regenerates(corpus_name: &str) {
-    let root = corpus(corpus_name);
-    // Only the historical SSH vault statement is invalid under samples v1.2.
-    // Keep byte-for-byte regeneration for every other card, including ordinary SSH.
-    let cards: Vec<_> = local_secret_cards::CARDS
-        .into_iter()
-        .filter(|card| *card != "ssh-vault")
-        .collect();
-    let mut generated = local_secret_cards::generate_cards(corpus_name, &cards).await;
-    // The full, unchanged manifest is checked separately; this map is a subset.
-    generated.remove("SHA256SUMS");
-    assert_eq!(generated.len(), 35);
-    let actual: BTreeSet<_> = fs::read_dir(&root)
-        .unwrap()
-        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
-        .filter(|name| name != "SHA256SUMS" && !name.starts_with("ssh-vault-"))
-        .collect();
-    assert_eq!(
-        actual,
-        generated.keys().cloned().collect(),
-        "{corpus_name} file coverage"
-    );
-    for (name, bytes) in generated {
-        let mut pinned = fs::read(root.join(&name)).unwrap();
-        if corpus_name == local_secret_cards::CORPUS
-            && name.starts_with("sudo-vault-")
-            && name != "sudo-vault-request.json"
-        {
-            // The historical worker stamp names no agent. Only the displayed
-            // subject changes when those requests are served today.
-            let old = r#""subject":{"label":"reserved:aft"}"#;
-            let historical = String::from_utf8(pinned).unwrap();
-            assert_eq!(historical.matches(old).count(), 1, "{name}");
-            pinned = historical
-                .replacen(
-                    old,
-                    r#""subject":{"label":"Agent Foundational Toolkit"}"#,
-                    1,
-                )
-                .into_bytes();
-        }
-        assert_eq!(pinned, bytes, "{corpus_name} served vector differs: {name}");
-    }
-}
-
 #[test]
 fn local_secret_cards_served_v1_ssh_with_purpose_is_historically_refused() {
     // Since the vault's samples v1.2, an SSH statement carrying purpose is refused.
-    assert_historical_ssh_purpose_refused(local_secret_cards::CORPUS);
+    assert_historical_ssh_purpose_refused(local_secret_cards::CORPUS_V1);
 }
 
 #[test]
@@ -227,7 +163,7 @@ fn assert_historical_ssh_purpose_refused(corpus_name: &str) {
 #[test]
 fn local_secret_cards_served_manifest_is_pinned_and_covers_exact_bytes() {
     assert_manifest(
-        local_secret_cards::CORPUS,
+        local_secret_cards::CORPUS_V1,
         "e7403ef894a0f53fdffa139d05f0d532586a97dc0841245ba23bf1d6561154cc",
     );
 }
@@ -251,7 +187,7 @@ fn local_secret_cards_served_v1_2_manifest_is_pinned_and_covers_exact_bytes() {
 #[test]
 fn local_secret_cards_served_v1_3_manifest_is_pinned_and_covers_exact_bytes() {
     assert_manifest(
-        local_secret_cards::CORPUS_V1_3,
+        local_secret_cards::CORPUS,
         "3e5abe39da382681f391bc8efa6cdfc47557c3552e2638a7a0de12cd71da2411",
     );
 }

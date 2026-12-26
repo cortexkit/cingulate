@@ -1,7 +1,7 @@
 # Settled consent phone reads after acknowledgment, v1
 
 These vectors submit the package request from `consent-package-card-v1` as
-`reserved:prefrontal-core` through Cingulate's real handler, settle each card,
+`reserved:prefrontal` through Cingulate's real handler, settle each card,
 read `consent.answers` and acknowledge its cursor as core, then capture the phone
 `consent.get` result. Each scenario uses fresh scratch storage and the fixed clock
 from the vector fixture. The generator captures raw success replies; the pruned

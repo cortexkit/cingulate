@@ -17,10 +17,14 @@ use crate::{
 
 use crate::secret_use;
 
-pub const CORPUS: &str = "local-secret-cards-served-v1";
+/// The set that is recorded from the handler. The ones before it keep their bytes.
+pub const CORPUS: &str = "local-secret-cards-served-v1.3";
+#[allow(dead_code)]
+pub const CORPUS_V1: &str = "local-secret-cards-served-v1";
+#[allow(dead_code)]
 pub const CORPUS_V1_1: &str = "local-secret-cards-served-v1.1";
+#[allow(dead_code)]
 pub const CORPUS_V1_2: &str = "local-secret-cards-served-v1.2";
-pub const CORPUS_V1_3: &str = "local-secret-cards-served-v1.3";
 pub const WORKER_SUDO: &str = "sudo-vault-worker";
 pub const CARDS: [&str; 7] = [
     "sudo-typed",
@@ -31,7 +35,6 @@ pub const CARDS: [&str; 7] = [
     "git-push",
     "git-fetch",
 ];
-const FILED_AT_MS: i64 = 1_800_000_000_000;
 
 fn requester_stamp() -> Stamp {
     Stamp::from_bind(
@@ -45,13 +48,13 @@ fn requester_stamp() -> Stamp {
         .with_principal(worker::principal("aft"))
         .with_scope(
             ScopeStamp::new(
-                worker::principal("prefrontal-core"),
+                worker::principal("prefrontal"),
                 "fake-agent",
                 7,
                 ScopeKind::Worker,
             )
             .with_parent(Some(ScopeParent::new(
-                worker::principal("prefrontal-core"),
+                worker::principal("prefrontal"),
                 "sc_head_alf",
                 7,
             )))
@@ -104,11 +107,6 @@ async fn served(fixture: &Fixture, surface: &Stamp, method: &str, params: Value)
     }
 }
 
-#[allow(dead_code)]
-pub async fn generate(corpus_name: &str) -> BTreeMap<String, Vec<u8>> {
-    generate_cards(corpus_name, &CARDS).await
-}
-
 async fn worker_sudo(head_request: &[u8]) -> BTreeMap<String, Vec<u8>> {
     let mut stamp = secret_use::filer_with_scope(
         "aft",
@@ -154,30 +152,25 @@ async fn worker_sudo(head_request: &[u8]) -> BTreeMap<String, Vec<u8>> {
     ])
 }
 
-pub async fn generate_cards(corpus_name: &str, cards: &[&str]) -> BTreeMap<String, Vec<u8>> {
-    assert!(matches!(
-        corpus_name,
-        CORPUS | CORPUS_V1_1 | CORPUS_V1_2 | CORPUS_V1_3
-    ));
-    let after_v1 = corpus_name != CORPUS;
-    let root = corpus(corpus_name);
+pub async fn generate() -> BTreeMap<String, Vec<u8>> {
+    let root = corpus(CORPUS);
     let mut files = BTreeMap::new();
     let desktop = desktop_stamp("sample-desktop");
     let phone = phone_stamp();
     let features = json!({"clientFeatures":["secret-use-approval"]});
-    for &card in cards {
+    for card in CARDS {
         let input_name = format!("{card}-request.json");
         let input = fs::read(root.join(&input_name)).unwrap();
         let params: Value = serde_json::from_slice(&input).unwrap();
         let vault = params["kind"] == "secret_use";
-        // Vault statements since v1.1 bind a head scope, not the ordinary worker.
+        // The vault's statements bind a head scope, not the ordinary worker.
         // Keep route identity fixed independently of the request body.
         let requester = match card {
-            "sudo-vault" if after_v1 => secret_use::filer("aft", Some("agent-A")),
-            "ssh-vault" if after_v1 => secret_use::filer("aft", None),
+            "sudo-vault" => secret_use::filer("aft", Some("agent-A")),
+            "ssh-vault" => secret_use::filer("aft", None),
             _ => requester_stamp(),
         };
-        let fixture = if after_v1 && vault {
+        let fixture = if vault {
             secret_use::fixture().await
         } else {
             Fixture::open(None).await
@@ -185,11 +178,7 @@ pub async fn generate_cards(corpus_name: &str, cards: &[&str]) -> BTreeMap<Strin
         fixture
             .handler
             .set_access_runtime(worker::Runtime::new(Ok(ScopeLife::Live(worker::head()))));
-        fixture.clock.set(if after_v1 {
-            secret_use::NOW
-        } else {
-            FILED_AT_MS
-        });
+        fixture.clock.set(secret_use::NOW);
         fixture.pin_store_instance(INSTANCE);
 
         let mut desktop_watch =
@@ -263,9 +252,7 @@ pub async fn generate_cards(corpus_name: &str, cards: &[&str]) -> BTreeMap<Strin
             HandlerOutcome::Streamed
         ));
     }
-    if corpus_name == CORPUS_V1_3 && cards.contains(&"sudo-vault") {
-        files.extend(worker_sudo(&files["sudo-vault-request.json"]).await);
-    }
+    files.extend(worker_sudo(&files["sudo-vault-request.json"]).await);
     files.insert(
         "README.md".into(),
         fs::read(root.join("README.md")).unwrap(),

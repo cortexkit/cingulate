@@ -49,7 +49,7 @@ fn scoped(owner: &str, kind: ScopeKind, attributes: ScopeAttributes) -> Stamp {
 
 fn agent_route() -> Stamp {
     scoped(
-        "prefrontal-core",
+        "prefrontal",
         ScopeKind::Head,
         ScopeAttributes::new().with_agent_id(Some("agent-alf".into())),
     )

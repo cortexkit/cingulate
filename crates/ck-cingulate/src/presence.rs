@@ -67,7 +67,7 @@ impl Stamp {
                 "federated routes are not local presence readers",
             ));
         }
-        if cingulate_store::is_prefrontal_principal(self.label()) || self.presence_local() {
+        if self.label() == cingulate_store::PREFRONTAL_PRINCIPAL || self.presence_local() {
             Ok(())
         } else {
             Err(Refusal::new(

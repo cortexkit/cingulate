@@ -2111,7 +2111,7 @@ fn access_migration_applies_to_version_three_without_changing_existing_cards() {
     assert_eq!(rows(&scratch.sql(), "elicitation_records"), before);
     let identity = cingulate_store::AccessIdentity {
         principal: "reserved:aft".into(),
-        scope_owner: Some("reserved:prefrontal-core".into()),
+        scope_owner: Some("reserved:prefrontal".into()),
         asker: cingulate_store::ScopeIdentity {
             scope_ref: "head".into(),
             scope_epoch: 1,
@@ -2163,7 +2163,7 @@ fn development_local_operator_permission_answer_requires_explicit_authority() {
     let (store, _) = scratch.open(100);
     let identity = cingulate_store::AccessIdentity {
         principal: "reserved:aft".into(),
-        scope_owner: Some("reserved:prefrontal-core".into()),
+        scope_owner: Some("reserved:prefrontal".into()),
         asker: cingulate_store::ScopeIdentity {
             scope_ref: "head".into(),
             scope_epoch: 1,
@@ -2471,7 +2471,7 @@ fn person_notice_backfill_survives_two_starts() {
     legacy.as_object_mut().unwrap().remove("head");
     let legacy_owner = json!([
         "reserved:cerebellum",
-        json!(["reserved:prefrontal-core", "sc_asker", 3]).to_string()
+        json!(["reserved:prefrontal", "sc_asker", 3]).to_string()
     ])
     .to_string();
     db.execute(

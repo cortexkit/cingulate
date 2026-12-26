@@ -77,7 +77,7 @@ fn assert_desktop_answer(reply: &Value, choice: &str) {
 #[tokio::test]
 async fn trusted_desktop_lists_watches_gets_and_answers_vault_cards() {
     let aft = secret_use::filer("aft", Some("agent-A"));
-    let flow_filer = secret_use::filer("prefrontal-core", None);
+    let flow_filer = secret_use::filer("prefrontal", None);
     let local: Value = serde_json::from_slice(include_bytes!(
         "../../../../test-vectors/secret-local-use-v1.2/vectors.json"
     ))

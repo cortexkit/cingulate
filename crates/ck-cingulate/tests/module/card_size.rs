@@ -11,7 +11,7 @@ fn agent() -> Stamp {
     Stamp {
         scope: Some(
             serde_json::from_value(json!({
-                "owner":{"kind":"reserved","module_id":"prefrontal-core"},
+                "owner":{"kind":"reserved","module_id":"prefrontal"},
                 "ref":"H", "scope_epoch":7, "kind":"head",
                 "attributes":{"agent_id":"agent-A"}, "owner_authorized":true
             }))
@@ -126,7 +126,7 @@ async fn feeds_serve_the_outcome_of_a_stored_oversize_card_without_its_content()
         ids.push(id);
     }
     grow(&f, &ids[1]);
-    let core = stamp("reserved:prefrontal-core");
+    let core = stamp("reserved:prefrontal");
     for (reader, method) in [(direct(), "consent.answers"), (core, "consent.outcomes")] {
         let feed = ok(&f.handler, &reader, method, json!({"since":0})).await;
         assert!(feed.get("continuation").is_none(), "{method}");

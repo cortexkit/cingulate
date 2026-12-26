@@ -172,7 +172,7 @@ fn bind(harness: &str, principal: Principal) -> RouteBindRequest {
 /// A module that files for a session of one Fonso.
 fn for_fonso(module: &str, agent: Option<&str>) -> Stamp {
     let scope = ScopeStamp::new(
-        worker::principal("prefrontal-core"),
+        worker::principal("prefrontal"),
         format!("sc_{}", agent.unwrap_or("quick")),
         7,
         ScopeKind::Head,
@@ -184,7 +184,7 @@ fn for_fonso(module: &str, agent: Option<&str>) -> Stamp {
 
 /// The same for a worker that Cedar started.
 fn for_cedars_worker(module: &str) -> Stamp {
-    let core = worker::principal("prefrontal-core");
+    let core = worker::principal("prefrontal");
     let scope = ScopeStamp::new(core.clone(), "sc_worker", 3, ScopeKind::Worker)
         .with_parent(Some(ScopeParent::new(core, "sc_agent-cedar", 7)))
         .with_attributes(ScopeAttributes::new().with_on_behalf_of_agent(Some("agent-cedar".into())))
@@ -240,7 +240,7 @@ fn route(name: &str) -> Stamp {
             worker::principal("callosum"),
         )),
         "module" => for_fonso("aft", Some("agent-cedar")),
-        "orchestrator" => Stamp::from_bind(&bind("core", worker::principal("prefrontal-core"))),
+        "orchestrator" => Stamp::from_bind(&bind("core", worker::principal("prefrontal"))),
         "catalog" => Stamp::from_bind(&bind("catalog", worker::principal("entorhinal"))),
         "local_program" => Stamp::from_bind(&bind("terminal", Principal::Direct)),
         other => panic!("no route {other}"),

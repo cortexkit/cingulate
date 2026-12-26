@@ -16,7 +16,7 @@ fn scoped(kind: ScopeKind, attributes: ScopeAttributes) -> Stamp {
     let owner = if kind == ScopeKind::Federated {
         "callosum"
     } else {
-        "prefrontal-core"
+        "prefrontal"
     };
     Stamp::from_bind(
         &RouteBindRequest::new(

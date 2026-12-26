@@ -5,8 +5,8 @@
 
 use cingulate_decode::{ConsentRequest, Refusal};
 use cingulate_store::{
-    is_prefrontal_module, is_prefrontal_principal, requester_name, RequestIdentity, ScopeIdentity,
-    Subject, OPERATOR_DECISION,
+    requester_name, RequestIdentity, ScopeIdentity, Subject, OPERATOR_DECISION, PREFRONTAL_MODULE,
+    PREFRONTAL_PRINCIPAL,
 };
 use subc_protocol::Principal;
 
@@ -64,7 +64,7 @@ impl Handler {
         if request.kind == "config_plan"
             || request.grant.is_some()
             || request.sign_in.is_some()
-            || (request.kind == "consent" && is_prefrontal_principal(stamp.label()))
+            || (request.kind == "consent" && stamp.label() == PREFRONTAL_PRINCIPAL)
         {
             let mut subject = Subject {
                 agent_id: None,
@@ -163,7 +163,7 @@ impl Handler {
                 Some(scope)
                     if scope.kind == subc_protocol::scope::ScopeKind::Worker
                         && (sandbox_escape
-                            || matches!(&scope.owner, Principal::Reserved { module_id } if is_prefrontal_module(module_id))) =>
+                            || matches!(&scope.owner, Principal::Reserved { module_id } if module_id == PREFRONTAL_MODULE)) =>
                 {
                     Some(self.worker_head(scope).await?)
                 }

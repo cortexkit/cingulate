@@ -16,7 +16,7 @@ async fn flow_install_secrets_filing_refusals_store_nothing() {
         let f = fixture().await;
         let before = f.rows();
         let error = f
-            .call(&filer("prefrontal-core", None), "consent.request", request)
+            .call(&filer("prefrontal", None), "consent.request", request)
             .await
             .unwrap_err();
         assert_eq!(error["code"], code, "{name}: {error}");
@@ -181,7 +181,7 @@ async fn flow_install_secrets_statements_are_closed_strict_and_canonical() {
         let before = f.rows();
         assert!(
             f.call(
-                &filer("prefrontal-core", None),
+                &filer("prefrontal", None),
                 "consent.request",
                 request.clone()
             )
@@ -211,7 +211,7 @@ async fn flow_install_secrets_deadline_without_expiry_and_earlier_statement() {
         alter_statement(&mut request, 1, |s| {
             s["request_expires_at_ms"] = json!(NOW + 300_000)
         });
-        let sender = filer("prefrontal-core", None);
+        let sender = filer("prefrontal", None);
         let id = f.request(&sender, request).await;
         let expiry = NOW + ttl.unwrap_or(300_000).min(300_000);
         assert_eq!(f.stored_record(&id).expires_at_ms, Some(expiry));
@@ -234,7 +234,7 @@ async fn flow_install_secrets_deadline_without_expiry_and_earlier_statement() {
             s["request_expires_at_ms"] = json!(NOW + 86_400_000)
         });
     }
-    let id = f.request(&filer("prefrontal-core", None), r).await;
+    let id = f.request(&filer("prefrontal", None), r).await;
     assert_eq!(f.stored_record(&id).expires_at_ms, Some(NOW + 86_400_000));
 }
 
@@ -242,7 +242,7 @@ async fn flow_install_secrets_deadline_without_expiry_and_earlier_statement() {
 async fn flow_install_secrets_allow_is_complete_and_phone_bound() {
     for (name, params, stamp) in answer_refusals() {
         let f = fixture().await;
-        f.request(&filer("prefrontal-core", None), body()).await;
+        f.request(&filer("prefrontal", None), body()).await;
         let before = f.rows();
         assert!(
             f.call(&stamp, "consent.answer", params).await.is_err(),
@@ -271,7 +271,7 @@ async fn flow_install_secrets_allow_is_complete_and_phone_bound() {
     bad.push(e);
     for e in bad {
         let f = fixture().await;
-        let id = f.request(&filer("prefrontal-core", None), body()).await;
+        let id = f.request(&filer("prefrontal", None), body()).await;
         assert!(f
             .call(&phone(DEVICE), "consent.answer", answer(&id, &e))
             .await
@@ -279,7 +279,7 @@ async fn flow_install_secrets_allow_is_complete_and_phone_bound() {
         assert_eq!(f.stored_record(&id).state, State::Pending);
     }
     let f = fixture().await;
-    let sender = filer("prefrontal-core", None);
+    let sender = filer("prefrontal", None);
     let id = f.request(&sender, body()).await;
     let mut e = envelope(&body());
     e["items"].as_array_mut().unwrap().reverse();
@@ -347,7 +347,7 @@ async fn flow_install_secrets_allow_is_complete_and_phone_bound() {
 #[tokio::test]
 async fn flow_install_secrets_only_supported_phone_routes_see_or_answer() {
     let f = fixture().await;
-    let sender = filer("prefrontal-core", None);
+    let sender = filer("prefrontal", None);
     let id = f.request(&sender, body()).await;
     for stamp in [
         support::operator(),
@@ -485,9 +485,7 @@ async fn flow_install_secrets_capability_and_filing_allowlist() {
         .unwrap()
         .remove("flow_identity");
     legacy["flow_install"]["future-opaque-key"] = json!({"anything":[1,true,null]});
-    let id = f
-        .request(&filer("prefrontal-core", None), legacy.clone())
-        .await;
+    let id = f.request(&filer("prefrontal", None), legacy.clone()).await;
     assert_eq!(f.stored_record(&id).expires_at_ms, None);
     let card = f
         .ok(
@@ -551,7 +549,7 @@ async fn flow_install_secrets_watch_filters_replay_settlements_and_pruned_ids() 
     use watch_pending::{Watch, INSTANCE};
     let f = fixture().await;
     f.pin_store_instance(INSTANCE);
-    let id = f.request(&filer("prefrontal-core", None), body()).await;
+    let id = f.request(&filer("prefrontal", None), body()).await;
     let mut visible = Watch::open(
         &f.handler,
         &phone(DEVICE),

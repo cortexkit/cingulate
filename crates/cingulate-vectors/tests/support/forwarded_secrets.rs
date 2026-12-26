@@ -302,7 +302,7 @@ async fn filer_await(f: &Fixture, sender: &ck_cingulate::Stamp, id: &str) -> Val
 /// statements, all from the real handler in fresh scratch stores.
 pub async fn generate_flow() -> BTreeMap<String, Vec<u8>> {
     let mut files = BTreeMap::new();
-    let sender = filer("prefrontal-core", None);
+    let sender = filer("prefrontal", None);
     let body = flow_body(&FLOW_CASES);
     let f = fixture().await;
     files.insert(

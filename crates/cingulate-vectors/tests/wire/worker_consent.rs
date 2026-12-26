@@ -61,7 +61,7 @@ async fn worker_live_head_is_subject_and_worker_is_asker() {
             .await;
         let outcomes = fixture
             .ok(
-                &support::stamp("reserved:prefrontal-core"),
+                &support::stamp("reserved:prefrontal"),
                 "consent.outcomes",
                 json!({"since":0}),
             )
@@ -301,7 +301,7 @@ async fn core_flow_install_card_names_the_agent_of_its_scope() {
         fixture
             .handler
             .set_access_runtime(worker::Runtime::new(Ok(ScopeLife::Live(worker::head()))));
-        let stamp = worker::stamp("prefrontal-core", kind);
+        let stamp = worker::stamp("prefrontal", kind);
         let id = fixture.request(&stamp, body.clone()).await;
         let phone: Value = serde_json::from_slice(
             &phone::served(&fixture, "consent.get", json!({"elicitationId":id})).await,
@@ -314,7 +314,7 @@ async fn core_flow_install_card_names_the_agent_of_its_scope() {
         assert_eq!(phone["result"]["subject"], expected);
     }
     let fixture = Fixture::open(None).await;
-    let mut unscoped = worker::stamp("prefrontal-core", ScopeKind::Head);
+    let mut unscoped = worker::stamp("prefrontal", ScopeKind::Head);
     unscoped.scope = None;
     unscoped.carried_agent_id.clear();
     let id = fixture.request(&unscoped, body.clone()).await;

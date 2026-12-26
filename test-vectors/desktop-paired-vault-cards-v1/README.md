@@ -7,6 +7,7 @@ harness and the federated peer class `app`. The `fed-sim:` samples use the
 class `sim`. Neither route identity comes from the request body. The
 production-build stamp attests a phone connection; the paired desktop does
 not use it and instead needs the daemon check to record these approvals.
+The flow-install card is filed by `reserved:prefrontal`.
 
 Each card requires presence and defaults to Decline. The desktop declares
 the corresponding `clientFeatures` token to list and fetch the card and to

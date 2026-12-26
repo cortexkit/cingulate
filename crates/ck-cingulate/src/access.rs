@@ -6,8 +6,8 @@ use std::collections::BTreeSet;
 use super::*;
 use cingulate_decode::{validate_note, AccessRequest, SignedThings};
 use cingulate_store::{
-    is_prefrontal_module, AccessAnswer, AccessIdentity, AccessMutation, AccessRecord,
-    AnswerAttempt, ScopeIdentity,
+    AccessAnswer, AccessIdentity, AccessMutation, AccessRecord, AnswerAttempt, ScopeIdentity,
+    PREFRONTAL_MODULE,
 };
 use subc_client_rs::{
     consumer::{CallError, CallOptions, ConsumerOptions, SubcConsumer},
@@ -478,7 +478,7 @@ impl Handler {
                 "ask requires a daemon-stamped scope owned by reserved:prefrontal",
             )
         })?;
-        if !matches!(&scope.owner, Principal::Reserved { module_id } if is_prefrontal_module(module_id))
+        if !matches!(&scope.owner, Principal::Reserved { module_id } if module_id == PREFRONTAL_MODULE)
         {
             return Err(Refusal::new(
                 "access_not_alfonso",
@@ -634,7 +634,7 @@ impl Handler {
                     let scope = stamp.scope.as_ref().ok_or_else(|| {
                         Refusal::new("access_not_alfonso", "ask requires a daemon-stamped scope")
                     })?;
-                    if !matches!(&scope.owner, Principal::Reserved { module_id } if is_prefrontal_module(module_id))
+                    if !matches!(&scope.owner, Principal::Reserved { module_id } if module_id == PREFRONTAL_MODULE)
                     {
                         return Err(Refusal::new(
                             "access_not_alfonso",
@@ -685,7 +685,7 @@ impl Handler {
                     "consent.answer" => {
                         let surface = if operator_surface {
                             "user"
-                        } else if is_prefrontal_principal(stamp.label()) {
+                        } else if stamp.label() == PREFRONTAL_PRINCIPAL {
                             "head"
                         } else {
                             "unauthorized"

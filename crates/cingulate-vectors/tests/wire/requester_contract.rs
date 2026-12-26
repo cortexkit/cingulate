@@ -171,7 +171,7 @@ async fn basal_requests_need_no_phone_harness_but_remain_owner_bound() {
         "elicitation_not_owner"
     );
     for principal in [
-        "reserved:prefrontal-core",
+        "reserved:prefrontal",
         "reserved:callosum",
         "reserved:unknown",
         "direct",
@@ -196,7 +196,7 @@ async fn basal_requests_need_no_phone_harness_but_remain_owner_bound() {
 async fn requester_cursor_is_global_and_ack_discards_owner_settlements_not_pending() {
     let fixture = Fixture::open(None).await;
     let basal = stamp("reserved:basal");
-    let core = stamp("reserved:prefrontal-core");
+    let core = stamp("reserved:prefrontal");
     let answered = fixture
         .request(&basal, requester::decision_body("grant_lost"))
         .await;

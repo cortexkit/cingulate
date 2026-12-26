@@ -693,7 +693,7 @@ async fn local_use_only_aft_can_file_and_head_agent_match_is_exact() {
         let agent = statement["agent_id"].as_str();
         let f = fixture().await;
         let request = body(&statement);
-        for module in ["cerebellum", "plexus", "prefrontal-core"] {
+        for module in ["cerebellum", "plexus", "prefrontal"] {
             let before = f.rows();
             assert!(
                 f.call(&filer(module, agent), "consent.request", request.clone())

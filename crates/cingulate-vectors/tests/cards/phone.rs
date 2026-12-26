@@ -85,7 +85,7 @@ async fn phone_error(fixture: &Fixture, method: &str, params: Value, code: &str)
 async fn phone_get_and_answer_require_camel_case_not_aliases() {
     let fixture = Fixture::open(None).await;
     let id = fixture
-        .request(&stamp("reserved:prefrontal-core"), phone::package_body())
+        .request(&stamp("reserved:prefrontal"), phone::package_body())
         .await;
     for params in [
         json!({}),
@@ -147,7 +147,7 @@ async fn phone_get_and_answer_require_camel_case_not_aliases() {
 async fn phone_answer_lifecycle_results_and_unknown_choice_are_distinct() {
     let fixture = Fixture::open(None).await;
     let id = fixture
-        .request(&stamp("reserved:prefrontal-core"), phone::package_body())
+        .request(&stamp("reserved:prefrontal"), phone::package_body())
         .await;
     phone_error(
         &fixture,
@@ -221,7 +221,7 @@ async fn phone_answer_lifecycle_results_and_unknown_choice_are_distinct() {
 #[tokio::test]
 async fn phone_get_retains_acknowledged_settlements_until_retention_boundary() {
     let fixture = Fixture::open(None).await;
-    let core = stamp("reserved:prefrontal-core");
+    let core = stamp("reserved:prefrontal");
     let mut request = phone::package_body();
     request["expires_in_ms"] = json!(60_000);
     let expired = fixture.request(&core, request.clone()).await;
@@ -350,7 +350,7 @@ async fn phone_list_continuation_validation_null_and_ignored_extra_fields() {
 async fn phone_identity_params_are_ignored_and_cannot_grant_route_authority() {
     let fixture = Fixture::open(None).await;
     let id = fixture
-        .request(&stamp("reserved:prefrontal-core"), phone::package_body())
+        .request(&stamp("reserved:prefrontal"), phone::package_body())
         .await;
     let phone = phone::phone_stamp();
     let listed = fixture.ok(&phone, "consent.list_pending", json!({})).await;
@@ -373,7 +373,7 @@ async fn phone_identity_params_are_ignored_and_cannot_grant_route_authority() {
         .await;
     let after = fixture.ok(&phone, "consent.list_pending", json!({})).await;
     assert_ne!(listed["revision"], after["revision"]);
-    assert_eq!(fetched["requesterLabel"], "reserved:prefrontal-core");
+    assert_eq!(fetched["requesterLabel"], "reserved:prefrontal");
     for name in [
         "principal",
         "requester",

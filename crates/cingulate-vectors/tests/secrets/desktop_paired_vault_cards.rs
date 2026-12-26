@@ -84,7 +84,7 @@ fn samples() -> [Sample; 5] {
         Sample {
             name: "flow-install-secrets",
             now: secret_use::NOW,
-            filer: secret_use::filer("prefrontal-core", None),
+            filer: secret_use::filer("prefrontal", None),
             answer: flow_secrets::answer("", &flow_secrets::envelope(&flow)),
             filing: flow,
         },

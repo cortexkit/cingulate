@@ -24,7 +24,7 @@ fn use_sender() -> ck_cingulate::Stamp {
 }
 
 fn flow_sender() -> ck_cingulate::Stamp {
-    filer("prefrontal-core", None)
+    filer("prefrontal", None)
 }
 
 /// Files `request` and expects the named refusal with nothing stored.

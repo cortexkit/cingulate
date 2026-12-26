@@ -539,7 +539,7 @@ async fn secret_use_filer_requires_sender_principal_and_scope() {
         support::stamp("reserved:aft"),
         support::stamp("reserved:cerebellum"),
         filer("plexus", Some("agent-A")),
-        filer("prefrontal-core", Some("agent-A")),
+        filer("prefrontal", Some("agent-A")),
         support::stamp("direct"),
         phone(DEVICE),
     ] {

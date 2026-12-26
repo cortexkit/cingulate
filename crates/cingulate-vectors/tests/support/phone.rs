@@ -50,7 +50,7 @@ pub async fn served(fixture: &Fixture, method: &str, params: Value) -> Vec<u8> {
 // pretty-printing or trailing newline can conceal a wire change.
 pub async fn generate() -> BTreeMap<String, Vec<u8>> {
     let mut files = BTreeMap::new();
-    let core = stamp("reserved:prefrontal-core");
+    let core = stamp("reserved:prefrontal");
     for state in ["answered", "expired", "withdrawn"] {
         let fixture = Fixture::open(None).await;
         let request = package_body();

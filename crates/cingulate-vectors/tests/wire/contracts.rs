@@ -664,10 +664,7 @@ async fn danger_requester_reads_and_feeds_keep_all_filed_options() {
         .unwrap();
     for (stamp, method) in [
         (requester, "consent.answers"),
-        (
-            support::stamp("reserved:prefrontal-core"),
-            "consent.outcomes",
-        ),
+        (support::stamp("reserved:prefrontal"), "consent.outcomes"),
     ] {
         let reply = fixture.ok(&stamp, method, json!({"since": 0})).await;
         assert_eq!(reply["records"].as_array().unwrap().len(), 1, "{method}");

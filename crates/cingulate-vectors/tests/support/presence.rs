@@ -94,7 +94,7 @@ pub async fn generate() -> BTreeMap<String, Vec<u8>> {
         clock: clock.clone(),
         ..Options::default()
     });
-    let core = stamp(reserved("prefrontal-core"), "core", None);
+    let core = stamp(reserved("prefrontal"), "core", None);
     let phone = stamp(
         reserved("callosum"),
         "fed-phone:0123456789abcdef0123456789abcdef",

@@ -101,7 +101,7 @@ impl Fixture {
         supervisor.set_reserved_nonce(owner_id, format!("test-launch-{owner_id}"));
         let control_handler = Arc::new(
             ControlHandler::new(Arc::new(Registry::default()))
-                .with_scope_authority_owners(vec!["prefrontal-core".into(), "prefrontal".into()])
+                .with_scope_authority_owners(vec!["prefrontal".into()])
                 .with_supervisor(supervisor),
         );
         let router = Arc::new(Router::with_control_handler(control_handler));
@@ -1093,30 +1093,29 @@ async fn live_daemon_asker_liveness_accepts_workers_and_preserves_epoch_checks()
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn live_daemon_prefrontal_aliases_own_permission_asks() {
-    for owner in ["prefrontal", "prefrontal-core"] {
-        let mut fixture = Fixture::start_as(owner).await;
-        fixture.sync(1, 7).await;
-        let route = bounded(fixture.consumer.open_route_scoped(
-            target(),
-            fixture.identity("aft-permission"),
-            ScopeSelector::new(principal(owner), "head-session", Some(7)),
-            call_options(Some("aft")),
-        ))
-        .await
-        .unwrap();
-        let result = fixture.request(&route, "consent.request", json!({
-            "kind":"tool_permission", "call_key":"alias-ask", "tool":"bash", "operation":"exec",
-            "paths":[], "command":"pwd", "reason":"Inspect folder", "args_hash":"hash",
-            "schema_pin":"schema-1", "pattern":"pwd"
-        })).await.unwrap();
-        let record: cingulate_store::AccessRecord =
-            fixture.stored("access_asks", result["elicitation_id"].as_str().unwrap());
-        assert_eq!(
-            record.identity.scope_owner.as_deref(),
-            Some(format!("reserved:{owner}").as_str())
-        );
-        assert_eq!(record.state, "pending:user");
-        fixture.stop().await;
-    }
+async fn live_daemon_prefrontal_owns_permission_asks() {
+    let owner = "prefrontal";
+    let mut fixture = Fixture::start_as(owner).await;
+    fixture.sync(1, 7).await;
+    let route = bounded(fixture.consumer.open_route_scoped(
+        target(),
+        fixture.identity("aft-permission"),
+        ScopeSelector::new(principal(owner), "head-session", Some(7)),
+        call_options(Some("aft")),
+    ))
+    .await
+    .unwrap();
+    let result = fixture.request(&route, "consent.request", json!({
+        "kind":"tool_permission", "call_key":"permission-ask", "tool":"bash", "operation":"exec",
+        "paths":[], "command":"pwd", "reason":"Inspect folder", "args_hash":"hash",
+        "schema_pin":"schema-1", "pattern":"pwd"
+    })).await.unwrap();
+    let record: cingulate_store::AccessRecord =
+        fixture.stored("access_asks", result["elicitation_id"].as_str().unwrap());
+    assert_eq!(
+        record.identity.scope_owner.as_deref(),
+        Some(format!("reserved:{owner}").as_str())
+    );
+    assert_eq!(record.state, "pending:user");
+    fixture.stop().await;
 }

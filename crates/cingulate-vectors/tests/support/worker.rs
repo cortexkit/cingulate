@@ -41,13 +41,13 @@ pub fn stamp(module: &str, kind: ScopeKind) -> Stamp {
         })
         .with_scope(
             ScopeStamp::new(
-                principal("prefrontal-core"),
+                principal("prefrontal"),
                 if worker { "sc_worker" } else { "sc_head_alf" },
                 if worker { 3 } else { 7 },
                 kind,
             )
             .with_parent(
-                worker.then(|| ScopeParent::new(principal("prefrontal-core"), "sc_head_alf", 7)),
+                worker.then(|| ScopeParent::new(principal("prefrontal"), "sc_head_alf", 7)),
             )
             .with_attributes(if worker {
                 ScopeAttributes::new()

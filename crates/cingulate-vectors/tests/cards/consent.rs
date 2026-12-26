@@ -44,7 +44,7 @@ async fn tagged_package_vector_hash_is_pinned_and_card_is_stored_end_to_end() {
         "960d3fd19ee6bcec2cabc22c86063208e6dca5ded4da45bbe4e9b779262be5ed"
     );
     let fixture = Fixture::open(None).await;
-    let requester = stamp("reserved:prefrontal-core");
+    let requester = stamp("reserved:prefrontal");
     let reply = fixture.handler.handle_stamped(&requester, bytes).await;
     let subc_client_rs::HandlerOutcome::Response(reply) = reply else {
         panic!("package request refused: {reply:?}")

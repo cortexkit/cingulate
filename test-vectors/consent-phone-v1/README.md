@@ -31,7 +31,7 @@ attaches to the requester's connection, not from anything in the request body.
 | `answer-withdrawn.json` | Answer after withdrawal: conflict with the withdrawn card. |
 | `answer-not-found.json` | Unknown id: `ok: false`, `code: not_found`, no card. |
 | `list-unchanged.json` | Matching conditional revision: no records or continuation. |
-| `flow-install-get-pending.json` | Pending installation card raised by `reserved:prefrontal-core`. |
+| `flow-install-get-pending.json` | Pending installation card raised by `reserved:prefrontal`. |
 | `flow-decision-get-pending.json` | Pending decision card raised by `reserved:basal`. |
 | `browser-get-pending.json` | Pending browser consent raised by `reserved:cerebellum`, including facts and preview. |
 | `other-list-pending.json` | All three non-package kinds listed in expiry/id order. |

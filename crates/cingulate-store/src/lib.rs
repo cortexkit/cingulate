@@ -49,9 +49,7 @@ mod person_notice;
 mod unreadable;
 pub use unreadable::report_unreadable;
 mod principal;
-pub use principal::{
-    is_prefrontal_module, is_prefrontal_principal, requester_name, REQUESTER_NAMES,
-};
+pub use principal::{requester_name, PREFRONTAL_MODULE, PREFRONTAL_PRINCIPAL, REQUESTER_NAMES};
 #[cfg(test)]
 mod growth_tests;
 mod record;

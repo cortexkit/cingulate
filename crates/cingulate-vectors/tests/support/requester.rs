@@ -317,7 +317,7 @@ pub async fn generate() -> BTreeMap<String, Vec<u8>> {
     .await;
 
     let fixture = Fixture::open(None).await;
-    let core = stamp("reserved:prefrontal-core");
+    let core = stamp("reserved:prefrontal");
     let id = fixture.request(&core, phone::package_body()).await;
     fixture.clock.set(ANSWERED);
     fixture
@@ -411,7 +411,7 @@ pub async fn generate_v2() -> BTreeMap<String, Vec<u8>> {
         record(
             &mut files,
             &fixture,
-            &stamp("reserved:prefrontal-core"),
+            &stamp("reserved:prefrontal"),
             &format!("{name}-outcomes"),
             "consent.outcomes",
             json!({"since":0}),
@@ -608,7 +608,7 @@ async fn worker_vectors(files: &mut BTreeMap<String, Vec<u8>>) {
     record(
         files,
         &fixture,
-        &stamp("reserved:prefrontal-core"),
+        &stamp("reserved:prefrontal"),
         "worker-consent-outcomes",
         "consent.outcomes",
         json!({"since":0}),

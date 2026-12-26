@@ -69,18 +69,8 @@ fn cards(principal: &str) -> Vec<(Stamp, Value, &'static str)> {
             let mut module_consent = consent;
             module_consent["require_presence"] = json!(true);
             vec![
-                (own(), module_consent.clone(), "Agent Coordination"),
-                (
-                    own_route("reserved:prefrontal-core"),
-                    module_consent,
-                    "Agent Coordination",
-                ),
-                (own(), package.clone(), "Agent Coordination"),
-                (
-                    own_route("reserved:prefrontal-core"),
-                    package,
-                    "Agent Coordination",
-                ),
+                (own(), module_consent, "Agent Coordination"),
+                (own(), package, "Agent Coordination"),
             ]
         }
         "reserved:aft" => {

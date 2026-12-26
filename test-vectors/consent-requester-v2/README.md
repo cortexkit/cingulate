@@ -7,7 +7,7 @@ deterministic clock and ids. The stamped principals are `reserved:cerebellum`,
 `reserved:plexus` and `reserved:broca`, with carried subject agent `agent-alf`;
 neither identity is supplied in request params. Phone records use the
 daemon-attested Callosum phone surface. Outcome records are read through the daemon-stamped
-`reserved:prefrontal-core` route.
+`reserved:prefrontal` route.
 
 All inputs here are invented test data: agents, sessions, cards, devices, ids
 and times name no real person, device or deployment. Principals such as

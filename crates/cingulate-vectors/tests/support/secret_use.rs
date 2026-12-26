@@ -100,7 +100,7 @@ pub fn filer_with_scope(module: &str, kind: ScopeKind, attributes: ScopeAttribut
         .with_scope(
             ScopeStamp::new(
                 Principal::Reserved {
-                    module_id: "prefrontal-core".into(),
+                    module_id: "prefrontal".into(),
                 },
                 "H",
                 7,

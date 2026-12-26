@@ -25,6 +25,7 @@ Cards and answers:
 - After the computer's clock moves back, new cards no longer show old Fonso and project names for hours, and
   updates about the device you're using come at once.
 - Approvals keeps checking for ended sessions even when earlier checks are slow.
+- Approvals accepts only `reserved:prefrontal` as the Agent Coordination caller and scope owner.
 
 History:
 

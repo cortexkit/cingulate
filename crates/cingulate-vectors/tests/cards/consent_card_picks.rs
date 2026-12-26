@@ -122,7 +122,7 @@ async fn expired_and_withdrawn_cards_keep_the_card_digest_without_a_settlement_m
     assert_eq!(value["state"], "withdrawn");
     let outcomes = fixture
         .ok(
-            &support::stamp("reserved:prefrontal-core"),
+            &support::stamp("reserved:prefrontal"),
             "consent.outcomes",
             json!({"since":0}),
         )

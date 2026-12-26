@@ -175,7 +175,7 @@ async fn nobody_else_may_delete_it() {
     for caller in [
         bind("terminal", "direct"),
         bind("aft", "aft"),
-        bind("core", "prefrontal-core"),
+        bind("core", "prefrontal"),
         bind(&format!("fed-sim:{PHONE}"), "callosum"),
     ] {
         let params = json!({"userPresence":"verified"});

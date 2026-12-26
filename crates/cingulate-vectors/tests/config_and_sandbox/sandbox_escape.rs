@@ -325,7 +325,7 @@ async fn a_permission_request_of_a_worker_names_its_job() {
         f.ok(&stamp, "consent.request", ask).await["elicitation_id"],
         id
     );
-    let core = worker::stamp("prefrontal-core", subc_protocol::scope::ScopeKind::Head);
+    let core = worker::stamp("prefrontal", subc_protocol::scope::ScopeKind::Head);
     let passed_on = json!({
         "elicitation_id":id, "answer":"escalate", "note":"Please decide",
         "answered_by":head

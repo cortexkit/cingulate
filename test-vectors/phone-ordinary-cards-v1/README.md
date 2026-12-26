@@ -75,7 +75,7 @@ Each file is `{"case": "...", "steps": [...]}`. Every step is one call:
 | `requester_aft` | Principal `reserved:aft`, head scope `sc_cedar_head` (epoch 7) with agent `agent-cedar`. Files and reads `tool_permission`, `macos_permission` and `sandbox_escape` cards. |
 | `requester_aft_worker` | Principal `reserved:aft`, worker scope `sc_river_worker` (epoch 3) with agent `agent-river` (display name `River`) and parent head `sc_cedar_head` (epoch 7). |
 | `requester_aft_quick` | Principal `reserved:aft`, head scope `sc_quick_session` (epoch 5) with no agent id (a quick session). |
-| `head_relay` | Principal `reserved:prefrontal-core`, the core relay that answers on the head leg (`answer: "escalate"` with `answered_by`). |
+| `head_relay` | Principal `reserved:prefrontal`, the core relay that answers on the head leg (`answer: "escalate"` with `answered_by`). |
 
 The phone sends `clientFeatures: []` unless a step needs `sandbox-escape-approval`
 or `sandbox-escape-always`; omitting `clientFeatures` or sending `[]` are both

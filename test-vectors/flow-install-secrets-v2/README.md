@@ -20,7 +20,7 @@ It holds two cases, `forwarded-flow-api-key` and `forwarded-flow-site-login`.
 These are public test values, never production credentials.
 
 Every other file is produced by Cingulate's real handler in fresh scratch
-stores at 1700000000000 ms. The filer is `reserved:prefrontal-core`; the phone
+stores at 1700000000000 ms. The filer is `reserved:prefrontal`; the phone
 is the callosum-stamped `fed-phone:11111111111111111111111111111111` declaring
 `clientFeatures: ["secret-use-approval"]`. The install card is the one in
 `flow-install-secrets-v1` with `flow_identity` set to the vault statements'

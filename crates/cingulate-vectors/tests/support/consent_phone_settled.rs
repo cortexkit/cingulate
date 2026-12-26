@@ -97,7 +97,7 @@ pub async fn generate() -> BTreeMap<String, Vec<u8>> {
 
 async fn record() -> BTreeMap<String, Vec<u8>> {
     let mut files = BTreeMap::new();
-    let core = stamp("reserved:prefrontal-core");
+    let core = stamp("reserved:prefrontal");
     let phone_route = phone::phone_stamp();
     files.insert("request.json".into(), REQUEST.to_vec());
 

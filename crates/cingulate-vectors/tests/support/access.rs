@@ -59,7 +59,7 @@ fn asker(worker: bool) -> Stamp {
         harness: "test-harness".into(),
         scope: Some(
             ScopeStamp::new(
-                principal("prefrontal-core"),
+                principal("prefrontal"),
                 if worker { "worker" } else { "head" },
                 if worker { 3 } else { 7 },
                 if worker {
@@ -68,7 +68,7 @@ fn asker(worker: bool) -> Stamp {
                     ScopeKind::Head
                 },
             )
-            .with_parent(worker.then(|| ScopeParent::new(principal("prefrontal-core"), "head", 7)))
+            .with_parent(worker.then(|| ScopeParent::new(principal("prefrontal"), "head", 7)))
             .with_attributes(if worker {
                 ScopeAttributes::new()
             } else {
@@ -162,7 +162,7 @@ pub async fn generate_with_resolver(resolver: Arc<dyn Resolver>) -> BTreeMap<Str
         .await;
     crate::support::keep_notice_texts(&path);
     let mut files = BTreeMap::new();
-    let core = Stamp::from_principal(Some(&principal("prefrontal-core")));
+    let core = Stamp::from_principal(Some(&principal("prefrontal")));
     let phone = Stamp {
         principal: Some("reserved:callosum".into()),
         operator_surface: true,
@@ -171,7 +171,7 @@ pub async fn generate_with_resolver(resolver: Arc<dyn Resolver>) -> BTreeMap<Str
     };
     let worker = asker(true);
     let own = asker(false);
-    files.insert("bind-stamps.json".into(),serde_json::to_vec(&json!({"worker":{"principal":"reserved:aft","scope":worker.scope,"harness":worker.harness},"head":{"principal":"reserved:aft","scope":own.scope,"harness":own.harness},"relay_principal":"reserved:prefrontal-core","phone_principal":"reserved:callosum","phone_harness":"fed-phone:test"})).unwrap());
+    files.insert("bind-stamps.json".into(),serde_json::to_vec(&json!({"worker":{"principal":"reserved:aft","scope":worker.scope,"harness":worker.harness},"head":{"principal":"reserved:aft","scope":own.scope,"harness":own.harness},"relay_principal":"reserved:prefrontal","phone_principal":"reserved:callosum","phone_harness":"fed-phone:test"})).unwrap());
     let req = json!({"kind":"tool_permission","call_key":"call-1","tool":"read","operation":"read","paths":["/tmp/file"],"reason":"Inspect file","args_hash":"hash","pattern":"/tmp/file","head_policy":"not_held"});
     let id = capture(
         &mut files,
@@ -408,9 +408,9 @@ pub async fn generate_with_resolver(resolver: Arc<dyn Resolver>) -> BTreeMap<Str
     files.insert(
         "withdraw-bind-stamps.json".into(),
         serde_json::to_vec(&json!({
-            "scope-owner-withdraw":"reserved:prefrontal-core",
+            "scope-owner-withdraw":"reserved:prefrontal",
             "non-owner-withdraw":"reserved:basal",
-            "settled-withdraw":"reserved:prefrontal-core",
+            "settled-withdraw":"reserved:prefrontal",
             "worker":{"principal":worker.principal,"scope":worker.scope,"harness":worker.harness}
         }))
         .unwrap(),

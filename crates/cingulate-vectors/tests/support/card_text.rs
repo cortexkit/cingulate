@@ -101,7 +101,7 @@ async fn add_card(files: &mut BTreeMap<String, Vec<u8>>, prefix: &str, body: Val
         .unwrap()
         .to_owned();
     let fixture = Fixture::open(None).await;
-    let core = stamp("reserved:prefrontal-core");
+    let core = stamp("reserved:prefrontal");
     let (request, outcome) = invoke(&fixture, &core, "consent.request", body).await;
     let reply = successful(outcome, "consent.request");
     let id = serde_json::from_slice::<Value>(&reply).unwrap()["result"]["elicitation_id"]
@@ -176,7 +176,7 @@ pub async fn generate() -> BTreeMap<String, Vec<u8>> {
     add_refusal(
         &mut files,
         "would-over-cap",
-        &stamp("reserved:prefrontal-core"),
+        &stamp("reserved:prefrontal"),
         over_cap,
     )
     .await;

@@ -95,14 +95,14 @@ fn head() -> ScopeIdentity {
 }
 fn stamp(module: &str, kind: ScopeKind) -> Stamp {
     let mut scope = ScopeStamp::new(
-        principal("prefrontal-core"),
+        principal("prefrontal"),
         format!("{kind:?}-session"),
         3,
         kind,
     )
     .with_parent(
         (kind == ScopeKind::Worker)
-            .then(|| ScopeParent::new(principal("prefrontal-core"), "head-session", 7)),
+            .then(|| ScopeParent::new(principal("prefrontal"), "head-session", 7)),
     )
     .with_attributes(if kind == ScopeKind::Worker {
         ScopeAttributes::new()
@@ -149,7 +149,7 @@ fn local_requester() -> Stamp {
     )
 }
 fn core() -> Stamp {
-    Stamp::from_principal(Some(&principal("prefrontal-core")))
+    Stamp::from_principal(Some(&principal("prefrontal")))
 }
 fn request(policy: Option<&str>) -> Value {
     let mut value = json!({"kind":"tool_permission","call_key":"call-1","tool":"bash","operation":"exec","paths":["/tmp/work"],"command":"pwd","reason":"Inspect the folder","args_hash":"hash-1","schema_pin":"schema-1","pattern":"/tmp/work/**"});
@@ -516,7 +516,7 @@ async fn person_flow_install_with_secrets_enqueues_only_safe_fields() {
     .unwrap();
     let id = f
         .ask(
-            &stamp("prefrontal-core", ScopeKind::Head),
+            &stamp("prefrontal", ScopeKind::Head),
             vector["params"].clone(),
         )
         .await;
@@ -546,9 +546,7 @@ async fn person_package_and_basal_decision_are_consent_notices() {
     let mut package = consent_card();
     package["kind"] = json!("package");
     package["package"] = json!({"package":"example","version":1,"code_hash":"a".repeat(64),"script":"private script","manifest_json":"{}"});
-    let id = f
-        .ask(&stamp("prefrontal-core", ScopeKind::Head), package)
-        .await;
+    let id = f.ask(&stamp("prefrontal", ScopeKind::Head), package).await;
     let notice: Value = serde_json::from_str(&f.card_notices(&id)[0].2).unwrap();
     assert_eq!(
         notice["fields"],
@@ -559,13 +557,7 @@ async fn person_package_and_basal_decision_are_consent_notices() {
 #[tokio::test]
 async fn only_aft_can_raise_permission_kinds() {
     let f = Fixture::new(true).await;
-    for module in [
-        "prefrontal-core",
-        "basal",
-        "callosum",
-        "plexus",
-        "unrecognized",
-    ] {
+    for module in ["prefrontal", "basal", "callosum", "plexus", "unrecognized"] {
         assert_eq!(
             f.call(
                 &stamp(module, ScopeKind::Head),
@@ -1740,7 +1732,7 @@ async fn escalated_head_deny_settles_wakes_worker_and_removes_phone_card() {
             .zip(["escalate", "deny"])
         {
             assert_eq!(attempt["surface"], "head");
-            assert_eq!(attempt["principal"], "reserved:prefrontal-core");
+            assert_eq!(attempt["principal"], "reserved:prefrontal");
             assert_eq!(attempt["answered_by"], json!(head()));
             assert_eq!(attempt["answer"], answer);
             assert_eq!(attempt["result"], "accepted");
@@ -1832,11 +1824,11 @@ async fn user_leg_without_recorded_escalator_refuses_head_deny() {
     for attempts in [
         json!([]),
         json!([{
-            "surface":"head","principal":"reserved:prefrontal-core","at_ms":1000,
+            "surface":"head","principal":"reserved:prefrontal","at_ms":1000,
             "answer":"escalate","note":null,"answered_by":null,"result":"accepted"
         }]),
         json!([{
-            "surface":"head","principal":"reserved:prefrontal-core","at_ms":1000,
+            "surface":"head","principal":"reserved:prefrontal","at_ms":1000,
             "answer":"escalate","note":null,"answered_by":head(),"result":"access_wrong_head"
         }]),
     ] {
@@ -2040,10 +2032,7 @@ async fn core_withdraw_records_principal_and_notice() {
         let f = Fixture::new(true).await;
         let id = f.ask(&stamp("aft", kind), request(policy)).await;
         let pending = f.audit(&id);
-        assert_eq!(
-            pending["identity"]["scope_owner"],
-            "reserved:prefrontal-core"
-        );
+        assert_eq!(pending["identity"]["scope_owner"], "reserved:prefrontal");
         for method in ["consent.get", "consent.await", "consent.detach"] {
             assert_eq!(
                 f.call(&core(), method, json!({"elicitation_id":id,"timeout_ms":0}))
@@ -2058,7 +2047,7 @@ async fn core_withdraw_records_principal_and_notice() {
         assert_eq!(reply["state"], "refused:access_withdrawn");
         assert_eq!(reply["outcome"], "access_withdrawn");
         let settled = f.audit(&id);
-        assert_eq!(settled["withdrawn_by"], "reserved:prefrontal-core");
+        assert_eq!(settled["withdrawn_by"], "reserved:prefrontal");
         assert_eq!(settled["answered_by"], Value::Null);
         assert_eq!(settled["identity"], pending["identity"]);
         assert_eq!(settled["settled_at_ms"], 1000);
@@ -2110,8 +2099,8 @@ async fn core_withdraw_respects_recorded_owner() {
             "consent.withdraw",
             json!({
                 "elicitation_id":id,
-                "scope_owner":"reserved:prefrontal-core",
-                "asker":{"owner":"reserved:prefrontal-core"}
+                "scope_owner":"reserved:prefrontal",
+                "asker":{"owner":"reserved:prefrontal"}
             })
         )
         .await

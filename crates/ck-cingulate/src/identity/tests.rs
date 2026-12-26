@@ -221,7 +221,7 @@ fn permission_record() -> AccessRecord {
         .unwrap(),
         identity: AccessIdentity {
             principal: "reserved:aft".into(),
-            scope_owner: Some("reserved:prefrontal-core".into()),
+            scope_owner: Some("reserved:prefrontal".into()),
             asker: ScopeIdentity {
                 scope_ref: "worker".into(),
                 scope_epoch: 1,

@@ -870,7 +870,7 @@ fn route_bind_decodes_flow_attribute_without_declaring_flow_capability() {
         "identity": {"project_root": "/", "harness": "test", "session": "session"},
         "principal": {"kind": "unverified"},
         "scope": {
-            "owner": {"kind": "reserved", "module_id": "prefrontal-core"},
+            "owner": {"kind": "reserved", "module_id": "prefrontal"},
             "ref": "flow-session",
             "scope_epoch": 1,
             "kind": "worker",
@@ -1566,15 +1566,15 @@ async fn allowlist_table_identity_and_order() {
             "agent-alf",
         ),
         (
-            "reserved:prefrontal-core",
+            "reserved:prefrontal",
             &["flow_install", "consent"],
             "",
-            "reserved:prefrontal-core",
+            "reserved:prefrontal",
         ),
         // Core files an agent's flow install on that agent's scope: the card is
         // the agent's, not Prefrontal's.
         (
-            "reserved:prefrontal-core",
+            "reserved:prefrontal",
             &["flow_install"],
             "agent-alf",
             "agent-alf",
@@ -1659,7 +1659,7 @@ async fn allowlist_table_identity_and_order() {
                     "reserved:cerebellum" => Some("Browser and Computer Use"),
                     "reserved:plexus" => Some("Service Connections"),
                     "reserved:entorhinal" => Some("Fonsos and Projects"),
-                    "reserved:prefrontal-core" => Some("Agent Coordination"),
+                    "reserved:prefrontal" => Some("Agent Coordination"),
                     "reserved:basal" => Some("Automations"),
                     _ => None,
                 };
@@ -2190,7 +2190,7 @@ async fn invalid_params_do_not_sweep_and_extra_nonrequest_keys_are_accepted() {
     )
     .await;
     f.unchanged_error(
-        &stamp("reserved:prefrontal-core"),
+        &stamp("reserved:prefrontal"),
         "consent.outcomes",
         json!({"since":-1}),
         "elicitation_invalid_request",
@@ -2361,7 +2361,7 @@ async fn dedup_content_replacements_retract_before_delivery() {
         let f = Fixture::open(Some("m1")).await;
         let install = matches!(key, "flow_install" | "source" | "dry_run_text");
         let owner = if install {
-            stamp("reserved:prefrontal-core")
+            stamp("reserved:prefrontal")
         } else {
             direct()
         };
@@ -2398,7 +2398,7 @@ async fn dedup_content_replacements_retract_before_delivery() {
 async fn consent_card_text_is_stored_and_returned_verbatim_to_requesters() {
     for kind in ["flow_install", "package"] {
         let f = Fixture::open(None).await;
-        let owner = stamp("reserved:prefrontal-core");
+        let owner = stamp("reserved:prefrontal");
         let mut request = if kind == "flow_install" {
             kind_body(kind)
         } else {
@@ -2497,7 +2497,7 @@ async fn execution_reports_and_outcomes_survive_ack_and_restart() {
     )
     .await;
     f.clock.set(1010);
-    let reader = stamp("reserved:prefrontal-core");
+    let reader = stamp("reserved:prefrontal");
     let feed = ok(&f.handler, &reader, "consent.outcomes", json!({"since":0})).await;
     assert_eq!(feed["records"].as_array().unwrap().len(), 3);
     for record in feed["records"].as_array().unwrap() {
@@ -2642,7 +2642,7 @@ async fn retention_sweep_ops_and_timer_tick_preserve_tombstones() {
         );
         let feed = ok(
             &f.handler,
-            &stamp("reserved:prefrontal-core"),
+            &stamp("reserved:prefrontal"),
             "consent.outcomes",
             json!({"since":0}),
         )
@@ -2715,14 +2715,14 @@ async fn package_request_is_restricted_to_basal_and_prefrontal() {
         )
         .await;
     }
-    f.request(&stamp("reserved:prefrontal-core"), package_body())
+    f.request(&stamp("reserved:prefrontal"), package_body())
         .await;
     f.request(&stamp("reserved:basal"), package_body()).await;
     assert_eq!(f.counts(), (2, 0));
     // Since 0.77.0 prefrontal also files `consent` from its own route, but every
     // allowing option must ask for "Verify it's you": bare `body()` lacks it.
     f.unchanged_error(
-        &stamp("reserved:prefrontal-core"),
+        &stamp("reserved:prefrontal"),
         "consent.request",
         body(),
         "elicitation_invalid_request",
@@ -2730,7 +2730,7 @@ async fn package_request_is_restricted_to_basal_and_prefrontal() {
     .await;
     let mut checked_consent = body();
     checked_consent["require_presence"] = json!(true);
-    f.request(&stamp("reserved:prefrontal-core"), checked_consent)
+    f.request(&stamp("reserved:prefrontal"), checked_consent)
         .await;
     assert_eq!(f.counts(), (3, 0));
 }
@@ -2738,7 +2738,7 @@ async fn package_request_is_restricted_to_basal_and_prefrontal() {
 #[tokio::test]
 async fn request_accepts_exact_size_cap_and_refuses_one_byte_over_without_writes() {
     let f = Fixture::open(None).await;
-    let requester = stamp("reserved:prefrontal-core");
+    let requester = stamp("reserved:prefrontal");
     let mut request = package_body();
     request["package"]["script"] = json!("");
     let framing = serde_json::to_vec(&json!({"method":"consent.request","params":request.clone()}))
@@ -2775,7 +2775,7 @@ async fn request_accepts_exact_size_cap_and_refuses_one_byte_over_without_writes
 #[tokio::test]
 async fn package_lists_page_below_three_mib_and_requester_feeds_keep_bodies() {
     let f = Fixture::open(None).await;
-    let requester = stamp("reserved:prefrontal-core");
+    let requester = stamp("reserved:prefrontal");
     let mut ids = Vec::new();
     // Large display text survives projection, so omitting source alone is not a page limit.
     for i in 0..10 {
@@ -2897,7 +2897,7 @@ async fn aft_consent_requires_scope_and_attributes_stamped_agents() {
     .await;
     for kind in ["head", "worker"] {
         let scope = serde_json::from_value(json!({
-            "owner":{"kind":"reserved","module_id":"prefrontal-core"},
+            "owner":{"kind":"reserved","module_id":"prefrontal"},
             "ref":format!("{kind}:alf"), "scope_epoch":7,
             "kind":kind, "attributes":{"agent_id":"agent-alf"}, "owner_authorized":true
         }))
@@ -2940,9 +2940,10 @@ async fn attested_carrier_routes_store_subject_and_isolate_scope_epochs() {
     let f = Fixture::open(None).await;
     for principal in ["cerebellum", "plexus", "entorhinal"] {
         let scope = serde_json::from_value(json!({
-            "owner":{"kind":"reserved","module_id":"prefrontal-core"}, "ref":"head:alf", "scope_epoch":7,
+            "owner":{"kind":"reserved","module_id":"prefrontal"}, "ref":"head:alf", "scope_epoch":7,
             "kind":"head", "attributes":{"agent_id":"agent-alf"}, "owner_authorized":true
-        })).unwrap();
+        }))
+        .unwrap();
         let req = RouteBindRequest::new(
             RouteHandle::detached(1, 1),
             RouteTarget::ManagementSurface {
@@ -3937,7 +3938,7 @@ async fn cerebellum_only_generic_consent() {
 async fn cerebellum_card_owner_isolation() {
     let f = Fixture::open(None).await;
     let id = f.request(&cerebellum(), body()).await;
-    for other in [direct(), carrier(), stamp("reserved:prefrontal-core")] {
+    for other in [direct(), carrier(), stamp("reserved:prefrontal")] {
         for method in [
             "consent.get",
             "consent.await",
@@ -4160,7 +4161,7 @@ async fn cerebellum_requester_ref_roundtrips_store_and_feeds() {
     }
     for (requester, method) in [
         (cerebellum(), "consent.answers"),
-        (stamp("reserved:prefrontal-core"), "consent.outcomes"),
+        (stamp("reserved:prefrontal"), "consent.outcomes"),
     ] {
         assert_eq!(
             ok(&f.handler, &requester, method, json!({"since":0})).await["records"][0]

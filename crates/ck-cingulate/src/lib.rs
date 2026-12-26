@@ -16,8 +16,8 @@ use std::{
 use async_trait::async_trait;
 use cingulate_decode::{ConsentRequest, OptionGroup, Refusal, SignedBy};
 use cingulate_store::{
-    is_prefrontal_principal, requester_name, storage_descriptor, AnswerOutcome,
-    ConfigPlanAnswerRoute, ConsentStore, ElicitationRecord, State, StorageDescriptor,
+    requester_name, storage_descriptor, AnswerOutcome, ConfigPlanAnswerRoute, ConsentStore,
+    ElicitationRecord, State, StorageDescriptor, PREFRONTAL_PRINCIPAL,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
@@ -213,7 +213,7 @@ const REQUESTER_ADMISSIONS: &[RequesterAdmission] = &[
         agent: SubjectAgent::Never,
     },
     RequesterAdmission {
-        principal: "reserved:prefrontal",
+        principal: PREFRONTAL_PRINCIPAL,
         kinds: &["flow_install", "package", "consent"],
         agent: SubjectAgent::FromScope,
     },
@@ -231,11 +231,6 @@ const REQUESTER_ADMISSIONS: &[RequesterAdmission] = &[
 ];
 
 fn requester_admission(principal: &str) -> Option<&'static RequesterAdmission> {
-    let principal = if is_prefrontal_principal(principal) {
-        "reserved:prefrontal"
-    } else {
-        principal
-    };
     REQUESTER_ADMISSIONS
         .iter()
         .find(|admission| admission.principal == principal)
@@ -2117,7 +2112,7 @@ impl Handler {
             "consent.answer" | "consent.list_pending" | "consent.watch_pending" => operator(stamp)?,
             "consent.get" if operator_surface => {}
             "consent.outcomes" => {
-                if !is_prefrontal_principal(stamp.label()) || federated::facts(stamp)?.is_some() {
+                if stamp.label() != PREFRONTAL_PRINCIPAL || federated::facts(stamp)?.is_some() {
                     return Err(stamp.refuse());
                 }
             }
@@ -2177,7 +2172,7 @@ impl Handler {
                 return Err(stamp.refuse());
             }
             if params.get("kind").and_then(Value::as_str) == Some("consent")
-                && is_prefrontal_principal(stamp.label())
+                && stamp.label() == PREFRONTAL_PRINCIPAL
                 && sign_in::off_own_route(stamp)
             {
                 return Err(Refusal::new(
@@ -2191,7 +2186,7 @@ impl Handler {
             sign_in::admit(stamp, &params)?;
             let (mut request, transient) = ConsentRequest::decode_filing(params)?;
             if request.kind == "consent"
-                && is_prefrontal_principal(stamp.label())
+                && stamp.label() == PREFRONTAL_PRINCIPAL
                 && !prefrontal_consent_allows_checked(&request)
             {
                 return Err(invalid(
@@ -3717,7 +3712,7 @@ mod tests {
             carried_agent_id: "stamped-agent".into(),
             scope: Some(
                 serde_json::from_value(json!({
-                    "owner":{"kind":"reserved","module_id":"prefrontal-core"},
+                    "owner":{"kind":"reserved","module_id":"prefrontal"},
                     "ref":"head:alf", "scope_epoch":7, "kind":"head",
                     "attributes":{"agent_id":"stamped-agent"}, "owner_authorized":true
                 }))
@@ -3863,7 +3858,7 @@ mod tests {
             principal: Some("reserved:aft".into()),
             scope: Some(
                 serde_json::from_value(json!({
-                    "owner":{"kind":"reserved","module_id":"prefrontal-core"},
+                    "owner":{"kind":"reserved","module_id":"prefrontal"},
                     "ref":"head:alf", "scope_epoch":7, "kind":"head",
                     "attributes":{}, "owner_authorized":true
                 }))
@@ -4297,7 +4292,7 @@ mod tests {
             ..Options::default()
         });
         let scope = serde_json::from_value(json!({
-            "owner":{"kind":"reserved","module_id":"prefrontal-core"},
+            "owner":{"kind":"reserved","module_id":"prefrontal"},
             "ref":"head:alf", "scope_epoch":7, "kind":"head",
             "attributes":{"agent_id":"agent-alf"}, "owner_authorized":true,
             "project_id":"pj-cingulate"
@@ -4308,7 +4303,7 @@ mod tests {
         let stamp = handler.inner.routes.lock().unwrap()[&req.handle].clone();
         assert_eq!(
             stamp.bind_session,
-            json!([{"kind":"reserved","module_id":"prefrontal-core"}, "head:alf", 7]).to_string()
+            json!([{"kind":"reserved","module_id":"prefrontal"}, "head:alf", 7]).to_string()
         );
         assert_eq!(stamp.carried_agent_id, "agent-alf");
         assert_eq!(

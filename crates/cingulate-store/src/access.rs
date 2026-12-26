@@ -11,7 +11,7 @@ use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
-use crate::{is_prefrontal_principal, CardAnswerRefusal, ConsentStore, Result};
+use crate::{CardAnswerRefusal, ConsentStore, Result, PREFRONTAL_PRINCIPAL};
 
 /// What people read in place of a name when a session without an agent asks.
 pub const QUICK_SESSION: &str = "Quick session";
@@ -121,12 +121,8 @@ impl AccessRecord {
     }
     pub fn can_withdraw(&self, principal: &str) -> bool {
         principal == self.identity.principal
-            || (is_prefrontal_principal(principal)
-                && self
-                    .identity
-                    .scope_owner
-                    .as_deref()
-                    .is_some_and(is_prefrontal_principal)
+            || (principal == PREFRONTAL_PRINCIPAL
+                && self.identity.scope_owner.as_deref() == Some(PREFRONTAL_PRINCIPAL)
                 && matches!(self.request, AccessRequest::ToolPermission { .. }))
     }
     /// Whether allowing this needs "Verify it's you", because the filing asks for it
@@ -154,7 +150,7 @@ impl AccessRecord {
         // A user-leg ask without that identity must not authorize a head answer.
         self.attempts.iter().find_map(|attempt| {
             (attempt.surface == "head"
-                && is_prefrontal_principal(&attempt.principal)
+                && attempt.principal == PREFRONTAL_PRINCIPAL
                 && attempt.answer == "escalate"
                 && attempt.result == "accepted")
                 .then_some(attempt.answered_by.as_ref())
@@ -757,7 +753,7 @@ impl ConsentStore {
             } else if record.request.informational() {
                 Some("elicitation_invalid_choice")
             } else if answer.surface == "head" {
-                if !is_prefrontal_principal(&answer.principal) {
+                if answer.principal != PREFRONTAL_PRINCIPAL {
                     Some("access_wrong_leg")
                 } else if record.state == "pending:user"
                     && answer.answer == "deny"
@@ -1013,7 +1009,7 @@ mod phone_tests {
             request: AccessRequest::decode(request).unwrap(),
             identity: AccessIdentity {
                 principal: "reserved:aft".into(),
-                scope_owner: Some("reserved:prefrontal-core".into()),
+                scope_owner: Some("reserved:prefrontal".into()),
                 asker: ScopeIdentity {
                     scope_ref: "worker".into(),
                     scope_epoch: 1,
@@ -1064,7 +1060,7 @@ mod phone_tests {
             let mut legacy = serde_json::to_value(tool("read", json!([]), None)).unwrap();
             legacy["attempts"] =
                 json!((0..40).map(|_| json!({
-                "surface":"head","principal":"reserved:prefrontal-core","at_ms":1,
+                "surface":"head","principal":"reserved:prefrontal","at_ms":1,
                 "answer":"private-choice","note":"private-note","answered_by":null,
                 "result":"elicitation_invalid_request","malformed_params":{"private":"raw-body"}
             })).collect::<Vec<_>>());

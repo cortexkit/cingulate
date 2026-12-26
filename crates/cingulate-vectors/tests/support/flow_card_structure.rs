@@ -47,10 +47,10 @@ pub fn bind(session: &str) -> RouteBindRequest {
 pub fn requester() -> Stamp {
     Stamp::from_bind(
         &bind("sample-supervisor")
-            .with_principal(worker::principal("prefrontal-core"))
+            .with_principal(worker::principal("prefrontal"))
             .with_scope(
                 ScopeStamp::new(
-                    worker::principal("prefrontal-core"),
+                    worker::principal("prefrontal"),
                     "sc_head_maple",
                     7,
                     ScopeKind::Head,

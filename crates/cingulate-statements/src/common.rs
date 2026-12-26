@@ -84,7 +84,7 @@ impl Coverage {
 #[serde(deny_unknown_fields)]
 #[non_exhaustive]
 pub struct Scope {
-    /// The program that runs the scope, such as `reserved:prefrontal-core`.
+    /// The program that runs the scope, such as `reserved:prefrontal`.
     pub owner: String,
     /// `head` for the Fonso itself, `worker` for one of its workers.
     pub kind: String,

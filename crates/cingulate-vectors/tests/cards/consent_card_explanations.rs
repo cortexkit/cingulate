@@ -117,7 +117,7 @@ async fn author_text_survives_restart_and_old_records_omit_absent_fields() {
     for kind in ["flow_install", "package"] {
         for with_text in [false, true] {
             let mut fixture = Fixture::open(None).await;
-            let core = stamp("reserved:prefrontal-core");
+            let core = stamp("reserved:prefrontal");
             let mut body = explanations::body(kind, with_text);
             if with_text {
                 body["explanation"]["text"] = json!("é".repeat(3000));
@@ -171,7 +171,7 @@ fn assert_no_author_text(value: &Value) {
 async fn author_text_never_enters_outbox_notices_or_push_pointers() {
     for kind in ["flow_install", "package"] {
         let fixture = Fixture::open(None).await;
-        let core = stamp("reserved:prefrontal-core");
+        let core = stamp("reserved:prefrontal");
         let id = fixture.request(&core, explanations::body(kind, true)).await;
         fixture
             .ok(

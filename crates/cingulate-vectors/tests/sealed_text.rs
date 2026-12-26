@@ -206,7 +206,7 @@ async fn sealed_text_readers_preserve_filed_definitions_and_redact_answers() {
         .contains(input()["ciphertext"].as_str().unwrap()));
     let outcomes = fixture
         .ok(
-            &stamp("reserved:prefrontal-core"),
+            &stamp("reserved:prefrontal"),
             "consent.outcomes",
             json!({"since":0}),
         )

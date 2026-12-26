@@ -211,7 +211,7 @@ fn file_request(
 ) -> Result<cingulate_store::AccessMutation, cingulate_store::Error> {
     let asker = cingulate_store::AccessIdentity {
         principal: "reserved:aft".into(),
-        scope_owner: Some("reserved:prefrontal-core".into()),
+        scope_owner: Some("reserved:prefrontal".into()),
         asker: cingulate_store::ScopeIdentity {
             scope_ref: "head".into(),
             scope_epoch: 1,
@@ -266,6 +266,47 @@ fn permission_requests_stay_when_their_notices_are_removed() {
         store.access_get(&closed).unwrap().unwrap().outcome,
         Some("access_withdrawn".into())
     );
+}
+
+#[test]
+fn settled_permission_with_an_old_scope_owner_survives_read_and_sweep() {
+    let scratch = Scratch::new();
+    let (store, _) = scratch.open(0);
+    let id = file_request(&store, "settled")
+        .unwrap()
+        .record
+        .elicitation_id;
+    let answer = cingulate_store::AccessAnswer {
+        via: None,
+        surface: "user".into(),
+        principal: "reserved:callosum".into(),
+        answer: "deny".into(),
+        note: None,
+        answered_by: None,
+    };
+    assert_eq!(
+        store
+            .access_answer(&id, answer, 5)
+            .unwrap()
+            .unwrap()
+            .record
+            .state,
+        "settled"
+    );
+    scratch.sql().execute(
+        "UPDATE access_asks SET record_json=json_set(record_json,'$.identity.scope_owner','reserved:prefrontal-core') WHERE elicitation_id=?1",
+        [&id],
+    ).unwrap();
+    drop(store);
+
+    let (store, _) = scratch.open(6);
+    store.sweep(5 + CLOSED_RETENTION_MS).unwrap();
+    let record = store.access_get(&id).unwrap().unwrap();
+    assert_eq!(
+        record.identity.scope_owner.as_deref(),
+        Some("reserved:prefrontal-core")
+    );
+    assert_eq!(record.outcome.as_deref(), Some("deny"));
 }
 
 #[test]

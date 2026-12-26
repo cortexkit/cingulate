@@ -5,7 +5,7 @@ in-process handler. Every store is a fresh temporary SQLite store with a fixed
 clock and the sweep timer disabled. Successful request and readback files are
 untouched JSON bytes from the handler, including the `result` envelope and no
 trailing newline. Refusal reply files serialize the actual handler error code and
-message as JSON.
+message as JSON. Agent Coordination files as `reserved:prefrontal`.
 
 All inputs here are invented test data: agents, sessions, cards, devices, ids
 and times name no real person, device or deployment. Principals such as

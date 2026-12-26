@@ -40,7 +40,7 @@ pub(super) fn requester(module: &str, agent: &str) -> Stamp {
         principal: Some(format!("reserved:{module}")),
         scope: Some(
             serde_json::from_value(json!({
-                "owner":{"kind":"reserved","module_id":"prefrontal-core"},
+                "owner":{"kind":"reserved","module_id":"prefrontal"},
                 "ref":"H","scope_epoch":7,"kind":"head",
                 "attributes":{"agent_id":agent},"owner_authorized":true
             }))
@@ -356,7 +356,7 @@ async fn paired_app_can_decline_a_sandbox_escape_without_confirmation() {
 async fn refile_during_confirmation(changes: Value) -> (Value, Value, Value, [Value; 2]) {
     let (handler, _dir) = handler().await;
     let owner = requester("entorhinal", "agent-A");
-    let core = requester("prefrontal-core", "agent-A");
+    let core = requester("prefrontal", "agent-A");
     let desktop = desktop();
     let mut request: Value = serde_json::from_str(include_str!(
         "../../../test-vectors/elicitation-request-v1/valid/app-grant-once.json"
@@ -517,7 +517,7 @@ async fn desktop_stamp_accepts_ordinary_answer() {
     assert!(answer["elicitation"].get("answeredDevice").is_none());
     let outcomes = handler
         .dispatch(
-            &requester("prefrontal-core", "agent-A"),
+            &requester("prefrontal", "agent-A"),
             "consent.outcomes",
             json!({"since":0}),
         )
@@ -728,7 +728,7 @@ async fn paired_app_statement_flow_install_secrets_requires_its_feature() {
     .unwrap();
     assert_signed_card_refused(
         other_desktop_app(),
-        "prefrontal-core",
+        "prefrontal",
         "agent-A",
         request["params"].clone(),
         "install",
@@ -736,7 +736,7 @@ async fn paired_app_statement_flow_install_secrets_requires_its_feature() {
     )
     .await;
     assert_paired_app_statement(
-        "prefrontal-core",
+        "prefrontal",
         "agent-A",
         request["params"].clone(),
         "secret-use-approval",

@@ -7,6 +7,7 @@ and five comparison rows; the install uses five capability rows. The warning
 illustrates a missing event announcement, not a verified statement about a
 currently running module. Cingulate displays producer text without interpreting
 the manifest or verifying its claims.
+Agent Coordination files both examples as `reserved:prefrontal`.
 
 The update's `changes` is only the author's note, retained for readers without
 structured-member support. Repeated purpose, schedule and operation prose is

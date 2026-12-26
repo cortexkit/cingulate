@@ -667,7 +667,7 @@ async fn every_card_lifecycle_change_streams_one_item() {
 #[tokio::test]
 async fn changed_card_equals_the_phone_get_projection_byte_for_byte() {
     let fixture = open_fixture(cingulate_store::CHANGE_LOG_ROWS).await;
-    let requester = stamp("reserved:prefrontal-core");
+    let requester = stamp("reserved:prefrontal");
     for params in [json!({}), json!({"clientFeatures":["option-group"]})] {
         let mut watch = Watch::open(&fixture.handler, &phone::phone_stamp(), params.clone());
         assert!(is_reread(&watch.next_value().await));
@@ -709,14 +709,14 @@ async fn oversized_card_is_sent_as_a_reread_and_the_watch_continues() {
     let mut watch = live(&fixture).await;
     let large = fixture
         .request(
-            &stamp("reserved:prefrontal-core"),
+            &stamp("reserved:prefrontal"),
             package_body_with_script(ck_cingulate::ITEM_LIMIT_BYTES),
         )
         .await;
     assert!(is_reread(&watch.next_value().await));
     // A card just under the limit is still sent whole.
     let small = fixture
-        .request(&stamp("reserved:prefrontal-core"), {
+        .request(&stamp("reserved:prefrontal"), {
             let mut body = package_body_with_script(1);
             body["dedup_key"] = json!("package:small");
             body
@@ -775,7 +775,7 @@ async fn callers_list_pending_refuses_are_refused_the_watch_the_same_way() {
         sim,
         stamp("direct"),
         stamp("reserved:plexus"),
-        stamp("reserved:prefrontal-core"),
+        stamp("reserved:prefrontal"),
         Stamp::default(),
     ] {
         let list = fixture

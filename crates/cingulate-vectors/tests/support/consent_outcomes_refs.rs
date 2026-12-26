@@ -31,7 +31,7 @@ fn scoped_requester() -> Stamp {
         .with_scope(
             ScopeStamp::new(
                 Principal::Reserved {
-                    module_id: "prefrontal-core".into(),
+                    module_id: "prefrontal".into(),
                 },
                 "sc_head_alf",
                 7,
@@ -98,7 +98,7 @@ async fn settle_attached(
     let outcomes = record(
         files,
         fixture,
-        &stamp("reserved:prefrontal-core"),
+        &stamp("reserved:prefrontal"),
         &format!("{name}-outcomes"),
         "consent.outcomes",
         json!({"since":0}),
@@ -156,7 +156,7 @@ pub async fn generate() -> BTreeMap<String, Vec<u8>> {
     let outcomes = record(
         &mut files,
         &fixture,
-        &stamp("reserved:prefrontal-core"),
+        &stamp("reserved:prefrontal"),
         "operator-app-outcomes",
         "consent.outcomes",
         json!({"since":0}),
@@ -205,7 +205,7 @@ pub async fn generate() -> BTreeMap<String, Vec<u8>> {
     let outcome = record(
         &mut files,
         &fixture,
-        &stamp("reserved:prefrontal-core"),
+        &stamp("reserved:prefrontal"),
         "single-use-outcomes",
         "consent.outcomes",
         json!({"since":0}),
@@ -271,7 +271,7 @@ pub async fn generate() -> BTreeMap<String, Vec<u8>> {
     let outcome = record(
         &mut files,
         &fixture,
-        &stamp("reserved:prefrontal-core"),
+        &stamp("reserved:prefrontal"),
         "late-outcomes",
         "consent.outcomes",
         json!({"since":0}),
@@ -325,7 +325,7 @@ pub async fn generate() -> BTreeMap<String, Vec<u8>> {
     let outcome = record(
         &mut files,
         &fixture,
-        &stamp("reserved:prefrontal-core"),
+        &stamp("reserved:prefrontal"),
         "reraised-outcomes",
         "consent.outcomes",
         json!({"since":0}),

@@ -26,13 +26,13 @@ vendored local-use samples v1.2.
 
 Each request is filed through the real handler as `reserved:aft`. The five
 ordinary cards use the v1 route-stamp construction: a daemon-stamped worker scope
-`fake-agent` at epoch 7, owned by `reserved:prefrontal-core`, with parent
+`fake-agent` at epoch 7, owned by `reserved:prefrontal`, with parent
 `sc_head_alf` at epoch 7 and no stamped agent id. The worker fixture resolves
 that live parent to `agent-alf`, and the resolver labels their subject `ALF`.
 
 The two vault cards instead use the same `secret_use::filer` construction as
 Cingulate's local-use tests. Both routes have a daemon-stamped head scope `H` at
-epoch 7, owned by `reserved:prefrontal-core`, with no parent and owner
+epoch 7, owned by `reserved:prefrontal`, with no parent and owner
 authorization set. The `sudo-vault` route stamps agent id `agent-A`; the
 `ssh-vault` route has no stamped agent id, matching its statement's explicit
 `agent_id: null`. These routes match the scope and agent attribution bound into
@@ -110,7 +110,7 @@ cargo test --locked -p cingulate-vectors --test local_secret_cards
 Regenerate v1.3 through the full generator after an intentional change:
 
 ```sh
-cargo run --locked -p cingulate-vectors --example generate_local_secret_cards_vectors -- local-secret-cards-served-v1.3
+cargo run --locked -p cingulate-vectors --example generate_local_secret_cards_vectors
 ```
 
 Review the served changes and update only the v1.3 manifest pin in the test.

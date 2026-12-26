@@ -121,7 +121,7 @@ pub async fn capture(f: &Fixture, stamp: &Stamp, method: &str, params: Value) ->
 
 pub async fn generate() -> BTreeMap<String, Vec<u8>> {
     let mut values = BTreeMap::new();
-    let sender = filer("prefrontal-core", None);
+    let sender = filer("prefrontal", None);
     let f = fixture().await;
     values.insert(
         "filing.json",

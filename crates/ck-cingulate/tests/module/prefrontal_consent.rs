@@ -77,230 +77,224 @@ fn production_phone() -> Stamp {
 #[tokio::test]
 async fn prefrontal_consent_from_an_agent_route_is_refused_before_decode() {
     let f = Fixture::open(None).await;
-    for module_id in ["prefrontal", "prefrontal-core"] {
-        let label = format!("reserved:{module_id}");
-        let carried_without_scope = Stamp {
-            carried_agent_id: "agent-alf".into(),
-            ..own_route(module_id)
-        };
-        for route in [
-            scoped_route(module_id, ScopeKind::Head, Some("agent-alf")),
-            // A session scope with no agent id is still a session scope.
-            scoped_route(module_id, ScopeKind::Head, None),
-            scoped_route(module_id, ScopeKind::Worker, None),
-            carried_without_scope,
-        ] {
-            let message = f
-                .unchanged_error(
-                    &route,
-                    "consent.request",
-                    filing(),
-                    "elicitation_requester_refused",
-                )
-                .await;
-            assert!(message.contains(&label), "{label}: {message}");
-            // Refused from the route stamp before the filing body is decoded.
-            f.unchanged_error(
+    let label = "reserved:prefrontal";
+    let carried_without_scope = Stamp {
+        carried_agent_id: "agent-alf".into(),
+        ..own_route("prefrontal")
+    };
+    for route in [
+        scoped_route("prefrontal", ScopeKind::Head, Some("agent-alf")),
+        // A session scope with no agent id is still a session scope.
+        scoped_route("prefrontal", ScopeKind::Head, None),
+        scoped_route("prefrontal", ScopeKind::Worker, None),
+        carried_without_scope,
+    ] {
+        let message = f
+            .unchanged_error(
                 &route,
                 "consent.request",
-                json!({"kind": "consent", "options": "not-an-array"}),
+                filing(),
                 "elicitation_requester_refused",
             )
             .await;
-        }
-
-        // Existing flow_install rules on an agent's scope do not change.
-        let scoped = scoped_route(module_id, ScopeKind::Head, Some("agent-alf"));
-        let id = f.request(&scoped, kind_body("flow_install")).await;
-        let card = ok(
-            &f.handler,
-            &scoped,
-            "consent.get",
-            json!({"elicitation_id": id}),
+        assert!(message.contains(label), "{label}: {message}");
+        // Refused from the route stamp before the filing body is decoded.
+        f.unchanged_error(
+            &route,
+            "consent.request",
+            json!({"kind": "consent", "options": "not-an-array"}),
+            "elicitation_requester_refused",
         )
         .await;
-        assert_eq!(card["subject"]["agent_id"], "agent-alf");
     }
+
+    // Existing flow_install rules on an agent's scope do not change.
+    let scoped = scoped_route("prefrontal", ScopeKind::Head, Some("agent-alf"));
+    let id = f.request(&scoped, kind_body("flow_install")).await;
+    let card = ok(
+        &f.handler,
+        &scoped,
+        "consent.get",
+        json!({"elicitation_id": id}),
+    )
+    .await;
+    assert_eq!(card["subject"]["agent_id"], "agent-alf");
 }
 
 #[tokio::test]
 async fn prefrontal_consent_every_allowing_option_needs_verify_its_you() {
     let f = Fixture::open(None).await;
-    for module_id in ["prefrontal", "prefrontal-core"] {
-        let requester = own_route(module_id);
+    let requester = own_route("prefrontal");
 
-        let mut missing = filing();
-        missing.as_object_mut().unwrap().remove("require_presence");
-        f.unchanged_error(
-            &requester,
-            "consent.request",
-            missing,
-            "elicitation_invalid_request",
-        )
-        .await;
+    let mut missing = filing();
+    missing.as_object_mut().unwrap().remove("require_presence");
+    f.unchanged_error(
+        &requester,
+        "consent.request",
+        missing,
+        "elicitation_invalid_request",
+    )
+    .await;
 
-        let mut off = filing();
-        off["require_presence"] = json!(false);
-        f.unchanged_error(
-            &requester,
-            "consent.request",
-            off,
-            "elicitation_invalid_request",
-        )
-        .await;
+    let mut off = filing();
+    off["require_presence"] = json!(false);
+    f.unchanged_error(
+        &requester,
+        "consent.request",
+        off,
+        "elicitation_invalid_request",
+    )
+    .await;
 
-        // Two allowing options: checking only one is not enough.
-        let mut partial = filing();
-        partial.as_object_mut().unwrap().remove("require_presence");
-        partial["options"] = json!([
-            {"id":"allow","label":"Allow","effect":"grant","require_presence":true},
-            {"id":"always","label":"Always allow","effect":"grant"},
-            {"id":"deny","label":"Don't allow","effect":"decline"}
-        ]);
-        f.unchanged_error(
-            &requester,
-            "consent.request",
-            partial,
-            "elicitation_invalid_request",
-        )
-        .await;
+    // Two allowing options: checking only one is not enough.
+    let mut partial = filing();
+    partial.as_object_mut().unwrap().remove("require_presence");
+    partial["options"] = json!([
+        {"id":"allow","label":"Allow","effect":"grant","require_presence":true},
+        {"id":"always","label":"Always allow","effect":"grant"},
+        {"id":"deny","label":"Don't allow","effect":"decline"}
+    ]);
+    f.unchanged_error(
+        &requester,
+        "consent.request",
+        partial,
+        "elicitation_invalid_request",
+    )
+    .await;
 
-        // An option with an effect Approvals doesn't know still allows
-        // something, and options[].require_presence is only for `grant`.
-        let mut unknown_effect = filing();
-        unknown_effect
-            .as_object_mut()
-            .unwrap()
-            .remove("require_presence");
-        unknown_effect["options"]
-            .as_array_mut()
-            .unwrap()
-            .push(json!({"id":"custom","label":"Custom allow","effect":"custom_allow"}));
-        f.unchanged_error(
-            &requester,
-            "consent.request",
-            unknown_effect.clone(),
-            "elicitation_invalid_request",
-        )
-        .await;
-        unknown_effect["require_presence"] = json!(true);
-        f.request(&requester, unknown_effect).await;
+    // An option with an effect Approvals doesn't know still allows
+    // something, and options[].require_presence is only for `grant`.
+    let mut unknown_effect = filing();
+    unknown_effect
+        .as_object_mut()
+        .unwrap()
+        .remove("require_presence");
+    unknown_effect["options"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({"id":"custom","label":"Custom allow","effect":"custom_allow"}));
+    f.unchanged_error(
+        &requester,
+        "consent.request",
+        unknown_effect.clone(),
+        "elicitation_invalid_request",
+    )
+    .await;
+    unknown_effect["require_presence"] = json!(true);
+    f.request(&requester, unknown_effect).await;
 
-        // Option-level require_presence on every allowing option is accepted,
-        // and Approvals still refuses an unchecked approval of that option.
-        let mut per_option = filing();
-        per_option["dedup_key"] = json!("chat-module:key-guard:option");
-        per_option
-            .as_object_mut()
-            .unwrap()
-            .remove("require_presence");
-        per_option["options"][0]["require_presence"] = json!(true);
-        let id = f.request(&requester, per_option).await;
+    // Option-level require_presence on every allowing option is accepted,
+    // and Approvals still refuses an unchecked approval of that option.
+    let mut per_option = filing();
+    per_option["dedup_key"] = json!("chat-module:key-guard:option");
+    per_option
+        .as_object_mut()
+        .unwrap()
+        .remove("require_presence");
+    per_option["options"][0]["require_presence"] = json!(true);
+    let id = f.request(&requester, per_option).await;
 
-        let unchecked = ok(
-            &f.handler,
-            &production_phone(),
-            "consent.answer",
-            json!({"elicitationId": id, "choiceId": "allow", "clientFeatures": ["option-presence"]}),
-        )
-        .await;
-        assert_eq!(unchecked["ok"], false, "{unchecked}");
-        assert_eq!(unchecked["code"], "elicitation_presence_required");
-        assert_eq!(unchecked["elicitation"]["state"], "pending");
+    let unchecked = ok(
+        &f.handler,
+        &production_phone(),
+        "consent.answer",
+        json!({"elicitationId": id, "choiceId": "allow", "clientFeatures": ["option-presence"]}),
+    )
+    .await;
+    assert_eq!(unchecked["ok"], false, "{unchecked}");
+    assert_eq!(unchecked["code"], "elicitation_presence_required");
+    assert_eq!(unchecked["elicitation"]["state"], "pending");
 
-        // A reader without option-presence isn't even offered that choice.
-        let undeclared = ok(
-            &f.handler,
-            &production_phone(),
-            "consent.answer",
-            json!({"elicitationId": id, "choiceId": "allow", "userPresence": "verified"}),
-        )
-        .await;
-        assert_eq!(undeclared["ok"], false, "{undeclared}");
-        assert_eq!(undeclared["code"], "elicitation_choice_not_offered");
+    // A reader without option-presence isn't even offered that choice.
+    let undeclared = ok(
+        &f.handler,
+        &production_phone(),
+        "consent.answer",
+        json!({"elicitationId": id, "choiceId": "allow", "userPresence": "verified"}),
+    )
+    .await;
+    assert_eq!(undeclared["ok"], false, "{undeclared}");
+    assert_eq!(undeclared["code"], "elicitation_choice_not_offered");
 
-        let checked = ok(
-            &f.handler,
-            &production_phone(),
-            "consent.answer",
-            json!({"elicitationId": id, "choiceId": "allow",
-                "userPresence": "verified", "clientFeatures": ["option-presence"]}),
-        )
-        .await;
-        assert_eq!(checked["ok"], true, "{checked}");
-        assert_eq!(checked["elicitation"]["presence"], "verified");
+    let checked = ok(
+        &f.handler,
+        &production_phone(),
+        "consent.answer",
+        json!({"elicitationId": id, "choiceId": "allow",
+            "userPresence": "verified", "clientFeatures": ["option-presence"]}),
+    )
+    .await;
+    assert_eq!(checked["ok"], true, "{checked}");
+    assert_eq!(checked["elicitation"]["presence"], "verified");
 
-        // Declining needs no check.
-        let id = f.request(&requester, filing()).await;
-        let declined = ok(
-            &f.handler,
-            &production_phone(),
-            "consent.answer",
-            json!({"elicitationId": id, "choiceId": "deny"}),
-        )
-        .await;
-        assert_eq!(declined["ok"], true, "{declined}");
-        assert!(declined["elicitation"].get("presence").is_none());
-    }
+    // Declining needs no check.
+    let id = f.request(&requester, filing()).await;
+    let declined = ok(
+        &f.handler,
+        &production_phone(),
+        "consent.answer",
+        json!({"elicitationId": id, "choiceId": "deny"}),
+    )
+    .await;
+    assert_eq!(declined["ok"], true, "{declined}");
+    assert!(declined["elicitation"].get("presence").is_none());
 }
 
 #[tokio::test]
-async fn both_prefrontal_spellings_file_module_consent_with_the_module_name_as_subject() {
+async fn prefrontal_files_module_consent_with_the_module_name_as_subject() {
     let f = Fixture::open(None).await;
     let provides = &ck_cingulate::manifest().capabilities.unwrap().provides;
     assert!(provides.iter().any(|c| c == "card-requester-prefrontal/v1"));
 
-    for module_id in ["prefrontal", "prefrontal-core"] {
-        let requester = own_route(module_id);
-        let principal_label = format!("reserved:{module_id}");
-        let id = f.request(&requester, filing()).await;
+    let requester = own_route("prefrontal");
+    let principal_label = "reserved:prefrontal";
+    let id = f.request(&requester, filing()).await;
 
-        let own = ok(
+    let own = ok(
+        &f.handler,
+        &requester,
+        "consent.get",
+        json!({"elicitation_id": id}),
+    )
+    .await;
+    assert_eq!(own["requester_label"], principal_label);
+    assert_eq!(own["subject"], json!({"label": "Agent Coordination"}));
+    assert_eq!(own["state"], "pending");
+    assert!(own.get("expires_at_ms").is_none());
+    assert!(own.get("expires_in_ms").is_none());
+
+    for app in [paired_phone(), paired_desktop(), local_desktop()] {
+        let served = ok(
             &f.handler,
-            &requester,
+            &app,
             "consent.get",
-            json!({"elicitation_id": id}),
+            json!({"elicitationId": id}),
         )
         .await;
-        assert_eq!(own["requester_label"], principal_label);
-        assert_eq!(own["subject"], json!({"label": "Agent Coordination"}));
-        assert_eq!(own["state"], "pending");
-        assert!(own.get("expires_at_ms").is_none());
-        assert!(own.get("expires_in_ms").is_none());
-
-        for app in [paired_phone(), paired_desktop(), local_desktop()] {
-            let served = ok(
-                &f.handler,
-                &app,
-                "consent.get",
-                json!({"elicitationId": id}),
-            )
-            .await;
-            assert_eq!(served["requesterLabel"], principal_label);
-            assert_eq!(served["requesterName"], "Agent Coordination");
-            assert_eq!(served["subject"], json!({"label": "Agent Coordination"}));
-            assert_eq!(served["requirePresence"], true);
-            assert!(served.get("expiresAtMs").is_none());
-        }
-
-        // Other kinds keep their rules: flow_decision and tool_permission are
-        // still not Prefrontal's, while flow_install and package are.
-        f.unchanged_error(
-            &requester,
-            "consent.request",
-            kind_body("flow_decision"),
-            "elicitation_requester_refused",
-        )
-        .await;
-        f.unchanged_error(
-            &requester,
-            "consent.request",
-            kind_body("tool_permission"),
-            "elicitation_requester_refused",
-        )
-        .await;
-        f.request(&requester, package_body()).await;
+        assert_eq!(served["requesterLabel"], principal_label);
+        assert_eq!(served["requesterName"], "Agent Coordination");
+        assert_eq!(served["subject"], json!({"label": "Agent Coordination"}));
+        assert_eq!(served["requirePresence"], true);
+        assert!(served.get("expiresAtMs").is_none());
     }
+
+    // Other kinds keep their rules: flow_decision and tool_permission are
+    // still not Prefrontal's, while flow_install and package are.
+    f.unchanged_error(
+        &requester,
+        "consent.request",
+        kind_body("flow_decision"),
+        "elicitation_requester_refused",
+    )
+    .await;
+    f.unchanged_error(
+        &requester,
+        "consent.request",
+        kind_body("tool_permission"),
+        "elicitation_requester_refused",
+    )
+    .await;
+    f.request(&requester, package_body()).await;
 }
 
 #[tokio::test]

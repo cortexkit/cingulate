@@ -26,7 +26,6 @@ use crate::support::{answer_routes, stamp, Fixture, ANSWERED};
 pub const CORPUS: &str = "consent-requester-prefrontal-v1";
 pub const STORE_INSTANCE: &str = "0123456789abcdef0123456789abcdef";
 const PRINCIPAL: &str = "reserved:prefrontal";
-const CORE_ALIAS: &str = "reserved:prefrontal-core";
 
 pub fn corpus() -> PathBuf {
     crate::support::corpus(CORPUS)
@@ -634,45 +633,6 @@ async fn record_withdrawal(files: &mut BTreeMap<String, Vec<u8>>) {
     assert_eq!(after["result"]["state"], "withdrawn");
 }
 
-async fn record_core_alias(files: &mut BTreeMap<String, Vec<u8>>) {
-    let fixture = scenario().await;
-    let prefix = "core-alias";
-    let body = filing();
-    let requester = stamp(CORE_ALIAS);
-    let id = file_on(
-        files,
-        &fixture,
-        &format!("{prefix}-filing"),
-        &requester,
-        body.clone(),
-    )
-    .await;
-    assert_eq!(id, "el_1");
-
-    let own = capture(
-        files,
-        &fixture.handler,
-        &requester,
-        &format!("{prefix}-requester-get"),
-        "consent.get",
-        json!({"elicitation_id": id}),
-    )
-    .await;
-    assert_requester_card(&own["result"], &id, CORE_ALIAS, &body);
-
-    let phone = Stamp::from_bind(&answer_routes::phone_bind());
-    let served = capture(
-        files,
-        &fixture.handler,
-        &phone,
-        &format!("{prefix}-phone-get"),
-        "consent.get",
-        json!({"elicitationId": id}),
-    )
-    .await;
-    assert_person_card(&served["result"], &id, CORE_ALIAS, &body);
-}
-
 /// Option-level `require_presence` on every allowing option is also admitted.
 async fn record_option_presence_filing(files: &mut BTreeMap<String, Vec<u8>>) {
     let fixture = scenario().await;
@@ -729,7 +689,7 @@ pub fn refusal_route(name: &str) -> Stamp {
             ..requester()
         },
         "refuse-core-scope-before-decode" | "refuse-core-scope" => {
-            head_scope_route(CORE_ALIAS, Some("agent-alf"))
+            head_scope_route(PRINCIPAL, Some("agent-alf"))
         }
         _ => requester(),
     }
@@ -840,7 +800,7 @@ async fn record_refusals(files: &mut BTreeMap<String, Vec<u8>>) {
     )
     .await;
 
-    // A session scope also refuses on the second spelling with a valid body.
+    // A valid filing is refused when it comes from a session scope.
     refuse(
         files,
         "refuse-core-scope",
@@ -863,7 +823,6 @@ pub async fn generate() -> BTreeMap<String, Vec<u8>> {
     record_decline(&mut files).await;
     record_replacement(&mut files).await;
     record_withdrawal(&mut files).await;
-    record_core_alias(&mut files).await;
     record_option_presence_filing(&mut files).await;
     record_refusals(&mut files).await;
     files

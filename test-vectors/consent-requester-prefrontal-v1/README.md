@@ -1,7 +1,6 @@
 # Agent Coordination chat-module requester cards as served, v1 (0.77.0)
 
-These samples show Agent Coordination (`reserved:prefrontal`, or the alias
-`reserved:prefrontal-core`) asking whether an invented module the person installed
+These samples show Agent Coordination (`reserved:prefrontal`) asking whether an invented module the person installed
 (`key-guard`) may work in their chats. It is not a CortexKit module. Every response
 and refusal is captured from the real Approvals (Cingulate) handler with a scratch
 SQLite store. The clock starts at 10,000 ms, answers are recorded at 11,000 ms, and
@@ -18,7 +17,7 @@ authority come only from daemon route stamps.
 
 On phone and Desktop cards `subject` is `{"label": "Agent Coordination"}` with no
 agent ids, and `requesterName` is `"Agent Coordination"`; `requesterLabel` is the
-stamped principal (`reserved:prefrontal` or `reserved:prefrontal-core`). Requester
+stamped principal (`reserved:prefrontal`). Requester
 reads carry `requester_label` and the same agent-free subject.
 
 | Scenario | Recorded behavior |
@@ -30,10 +29,9 @@ reads carry `requester_label` and the same agent-free subject.
 | `decline-*` | A phone `deny` ("Don't allow") needs no presence mark and settles with `answered_choice_id: "deny"` and no `presence`, as seen by the requester. |
 | `replace-*` | A changed filing (the "Tool calls" fact changes) under the same `dedup_key` withdraws `el_1` (`withdrawn`, no answered choice) and opens `el_2` with the new text. The phone's pending list shows only `el_2`. |
 | `withdraw-*` | The requester withdraws its open card (`consent.withdraw`); the reply and a later `consent.get` show `state: "withdrawn"` with no answered choice. |
-| `core-alias-*` | `reserved:prefrontal-core` files on its own route. `requester_label`/`requesterLabel` keep that spelling while `requesterName` and `subject.label` are `Agent Coordination` and no agent is named. |
 | `option-presence-filing-*` | An alternative filing where card-level `require_presence` is omitted and the `grant` option ("Allow") carries `require_presence: true` itself is admitted. |
 | `refuse-scope-with-agent-*`, `refuse-scope-no-agent-*`, `refuse-carried-agent-*` | A session scope (with or without an agent id) or a carried agent id is refused with `elicitation_requester_refused`. |
-| `refuse-core-scope-*`, `refuse-core-scope-before-decode-*` | The same own-route rule applies to `reserved:prefrontal-core`, and a scope route is refused with `elicitation_requester_refused` even when the filing body would fail decoding. |
+| `refuse-core-scope-*`, `refuse-core-scope-before-decode-*` | A scoped `reserved:prefrontal` route is refused with `elicitation_requester_refused` even when the filing body would fail decoding. |
 | `refuse-wrong-kind-*` | `kind: "flow_decision"` from `reserved:prefrontal` is refused with `elicitation_requester_refused`. |
 | `refuse-no-presence-*`, `refuse-presence-false-*` | Card `require_presence` omitted or `false` (with allowing options that don't carry their own check) refuses `elicitation_invalid_request`. |
 | `refuse-option-without-presence-*` | Allowing option (`allow`, effect `grant`) without `require_presence` while card `require_presence` is omitted refuses `elicitation_invalid_request`. |

@@ -27,7 +27,7 @@ fn secret_requests() -> [(Stamp, Value); 2] {
     let scoped = Stamp {
         scope: Some(
             serde_json::from_value(json!({
-                "owner":{"kind":"reserved","module_id":"prefrontal-core"},
+                "owner":{"kind":"reserved","module_id":"prefrontal"},
                 "ref":"H", "scope_epoch":7, "kind":"head",
                 "attributes":{"agent_id":"agent-A"}, "owner_authorized":true
             }))
@@ -45,7 +45,7 @@ fn secret_requests() -> [(Stamp, Value); 2] {
         ),
         (
             Stamp {
-                principal: Some("reserved:prefrontal-core".into()),
+                principal: Some("reserved:prefrontal".into()),
                 ..scoped
             },
             params(include_str!(
@@ -148,7 +148,7 @@ async fn pending_watch_and_list_agree_for_each_card_kind_and_route() {
         }
     }
 
-    let flow = stamp("reserved:prefrontal-core");
+    let flow = stamp("reserved:prefrontal");
     let config = params(include_str!(
         "../../../../test-vectors/config-plan-v4/filing.json"
     ));

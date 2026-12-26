@@ -730,7 +730,7 @@ fn selectors_never_select_local_unstamped_or_run_authority() {
             assert!(!holder_selects(&holder, legacy.scope.as_ref()));
             let local = ScopeStamp::new(
                 Principal::Reserved {
-                    module_id: "prefrontal-core".into(),
+                    module_id: "prefrontal".into(),
                 },
                 "local-invented",
                 1,
@@ -898,7 +898,7 @@ async fn a_local_scope_with_facts_of_another_computer_is_refused() {
         let filer = |facts| {
             let mut bind = bind(self::facts(None), "plexus", "local-invented", 1);
             let owner = Principal::Reserved {
-                module_id: "prefrontal-core".into(),
+                module_id: "prefrontal".into(),
             };
             let attributes = ScopeAttributes::new()
                 .with_agent_id(Some("agent-invented".into()))

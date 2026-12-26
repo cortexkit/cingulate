@@ -38,7 +38,8 @@ three modules whose names start with `desktop_` and that read a `CK_EMIT_…` va
 that the output says `1 passed`: if you mistype the test's name, no test runs and nothing is
 written, and the command still succeeds.
 
-The commands with `--example` work unchanged, with one exception: the three folders
-`basal-flow-install-cards-served-*` name a feature `ck-cingulate/dev-local-operator` that no
+The commands with `--example` work unchanged, with two exceptions. For
+`local-secret-cards-served` only the newest folder is still recorded; the ones before it
+keep their bytes. And the three folders `basal-flow-install-cards-served-*` name a feature `ck-cingulate/dev-local-operator` that no
 longer exists. Leave out `--features ck-cingulate/dev-local-operator`. That works for v1.1
 and v1.2; v1 holds a request that Approvals refuses by now, so only its tag can rebuild it.

@@ -4,6 +4,7 @@ Corpus tag: `consent-card-explanations-v1`. These compact JSON envelopes are
 generated from the Cingulate handler, not hand-written response examples.
 They pin the [explanations contract](../../docs/contracts/consent-card-explanations-v1.md)
 introduced in ck-cingulate 0.17.0 (`consent-card-explanations/v1`).
+Agent Coordination files both kinds as `reserved:prefrontal`.
 
 The invented **Meadow Digest** version 2 has both author-text objects with
 core-supplied labels (at most 64 scalars), text (at most 8,192 UTF-8 bytes),

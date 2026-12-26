@@ -16,16 +16,10 @@ use std::{collections::BTreeSet, fs};
 #[tokio::main]
 async fn main() {
     let args: Vec<_> = std::env::args().skip(1).collect();
-    let (corpus_name, check) = match args.as_slice() {
-        [] => (local_secret_cards::CORPUS, false),
-        [flag] if flag == "--check" => (local_secret_cards::CORPUS, true),
-        [name] => (name.as_str(), false),
-        [name, flag] if flag == "--check" => (name.as_str(), true),
-        _ => panic!("usage: generate_local_secret_cards_vectors [corpus-name] [--check]"),
-    };
-    let root = support::corpus(corpus_name);
-    // Historical v1/v1.1 inputs fail at ssh-vault because SSH now forbids purpose.
-    let files = local_secret_cards::generate(corpus_name).await;
+    assert!(args.is_empty() || args == ["--check"]);
+    let check = !args.is_empty();
+    let root = support::corpus(local_secret_cards::CORPUS);
+    let files = local_secret_cards::generate().await;
     if check {
         let actual: BTreeSet<_> = fs::read_dir(&root)
             .unwrap()
@@ -46,8 +40,9 @@ async fn main() {
         }
     }
     println!(
-        "{} {} {corpus_name} vector files through the consent handlers",
+        "{} {} {} vector files through the consent handlers",
         if check { "Checked" } else { "Generated" },
-        files.len()
+        files.len(),
+        local_secret_cards::CORPUS
     );
 }

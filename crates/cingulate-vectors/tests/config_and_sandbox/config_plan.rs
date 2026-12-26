@@ -130,7 +130,7 @@ async fn config_plan_requester_admission_and_scope_independence() {
         "callosum",
         "reserved:plexus",
         "reserved:aft",
-        "reserved:prefrontal-core",
+        "reserved:prefrontal",
         "enrolled:callosum",
     ] {
         assert_eq!(
@@ -549,7 +549,7 @@ async fn config_plan_passthrough_and_reopen_sequence() {
     assert_eq!(notices, 1);
     let core = f
         .ok(
-            &support::stamp("reserved:prefrontal-core"),
+            &support::stamp("reserved:prefrontal"),
             "consent.outcomes",
             json!({"since":0}),
         )
@@ -1040,7 +1040,7 @@ async fn config_plan_expected_round_is_integer_but_other_kinds_ignore_it() {
     }
     let id = f
         .request(
-            &support::stamp("reserved:prefrontal-core"),
+            &support::stamp("reserved:prefrontal"),
             phone::package_body(),
         )
         .await;

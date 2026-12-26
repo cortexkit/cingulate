@@ -296,19 +296,14 @@ async fn cases(version: Version) -> Value {
     let owner = daemon
         .bind_route(
             bind(3, "entorhinal", principal("entorhinal")).with_scope(
-                ScopeStamp::new(
-                    principal("prefrontal-core"),
-                    "sample-head",
-                    7,
-                    ScopeKind::Head,
-                )
-                .with_attributes(ScopeAttributes::new().with_agent_id(Some("agent-alf".into())))
-                .with_owner_authorized(true),
+                ScopeStamp::new(principal("prefrontal"), "sample-head", 7, ScopeKind::Head)
+                    .with_attributes(ScopeAttributes::new().with_agent_id(Some("agent-alf".into())))
+                    .with_owner_authorized(true),
             ),
         )
         .await;
     let core = daemon
-        .bind_route(bind(5, "prefrontal-core", principal("prefrontal-core")))
+        .bind_route(bind(5, "prefrontal", principal("prefrontal")))
         .await;
     let desktop = daemon
         .bind_route(bind(17, "local-desktop", Principal::Direct).with_peer(

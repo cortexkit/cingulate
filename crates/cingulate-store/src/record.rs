@@ -395,7 +395,7 @@ impl ElicitationRecord {
         value
     }
 
-    /// Build a `consent.outcomes` record for prefrontal-core. Include
+    /// Build a `consent.outcomes` record for Agent Coordination. Include
     /// `requester_ref` unchanged and expose `single_use` and `late` only when true.
     pub fn outcome_wire(&self) -> Value {
         let mut value = self.requester_base_wire(None, false);

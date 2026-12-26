@@ -141,7 +141,7 @@ fn cedar_head_bind() -> RouteBindRequest {
         31,
         "aft",
         ScopeStamp::new(
-            principal("prefrontal-core"),
+            principal("prefrontal"),
             HEAD_SCOPE_REF,
             HEAD_SCOPE_EPOCH,
             ScopeKind::Head,
@@ -156,13 +156,13 @@ fn river_worker_bind() -> RouteBindRequest {
         32,
         "aft",
         ScopeStamp::new(
-            principal("prefrontal-core"),
+            principal("prefrontal"),
             "sc_river_worker",
             3,
             ScopeKind::Worker,
         )
         .with_parent(Some(ScopeParent::new(
-            principal("prefrontal-core"),
+            principal("prefrontal"),
             HEAD_SCOPE_REF,
             HEAD_SCOPE_EPOCH,
         )))
@@ -176,7 +176,7 @@ fn quick_session_bind() -> RouteBindRequest {
         33,
         "aft",
         ScopeStamp::new(
-            principal("prefrontal-core"),
+            principal("prefrontal"),
             "sc_quick_session",
             5,
             ScopeKind::Head,
@@ -206,7 +206,7 @@ fn plexus_bind() -> RouteBindRequest {
         35,
         "plexus",
         ScopeStamp::new(
-            principal("prefrontal-core"),
+            principal("prefrontal"),
             HEAD_SCOPE_REF,
             HEAD_SCOPE_EPOCH,
             ScopeKind::Head,
@@ -222,9 +222,9 @@ fn head_relay_bind() -> RouteBindRequest {
         RouteTarget::ManagementSurface {
             module_id: ck_cingulate::MODULE_ID.into(),
         },
-        BindIdentity::new("prefrontal-core-relay", "relay-session"),
+        BindIdentity::new("prefrontal-relay", "relay-session"),
     )
-    .with_principal(principal("prefrontal-core"))
+    .with_principal(principal("prefrontal"))
 }
 
 struct Scene {

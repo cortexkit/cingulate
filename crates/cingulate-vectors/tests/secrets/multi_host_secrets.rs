@@ -515,7 +515,7 @@ async fn stored_card_can_be_declined_even_if_its_scope_no_longer_passes_filing()
     for flow in [false, true] {
         let f = fixture().await;
         let sender = if flow {
-            filer("prefrontal-core", None)
+            filer("prefrontal", None)
         } else {
             filer("aft", Some("agent-A"))
         };
@@ -603,7 +603,7 @@ async fn accepts_vault_samples(flow: bool) {
         ConsentRequest::decode(request.clone()).unwrap();
         let f = fixture().await;
         let sender = filer(
-            if flow { "prefrontal-core" } else { "aft" },
+            if flow { "prefrontal" } else { "aft" },
             if flow { None } else { Some("agent-A") },
         );
         let id = f.request(&sender, request.clone()).await;

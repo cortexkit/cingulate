@@ -261,7 +261,7 @@ pub async fn generate() -> BTreeMap<String, Vec<u8>> {
     watch.next().await;
     fixture
         .request(
-            &stamp("reserved:prefrontal-core"),
+            &stamp("reserved:prefrontal"),
             package_body_with_script(ck_cingulate::ITEM_LIMIT_BYTES),
         )
         .await;

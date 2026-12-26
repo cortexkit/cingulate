@@ -159,7 +159,7 @@ impl Scratch {
         let identity = AccessIdentity {
             principal: "reserved:aft".into(),
             asker: scope("asker", (!worker).then_some("agent-cedar")),
-            scope_owner: Some("reserved:prefrontal-core".into()),
+            scope_owner: Some("reserved:prefrontal".into()),
             scope_kind: scope_kind.into(),
             harness: "test".into(),
             head: worker.then(|| scope("head", Some("agent-cedar"))),
@@ -220,7 +220,7 @@ fn fonso(answer: &str) -> AccessAnswer {
     AccessAnswer {
         via: None,
         surface: "head".into(),
-        principal: "reserved:prefrontal-core".into(),
+        principal: "reserved:prefrontal".into(),
         answer: answer.into(),
         note: Some("a note that only the worker reads".into()),
         answered_by: Some(ScopeIdentity {

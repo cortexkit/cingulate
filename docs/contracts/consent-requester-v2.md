@@ -1,11 +1,7 @@
 # Consent requester contract, v2
 
-The orchestrator's current module id is `prefrontal`. Cingulate also accepts
-`prefrontal-core` in daemon-stamped principals and scope owners, and in stored
-answer provenance, so records from before the rename remain usable. These exact
-reserved aliases identify the same module; they do not authorize other owners.
-Outgoing scope descriptions, session notices and card-settled outcomes pointers
-use only `prefrontal`.
+The orchestrator's module id is `prefrontal`. Daemon-stamped principals and
+scope owners for Agent Coordination use `reserved:prefrontal`.
 
 Version 2 preserves every v1 operation and body for existing kinds. It adds AFT
 permission asks and the optional generic-consent correlation field described below. Pin the [served corpus](../../test-vectors/tool-permission-v1.1/README.md)
@@ -232,9 +228,8 @@ report_execution, withdraw and detach require the raising owner. `consent.answer
 returns only that owner's answers, and `consent.ack` acknowledges only that
 owner's answers. None of these requesters can call phone-only `consent.answer` or
 `consent.list_pending`. Among them, only `reserved:prefrontal` may also read the
-core-only `consent.outcomes` feed. (0.77.0) For generic `consent`,
-`reserved:prefrontal` also covers the `reserved:prefrontal-core` principal on its
-module card, described under [Agent Coordination module card](#agent-coordination-module-card-0770).
+core-only `consent.outcomes` feed. It can file generic `consent` as described
+under [Agent Coordination module card](#agent-coordination-module-card-0770).
 Generic `consent` params add two optional top-level fields:
 
 | Field | Rule |
@@ -346,10 +341,9 @@ record these filings, reads, answers, deadline and withdrawals.
 
 (0.77.0) Agent Coordination asks whether a module the person installed, which is
 not one of CortexKit's own modules, may work in their chats. It files as
-`reserved:prefrontal` (the daemon also stamps the alias `reserved:prefrontal-core`,
-which has the same rules) and only after checking that the serving Cingulate
+`reserved:prefrontal` and only after checking that the serving Cingulate
 advertises `card-requester-prefrontal/v1` in `catalog.list` `capabilities.provides`.
-For these two principals, `kind: "consent"` is admitted in addition to
+For this principal, `kind: "consent"` is admitted in addition to
 `flow_install` and `package`, whose admission and subject rules are unchanged.
 No other principal gains this admission.
 
@@ -368,9 +362,9 @@ The card is about the module's question, never about an agent. Its `subject` is
 exactly `{"label": "Agent Coordination"}` with no `agent_id` or `head_agent_id`
 (and no `agentId` or `headAgentId` on phone reads), and `asker` and `head` are
 absent. Phone and Desktop cards show `requesterName: "Agent Coordination"` and
-keep the stamped spelling in `requesterLabel`; requester reads carry
+show `requesterLabel: "reserved:prefrontal"`; requester reads carry
 `requester_label` and no `requesterName`. Ownership is the stamped principal and
-bind session as usual, so a card filed on `reserved:prefrontal-core` is read back
+bind session as usual, so a card filed on `reserved:prefrontal` is read back
 and withdrawn with that principal (and is visible to the core `consent.outcomes`
 feed like other cards).
 
