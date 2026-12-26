@@ -1056,7 +1056,7 @@ struct Inner {
     unlisted: pending_list::Unlisted,
     settings: StdMutex<settings::Settings>,
     /// What apps have just named, until it's in the store.
-    named_features: StdMutex<Vec<app_features::Named>>,
+    named_features: StdMutex<app_features::Named>,
 }
 impl Drop for Inner {
     fn drop(&mut self) {

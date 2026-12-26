@@ -257,6 +257,15 @@ async fn only_the_list_and_a_watch_that_starts_count() {
     watch.abort();
 }
 
+fn fail_feature_writes(f: &Fixture) {
+    f.db()
+        .execute_batch(
+            "CREATE TRIGGER full_disk BEFORE INSERT ON app_features
+             BEGIN SELECT RAISE(ABORT,'full'); END",
+        )
+        .unwrap();
+}
+
 #[tokio::test]
 async fn a_list_neither_waits_for_the_write_nor_fails_with_it() {
     let f = Fixture::open(None).await;
@@ -264,19 +273,63 @@ async fn a_list_neither_waits_for_the_write_nor_fails_with_it() {
     assert_eq!(rows(&f), 0);
     settle().await;
     assert_eq!(rows(&f), 1);
-
-    f.db()
-        .execute_batch(
-            "CREATE TRIGGER full_disk BEFORE INSERT ON app_features
-             BEGIN SELECT RAISE(ABORT,'full'); END",
-        )
-        .unwrap();
-    // One write fails in its own task, the other one in the question itself.
+    fail_feature_writes(&f);
+    // The failed background write is retried by the next question. The list
+    // still worked, but the module must not hear an answer from stale data.
     look(&f, &phone(), &["a", "b"]).await;
     settle().await;
+    error(
+        &f.handler,
+        &module("claustrum"),
+        QUERY,
+        json!({"features":["a","b"]}),
+        "elicitation_store_error",
+    )
+    .await;
+    f.db().execute_batch("DROP TRIGGER full_disk").unwrap();
+    assert_eq!(
+        ask(&f, &["a", "b"]).await,
+        json!({"apps": [{"kind": "phone", "lacks": []}]})
+    );
+}
+
+#[tokio::test]
+async fn a_failed_write_keeps_the_latest_features_of_each_device_until_the_next_write() {
+    let mut f = Fixture::open(None).await;
     look(&f, &phone(), &["a", "b"]).await;
-    let kept = json!({"apps": [{"kind": "phone", "lacks": ["b"]}]});
-    assert_eq!(ask(&f, &["a", "b"]).await, kept);
+    settle().await;
+    fail_feature_writes(&f);
+    for (at, app, features) in [
+        (2_000, phone(), &["b"][..]),
+        (3_000, laptop(), &["a", "b"][..]),
+        (4_000, phone(), &["a"][..]),
+    ] {
+        f.clock.set(at);
+        look(&f, &app, features).await;
+    }
+    error(
+        &f.handler,
+        &module("claustrum"),
+        QUERY,
+        json!({"features":["a","b"]}),
+        "elicitation_store_error",
+    )
+    .await;
+    settle().await;
+    f.db().execute_batch("DROP TRIGGER full_disk").unwrap();
+    f.clock.set(5_000);
+    look(&f, &desktop(), &[]).await;
+    settle().await;
+    assert_eq!(rows(&f), 3);
+    f.reopen(None).await;
+    assert_eq!(
+        ask(&f, &["a", "b"]).await,
+        json!({"apps":[
+            {"kind":"desktop","lacks":["a","b"]},
+            {"kind":"phone","lacks":["b"]},
+            {"kind":"other_computer","lacks":[]}
+        ]})
+    );
 }
 
 #[tokio::test]

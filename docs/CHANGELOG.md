@@ -22,6 +22,8 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 - The history looks up Fonso names once per page. Older entries for Fonsos that are gone no longer hold up the others.
 - The list of open cards waits at most half a second for names, even when it needs both Fonso and computer names.
 - When another Fonso asks for the same macOS folder, the list no longer shows the first Fonso's name on the card.
+- When Approvals can't save what your apps can show, it tries again and tells services to use the older cards
+  instead of saying every app can show a new one.
 - A slow reply no longer puts a removed permission back on the list shown when its service is offline.
   This also works when the service confirms the removal after the list arrives. A permission given again stays.
 - A notice of an open card now follows its new deadline even when Approvals was already sending notices.

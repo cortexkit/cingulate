@@ -690,7 +690,10 @@ first, before you switch to a newer kind of card.** You can ask if the serving
   route of its own without a session scope. An agent's session, a local program, an app
   and a paired device are refused with `elicitation_requester_refused`.
 - While Approvals can't open its database, the call is refused with
-  `consent_unavailable`.
+  `consent_unavailable`. If it can't save the latest features, the query refuses
+  `elicitation_store_error` instead of returning an older list. The app's own list
+  or watch still works. Approvals keeps the latest report per device in memory
+  and retries on the next report or query.
 
 See the [served samples](../../test-vectors/consent-app-features-v1/README.md).
 

@@ -1,7 +1,10 @@
 //! `consent.app_features`: whether the person's apps can show a card. An app hides
 //! a card that needs a feature it doesn't know, so a module that files a newer kind
 //! of card without asking first can wait for an answer to a card nobody sees.
-use std::{collections::BTreeSet, sync::Arc};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    sync::Arc,
+};
 
 use cingulate_decode::Refusal;
 use cingulate_store::{AppFeatures, AppKind, ConsentStore, MAX_FEATURE_CHARS};
@@ -14,8 +17,8 @@ pub(super) const CAPABILITY: &str = "consent-app-features/v1";
 
 const MAX_ASKED: usize = 32;
 
-/// What an app named, and when.
-pub(super) type Named = (AppFeatures, i64);
+/// The latest features and time per device. `None` is the app on this computer.
+pub(super) type Named = BTreeMap<Option<String>, (AppFeatures, i64)>;
 
 impl Stamp {
     /// Which of the person's apps is calling: its kind and, if it's paired, the
@@ -71,7 +74,8 @@ impl Handler {
     /// nor fails with it.
     pub(super) fn remember_app(&self, app: AppFeatures) {
         let now_ms = self.inner.options.clock.now_ms();
-        self.named_features().push((app, now_ms));
+        self.named_features()
+            .insert(app.device.clone(), (app, now_ms));
         // Weak, so that a task that hasn't run yet can't keep the store of a handler
         // that is gone from being opened by the next one.
         let weak = Arc::downgrade(&self.inner);
@@ -83,26 +87,32 @@ impl Handler {
                 .await;
             if written.is_err() {
                 // The next tick finds out whether the store still fails, and the
-                // health report says so then. The app soon asks again.
+                // health report says so then. The next write retries these features.
                 handler.store_health().suspect();
             }
         });
     }
 
-    fn named_features(&self) -> std::sync::MutexGuard<'_, Vec<Named>> {
+    fn named_features(&self) -> std::sync::MutexGuard<'_, Named> {
         self.inner
             .named_features
             .lock()
             .expect("named features lock")
     }
 
-    /// Write what apps have named since the last time, in the order of their
-    /// requests. The tasks that call this can overtake each other, so each one takes
-    /// everything while it holds the store.
+    /// Writers take turns under the store lock. Apps can still name newer
+    /// features while a write is in progress, so never overwrite those on failure.
     fn write_named_features(&self, store: &ConsentStore) -> Result<(), cingulate_store::Error> {
-        let named = std::mem::take(&mut *self.named_features());
-        for (app, at) in &named {
-            store.keep_app_features(app, *at)?;
+        let mut pending = std::mem::take(&mut *self.named_features());
+        while let Some((_, (app, at))) = pending.first_key_value() {
+            if let Err(error) = store.keep_app_features(app, *at) {
+                let mut newer = self.named_features();
+                for (device, observation) in pending {
+                    newer.entry(device).or_insert(observation);
+                }
+                return Err(error);
+            }
+            pending.pop_first();
         }
         Ok(())
     }
@@ -112,10 +122,11 @@ impl Handler {
         let now_ms = self.inner.options.clock.now_ms();
         let mut apps = self
             .with_store(|store| {
-                // An app that looked a moment ago counts already. If this can't be
-                // written, what the store has is the answer.
+                // A stale list could tell a module to file a card an app can't
+                // show. On error the module knows to use the older kind instead.
                 if let Err(error) = self.write_named_features(store) {
                     tracing::warn!(%error, "could not write what an app can show");
+                    return Err(error);
                 }
                 store.app_features(now_ms)
             })
