@@ -895,6 +895,10 @@ counts on this computer, and neither member is there. The card is complete, and 
 answer is that choice. `consent.list_pending` has another `revision` with the feature
 than without it, so keep a revision only for calls that name the same features.
 
+**Once the card is answered,** the chosen option has the `label` of what the person
+really gave, with and without the feature: the one for all computers if the answer was
+signed, otherwise the one for this computer (0.87.0). The history has the same words.
+
 ### Signing with a tap (0.80.0)
 
 A device can have two keys. The first asks for "Verify it's you" at every signature.

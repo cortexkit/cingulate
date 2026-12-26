@@ -104,8 +104,9 @@ pub struct ElicitationRecord {
     #[serde(skip)]
     pub batch_grant_containers: Option<Vec<BatchGrantContainer>>,
     /// What the answer to an ordinary card signed. Set while the answer is recorded
-    /// and in the reads that return it to the requester; every other read leaves it
-    /// empty, also for a signed answer.
+    /// and in the reads for its requester and for apps; every other read leaves it
+    /// empty, also for a signed answer. Apps only learn from it whether the answer was
+    /// signed.
     #[serde(skip)]
     pub option_grant_containers: Option<Vec<OptionGrantContainer>>,
     /// Only the module that filed the card can read the signed local decision.
@@ -287,14 +288,20 @@ impl ElicitationRecord {
                     // A settled card asks nobody for a check any more, so its
                     // options look the same to every app.
                     let mut options = value.clone();
-                    for option in options.as_array_mut().expect("card options") {
+                    let served = options.as_array_mut().expect("card options");
+                    for (option, filed) in served.iter_mut().zip(&self.request.options) {
                         let option = option.as_object_mut().expect("card option");
                         option.remove("once");
                         if phone {
                             // What an app gets that can't sign. The module adds the
                             // permission for one that can.
                             option.remove("grant");
-                            if let Some(label) = option.remove("local_label") {
+                            if let Some(local) = option.remove("local_label") {
+                                let label = if self.took(filed) {
+                                    json!(self.taken_label(filed))
+                                } else {
+                                    local
+                                };
                                 option.insert("label".into(), label);
                             }
                         }
@@ -497,8 +504,14 @@ impl ElicitationRecord {
         })
     }
 
+    /// Whether the person answered with this option.
+    pub fn took(&self, option: &ConsentOption) -> bool {
+        self.answered_choice_id.as_deref() == Some(option.id.as_str())
+    }
+
     /// What the person took with this option. Without a signature that is the
-    /// choice for this computer. Only valid while the answer is recorded.
+    /// choice for this computer. Only valid while the answer is recorded and on a
+    /// record that was read for its requester or for an app.
     pub(crate) fn taken_label<'a>(&self, option: &'a ConsentOption) -> &'a str {
         match &option.local_label {
             Some(label) if self.option_grant_containers.is_none() => label,

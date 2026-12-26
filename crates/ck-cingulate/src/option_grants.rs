@@ -98,7 +98,10 @@ pub(crate) fn project(
             .as_array_mut()
             .and_then(|options| options.iter_mut().find(|shown| shown["id"] == option.id));
         if let Some(shown) = shown {
-            shown["label"] = json!(option.label);
+            // The answered one already says what was taken.
+            if !record.took(option) {
+                shown["label"] = json!(option.label);
+            }
             shown["grant"] = served(grant, names, record.tap_signs && !option.require_presence)?;
         }
     }

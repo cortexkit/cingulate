@@ -629,6 +629,44 @@ async fn an_answer_without_a_signature_is_the_choice_for_this_computer() {
 }
 
 #[tokio::test]
+async fn a_settled_card_says_the_same_as_the_history_whichever_app_shows_it() {
+    for (signs, label) in [
+        (true, "Always allow emails to anna@example.com"),
+        (
+            false,
+            "Always allow emails to anna@example.com on this computer",
+        ),
+    ] {
+        let c = Cards::open().await;
+        let id = c.file(always()).await;
+        let answer = if signs {
+            let grant = c.card(&id, features()).await["options"][1]["grant"].clone();
+            c.params(&id, "always_exact", None, c.device.sign(&[&grant]))
+        } else {
+            json!({"elicitationId": id, "choiceId": "always_exact", "clientFeatures": []})
+        };
+        let mut shown = Vec::new();
+        for _ in 0..2 {
+            shown.push(c.answer(answer.clone()).await["elicitation"].clone());
+        }
+        for features in [features(), json!(["option-presence"])] {
+            shown.push(c.card(&id, features.clone()).await);
+            let late = json!({"elicitationId": id, "choiceId": "decline",
+                "clientFeatures": features});
+            let conflict = c.answer(late).await;
+            assert_eq!(conflict["code"], "conflict");
+            shown.push(conflict["elicitation"].clone());
+        }
+        for card in shown {
+            assert_eq!(card["options"][1]["label"], label, "{card}");
+            assert!(card.get("grant_containers").is_none());
+        }
+        let history = ok(&c.f.handler, &c.phone, "consent.history", json!({})).await;
+        assert_eq!(history["entries"][0]["choice"]["label"], label);
+    }
+}
+
+#[tokio::test]
 async fn an_app_with_the_feature_must_sign_what_it_takes() {
     let c = Cards::open().await;
     let id = c.file(always()).await;

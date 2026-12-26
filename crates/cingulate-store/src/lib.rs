@@ -1180,7 +1180,7 @@ impl ConsentStore {
     /// Read a retained phone card even after the requester acknowledges it.
     /// Requester `get` and `get_owned` reads still hide acknowledged records.
     pub fn get_phone(&self, id: &str, now_ms: i64) -> Result<Option<ElicitationRecord>> {
-        self.read(|conn| load_retained(conn, id, now_ms))
+        self.read(|conn| load_for_apps(conn, id, now_ms))
     }
 
     pub fn get_owned(&self, owner: &str, id: &str, now_ms: i64) -> Result<ElicitationRecord> {
@@ -1535,7 +1535,7 @@ impl ConsentStore {
     ) -> Result<Mutation<AnswerOutcome>> {
         let AnswerProvenance { device, surface } = provenance;
         self.transaction(|tx| {
-            let Some(mut record) = load_retained(tx, id, now_ms)? else {
+            let Some(mut record) = load_for_apps(tx, id, now_ms)? else {
                 return Ok(Mutation {
                     value: AnswerOutcome::NotFound,
                     settlements: vec![],
@@ -2335,6 +2335,20 @@ fn load_retained(conn: &Connection, id: &str, now_ms: i64) -> Result<Option<Elic
         return Ok(None);
     }
     load(conn, id)
+}
+
+/// A retained card with what decides the label of its answered choice: whether the
+/// answer was signed.
+fn load_for_apps(conn: &Connection, id: &str, now_ms: i64) -> Result<Option<ElicitationRecord>> {
+    let Some(mut record) = load_retained(conn, id, now_ms)? else {
+        return Ok(None);
+    };
+    record.option_grant_containers = match option_grants::load(conn, &record) {
+        // An app still gets a card with a permission that this version can't read.
+        Err(Error::Refused(_)) => None,
+        loaded => loaded?,
+    };
+    Ok(Some(record))
 }
 
 fn visible(conn: &Connection, id: &str, now_ms: i64) -> Result<Option<ElicitationRecord>> {
