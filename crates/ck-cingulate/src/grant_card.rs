@@ -75,7 +75,7 @@ pub(super) fn payload_agent_ids(payload: &GrantPayload, agent_ids: &mut BTreeSet
 
 /// The person named this computer, so an odd or long name is made fit to show
 /// instead of being replaced by an ID. Nothing left counts as no name.
-pub(super) fn computer_name(name: &str) -> Option<String> {
+pub fn computer_name(name: &str) -> Option<String> {
     let mut shown: String = name.chars().filter(|&c| !hidden(c)).collect();
     if shown.trim().is_empty() {
         return None;

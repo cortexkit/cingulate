@@ -368,7 +368,7 @@ fn fingerprint(id: &str) -> &str {
 /// Visit the texts that were composed for the history and can have an id where a
 /// name belongs. All others are somebody's own words, which stay as they are even
 /// if they look like that.
-fn composed(entry: &mut Map<String, Value>, mut visit: impl FnMut(&mut String)) {
+pub(super) fn composed(entry: &mut Map<String, Value>, mut visit: impl FnMut(&mut String)) {
     let kind = entry
         .get("kind")
         .and_then(Value::as_str)

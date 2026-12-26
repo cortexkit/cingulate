@@ -103,19 +103,22 @@ fn store_path(data_home: &Path) -> Result<Option<PathBuf>, CheckError> {
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
         Err(_) => return Err(CheckError),
     };
-    // The daemon supplies its module-id path in the storage descriptor. The
-    // unsupervised fallback is not the daemon's store and is not searched.
-    let home = home.to_str().ok_or(CheckError)?;
-    let path = cortexkit_store_types::sqlite_store_path(home, MODULE_ID);
-    #[cfg(windows)]
-    let path = path.replace('/', "\\");
-    let path = PathBuf::from(path);
+    let path = module_store_path(&home).ok_or(CheckError)?;
     let dir = path.parent().expect("module data directory");
     let common = dir.parent().expect("CortexKit data directory");
     if entry(common, Metadata::is_dir)?.is_none() || entry(dir, Metadata::is_dir)?.is_none() {
         return Ok(None);
     }
     Ok(Some(path))
+}
+
+pub(super) fn module_store_path(home: &Path) -> Option<PathBuf> {
+    // The daemon supplies its module-id path in the storage descriptor. The
+    // unsupervised fallback is not the daemon's store and is not searched.
+    let path = cortexkit_store_types::sqlite_store_path(home.to_str()?, MODULE_ID);
+    #[cfg(windows)]
+    let path = path.replace('/', "\\");
+    Some(PathBuf::from(path))
 }
 
 fn entry(
@@ -130,12 +133,12 @@ fn entry(
 }
 
 #[cfg(unix)]
-fn is_link(metadata: &Metadata) -> bool {
+pub(super) fn is_link(metadata: &Metadata) -> bool {
     metadata.is_symlink()
 }
 
 #[cfg(windows)]
-fn is_link(metadata: &Metadata) -> bool {
+pub(super) fn is_link(metadata: &Metadata) -> bool {
     use std::os::windows::fs::MetadataExt;
     const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x400;
     metadata.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0

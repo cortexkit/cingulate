@@ -57,6 +57,7 @@ pub use principal::{
 #[cfg(test)]
 mod growth_tests;
 mod record;
+pub mod restore;
 #[cfg(test)]
 mod storage_full_tests;
 #[cfg(test)]
@@ -634,7 +635,13 @@ impl ConsentStore {
         now_ms: i64,
         number_floor: NumberFloor,
     ) -> Result<(Self, Vec<ElicitationRecord>)> {
-        let db = open_sqlite(descriptor)?;
+        let store = Self::prepare(open_sqlite(descriptor)?, number_floor)?;
+        let settlements = store.sweep(now_ms)?;
+        store.backfill_person_notices()?;
+        Ok((store, settlements))
+    }
+
+    fn prepare(db: SqliteStore, number_floor: NumberFloor) -> Result<Self> {
         let rewritten = Arc::new(AtomicU64::new(0));
         let count = rewritten.clone();
         // cortexkit-store migrations are SQL-only. Migration-only SQL functions
@@ -692,9 +699,7 @@ impl ConsentStore {
         if outcome.applied > 0 {
             store.empty_write_ahead_log();
         }
-        let settlements = store.sweep(now_ms)?;
-        store.backfill_person_notices()?;
-        Ok((store, settlements))
+        Ok(store)
     }
 
     /// Write to the store without changing anything. After a failure this tells

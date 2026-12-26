@@ -43,6 +43,7 @@ mod app_features;
 pub mod build_info;
 pub mod card_settled;
 mod grant_card;
+pub use grant_card::computer_name;
 mod secret_use;
 mod settings;
 pub use access::{AccessRuntime, DaemonAccessRuntime, NoticeResult, ScopeLife};

@@ -1,0 +1,353 @@
+use std::sync::Arc;
+
+use cingulate_store::{
+    Confirmation, FleetRecordRef, FleetRevokeRow, RevokeConfirmation, WentBackMark, WentBackNotice,
+};
+use ck_cingulate::{
+    Clock, Handler, Options, PermissionsCallError, PermissionsCatalog, PermissionsRuntime, Stamp,
+    SystemClock,
+};
+use subc_client_rs::{HandlerOutcome, RouteBindRequest, RouteHandle};
+use subc_protocol::{BindIdentity, ModuleHelloAckBody, Principal, RouteTarget};
+
+use super::*;
+
+async fn handler(setup: &Setup) -> Handler {
+    let handler = Handler::new(Options {
+        sweep_timer: false,
+        data_home: setup.home.to_str().unwrap().into(),
+        ..Options::default()
+    });
+    handler
+        .hello_ack(&ModuleHelloAckBody {
+            negotiated_ver: 1,
+            subc_ops: vec![],
+            subc_capabilities: vec![],
+            storage: Some(json!(descriptor(&setup.live))),
+            machine_id: Some("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb".into()),
+            resume_token: None,
+        })
+        .await;
+    handler
+}
+
+async fn app(handler: &Handler, method: &str, params: Value) -> Value {
+    let stamp = Stamp::from_bind(
+        &RouteBindRequest::new(
+            RouteHandle::detached(7, 11),
+            RouteTarget::ManagementSurface {
+                module_id: "cingulate".into(),
+            },
+            BindIdentity::new("fed-phone:device", "surface"),
+        )
+        .with_principal(Principal::Reserved {
+            module_id: "callosum".into(),
+        }),
+    );
+    let request = json!({"method":method,"params":params});
+    match handler
+        .handle_stamped(&stamp, &serde_json::to_vec(&request).unwrap())
+        .await
+    {
+        HandlerOutcome::Response(bytes) => {
+            serde_json::from_slice::<Value>(&bytes).unwrap()["result"].clone()
+        }
+        other => panic!("{method}: {other:?}"),
+    }
+}
+
+#[tokio::test]
+async fn restored_history_uses_the_old_computer_only_in_composed_fields() {
+    let setup = Setup::new(false);
+    let machine = "0123456789abcdef0123456789abcdef";
+    let token = format!("{{computer:{machine}}}");
+    let mut description = setup.handoff.clone();
+    description["computer"] = json!({"machine_id":machine,"name":"Stu\u{00ad}dy"});
+    setup.describe(&description);
+    drop(open(&setup.live));
+    entry(&setup.live, "already-here", "{}");
+    entry(
+        &setup.source,
+        "saved",
+        &json!({"v":1,"kind":"grant","summary":format!("Allowed on {token}"),
+        "prompt":format!("The person typed {token}"), "details":[{"label":"On", "value":token}],
+        "choice":{"id":"allow"},"answered_by":{"kind":"person","surface":"operator_app"}})
+        .to_string(),
+    );
+    entry(&setup.source, "removed", &json!({"v":1,"kind":"permission_removed","summary":"Removed a permission",
+        "details":[{"label":"Permission", "value":"This computer"},{"label":"Removed on", "value":"This computer"}],
+        "answered_by":{"kind":"person","surface":"operator_app"}}).to_string());
+    let source = open(&setup.source);
+    source
+        .enqueue_grant_revoke("holder", "not-for-this-computer", None, 100)
+        .unwrap();
+    source
+        .write_went_back(
+            WentBackMark {
+                number: 2,
+                marked_at_ms: 10,
+            },
+            Some(WentBackNotice {
+                to_ms: 9,
+                noticed_at_ms: 10,
+            }),
+            true,
+        )
+        .unwrap();
+    drop(source);
+    Connection::open(&setup.source).unwrap().execute(
+        "INSERT INTO answer_history_agents(agent_id,answered_at_ms,seq,by_person,place) \
+         SELECT 'cedar',answered_at_ms,seq,by_person,0 FROM answer_history WHERE elicitation_id='saved'",
+        [],
+    ).unwrap();
+    let placed = setup.place(0).pop().unwrap();
+    assert_eq!(placed["comes_back"], json!([{"what":"answers","count":2}]));
+    let live = open(&setup.live);
+    assert!(live.grant_revokes_due(i64::MAX).unwrap().is_empty());
+    assert_eq!(live.went_back_state().unwrap().mark, None);
+    assert_eq!(live.went_back_notice().unwrap(), None);
+    drop(live);
+
+    let handler = handler(&setup).await;
+    let reply = app(&handler, "consent.history", json!({})).await;
+    let entries = reply["entries"].as_array().unwrap();
+    assert_eq!(entries.len(), 3);
+    assert_eq!(entries[0]["kind"], "permission_removed");
+    assert_eq!(entries[0]["details"][0]["value"], "This computer");
+    assert_eq!(entries[0]["details"][1]["value"], "Study");
+    let granted = &entries[1];
+    assert_eq!(granted["summary"], "Allowed on Study");
+    assert_eq!(granted["details"][0]["value"], "Study");
+    assert_eq!(granted["prompt"], format!("The person typed {token}"));
+    assert_eq!(granted["answeredBy"]["deviceName"], "Study");
+    assert_eq!(granted["answeredBy"]["deviceKind"], "computer");
+    assert_eq!(
+        granted["answeredBy"]["device"],
+        "7131af79c79d12699b036e34d70ba45c"
+    );
+    assert!(granted["answeredBy"].get("surface").is_none());
+    let by_agent = app(&handler, "consent.history", json!({"agent_id":"cedar"})).await;
+    assert_eq!(by_agent["entries"], json!([granted]));
+}
+
+const HOLDER: &str = "claustrum";
+
+struct EmptyHolder;
+
+#[async_trait::async_trait]
+impl PermissionsRuntime for EmptyHolder {
+    async fn catalog(&self) -> Result<PermissionsCatalog, String> {
+        Ok(PermissionsCatalog {
+            list: serde_json::from_value(json!({"generation":1,"modules":[{
+                "module_id":HOLDER, "ready":true, "control_ops":[],
+                "roles":[{"role":"management_surface", "operations":[{"name":"permissions.list","kind":"query"}],
+                    "config_schema":{},"observability":[],"identity_scope":[],"concurrency":"module_managed"}],
+                "capabilities":{"provides":["permissions/v1"],"requires":[],"must_never_reach":[]}
+            }]})).unwrap(),
+            complete: None,
+        })
+    }
+
+    async fn call(
+        &self,
+        module: &str,
+        method: &str,
+        _params: Value,
+    ) -> Result<Value, PermissionsCallError> {
+        if (module, method) == (HOLDER, "permissions.list") {
+            Ok(json!({"grants":[]}))
+        } else {
+            Err(PermissionsCallError::Unreachable)
+        }
+    }
+}
+
+fn snapshot(module: &str) -> FleetRevokeRow {
+    let grant_id = "a".repeat(32);
+    let row_key = "3".repeat(64);
+    FleetRevokeRow {
+        module: module.into(),
+        row_id: "old-row".into(),
+        grant_id: grant_id.clone(),
+        row_key: row_key.clone(),
+        row: json!({"id":"old-row","module":module,"subject_label":"Search API","granted_at_ms":1,
+            "fleet":{"grant_id":grant_id,"row_key":row_key,"record_digest":"b".repeat(64),"computers":["c".repeat(32)]}}),
+        revoke_id: None,
+        confirmed: false,
+        record: None,
+        completion: None,
+        fleet_error_code: None,
+        requested_at_ms: None,
+    }
+}
+
+#[tokio::test]
+async fn same_computer_replays_the_newest_ids_without_stale_permissions_rows() {
+    let setup = Setup::new(true);
+    entry_at(&setup.source);
+    let base = open(&setup.source);
+    let older = base
+        .enqueue_grant_revoke(HOLDER, "only-local", None, 100)
+        .unwrap()
+        .event;
+    let revoke = base
+        .enqueue_revoke(
+            HOLDER,
+            "old-row",
+            Some(1),
+            200,
+            Some((&snapshot(HOLDER), true)),
+            None,
+        )
+        .unwrap()
+        .event;
+    let confirmation = RevokeConfirmation {
+        revoke_id: revoke.revoke_id.clone(),
+        grant_id: revoke.grant_id.clone(),
+        outcome: "revoked".into(),
+        applied_at_ms: 201,
+        fleet_revoke: Some(FleetRecordRef {
+            id: "d".repeat(32),
+            digest: "e".repeat(64),
+        }),
+        fleet_error_code: None,
+    };
+    base.grant_revoke_published(&revoke, 200).unwrap();
+    assert!(matches!(
+        base.confirm_grant_revoke(HOLDER, &confirmation, 201)
+            .unwrap(),
+        Confirmation::Recorded
+    ));
+    base.save_local_fleet_revoke(&snapshot("snapshot-only-in-backup"), 50)
+        .unwrap();
+    drop(base);
+
+    let here = open(&setup.live);
+    let mark = WentBackMark {
+        number: 12,
+        marked_at_ms: 50,
+    };
+    here.write_went_back(mark, None, true).unwrap();
+    let stale = here
+        .enqueue_revoke(
+            HOLDER,
+            "old-row",
+            Some(1),
+            150,
+            Some((&snapshot(HOLDER), true)),
+            None,
+        )
+        .unwrap()
+        .event;
+    let local = here
+        .enqueue_grant_revoke(HOLDER, "only-local", None, 300)
+        .unwrap()
+        .event;
+    let local_also = here
+        .enqueue_grant_revoke(HOLDER, "old-row", None, 400)
+        .unwrap()
+        .event;
+    here.grant_revoke_published(&local, 300).unwrap();
+    here.save_local_fleet_revoke(&snapshot("unrelated"), 70)
+        .unwrap();
+    drop(here);
+
+    let preview = setup.check(0);
+    assert_eq!(
+        preview["comes_back"],
+        json!([{"what":"answers","count":1},{"what":"removals","count":1}])
+    );
+    assert_eq!(
+        setup.place(0).pop().unwrap()["comes_back"],
+        preview["comes_back"]
+    );
+    let here = open(&setup.live);
+    let notice = here.went_back_state().unwrap();
+    assert_eq!(notice.mark, Some(mark));
+    assert!(notice.file_written);
+    assert_eq!(notice.notice.unwrap().to_ms, 1798286390000);
+    let due = here.grant_revokes_due(0).unwrap();
+    let ids = due
+        .iter()
+        .map(|pending| pending.event.revoke_id.as_str())
+        .collect::<Vec<_>>();
+    assert_eq!(
+        ids,
+        [&revoke.revoke_id, &local.revoke_id, &local_also.revoke_id]
+    );
+    assert!(due
+        .iter()
+        .all(|pending| pending.last_published_at_ms.is_none()));
+    assert_eq!(due[0].event, revoke);
+    assert_ne!(due[0].event.revoke_id, stale.revoke_id);
+    assert_ne!(due[1].event.revoke_id, older.revoke_id);
+    let sqlite = Connection::open(&setup.live).unwrap();
+    let duplicate = sqlite
+        .execute(
+            "INSERT INTO grant_revokes(revoke_id,module,grant_id,fleet,requested_at_ms) \
+         SELECT 'duplicate-pending',module,grant_id,fleet,requested_at_ms \
+         FROM grant_revokes WHERE revoke_id=?1",
+            [&revoke.revoke_id],
+        )
+        .unwrap_err();
+    assert_eq!(
+        duplicate.sqlite_error_code(),
+        Some(rusqlite::ErrorCode::ConstraintViolation)
+    );
+    drop(sqlite);
+    let snapshots = here.fleet_revoke_rows().unwrap();
+    assert_eq!(snapshots.len(), 1);
+    assert_eq!(snapshots[0].module, "unrelated");
+    assert!(matches!(
+        here.confirm_grant_revoke(HOLDER, &confirmation, SystemClock.now_ms())
+            .unwrap(),
+        Confirmation::Recorded
+    ));
+    assert_eq!(here.grant_revokes_due(i64::MAX).unwrap().len(), 2);
+    assert!(matches!(
+        here.confirm_grant_revoke(HOLDER, &confirmation, SystemClock.now_ms())
+            .unwrap(),
+        Confirmation::AlreadyConfirmed
+    ));
+    drop(here);
+
+    let handler = handler(&setup).await;
+    handler.set_permissions_runtime(Arc::new(EmptyHolder));
+    let page = app(&handler, "permissions.list_all", json!({})).await;
+    assert_eq!(
+        page["modules"],
+        json!([{"module":HOLDER,"status":"ok","grants":[]} ])
+    );
+}
+
+#[tokio::test]
+async fn a_long_computer_name_takes_nothing_away_from_an_answer() {
+    let setup = Setup::new(false);
+    let mut description = setup.handoff.clone();
+    let name = "🌻".repeat(64);
+    description["computer"] = json!({"machine_id":"old", "name":name});
+    setup.describe(&description);
+    let prompt = "The person's own words. ".repeat(220);
+    let body = json!({"v":1,"kind":"grant","summary":"{computer:old} ".repeat(30),
+        "prompt":prompt,"choice":{"id":"allow"},"answered_by":{"kind":"person","surface":"operator_app"}}).to_string();
+    assert!(body.len() < 8192);
+    entry(&setup.source, "large", &body);
+    assert_eq!(setup.place(0).pop().unwrap()["comes_back"][0]["count"], 1);
+    let stored: String = Connection::open(&setup.live)
+        .unwrap()
+        .query_row(
+            "SELECT entry_json FROM answer_history WHERE elicitation_id='large'",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert!(stored.len() > 8192);
+    let handler = handler(&setup).await;
+    let result = app(&handler, "consent.history", json!({})).await;
+    let first = &result["entries"][0];
+    assert_eq!(first["answeredBy"]["deviceName"], name);
+    assert_eq!(first["choice"]["id"], "allow");
+    assert_eq!(first["prompt"], prompt);
+    assert_eq!(first["summary"], format!("{name} ").repeat(30));
+    assert!(first.get("shortened").is_none());
+}

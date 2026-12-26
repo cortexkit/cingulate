@@ -32,6 +32,7 @@ mod details;
 pub(crate) mod given;
 mod read;
 mod removal;
+pub(super) mod restore;
 pub(crate) mod summary;
 #[cfg(test)]
 mod tests;

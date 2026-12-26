@@ -3,12 +3,16 @@
 use std::{ffi::OsStr, process::ExitCode};
 
 mod doctor;
+mod restore;
 
 fn main() -> ExitCode {
     let mut args = std::env::args_os().skip(1);
     let command = args.next();
     if command.as_deref() == Some(OsStr::new("doctor")) {
         return doctor::run(&args.collect::<Vec<_>>());
+    }
+    if command.as_deref() == Some(OsStr::new("restore")) {
+        return restore::run(&args.collect::<Vec<_>>());
     }
     if command.as_deref() == Some(OsStr::new("--version")) {
         println!("{}", ck_cingulate::build_info::version_line());

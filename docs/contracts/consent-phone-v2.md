@@ -656,6 +656,11 @@ it.
 it gave out. `deviceKind` is `computer` or `phone`, and is left out when that isn't
 known. `deviceRemoved: true` says that the device isn't paired any more.
 
+(0.89.0) After a [restore onto a new computer](restore-command-v1.md), an answer that was
+given on the lost computer itself has no `surface`. Its `device` is an id that stands for
+that computer, with `deviceName` and `deviceKind: "computer"`. An app shows it like any
+other device that's gone.
+
 For a settings card, `details` names the changed settings and never their values:
 "Example Tools: Waiting time" when the card had
 [`fieldTexts`](#what-changes-in-words-0780), otherwise the module id and the path.

@@ -4,6 +4,10 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## Unreleased
 
+- Approvals can bring the history of answers back from a backup onto a new computer. An answer given on the old
+  computer says so by its name. Cards and notices stay out, so nothing happens a second time because of an old yes.
+  New command `ck-cingulate restore`, see `docs/contracts/restore-command-v1.md`.
+
 ## 0.88.0 (ck-cingulate), 0.19.59 (cingulate-vectors)
 
 - A card for a command outside the sandbox can say that the command couldn't be read in full: "AFT couldn't read every
