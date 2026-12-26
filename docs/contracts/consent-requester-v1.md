@@ -288,7 +288,9 @@ Success: `{records: RequesterRecord[], cursor: integer, continuation?: integer}`
   owner's records, not a card id and not a timestamp. Other owners and
   withdrawals also consume positions. Individual records carry no row cursor.
   Positions grow within a store and may have gaps of any size. A restore can
-  take them back, especially if the clock was also set back.
+  take them back, especially if the clock was also set back. Since 0.87.0 they go
+  on above your `since` if it is larger than all of them (and below 2^52), so a
+  final page never has a `cursor` below your `since`.
 * (0.87.0) For **this owner**, the store remembers two positions: the last `cursor`
   it sent with records, and the highest one with which you came back. A `since`
   counts as it is if it is the first of them or not above the second. Any other
@@ -339,7 +341,9 @@ Ack as soon as the answer is durably saved; reporting the effect may happen late
 record is retained. Ack neither reports execution nor extends retention.
 An acknowledged row is removed once the 24 hours have passed, an unacknowledged
 one 30 days after the settlement. Since 0.87.0 an acknowledged `cursor`
-counts by the same two positions as `since`. In particular the cursor of an empty
+counts by the same two positions as `since`: acknowledge the last page you got, or
+one from which you have polled on. Any other cursor also answers `ok: true`, and
+the records come again. In particular the cursor of an empty
 page doesn't acknowledge withdrawals that settled after your last record. A future
 cursor never pre-acknowledges later settlements. Send only the `consent.answers`
 cursor of pages you processed, not a notification's `seq` or the

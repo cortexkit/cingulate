@@ -1988,6 +1988,7 @@ impl ConsentStore {
             ));
         }
         self.read(|conn| {
+            continue_above(conn, since)?;
             let tx = conn.unchecked_transaction()?;
             let mut cursor = last_position(&tx)?;
             let (feed, reader, sql) = match owner {
@@ -2629,6 +2630,34 @@ fn last_position(conn: &Connection) -> Result<i64> {
         [],
         |row| row.get(0),
     )?)
+}
+
+/// A reader above every position comes from before a restore, when the clock was
+/// ahead. Many readers refuse a cursor that is smaller than theirs, so the positions
+/// go on above it.
+fn continue_above(conn: &Connection, since: i64) -> Result<()> {
+    // Leaves enough numbers for ever, whatever a faulty caller sends.
+    const HIGHEST: i64 = 1 << 52;
+    if since >= HIGHEST || since <= last_position(conn)? {
+        return Ok(());
+    }
+    let raised = conn
+        .execute(
+            "UPDATE sqlite_sequence SET seq=?1 WHERE name='elicitation_answers'",
+            [since + 1],
+        )
+        .and_then(|rows| match rows {
+            0 => conn.execute(
+                "INSERT INTO sqlite_sequence(name,seq) VALUES ('elicitation_answers',?1)",
+                [since + 1],
+            ),
+            rows => Ok(rows),
+        });
+    if let Err(error) = raised {
+        // The reader still gets its records.
+        tracing::warn!(%error, "could not raise the feed positions above a reader's");
+    }
+    Ok(())
 }
 
 /// Give a card that was just closed its time of recording and its position in the

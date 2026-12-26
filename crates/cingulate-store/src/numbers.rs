@@ -8,7 +8,8 @@
 //! more than the last number if that is larger. After a restore it then lies above
 //! everything given out before. A clock that is set back does no harm, because the
 //! counter never goes down. Only both together can repeat a number. Answer feeds
-//! therefore also remember the last position served to each reader.
+//! therefore also remember what was served to each reader, and go on above a reader
+//! that is ahead of them.
 use std::sync::Arc;
 
 use rusqlite::{functions::FunctionFlags, params, Connection};

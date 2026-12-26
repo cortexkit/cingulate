@@ -402,6 +402,50 @@ async fn two_removals_at_once_leave_one_entry() {
 }
 
 #[tokio::test]
+async fn a_service_that_hangs_holds_up_no_other_removal() {
+    struct Hanging {
+        module: Runtime,
+        called: tokio::sync::Notify,
+    }
+
+    #[async_trait]
+    impl PermissionsRuntime for Hanging {
+        async fn catalog(&self) -> Result<PermissionsCatalog, String> {
+            self.module.catalog().await
+        }
+
+        async fn call(
+            &self,
+            module: &str,
+            method: &str,
+            params: Value,
+        ) -> Result<Value, PermissionsCallError> {
+            if method == "permissions.revoke" && params["id"] == "slow" {
+                self.called.notify_one();
+                std::future::pending::<()>().await;
+            }
+            self.module.call(module, method, params).await
+        }
+    }
+
+    let service = Arc::new(Hanging {
+        module: Runtime::new(vec![mail_module(json!([mail("mail"), mail("slow")]))]),
+        called: tokio::sync::Notify::new(),
+    });
+    let f = DurableFixture::open(service.clone(), false).await;
+    let remove = |id: &str| revoke(&f, json!({"module":"plexus","id":id}));
+    let other = async {
+        service.called.notified().await;
+        let limit = std::time::Duration::from_secs(2);
+        tokio::time::timeout(limit, remove("mail")).await
+    };
+    tokio::select! {
+        _ = remove("slow") => panic!("the service doesn't answer"),
+        reply = other => assert_eq!(reply.expect("removed at once")["outcome"], "revoked"),
+    }
+}
+
+#[tokio::test]
 async fn closing_the_page_during_the_call_still_records_the_removal_before_publication() {
     use subc_client_rs::test_support::ModuleHarness;
     use tokio::sync::Notify;

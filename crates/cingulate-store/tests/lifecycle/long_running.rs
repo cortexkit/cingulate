@@ -433,11 +433,28 @@ fn a_reader_that_is_ahead_of_a_restored_store_misses_no_answer() {
     for (feed, records) in [(answers, 1), (outcomes, 2)] {
         assert_eq!(feed.records.len(), records);
         assert_eq!(feed.records.last().unwrap()["elicitation_id"], missed);
-        assert_eq!(feed.cursor, 5001);
+        // Some readers refuse a cursor that is below theirs.
+        assert_eq!(feed.cursor, seen + 1);
     }
-    store.ack(&owner.owner, 5001).unwrap();
+    store.ack(&owner.owner, seen + 1).unwrap();
     let next = store.answers(&owner.owner, 0, 100).unwrap();
     assert!(next.records.is_empty());
+    let id = settle(&store);
+    let next = store.answers(&owner.owner, seen + 1, 100).unwrap();
+    assert_eq!((next.cursor, next.records.len()), (seen + 2, 1));
+    assert_eq!(next.records[0]["elicitation_id"], id);
+    // A senseless number moves nothing.
+    let far = store.answers(&owner.owner, i64::MAX, 100).unwrap();
+    assert_eq!(far.cursor, seen + 2);
+    drop(store);
+
+    // The restored copy can be from before the very first answer.
+    let empty = Scratch::new();
+    let (store, _) = empty.open(100);
+    assert_eq!(
+        store.answers(&owner.owner, seen, 100).unwrap().cursor,
+        seen + 1
+    );
     drop(store);
 
     // Another owner can bring the global position past the lost one before

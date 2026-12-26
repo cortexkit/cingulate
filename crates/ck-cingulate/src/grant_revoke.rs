@@ -5,7 +5,10 @@ use cingulate_store::{
     RevokeConfirmation, UnconfirmedRevoke,
 };
 use cortexkit_bus_client::{BusClient, EventItem, EventReader};
-use std::{collections::BTreeSet, sync::atomic::AtomicU64};
+use std::{
+    collections::BTreeSet,
+    sync::{atomic::AtomicU64, Weak},
+};
 
 #[cfg(test)]
 mod tests;
@@ -64,10 +67,7 @@ pub(super) struct State {
     // A repeat may add a device check to the event while the previous
     // version is being sent. That is a new delivery, not a duplicate.
     sending: StdMutex<BTreeSet<(String, bool)>>,
-    // Two overlapping calls for the same row can each find that the other one
-    // removed it, and then neither writes it into the history. Removals are rare
-    // and take moments, so they simply wait for each other.
-    pub(super) removing: tokio::sync::Mutex<()>,
+    turns: StdMutex<BTreeMap<Target, Weak<tokio::sync::Mutex<()>>>>,
     inventory_order: AtomicU64,
     inventory: StdMutex<Inventory>,
 }
@@ -147,6 +147,23 @@ pub(super) struct LastRead {
 }
 
 impl State {
+    /// Wait until no other request removes this permission. Two overlapping calls can
+    /// each find that the other one removed it, and then neither writes it into the
+    /// history.
+    pub(super) async fn turn(&self, module: &str, id: &str) -> tokio::sync::OwnedMutexGuard<()> {
+        let turn = {
+            let mut turns = self.turns.lock().expect("removal turns lock");
+            turns.retain(|_, turn| turn.strong_count() > 0);
+            let turn = turns.entry((module.into(), id.into())).or_default();
+            turn.upgrade().unwrap_or_else(|| {
+                let new = Arc::default();
+                *turn = Arc::downgrade(&new);
+                new
+            })
+        };
+        turn.lock_owned().await
+    }
+
     fn is_held(&self, target: &Target) -> bool {
         self.held
             .lock()
