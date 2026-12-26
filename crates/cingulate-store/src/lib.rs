@@ -24,6 +24,7 @@ pub use cortexkit_store_types::{sqlite_store_path, Isolation, StorageBackend, St
 use rusqlite::{params, Connection, OptionalExtension, Transaction, TransactionBehavior};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
 
 mod access;
 mod app_features;
@@ -103,7 +104,7 @@ pub const MIGRATION_NAMESPACE: &str = "cingulate";
 /// How many change-log rows the store keeps for consent.watch_pending. A watch
 /// cursor older than the retained rows cannot be replayed and gets a reread.
 pub const CHANGE_LOG_ROWS: i64 = 4096;
-pub const MIGRATIONS: [Migration; 43] = [
+pub const MIGRATIONS: [Migration; 44] = [
     Migration {
         version: 1,
         statements: include_str!("../migrations/001_elicitation.sql"),
@@ -275,6 +276,10 @@ pub const MIGRATIONS: [Migration; 43] = [
     Migration {
         version: 43,
         statements: include_str!("../migrations/043_history_agents.sql"),
+    },
+    Migration {
+        version: 44,
+        statements: include_str!("../migrations/044_grant_answer.sql"),
     },
 ];
 
@@ -1604,6 +1609,9 @@ impl ConsentStore {
                 .map_err(Error::Refused)?;
             let flow_containers =
                 flow_grant_containers(&record.request, flow_secrets.as_ref(), choice, grant_approval)?;
+            let containers = || grant_containers.iter().map(|(id, bytes)| (id, bytes))
+                .chain(flow_containers.iter().map(|(_, id, bytes)| (id, bytes)))
+                .chain(option_containers.iter().map(|signed| (&signed.grant_id, &signed.container)));
             // The handler sets operator_app provenance after checking the
             // daemon's route stamp. The desktop asks the vault to authorize
             // Allow first; there is no phone envelope for Cingulate to record.
@@ -1672,10 +1680,7 @@ impl ConsentStore {
                     && record.selections.as_ref() == card_answer.selections
                     && card_answer.check(&record, choice).is_ok()
                     && record.grant_local_answer == grant_local_answer
-                    && grant_cards::matches(tx, &record, &grant_containers)?
-                    && (flow_containers.is_empty()
-                        || load_flow_grant_containers(tx, &record)? == flow_containers)
-                    && option_grants::load(tx, &record)?.unwrap_or_default() == option_containers
+                    && grant_cards::matches(tx, &record, containers())?
                     && tx.query_row(
                         "SELECT sealed_answer_sha256 FROM elicitation_answers WHERE elicitation_id=?1",
                         [id], |row| row.get::<_, Option<String>>(0),
@@ -1730,14 +1735,12 @@ impl ConsentStore {
                     choice,
                     now_ms,
                 )?;
-                for (grant_id, bytes) in grant_containers.iter().map(|(id, bytes)| (id, bytes))
-                    .chain(flow_containers.iter().map(|(_, id, bytes)| (id, bytes)))
-                    .chain(option_containers.iter().map(|signed| (&signed.grant_id, &signed.container))) {
+                for (grant_id, bytes) in containers() {
                     let queued = tx.execute(
-                        "INSERT INTO grant_card_outbox (grant_id, elicitation_id, container, state, deliver_until_ms) \
-                         VALUES (?1, ?2, ?3, 'unpublished', json_extract(CAST(?3 AS TEXT), '$.record.deliver_until_ms')) \
+                        "INSERT INTO grant_card_outbox (grant_id, elicitation_id, container, state, deliver_until_ms, answered_sha256) \
+                         VALUES (?1, ?2, ?3, 'unpublished', json_extract(CAST(?3 AS TEXT), '$.record.deliver_until_ms'), ?4) \
                          ON CONFLICT(grant_id) DO NOTHING",
-                        params![grant_id, id, bytes],
+                        params![grant_id, id, bytes, format!("{:x}", Sha256::digest(bytes))],
                     )?;
                     // Filing refuses a repeated record. Only cards that an older
                     // version left open can still share one.

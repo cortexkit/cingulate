@@ -2034,7 +2034,10 @@ after the hub acknowledges a new entry or returns identical bytes at that key.
 An existing different value is never overwritten. Since 0.78.0, a value with the
 same id and the same `payload_digest` counts as the same permission, signed on
 another device or at another moment: the hub's container stays and takes the place
-of the local one. For any other value Cingulate logs an error and marks the local
+of the local one, also on requester reads. For new answers since 0.87.0, Approvals
+recognises a repeat by the digest of each container as originally answered, even
+after a replacement. For older answers it compares the bytes it still has.
+For any other value Cingulate logs an error and marks the local
 row `conflict`. Outages leave the row `unpublished`, with a
 retry time and exponential backoff that survive restart. Once the record's
 `deliver_until_ms` has passed, the row becomes `expired` and is never sent: every

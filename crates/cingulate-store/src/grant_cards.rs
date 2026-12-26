@@ -4,7 +4,8 @@ use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
 use cingulate_decode::{
     ConsentRequest, FlowInstallSecrets, GrantCardBody, GrantLocalAnswer, GrantRequest,
 };
-use rusqlite::{params, Connection};
+use rusqlite::{params, Connection, OptionalExtension};
+use sha2::{Digest, Sha256};
 
 use crate::{
     chooses_grant, option_grants, record::BatchGrantContainer, refuse, AnswerProvenance,
@@ -276,15 +277,35 @@ fn load(conn: &Connection, record: &ElicitationRecord, id: &str) -> Result<Vec<u
     )?)
 }
 
-pub(super) fn matches(
+pub(super) fn matches<'a>(
     conn: &Connection,
     record: &ElicitationRecord,
-    containers: &[Container],
+    containers: impl Iterator<Item = (&'a String, &'a Vec<u8>)>,
 ) -> Result<bool> {
+    let mut count = 0;
     for (id, bytes) in containers {
-        if load(conn, record, id)? != *bytes {
+        // Only older answers have no digest. The container can change when
+        // another device has already published the same permission.
+        let same: Option<bool> = conn
+            .query_row(
+                "SELECT CASE WHEN answered_sha256 IS NULL THEN container=?3 ELSE answered_sha256=?4 END \
+                 FROM grant_card_outbox WHERE elicitation_id=?1 AND grant_id=?2",
+                params![record.elicitation_id, id, bytes, format!("{:x}", Sha256::digest(bytes))],
+                |row| row.get(0),
+            )
+            .optional()?;
+        if same != Some(true) {
             return Ok(false);
         }
+        count += 1;
+    }
+    // The same option without a signature is a different, local answer.
+    if record.request.has_option_grants() {
+        return Ok(conn.query_row(
+            "SELECT count(*)=?2 FROM grant_card_outbox WHERE elicitation_id=?1",
+            params![record.elicitation_id, count],
+            |row| row.get(0),
+        )?);
     }
     Ok(true)
 }

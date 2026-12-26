@@ -195,6 +195,10 @@ async fn open(dir: &tempfile::TempDir, clock: Arc<dyn Clock>) -> Handler {
 }
 
 async fn approve(handler: &Handler) -> Vec<u8> {
+    approval(handler).await.0
+}
+
+async fn approval(handler: &Handler) -> (Vec<u8>, Value) {
     let vectors: Value = serde_json::from_str(include_str!(
         "../../../../test-vectors/grant-card-v1/cases.json"
     ))
@@ -208,7 +212,7 @@ async fn approve(handler: &Handler) -> Vec<u8> {
     let mut approve = example["approve"]["params"].clone();
     approve["elicitationId"] = filed["elicitation_id"].clone();
     let answered = handler
-        .dispatch(&desktop(), "consent.answer", approve)
+        .dispatch(&desktop(), "consent.answer", approve.clone())
         .await
         .unwrap();
     assert_eq!(answered["ok"], true);
@@ -216,9 +220,10 @@ async fn approve(handler: &Handler) -> Vec<u8> {
         .dispatch(&guard, "consent.get", filed)
         .await
         .unwrap();
-    URL_SAFE_NO_PAD
+    let container = URL_SAFE_NO_PAD
         .decode(read["grant_container_b64url"].as_str().unwrap())
-        .unwrap()
+        .unwrap();
+    (container, approve)
 }
 
 fn outbox(dir: &tempfile::TempDir) -> (String, Option<i64>, i64, u32, Vec<u8>) {
@@ -1651,11 +1656,12 @@ async fn a_new_signature_takes_the_place_of_one_that_was_never_delivered() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn a_requester_still_gets_its_answer_after_a_late_permission_is_signed_again() {
+async fn a_new_signature_renews_delivery_but_does_not_change_which_answer_is_a_repeat() {
     let dir = tempfile::tempdir().unwrap();
     let clock = Arc::new(TestClock(tokio::time::Instant::now()));
     let handler = open(&dir, clock.clone()).await;
-    let first = SignedGrant::decode(&approve(&handler).await).unwrap();
+    let (container, answer) = approval(&handler).await;
+    let first = SignedGrant::decode(&container).unwrap();
     tokio::time::advance(Duration::from_secs(3600)).await;
     handler.timer_tick().await.unwrap();
     assert_eq!(outbox(&dir).0, "expired");
@@ -1674,9 +1680,54 @@ async fn a_requester_still_gets_its_answer_after_a_late_permission_is_signed_aga
         .await
         .unwrap();
     assert_eq!(
-        answers["answers"][0]["grant_container_b64url"],
+        answers["records"][0]["grant_container_b64url"],
         URL_SAFE_NO_PAD.encode(&again)
     );
+    let repeat = handler
+        .dispatch(&desktop(), "consent.answer", answer)
+        .await
+        .unwrap();
+    assert_eq!(repeat["alreadyAnswered"], true, "{repeat}");
+}
+
+#[tokio::test(start_paused = true)]
+async fn the_hubs_signature_does_not_replace_the_answer_on_the_card() {
+    let (dir, handler) = publisher().await;
+    let (container, answer) = approval(&handler).await;
+    let first = SignedGrant::decode(&container).unwrap();
+    let other = signed_payload(&first.payload().unwrap(), NOW, 2);
+    assert_ne!(other, container);
+    let hub = FakeBucket::default();
+    hub.0
+        .lock()
+        .unwrap()
+        .values
+        .insert(format!("grant.{GRANT_ID}"), (1, other.clone()));
+    handler.publish_next_grant(&hub).await.unwrap();
+    assert_eq!(outbox(&dir).4, other);
+    let repeat = handler
+        .dispatch(&desktop(), "consent.answer", answer.clone())
+        .await
+        .unwrap();
+    assert_eq!(repeat["alreadyAnswered"], true, "{repeat}");
+
+    // A card answered before the store kept a digest can only compare bytes.
+    let db = cingulate_store::sqlite_store_path(dir.path().to_str().unwrap(), "ck-cingulate");
+    let db = rusqlite::Connection::open(db).unwrap();
+    db.execute("UPDATE grant_card_outbox SET answered_sha256=NULL", [])
+        .unwrap();
+    let different = handler
+        .dispatch(&desktop(), "consent.answer", answer.clone())
+        .await
+        .unwrap();
+    assert_eq!(different["code"], "conflict");
+    db.execute("UPDATE grant_card_outbox SET container=?1", [&container])
+        .unwrap();
+    let same = handler
+        .dispatch(&desktop(), "consent.answer", answer)
+        .await
+        .unwrap();
+    assert_eq!(same["alreadyAnswered"], true);
 }
 
 const LIFT_ID: &str = "abcdef03000000000000000000000000";

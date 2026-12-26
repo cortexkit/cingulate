@@ -3,7 +3,8 @@ use super::*;
 /// Take the store back to before migration 38.
 fn before_38(f: &Scratch) {
     f.sql(&format!(
-        "ALTER TABLE elicitation_records DROP COLUMN option_grants;
+        "ALTER TABLE grant_card_outbox DROP COLUMN answered_sha256;
+         ALTER TABLE elicitation_records DROP COLUMN option_grants;
          DROP TABLE answer_history;
          DROP TABLE answer_history_agents;
          DROP TABLE device_names;

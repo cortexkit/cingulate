@@ -11,6 +11,8 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
   asks twice as before. New capability `secret-sign-in/v1`; samples in `secret-sign-in-v1`.
 - An answer no longer disappears for the service that asked when its permission missed the delivery deadline and
   was then signed again without the card. The service's list of answers would have stopped at it for a day.
+- Sending the same answer again still works when another device shared the permission first.
+- The first start prepares the store once (schema 44). An older version then refuses to open it.
 - A saved-secret card that a newer version filed no longer hides all other cards after the way back to an
   older version: only its computer has no name.
 - The contract says when an app may announce "Verify it's you" for a removal: for a "Don't allow", not for

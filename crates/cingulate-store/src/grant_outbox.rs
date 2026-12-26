@@ -124,9 +124,11 @@ impl ConsentStore {
                 tx.execute(
                     // Usually no card belongs to it. If the late one was signed on a card, the
                     // card's requester still reads its answer from this row.
-                    "INSERT OR REPLACE INTO grant_card_outbox (grant_id, elicitation_id, container, deliver_until_ms) \
-                     VALUES (?1, coalesce((SELECT elicitation_id FROM grant_card_outbox WHERE grant_id=?1), ''), \
-                     ?2, json_extract(CAST(?2 AS TEXT), '$.record.deliver_until_ms'))",
+                    "INSERT INTO grant_card_outbox (grant_id, elicitation_id, container, deliver_until_ms) \
+                     VALUES (?1, '', ?2, json_extract(CAST(?2 AS TEXT), '$.record.deliver_until_ms')) \
+                     ON CONFLICT(grant_id) DO UPDATE SET container=excluded.container, \
+                     deliver_until_ms=excluded.deliver_until_ms, state='unpublished', \
+                     published_at_ms=NULL, retry_at_ms=0, failed_attempts=0",
                     params![id, container],
                 )?;
                 match record {

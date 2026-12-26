@@ -597,6 +597,10 @@ async fn one_signed_choice_queues_its_container_for_every_reader() {
         assert_eq!(reader["grant_containers"], read["grant_containers"]);
     }
 
+    // Delivery can settle on a different device's container.
+    c.f.db()
+        .execute("UPDATE grant_card_outbox SET container=X'01'", [])
+        .unwrap();
     assert_eq!(c.answer(params).await["alreadyAnswered"], true);
     let other = Device::new(8).sign(&[&grant]);
     for params in [

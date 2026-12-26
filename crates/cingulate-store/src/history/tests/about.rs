@@ -298,9 +298,10 @@ fn an_entry_that_goes_takes_its_fonsos_with_it() {
 /// Take the store back to before migration 43.
 fn before_43(f: &Scratch) {
     f.sql(&format!(
-        "DROP TABLE answer_history_agents;
+        "ALTER TABLE grant_card_outbox DROP COLUMN answered_sha256;
+         DROP TABLE answer_history_agents;
          CREATE INDEX answer_history_agent ON answer_history(agent_id, answered_at_ms, seq);
-         DELETE FROM cortexkit_schema_version WHERE namespace='{MIGRATION_NAMESPACE}' AND version=43"
+         DELETE FROM cortexkit_schema_version WHERE namespace='{MIGRATION_NAMESPACE}' AND version>=43"
     ));
 }
 

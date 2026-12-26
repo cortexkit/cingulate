@@ -1028,6 +1028,41 @@ fn batch_digests(records: &[Value]) -> Vec<String> {
     digests
 }
 
+#[tokio::test]
+async fn a_list_answer_stays_a_repeat_when_the_delivered_containers_change() {
+    let (batch, records) = batch_card();
+    let install = two_grants();
+    let (_, install_digests) = each_signatures_and_digests(&install);
+    for (filer, card, choice, features, digests) in [
+        (
+            stamp("reserved:plexus"),
+            batch,
+            "approve",
+            &BATCH_FEATURES[..],
+            batch_digests(&records),
+        ),
+        (basal(), install, "install", &FEATURES[..], install_digests),
+    ] {
+        let f = grant_fixture().await;
+        let id = f.request(&filer, card).await;
+        let mut answer = answer_params(&id, choice, features, None);
+        answer["grantListSignature"] = list_signature(&digests, 1);
+        let route = local_desktop();
+        let first = ok(&f.handler, &route, "consent.answer", answer.clone()).await;
+        assert_eq!(first["ok"], true);
+        let changed = f.db().execute(
+            "UPDATE grant_card_outbox SET container=CAST(json_set(CAST(container AS TEXT),'$.signature',?1) AS BLOB)",
+            [der(2)],
+        ).unwrap();
+        assert_eq!(changed, 2);
+        let repeat = ok(&f.handler, &route, "consent.answer", answer.clone()).await;
+        assert_eq!(repeat["alreadyAnswered"], true, "{repeat}");
+        answer["grantListSignature"] = list_signature(&digests, 2);
+        let other = ok(&f.handler, &route, "consent.answer", answer).await;
+        assert_eq!(other["code"], "conflict");
+    }
+}
+
 fn each_params(id: &str, choice: &str, features: &[&str], signatures: Value) -> Value {
     answer_params(id, choice, features, Some(signatures))
 }
