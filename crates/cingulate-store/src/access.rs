@@ -1056,8 +1056,8 @@ mod phone_tests {
     #[test]
     fn schema14_scrubs_legacy_raw_attempts_atomically_and_counts_drops() {
         for corrupt in [false, true] {
-            let root = crate::test_support::scratch_root("cingulate-audit-migration");
-            let descriptor = crate::storage_descriptor(None, root.to_str().unwrap());
+            let root = crate::test_support::scratch_dir("cingulate-audit-migration");
+            let descriptor = crate::storage_descriptor(None, root.path().to_str().unwrap());
             let old = cortexkit_store::open_sqlite(&descriptor).unwrap();
             old.migrate(crate::MIGRATION_NAMESPACE, &crate::MIGRATIONS[..13])
                 .unwrap();
@@ -1114,7 +1114,7 @@ mod phone_tests {
                 drop(reopened);
             }
             drop(db);
-            std::fs::remove_dir_all(root).unwrap();
+            root.close().unwrap();
         }
     }
 

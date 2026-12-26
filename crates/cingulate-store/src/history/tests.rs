@@ -1,7 +1,4 @@
-use std::{
-    path::PathBuf,
-    sync::{Arc, Mutex},
-};
+use std::sync::{Arc, Mutex};
 
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use cingulate_decode::{CardSignatures, ConsentRequest, GrantSignature, SignedThings, CARD_KINDS};
@@ -10,7 +7,7 @@ use sha2::{Digest, Sha256};
 
 use super::*;
 use crate::{
-    storage_descriptor, test_support::scratch_root, AccessAnswer, AccessIdentity, AnswerOutcome,
+    storage_descriptor, test_support::ScratchDir, AccessAnswer, AccessIdentity, AnswerOutcome,
     AnswerProvenance, CardPicksAnswer, ConfigPlanAnswer, ConfigPlanAnswerRoute, ConsentStore,
     GrantApproval, PresenceProof, RequestIdentity, ScopeIdentity, Subject, MIGRATION_NAMESPACE,
     RETENTION_MS,
@@ -52,14 +49,14 @@ fn sign_things(things: &SignedThings<'_>) -> CardSignatures {
 }
 
 struct Scratch {
-    root: PathBuf,
     store: Option<ConsentStore>,
+    root: ScratchDir,
 }
 
 impl Scratch {
     fn new() -> Self {
         let mut scratch = Self {
-            root: scratch_root("cingulate-history"),
+            root: ScratchDir::new("cingulate-history"),
             store: None,
         };
         scratch.reopen(1000);
@@ -68,7 +65,7 @@ impl Scratch {
 
     fn reopen(&mut self, now: i64) {
         drop(self.store.take());
-        let descriptor = storage_descriptor(None, self.root.to_str().unwrap());
+        let descriptor = storage_descriptor(None, self.root.path().to_str().unwrap());
         let opened = ConsentStore::open_with_number_floor(&descriptor, now, Arc::new(|| 0));
         self.store = Some(opened.unwrap().0);
     }
@@ -174,13 +171,6 @@ impl Scratch {
             .unwrap()
             .record
             .elicitation_id
-    }
-}
-
-impl Drop for Scratch {
-    fn drop(&mut self) {
-        drop(self.store.take());
-        std::fs::remove_dir_all(&self.root).unwrap();
     }
 }
 

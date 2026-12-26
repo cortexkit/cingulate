@@ -1,14 +1,14 @@
 use cingulate_decode::ConsentRequest;
 
 use crate::{
-    storage_descriptor, test_support::scratch_root, AnswerOutcome, ConsentStore, RequestIdentity,
+    storage_descriptor, test_support::scratch_dir, AnswerOutcome, ConsentStore, RequestIdentity,
     State, StoreTrouble, Subject,
 };
 
 #[test]
 fn an_answer_that_does_not_fit_on_the_disk_is_refused_and_leaves_the_card_waiting() {
-    let root = scratch_root("cingulate-storage-full");
-    let descriptor = storage_descriptor(None, root.to_str().unwrap());
+    let root = scratch_dir("cingulate-storage-full");
+    let descriptor = storage_descriptor(None, root.path().to_str().unwrap());
     let store = ConsentStore::open(&descriptor, 100).unwrap().0;
     let owner = RequestIdentity {
         quick_session: false,
@@ -90,7 +90,7 @@ fn an_answer_that_does_not_fit_on_the_disk_is_refused_and_leaves_the_card_waitin
         "{answered:?}"
     );
     drop(store);
-    std::fs::remove_dir_all(&root).unwrap();
+    root.close().unwrap();
 }
 
 #[test]

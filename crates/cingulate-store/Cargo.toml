@@ -26,3 +26,4 @@ tracing = "0.1"
 [dev-dependencies]
 cortexkit-fleet-records = "0.2.7"
 rusqlite = { version = "0.43", features = ["hooks"] }
+tempfile = "3"

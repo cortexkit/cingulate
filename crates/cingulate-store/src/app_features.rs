@@ -150,30 +150,30 @@ pub(crate) fn prune(conn: &Connection, now_ms: i64) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{storage_descriptor, test_support::scratch_root};
+    use crate::{storage_descriptor, test_support::ScratchDir};
 
     const PHONE: &str = "11111111111111111111111111111111";
     const LAPTOP: &str = "22222222222222222222222222222222";
     const HOUR: i64 = 3_600_000;
 
-    struct Scratch(Option<ConsentStore>, std::path::PathBuf);
+    struct Scratch {
+        store: ConsentStore,
+        _dir: ScratchDir,
+    }
     impl std::ops::Deref for Scratch {
         type Target = ConsentStore;
         fn deref(&self) -> &ConsentStore {
-            self.0.as_ref().unwrap()
-        }
-    }
-    impl Drop for Scratch {
-        fn drop(&mut self) {
-            self.0 = None;
-            std::fs::remove_dir_all(&self.1).unwrap();
+            &self.store
         }
     }
 
     fn open(name: &str) -> Scratch {
-        let root = scratch_root(name);
-        let descriptor = storage_descriptor(None, root.to_str().unwrap());
-        Scratch(Some(ConsentStore::open(&descriptor, 1).unwrap().0), root)
+        let dir = ScratchDir::new(name);
+        let descriptor = storage_descriptor(None, dir.path().to_str().unwrap());
+        Scratch {
+            store: ConsentStore::open(&descriptor, 1).unwrap().0,
+            _dir: dir,
+        }
     }
 
     fn phone(features: &[&str]) -> AppFeatures {

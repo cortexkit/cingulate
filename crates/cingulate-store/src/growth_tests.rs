@@ -6,7 +6,7 @@ use std::sync::{
 use rusqlite::Connection;
 
 use crate::{
-    access, open_cards::OPEN_CARDS, storage_descriptor, test_support::scratch_root, ConsentStore,
+    access, open_cards::OPEN_CARDS, storage_descriptor, test_support::scratch_dir, ConsentStore,
     StorageBackend, ANSWERED_WITH_CONTENT, CHANGE_LOG_ROWS, OWNER_FEED, RETENTION_MS,
 };
 
@@ -17,8 +17,8 @@ const CLOSED_CARDS: i64 = 20_000;
 /// own steps, because time depends on the machine.
 #[test]
 fn routine_work_does_not_grow_with_the_number_of_closed_cards() {
-    let root = scratch_root("cingulate-growth");
-    let descriptor = storage_descriptor(None, root.to_str().unwrap());
+    let root = scratch_dir("cingulate-growth");
+    let descriptor = storage_descriptor(None, root.path().to_str().unwrap());
     let now = 10 * RETENTION_MS;
     drop(ConsentStore::open(&descriptor, now).unwrap());
     let StorageBackend::Sqlite { path } = &descriptor.backend else {
@@ -90,5 +90,5 @@ fn routine_work_does_not_grow_with_the_number_of_closed_cards() {
         }
     }
     drop(conn);
-    std::fs::remove_dir_all(&root).unwrap();
+    root.close().unwrap();
 }

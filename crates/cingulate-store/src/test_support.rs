@@ -1,22 +1,27 @@
-use std::{
-    path::PathBuf,
-    sync::atomic::{AtomicU64, Ordering},
-    time::{SystemTime, UNIX_EPOCH},
-};
+use std::path::Path;
 
-static NEXT_TEMP: AtomicU64 = AtomicU64::new(0);
+use tempfile::{Builder, TempDir};
 
-pub(crate) fn scratch_root(prefix: &str) -> PathBuf {
-    let timestamp = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap()
-        .as_nanos();
-    // Clock readings can repeat across test threads; the counter keeps their stores separate.
-    let root = std::env::temp_dir().join(format!(
-        "{prefix}-{}-{timestamp}-{}",
-        std::process::id(),
-        NEXT_TEMP.fetch_add(1, Ordering::Relaxed),
-    ));
-    std::fs::create_dir(&root).unwrap();
-    root
+pub(crate) fn scratch_dir(prefix: &str) -> TempDir {
+    Builder::new().prefix(prefix).tempdir().unwrap()
+}
+
+/// Treat failed cleanup as a test failure: an open SQLite handle can block it on Windows.
+/// Declare the directory after any store fields so the handles close first.
+pub(crate) struct ScratchDir(Option<TempDir>);
+
+impl ScratchDir {
+    pub(crate) fn new(prefix: &str) -> Self {
+        Self(Some(scratch_dir(prefix)))
+    }
+
+    pub(crate) fn path(&self) -> &Path {
+        self.0.as_ref().unwrap().path()
+    }
+}
+
+impl Drop for ScratchDir {
+    fn drop(&mut self) {
+        self.0.take().unwrap().close().unwrap();
+    }
 }

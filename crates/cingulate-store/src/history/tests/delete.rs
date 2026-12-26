@@ -34,7 +34,7 @@ fn on_disk(f: &Scratch) -> Vec<u8> {
         }
     }
     let mut all = Vec::new();
-    read(&f.root, &mut all);
+    read(f.root.path(), &mut all);
     all
 }
 

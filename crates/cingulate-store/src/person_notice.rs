@@ -238,17 +238,10 @@ impl ConsentStore {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::scratch_root;
+    use crate::test_support::ScratchDir;
     use crate::{RequestIdentity, StorageBackend, Subject};
     use cingulate_decode::ConsentRequest;
-    use std::{path::PathBuf, time::Duration};
-
-    struct Scratch(PathBuf);
-    impl Drop for Scratch {
-        fn drop(&mut self) {
-            std::fs::remove_dir_all(&self.0).unwrap();
-        }
-    }
+    use std::time::Duration;
 
     fn identity() -> RequestIdentity {
         RequestIdentity {
@@ -278,8 +271,8 @@ mod tests {
     }
 
     fn assert_escalated_body_for(identity: RequestIdentity, request: Value, fields: &str) {
-        let scratch = Scratch(scratch_root("cingulate-phone-notice"));
-        let descriptor = crate::storage_descriptor(None, scratch.0.to_str().unwrap());
+        let scratch = ScratchDir::new("cingulate-phone-notice");
+        let descriptor = crate::storage_descriptor(None, scratch.path().to_str().unwrap());
         let store = ConsentStore::open(&descriptor, 100).unwrap().0;
         let record = store
             .create(&identity, ConsentRequest::decode(request).unwrap(), 100)
@@ -514,8 +507,8 @@ mod tests {
     fn a_card_of_every_kind_tells_the_person_and_takes_it_back() {
         for kind in cingulate_decode::CARD_KINDS {
             let (request, now) = filing(kind);
-            let scratch = Scratch(scratch_root("cingulate-every-kind-notice"));
-            let descriptor = crate::storage_descriptor(None, scratch.0.to_str().unwrap());
+            let scratch = ScratchDir::new("cingulate-every-kind-notice");
+            let descriptor = crate::storage_descriptor(None, scratch.path().to_str().unwrap());
             let store = ConsentStore::open(&descriptor, now).unwrap().0;
             let request = ConsentRequest::decode(request).unwrap();
             assert_eq!(request.kind, kind);
@@ -566,8 +559,8 @@ mod tests {
 
     #[test]
     fn fully_backfilled_cards_need_no_write_transaction() {
-        let scratch = Scratch(scratch_root("cingulate-backfill"));
-        let descriptor = crate::storage_descriptor(None, scratch.0.to_str().unwrap());
+        let scratch = ScratchDir::new("cingulate-backfill");
+        let descriptor = crate::storage_descriptor(None, scratch.path().to_str().unwrap());
         let store = ConsentStore::open(&descriptor, 100).unwrap().0;
         let identity = identity();
         let request = ConsentRequest::decode(

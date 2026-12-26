@@ -345,7 +345,7 @@ fn a_restored_store_gives_out_no_number_twice() {
     let StorageBackend::Sqlite { path } = &scratch.descriptor.backend else {
         unreachable!()
     };
-    let backup = scratch.root.join("backup.db");
+    let backup = scratch.root().join("backup.db");
     let mut given = GivenOut::default();
 
     let store = open();
@@ -397,7 +397,7 @@ fn a_reader_that_is_ahead_of_a_restored_store_misses_no_answer() {
     let StorageBackend::Sqlite { path } = &scratch.descriptor.backend else {
         unreachable!()
     };
-    let backup = scratch.root.join("backup.db");
+    let backup = scratch.root().join("backup.db");
     let owner = identity("direct", "s");
     let settle = |store: &ConsentStore| {
         let card = store.create(&owner, request(), 100).unwrap().record;

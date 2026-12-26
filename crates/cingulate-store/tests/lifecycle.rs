@@ -556,7 +556,7 @@ fn assert_settlement(scratch: &Scratch, record: &ElicitationRecord, count: i64) 
 #[test]
 fn descriptor_path_wal_and_migrations_are_authoritative() {
     let scratch = Scratch::new();
-    let data_home = scratch.root.join("unused-data-home");
+    let data_home = scratch.root().join("unused-data-home");
     let descriptor = storage_descriptor(Some(&scratch.descriptor), data_home.to_str().unwrap());
     assert_eq!(descriptor, scratch.descriptor);
     let (store, settlements) = ConsentStore::open(&descriptor, 100).unwrap();
@@ -611,14 +611,14 @@ fn descriptor_path_wal_and_migrations_are_authoritative() {
 #[test]
 fn fallback_uses_supplied_scratch_data_home_and_never_overrides_errors() {
     let scratch = Scratch::new();
-    let fallback = storage_descriptor(None, scratch.root.to_str().unwrap());
+    let fallback = storage_descriptor(None, scratch.root().to_str().unwrap());
     assert_eq!(fallback.module_id, "cingulate");
     assert_eq!(
         fallback.backend,
         StorageBackend::Sqlite {
             path: format!(
                 "{}/cortexkit/ck-cingulate/store.db",
-                scratch.root.to_str().unwrap()
+                scratch.root().to_str().unwrap()
             )
         }
     );
@@ -635,7 +635,7 @@ fn fallback_uses_supplied_scratch_data_home_and_never_overrides_errors() {
         },
         ..scratch.descriptor.clone()
     };
-    let selected = storage_descriptor(Some(&bad), scratch.root.to_str().unwrap());
+    let selected = storage_descriptor(Some(&bad), scratch.root().to_str().unwrap());
     assert_eq!(selected, bad);
     let error = ConsentStore::open(&selected, 1).unwrap_err();
     assert!(!error.is_lease_held());

@@ -331,25 +331,24 @@ fn open_card(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::scratch_root;
-    use std::path::PathBuf;
+    use crate::test_support::ScratchDir;
 
     // Unpadded base64url for {"v":"ck-config-consent/v3"}.
     const PAIRED_STATEMENT: &str = "eyJ2IjoiY2stY29uZmlnLWNvbnNlbnQvdjMifQ";
 
     struct Scratch {
-        root: PathBuf,
         store: Option<ConsentStore>,
+        root: ScratchDir,
     }
     impl Scratch {
         fn new() -> Self {
             Self {
-                root: scratch_root("cingulate-config-plan"),
+                root: ScratchDir::new("cingulate-config-plan"),
                 store: None,
             }
         }
         fn descriptor(&self) -> StorageDescriptor {
-            storage_descriptor(None, self.root.to_str().unwrap())
+            storage_descriptor(None, self.root.path().to_str().unwrap())
         }
         fn open(&mut self) {
             let descriptor = self.descriptor();
@@ -410,15 +409,6 @@ mod tests {
                 .elicitation_id
         }
     }
-    impl Drop for Scratch {
-        fn drop(&mut self) {
-            drop(self.store.take());
-            if self.root.exists() {
-                std::fs::remove_dir_all(&self.root).unwrap();
-            }
-        }
-    }
-
     #[test]
     fn config_plan_store_refuses_wrong_kind_and_missing_answer_route() {
         let mut f = Scratch::new();
