@@ -290,6 +290,14 @@ terminal: if the person asks again, Approvals queues a new revoke with a new
 Before, it answered `pending` and sent nothing. A guard applies the new revoke like
 any other.
 
+**(0.87.0)** A guard that went back to an older version, one that doesn't advertise
+`grant-revoke-fleet/v1`, can still find such an event in the stream. It doesn't know
+`fleet`, finds nothing of its own and confirms `not_found`. Such a confirmation doesn't
+settle the revoke: if it carries neither `fleet_revoke` nor `fleet_error`, and the guard
+doesn't advertise the capability when Approvals reads it, the row stays pending. Approvals
+sends the revoke again, with the same `revoke_id`, once the guard advertises the
+capability.
+
 An old reader ignores the optional member and would perform only a local
 revoke. Guards MUST advertise `grant-revoke-fleet/v1` alongside `grant-revoke/v1`
 only after they understand the new fields and can request fleet signing.

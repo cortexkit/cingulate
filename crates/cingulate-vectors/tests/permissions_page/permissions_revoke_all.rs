@@ -10,6 +10,7 @@ use crate::served_permissions;
 use std::{
     collections::BTreeMap,
     sync::{Arc, Mutex},
+    time::Duration,
 };
 
 use async_trait::async_trait;
@@ -887,6 +888,49 @@ async fn a_listed_permission_that_a_guard_kept_can_be_removed_everywhere_again()
             .await
             .unwrap();
     }
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_module_that_went_back_to_an_older_version_does_not_settle_a_removal_everywhere() {
+    let statuses = new_statuses();
+    let module = |fleet| {
+        let kept = vec![fleet_row("shared", "shared", 70)];
+        runtime(kept, fleet, true, true, Bus::Listed, &statuses)
+    };
+    let fixture = open_fixture(module(true)).await;
+    let listed = list(&fixture.handler, json!({})).await;
+    let row = find_row(&module_entry(&listed, MODULE)["grants"], "shared").clone();
+    assert_accepted_as_pending(&revoke_all_of_row(&fixture, &row, true).await);
+    let first = fixture.publisher.calls.lock().unwrap()[0].clone();
+    let confirm = || async {
+        let confirmation = json!({"revoke_id":first.revoke_id,"grant_id":"shared",
+            "outcome":"not_found","applied_at_ms":NOW_MS});
+        let confirmation = serde_json::to_vec(&confirmation).unwrap();
+        fixture
+            .handler
+            .ingest_grant_revoke_confirmation(MODULE, &confirmation)
+            .await
+            .unwrap();
+        let listed = list(&fixture.handler, json!({})).await;
+        find_row(&module_entry(&listed, MODULE)["grants"], "shared")
+            .get("revoke_pending")
+            .is_some()
+    };
+
+    fixture.handler.set_permissions_runtime(module(false));
+    assert!(confirm().await, "the older version removed nothing");
+    fixture.handler.start_grant_revoke_tasks_for_test();
+    tokio::time::sleep(Duration::from_secs(61)).await;
+    assert_eq!(fixture.publisher.calls.lock().unwrap().len(), 1);
+
+    // Back on the newer version: it gets the same removal again, within a minute.
+    fixture.handler.set_permissions_runtime(module(true));
+    tokio::time::sleep(Duration::from_secs(61)).await;
+    assert_eq!(
+        fixture.publisher.calls.lock().unwrap().as_slice(),
+        [first.clone(), first.clone()]
+    );
+    assert!(!confirm().await, "now the answer counts");
 }
 
 #[tokio::test(start_paused = true)]

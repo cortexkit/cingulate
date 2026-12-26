@@ -383,6 +383,19 @@ impl ConsentStore {
         })
     }
 
+    /// The guard answered without having applied the removal: send it again as soon as
+    /// it can, not only after the usual day. Changes nothing once it is confirmed.
+    pub fn send_grant_revoke_again(&self, module: &str, revoke_id: &str) -> Result<()> {
+        self.transaction(|tx| {
+            tx.execute(
+                "UPDATE grant_revokes SET last_published_at_ms=NULL \
+                 WHERE revoke_id=?1 AND module=?2 AND confirmed_at_ms IS NULL",
+                [revoke_id, module],
+            )?;
+            Ok(())
+        })
+    }
+
     pub fn confirm_grant_revoke(
         &self,
         module: &str,

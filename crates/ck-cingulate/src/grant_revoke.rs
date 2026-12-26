@@ -559,6 +559,31 @@ impl Handler {
         }
     }
 
+    /// The modules that can take a removal on all computers right now. Empty while the
+    /// catalog can't be read, so that nobody is taken for one by mistake.
+    async fn fleet_guards(&self) -> BTreeSet<String> {
+        let catalog = tokio::time::timeout(
+            permissions::PROVIDER_TIMEOUT,
+            self.permissions_runtime().catalog(),
+        )
+        .await;
+        let Ok(Ok(catalog)) = catalog else {
+            return BTreeSet::new();
+        };
+        catalog
+            .list
+            .modules
+            .into_iter()
+            .filter_map(|entry| {
+                let provides = entry.capabilities?.provides;
+                [CAPABILITY, permissions_fleet::CAPABILITY]
+                    .iter()
+                    .all(|needed| provides.iter().any(|cap| cap == needed))
+                    .then_some(entry.module_id)
+            })
+            .collect()
+    }
+
     async fn republish_grant_revokes(&self, now_ms: i64) -> Result<(), Refusal> {
         let Some(publisher) = self.inner.grant_revokes.publisher() else {
             return Ok(());
@@ -569,31 +594,9 @@ impl Handler {
         // A guard may have been downgraded since enqueue. An old reader would
         // ignore the fleet identity and apply a local revoke to the wrong row.
         let fleet_guards = if rows.iter().any(|row| row.event.fleet.is_some()) {
-            tokio::time::timeout(
-                permissions::PROVIDER_TIMEOUT,
-                self.permissions_runtime().catalog(),
-            )
-            .await
-            .ok()
-            .and_then(Result::ok)
-            .map(|catalog| {
-                catalog
-                    .list
-                    .modules
-                    .into_iter()
-                    .filter_map(|entry| {
-                        let provides = entry.capabilities?.provides;
-                        (provides.iter().any(|cap| cap == CAPABILITY)
-                            && provides
-                                .iter()
-                                .any(|cap| cap == permissions_fleet::CAPABILITY))
-                        .then_some(entry.module_id)
-                    })
-                    .collect::<std::collections::BTreeSet<_>>()
-            })
-            .unwrap_or_default()
+            self.fleet_guards().await
         } else {
-            Default::default()
+            BTreeSet::new()
         };
         for row in &rows {
             if row.event.fleet.is_some() && !fleet_guards.contains(&row.event.module) {
@@ -722,6 +725,22 @@ impl Handler {
         }) {
             tracing::warn!(module, "dropping malformed fleet removal reference");
             event.fleet_revoke = None;
+        }
+        // A module that went back to an older version doesn't know this kind of removal.
+        // It looks for a permission of its own with that id and answers, usually with
+        // `not_found`. The shared permission stays, and counts again after the next update.
+        if event.fleet_revoke.is_none()
+            && event.fleet_error_code.is_none()
+            && self
+                .with_store(|store| store.grant_revoke_fleet(&event.revoke_id))
+                .await?
+                .is_some()
+            && !self.fleet_guards().await.contains(module)
+        {
+            tracing::warn!(module, revoke_id = %event.revoke_id, "module can't remove permissions on all computers in this version; will ask it again after an update");
+            return self
+                .with_store(|store| store.send_grant_revoke_again(module, &event.revoke_id))
+                .await;
         }
         let disposition = self
             .with_store(|store| {

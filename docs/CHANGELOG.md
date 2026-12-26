@@ -56,6 +56,9 @@ Permissions for all computers:
 - A permission is no longer sent after its delivery deadline. Every computer would refuse it, while Approvals
   would count it as sent.
 - After the clock is set back, an approved permission that waits for another try is sent within a minute.
+- If you remove a permission on all computers and its service then goes back to an older version that can't do
+  that, the removal stays open and is done after the next update. Before, it counted as done, and the permission
+  could come back.
 
 For the services that ask:
 
