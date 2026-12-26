@@ -1,5 +1,7 @@
 //! Signed permissions on ordinary cards, with real signatures.
 
+use std::sync::atomic::{AtomicBool, Ordering};
+
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
 use ck_cingulate::{PermissionsCallError, PermissionsCatalog, PermissionsRuntime};
 use cortexkit_fleet_records::{
@@ -803,6 +805,21 @@ async fn an_answer_is_served_with_all_of_its_permissions_or_not_at_all() {
     let read = json!({"elicitation_id": id});
     c.f.unchanged_error(&carrier(), "consent.get", read, "elicitation_store_error")
         .await;
+}
+
+#[tokio::test]
+async fn an_app_still_says_all_computers_after_the_permission_was_signed_again_in_0_86() {
+    let c = Cards::open().await;
+    let id = c.file(always()).await;
+    let grant = c.card(&id, features()).await["options"][1]["grant"].clone();
+    let answer = c.params(&id, "always_exact", None, c.device.sign(&[&grant]));
+    assert_eq!(c.answer(answer).await["ok"], true);
+    let label = "Always allow emails to anna@example.com";
+    let read = || async { c.card(&id, features()).await["options"][1]["label"].clone() };
+    assert_eq!(read().await, label);
+    let cleared = "UPDATE grant_card_outbox SET elicitation_id='', answered_sha256=NULL";
+    assert_eq!(c.f.db().execute(cleared, []).unwrap(), 1);
+    assert_eq!(read().await, label);
 }
 
 #[tokio::test]

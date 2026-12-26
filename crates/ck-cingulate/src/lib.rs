@@ -1014,6 +1014,8 @@ struct Inner {
     /// Held only to read or set it, never while the store works, so that a slow
     /// store can't delay a health report.
     store_health: StdMutex<store_health::StoreHealth>,
+    /// This computer's id, from the daemon's hello. The Permissions page marks its row.
+    machine_id: StdMutex<Option<String>>,
     waiters: StdMutex<Waiters>,
     routes: StdMutex<HashMap<RouteHandle, Stamp>>,
     timer: StdMutex<Option<tokio::task::AbortHandle>>,
@@ -1437,6 +1439,7 @@ impl Handler {
                 options,
                 store: Mutex::new(None),
                 store_health: StdMutex::default(),
+                machine_id: StdMutex::new(None),
                 waiters: StdMutex::new(Waiters::default()),
                 routes: StdMutex::new(HashMap::new()),
                 timer: StdMutex::new(None),
@@ -1483,6 +1486,7 @@ impl Handler {
     }
 
     pub async fn hello_ack(&self, ack: &ModuleHelloAckBody) {
+        *self.inner.machine_id.lock().expect("machine lock") = ack.machine_id.clone();
         let descriptor = match ack
             .storage
             .as_ref()

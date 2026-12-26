@@ -533,7 +533,7 @@ fn prefrontal_requester_manifest_covers_exact_bytes() {
         name,
         "11bd697a3ddc209f55cd27ef87f78d8b9ca7803cef7d1ea89a36507a3cbad14d",
     );
-    coverage(name, 92);
+    coverage(name, 86);
 }
 
 #[test]

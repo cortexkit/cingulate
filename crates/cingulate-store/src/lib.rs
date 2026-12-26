@@ -1034,12 +1034,7 @@ impl ConsentStore {
             // A repeated filing returned its open card above, also when one of
             // that card's permissions has ended since.
             grant_cards::refuse_ended_filing(&request, flow_secrets.as_ref(), now_ms)?;
-            open_cards::check_room(
-                tx,
-                "SELECT COUNT(*) FROM elicitation_records \
-                 WHERE owner=?1 AND state='pending' AND (expires_at_ms IS NULL OR expires_at_ms>?2)",
-                params![identity.owner, now_ms],
-            )?;
+            open_cards::check_room(tx, OPEN_CARDS_OF_OWNER, params![identity.owner, now_ms])?;
             let seq = numbers::next_id(tx)?;
             let mut subject = identity.subject.clone();
             if let Some(name) = &identity.resolved_name {
@@ -2099,6 +2094,10 @@ const OUTCOMES_FEED: &str = "SELECT r.elicitation_id,a.settled_at_ms,r.record_js
      FROM elicitation_answers a JOIN elicitation_records r USING(elicitation_id) \
      WHERE ?2 IS NULL AND a.cursor>?1 AND r.sandbox_escape=0 AND r.vault_access=0 \
      AND r.vault_recovery_passkey=0 AND r.grant_card=0 ORDER BY a.cursor";
+// The plus sign keeps SQLite from the index of all cards of an owner, which also holds
+// the closed ones.
+const OPEN_CARDS_OF_OWNER: &str = "SELECT COUNT(*) FROM elicitation_records \
+     WHERE +owner=?1 AND state='pending' AND (expires_at_ms IS NULL OR expires_at_ms>?2)";
 const ANSWERED_WITH_CONTENT: &str = "SELECT elicitation_id FROM elicitation_records \
      WHERE state='answered' AND record_json IS NOT NULL \
      AND elicitation_id>COALESCE(?1,'') ORDER BY elicitation_id LIMIT ?2";
@@ -2311,11 +2310,14 @@ fn load_for_apps(conn: &Connection, id: &str, now_ms: i64) -> Result<Option<Elic
     {
         // An answer signs all the chosen permissions or none. The card id
         // suffices even when this version can't decode the payload.
-        record.signed_option_label = conn.query_row(
+        let linked: bool = conn.query_row(
             "SELECT EXISTS(SELECT 1 FROM grant_card_outbox WHERE elicitation_id=?1)",
             [id],
             |row| row.get(0),
         )?;
+        // Until 0.86, signing an expired permission again cleared the card id.
+        record.signed_option_label =
+            linked || matches!(option_grants::load(conn, &record), Ok(Some(_)));
     }
     Ok(Some(record))
 }

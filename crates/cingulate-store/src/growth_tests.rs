@@ -7,7 +7,8 @@ use rusqlite::Connection;
 
 use crate::{
     access, open_cards::OPEN_CARDS, storage_descriptor, test_support::scratch_dir, ConsentStore,
-    StorageBackend, ANSWERED_WITH_CONTENT, CHANGE_LOG_ROWS, OWNER_FEED, RETENTION_MS,
+    StorageBackend, ANSWERED_WITH_CONTENT, CHANGE_LOG_ROWS, OPEN_CARDS_OF_OWNER, OWNER_FEED,
+    RETENTION_MS,
 };
 
 const CLOSED_CARDS: i64 = 20_000;
@@ -65,9 +66,10 @@ fn routine_work_does_not_grow_with_the_number_of_closed_cards() {
 
     // A read may only walk through an index that holds the open rows alone. The list
     // of open cards reads two tables, one after the other.
-    let statements: [(&str, &[&str]); 6] = [
+    let statements: [(&str, &[&str]); 7] = [
         (OWNER_FEED, &["elicitation_answers_owner"]),
         (ANSWERED_WITH_CONTENT, &["elicitation_answered_content"]),
+        (OPEN_CARDS_OF_OWNER, &["elicitation_expiry"]),
         (access::OPEN_REQUESTS, &["access_asks_open"]),
         (access::OPEN_REQUESTS_PAGE, &["access_asks_open"]),
         (access::DUE_NOTICES, &["access_notices_waiting"]),

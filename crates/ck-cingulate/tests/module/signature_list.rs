@@ -1,7 +1,10 @@
 //! `signatureList`: a card says whether this computer takes one signature for
 //! all of its permissions.
 
-use std::{collections::BTreeMap, sync::atomic::AtomicUsize};
+use std::{
+    collections::BTreeMap,
+    sync::atomic::{AtomicUsize, Ordering},
+};
 
 use super::*;
 

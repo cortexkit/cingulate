@@ -624,7 +624,7 @@ fn fallback_uses_supplied_scratch_data_home_and_never_overrides_errors() {
     );
     let (store, _) = ConsentStore::open(&fallback, 1).unwrap();
     assert!(scratch
-        .root
+        .root()
         .join("cortexkit/ck-cingulate/store.db")
         .is_file());
     drop(store);
