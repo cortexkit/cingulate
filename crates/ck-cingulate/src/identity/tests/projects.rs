@@ -83,6 +83,25 @@ fn fixture() -> (Fixture, Arc<FakeProjects>) {
 }
 
 #[tokio::test]
+async fn setting_the_clock_back_refreshes_the_project_name() {
+    let (f, projects) = fixture();
+    projects.enumerations.lock().unwrap().extend([
+        registry(&[("pj-1", "First")]),
+        registry(&[("pj-1", "Second")]),
+    ]);
+    f.clock.advance(3_600_000);
+    assert_eq!(
+        f.resolver.project_name("pj-1").await.as_deref(),
+        Some("First")
+    );
+    f.clock.advance(-3_600_000);
+    assert_eq!(
+        f.resolver.project_name("pj-1").await.as_deref(),
+        Some("Second")
+    );
+}
+
+#[tokio::test]
 async fn names_by_root_use_the_same_registry_without_resolving_project_ids() {
     let (f, projects) = fixture();
     projects

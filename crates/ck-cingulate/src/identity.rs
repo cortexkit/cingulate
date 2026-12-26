@@ -16,6 +16,10 @@ const CACHE_MS: i64 = 60_000;
 const CACHE_CAPACITY: usize = 1_024;
 static NEXT_ROUTE: AtomicU64 = AtomicU64::new(1);
 
+fn fresh(now: i64, at: i64) -> bool {
+    (0..CACHE_MS).contains(&now.saturating_sub(at))
+}
+
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 enum Failure {
     Timeout,
@@ -157,9 +161,7 @@ impl EntorhinalResolver {
     async fn name(&self, agent_id: &str) -> Result<Option<(String, i64)>, Failure> {
         let mut roster = self.roster.lock().await;
         let now = self.clock.now_ms();
-        let stale = roster
-            .refreshed_at
-            .is_none_or(|at| now.saturating_sub(at) >= CACHE_MS);
+        let stale = roster.refreshed_at.is_none_or(|at| !fresh(now, at));
         // One refresh serves both expiry and a miss; do not refresh twice when
         // a newly fetched roster still has no entry for the requested agent.
         if stale || !roster.names.contains_key(agent_id) {
@@ -246,7 +248,7 @@ impl Resolver for EntorhinalResolver {
         let now = self.clock.now_ms();
         {
             let mut cache = self.cache.lock().expect("identity cache lock");
-            cache.retain(|_, entry| now.saturating_sub(entry.at) < CACHE_MS);
+            cache.retain(|_, entry| fresh(now, entry.at));
             if let Some(entry) = cache.get(agent_id) {
                 return Ok(Some(entry.agent.clone()));
             }

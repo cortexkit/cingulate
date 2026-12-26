@@ -100,7 +100,7 @@ impl ProjectNames {
     ) -> Result<&'a Registry, Failure> {
         if registry
             .as_ref()
-            .is_none_or(|registry| self.clock.now_ms().saturating_sub(registry.at) >= CACHE_MS)
+            .is_none_or(|registry| !fresh(self.clock.now_ms(), registry.at))
         {
             let runtime = self
                 .runtime

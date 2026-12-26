@@ -375,6 +375,21 @@ async fn result_cache_is_bounded_and_keyed_by_agent_id() {
 }
 
 #[tokio::test]
+async fn setting_the_clock_back_refreshes_the_agent_and_the_roster() {
+    let f = Fixture::new(
+        vec![],
+        vec![
+            snapshot("one", &[("agent-alf", "First")]),
+            snapshot("two", &[("agent-alf", "Second")]),
+        ],
+    );
+    f.clock.advance(3_600_000);
+    f.assert_labels("First").await;
+    f.clock.advance(-3_600_000);
+    f.assert_labels("Second").await;
+}
+
+#[tokio::test]
 async fn roster_hit_and_expiry_refresh_with_token() {
     let f = Fixture::new(
         vec![],
