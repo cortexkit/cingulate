@@ -602,6 +602,9 @@ fn validate_local_statement(
         {
             return Err(error("secret", "must match the alternatives' secret"));
         }
+        if statement.sign_in != payload.requires_sign_in_feature() {
+            return Err(error("sign_in", "must match the alternatives' action"));
+        }
         if written.get("use") != Some(&destination.r#use) || destination.machine_id.is_some() {
             return Err(error(
                 "use",

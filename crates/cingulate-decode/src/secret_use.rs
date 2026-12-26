@@ -292,6 +292,14 @@ impl SecretUse {
             .map(|statement| statement.member_id().to_owned()))
     }
 
+    /// Whether a statement also lets the Fonso press the sign-in button.
+    pub(crate) fn covers_signing_in(&self) -> Result<bool, Refusal> {
+        let statements = self.parse_statements(StatementValidation::Retained)?;
+        Ok(statements
+            .iter()
+            .any(|statement| matches!(statement.0.body(), Body::AgentSecret(body) if body.sign_in)))
+    }
+
     pub fn expires_at_ms(&self) -> Result<i64, Refusal> {
         Ok(self
             .statements()?

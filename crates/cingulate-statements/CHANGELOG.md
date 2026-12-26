@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **0.3.0:** A `ck-secret-use-statement/v4` for a saved login may have `"sign_in": true`: the
+  agent may then also press the website's sign-in button without asking again.
+  `AgentSecret` has the new member `sign_in`. **Say it on your card,** and declare
+  `secret-sign-in` when you do. Earlier versions refuse such a statement.
+
 - **0.2.0:** An API key's rule may name a port, and its host may be an IP address,
   in every version of the use and flow statements. `Rule` has the new member `port`
   (`None` means 443), and `Rule::text` gives the text for people. **Show the port:**

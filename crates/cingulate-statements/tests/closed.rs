@@ -8,11 +8,13 @@ use support::{canonical, encode, value, ALL};
 
 /// Members that a version may omit, and the one that may be `null`. With them
 /// the changed statement is one that the vault also writes.
-const ALLOWED: [(&str, &str, &str); 9] = [
+const ALLOWED: [(&str, &str, &str); 11] = [
     ("AGENT_V1", "/agent_id", "null"),
     ("AGENT_V2", "/agent_id", "null"),
     ("AGENT_V3", "/agent_id", "null"),
     ("AGENT_V4", "/agent_id", "null"),
+    ("LOGIN_V4", "/agent_id", "null"),
+    ("LOGIN_V4", "/sign_in", "removed"),
     ("LOCAL_V1", "/agent_id", "null"),
     ("LOCAL_V2", "/agent_id", "null"),
     // Version 3 exists for requests from the vault's own computer too.
@@ -43,9 +45,10 @@ fn wrong_type(value: &Value) -> Value {
     match value {
         Value::String(_) => json!(7),
         Value::Number(n) => json!(n.to_string()),
+        Value::Bool(flag) => json!(!flag),
         Value::Array(entries) => json!({ "0": entries.first() }),
         Value::Object(members) => json!([members.values().next()]),
-        _ => unreachable!("statements have strings, numbers, lists and objects"),
+        _ => unreachable!("statements have no null here"),
     }
 }
 

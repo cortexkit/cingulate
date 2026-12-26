@@ -213,7 +213,14 @@ fn every_statement_takes_its_own_kind_of_fingerprint() {
             let set = card(&[encode(statement.as_bytes())]).unwrap();
             Envelope::secret_use(&set, &[0], read.durations()[0], device, NOW)
         };
-        let fleet = ["AGENT_V4", "LOCAL_V2", "CREDENTIAL_V2", "CONNECT_V2"].contains(&name);
+        let fleet = [
+            "AGENT_V4",
+            "LOGIN_V4",
+            "LOCAL_V2",
+            "CREDENTIAL_V2",
+            "CONNECT_V2",
+        ]
+        .contains(&name);
         let (right, wrong) = if fleet { (FLEET, HOME) } else { (HOME, FLEET) };
         build(right).unwrap_or_else(|error| panic!("{name}: {error}"));
         assert_eq!(build(wrong), Err(EnvelopeError::DeviceKind), "{name}");

@@ -37,6 +37,8 @@ mod local_secret_cards;
 mod phone;
 #[path = "support/secret_rule_port.rs"]
 mod secret_rule_port;
+#[path = "support/secret_sign_in.rs"]
+mod secret_sign_in;
 #[path = "support/secret_use.rs"]
 mod secret_use;
 #[path = "support/secret_use_envelope.rs"]
@@ -65,6 +67,7 @@ mod secrets {
     mod multi_host_secrets;
     mod secret_fleet_readers;
     mod secret_rule_port;
+    mod secret_sign_in;
     mod secret_use;
     mod secret_use_envelope;
     mod vault_access;

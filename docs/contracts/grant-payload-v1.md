@@ -263,7 +263,9 @@ A sentence has these parts:
    "and", and if it's the last one, also after it: "Cedar may read, and change things
    after asking you, with Example Notes."
 3. "with ‹subject›". It is left out for the ability `browser`. For a secret, "use the
-   secret ‹name›" stands in place of 2 and 3.
+   secret ‹name›" stands in place of 2 and 3. For a login that is also for signing in,
+   since `cingulate-grant` 0.6.6, "sign in to ‹websites› with the secret ‹name›" stands in
+   place of 2, 3 and 5.
 4. The resource's label, after "to" for `email` and after "on" for every other kind.
 5. For a subject with a destination, a comma and the card's `destination_line` with a
    lowercase first letter: ", sent only to api.example.com/v1".

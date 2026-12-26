@@ -10,6 +10,10 @@ wire_enum!(SecretKind {
     LocalProgram => "local_program",
 });
 
+/// The action of a saved login's row that also covers pressing the sign-in button. It
+/// stands in the place of `use`, so a permission for the login alone never grows into it.
+pub(crate) const SIGN_IN: &str = "sign_in";
+
 /// A secret's signed use scope. It contains no secret material.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 pub struct SecretDestination {

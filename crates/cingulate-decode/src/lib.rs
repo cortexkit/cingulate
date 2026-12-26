@@ -1021,6 +1021,22 @@ impl ConsentRequest {
         .then(|| first.clone())
     }
 
+    /// Whether a yes also lets the Fonso press a website's sign-in button after it
+    /// has filled in a saved login. Only an app that declares `secret-sign-in` can
+    /// say so on its card, so no other app may give this yes.
+    pub fn covers_signing_in(&self) -> Result<bool, Refusal> {
+        if let Some(body) = &self.secret_use {
+            return body.covers_signing_in();
+        }
+        let Some(grant) = &self.grant else {
+            return Ok(false);
+        };
+        Ok(grant
+            .payloads()?
+            .iter()
+            .any(cingulate_grant::GrantPayload::requires_sign_in_feature))
+    }
+
     pub fn is_secret_card(&self) -> bool {
         self.allows_trusted_desktop_vault_answer()
     }

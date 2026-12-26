@@ -407,6 +407,10 @@ fn secret(statement: &Statement, list: &mut Vec<Pair>) {
     if let Some(methods) = methods {
         value = format!("{value} · {}", line(&methods.join(", ")));
     }
+    // The words of a permission's row for the same right.
+    if matches!(statement.body(), Body::AgentSecret(body) if body.sign_in) {
+        value = format!("Sign in with this login · {value}");
+    }
     list.push(pair(line(name), value));
 }
 

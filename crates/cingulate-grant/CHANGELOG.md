@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **0.6.6:** A saved login's row may have the action `sign_in`, "Sign in with this login", in the
+  place of `use`. It also covers pressing the website's sign-in button, only for a `site_login` held
+  by an agent or a package. `permission_lines` says "Cedar may sign in to https://login.example.com
+  with the secret example-login.", and `requires_sign_in_feature` finds such a payload. Earlier
+  versions refuse it, so an app declares `secret-sign-in` once it has this version.
 - **0.6.5:** `everyday` also says yes to all public websites in the agent's browser. It is the
   widest permission for websites, but it follows the person's setting like the others. A guard
   with an older version keeps such a permission waiting until it is updated.

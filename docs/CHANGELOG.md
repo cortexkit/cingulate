@@ -6,6 +6,9 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 - "Always allow on eligible public sites" can count on all your computers with a tap, like the permission for
   one website, if your setting for everyday approvals is a tap (`everyday` in `cingulate-grant` 0.6.5).
+- When you allow a saved login, the Fonso can sign in with it without asking a second time before it presses
+  the button, and the card says so. The vault and all your apps have to know it first; until then, the browser
+  asks twice as before. New capability `secret-sign-in/v1`; samples in `secret-sign-in-v1`.
 - The contract says when an app may announce "Verify it's you" for a removal: for a "Don't allow", not for
   an ordinary permission. Alfonso showed the hint for both, although nobody was asked.
 

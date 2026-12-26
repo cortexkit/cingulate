@@ -25,8 +25,8 @@ enum Part {
     Name(String),
     /// What may be done, or may not.
     Labels(Vec<String>),
-    /// Where a secret may be sent.
-    Targets(Vec<String>),
+    /// Where a secret may be sent, and what stands before the last one.
+    Targets(Vec<String>, &'static str),
 }
 
 #[derive(Clone, Copy)]
@@ -87,11 +87,11 @@ impl Sentence {
                         text.push_str(comma(labels.last().is_some_and(long)));
                     }
                 }
-                Part::Targets(targets) => text.push_str(&list(
+                Part::Targets(targets, last_separator) => text.push_str(&list(
                     targets,
                     limits.targets,
                     limits.target_chars,
-                    ", ",
+                    last_separator,
                     ("and", ["more", "more"]),
                 )),
             }
@@ -122,7 +122,7 @@ impl Sentence {
         for part in &self.parts {
             match part {
                 Part::Labels(list) => labels = list,
-                Part::Targets(list) => targets = list,
+                Part::Targets(list, _) => targets = list,
                 _ => {}
             }
         }
@@ -271,6 +271,18 @@ pub fn permission_lines(payload: &GrantPayload, names: &Names) -> Vec<String> {
                 id,
                 destination,
             } = row.subject();
+            if row.input.signs_in() {
+                // The sites are what the person knows, so they come before the name.
+                let sites = destination
+                    .iter()
+                    .flat_map(|login| destination_parts(login, None).1)
+                    .collect();
+                line.text("sign in to ");
+                line.parts.push(Part::Targets(sites, " and "));
+                line.text(" with the ");
+                line.name(&lowercase_first(&card.subject.name));
+                return line.finish();
+            }
             if *kind == SubjectKind::Secret {
                 // Its one action is "Use this secret", and its name says "Secret" too.
                 line.text("use the ");
@@ -299,7 +311,7 @@ pub fn permission_lines(payload: &GrantPayload, names: &Names) -> Vec<String> {
                 let (verb, targets) =
                     destination_parts(destination, card.subject.destination_computer.as_ref());
                 line.text(format!(", {}", lowercase_first(verb)));
-                line.parts.push(Part::Targets(targets));
+                line.parts.push(Part::Targets(targets, ", "));
             }
             line.finish()
         })
@@ -389,7 +401,7 @@ mod tests {
                 Part::Name(name.into()),
                 Part::Text(format!(" on {}", "r".repeat(resource))),
                 Part::Text(", sent only to ".into()),
-                Part::Targets(targets.to_vec()),
+                Part::Targets(targets.to_vec(), ", "),
             ],
             refusal: false,
         }

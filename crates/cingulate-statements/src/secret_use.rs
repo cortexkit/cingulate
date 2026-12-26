@@ -36,6 +36,10 @@ pub struct AgentSecret {
     pub coverage: Coverage,
     pub secret: Secret,
     pub destination: Destination,
+    /// Whether the Fonso may also press the sign-in button, without asking a
+    /// second time. **Say it on the card**, or let the person only decline. Only a
+    /// fleet statement for a `site_login` can have it.
+    pub sign_in: bool,
     /// Offer exactly these, never a list of the app's own.
     pub durations: Vec<Duration>,
     pub request_expires_at_ms: u64,
@@ -133,6 +137,8 @@ struct Members {
     coverage: String,
     secret: Option<Secret>,
     r#use: Use,
+    #[serde(default, deserialize_with = "present")]
+    sign_in: Option<bool>,
     durations: Vec<String>,
     request_expires_at_ms: u64,
     program: Option<Program>,
@@ -273,6 +279,13 @@ pub(crate) fn read(version: Version, value: &Value) -> Read {
     } else if statement.mode.is_some() {
         return Err(form);
     }
+    // A statement without it says no, so the vault never writes `false`.
+    if !matches!(
+        (statement.sign_in, version),
+        (None, _) | (Some(true), Version::Use(4))
+    ) {
+        return Err(form);
+    }
     let durations = statement
         .durations
         .iter()
@@ -333,6 +346,7 @@ fn read_agent_secret(
         _ => written.fits_kind(&secret.kind),
     };
     if !use_fits
+        || (statement.sign_in.is_some() && secret.kind != "site_login")
         || LOCAL_MEMBERS.iter().any(|name| value.get(name).is_some())
         || !(version == 4
             || asking_fits(
@@ -354,6 +368,7 @@ fn read_agent_secret(
         coverage,
         secret,
         destination: written.into(),
+        sign_in: statement.sign_in.is_some(),
         durations,
         request_expires_at_ms: statement.request_expires_at_ms,
     };

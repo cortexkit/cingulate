@@ -254,6 +254,33 @@ fn versions_keep_their_own_form() {
     }
 }
 
+/// Pressing the sign-in button is a second right, so it has to stand in what is signed.
+#[test]
+fn only_a_fleet_statement_for_a_login_covers_signing_in() {
+    let signs_in = |statement: &Statement| match statement.body() {
+        Body::AgentSecret(body) => body.sign_in,
+        _ => unreachable!("a statement for a Fonso's secret"),
+    };
+    assert!(signs_in(&read(LOGIN_V4)));
+    let origins = json!({"origins": ["https://a.test", "https://b.test"]});
+    assert!(signs_in(&accepted(LOGIN_V4, |s| s["use"] = origins.clone())));
+    for statement in [AGENT_V1, AGENT_V2, AGENT_V3, AGENT_V4] {
+        assert!(!signs_in(&read(statement)));
+    }
+    // An API key has no page, and the other versions never had the member.
+    for statement in [AGENT_V1, AGENT_V2, AGENT_V3, AGENT_V4, LOCAL_V1, LOCAL_V2] {
+        assert_eq!(
+            error(statement, |s| s["sign_in"] = json!(true)),
+            StatementError::Form,
+            "{statement}"
+        );
+    }
+    assert_eq!(
+        error(LOGIN_V4, |s| s["sign_in"] = json!(false)),
+        StatementError::Form
+    );
+}
+
 #[test]
 fn a_reader_accepts_a_login_destination_on_a_connection() {
     // The vault gives a connection only host, location, methods and path, while

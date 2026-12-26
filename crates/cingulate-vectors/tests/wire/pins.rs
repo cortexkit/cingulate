@@ -787,6 +787,16 @@ fn secret_rule_port_manifest_is_pinned_and_covers_exact_bytes() {
 }
 
 #[test]
+fn secret_sign_in_manifest_is_pinned_and_covers_exact_bytes() {
+    let name = "secret-sign-in-v1";
+    pin(
+        name,
+        "fcb22081a009aaf963c64827fd0d39547a103b49dec90cbee9a6de5eb7e51eea",
+    );
+    coverage(name, 4);
+}
+
+#[test]
 fn vault_statements_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "vault-statements-v1";
     pin(

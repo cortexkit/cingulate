@@ -323,11 +323,26 @@ fn row(node: Node<'_>, kind: PayloadKind) -> Result<Row, Refusal> {
         forbid(&object, "resource")?;
         forbid(&object, "groups")?;
         let actions = object.member("actions")?;
-        if *actions.value
-            != json!([{
-                "id":"use", "effect":"send", "label":"Use this secret",
-                "definition_digest":"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe"
-            }])
+        let one = |id: &str, label: &str, digest: &str| {
+            *actions.value
+                == json!([{"id": id, "effect": "send", "label": label, "definition_digest": digest}])
+        };
+        // An automation has nobody who signs in, and only a login has a page to do it on.
+        let login = !flow
+            && subject
+                .destination
+                .as_ref()
+                .is_some_and(|d| d.kind == SecretKind::SiteLogin);
+        if !one(
+            "use",
+            "Use this secret",
+            "68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe",
+        ) && !(login
+            && one(
+                secret_use::SIGN_IN,
+                "Sign in with this login",
+                "18f85fd642e8000935c22e19afc493f765493d0dd3716156e5cb804914ec1630",
+            ))
         {
             return Err(actions.invalid());
         }

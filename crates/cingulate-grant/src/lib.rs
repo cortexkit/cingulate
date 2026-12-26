@@ -240,6 +240,14 @@ impl RowInput {
     fn requires_secrets_feature(&self) -> bool {
         matches!(self.holder, Holder::Flow { .. }) || self.subject.kind == SubjectKind::Secret
     }
+
+    fn signs_in(&self) -> bool {
+        self.subject.kind == SubjectKind::Secret
+            && self
+                .actions
+                .iter()
+                .any(|action| action.id == secret_use::SIGN_IN)
+    }
 }
 
 /// Inputs to [`GrantPayload::encode`], before sorting and validation.
@@ -418,6 +426,13 @@ impl GrantPayload {
         self.rows
             .iter()
             .any(|row| row.input.requires_secrets_feature())
+    }
+
+    /// Whether a row lets its holder sign in with a saved login and press the button
+    /// too. Versions before 0.6.6 refuse such a payload, so an app has to name the
+    /// feature `secret-sign-in` before it gets the card.
+    pub fn requires_sign_in_feature(&self) -> bool {
+        self.rows.iter().any(|row| row.input.signs_in())
     }
 
     /// Old version 2 cards always required the groups feature. Newer version 2

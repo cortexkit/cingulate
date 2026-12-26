@@ -1,9 +1,9 @@
 use std::collections::BTreeSet;
 
 use cingulate_grant::{
-    render, short_id, valid_row_key, Action, Decision, Effect, GrantFacts, GrantInput,
-    GrantPayload, Group, Holder, Name, Names, PayloadKind, RecordFacts, Resource, ResourceKind,
-    RowFacts, RowInput, SecretDestination, SecretKind, Subject, SubjectKind,
+    permission_lines, render, short_id, valid_row_key, Action, Decision, Effect, GrantFacts,
+    GrantInput, GrantPayload, Group, Holder, Name, Names, PayloadKind, RecordFacts, Resource,
+    ResourceKind, RowFacts, RowInput, SecretDestination, SecretKind, Subject, SubjectKind,
 };
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -489,6 +489,132 @@ fn render_omits_destination_computer_without_a_destination_machine() {
         let card = render(&payload, &Names::default());
         let subject = serde_json::to_value(&card.rows[0].subject).unwrap();
         assert!(subject.get("destination_computer").is_none());
+    }
+}
+
+/// A saved login with one site or several, and its row's one action.
+fn login_input(origins: &[&str], sign_in: bool) -> GrantInput {
+    let mut body = secret_input();
+    let row = &mut body.rows[0];
+    row.holder = Holder::Agent {
+        agent_id: "agent-A".into(),
+        workers: Some(false),
+    };
+    row.subject.id = "example-login".into();
+    row.subject.destination = Some(SecretDestination {
+        kind: SecretKind::SiteLogin,
+        r#use: match origins {
+            [origin] => json!({ "origin": origin }),
+            origins => json!({ "origins": origins }),
+        },
+        machine_id: None,
+    });
+    if sign_in {
+        row.actions = vec![sign_in_action()];
+    }
+    body
+}
+
+fn sign_in_action() -> Action {
+    Action {
+        id: "sign_in".into(),
+        effect: Effect::Send,
+        label: "Sign in with this login".into(),
+        definition_digest: "18f85fd642e8000935c22e19afc493f765493d0dd3716156e5cb804914ec1630"
+            .into(),
+    }
+}
+
+#[test]
+fn a_sentence_says_when_a_login_is_also_for_signing_in() {
+    let long = vec!["a".repeat(60); 3].join(".");
+    let many: Vec<_> = (1..=4)
+        .map(|i| format!("https://{i}.{long}.test"))
+        .collect();
+    let many: Vec<_> = many.iter().map(String::as_str).collect();
+    let two = ["https://a.example.com", "https://b.example.com"];
+    for (origins, sign_in, sentence) in [
+        (
+            &two[..1],
+            false,
+            "agent-A may use the secret example-login, sent only to https://a.example.com.",
+        ),
+        (
+            &two[..1],
+            true,
+            "agent-A may sign in to https://a.example.com with the secret example-login.",
+        ),
+        (
+            &two[..],
+            true,
+            "agent-A may sign in to https://a.example.com and https://b.example.com with the secret example-login.",
+        ),
+        (
+            &many[..],
+            true,
+            "agent-A may sign in to https://1.aaa",
+        ),
+    ] {
+        let payload = GrantPayload::encode(login_input(origins, sign_in), 1000).unwrap();
+        assert_eq!(payload.requires_sign_in_feature(), sign_in);
+        // The two rows stand for the same thing, so one can replace the other.
+        assert_eq!(
+            payload.rows()[0].row_key(),
+            "agent:agent-A|secret:example-login|*"
+        );
+        let line = permission_lines(&payload, &Names::default()).remove(0);
+        if origins.len() > 2 {
+            assert!(line.starts_with(sentence), "{line}");
+            assert!(line.ends_with("aaa.test and 3 more with the secret example-login."), "{line}");
+            assert!(line.chars().count() <= 400, "{line}");
+        } else {
+            assert_eq!(line, sentence);
+        }
+        let card = render(&payload, &Names::default());
+        assert_eq!(
+            card.rows[0].sends,
+            [if sign_in { "Sign in with this login" } else { "Use this secret" }]
+        );
+    }
+}
+
+#[test]
+fn only_an_agent_or_a_package_signs_in_and_only_with_a_login() {
+    let login = || login_input(&["https://a.example.com"], true);
+    let mut package = login();
+    package.rows[0].holder = Holder::Package {
+        name: "Notes".into(),
+    };
+    GrantPayload::encode(package, 1000).unwrap();
+
+    let mut api_key = login();
+    api_key.rows[0].subject.destination = api_key_destination(
+        json!({"host":"api.example.com","path_prefix":"","location":"authorization_bearer"}),
+    );
+    let mut sudo = secret_input();
+    sudo.rows[0].actions = vec![sign_in_action()];
+    let mut flow = login();
+    flow.rows[0].holder = credential_input(None).rows[0].holder.clone();
+    let mut both = login();
+    both.rows[0].actions.extend(
+        login_input(&["https://a.example.com"], false).rows[0]
+            .actions
+            .clone(),
+    );
+    let mut other_label = login();
+    other_label.rows[0].actions[0].label = "Use this secret".into();
+    for (name, body) in [
+        ("an API key", api_key),
+        ("sudo", sudo),
+        ("an automation", flow),
+        ("both actions", both),
+        ("another label", other_label),
+    ] {
+        assert_eq!(
+            GrantPayload::encode(body, 1000).unwrap_err().to_string(),
+            "invalid_field at rows[0].actions",
+            "{name}"
+        );
     }
 }
 

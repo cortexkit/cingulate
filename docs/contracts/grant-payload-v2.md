@@ -193,12 +193,40 @@ at `rows[i].subject.destination.use.targets[j]`, and an invalid user at
 
 A secret row has exactly one action from `secret-vocabulary-v1`: `id: "use"`,
 `effect: "send"`, `label: "Use this secret"`, `definition_digest:
-"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe"`. Other
-actions refuse at `rows[i].actions`. `resource` and `groups` are forbidden on a
+"68830269f3dbeae0fb95c89a3522b703a9dde4cfd673c99db667954f3e4f8bbe"`, or for a
+saved login [the one that also signs in](#signing-in-with-a-saved-login-0870).
+Other actions refuse at `rows[i].actions`. `resource` and `groups` are forbidden on a
 secret row. A guard may apply the grant only while the signed destination
 equals the secret's current destination. A change stops existing grants from
 applying (`destination_changed`) until new approval. Only standing approvals
 are filed as fleet grants; once or session approvals remain local to the vault.
+
+### Signing in with a saved login (0.87.0)
+
+After a yes to `use`, the browser may fill in a saved login, but it asks again
+before it presses the website's sign-in button. A permission can cover both, so
+that the person is asked once. Its row then has this action **instead of** `use`:
+
+```json
+{"id": "sign_in", "effect": "send", "label": "Sign in with this login",
+ "definition_digest": "18f85fd642e8000935c22e19afc493f765493d0dd3716156e5cb804914ec1630"}
+```
+
+- It is valid only when `subject.destination.kind` is `site_login` and the holder is
+  an `agent` or a `package`. An automation keeps `use`: nobody is there who would be
+  asked a second time.
+- A row never has both actions, and a permission with `use` never grows into one with
+  `sign_in`. Both have the same row key, so a new permission can replace the old one.
+- `permission_lines` says "Cedar may sign in to https://login.example.com with the
+  secret example-login."
+- The library reads it since `cingulate-grant` 0.6.6. An older one refuses the payload
+  at `rows[i].actions`, so an app that has it can only offer Decline. An app that shows
+  such a card declares [`secret-sign-in`](consent-phone-v2.md#signing-in-with-a-saved-login-0870).
+- A guard files it only when `catalog.list` advertises `secret-sign-in/v1` and
+  [`consent.app_features`](consent-requester-v2.md) says that every app of the person
+  declares `secret-sign-in`. Otherwise it files `use`.
+
+[Samples](../../test-vectors/secret-sign-in-v1/README.md)
 
 ### Ports and IP addresses (0.78.0)
 

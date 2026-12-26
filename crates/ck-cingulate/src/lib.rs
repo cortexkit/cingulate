@@ -460,6 +460,9 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 // Both signed forms of a secret's use accept a port or an IP address.
                 // The vault waits for this before it sends such a rule.
                 "secret-rule-port/v1".into(),
+                // A permission for a saved login may also cover pressing the sign-in
+                // button. The vault waits for this before it files one.
+                "secret-sign-in/v1".into(),
                 // A permission may name an email address, a domain or a website.
                 // A guard waits for this before it files a card with one.
                 "grant-places/v1".into(),
@@ -1308,6 +1311,7 @@ const SERVED_TIME_CAPABILITY: &str = "served-time/v1";
 const SERVED_TIME_FEATURE: &str = "served-time";
 
 const CONFIG_PLAN_FILES: &str = "config-plan-files";
+const SECRET_SIGN_IN: &str = "secret-sign-in";
 
 /// The optional parts of a card that the reading app declared it can show.
 /// `surface_options` leaves the others out of every operator projection.
@@ -2538,6 +2542,16 @@ impl Handler {
                     return Err(Refusal::new(
                         "elicitation_invalid_choice",
                         "approving this config_plan requires clientFeatures config-plan-files; without it the card is Decline-only",
+                    ));
+                }
+                // An older app can't read the signed bytes and only offers Decline.
+                if choice.is_some_and(|choice| choice != "decline")
+                    && record.request.covers_signing_in()?
+                    && !feature_declared(&params, SECRET_SIGN_IN)
+                {
+                    return Err(Refusal::new(
+                        "elicitation_invalid_choice",
+                        "allowing a sign-in with a saved login requires clientFeatures secret-sign-in; without it the card is Decline-only",
                     ));
                 }
                 if method == "consent.answer"

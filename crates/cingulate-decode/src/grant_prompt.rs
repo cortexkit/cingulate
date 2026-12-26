@@ -41,7 +41,15 @@ pub fn line(
             };
             let resource = cards.iter().flat_map(|(payload, _)| payload.rows()).next();
             let resource = resource.and_then(|row| row.resource()).map(|r| r.kind);
-            format!("{}. {whom}{place}.", what(row, resource))
+            let what = match &row.subject.destination_line {
+                Some(line) if cards[0].0.requires_sign_in_feature() => format!(
+                    "{}, to sign in to {}",
+                    row.subject.name,
+                    line.strip_prefix("Sent only to ").unwrap_or(line)
+                ),
+                _ => what(row, resource),
+            };
+            format!("{what}. {whom}{place}.")
         }
         _ => format!("{} permissions{}{place}.", holders.len(), whose(&holders)),
     };

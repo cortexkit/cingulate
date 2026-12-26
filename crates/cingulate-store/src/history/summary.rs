@@ -185,7 +185,11 @@ fn one_secret(statement: &Statement) -> String {
                     .collect(),
             };
             let places = distinct(places.iter().map(String::as_str).collect());
-            format!("Use \"{}\" for {places}", body.secret.name)
+            if body.sign_in {
+                format!("Sign in to {places} with \"{}\"", body.secret.name)
+            } else {
+                format!("Use \"{}\" for {places}", body.secret.name)
+            }
         }
         Body::LocalProgram(body) => match &body.program {
             LocalProgram::Sudo { secret, .. } => format!("Use \"{}\" for sudo", secret.name),

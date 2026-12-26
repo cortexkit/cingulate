@@ -249,6 +249,11 @@
     "message": "flow durations must be exactly version",
     "reason": null
   },
+  "89acad2eafb6079e98343171676d184861a8e58d2a97b3ac89ea6a1f17a6f6ae": {
+    "code": "elicitation_invalid_request",
+    "message": "invalid secret approval statement or envelope",
+    "reason": "statement_invalid"
+  },
   "8d58bb03e482d93d1838f96f5103cf5eb3416cf8dbf15f91e48ba6da6e8d1d5c": {
     "code": "elicitation_invalid_request",
     "message": "invalid secret approval statement or envelope",
@@ -267,6 +272,11 @@
   "99b4b0df8a4a9b9232fffa6835c3a52cd63f73f1bddb843e823a57261f84c41d": {
     "code": "elicitation_invalid_flow_secrets",
     "message": "invalid flow secret statements",
+    "reason": "statement_invalid"
+  },
+  "9eeab740976cb00cbcbe2b7ce143b05f765ae9b86392a5e7b4f9c279f99be79f": {
+    "code": "elicitation_invalid_request",
+    "message": "invalid secret approval statement or envelope",
     "reason": "statement_invalid"
   },
   "a10bdf9699ba0d2b2e365f57094942f281a2bd04a920a1f2f5ad88d4bbe8880b": {

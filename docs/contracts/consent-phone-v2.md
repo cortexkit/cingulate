@@ -201,7 +201,7 @@ statement. List, watch, get and answer all enforce the feature:
 
 | Kind | Feature |
 |---|---|
-| Secret use and secret-bearing flow installs | `secret-use-approval` |
+| Secret use and secret-bearing flow installs | `secret-use-approval`, plus `secret-sign-in` to allow [signing in with a saved login](#signing-in-with-a-saved-login-0870) |
 | Config plan | `config-plan`, plus `config-plan-files` to receive and approve [settings files, a safety level or replaced settings](#settings-files-safety-level-and-replaced-settings-0700) |
 | Vault access | `vault-access-approval` |
 | Vault recovery passkey | `vault-recovery-passkey` |
@@ -1898,6 +1898,32 @@ single-destination API key has the flat `{host, path_prefix, location}`, with
 `{origin}`. A key saved with rules has `{rules: [{host, path_prefix}, ...],
 location}` and a multi-origin login has `{origins}`, both sorted. Render both
 families on a v4 card as for the older version that uses that form.
+
+#### Signing in with a saved login (0.87.0)
+
+A yes to a saved login can also cover pressing the website's sign-in button, so that
+the person isn't asked a second time. Both signed forms can say it:
+
+- **A `ck-secret-use-statement/v4`** has `"sign_in": true`. It stands only in a statement
+  whose `secret.kind` is `site_login`, never with `false`. This is what "Once" and "For a
+  day" sign, and a worker's card has nothing else. `cingulate-statements` reads it since
+  0.3.0, as `AgentSecret::sign_in`.
+- **A row of a `grant` card** has the action `sign_in`, "Sign in with this login", instead
+  of `use`. See [grant-payload-v2](grant-payload-v2.md#signing-in-with-a-saved-login-0870).
+
+On one card both always agree. **Say it on the card** in either case, for example "Sign in
+with this login" where "Use this secret" stood, and declare `secret-sign-in` in
+`clientFeatures` in addition to the card's own features. Approvals advertises
+`secret-sign-in/v1`.
+
+Without the feature, list, watch and get serve the card unchanged, and Decline works. Any
+other answer refuses `elicitation_invalid_choice`, and the card stays open. An app that
+reads what it signs in full already refuses the unknown member or action, so it offers
+only Decline. Then say that the app needs an update.
+
+[Samples](../../test-vectors/secret-sign-in-v1/README.md) on all three routes.
+
+#### The envelope of a fleet statement
 
 For either fleet statement version, set the envelope's `device_fingerprint` to
 the 64 lowercase hex SHA-256 of the device's consent public key, the same

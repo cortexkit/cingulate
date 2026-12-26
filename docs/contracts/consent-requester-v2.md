@@ -1950,7 +1950,9 @@ binding the same head, secret and destination as the rows. It MUST be
 `member_id` of `fed-computer:` followed by 32 lowercase hexadecimal digits.
 Older agent statements and local-program statements (including
 `ck-secret-local-use-statement/v2`) refuse `elicitation_invalid_params` naming
-`grant.local_statement_b64url`. The statement must include each offered local
+`grant.local_statement_b64url`. It has `"sign_in": true` exactly when the rows have the
+action `sign_in`; otherwise the filing refuses at `grant.local_statement_b64url.sign_in`.
+The statement must include each offered local
 duration. The vault that filed the card settles local
 choices, even when a paired device answered. A session is local to that vault's
 computer.
@@ -2487,6 +2489,13 @@ same scope checks as for the version that uses that form; the flat API-key form
 requires `secret.kind: "agent_api_key"` and `{origin}` requires `"site_login"`.
 v1 and v2 still accept only the flat forms and v3 only the extended forms.
 Local-program statements are unchanged.
+
+(0.87.0) A v4 statement whose `secret.kind` is `site_login` may have `"sign_in": true`: the
+yes then also covers pressing the website's sign-in button. It is absent otherwise; `false`,
+another kind of secret and every other statement version refuse as `statement_invalid`. File
+it only when `catalog.list` advertises `secret-sign-in/v1` and `consent.app_features` with
+`secret-sign-in` names at least one app and none that lacks it. The form for a lasting
+permission is in [grant-payload-v2](grant-payload-v2.md#signing-in-with-a-saved-login-0870).
 
 An envelope for either fleet statement names the device consent key by its SHA-256
 fingerprint (64 lowercase hex characters, as for a `grantSignatures` signer).
