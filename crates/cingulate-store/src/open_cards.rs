@@ -19,6 +19,16 @@ pub struct OpenCard {
     pub permission_ask: bool,
 }
 
+/// SQLite uses the index on open permission asks only for a statement that repeats
+/// the index's own condition, so it stands here beside the one state that is meant.
+pub(crate) const OPEN_CARDS: &str =
+    "SELECT json_extract(record_json,'$.createdAtMs'),elicitation_id,0 \
+     FROM elicitation_records WHERE state='pending' \
+     UNION ALL \
+     SELECT json_extract(record_json,'$.created_at_ms'),elicitation_id,1 \
+     FROM access_asks WHERE state='pending:user' AND state>='pending:' AND state<'pending;' \
+     ORDER BY 1,2";
+
 /// Refuse another card if `count` says that its filer has too many open ones.
 pub(crate) fn check_room(tx: &Transaction<'_>, count: &str, params: &[&dyn ToSql]) -> Result<()> {
     let open: i64 = tx.query_row(count, params, |row| row.get(0))?;
@@ -36,14 +46,7 @@ impl ConsentStore {
     /// and then by id. A page of the list loads only the cards it shows.
     pub fn open_cards(&self) -> Result<Vec<OpenCard>> {
         self.read(|conn| {
-            let mut query = conn.prepare(
-                "SELECT json_extract(record_json,'$.createdAtMs'),elicitation_id,0 \
-                 FROM elicitation_records WHERE state='pending' \
-                 UNION ALL \
-                 SELECT json_extract(record_json,'$.created_at_ms'),elicitation_id,1 \
-                 FROM access_asks WHERE state='pending:user' \
-                 ORDER BY 1,2",
-            )?;
+            let mut query = conn.prepare(OPEN_CARDS)?;
             let rows = query.query_map([], |row| {
                 Ok(OpenCard {
                     created_at_ms: row.get(0)?,

@@ -6,8 +6,8 @@ use std::sync::{
 use rusqlite::Connection;
 
 use crate::{
-    access, storage_descriptor, test_support::scratch_root, ConsentStore, StorageBackend,
-    ANSWERED_WITH_CONTENT, CHANGE_LOG_ROWS, OWNER_FEED, RETENTION_MS,
+    access, open_cards::OPEN_CARDS, storage_descriptor, test_support::scratch_root, ConsentStore,
+    StorageBackend, ANSWERED_WITH_CONTENT, CHANGE_LOG_ROWS, OWNER_FEED, RETENTION_MS,
 };
 
 const CLOSED_CARDS: i64 = 20_000;
@@ -63,14 +63,17 @@ fn routine_work_does_not_grow_with_the_number_of_closed_cards() {
     // Reading each closed card once takes several times as many.
     assert!(steps < CLOSED_CARDS as u64, "a sweep took {steps} steps");
 
-    // A read may only walk through an index that holds the open rows alone.
-    for (sql, index) in [
-        (OWNER_FEED, "elicitation_answers_owner"),
-        (ANSWERED_WITH_CONTENT, "elicitation_answered_content"),
-        (access::OPEN_REQUESTS, "access_asks_open"),
-        (access::OPEN_REQUESTS_PAGE, "access_asks_open"),
-        (access::DUE_NOTICES, "access_notices_waiting"),
-    ] {
+    // A read may only walk through an index that holds the open rows alone. The list
+    // of open cards reads two tables, one after the other.
+    let statements: [(&str, &[&str]); 6] = [
+        (OWNER_FEED, &["elicitation_answers_owner"]),
+        (ANSWERED_WITH_CONTENT, &["elicitation_answered_content"]),
+        (access::OPEN_REQUESTS, &["access_asks_open"]),
+        (access::OPEN_REQUESTS_PAGE, &["access_asks_open"]),
+        (access::DUE_NOTICES, &["access_notices_waiting"]),
+        (OPEN_CARDS, &["elicitation_expiry", "access_asks_open"]),
+    ];
+    for (sql, indexes) in statements {
         let mut explain = conn.prepare(&format!("EXPLAIN QUERY PLAN {sql}")).unwrap();
         let nulls = vec![rusqlite::types::Null; explain.parameter_count()];
         let plan: Vec<String> = explain
@@ -78,7 +81,13 @@ fn routine_work_does_not_grow_with_the_number_of_closed_cards() {
             .unwrap()
             .collect::<rusqlite::Result<_>>()
             .unwrap();
-        assert!(plan[0].contains(index), "{sql}: {plan:?}");
+        let mut reads = plan
+            .iter()
+            .filter(|step| step.starts_with("SCAN ") || step.starts_with("SEARCH "));
+        for index in indexes {
+            let read = reads.next().unwrap();
+            assert!(read.contains(index), "{sql}: {plan:?}");
+        }
     }
     drop(conn);
     std::fs::remove_dir_all(&root).unwrap();
