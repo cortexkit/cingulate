@@ -798,6 +798,54 @@ impl Resolver for LateNames {
     }
 }
 
+#[tokio::test(start_paused = true)]
+async fn a_late_name_does_not_follow_a_shared_folder_card_to_its_next_asker() {
+    #[derive(Default)]
+    struct DelayedNames(Mutex<Vec<String>>);
+    #[async_trait]
+    impl Resolver for DelayedNames {
+        async fn resolve(&self, id: &str) -> Result<Option<ResolvedAgent>, String> {
+            self.0.lock().unwrap().push(id.to_owned());
+            tokio::time::sleep(Duration::from_millis(100)).await;
+            // Both agents have the same display name. It must still be a change
+            // when the second agent's name first becomes available.
+            PermissionNames.resolve("agent-head").await
+        }
+    }
+    let names = Arc::new(DelayedNames::default());
+    let f = Fixture::with_options(
+        true,
+        Options {
+            resolver: names.clone(),
+            ..Options::default()
+        },
+    )
+    .await;
+    let mut session = stamp("aft", ScopeKind::Head);
+    let card = json!({"kind":"macos_permission","folder":"/shared","program":"Terminal","steps":"Open Settings"});
+    let id = f.ask(&session, card.clone()).await;
+    let scope = session.scope.as_mut().unwrap();
+    scope.scope_ref = "next-session".into();
+    scope.attributes.agent_id = Some("agent-next".into());
+    let app = phone();
+    let (page, ()) = tokio::join!(biased; f.ok(&app, "consent.list_pending", json!({})), async {
+        assert_eq!(*names.0.lock().unwrap(), ["agent-head"]);
+        assert_eq!(f.ask(&session, card).await, id);
+    });
+    let subject = &page["records"][0]["subject"];
+    assert_eq!(subject["agentId"], "agent-next");
+    assert_eq!(subject["label"], "agent-next");
+    let next = f
+        .ok(
+            &app,
+            "consent.list_pending",
+            json!({"if_revision":page["revision"]}),
+        )
+        .await;
+    assert_eq!(next["records"][0]["subject"]["label"], "Lead");
+    assert_eq!(*names.0.lock().unwrap(), ["agent-head", "agent-next"]);
+}
+
 #[tokio::test]
 async fn a_name_that_was_missing_changes_the_list_revision() {
     let names = Arc::new(LateNames(false.into()));

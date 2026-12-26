@@ -63,17 +63,13 @@ pub(super) struct Maintenance {
 }
 
 #[derive(serde::Serialize)]
-pub(super) struct AccessPhoneNames {
-    subject: Option<String>,
-    asker: Option<String>,
+struct AccessPhoneNames<'a> {
+    subject: Option<&'a str>,
+    asker: Option<&'a str>,
 }
 
-impl AccessPhoneNames {
-    pub(super) fn any(&self) -> bool {
-        self.subject.is_some() || self.asker.is_some()
-    }
-
-    pub(super) fn new(record: &AccessRecord, names: &BTreeMap<String, String>) -> Self {
+impl<'a> AccessPhoneNames<'a> {
+    fn new(record: &AccessRecord, names: &'a BTreeMap<String, String>) -> Self {
         if record.quick_session() {
             return Self {
                 subject: None,
@@ -81,14 +77,69 @@ impl AccessPhoneNames {
             };
         }
         Self {
-            subject: names.get(access_phone_subject_id(record)).cloned(),
-            asker: access_phone_asker_id(record).and_then(|id| names.get(id).cloned()),
+            subject: names
+                .get(access_phone_subject_id(record))
+                .map(String::as_str),
+            asker: access_phone_asker_id(record)
+                .and_then(|id| names.get(id))
+                .map(String::as_str),
         }
     }
 }
 
+#[derive(Default)]
+pub(super) struct PendingAccessNames {
+    pub(super) by_agent: BTreeMap<String, String>,
+    revision: i64,
+    suffix: String,
+}
+
+impl PendingAccessNames {
+    fn open(store: &ConsentStore) -> Result<Vec<AccessRecord>, cingulate_store::Error> {
+        let mut open = store.access_pending()?;
+        open.retain(|record| record.state == "pending:user");
+        Ok(open)
+    }
+
+    // Keep the existing revision format: names grouped by the cards showing them.
+    fn suffix(open: &[AccessRecord], names: &BTreeMap<String, String>) -> String {
+        let known: BTreeMap<_, _> = open
+            .iter()
+            .filter_map(|record| {
+                let pair = AccessPhoneNames::new(record, names);
+                (pair.subject.is_some() || pair.asker.is_some())
+                    .then_some((&record.elicitation_id, pair))
+            })
+            .collect();
+        if known.is_empty() {
+            return String::new();
+        }
+        format!(
+            ":ask-names:{:x}",
+            Sha256::digest(serde_json::to_vec(&known).expect("names serialization"))
+        )
+    }
+
+    pub(super) fn append_revision(
+        &self,
+        store: &ConsentStore,
+        current: i64,
+        revision: &mut String,
+    ) -> Result<(), Refusal> {
+        // A shared folder can have a different asker by the time the names arrive.
+        // Only a change during the lookup calls for reading the requests again.
+        if !self.by_agent.is_empty() && current != self.revision {
+            let open = Self::open(store).map_err(store_error)?;
+            revision.push_str(&Self::suffix(&open, &self.by_agent));
+        } else {
+            revision.push_str(&self.suffix);
+        }
+        Ok(())
+    }
+}
+
 /// The agents whose names the request's card shows.
-pub(super) fn access_named_agents(record: &AccessRecord) -> BTreeSet<String> {
+fn access_named_agents(record: &AccessRecord) -> BTreeSet<String> {
     if record.quick_session() {
         return BTreeSet::new();
     }
@@ -492,37 +543,39 @@ impl Handler {
         &self,
         method: &str,
         deadline: tokio::time::Instant,
-    ) -> Result<BTreeMap<String, AccessPhoneNames>, Refusal> {
+    ) -> Result<PendingAccessNames, Refusal> {
         if method != "consent.list_pending" {
-            return Ok(BTreeMap::new());
+            return Ok(PendingAccessNames::default());
         }
-        let mut open = self.with_store(|store| store.access_pending()).await?;
-        open.retain(|record| record.state == "pending:user");
-        let agents = open.iter().flat_map(access_named_agents).collect();
-        let names = self.agent_names(agents, deadline).await;
-        Ok(open
-            .into_iter()
-            .map(|record| {
-                let names = AccessPhoneNames::new(&record, &names);
-                (record.elicitation_id, names)
+        let (open, revision) = self
+            .with_store(|store| {
+                let open = PendingAccessNames::open(store)?;
+                let revision = if open.is_empty() {
+                    0
+                } else {
+                    store.pending_revision()?
+                };
+                Ok((open, revision))
             })
-            .collect())
-    }
-
-    pub(super) async fn access_phone_names(&self, record: &AccessRecord) -> AccessPhoneNames {
-        let names = self
-            .agent_names(access_named_agents(record), name_deadline())
-            .await;
-        AccessPhoneNames::new(record, &names)
+            .await?;
+        let agents = open.iter().flat_map(access_named_agents).collect();
+        let by_agent = self.agent_names(agents, deadline).await;
+        let suffix = PendingAccessNames::suffix(&open, &by_agent);
+        Ok(PendingAccessNames {
+            by_agent,
+            revision,
+            suffix,
+        })
     }
 
     pub(super) fn access_phone_wire(
         record: &AccessRecord,
         block: Option<i64>,
-        names: Option<&AccessPhoneNames>,
+        names: &BTreeMap<String, String>,
     ) -> Value {
-        let mut value = record.phone_wire(block, names.and_then(|names| names.asker.as_deref()));
-        if let Some(subject) = names.and_then(|names| names.subject.as_deref()) {
+        let names = AccessPhoneNames::new(record, names);
+        let mut value = record.phone_wire(block, names.asker);
+        if let Some(subject) = names.subject {
             value["subject"]["label"] = json!(record.subject_label(Some(subject)));
         }
         if let Some(name) = requester_name(&record.identity.principal) {
@@ -538,8 +591,10 @@ impl Handler {
         block: Option<i64>,
     ) -> Value {
         if phone {
-            let names = self.access_phone_names(record).await;
-            Self::access_phone_wire(record, block, Some(&names))
+            let names = self
+                .agent_names(access_named_agents(record), name_deadline())
+                .await;
+            Self::access_phone_wire(record, block, &names)
         } else {
             record.wire(false, block)
         }

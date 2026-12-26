@@ -3034,9 +3034,9 @@ impl Handler {
                                 .map(|until| (id.clone(), until))
                         })
                         .collect();
+                    let current = store.pending_revision().map_err(store_error)?;
                     let mut revision = format!(
-                        "pending-v1:{}:{:x}",
-                        store.pending_revision().map_err(store_error)?,
+                        "pending-v1:{current}:{:x}",
                         Sha256::digest(
                             serde_json::to_vec(&blocks).expect("deadline serialization")
                         )
@@ -3150,18 +3150,7 @@ impl Handler {
                     }
                     // Permission asks show names that are looked up for each
                     // read, so a name that was missing before is a change.
-                    let known: BTreeMap<_, _> = access_names
-                        .iter()
-                        .filter(|(_, names)| names.any())
-                        .collect();
-                    if !known.is_empty() {
-                        revision.push_str(&format!(
-                            ":ask-names:{:x}",
-                            Sha256::digest(
-                                serde_json::to_vec(&known).expect("names serialization")
-                            )
-                        ));
-                    }
+                    access_names.append_revision(store, current, &mut revision)?;
                     let served_time = feature_declared(&params, SERVED_TIME_FEATURE);
                     if served_time {
                         revision.push_str(":served-time");
@@ -3212,7 +3201,7 @@ impl Handler {
                                 Listed::Ask(record) => Self::access_phone_wire(
                                     &record,
                                     blocks.get(&record.elicitation_id).copied(),
-                                    access_names.get(&record.elicitation_id),
+                                    &access_names.by_agent,
                                 ),
                             };
                             cingulate_store::omit_package_bodies(&mut value);
