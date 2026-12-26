@@ -8,7 +8,7 @@ use std::{
 use async_trait::async_trait;
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
 use cingulate_decode::{signed_digests, GrantSignature, Refusal, SignedRecord};
-use cingulate_store::{GrantOutboxResult, HistoryPerson, PendingGrant};
+use cingulate_store::{GrantOutboxResult, HistoryPerson};
 use cortexkit_bus_client::{
     BucketPosition, BusClientOptions, CreateOutcome, Error, HubBucket, HubClient,
 };
@@ -216,9 +216,10 @@ impl Handler {
                 row.retry_at_ms.saturating_sub(now) as u64,
             )));
         }
-        let id = row.id.clone();
+        let id = row.id;
+        let value = BucketValue::from_container(row.container);
         let failed_attempts = row.failed_attempts;
-        let result = match write_grant(bucket, row).await {
+        let result = match write_grant(bucket, &id, &value).await {
             Ok(GrantWrite::Published) => GrantOutboxResult::Published {
                 at_ms: self.inner.options.clock.now_ms(),
             },
@@ -243,7 +244,7 @@ impl Handler {
                 }
             }
         };
-        self.with_store(|store| store.finish_grant_attempt(&id, result))
+        self.with_store(|store| store.finish_grant_attempt(&id, &value.0, result))
             .await?;
         Ok(Some(Duration::ZERO))
     }
@@ -377,13 +378,16 @@ enum GrantWrite {
 }
 
 /// Write a permission or a lift if the hub has none under its id.
-async fn write_grant(bucket: &dyn RecordsBucket, row: PendingGrant) -> Result<GrantWrite, Error> {
-    let value = BucketValue::from_container(row.container);
+async fn write_grant(
+    bucket: &dyn RecordsBucket,
+    id: &str,
+    value: &BucketValue,
+) -> Result<GrantWrite, Error> {
     let record = value
         .record()
         .filter(|record| match record {
-            Record::Grant(grant) => grant.id == row.id,
-            Record::DenyLift(lift) => lift.id == row.id,
+            Record::Grant(grant) => grant.id == id,
+            Record::DenyLift(lift) => lift.id == id,
             _ => false,
         })
         .ok_or(Error::Reply(

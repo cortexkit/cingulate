@@ -1774,10 +1774,14 @@ async fn a_repeated_mixed_call_adds_no_history_entries() {
         .await
         .unwrap();
     assert_eq!(history(&handler, json!({})).await, first);
-    for (id, _, _) in outbox_rows(&dir) {
+    for (id, _, container) in outbox_rows(&dir) {
         handler
             .with_store(|store| {
-                store.finish_grant_attempt(&id, GrantOutboxResult::Published { at_ms: NOW })
+                store.finish_grant_attempt(
+                    &id,
+                    &container,
+                    GrantOutboxResult::Published { at_ms: NOW },
+                )
             })
             .await
             .unwrap();

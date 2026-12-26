@@ -152,26 +152,33 @@ impl ConsentStore {
         })
     }
 
-    pub fn finish_grant_attempt(&self, id: &str, result: GrantOutboxResult) -> Result<()> {
+    /// A permission may have been signed again while the old delivery was in
+    /// flight. Its result belongs only to the container we actually sent.
+    pub fn finish_grant_attempt(
+        &self,
+        id: &str,
+        tried: &[u8],
+        result: GrantOutboxResult,
+    ) -> Result<()> {
         self.transaction(|tx| {
             match result {
                 GrantOutboxResult::Published { at_ms } => tx.execute(
                     // Its deadline can pass while the hub is storing it.
-                    "UPDATE grant_card_outbox SET state='published', published_at_ms=?2 \
-                     WHERE grant_id=?1 AND state IN ('unpublished','expired')", params![id, at_ms],
+                    "UPDATE grant_card_outbox SET state='published', published_at_ms=?3 \
+                     WHERE grant_id=?1 AND container=?2 AND state IN ('unpublished','expired')", params![id, tried, at_ms],
                 )?,
                 GrantOutboxResult::AlreadyThere { at_ms, container } => tx.execute(
-                    "UPDATE grant_card_outbox SET state='published', published_at_ms=?2, container=?3, \
-                     deliver_until_ms=json_extract(CAST(?3 AS TEXT), '$.record.deliver_until_ms') \
-                     WHERE grant_id=?1 AND state IN ('unpublished','expired')", params![id, at_ms, container],
+                    "UPDATE grant_card_outbox SET state='published', published_at_ms=?3, container=?4, \
+                     deliver_until_ms=json_extract(CAST(?4 AS TEXT), '$.record.deliver_until_ms') \
+                     WHERE grant_id=?1 AND container=?2 AND state IN ('unpublished','expired')", params![id, tried, at_ms, container],
                 )?,
                 GrantOutboxResult::Conflict => tx.execute(
-                    "UPDATE grant_card_outbox SET state='conflict' WHERE grant_id=?1 AND state='unpublished'",
-                    [id],
+                    "UPDATE grant_card_outbox SET state='conflict' WHERE grant_id=?1 AND container=?2 AND state='unpublished'",
+                    params![id, tried],
                 )?,
                 GrantOutboxResult::Retry { at_ms } => tx.execute(
-                    "UPDATE grant_card_outbox SET retry_at_ms=?2, failed_attempts=min(failed_attempts+1, 7) \
-                     WHERE grant_id=?1 AND state='unpublished'", params![id, at_ms],
+                    "UPDATE grant_card_outbox SET retry_at_ms=?3, failed_attempts=min(failed_attempts+1, 7) \
+                     WHERE grant_id=?1 AND container=?2 AND state='unpublished'", params![id, tried, at_ms],
                 )?,
             };
             Ok(())

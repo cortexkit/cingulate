@@ -738,7 +738,11 @@ fn grant_publishing_migration_preserves_existing_outbox_rows() {
     assert_eq!(pending.container, [0, 1]);
     assert_eq!((pending.retry_at_ms, pending.failed_attempts), (0, 0));
     store
-        .finish_grant_attempt("pending", cingulate_store::GrantOutboxResult::Conflict)
+        .finish_grant_attempt(
+            "pending",
+            &pending.container,
+            cingulate_store::GrantOutboxResult::Conflict,
+        )
         .unwrap();
     assert!(store.next_pending_grant().unwrap().is_none());
     let conn = scratch.sql();
@@ -757,6 +761,34 @@ fn grant_publishing_migration_preserves_existing_outbox_rows() {
             ("el_2".into(), vec![0, 2], "published".into(), None)
         ]
     );
+}
+
+#[test]
+fn a_late_delivery_result_cannot_finish_or_delay_a_new_signature() {
+    use cingulate_store::GrantOutboxResult::*;
+
+    let scratch = Scratch::new();
+    let (store, _) = scratch.open(100);
+    let db = scratch.sql();
+    db.execute("INSERT INTO grant_card_outbox (grant_id, elicitation_id, container) VALUES ('g','el_1',X'02')", []).unwrap();
+    for result in [
+        Published { at_ms: 110 },
+        AlreadyThere {
+            at_ms: 110,
+            container: b"{}".to_vec(),
+        },
+        Conflict,
+        Retry { at_ms: 120 },
+    ] {
+        store.finish_grant_attempt("g", &[1], result).unwrap();
+        let next = store.next_pending_grant().unwrap().unwrap();
+        assert_eq!(next.container, [2]);
+        assert_eq!((next.retry_at_ms, next.failed_attempts), (0, 0));
+    }
+    store
+        .finish_grant_attempt("g", &[2], Published { at_ms: 130 })
+        .unwrap();
+    assert!(store.next_pending_grant().unwrap().is_none());
 }
 
 #[test]
