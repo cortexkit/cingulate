@@ -480,33 +480,8 @@ impl Handler {
             worker_title,
         })
     }
-    pub(super) async fn access_agent_name(&self, agent_id: &str) -> Option<String> {
-        self.inner
-            .options
-            .resolver
-            .resolve(agent_id)
-            .await
-            .ok()
-            .flatten()
-            .and_then(|agent| agent.name)
-    }
-
-    /// The names of these agents, as far as they are found within one limit for all
-    /// of them. A card without a name shows the id.
     pub(super) async fn agent_names(&self, ids: BTreeSet<String>) -> BTreeMap<String, String> {
-        let mut names = BTreeMap::new();
-        let deadline = tokio::time::Instant::now() + NAMES_TIMEOUT;
-        for id in ids {
-            // The first lookup reads the whole roster, so the others are quick.
-            let Ok(name) = tokio::time::timeout_at(deadline, self.access_agent_name(&id)).await
-            else {
-                break;
-            };
-            if let Some(name) = name {
-                names.insert(id, name);
-            }
-        }
-        names
+        identity::resolve_names(self.inner.options.resolver.as_ref(), ids).await
     }
 
     pub(super) async fn access_phone_names(&self, record: &AccessRecord) -> AccessPhoneNames {

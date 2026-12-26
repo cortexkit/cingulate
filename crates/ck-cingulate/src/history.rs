@@ -14,7 +14,7 @@ use subc_client_rs::RequestCtx;
 
 use crate::{
     confirm_on_route,
-    grant_card::{computer_name, NAME_TIMEOUT},
+    grant_card::{computer_name, fit_to_show, NAME_TIMEOUT},
     integer, invalid, text, Handler, Reply, Stamp,
 };
 
@@ -111,14 +111,14 @@ impl Handler {
             entry.collect_named(&mut agents, &mut computers);
         }
         let (agents, computers, devices) = tokio::join!(
-            self.lookup_grant_agents(agents),
+            self.inner.options.resolver.history_names(agents),
             self.history_computers(computers),
             self.device_names(devices, generation)
         );
         let known = HistoryNames {
             agents: agents
                 .into_iter()
-                .map(|(id, name)| (id, name.name))
+                .filter(|(_, name)| fit_to_show(name))
                 .collect(),
             computers,
             devices,

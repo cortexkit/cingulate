@@ -15,6 +15,7 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 - Backup and Restore now finds the Approvals database even when it has a name other than `store.db`.
 - Deleting the history also forgets device names that were still on their way from Connected Devices.
 - After the computer's clock moves back, new cards no longer show old Fonso and project names for hours.
+- The history looks up Fonso names once per page. Older entries for Fonsos that are gone no longer hold up the others.
 - A slow reply no longer puts a removed permission back on the list shown when its service is offline.
 - A notice of an open card now follows its new deadline even when Approvals was already sending notices.
 - Approvals keeps checking for ended sessions even when earlier checks are slow or a newer version filed a request.

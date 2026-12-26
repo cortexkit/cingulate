@@ -890,6 +890,12 @@ pub struct ResolvedAgent {
 pub trait Resolver: Send + Sync {
     async fn resolve(&self, agent_id: &str) -> Result<Option<ResolvedAgent>, String>;
 
+    /// Display names only. A missing name in the history says nothing about
+    /// whether a Fonso may file a card.
+    async fn history_names(&self, ids: BTreeSet<String>) -> BTreeMap<String, String> {
+        identity::resolve_names(self, ids).await
+    }
+
     /// Best-effort display name for a daemon-stamped project id; not an authorization input.
     async fn project_name(&self, _project_id: &str) -> Option<String> {
         None

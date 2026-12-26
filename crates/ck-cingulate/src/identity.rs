@@ -20,6 +20,25 @@ fn fresh(now: i64, at: i64) -> bool {
     (0..CACHE_MS).contains(&now.saturating_sub(at))
 }
 
+/// Keep the names that arrive before the deadline, even when the resolver
+/// only knows how to answer for one agent at a time.
+pub(super) async fn resolve_names<R: Resolver + ?Sized>(
+    resolver: &R,
+    ids: BTreeSet<String>,
+) -> BTreeMap<String, String> {
+    let mut names = BTreeMap::new();
+    let deadline = tokio::time::Instant::now() + access::NAMES_TIMEOUT;
+    for id in ids {
+        let Ok(result) = tokio::time::timeout_at(deadline, resolver.resolve(&id)).await else {
+            break;
+        };
+        if let Some(name) = result.ok().flatten().and_then(|agent| agent.name) {
+            names.insert(id, name);
+        }
+    }
+    names
+}
+
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 enum Failure {
     Timeout,
@@ -158,13 +177,15 @@ impl EntorhinalResolver {
         }
     }
 
-    async fn name(&self, agent_id: &str) -> Result<Option<(String, i64)>, Failure> {
+    async fn roster<'a>(
+        &self,
+        mut ids: impl Iterator<Item = &'a str>,
+    ) -> Result<tokio::sync::MutexGuard<'_, Roster>, Failure> {
         let mut roster = self.roster.lock().await;
         let now = self.clock.now_ms();
         let stale = roster.refreshed_at.is_none_or(|at| !fresh(now, at));
-        // One refresh serves both expiry and a miss; do not refresh twice when
-        // a newly fetched roster still has no entry for the requested agent.
-        if stale || !roster.names.contains_key(agent_id) {
+        // One refresh covers both expiry and every miss on this page.
+        if stale || ids.any(|id| !roster.names.contains_key(id)) {
             match self.names.refresh(roster.token.as_deref()).await? {
                 RosterReply::Snapshot { token, names } => {
                     roster.token = Some(token);
@@ -174,6 +195,11 @@ impl EntorhinalResolver {
             }
             roster.refreshed_at = Some(self.clock.now_ms());
         }
+        Ok(roster)
+    }
+
+    async fn name(&self, agent_id: &str) -> Result<Option<(String, i64)>, Failure> {
+        let roster = self.roster(std::iter::once(agent_id)).await?;
         Ok(roster
             .names
             .get(agent_id)
@@ -236,6 +262,26 @@ impl EntorhinalResolver {
 
 #[async_trait]
 impl Resolver for EntorhinalResolver {
+    async fn history_names(&self, ids: BTreeSet<String>) -> BTreeMap<String, String> {
+        if ids.is_empty() {
+            return BTreeMap::new();
+        }
+        let read = self.roster(ids.iter().map(String::as_str));
+        let roster = match tokio::time::timeout(access::NAMES_TIMEOUT, read)
+            .await
+            .unwrap_or(Err(Failure::Timeout))
+        {
+            Ok(roster) => roster,
+            Err(error) => {
+                self.warn(error);
+                return BTreeMap::new();
+            }
+        };
+        ids.into_iter()
+            .filter_map(|id| roster.names.get(&id).map(|name| (id, name.clone())))
+            .collect()
+    }
+
     async fn project_name(&self, project_id: &str) -> Option<String> {
         self.projects.name(project_id).await
     }

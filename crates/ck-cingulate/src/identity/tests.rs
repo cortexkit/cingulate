@@ -256,6 +256,60 @@ fn permission_record() -> AccessRecord {
 }
 
 #[tokio::test]
+async fn history_asks_once_for_all_names_and_never_for_status() {
+    let f = Fixture::new(
+        vec![Ok(AgentStatus::Retired)],
+        vec![snapshot("one", &[("agent-z", "Zinnia")])],
+    );
+    f.handler
+        .try_open(&storage_descriptor(None, f._dir.path().to_str().unwrap()))
+        .await
+        .unwrap();
+    for id in (0..10)
+        .map(|n| format!("agent-{n}"))
+        .chain(["agent-z".to_owned()])
+    {
+        let row = json!({"holder":{"kind":"agent","agent_id":id}});
+        f.handler
+            .with_store(|store| {
+                store.record_removed_permission(
+                    cingulate_store::RemovedPermission {
+                        summary: "Read files",
+                        row: Some(&row),
+                        module: "aft",
+                        all_computers: false,
+                    },
+                    cingulate_store::HistoryPerson::default(),
+                    1,
+                )
+            })
+            .await
+            .unwrap();
+    }
+    for calls in 1..=2 {
+        let page = f.handler.history(&json!({})).await.unwrap();
+        assert_eq!(page["entries"].as_array().unwrap().len(), 11);
+        assert_eq!(page["names"], json!({"agent-z":"Zinnia"}));
+        assert_eq!(f.names.tokens.lock().unwrap().len(), calls);
+        assert_eq!(f.runtime.calls.load(Ordering::Relaxed), 0);
+    }
+    assert_eq!(
+        *f.names.tokens.lock().unwrap(),
+        vec![None, Some("one".into())]
+    );
+    // A name missing from a page must not settle a later admission check.
+    assert!(
+        f.resolver
+            .resolve("agent-0")
+            .await
+            .unwrap()
+            .unwrap()
+            .retired
+    );
+    assert_eq!(f.runtime.calls.load(Ordering::Relaxed), 1);
+}
+
+#[tokio::test]
 async fn roster_name_reaches_subject_and_permission_labels() {
     let f = Fixture::new(vec![], vec![snapshot("one", &[("agent-alf", "Alfonso")])]);
     f.assert_labels("Alfonso").await;
