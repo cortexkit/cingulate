@@ -2036,10 +2036,7 @@ impl ConsentStore {
         }
         self.read(|conn| {
             let tx = conn.unchecked_transaction()?;
-            let mut cursor: i64 = tx.query_row(
-                "SELECT COALESCE((SELECT seq FROM sqlite_sequence WHERE name='elicitation_answers'),0)",
-                [], |row| row.get(0),
-            )?;
+            let mut cursor = last_position(&tx)?;
             // This store never gave out such a position, so an older copy has taken
             // the place of the one that did. Its reader has to start again, or it
             // misses what is settled until the positions have caught up.
@@ -2094,7 +2091,11 @@ impl ConsentStore {
             drop(rows);
             drop(stmt);
             tx.commit()?;
-            Ok(Feed { records, cursor, continuation })
+            Ok(Feed {
+                records,
+                cursor,
+                continuation,
+            })
         })
     }
 
@@ -2106,6 +2107,11 @@ impl ConsentStore {
             ));
         }
         self.transaction(|tx| {
+            // This store never gave out such a position (see `feed`), so whoever sends it
+            // hasn't read the answers that are here.
+            if cursor > last_position(tx)? {
+                return Ok(());
+            }
             tx.execute(
                 // A repeat must not write: every written row wakes all open watches, even
                 // if its value stays the same.
@@ -2614,6 +2620,15 @@ fn close_notices(conn: &Connection, id: &str, now_ms: i64) -> Result<()> {
         params![id, now_ms],
     )?;
     Ok(())
+}
+
+/// The highest position in the answer feeds that this store has ever given out.
+fn last_position(conn: &Connection) -> Result<i64> {
+    Ok(conn.query_row(
+        "SELECT COALESCE((SELECT seq FROM sqlite_sequence WHERE name='elicitation_answers'),0)",
+        [],
+        |row| row.get(0),
+    )?)
 }
 
 /// Give a card that was just closed its time of recording and its position in the

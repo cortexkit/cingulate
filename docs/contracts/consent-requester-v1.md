@@ -330,8 +330,10 @@ Ack as soon as the answer is durably saved; reporting the effect may happen late
 record is retained. Ack neither reports execution nor extends retention.
 An acknowledged row is removed once the 24 hours have passed, an unacknowledged
 one 30 days after the settlement. A future cursor is accepted, but
-does not pre-acknowledge settlements created later. Send only a cursor whose
-page(s) you processed: an arbitrary high cursor can discard unread existing answers.
+does not pre-acknowledge settlements created later. Since 0.87.0, one above every
+position that the store has ever given out acknowledges nothing at all, because it
+can be from before a restore. Send only a cursor whose page(s) you processed: any
+other one that was given out can discard unread existing answers.
 
 ## `consent.await`: wait without granting on timeout
 

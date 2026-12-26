@@ -422,6 +422,8 @@ fn a_reader_that_is_ahead_of_a_restored_store_misses_no_answer() {
     fs::copy(&backup, path).unwrap();
     let store = open(1000);
     let missed = settle(&store);
+    // The acknowledgement of what was read before the restore can arrive after it.
+    store.ack(&owner.owner, seen).unwrap();
     let answers = store.answers(&owner.owner, seen, 100).unwrap();
     let outcomes = store.outcomes(seen, 100).unwrap();
     // Only outcomes show what the requester has acknowledged.
@@ -430,7 +432,8 @@ fn a_reader_that_is_ahead_of_a_restored_store_misses_no_answer() {
         assert_eq!(feed.records.last().unwrap()["elicitation_id"], missed);
         assert_eq!(feed.cursor, 5001);
     }
-    let next = store.answers(&owner.owner, 5001, 100).unwrap();
+    store.ack(&owner.owner, 5001).unwrap();
+    let next = store.answers(&owner.owner, 0, 100).unwrap();
     assert!(next.records.is_empty());
 }
 

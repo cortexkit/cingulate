@@ -21,6 +21,7 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
   depended on the app that showed the card, so a phone could say something else than the history.
 - After a restore from Backup & Restore, a module gets new answers even if the clock was set back as well. If it
   has read further than the restored store goes, its feed starts again. Before, it could stay empty for hours.
+  An acknowledgement from before the restore that arrives late hides none of them.
 - The first start prepares the store once (schema 44). An older version then refuses to open it.
 - A saved-secret card that a newer version filed no longer hides all other cards after the way back to an
   older version: only its computer has no name.
