@@ -389,7 +389,7 @@ fn store_corrupt() -> Finding {
     finding(
         "store.corrupt",
         Severity::Error,
-        "Approvals' store failed its integrity check. Restore Approvals from Backup & Restore in Alfonso Desktop.",
+        "Approvals' store failed its integrity check. The Approvals page in CortexKit's guide says how to start with a new one. Your permissions stay.",
         vec![],
     )
 }

@@ -189,8 +189,21 @@ Run these in a terminal on the computer where CortexKit runs:
   alone. If the store couldn't be read without changing its files, restart Approvals
   with `ck module restart cingulate` and run `ck doctor` again.
 - **`ck doctor` reports a newer or a damaged store.** For a newer one, run
-  `ck upgrade`. For a damaged one, restore Approvals from **Backup & Restore** in the
-  Alfonso app, then run `ck module restart cingulate`.
+  `ck upgrade`. For a damaged one, start with a new one. The permissions you've given
+  stay, because the other modules keep them. Open requests and the history are gone,
+  and a removal that still said "Revoke pending" has to be made again.
+
+  1. Run `ck module stop cingulate`.
+  2. Move `store.db` out of Approvals' data folder (see **Database** below), and
+     `store.db-wal` and `store.db-shm` if they're there. Keep them until everything
+     works again.
+  3. Run `ck module start cingulate`.
+
+  If you have an undamaged copy of `store.db` in a backup, put it into the folder
+  before step 3, without the other two files.
+- **You restored the whole computer from a backup.** Look at the Permissions page:
+  what you've removed on this computer since that backup is allowed again. What you
+  removed on all your computers stays removed.
 - **`ck doctor` warns about file permissions.** On macOS or Linux, run
   `chmod -R go-rwx` on the folder it names, so that other accounts can't read it.
 - **`ck doctor` reports removals that wait.** They stay and take effect when the

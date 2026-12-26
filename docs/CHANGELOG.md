@@ -84,6 +84,8 @@ For the services that ask:
 The store and releases:
 
 - The first start prepares the store once (schema 44). An older version then refuses to open it.
+- The help for a damaged store now says what works: start with a new one, your permissions stay. Before, it sent
+  you to Backup & Restore, which can't put a service's data back into use yet.
 - A card that a newer version filed no longer hides all other cards after the way back to an older version.
 - Backup and Restore finds the Approvals database even when it has a name other than `store.db`.
 - A problem report from `ck doctor` contains the log lines about the store, too. They were left out before.

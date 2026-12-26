@@ -1011,7 +1011,7 @@ async fn a_newer_or_damaged_store_says_what_the_person_has_to_do() {
     std::fs::write(&damaged.path, "not a database\n".repeat(1000)).unwrap();
     for (f, code, help) in [
         (newer, "newer_than_program", "`ck upgrade`"),
-        (damaged, "damaged", "Backup & Restore"),
+        (damaged, "damaged", "start with a new one"),
     ] {
         f.handler.hello_ack(&f.ack(None)).await;
         let report = f.handler.health_report();

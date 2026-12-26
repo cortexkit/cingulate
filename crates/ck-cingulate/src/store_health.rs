@@ -145,7 +145,7 @@ impl Retry {
 /// characters, and a command only at the very end.
 fn summary(trouble: StoreTrouble, open: bool) -> &'static str {
     match (trouble, open) {
-        (StoreTrouble::Damaged, _) => "Approvals' database is damaged. Restore Approvals from Backup & Restore in Alfonso Desktop, then run `ck module restart cingulate`",
+        (StoreTrouble::Damaged, _) => "Approvals' database is damaged, so nothing can be approved. The Approvals page in CortexKit's guide says how to start with a new one. Your permissions stay.",
         (StoreTrouble::Newer, _) => "A newer version of Approvals changed the database, so this one can't use it. Install the newest release with `ck upgrade`",
         (StoreTrouble::Foreign, _) => "The database in Approvals' place belongs to another module, so Approvals doesn't use it. To see which one, run `ck module logs cingulate`",
         (StoreTrouble::Full, false) => "The disk is full, so Approvals can't open its database. Free some space, and Approvals continues by itself.",

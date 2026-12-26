@@ -379,7 +379,7 @@ fn a_damaged_store_of_a_stopped_module_is_reported() {
     let finding = one(&findings, "store.corrupt", Severity::Error);
     assert!(finding
         .summary()
-        .contains("Backup & Restore in Alfonso Desktop"));
+        .contains("The Approvals page in CortexKit's guide"));
     assert!(!findings.iter().any(|f| f.id().as_str() == "store.in_use"));
     assert_eq!(snapshot(dir), before);
 }
@@ -696,7 +696,7 @@ fn full_check_finds_corruption_beyond_the_header_and_schema() {
     let finding = one(&findings, "store.corrupt", Severity::Error);
     assert!(finding
         .summary()
-        .contains("Backup & Restore in Alfonso Desktop"));
+        .contains("The Approvals page in CortexKit's guide"));
 }
 
 #[cfg(unix)]
