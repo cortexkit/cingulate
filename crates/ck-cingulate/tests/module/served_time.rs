@@ -90,10 +90,6 @@ fn aft_filer() -> Stamp {
     )
 }
 
-fn consent_filer() -> Stamp {
-    carrier()
-}
-
 fn expiring_consent_body() -> Value {
     let mut request = body();
     request["expires_in_ms"] = json!(600_000);
@@ -113,15 +109,6 @@ fn macos_body() -> Value {
         "kind":"macos_permission", "folder":"/protected", "program":"Terminal",
         "steps":"Open System Settings"
     })
-}
-
-struct QuietNotifier;
-
-#[async_trait]
-impl Notifier for QuietNotifier {
-    async fn notify(&self, _: Value) -> Result<(), String> {
-        Ok(())
-    }
 }
 
 struct Scratch {
@@ -144,7 +131,6 @@ async fn scratch() -> Scratch {
     let clock = Arc::new(TestClock::new());
     let handler = Handler::new(Options {
         clock: clock.clone(),
-        notifier: Arc::new(QuietNotifier),
         resolver: Arc::new(TestResolver::default()),
         sweep_timer: false,
         data_home: dir.path().to_str().unwrap().into(),
@@ -203,7 +189,7 @@ fn assert_no_served_at(value: &Value) {
 async fn operator_reads_get_served_time_only_with_the_feature() {
     let f = scratch().await;
     f.clock.set(BASE);
-    let filer = consent_filer();
+    let filer = carrier();
     let id = f.request(&filer, expiring_consent_body()).await;
 
     for reader in [phone(), paired_desktop(), local_desktop()] {
@@ -315,7 +301,7 @@ async fn served_time_reaches_permission_cards_and_every_answer_card_outcome() {
     let f = scratch().await;
     f.handler.set_access_runtime(Arc::new(MacosAccessRuntime));
     let phone = phone();
-    let consent_owner = consent_filer();
+    let consent_owner = carrier();
     let aft = aft_filer();
 
     f.clock.set(BASE);
@@ -624,7 +610,7 @@ async fn watch_items_carry_served_time_exactly_when_the_watch_declares_it() {
     );
 
     f.clock.set(BASE + 1_000);
-    let consent_id = f.request(&consent_filer(), expiring_consent_body()).await;
+    let consent_id = f.request(&carrier(), expiring_consent_body()).await;
     let plain_item = next_operator_item(&mut plain_items).await;
     let featured_item = next_operator_item(&mut featured_items).await;
     assert_eq!(plain_item["type"], "changed");
@@ -673,7 +659,7 @@ async fn watch_items_carry_served_time_exactly_when_the_watch_declares_it() {
 async fn malformed_client_features_keep_their_existing_replies_and_refusals() {
     let f = scratch().await;
     let phone = phone();
-    let filer = consent_filer();
+    let filer = carrier();
     let consent_id = f.request(&filer, expiring_consent_body()).await;
 
     // Non-access paths already refuse malformed clientFeatures through
